@@ -72,6 +72,7 @@ import {
 } from "@ole/ui";
 import { ArrowDown, ArrowUpRight, Layers, PanelRightOpen } from "lucide-react";
 import { DemoSection } from "./demo-section";
+import { GallerySelect } from "./gallery-select";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { WaveTwoDemos } from "./wave-two-demos";
@@ -379,43 +380,38 @@ export function App() {
   }
 
   const themeSelector = (
-    <select aria-label={fixture ? "主题" : "Theme"} className="fixture-input" value={theme}
-      onChange={(event) => changeTheme(event.target.value as Theme)}>
-      {Object.entries(themes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-    </select>
+    <GallerySelect label={fixture ? "主题" : "Theme"} showLabel={!fixture} options={themes}
+      value={theme} onValueChange={changeTheme} />
   );
   if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} density={density} themeSelector={themeSelector} />;
 
   return (
     <div className="gallery" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
       <a className="skip-link" href="#gallery-main">Skip to components</a>
-      <div className="gallery-layout">
-        <header className="site-header">
-          <a href="./" className="wordmark" aria-label="OLE UI gallery">
-            <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span>
-            OLE<span className="wordmark-ui">UI</span>
-          </a>
-          <label className="flex items-center gap-2 text-ui-action">
-            Theme
-            {themeSelector}
-          </label>
-        </header>
-
-        <main id="gallery-main" tabIndex={-1}>
-          <header className="gallery-heading">
-            <div>
-              <h1>Component Gallery</h1>
-              <p className="text-read-body text-muted-foreground">
-                Explore the controls, overlays and Smart Prism theme in <code>@ole/ui</code>.
-              </p>
-            </div>
-            <a href="#controls" className="jump-link text-ui-action">
-              Explore components <ArrowDown size={15} aria-hidden="true" />
+      <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
+        <div className="gallery-layout">
+          <header className="site-header">
+            <a href="./" className="wordmark" aria-label="OLE UI gallery">
+              <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span>
+              OLE<span className="wordmark-ui">UI</span>
             </a>
+            {themeSelector}
           </header>
 
-          <LayoutFixtureLinks />
-          <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
+          <main id="gallery-main" tabIndex={-1}>
+            <header className="gallery-heading">
+              <div>
+                <h1>Component Gallery</h1>
+                <p className="text-read-body text-muted-foreground">
+                  Explore the controls, overlays and Smart Prism theme in <code>@ole/ui</code>.
+                </p>
+              </div>
+              <a href="#controls" className="jump-link text-ui-action">
+                Explore components <ArrowDown size={15} aria-hidden="true" />
+              </a>
+            </header>
+
+            <LayoutFixtureLinks />
             <ToastProvider>
               <div className="gallery-sheet">
                 <nav className="sheet-directory" aria-label="On this page">
@@ -430,9 +426,9 @@ export function App() {
                 </div>
               </div>
             </ToastProvider>
-          </PortalScope>
-        </main>
-      </div>
+          </main>
+        </div>
+      </PortalScope>
       <div ref={setPortalHost} data-gallery-portal="" />
     </div>
   );

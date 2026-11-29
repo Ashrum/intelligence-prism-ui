@@ -1,4 +1,4 @@
-@import "./prism-colors.css";
+@import "./tokens.css";
 
 @source "../dist/coss";
 @source "../dist/data-table.js";

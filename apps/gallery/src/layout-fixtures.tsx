@@ -8,6 +8,7 @@ import {
   useBasketDrawer, useDrawerChannel, useLeaveGuard, useProcessHost,
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
+import { GallerySelect } from "./gallery-select";
 
 const fixtures = {
   list: "清单",
@@ -83,7 +84,7 @@ function ListFixture({ switcher }: { switcher: ReactNode }) {
   const [selected, setSelected] = useState<number[]>([]);
   const [expandedFilters, setExpandedFilters] = useState(false);
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState<"all" | "basket">("all");
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState("");
   const shown = tab === "basket" ? papers.filter((paper) => selected.includes(paper.id)) : papers;
@@ -111,14 +112,13 @@ function ListFixture({ switcher }: { switcher: ReactNode }) {
           title: "试卷库", back: <Action onClick={() => setMessage("已返回资源入口")}>返回</Action>,
           primaryAction: { id: "new", label: "新建试卷", onSelect: () => setMessage("已打开新建入口") },
           secondaryActions: ["导入", "导出", "管理"].map((label) => ({ id: label, label, onSelect: () => setMessage(label) })),
-          tabs: <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+          tabs: <Tabs value={tab} onValueChange={(value) => setTab(value === "basket" ? "basket" : "all")}>
             <TabsList variant="underline" size="sm">
               <TabsTab value="all">全部试卷</TabsTab><TabsTab value="basket">已入篮</TabsTab>
             </TabsList>
           </Tabs>,
-          compactTabs: <select className="fixture-input" aria-label="试卷分类" value={tab} onChange={(event) => setTab(event.target.value)}>
-            <option value="all">全部试卷</option><option value="basket">已入篮</option>
-          </select>,
+          compactTabs: <GallerySelect label="试卷分类" options={{ all: "全部试卷", basket: "已入篮" }}
+            value={tab} onValueChange={setTab} />,
         }}
         filters={
           <div className="grid gap-2">
@@ -130,9 +130,7 @@ function ListFixture({ switcher }: { switcher: ReactNode }) {
               </Action>
             </div>
             {expandedFilters && ["学段", "学科", "年份", "来源", "难度"].map((label) => (
-              <label className="flex flex-wrap items-center gap-2" key={label}>
-                {label}<select className="fixture-input"><option>全部</option><option>示例</option></select>
-              </label>
+              <GallerySelect key={label} label={label} showLabel options={{ 全部: "全部", 示例: "示例" }} defaultValue="全部" />
             ))}
           </div>
         }
@@ -597,10 +595,8 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
           <div className="flex flex-wrap items-center gap-2">
             <Action onClick={() => channel.openRoot(navigation)}>打开导航 Drawer</Action>
             <Action onClick={() => channel.openRoot(auxiliary)}>打开辅助 Drawer</Action>
-            <select className="fixture-input" aria-label="Dialog 尺寸" value={dialogSize}
-              onChange={(event) => setDialogSize(event.target.value as typeof dialogSize)}>
-              <option value="sm">SM</option><option value="md">MD</option><option value="lg">LG</option>
-            </select>
+            <GallerySelect label="Dialog 尺寸" options={{ sm: "SM", md: "MD", lg: "LG" }}
+              value={dialogSize} onValueChange={setDialogSize} />
             <Action onClick={() => setDialog(true)}>打开 Dialog</Action>
           </div>
           <label className="grid gap-2">评分草稿
@@ -658,16 +654,13 @@ export function LayoutFixtures({ initialFixture, theme, density, themeSelector }
   const [fixture, setFixture] = useState(initialFixture);
   const Component = components[fixture];
   const switcher = (
-    <select className="fixture-input min-w-0 max-w-full" aria-label="布局夹具" value={fixture} onChange={(event) => {
-      const next = event.target.value as Fixture;
+    <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={(next) => {
       const url = new URL(window.location.href);
       url.searchParams.set("fixture", next);
       url.hash = "";
       window.history.replaceState(null, "", url);
       setFixture(next);
-    }}>
-      {Object.entries(fixtures).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-    </select>
+    }} />
   );
   return (
     <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} className="layout-fixture" lang="zh">

@@ -64,7 +64,7 @@ export function Workspace() {
 }
 ```
 
-Set `data-ole-context` to `light` for the original Blueprint palette or `dark` for Blueprint Night. The Gallery theme selector on the home page and in the paper fixture toolbar saves the same preference. Use `paperForcedLight` on a paper region to retain its white surface in either theme. Pass the effective context to `PortalScope`. Use `text-ui-*` for interface copy, `text-read-*` for longer text, and `text-block-title` for section titles.
+Set `data-ole-context` to `light` or `dark` for the default OLE palettes. The Gallery theme selector on the home page and in the paper fixture toolbar saves the same preference. Use `paperForcedLight` on a paper region to retain its white surface in either theme. Pass the effective context to `PortalScope`. Use `text-ui-*` for interface copy, `text-read-*` for longer text, and `text-block-title` for section titles.
 
 COSS popup wrappers and toast providers use the nearest `PortalScope` by default. An overlay can override that host with `portalProps.container`. Pass `null` to wait for a host to mount. Without a scope, Base UI picks the parent portal or the document body as appropriate. The same scoped wrappers are available from `@ole/ui/scoped-overlays`.
 

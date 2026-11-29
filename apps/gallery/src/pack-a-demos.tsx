@@ -7,6 +7,7 @@ import {
   Switch, Textarea, Toggle, ToastPrimitive, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
+import { GallerySelect } from "./gallery-select";
 
 const subjects = ["Mathematics", "Science", "Language arts"];
 const subjectOptions = subjects.map((subject) => ({ label: subject, value: subject }));
@@ -183,14 +184,8 @@ export function Foundations({ density, onDensityChange }: {
     <DemoSection id="foundations" title="Foundations">
       <div className="foundation-density">
         <h3 className="text-ui-title">Surfaces</h3>
-        <label className="flex items-center gap-2 text-ui-action">
-          Density
-          <select className="rounded-md border border-input bg-card px-2 py-1 text-card-foreground"
-            value={density} onChange={(event) => onDensityChange(event.target.value === "compact" ? "compact" : "default")}>
-            <option value="default">Default</option>
-            <option value="compact">Compact</option>
-          </select>
-        </label>
+        <GallerySelect label="Density" showLabel options={{ default: "Default", compact: "Compact" }}
+          value={density} onValueChange={onDensityChange} />
       </div>
       <ul className="foundation-surfaces">
         <li className="bg-background"><code>surface.layer0</code><span>Application shell</span></li>

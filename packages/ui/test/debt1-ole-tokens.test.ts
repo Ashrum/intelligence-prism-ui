@@ -25,24 +25,11 @@ test("tokens.css keeps the v1.2.3 bytes across LF and CRLF checkouts", () => {
   assert.ok(expected.includes(createHash("sha256").update(tokens).digest("hex")));
 });
 
-test("the two application palettes reproduce the Demo colors and leave the forced-light paper boundary intact", () => {
-  const palette = readFileSync(new URL("prism-colors.css", styles), "utf8");
-  const base = /@import "\.\/tokens\.css";/;
-  assert.match(palette, base);
-  assertRegisteredTokens(palette, "prism-colors.css");
-  assert.deepEqual([...palette.matchAll(/\[data-ole-context="(\w+)"\]\s*\{/g)].map((match) => match[1]), ["light", "dark"]);
-  for (const [mode, ground, panel, secondary, ink, blue, magenta, lime] of [
-    ["light", "#f6f6f3", "#ffffff", "#f3f5f8", "#16181d", "#0f5fa8", "#a8245c", "#3f6309"],
-    ["dark", "#081322", "#0d1c31", "#12253f", "#e6edf7", "#5bb4f5", "#f48bba", "#c2f25b"],
-  ]) {
-    const block = palette.split(`[data-ole-context="${mode}"] {`)[1].split("}")[0];
-    for (const [role, value] of Object.entries({
-      "surface-layer-0": ground, "surface-layer-1": panel, "surface-layer-2": secondary,
-      "text-primary": ink, "accent-blue-text": blue, "accent-magenta-text": magenta, "accent-lime-text": lime,
-    })) assert.ok(block.includes(`--ole-${role}: ${value};`), `${mode} ${role}`);
-  }
+test("the workbench and ruler styles consume the default palettes directly", () => {
   for (const filename of ["theme-workbench.css", "ruler.css"]) {
-    assert.match(readFileSync(new URL(filename, styles), "utf8"), /@import "\.\/prism-colors\.css";/);
+    const css = readFileSync(new URL(filename, styles), "utf8");
+    assert.match(css, /@import "\.\/tokens\.css";/);
+    assert.doesNotMatch(css, /--ole-(?:surface|text|accent)-[\w-]+\s*:/);
   }
 });
 

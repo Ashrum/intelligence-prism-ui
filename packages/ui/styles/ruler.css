@@ -1,4 +1,4 @@
-@import "./prism-colors.css";
+@import "./tokens.css";
 
 :where(:root, [data-ole-density="default"]) {
   --prism-ruler-left-width: var(--ole-ruler-left-width-default);

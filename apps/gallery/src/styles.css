@@ -4,10 +4,7 @@
 
 .gallery {
   min-height: 100dvh;
-  background:
-    linear-gradient(var(--prism-drafting-grid) 1px, transparent 1px) 0 0 / 40px 40px,
-    linear-gradient(90deg, var(--prism-drafting-grid) 1px, transparent 1px) 0 0 / 40px 40px,
-    var(--ole-surface-layer-0);
+  background: var(--ole-surface-layer-0);
   color: var(--ole-text-primary);
   font-family: var(--ole-typography-font-family-sans);
 }
@@ -438,7 +435,8 @@
 
 .layout-fixture [data-slot="workbench-focus-stage"] {
   padding-block: var(--wb-stage-padding);
-  background-color: var(--prism-paper-surround);
+  /* Match the original analytics paper surround in light mode. */
+  background-color: light-dark(#f8fafc, var(--ole-surface-layer-0));
 }
 
 .fixture-focus-sheet { min-block-size: 100%; }
