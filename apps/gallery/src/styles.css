@@ -121,6 +121,87 @@
   border-top: 1px solid var(--ole-border-subtle);
 }
 
+.teacher-topbar-preview {
+  container: teacher-topbar / inline-size;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+}
+
+.teacher-topbar-preview [data-slot="workbench-top-bar"] {
+  min-block-size: var(--ole-spacing-48);
+  border: 0;
+  border-radius: inherit;
+  padding-inline: var(--ole-spacing-12);
+}
+
+.teacher-topbar-preview [data-slot="workbench-top-bar-context"] {
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
+}
+
+.teacher-topbar-preview [data-slot="workbench-top-bar-actions"] {
+  overflow: visible;
+}
+
+.teacher-topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-2);
+}
+
+/* Use the shared teacher shell's active-link underline in the Gallery host. */
+.teacher-topbar-nav[data-underline] > a {
+  align-self: stretch;
+  block-size: auto;
+  border-radius: 0;
+  padding-inline: var(--ole-spacing-12);
+}
+
+.teacher-topbar-nav[data-underline] > a[aria-current] {
+  color: var(--ole-text-primary);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+}
+
+.teacher-topbar-nav[data-underline] > a[aria-current] .teacher-topbar-nav-label::after {
+  position: absolute;
+  inset-inline: var(--ole-spacing-12);
+  inset-block-end: 0;
+  block-size: var(--ole-spacing-2);
+  border-radius: var(--ole-radius-xs) var(--ole-radius-xs) 0 0;
+  background: var(--ole-accent-blue-ui);
+  content: "";
+}
+
+[data-teacher-topbar-variant="daily"] .teacher-topbar-search {
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-surface-layer-2);
+}
+
+.teacher-topbar-notice-dot {
+  position: absolute;
+  inset-inline-end: var(--ole-spacing-2);
+  inset-block-start: var(--ole-spacing-2);
+  inline-size: var(--ole-spacing-8);
+  block-size: var(--ole-spacing-8);
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-accent-magenta-ui);
+  pointer-events: none;
+}
+
+.teacher-topbar-preview .teacher-topbar-menu {
+  display: none;
+}
+
+@container teacher-topbar (width < 768px) {
+  .teacher-topbar-preview [data-slot="workbench-top-bar-context"] { display: none; }
+  .teacher-topbar-preview [data-slot="workbench-top-bar-actions"] { margin-inline-start: auto; }
+  .teacher-topbar-preview .teacher-topbar-menu { display: inline-flex; }
+  .teacher-topbar-preview .teacher-topbar-search { inline-size: var(--ole-spacing-32); padding-inline: 0; }
+  .teacher-topbar-preview .teacher-topbar-search-label { display: none; }
+}
+
 .foundation-density {
   display: flex;
   align-items: center;

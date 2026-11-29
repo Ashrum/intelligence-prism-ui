@@ -85,6 +85,7 @@ import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
+import { TeacherTopbarDemo } from "./teacher-topbar-demo";
 import { WaveTwoDemos } from "./wave-two-demos";
 
 const themes = {
@@ -96,6 +97,7 @@ type Theme = keyof typeof themes;
 const themeKey = "ole-gallery-theme";
 const densityKey = "ole-gallery-density";
 const sections = [
+  { id: "teacher-topbar", label: "教师顶栏对照", lang: "zh" },
   { id: "foundations", label: "Foundations" },
   { id: "controls", label: "Controls" },
   { id: "status-labels", label: "状态标签", lang: "zh" },
@@ -482,6 +484,7 @@ export function App() {
                   {sections.map(({ id, label, lang }) => <a key={id} href={`#${id}`} lang={lang}>{label}</a>)}
                 </nav>
                 <div className="sheet-content">
+                  <TeacherTopbarDemo />
                   <Foundations density={density} onDensityChange={changeDensity} />
                   <Controls />
                   <StatusLabelsDemo />

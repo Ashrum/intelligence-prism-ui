@@ -1,0 +1,191 @@
+import {
+  Badge, Button, Command, CommandDialog, CommandDialogPopup, CommandDialogPrimitive, CommandDialogTrigger,
+  CommandEmpty, CommandInput, CommandItem, CommandList, CommandPanel, Kbd, Popover, PopoverClose, PopoverPopup,
+  PopoverTitle, PopoverTrigger, Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger, TopBar,
+} from "@ole/ui";
+import { Bell, BookOpen, ChartNoAxesColumnIncreasing, ClipboardCheck, Menu, Search, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { DemoSection } from "./demo-section";
+
+const areas = [
+  { id: "agent", label: "Agent", icon: Sparkles },
+  { id: "grading", label: "智能批阅", icon: ClipboardCheck },
+  { id: "resources", label: "教学资源", icon: BookOpen },
+  { id: "analytics", label: "学情分析", icon: ChartNoAxesColumnIncreasing },
+] as const;
+type Area = typeof areas[number];
+
+const examples = [
+  { id: "compact", title: "紧凑组合", underline: true, dot: false, searchOutline: true },
+  { id: "daily", title: "5175 现有样式", underline: true, dot: true, searchOutline: false },
+  { id: "candidate", title: "5197 候选样式", underline: false, dot: false, searchOutline: true },
+] as const;
+type TopbarExample = typeof examples[number];
+
+const notices = [
+  { title: "有答卷待复核", detail: "二次函数单元练习 · 3 份待处理" },
+  { title: "班级学情已更新", detail: "八年级 2 班 · 本周概览" },
+];
+
+function areaHref(area: Area["id"]) {
+  const params = new URLSearchParams(window.location.search);
+  params.set("teacher-area", area);
+  return `?${params}#teacher-topbar`;
+}
+
+function AreaLinks({ active, underline = false, inSheet = false }: {
+  active: Area["id"];
+  underline?: boolean;
+  inSheet?: boolean;
+}) {
+  return (
+    <nav aria-label="教师工作台一级导航" className={inSheet ? "flex flex-col gap-1" : "teacher-topbar-nav"}
+      data-underline={underline || undefined}>
+      {areas.map(({ id, label, icon: Icon }) => (
+        <Button key={id} size="sm" variant={id === active && !underline ? "secondary" : "ghost"}
+          render={<a href={areaHref(id)} />}
+          aria-current={id === active ? "page" : undefined}
+          className={inSheet ? "w-full justify-start" : undefined}>
+          {!underline && <Icon aria-hidden="true" />}
+          <span className="teacher-topbar-nav-label">{label}</span>
+          {id === "grading" && (
+            <Badge size="sm" variant={underline ? "info" : "warning"}>
+              <span className="sr-only">待处理 </span>3
+            </Badge>
+          )}
+        </Button>
+      ))}
+    </nav>
+  );
+}
+
+function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
+  example: TopbarExample;
+  active: Area["id"];
+  unread: boolean;
+  onReadAll: () => void;
+  shortcut: string;
+}) {
+  const noticeLabel = unread ? `通知，${notices.length} 条未读` : "通知";
+
+  return (
+    <section data-teacher-topbar-variant={example.id} aria-labelledby={`teacher-topbar-${example.id}-title`}>
+      <h3 id={`teacher-topbar-${example.id}-title`} className="mb-2 text-ui-meta font-medium text-muted-foreground">
+        {example.title}
+      </h3>
+      <div className="teacher-topbar-preview">
+        <TopBar
+          navigation={
+            <>
+              <Sheet>
+                <SheetTrigger aria-label="打开工作台导航" className="teacher-topbar-menu"
+                  render={<Button size="icon-sm" variant="ghost" />}><Menu aria-hidden="true" /></SheetTrigger>
+                <SheetPopup side="left" className="max-w-xs" closeProps={{ "aria-label": "关闭工作台导航" }}>
+                  <SheetHeader><SheetTitle>工作台导航</SheetTitle></SheetHeader>
+                  <SheetPanel><AreaLinks active={active} inSheet /></SheetPanel>
+                </SheetPopup>
+              </Sheet>
+              <span className="text-ui-action whitespace-nowrap">教师工作台</span>
+            </>
+          }
+          context={<AreaLinks active={active} underline={example.underline} />}
+          actions={
+            <>
+              <CommandDialogTrigger aria-label="搜索工作台页面" aria-keyshortcuts="Control+K Meta+K"
+                data-teacher-topbar-search="" className="teacher-topbar-search"
+                render={<Button variant={example.searchOutline ? "outline" : "ghost"} size="sm" />}>
+                <Search aria-hidden="true" />
+                <span className="teacher-topbar-search-label">搜索</span>
+                <Kbd className="teacher-topbar-search-label" aria-hidden="true">{shortcut}</Kbd>
+              </CommandDialogTrigger>
+              <Popover>
+                <PopoverTrigger aria-label={noticeLabel}
+                  render={<Button variant="ghost" size="icon-sm" className="relative" />}>
+                  <Bell aria-hidden="true" />
+                  {unread && (example.dot ? (
+                    <span aria-hidden="true" className="teacher-topbar-notice-dot" />
+                  ) : (
+                    <Badge size="sm" variant="info" aria-hidden="true"
+                      className="pointer-events-none absolute -end-1 -top-1">{notices.length}</Badge>
+                  ))}
+                </PopoverTrigger>
+                <PopoverPopup align="end" collisionPadding={8} className="w-72 max-w-[var(--available-width)]">
+                  <PopoverTitle>最近通知</PopoverTitle>
+                  <ul className="my-2 divide-y divide-border">
+                    {notices.map(({ title, detail }) => (
+                      <li className="grid gap-1 py-2" key={title}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-ui-action">{title}</span>
+                          <Badge size="sm" variant={unread ? "info" : "outline"}>{unread ? "未读" : "已读"}</Badge>
+                        </div>
+                        <p className="text-ui-meta text-muted-foreground">{detail}</p>
+                      </li>
+                    ))}
+                  </ul>
+                  {unread && <PopoverClose render={<Button size="sm" variant="outline" />}
+                    onClick={onReadAll}>全部标为已读</PopoverClose>}
+                </PopoverPopup>
+              </Popover>
+            </>
+          }
+        />
+      </div>
+    </section>
+  );
+}
+
+export function TeacherTopbarDemo() {
+  const [unread, setUnread] = useState(true);
+  const exampleList = useRef<HTMLDivElement>(null);
+  const selected = new URLSearchParams(window.location.search).get("teacher-area");
+  const active = areas.find(({ id }) => id === selected)?.id ?? "grading";
+  const shortcut = /Mac|iPad|iPhone/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+
+  useEffect(() => {
+    function openSearch(event: KeyboardEvent) {
+      const list = exampleList.current;
+      const focus = document.activeElement;
+      if (!list || event.defaultPrevented || event.repeat || !(event.ctrlKey || event.metaKey)
+        || event.key.toLowerCase() !== "k") return;
+      if (focus !== document.body && !list.contains(focus)) return;
+      if (focus === document.body && window.location.hash !== "#teacher-topbar") return;
+      if (document.querySelector('[role="dialog"][data-open], [role="alertdialog"][data-open]')) return;
+      const row = focus?.closest("[data-teacher-topbar-variant]") ?? list;
+      const search = row.querySelector<HTMLButtonElement>("[data-teacher-topbar-search]");
+      if (!search) return;
+      event.preventDefault();
+      search.focus();
+      search.click();
+    }
+    document.addEventListener("keydown", openSearch);
+    return () => document.removeEventListener("keydown", openSearch);
+  }, []);
+
+  return (
+    <DemoSection id="teacher-topbar" title="教师工作台顶栏对照" lang="zh">
+      <CommandDialog>
+        <div ref={exampleList} className="grid min-w-0 gap-(--ole-section-gap)">
+          {examples.map(example => <TeacherTopbar key={example.id} example={example} active={active}
+            unread={unread} onReadAll={() => setUnread(false)} shortcut={shortcut} />)}
+        </div>
+        <CommandDialogPopup className="max-w-sm">
+          <CommandDialogPrimitive.Title className="sr-only">搜索工作台页面</CommandDialogPrimitive.Title>
+          <CommandDialogPrimitive.Description className="sr-only">在四个工作台模块中查找并切换。</CommandDialogPrimitive.Description>
+          <Command items={areas} itemToStringValue={(item) => (item as Area).label}>
+            <CommandInput aria-label="搜索功能模块" placeholder="搜索功能模块…" />
+            <CommandPanel>
+              <CommandEmpty>未找到匹配模块。</CommandEmpty>
+              <CommandList>
+                {(area: Area) => (
+                  <CommandItem key={area.id} value={area} onClick={() => window.location.assign(areaHref(area.id))}>
+                    <area.icon aria-hidden="true" />{area.label}
+                  </CommandItem>
+                )}
+              </CommandList>
+            </CommandPanel>
+          </Command>
+        </CommandDialogPopup>
+      </CommandDialog>
+    </DemoSection>
+  );
+}
