@@ -32,6 +32,8 @@ Install `@ole/ui` with React 19 and React DOM 19 in your application. Add these 
 
 The theme registers the package's compiled components for Tailwind class scanning. Use `PrismRulerShell` with `columns` and `rows` when a canvas has meaningful coordinates, and pass `activeColumn` and `activeRow` to synchronize the markers and narrow readout. Import the ruler stylesheet for canvases using this component. The shell shows both rails from 1024px, the top rail from 768px, and the active readout below 768px.
 
+The Foundations grid and the [paper ruler fixture](http://127.0.0.1:5188/?fixture=focus) use `inset` to fit the rails inside the allocated canvas. Both share 1px graduations every 16px and longer ticks every 64px. In the fixture, open and collapse the inspector to check the rail layout, then focus the answer section at 390px to check the Chinese position readout.
+
 ```tsx
 import { useState } from "react";
 import {

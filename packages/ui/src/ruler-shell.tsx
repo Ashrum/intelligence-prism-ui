@@ -3,23 +3,28 @@ import { cn } from "./cn.js";
 
 export interface PrismRulerShellProps extends ComponentProps<"div"> {
   maxWidth?: number | string;
+  /** Allocate visible rails inside the assigned canvas width. */
+  inset?: boolean;
   originLabel?: string;
   /** Unique labels in canvas order. */
   columns?: readonly string[];
   rows?: readonly string[];
   activeColumn?: string;
   activeRow?: string;
+  formatReadout?: (row: string | undefined, column: string | undefined) => string;
   /** Additional canvas readings, such as zoom. */
   readout?: ReactNode;
 }
 
 export function PrismRulerShell({
   maxWidth = 1280,
+  inset = false,
   originLabel,
   columns = [],
   rows = [],
   activeColumn,
   activeRow,
+  formatReadout,
   readout,
   className,
   style,
@@ -30,17 +35,15 @@ export function PrismRulerShell({
   const hasRows = rows.length > 0;
   const column = activeColumn === undefined ? undefined : columns.find((label) => label === activeColumn);
   const row = activeRow === undefined ? undefined : rows.find((label) => label === activeRow);
-  const activeReadings = [
-    row !== undefined ? `Row ${row}` : undefined,
-    column !== undefined ? `Column ${column}` : undefined,
-  ].filter(Boolean).join(", ");
+  const activeReadings = formatReadout && (row !== undefined || column !== undefined)
+    ? formatReadout(row, column)
+    : [
+      row !== undefined ? `Row ${row}` : undefined,
+      column !== undefined ? `Column ${column}` : undefined,
+    ].filter(Boolean).join(", ");
 
-  return (
-    <div
-      {...props}
-      className={cn("prism-ruler-shell", className)}
-      style={{ maxWidth, ...style }}
-    >
+  const canvas = (
+    <>
       {(hasColumns || hasRows) && (
         <div className="prism-ruler-marks" aria-hidden="true">
           {hasColumns && hasRows && <div className="prism-ruler-origin">{originLabel}</div>}
@@ -62,11 +65,23 @@ export function PrismRulerShell({
       )}
       {(activeReadings || readout != null) && (
         <div className="prism-ruler-toolbar" role="group" aria-label="Canvas ruler readout">
-          {activeReadings && <span aria-live="polite" aria-atomic="true">{activeReadings}</span>}
+          {activeReadings && <span aria-hidden="true">{activeReadings}</span>}
           {readout}
         </div>
       )}
-      {children}
+      {activeReadings && <span className="prism-ruler-accessible-reading" aria-live="polite" aria-atomic="true">{activeReadings}</span>}
+      {inset ? <div className="prism-ruler-content">{children}</div> : children}
+    </>
+  );
+
+  return (
+    <div
+      {...props}
+      className={cn("prism-ruler-shell", className)}
+      style={{ maxWidth, ...style }}
+      data-inset={inset || undefined}
+    >
+      {inset ? <div className="prism-ruler-layout">{canvas}</div> : canvas}
     </div>
   );
 }

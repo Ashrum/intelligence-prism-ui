@@ -99,6 +99,31 @@ test("ruler tracks share one-pixel seams with the origin and canvas", () => {
   assert.match(block(ruler, ".prism-ruler-mark[data-active]::after"), /background: var\(--ole-ruler-active-cursor\);/);
 });
 
+test("inset rulers allocate tracks inside the host and share the original fine and major graduations", () => {
+  assert.match(block(ruler, ".prism-ruler-shell[data-inset]"), /border: 0;/);
+  const layout = block(ruler, ".prism-ruler-layout");
+  assert.match(layout, /grid-template-columns: auto minmax\(0, 1fr\);/);
+  assert.match(layout, /grid-template-rows: auto minmax\(0, 1fr\);/);
+  assert.match(layout, /border: var\(--ole-ruler-border-width\) solid var\(--ole-border-subtle\);/);
+
+  const host = block(ruler, ".prism-ruler-shell");
+  assert.match(host, /--prism-ruler-minor-step: var\(--ole-spacing-16\);/);
+  assert.match(host, /--prism-ruler-major-step: calc\(4 \* var\(--prism-ruler-minor-step\)\);/);
+  assert.match(host, /--prism-ruler-major-length: var\(--ole-spacing-6\);/);
+  assert.match(host, /--prism-ruler-minor-length: calc\(var\(--prism-ruler-major-length\) \/ 2\);/);
+  for (const [rail, direction, inside] of [["top", "right", "block-end"], ["left", "bottom", "inline-end"]]) {
+    const track = block(ruler, `.prism-ruler-${rail}`);
+    for (const size of ["major", "minor"]) {
+      assert.ok(track.includes(`repeating-linear-gradient(to ${direction}, var(--ole-ruler-tick-${size})`));
+      assert.ok(track.includes(`var(--prism-ruler-${size}-step)`));
+    }
+    const insetTrack = block(ruler, `.prism-ruler-layout > .prism-ruler-marks > .prism-ruler-${rail}`);
+    assert.deepEqual(insetTrack.match(/border[-\w]*: [^;]+;/g), [
+      "border: 0;", `border-${inside}: var(--ole-ruler-border-width) solid var(--ole-border-subtle);`,
+    ]);
+  }
+});
+
 test("PrismRulerShell synchronizes supplied structural indices with the active readout", () => {
   const columns = ["Prompt", "Response", "Rubric"];
   const rows = ["Q1", "Q2"];
@@ -123,6 +148,19 @@ test("PrismRulerShell synchronizes supplied structural indices with the active r
   const singleRail = renderToStaticMarkup(createElement(PrismRulerShell, { columns, activeColumn: "Missing" }));
   assert.match(singleRail, /prism-ruler-top/);
   assert.doesNotMatch(singleRail, /prism-ruler-(left|origin|toolbar)|data-active/);
+});
+
+test("inset canvas and localised readings use the same validated coordinates at every width", () => {
+  const html = renderToStaticMarkup(createElement(PrismRulerShell, {
+    inset: true, rows: ["Q6"], columns: ["题干", "作答"], activeRow: "Q6", activeColumn: "作答",
+    formatReadout: (row, column) => `${row} · ${column}`,
+  }, "Paper"));
+  assert.match(html, /data-inset="true"/);
+  assert.match(html, /<div class="prism-ruler-layout">/);
+  assert.match(html, /<div class="prism-ruler-content">Paper<\/div>/);
+  assert.match(html, /class="prism-ruler-toolbar"[^>]*><span aria-hidden="true">Q6 · 作答<\/span>/);
+  assert.match(html, /class="prism-ruler-accessible-reading" aria-live="polite" aria-atomic="true">Q6 · 作答<\/span>/);
+  assert.doesNotMatch(html, /Row Q6|Column 作答/);
 });
 
 test("Buttons expose role fills, foregrounds and inset focus without an outer offset", () => {

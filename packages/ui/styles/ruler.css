@@ -17,6 +17,10 @@
   margin-inline: auto;
   border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   background: var(--ole-surface-layer-1);
+  --prism-ruler-minor-step: var(--ole-spacing-16);
+  --prism-ruler-major-step: calc(4 * var(--prism-ruler-minor-step));
+  --prism-ruler-major-length: var(--ole-spacing-6);
+  --prism-ruler-minor-length: calc(var(--prism-ruler-major-length) / 2);
 }
 
 .prism-ruler-marks {
@@ -54,6 +58,12 @@
   height: var(--ole-ruler-top-height-compact);
   border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   border-block-end: 0;
+  background-image:
+    repeating-linear-gradient(to right, var(--ole-ruler-tick-major) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-major-step)),
+    repeating-linear-gradient(to right, var(--ole-ruler-tick-minor) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-minor-step));
+  background-size: 100% var(--prism-ruler-major-length), 100% var(--prism-ruler-minor-length);
+  background-repeat: no-repeat;
+  background-position: left bottom;
 }
 
 .prism-ruler-left {
@@ -63,6 +73,12 @@
   width: var(--prism-ruler-left-width);
   border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   border-inline-end: 0;
+  background-image:
+    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-major) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-major-step)),
+    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-minor) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-minor-step));
+  background-size: var(--prism-ruler-major-length) 100%, var(--prism-ruler-minor-length) 100%;
+  background-repeat: no-repeat;
+  background-position: right top;
 }
 
 .prism-ruler-mark {
@@ -71,6 +87,9 @@
   place-items: center;
   --prism-ruler-tick-size: var(--ole-ruler-border-width);
 }
+
+.prism-ruler-top .prism-ruler-mark { padding-block-end: var(--prism-ruler-major-length); }
+.prism-ruler-left .prism-ruler-mark { padding-inline-end: var(--prism-ruler-major-length); }
 
 .prism-ruler-mark::after {
   content: "";
@@ -113,6 +132,57 @@
   background: var(--ole-ruler-track-bg);
   color: var(--ole-ruler-label);
   font: 12px/1.5 var(--ole-typography-font-family-mono);
+}
+
+/* The inset host is measured before its one-pixel frame or tracks consume space.
+   Hidden tracks collapse their auto grid tracks without an empty gutter. */
+.prism-ruler-shell[data-inset] {
+  display: grid;
+  border: 0;
+}
+
+.prism-ruler-layout {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+}
+
+.prism-ruler-layout > .prism-ruler-marks { display: contents; }
+.prism-ruler-layout > .prism-ruler-marks > * { position: static; }
+
+.prism-ruler-layout > .prism-ruler-marks > .prism-ruler-origin {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  border: 0;
+  border-block-end: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+  border-inline-end: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+}
+
+.prism-ruler-layout > .prism-ruler-marks > .prism-ruler-top {
+  grid-area: 1 / 2;
+  border: 0;
+  border-block-end: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+}
+
+.prism-ruler-layout > .prism-ruler-marks > .prism-ruler-left {
+  grid-area: 2 / 1;
+  border: 0;
+  border-inline-end: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+}
+
+.prism-ruler-layout > .prism-ruler-toolbar { grid-area: 1 / 1 / 2 / -1; }
+.prism-ruler-content { grid-area: 2 / 2; min-inline-size: 0; }
+
+.prism-ruler-accessible-reading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @supports (container-type: inline-size) {

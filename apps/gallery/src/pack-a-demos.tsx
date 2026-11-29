@@ -103,25 +103,23 @@ function StructuralRulerDemo() {
   return (
     <section aria-labelledby="foundation-ruler-title">
       <h3 id="foundation-ruler-title" className="text-ui-title">Structural ruler</h3>
-      <div className="foundation-ruler-gutter">
-        <PrismRulerShell originLabel="Q" columns={rulerSections} rows={rulerRows}
-          activeRow={active.row} activeColumn={active.column}>
-          <div className="foundation-ruler-grid">
-            {rulerQuestions.map((question) => rulerSections.map((column) => {
-              const row = question.label;
-              const selectCell = () => setActive({ row, column });
-              return (
-                <button type="button" key={`${row}-${column}`} className="foundation-ruler-cell"
-                  aria-current={(row === active.row && column === active.column) || undefined}
-                  onFocus={selectCell} onClick={selectCell}>
-                  <span className="text-ui-action">{row} · {column}</span>
-                  <span className="text-ui-body">{question[column]}</span>
-                </button>
-              );
-            }))}
-          </div>
-        </PrismRulerShell>
-      </div>
+      <PrismRulerShell inset originLabel="Q" columns={rulerSections} rows={rulerRows}
+        activeRow={active.row} activeColumn={active.column}>
+        <div className="foundation-ruler-grid">
+          {rulerQuestions.map((question) => rulerSections.map((column) => {
+            const row = question.label;
+            const selectCell = () => setActive({ row, column });
+            return (
+              <button type="button" key={`${row}-${column}`} className="foundation-ruler-cell"
+                aria-current={(row === active.row && column === active.column) || undefined}
+                onPointerEnter={selectCell} onFocus={selectCell} onClick={selectCell}>
+                <span className="text-ui-action">{row} · {column}</span>
+                <span className="text-ui-body">{question[column]}</span>
+              </button>
+            );
+          }))}
+        </div>
+      </PrismRulerShell>
     </section>
   );
 }

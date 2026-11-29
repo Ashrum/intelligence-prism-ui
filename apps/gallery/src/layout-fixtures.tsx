@@ -3,10 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import {
   AppShell, Badge, BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, FilterSummaryList, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
-  Popover, PopoverPopup, PopoverTrigger, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
+  Popover, PopoverPopup, PopoverTrigger, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Tabs, TabsList, TabsTab, ToastProvider, WorkbenchDialog, toastManager,
   useBasketDrawer, useDrawerChannel, useLeaveGuard, useProcessHost,
-  type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type ProcessAction,
+  type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
 
 const fixtures = {
@@ -282,28 +282,60 @@ function FocusFixture({ switcher }: { switcher: ReactNode }) {
   return <AppShell {...config} />;
 }
 
+const paperQuestionNumber = 6;
+const paperRow = `Q${paperQuestionNumber}`;
+const paperColumns = ["题干", "作答记录"] as const;
+const paperTitle = `原卷 · 数学第 ${paperQuestionNumber} 题`;
+const paperPrompt = "已知函数 f(x) = x² − 4x + 3。求图像与坐标轴的交点，并说明对称轴的位置。";
+const paperAnswer = [
+  "f(x) = (x − 1)(x − 3)，当 x = 1 或 x = 3 时，f(x) = 0。",
+  "图像与 x 轴交于 (1, 0) 与 (3, 0)，与 y 轴交于 (0, 3)。",
+  "对称轴为 x = 2。",
+];
+
 function FocusStage({ restoreInline, onRestore, edge, toolbar }: {
   restoreInline: boolean; onRestore: () => void; edge: boolean; toolbar: ReactNode;
 }) {
+  const [activeColumn, setActiveColumn] = useState<(typeof paperColumns)[number]>(paperColumns[0]);
   useEffect(() => { if (restoreInline) onRestore(); }, [restoreInline, onRestore]);
   return (
-    <PaperStage edgeToEdge={edge} toolbarHeight={40} toolbar={toolbar} ruler={{
-      top: <div className="fixture-ruler-top">{["0", "1", "2", "3", "4", "5", "6", "7"].map((mark) => <span key={mark}>{mark}</span>)}</div>,
-      left: <div className="fixture-ruler-left">{["A", "B", "C", "D", "E", "F"].map((mark) => <span key={mark}>{mark}</span>)}</div>,
-    }}><PaperSample /></PaperStage>
+    <PaperStage edgeToEdge={edge} toolbarHeight={40} toolbar={toolbar}>
+      <PrismRulerShell className="fixture-focus-sheet" inset maxWidth="none" originLabel="题" rows={[paperRow]} columns={paperColumns}
+        activeRow={paperRow} activeColumn={activeColumn}
+        formatReadout={(_row, column) => `第 ${paperQuestionNumber} 题 · ${column}`}>
+        <article className="fixture-paper fixture-indexed-paper" data-ole-context="paperForcedLight" aria-label={paperTitle}>
+          {paperColumns.map((column) => (
+            <section key={column} aria-label={column} tabIndex={0} aria-current={column === activeColumn || undefined}
+              onPointerEnter={() => setActiveColumn(column)} onFocus={() => setActiveColumn(column)}
+              onClick={() => setActiveColumn(column)}>
+              {column === "题干" ? (
+                <>
+                  <h1 className="text-ui-title">{paperTitle}</h1>
+                  <p className="text-read-body">{paperPrompt}</p>
+                </>
+              ) : (
+                <>
+                  <h2 className="text-ui-title">{column}</h2>
+                  {paperAnswer.map((line) => <p key={line} className="text-read-body">{line}</p>)}
+                  <label className="grid gap-2">原卷批注<input className="fixture-input" /></label>
+                </>
+              )}
+            </section>
+          ))}
+        </article>
+      </PrismRulerShell>
+    </PaperStage>
   );
 }
 
 function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?: boolean; heading?: "h1" | "h2" }) {
   return (
     <article data-ole-context="paperForcedLight" className="fixture-paper m-2 min-w-72 space-y-5 border p-5">
-      <Heading className="text-ui-title">原卷 · 数学第 6 题</Heading>
-      <p>已知函数 f(x) = x² − 4x + 3。求图像与坐标轴的交点，并说明对称轴的位置。</p>
+      <Heading className="text-ui-title">{paperTitle}</Heading>
+      <p>{paperPrompt}</p>
       <p>作答记录</p>
       <div className="space-y-4">
-        <p>f(x) = (x − 1)(x − 3)，当 x = 1 或 x = 3 时，f(x) = 0。</p>
-        <p>图像与 x 轴交于 (1, 0) 与 (3, 0)，与 y 轴交于 (0, 3)。</p>
-        <p>对称轴为 x = 2。</p>
+        {paperAnswer.map((line) => <p key={line}>{line}</p>)}
       </div>
       {!readOnly && <label className="grid gap-2">原卷批注<input className="fixture-input" /></label>}
     </article>
@@ -616,10 +648,11 @@ const components = {
   grading: GradingFixture, overlays: OverlaysFixture, states: StatesFixture,
 };
 
-export function LayoutFixtures({ initialFixture, theme, oleContext }: {
+export function LayoutFixtures({ initialFixture, theme, oleContext, density }: {
   initialFixture: Fixture;
   theme: string;
   oleContext: OleContext;
+  density: OleDensity;
 }) {
   const [fixture, setFixture] = useState(initialFixture);
   const Component = components[fixture];
@@ -636,7 +669,7 @@ export function LayoutFixtures({ initialFixture, theme, oleContext }: {
     </select>
   );
   return (
-    <div data-prism-theme={theme} data-ole-context={oleContext} className="layout-fixture" lang="zh">
+    <div data-prism-theme={theme} data-ole-context={oleContext} data-ole-density={density} className="layout-fixture" lang="zh">
       <LeaveGuardProvider key={fixture}>
         <DrawerChannelProvider>
           <Component switcher={switcher} />

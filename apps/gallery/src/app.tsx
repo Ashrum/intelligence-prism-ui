@@ -94,6 +94,7 @@ const themeContexts: Record<Theme, OleContext> = {
 };
 
 const themeKey = "ole-gallery-theme";
+const densityKey = "ole-gallery-density";
 const sections = [
   { id: "foundations", label: "Foundations" },
   { id: "controls", label: "Controls" },
@@ -117,13 +118,25 @@ const assignmentRows = [
   { id: "reading-inference", title: "Reading inference", subject: "Language arts", status: "Draft" },
 ];
 
-function initialTheme(): Theme {
+function readPreference(key: string) {
   try {
-    const saved = localStorage.getItem(themeKey);
-    if (saved && Object.hasOwn(themes, saved)) return saved as Theme;
+    return localStorage.getItem(key);
   } catch {
-    // Storage can be unavailable in restricted browser contexts.
+    return null;
   }
+}
+
+function savePreference(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // The preference still applies to this page when storage is unavailable.
+  }
+}
+
+function initialTheme(): Theme {
+  const saved = readPreference(themeKey);
+  if (saved && Object.hasOwn(themes, saved)) return saved as Theme;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
@@ -359,20 +372,20 @@ function DataDisplay() {
 
 export function App() {
   const [theme, setTheme] = useState(initialTheme);
-  const [density, setDensity] = useState<OleDensity>("default");
+  const [density, setDensity] = useState<OleDensity>(() => readPreference(densityKey) === "compact" ? "compact" : "default");
   const oleContext = themeContexts[theme];
   const [fixture] = useState(readLayoutFixture);
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   function changeTheme(next: Theme) {
     setTheme(next);
-    try {
-      localStorage.setItem(themeKey, next);
-    } catch {
-      // The theme still applies to the current page.
-    }
+    savePreference(themeKey, next);
+  }
+  function changeDensity(next: OleDensity) {
+    setDensity(next);
+    savePreference(densityKey, next);
   }
 
-  if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} oleContext={oleContext} />;
+  if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} oleContext={oleContext} density={density} />;
 
   return (
     <div className="gallery" data-prism-theme={theme} data-ole-context={oleContext} data-ole-density={density}>
@@ -413,7 +426,7 @@ export function App() {
                   {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
                 </nav>
                 <div className="sheet-content">
-                  <Foundations density={density} onDensityChange={setDensity} />
+                  <Foundations density={density} onDensityChange={changeDensity} />
                   <Controls />
                   <Overlays />
                   <DataDisplay />
