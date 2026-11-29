@@ -4,17 +4,17 @@ import {
   PopoverTitle, PopoverTrigger, Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger, TopBar,
 } from "@ole/ui";
 import {
-  Bell, BellDot, BookOpen, ChartColumnBig, ChartNoAxesColumnIncreasing, Circle, CircleCheck, ClipboardCheck,
+  Bell, BellDot, BookOpen, ChartColumnBig, ChartNoAxesCombined, Circle, CircleCheck, ClipboardCheck,
   Clock3, Inbox, ListChecks, Menu, Search, Sparkles,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { DemoSection } from "./demo-section";
 
 const areas = [
   { id: "agent", label: "Agent", icon: Sparkles },
   { id: "grading", label: "智能批阅", icon: ClipboardCheck },
   { id: "resources", label: "教学资源", icon: BookOpen },
-  { id: "analytics", label: "学情分析", icon: ChartNoAxesColumnIncreasing },
+  { id: "analytics", label: "学情分析", icon: ChartNoAxesCombined },
 ] as const;
 type Area = typeof areas[number];
 
@@ -44,6 +44,17 @@ function areaHref(area: Area["id"]) {
   return `?${params}#teacher-topbar`;
 }
 
+export function TeacherBellIcon({ unread }: { unread: boolean }) {
+  return unread ? <BellDot aria-hidden="true" className="teacher-topbar-bell-dot" /> : <Bell aria-hidden="true" />;
+}
+
+export function GradingReminderDot() {
+  return <>
+    <Circle aria-hidden="true" size={6} className="teacher-topbar-grading-dot size-1.5 shrink-0" />
+    <span className="sr-only">有待处理事项</span>
+  </>;
+}
+
 function AreaLinks({ active, example, inSheet = false }: {
   active: Area["id"];
   example: TopbarExample;
@@ -61,15 +72,11 @@ function AreaLinks({ active, example, inSheet = false }: {
           <Button key={id} size="sm" variant={selected && !underline ? "secondary" : "ghost"}
             render={<a href={areaHref(id)} />}
             aria-current={selected ? "page" : undefined}
+            data-teacher-module={example.id === "candidate" ? id : undefined}
             className={inSheet ? "w-full justify-start" : undefined}>
             {!underline && <Icon aria-hidden="true" fill={selected ? "currentColor" : "none"} data-teacher-area-icon={id} />}
             <span className="teacher-topbar-nav-label">{label}</span>
-            {id === "grading" && pendingGrading > 0 && (
-              <>
-                <Circle aria-hidden="true" size={6} className="teacher-topbar-grading-dot size-1.5 shrink-0" />
-                <span className="sr-only">有待处理事项</span>
-              </>
-            )}
+            {id === "grading" && pendingGrading > 0 && <GradingReminderDot />}
           </Button>
         );
       })}
@@ -96,7 +103,7 @@ function GradingL2Preview() {
               className="min-h-9 w-full justify-start" onClick={() => setSelected(id)}>
               <Icon aria-hidden="true" />{label}
               <Badge id={countId} size="sm" variant="secondary"
-                className={id === "mine" ? "ms-auto teacher-topbar-reminder-count" : "ms-auto"}>{count}</Badge>
+                className={id === "mine" && count > 0 ? "ms-auto teacher-topbar-reminder-count" : "ms-auto"}>{count}</Badge>
             </Button>
           );
         })}
@@ -105,12 +112,46 @@ function GradingL2Preview() {
   );
 }
 
-function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
+function WorkbenchSearchTrigger({ outline = true }: { outline?: boolean }) {
+  const shortcut = /Mac|iPad|iPhone/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+  return (
+    <CommandDialogTrigger aria-label="搜索工作台页面" aria-keyshortcuts="Control+K Meta+K"
+      data-teacher-topbar-search="" className="teacher-topbar-search"
+      render={<Button variant={outline ? "outline" : "ghost"} size="sm" />}>
+      <Search aria-hidden="true" />
+      <span className="teacher-topbar-search-label">搜索</span>
+      <Kbd className="teacher-topbar-search-label" aria-hidden="true">{shortcut}</Kbd>
+    </CommandDialogTrigger>
+  );
+}
+
+function WorkbenchSearchPopup() {
+  return (
+    <CommandDialogPopup className="max-w-sm">
+      <CommandDialogPrimitive.Title className="sr-only">搜索工作台页面</CommandDialogPrimitive.Title>
+      <CommandDialogPrimitive.Description className="sr-only">在四个工作台模块中查找并切换。</CommandDialogPrimitive.Description>
+      <Command items={areas} itemToStringValue={(item) => (item as Area).label}>
+        <CommandInput aria-label="搜索功能模块" placeholder="搜索功能模块…" />
+        <CommandPanel>
+          <CommandEmpty>未找到匹配模块。</CommandEmpty>
+          <CommandList>
+            {(area: Area) => (
+              <CommandItem key={area.id} value={area} onClick={() => window.location.assign(areaHref(area.id))}>
+                <area.icon aria-hidden="true" />{area.label}
+              </CommandItem>
+            )}
+          </CommandList>
+        </CommandPanel>
+      </Command>
+    </CommandDialogPopup>
+  );
+}
+
+function TeacherTopbar({ example, active, unread, onReadAll }: {
   example: TopbarExample;
   active: Area["id"];
   unread: boolean;
   onReadAll: () => void;
-  shortcut: string;
 }) {
   const noticeLabel = unread ? "通知，有未读" : "通知";
   const dailyStyle = example.id === "daily";
@@ -138,17 +179,11 @@ function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
           context={<AreaLinks active={active} example={example} />}
           actions={
             <>
-              <CommandDialogTrigger aria-label="搜索工作台页面" aria-keyshortcuts="Control+K Meta+K"
-                data-teacher-topbar-search="" className="teacher-topbar-search"
-                render={<Button variant={example.searchOutline ? "outline" : "ghost"} size="sm" />}>
-                <Search aria-hidden="true" />
-                <span className="teacher-topbar-search-label">搜索</span>
-                <Kbd className="teacher-topbar-search-label" aria-hidden="true">{shortcut}</Kbd>
-              </CommandDialogTrigger>
+              <WorkbenchSearchTrigger outline={example.searchOutline} />
               <Popover>
                 <PopoverTrigger aria-label={noticeLabel}
                   render={<Button variant="ghost" size="icon-sm" className="teacher-topbar-bell" />}>
-                  {unread ? <BellDot aria-hidden="true" /> : <Bell aria-hidden="true" />}
+                  <TeacherBellIcon unread={unread} />
                 </PopoverTrigger>
                 <PopoverPopup align="end" collisionPadding={8}
                   className={dailyStyle ? "w-80 max-w-[var(--available-width)] rounded-2xl" : "w-72 max-w-[var(--available-width)]"}>
@@ -182,23 +217,17 @@ function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
   );
 }
 
-export function TeacherTopbarDemo() {
-  const [unread, setUnread] = useState(true);
-  const exampleList = useRef<HTMLDivElement>(null);
-  const selected = new URLSearchParams(window.location.search).get("teacher-area");
-  const active = areas.find(({ id }) => id === selected)?.id ?? "grading";
-  const shortcut = /Mac|iPad|iPhone/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
-
+function useWorkbenchSearchShortcut(sectionId: "teacher-topbar" | "workbench-search") {
   useEffect(() => {
     function openSearch(event: KeyboardEvent) {
-      const list = exampleList.current;
+      const section = document.getElementById(sectionId);
       const focus = document.activeElement;
-      if (!list || event.defaultPrevented || event.repeat || !(event.ctrlKey || event.metaKey)
+      if (!section || event.defaultPrevented || event.repeat || !(event.ctrlKey || event.metaKey)
         || event.key.toLowerCase() !== "k") return;
-      if (focus !== document.body && !list.contains(focus)) return;
-      if (focus === document.body && window.location.hash !== "#teacher-topbar") return;
+      if (focus !== document.body && !section.contains(focus)) return;
+      if (focus === document.body && window.location.hash !== `#${sectionId}`) return;
       if (document.querySelector('[role="dialog"][data-open], [role="alertdialog"][data-open]')) return;
-      const row = focus?.closest("[data-teacher-topbar-variant]") ?? list;
+      const row = focus?.closest("[data-teacher-topbar-variant]") ?? section;
       const search = row.querySelector<HTMLButtonElement>("[data-teacher-topbar-search]");
       if (!search) return;
       event.preventDefault();
@@ -207,33 +236,36 @@ export function TeacherTopbarDemo() {
     }
     document.addEventListener("keydown", openSearch);
     return () => document.removeEventListener("keydown", openSearch);
-  }, []);
+  }, [sectionId]);
+}
+
+export function WorkbenchSearchDemo() {
+  useWorkbenchSearchShortcut("workbench-search");
+  return (
+    <DemoSection id="workbench-search" title="工作台搜索 · Command" lang="zh">
+      <CommandDialog>
+        <div className="flex"><WorkbenchSearchTrigger /></div>
+        <WorkbenchSearchPopup />
+      </CommandDialog>
+    </DemoSection>
+  );
+}
+
+export function TeacherTopbarDemo() {
+  const [unread, setUnread] = useState(true);
+  const selected = new URLSearchParams(window.location.search).get("teacher-area");
+  const active = areas.find(({ id }) => id === selected)?.id ?? "grading";
+  useWorkbenchSearchShortcut("teacher-topbar");
 
   return (
     <DemoSection id="teacher-topbar" title="教师工作台顶栏对照" lang="zh">
       <CommandDialog>
-        <div ref={exampleList} className="grid min-w-0 gap-(--ole-section-gap)">
+        <div className="grid min-w-0 gap-(--ole-section-gap)">
           {examples.map(example => <TeacherTopbar key={example.id} example={example} active={active}
-            unread={unread} onReadAll={() => setUnread(false)} shortcut={shortcut} />)}
+            unread={unread} onReadAll={() => setUnread(false)} />)}
           <GradingL2Preview />
         </div>
-        <CommandDialogPopup className="max-w-sm">
-          <CommandDialogPrimitive.Title className="sr-only">搜索工作台页面</CommandDialogPrimitive.Title>
-          <CommandDialogPrimitive.Description className="sr-only">在四个工作台模块中查找并切换。</CommandDialogPrimitive.Description>
-          <Command items={areas} itemToStringValue={(item) => (item as Area).label}>
-            <CommandInput aria-label="搜索功能模块" placeholder="搜索功能模块…" />
-            <CommandPanel>
-              <CommandEmpty>未找到匹配模块。</CommandEmpty>
-              <CommandList>
-                {(area: Area) => (
-                  <CommandItem key={area.id} value={area} onClick={() => window.location.assign(areaHref(area.id))}>
-                    <area.icon aria-hidden="true" />{area.label}
-                  </CommandItem>
-                )}
-              </CommandList>
-            </CommandPanel>
-          </Command>
-        </CommandDialogPopup>
+        <WorkbenchSearchPopup />
       </CommandDialog>
     </DemoSection>
   );

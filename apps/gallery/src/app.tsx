@@ -85,7 +85,7 @@ import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
-import { TeacherTopbarDemo } from "./teacher-topbar-demo";
+import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { WaveTwoDemos } from "./wave-two-demos";
 
 const themes = {
@@ -104,6 +104,7 @@ const sections = [
   { id: "pagination", label: "列表翻页", lang: "zh" },
   { id: "reminders", label: "提醒气泡", lang: "zh" },
   { id: "navigation-buttons", label: "导航按钮", lang: "zh" },
+  { id: "workbench-search", label: "工作台搜索", lang: "zh" },
   { id: "tabs", label: "Tabs" },
   { id: "sliders", label: "滑块", lang: "zh" },
   { id: "toolbar", label: "文档工具栏", lang: "zh" },
@@ -491,6 +492,7 @@ export function App() {
                   <PaginationDemo />
                   <ReminderDemo />
                   <NavigationButtonsDemo />
+                  <WorkbenchSearchDemo />
                   <TabsDemo />
                   <SliderDemo />
                   <ToolbarDemo />

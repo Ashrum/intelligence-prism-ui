@@ -3,13 +3,14 @@ import {
   PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive,
 } from "@ole/ui";
 import {
-  Bell, Bookmark, CircleAlert, CircleCheck, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
+  Bookmark, CircleAlert, CircleCheck, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
   TriangleAlert, UserCheck,
 } from "lucide-react";
 import { useState } from "react";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
+import { TeacherBellIcon } from "./teacher-topbar-demo";
 
 export function StatusLabelsDemo() {
   return (
@@ -22,6 +23,13 @@ export function StatusLabelsDemo() {
             <Badge variant="info">处理中</Badge>
             <Badge variant="success">已完成</Badge>
             <Badge variant="secondary">12 份答卷</Badge>
+          </dd>
+        </div>
+        <div className="grid gap-(--ole-inline-gap)">
+          <dt className="text-ui-meta text-muted-foreground">批阅计数</dt>
+          <dd className="flex w-44 max-w-full items-center gap-2 text-ui-action">
+            <span>待我处理</span>
+            <Badge size="sm" variant="secondary" className="ms-auto teacher-topbar-reminder-count">3</Badge>
           </dd>
         </div>
         <div className="grid gap-(--ole-inline-gap)">
@@ -45,13 +53,13 @@ export function StatusLabelsDemo() {
   );
 }
 
-const unreadOptions = { "0": "0 条", "3": "3 条", "120": "120 条" };
-type UnreadOption = keyof typeof unreadOptions;
+const noticeStates = { unread: "有未读", read: "全部已读" };
+type NoticeState = keyof typeof noticeStates;
 
 export function ReminderDemo() {
-  const [unreadOption, setUnreadOption] = useState<UnreadOption>("3");
+  const [noticeState, setNoticeState] = useState<NoticeState>("unread");
   const [saved, setSaved] = useState(false);
-  const unread = Number(unreadOption);
+  const unread = noticeState === "unread";
   const toast = ToastPrimitive.useToastManager();
 
   function toggleReminder() {
@@ -62,22 +70,21 @@ export function ReminderDemo() {
   return (
     <DemoSection id="reminders" title="提醒气泡 · Tooltip、Popover、Toast" lang="zh">
       <div className="flex flex-wrap items-center gap-(--ole-section-gap)">
-        <GallerySelect label="未读数量" showLabel options={unreadOptions}
-          value={unreadOption} onValueChange={setUnreadOption} />
+        <GallerySelect label="通知状态" showLabel options={noticeStates}
+          value={noticeState} onValueChange={setNoticeState} />
         <Popover>
-          <PopoverTrigger render={<Button variant="outline" />}
-            aria-label={unread > 0 ? `通知，${unread} 条未读` : "通知"}>
-            <Bell aria-hidden="true" />通知
-            {unread > 0 && <Badge variant="error" size="sm" aria-hidden="true">{unread > 99 ? "99+" : unread}</Badge>}
+          <PopoverTrigger render={<Button variant="ghost" size="icon-sm" />}
+            aria-label={unread ? "通知，有未读" : "通知"}>
+            <TeacherBellIcon unread={unread} />
           </PopoverTrigger>
           <PopoverPopup className="w-64 max-w-[var(--available-width)]" align="start">
             <PopoverTitle>批阅通知</PopoverTitle>
             <PopoverDescription>
-              {unread > 0 ? `有 ${unread} 条未读通知。最新一条来自试卷复核。` : "所有通知均已读。"}
+              {unread ? "试卷复核有新通知。" : "所有通知均已读。"}
             </PopoverDescription>
-            {unread > 0 && (
+            {unread && (
               <PopoverClose render={<Button variant="outline" size="sm" className="mt-3" />}
-                onClick={() => setUnreadOption("0")}>全部标为已读</PopoverClose>
+                onClick={() => setNoticeState("read")}>全部标为已读</PopoverClose>
             )}
           </PopoverPopup>
         </Popover>

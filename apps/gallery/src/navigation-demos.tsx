@@ -4,10 +4,11 @@ import {
   PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
   Tabs, TabsList, TabsPanel, TabsTab, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup,
 } from "@ole/ui";
-import { ArrowLeft, ChevronLeft, ChevronRight, CircleAlert, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
+import { GradingReminderDot } from "./teacher-topbar-demo";
 
 function navigationHref(destination: "question-bank" | "papers" | "review") {
   return `?navigation=${destination}#navigation-buttons`;
@@ -23,11 +24,18 @@ export function NavigationButtonsDemo() {
       <div className="grid gap-(--ole-inline-gap)">
         <nav aria-label="一级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
           <Button size="sm" variant={resourcesActive ? "secondary" : "ghost"}
-            aria-current={resourcesActive ? "location" : undefined}
-            render={<a href={navigationHref("papers")} />}>教学资源</Button>
+            aria-current={resourcesActive ? "location" : undefined} data-teacher-module="resources"
+            render={<a href={navigationHref("papers")} />}>
+            <BookOpen aria-hidden="true" fill={resourcesActive ? "currentColor" : "none"} data-teacher-area-icon="resources" />
+            <span className="teacher-topbar-nav-label">教学资源</span>
+          </Button>
           <Button size="sm" variant={resourcesActive ? "ghost" : "secondary"}
-            aria-current={resourcesActive ? undefined : "location"}
-            render={<a href={navigationHref("review")} />}>智能批阅</Button>
+            aria-current={resourcesActive ? undefined : "location"} data-teacher-module="grading"
+            render={<a href={navigationHref("review")} />}>
+            <ClipboardCheck aria-hidden="true" fill={resourcesActive ? "none" : "currentColor"} data-teacher-area-icon="grading" />
+            <span className="teacher-topbar-nav-label">智能批阅</span>
+            <GradingReminderDot />
+          </Button>
         </nav>
         <nav aria-label="二级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
           {resourcesActive ? (
