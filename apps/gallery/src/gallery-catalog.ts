@@ -21,6 +21,10 @@ const coss = (...names: string[]): Reference[] => names.map((name) => ({ label: 
 const reactTable = { label: "TanStack Table", href: "https://tanstack.com/table/latest" };
 const dayPicker = { label: "React DayPicker", href: "https://daypicker.dev/v9" };
 const panels = { label: "react-resizable-panels", href: "https://github.com/bvaughn/react-resizable-panels" };
+const shadcn = (name: string, label: string): Reference[] => [
+  { label: `shadcn/ui Base ${label}`, href: `https://ui.shadcn.com/docs/components/base/${name}` },
+  { label: `Base ${label} 源码`, href: `https://github.com/shadcn-ui/ui/blob/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/${name}.tsx` },
+];
 const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/${name}.tsx` }];
 
 export const componentGroups: GalleryGroup[] = [
@@ -72,8 +76,9 @@ export const componentGroups: GalleryGroup[] = [
       extension: "OLE 维护单行草稿及确认、取消和回焦。" },
     { id: "file-upload", label: "文件选择", sample: demo("wave-two-demos"), exports: ["FileUpload", "Input", "Button", "Field", "FieldDescription", "FieldError", "Alert"],
       action: "选择文件、移除队列项、处理失败后重试", states: "类型和大小校验、重选同文件、重复项、移除后回焦、失败保留和重试",
-      implementation: [shared("particles/file-upload")], recipes: coss("input#file", "field"), history: dice("file-upload"),
-      extension: "COSS File Input 调用系统文件选择器。OLE 用独立按钮和队列表达累计选择，处理由宿主提供，Gallery 模拟失败和成功。" },
+      implementation: [shared("particles/file-upload"), "packages/ui/src/particles/SOURCE.md"],
+      recipes: [...coss("input#file", "field"), ...shadcn("attachment", "Attachment")], history: dice("file-upload"),
+      extension: "COSS Input 与 Button 调用系统选择器。队列行采用 Base Attachment 的媒体、名称、元数据和操作结构。OLE 保留累计选择、校验和回焦，宿主提供处理与重试。" },
   ] },
   { label: "提示与浮层", examples: [
     { id: "reminders", label: "提醒与通知", sample: demo("feedback-demos"), exports: ["Tooltip", "Popover", "ToastProvider", "Toggle"],
@@ -104,8 +109,8 @@ export const componentGroups: GalleryGroup[] = [
       extension: "OLE 包装行高测量、底部跟随和滚动快照。操作栏由基础控件组合。" },
     { id: "resizable-panels", label: "可调整分栏", sample: demo("wave-two-demos"), exports: ["ResizablePanelGroup", "ResizablePanel", "ResizableHandle", "NumberField", "ToggleGroup", "ToggleGroupItem"],
       action: "拖动或键盘调整分栏比例，折叠或选择预设", states: "精细步进、输入、复位、单选、自由比例无选中",
-      implementation: [shared("resizable-panels")], recipes: coss("number-field", "toggle-group"), drivers: [panels],
-      history: [{ label: "shadcn/ui Base Resizable 对照", href: "https://ui.shadcn.com/docs/components/base/resizable" }], extension: "OLE 基于面板库增加可访问的步进、复位；预设用 COSS 单选组。" },
+      implementation: [shared("resizable-panels"), "packages/ui/SOURCE.md"], recipes: [...coss("number-field", "toggle-group"), ...shadcn("resizable", "Resizable")], drivers: [panels],
+      extension: "可见把手采用 Base Resizable 的 withHandle 配方。OLE 保留触控热区、键盘步进、复位和自定义内容；预设用 COSS 单选组。" },
   ] },
 ];
 

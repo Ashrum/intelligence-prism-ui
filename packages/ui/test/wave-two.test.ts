@@ -15,6 +15,17 @@ test("Wave 2 components and hook are available from the public ESM entry", () =>
   ]) assert.equal(typeof component, "function");
 });
 
+test("ResizableHandle offers an optional decorative grip and preserves caller children", () => {
+  const markup = (handle: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(ResizablePanelGroup, null, handle));
+  const plain = markup(createElement(ResizableHandle));
+  const marked = markup(createElement(ResizableHandle, { withHandle: true }));
+  const custom = markup(createElement(ResizableHandle, { withHandle: true }, createElement("span", null, "Custom grip")));
+  assert.doesNotMatch(plain, /data-slot="resizable-handle-grip"/);
+  assert.match(marked, /data-slot="resizable-handle-grip" aria-hidden="true"/);
+  assert.match(custom, />Custom grip</);
+  assert.doesNotMatch(custom, /data-slot="resizable-handle-grip"/);
+});
+
 test("Calendar defaults to Chinese and Monday, with a configurable week start", () => {
   const month = new Date(2026, 8, 1);
   const html = renderToStaticMarkup(createElement(Calendar, { mode: "single", defaultMonth: month }));

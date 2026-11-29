@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus, X } from "lucide-react";
+import { FileIcon, FilePlus, X } from "lucide-react";
 import { useId, useRef, useState, type ReactElement } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
@@ -114,15 +114,21 @@ export function FileUpload({
       {files.length > 0 && (
         <ul aria-label={queueLabel} role="list" className="grid w-full gap-1">
           {files.map((file, index) => (
-            <li key={`${index}:${file.name}`} className="flex min-w-0 items-center gap-2 rounded-lg border bg-card px-2 py-1 text-sm text-card-foreground">
-              <span className="min-w-0 flex-1 wrap-anywhere">{file.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatFileSize(file.size)}</span>
-              <span className="pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center">
-                <Button variant="ghost" size="icon-xs" aria-label={removeLabel(file)} disabled={disabled}
+            <li key={`${index}:${file.name}`} data-slot="attachment"
+              className="relative flex min-w-0 max-w-full items-center gap-3 rounded-md border border-border bg-card p-2 text-sm text-card-foreground">
+              <div data-slot="attachment-media" aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-sm bg-muted text-muted-foreground">
+                <FileIcon size={16} />
+              </div>
+              <div data-slot="attachment-content" className="min-w-0 max-w-full flex-1">
+                <span data-slot="attachment-title" className="block wrap-anywhere font-medium">{file.name}</span>
+                <span data-slot="attachment-description" className="block text-xs text-muted-foreground tabular-nums">{formatFileSize(file.size)}</span>
+              </div>
+              <div data-slot="attachment-actions" className="flex shrink-0 items-center justify-center pointer-coarse:size-11">
+                <Button data-slot="attachment-action" variant="ghost" size="icon-xs" aria-label={removeLabel(file)} disabled={disabled}
                   onClick={() => { update(files.filter((_, position) => position !== index)); trigger.current?.focus(); }}>
                   <X aria-hidden="true" />
                 </Button>
-              </span>
+              </div>
             </li>
           ))}
         </ul>

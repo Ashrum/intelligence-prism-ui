@@ -102,6 +102,10 @@ test("DataTable puts keyboard scrolling on its bounded container and tabular num
 test("file sizes, the selected date and calendar grid use tabular figures", () => {
   const file = new File([new Uint8Array(2048)], "review.txt");
   const upload = renderToStaticMarkup(h(FileUpload, { defaultValue: [file], maxSize: 4096 }));
+  assert.match(upload, /<li[^>]+data-slot="attachment"/);
+  assert.match(upload, /data-slot="attachment-title"[^>]*>review\.txt/);
+  assert.match(upload, /data-slot="attachment-description"[^>]*>2 KiB/);
+  assert.match(upload, /data-slot="attachment-action"[^>]*aria-label="Remove review\.txt"/);
   assert.match(upload, /class="[^"]*tabular-nums[^"]*">Up to 4 KiB per file/);
   assert.match(upload, /class="[^"]*tabular-nums[^"]*">2 KiB/);
   const date = new Date(2026, 10, 23);

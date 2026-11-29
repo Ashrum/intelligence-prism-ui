@@ -74,6 +74,8 @@ export function ResizablePanel({
 }
 
 export interface ResizableHandleProps extends SeparatorProps {
+  /** Show the shared decorative grip. Custom children take its place. */
+  withHandle?: boolean;
   /** Optional legacy pixel step. Supplying either pixel override keeps both steps in pixels. */
   keyboardStep?: number;
   /** Shift+arrow pixel step when using legacy pixel overrides. */
@@ -81,7 +83,7 @@ export interface ResizableHandleProps extends SeparatorProps {
 }
 
 export function ResizableHandle({
-  className, disabled, disableDoubleClick, keyboardStep, largeKeyboardStep,
+  children, className, disabled, disableDoubleClick, keyboardStep, largeKeyboardStep, withHandle,
   onKeyDownCapture, onDoubleClick, ...props
 }: ResizableHandleProps): ReactElement {
   const parent = useParentGroup();
@@ -107,6 +109,7 @@ export function ResizableHandle({
         "relative grid place-items-center bg-card outline-none after:pointer-events-none after:bg-input focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[separator=active]:after:bg-(--ole-accent-blue-ui) data-[separator=hover]:after:bg-(--ole-accent-blue-ui) aria-disabled:cursor-default",
         "aria-[orientation=vertical]:w-(--ole-interaction-min-hit-target) aria-[orientation=vertical]:cursor-col-resize aria-[orientation=vertical]:after:h-full aria-[orientation=vertical]:after:w-(--ole-interaction-resizable-visual-width)",
         "aria-[orientation=horizontal]:h-(--ole-interaction-min-hit-target) aria-[orientation=horizontal]:cursor-row-resize aria-[orientation=horizontal]:after:h-(--ole-interaction-resizable-visual-width) aria-[orientation=horizontal]:after:w-full",
+        "[&[aria-orientation=horizontal]>[data-slot=resizable-handle-grip]]:rotate-90",
         className,
       )}
       data-slot="resizable-handle"
@@ -158,6 +161,11 @@ export function ResizableHandle({
         }
       }}
       {...props}
-    />
+    >
+      {children ?? (withHandle && (
+        <div data-slot="resizable-handle-grip" aria-hidden="true"
+          className="pointer-events-none absolute z-10 h-6 w-2 shrink-0 rounded-sm border border-input bg-card" />
+      ))}
+    </Separator>
   );
 }

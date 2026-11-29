@@ -5,7 +5,6 @@ import {
   ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, VirtualList,
   type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
 } from "@ole/ui";
-import { GripVertical } from "lucide-react";
 import { DemoSection } from "./demo-section";
 
 const initialRows = Array.from({ length: 500 }, (_, index) => index + 1);
@@ -91,11 +90,7 @@ function ResizablePanelsDemo() {
           defaultSize={`${initialPanelSize}%`} minSize={`${minPanelSize}%`}>
           <p className="p-3 text-ui-body">First panel</p>
         </ResizablePanel>
-        <ResizableHandle aria-label="Resize first panel" aria-valuetext={`${percentage}%`}>
-          <span className="pointer-events-none absolute z-10 grid size-4 place-items-center rounded-sm border bg-card" aria-hidden="true">
-            <GripVertical size={12} />
-          </span>
-        </ResizableHandle>
+        <ResizableHandle withHandle aria-label="Resize first panel" aria-valuetext={`${percentage}%`} />
         <ResizablePanel id="gallery-secondary" minSize={`${minPanelSize}%`}>
           <p className="p-3 text-ui-body">Second panel</p>
         </ResizablePanel>
