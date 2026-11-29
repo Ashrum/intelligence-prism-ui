@@ -1,5 +1,15 @@
 @import "./tokens.css";
 
+:where(:root, [data-ole-density="default"]) {
+  --prism-ruler-left-width: var(--ole-ruler-left-width-default);
+  --prism-ruler-top-height: var(--ole-ruler-top-height-default);
+}
+
+:where([data-ole-density="compact"]) {
+  --prism-ruler-left-width: var(--ole-ruler-left-width-compact);
+  --prism-ruler-top-height: var(--ole-ruler-top-height-compact);
+}
+
 .prism-ruler-shell {
   position: relative;
   container: prism-ruler-shell / inline-size;
@@ -18,35 +28,82 @@
   font-variant-numeric: tabular-nums;
 }
 
-.prism-ruler-top {
+:where(.prism-ruler-origin, .prism-ruler-top, .prism-ruler-left) {
   position: absolute;
+  box-sizing: border-box;
+  display: none;
+  background-color: var(--ole-ruler-track-bg);
+}
+
+.prism-ruler-origin {
+  inset: auto 100% 100% auto;
+  width: var(--prism-ruler-left-width);
+  height: var(--prism-ruler-top-height);
+  place-items: center;
+  border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+  font-size: 12px;
+}
+
+.prism-ruler-top {
   inset: auto 0 100%;
-  display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   align-items: start;
-  height: 21px;
+  height: var(--ole-ruler-top-height-compact);
   padding-inline: 6px;
+  border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+  border-block-end: 0;
   background:
     repeating-linear-gradient(to right, var(--ole-ruler-tick-major) 0 1px, transparent 1px 64px) left bottom / 100% 7px no-repeat,
-    repeating-linear-gradient(to right, var(--ole-ruler-tick-minor) 0 1px, transparent 1px 16px) left bottom / 100% 3px no-repeat;
+    repeating-linear-gradient(to right, var(--ole-ruler-tick-minor) 0 1px, transparent 1px 16px) left bottom / 100% 3px no-repeat
+    var(--ole-ruler-track-bg);
 }
 
 .prism-ruler-left {
-  position: absolute;
   inset: 0 100% 0 auto;
-  display: grid;
   grid-template-rows: repeat(4, minmax(0, 1fr));
-  width: 22px;
+  width: var(--prism-ruler-left-width);
   padding-block: 5px;
+  border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+  border-inline-end: 0;
   background:
     repeating-linear-gradient(to bottom, var(--ole-ruler-tick-major) 0 1px, transparent 1px 64px) right top / 7px 100% no-repeat,
-    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-minor) 0 1px, transparent 1px 16px) right top / 3px 100% no-repeat;
+    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-minor) 0 1px, transparent 1px 16px) right top / 3px 100% no-repeat
+    var(--ole-ruler-track-bg);
 }
 
-@container prism-ruler-shell (width < 1080px) {
-  .prism-ruler-marks { display: none; }
+.prism-ruler-toolbar {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ole-inline-gap);
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+  border-block-end: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+  background: var(--ole-ruler-track-bg);
+  color: var(--ole-ruler-label);
+  font: 12px/1.5 var(--ole-typography-font-family-mono);
 }
 
-@media (width < 1080px) {
-  .prism-ruler-marks { display: none; }
+@supports (container-type: inline-size) {
+  @container prism-ruler-shell (min-width: 768px) {
+    .prism-ruler-top { display: grid; }
+    .prism-ruler-toolbar { display: none; }
+  }
+
+  @container prism-ruler-shell (min-width: 1024px) {
+    .prism-ruler-origin, .prism-ruler-left { display: grid; }
+    .prism-ruler-top { height: var(--prism-ruler-top-height); }
+  }
+}
+
+@supports not (container-type: inline-size) {
+  @media (min-width: 768px) {
+    .prism-ruler-top { display: grid; }
+    .prism-ruler-toolbar { display: none; }
+  }
+
+  @media (min-width: 1024px) {
+    .prism-ruler-origin, .prism-ruler-left { display: grid; }
+    .prism-ruler-top { height: var(--prism-ruler-top-height); }
+  }
 }

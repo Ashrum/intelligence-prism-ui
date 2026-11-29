@@ -31,6 +31,7 @@ import {
   useDataTable,
   type ColumnDef,
   type OleContext,
+  type OleDensity,
   Dialog,
   DialogClose,
   DialogDescription,
@@ -74,6 +75,7 @@ import {
 import { ArrowDown, ArrowUpRight, Layers, PanelRightOpen } from "lucide-react";
 import { DemoSection } from "./demo-section";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
+import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { WaveTwoDemos } from "./wave-two-demos";
 
 const themes = {
@@ -94,6 +96,7 @@ const themeContexts: Record<Theme, OleContext> = {
 
 const themeKey = "ole-gallery-theme";
 const sections = [
+  { id: "foundations", label: "Foundations" },
   { id: "controls", label: "Controls" },
   { id: "overlays", label: "Overlays" },
   { id: "data", label: "Data display" },
@@ -103,11 +106,6 @@ const sections = [
   { id: "editable", label: "Editable" },
   { id: "tags-input", label: "Tags input" },
   { id: "file-upload", label: "File picker" },
-];
-const palette = [
-  { name: "Sky", hex: "#339FF2", color: "bg-prism-sky" },
-  { name: "Pink", hex: "#E0438F", color: "bg-prism-pink" },
-  { name: "Lime", hex: "#C2F25B", color: "bg-prism-lime" },
 ];
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -148,35 +146,18 @@ function SubjectSelect({ label }: { label: string }) {
 }
 
 function Controls() {
-  const toast = ToastPrimitive.useToastManager();
   return (
     <DemoSection id="controls" title="Controls">
-      <Tabs defaultValue="fields">
+      <Tabs defaultValue="states">
         <TabsList aria-label="Control examples">
-          <TabsTab value="fields">Fields</TabsTab>
+          <TabsTab value="states">Control states</TabsTab>
           <TabsTab value="buttons">Buttons</TabsTab>
         </TabsList>
-        <TabsPanel value="fields" className="demo-fields">
-          <div>
-            <label htmlFor="assignment-name">Assignment name</label>
-            <Input id="assignment-name" placeholder="e.g. Linear equations" />
-          </div>
-          <div>
-            <span className="field-label">Subject</span>
-            <SubjectSelect label="Subject" />
-          </div>
+        <TabsPanel value="states">
+          <BasicControlStates />
         </TabsPanel>
-        <TabsPanel value="buttons" className="button-examples">
-          <Button onClick={() => toast.add({
-            title: "Draft saved",
-            description: "Your assignment is ready to edit.",
-            type: "success",
-          })}>Save draft</Button>
-          <Button variant="outline" onClick={() => toast.add({
-            title: "Share link generated",
-            type: "info",
-          })}>Generate link</Button>
-          <Button disabled>Disabled</Button>
+        <TabsPanel value="buttons">
+          <ButtonExamples />
         </TabsPanel>
       </Tabs>
       <Accordion aria-label="Assignment help">
@@ -379,6 +360,7 @@ function DataDisplay() {
 
 export function App() {
   const [theme, setTheme] = useState(initialTheme);
+  const [density, setDensity] = useState<OleDensity>("default");
   const oleContext = themeContexts[theme];
   const [fixture] = useState(readLayoutFixture);
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
@@ -394,7 +376,7 @@ export function App() {
   if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} oleContext={oleContext} />;
 
   return (
-    <div className="gallery" data-prism-theme={theme} data-ole-context={oleContext}>
+    <div className="gallery" data-prism-theme={theme} data-ole-context={oleContext} data-ole-density={density}>
       <a className="skip-link" href="#gallery-main">Skip to components</a>
       <div className="gallery-layout">
         <header className="site-header">
@@ -425,27 +407,16 @@ export function App() {
           </header>
 
           <LayoutFixtureLinks />
-          <PortalScope container={portalHost} oleContext={oleContext}>
+          <PortalScope container={portalHost} oleContext={oleContext} oleDensity={density}>
             <ToastProvider>
               <PrismRulerShell className="gallery-sheet">
                 <aside className="sheet-aside">
                   <nav aria-label="On this page">
                     {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
                   </nav>
-                  <div className="palette">
-                    <h2 className="text-block-title">Smart Prism <span lang="zh">一色一尺</span></h2>
-                    <ul>
-                      {palette.map(({ name, hex, color }) => (
-                        <li key={name}>
-                          <span className={`palette-swatch ${color}`} aria-hidden="true" />
-                          <span>{name}</span>
-                          <code>{hex}</code>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
                 </aside>
                 <div className="sheet-content">
+                  <Foundations density={density} onDensityChange={setDensity} />
                   <Controls />
                   <Overlays />
                   <DataDisplay />

@@ -106,46 +106,6 @@
   font-weight: 550;
 }
 
-.palette {
-  margin-block-start: 1.5rem;
-  padding-block-start: 1.5rem;
-  border-top: 1px solid var(--ole-border-subtle);
-}
-
-.palette h2 span {
-  display: block;
-  margin-block-start: 0.25rem;
-  color: var(--ole-text-muted);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-.palette ul {
-  display: grid;
-  gap: 0.7rem;
-  margin-block-start: 1rem;
-}
-
-.palette li {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-}
-
-.palette code {
-  color: var(--ole-text-muted);
-  font-size: 0.75rem;
-}
-
-.palette-swatch {
-  width: 1rem;
-  height: 1rem;
-  border-radius: 0.2rem;
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-}
-
 .sheet-content {
   min-width: 0;
 }
@@ -161,22 +121,173 @@
   border-top: 1px solid var(--ole-border-subtle);
 }
 
-.demo-fields, .button-examples {
+.foundation-density {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ole-inline-gap);
+}
+
+.foundation-surfaces, .foundation-accents, .control-states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--ole-section-gap);
+}
+
+.foundation-surfaces > li, .foundation-accent, .control-state {
+  display: grid;
+  align-content: start;
+  gap: var(--ole-inline-gap);
+  min-width: 0;
+  padding: var(--ole-panel-padding);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+}
+
+.foundation-surfaces > li {
+  min-block-size: calc(var(--ole-control-height-lg) + 2 * var(--ole-panel-padding));
+}
+
+.foundation-surfaces code {
+  font-family: var(--ole-typography-font-family-mono);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+
+.foundation-accent[data-accent="blue"] {
+  --sample-text: var(--ole-accent-blue-text);
+  --sample-ui: var(--ole-accent-blue-ui);
+  --sample-subtle-bg: var(--ole-accent-blue-subtle-bg);
+  --sample-subtle-fg: var(--ole-accent-blue-subtle-fg);
+  --sample-solid-bg: var(--ole-action-ai-bg);
+  --sample-solid-fg: var(--ole-action-ai-fg);
+}
+
+.foundation-accent[data-accent="magenta"] {
+  --sample-text: var(--ole-accent-magenta-text);
+  --sample-ui: var(--ole-accent-magenta-ui);
+  --sample-subtle-bg: var(--ole-accent-magenta-subtle-bg);
+  --sample-subtle-fg: var(--ole-accent-magenta-subtle-fg);
+  --sample-solid-bg: var(--ole-accent-magenta-solid-bg);
+  --sample-solid-fg: var(--ole-accent-magenta-solid-fg);
+}
+
+.foundation-accent[data-accent="lime"] {
+  --sample-text: var(--ole-accent-lime-text);
+  --sample-ui: var(--ole-accent-lime-ui);
+  --sample-subtle-bg: var(--ole-accent-lime-subtle-bg);
+  --sample-subtle-fg: var(--ole-accent-lime-subtle-fg);
+  --sample-solid-bg: var(--ole-accent-lime-badge-bg);
+  --sample-solid-fg: var(--ole-accent-lime-badge-fg);
+}
+
+.foundation-accent, .control-state, .foundation-paper {
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.foundation-accent-text { color: var(--sample-text); }
+
+.foundation-accent-ui {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  background: var(--sample-ui);
+  border-radius: var(--ole-radius-xs);
+}
+
+.foundation-accent-subtle, .foundation-accent-solid {
+  justify-self: start;
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+  border-radius: var(--ole-radius-sm);
+}
+
+.foundation-accent-subtle {
+  background: var(--sample-subtle-bg);
+  color: var(--sample-subtle-fg);
+}
+
+.foundation-accent-solid {
+  background: var(--sample-solid-bg);
+  color: var(--sample-solid-fg);
+}
+
+[data-accent="lime"] .foundation-accent-solid {
+  border: var(--ole-border-width) solid var(--sample-ui);
+}
+
+.foundation-paper {
+  min-width: 0;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+}
+
+.foundation-paper-content {
+  display: grid;
+  gap: var(--ole-inline-gap);
+  padding: var(--ole-panel-padding);
+}
+
+.foundation-math {
+  max-inline-size: 100%;
+  font-family: var(--ole-typography-font-family-math);
+}
+
+.foundation-math math { font-family: inherit; }
+
+.foundation-math-inline {
+  display: inline-block;
+  overflow: visible;
+  padding: var(--ole-math-ink-padding-min);
+  vertical-align: middle;
+}
+
+.foundation-math-block {
+  margin-block: var(--ole-math-block-vertical-gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--ole-spacing-4) var(--ole-math-ink-padding-min);
+}
+
+.foundation-math-block math {
+  width: max-content;
+  margin-inline: auto;
+}
+
+.foundation-paper-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ole-inline-gap);
+}
+
+.foundation-paper-actions [data-slot="select-trigger"] { width: auto; }
+
+.control-states, .button-audit { padding: var(--ole-spacing-4); }
+
+.control-sample {
+  display: grid;
+  justify-items: start;
+  gap: var(--ole-inline-gap);
+  min-width: 0;
+  padding: var(--ole-spacing-4);
+}
+
+.control-option {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-inline-gap);
+}
+
+.control-error {
+  color: var(--ole-status-issue-blocking-error-fg);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+
+.button-examples {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   padding-block-start: 0.5rem;
-}
-
-.demo-fields > div {
-  display: grid;
-  gap: 0.35rem;
-  flex: 1 1 12rem;
-}
-
-.demo-fields label, .field-label {
-  font-size: 0.8125rem;
-  font-weight: 550;
 }
 
 .overlay-demo {
@@ -226,18 +337,6 @@
     flex-wrap: wrap;
     gap: 0.5rem 1rem;
   }
-
-  .palette ul {
-    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  }
-
-  .palette li {
-    grid-template-columns: auto 1fr;
-  }
-
-  .palette code {
-    grid-column: 2;
-  }
 }
 
 .layout-fixture {
@@ -283,4 +382,4 @@
 
 .fixture-ruler-left { flex-direction: column; }
 
-.gallery-heading + nav { margin-block-end: var(--ole-spacing-16, 1rem); }
+.gallery-heading + nav { margin-block-end: calc(var(--ole-ruler-top-height-default) + var(--ole-spacing-12)); }
