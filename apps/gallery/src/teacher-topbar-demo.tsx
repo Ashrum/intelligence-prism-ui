@@ -64,11 +64,11 @@ function AreaLinks({ active, example, inSheet = false }: {
             className={inSheet ? "w-full justify-start" : undefined}>
             {!underline && <Icon aria-hidden="true" fill={selected ? "currentColor" : "none"} data-teacher-area-icon={id} />}
             <span className="teacher-topbar-nav-label">{label}</span>
-            {id === "grading" && (
-              <Badge size="sm" variant={underline ? "info" : "warning"}
-                className={example.id === "candidate" ? "teacher-topbar-reminder-count" : undefined}>
-                <span className="sr-only">待处理 </span>{pendingGrading}
-              </Badge>
+            {id === "grading" && pendingGrading > 0 && (
+              <>
+                <Circle aria-hidden="true" size={6} className="teacher-topbar-grading-dot size-1.5 shrink-0" />
+                <span className="sr-only">有待处理事项</span>
+              </>
             )}
           </Button>
         );

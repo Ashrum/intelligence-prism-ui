@@ -203,18 +203,15 @@
   border-radius: var(--ole-radius-pill);
 }
 
-.teacher-topbar-bell .lucide-bell-dot circle {
+.teacher-topbar-bell .lucide-bell-dot circle,
+.teacher-topbar-grading-dot circle {
   fill: var(--ole-accent-magenta-ui);
   stroke: var(--ole-accent-magenta-ui);
 }
 
 .teacher-topbar-reminder-count {
-  background-color: var(--ole-accent-magenta-ui);
-  color: var(--ole-text-primary);
-}
-
-[data-ole-context="dark"] .teacher-topbar-reminder-count {
-  color: var(--ole-accent-magenta-solid-fg);
+  background-color: var(--ole-accent-magenta-subtle-bg);
+  color: var(--ole-accent-magenta-subtle-fg);
 }
 
 .teacher-topbar-preview .teacher-topbar-menu {
