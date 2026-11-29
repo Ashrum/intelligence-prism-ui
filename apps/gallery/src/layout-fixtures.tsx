@@ -282,7 +282,6 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
 }
 
 const paperQuestionNumber = 6;
-const paperRow = `Q${paperQuestionNumber}`;
 const paperColumns = ["题干", "作答记录"] as const;
 const paperTitle = `原卷 · 数学第 ${paperQuestionNumber} 题`;
 const paperPrompt = "已知函数 f(x) = x² − 4x + 3。求图像与坐标轴的交点，并说明对称轴的位置。";
@@ -299,9 +298,8 @@ function FocusStage({ restoreInline, onRestore, edge, toolbar }: {
   useEffect(() => { if (restoreInline) onRestore(); }, [restoreInline, onRestore]);
   return (
     <PaperStage edgeToEdge={edge} toolbarHeight={40} toolbar={toolbar}>
-      <PrismRulerShell className="fixture-focus-sheet" appearance="paper" maxWidth="none" rows={[paperRow]} columns={paperColumns}
-        activeRow={paperRow} activeColumn={activeColumn}
-        formatReadout={(_row, column) => `第 ${paperQuestionNumber} 题 · ${column}`}>
+      <PrismRulerShell className="fixture-focus-sheet" appearance="paper" maxWidth="none"
+        readout={`第 ${paperQuestionNumber} 题 · ${activeColumn}`}>
         <article className="fixture-paper fixture-indexed-paper" data-ole-context="paperForcedLight" aria-label={paperTitle}>
           {paperColumns.map((column) => (
             <section key={column} aria-label={column} tabIndex={0} aria-current={column === activeColumn || undefined}
