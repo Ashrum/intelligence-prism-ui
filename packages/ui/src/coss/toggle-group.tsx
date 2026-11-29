@@ -31,9 +31,6 @@ export function ToggleGroup({
     <ToggleGroupPrimitive
       className={cn(
         "flex w-fit *:focus-visible:z-10",
-        orientation === "horizontal"
-          ? "*:pointer-coarse:after:min-w-auto"
-          : "*:pointer-coarse:after:min-h-auto",
         variant === "default"
           ? "gap-0.5"
           : orientation === "horizontal"

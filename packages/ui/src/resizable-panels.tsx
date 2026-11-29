@@ -47,6 +47,7 @@ export function ResizablePanelGroup({
 }
 
 export type ResizablePanelProps = PanelProps;
+export type ResizablePanelHandle = PanelImperativeHandle;
 
 export function ResizablePanel({
   id: idProp, panelRef, defaultSize, disabled = false, ...props
@@ -73,12 +74,14 @@ export function ResizablePanel({
 }
 
 export interface ResizableHandleProps extends SeparatorProps {
+  /** Optional legacy pixel step. Supplying either pixel override keeps both steps in pixels. */
   keyboardStep?: number;
+  /** Shift+arrow pixel step when using legacy pixel overrides. */
   largeKeyboardStep?: number;
 }
 
 export function ResizableHandle({
-  className, disabled, disableDoubleClick, keyboardStep = 8, largeKeyboardStep = 24,
+  className, disabled, disableDoubleClick, keyboardStep, largeKeyboardStep,
   onKeyDownCapture, onDoubleClick, ...props
 }: ResizableHandleProps): ReactElement {
   const parent = useParentGroup();
@@ -101,8 +104,9 @@ export function ResizableHandle({
     <Separator
       aria-label="Resize panels"
       className={cn(
-        "relative grid place-items-center rounded-sm bg-card text-card-foreground outline-none after:pointer-events-none after:rounded-full after:bg-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[separator=active]:after:bg-ring data-[separator=hover]:after:bg-ring aria-disabled:cursor-default",
-        "aria-[orientation=vertical]:w-5 aria-[orientation=vertical]:cursor-col-resize aria-[orientation=vertical]:border-x aria-[orientation=vertical]:after:h-8 aria-[orientation=vertical]:after:w-0.5 aria-[orientation=horizontal]:h-5 aria-[orientation=horizontal]:cursor-row-resize aria-[orientation=horizontal]:border-y aria-[orientation=horizontal]:after:h-0.5 aria-[orientation=horizontal]:after:w-8",
+        "relative grid place-items-center bg-card outline-none after:pointer-events-none after:bg-input focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[separator=active]:after:bg-(--ole-accent-blue-ui) data-[separator=hover]:after:bg-(--ole-accent-blue-ui) aria-disabled:cursor-default",
+        "aria-[orientation=vertical]:w-(--ole-interaction-min-hit-target) aria-[orientation=vertical]:cursor-col-resize aria-[orientation=vertical]:after:h-full aria-[orientation=vertical]:after:w-(--ole-interaction-resizable-visual-width)",
+        "aria-[orientation=horizontal]:h-(--ole-interaction-min-hit-target) aria-[orientation=horizontal]:cursor-row-resize aria-[orientation=horizontal]:after:h-(--ole-interaction-resizable-visual-width) aria-[orientation=horizontal]:after:w-full",
         className,
       )}
       data-slot="resizable-handle"
@@ -137,15 +141,21 @@ export function ResizableHandle({
           panel.handle.expand();
           return;
         }
-        const step = event.shiftKey ? largeKeyboardStep : keyboardStep;
         const { asPercentage, inPixels } = panel.handle.getSize();
-        const target = inPixels + direction * step;
         // The separator's ARIA bounds include the constraints of the other panels.
         const min = Number(element.getAttribute("aria-valuemin"));
         const max = Number(element.getAttribute("aria-valuemax"));
-        const panelSpace = inPixels / asPercentage;
-        const next = panelSpace > 0 ? Math.max(min * panelSpace, Math.min(max * panelSpace, target)) : target;
-        panel.handle.resize(Math.max(0, next));
+        if (keyboardStep !== undefined || largeKeyboardStep !== undefined) {
+          const step = event.shiftKey ? largeKeyboardStep ?? 24 : keyboardStep ?? 8;
+          const pixelsPerPercent = inPixels / asPercentage;
+          const target = inPixels + direction * step;
+          const next = pixelsPerPercent > 0 ? Math.max(min * pixelsPerPercent, Math.min(max * pixelsPerPercent, target)) : target;
+          panel.handle.resize(Math.max(0, next));
+        } else {
+          const step = event.shiftKey ? 1 : 5;
+          const next = Math.max(min, Math.min(max, asPercentage + direction * step));
+          panel.handle.resize(`${next}%`);
+        }
       }}
       {...props}
     />

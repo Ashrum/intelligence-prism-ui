@@ -156,6 +156,11 @@ test("Pack B foreground roles meet contrast on the five neutral surfaces and ove
   const css = readFileSync(new URL(import.meta.resolve("@ole/ui/styles/tokens.css")), "utf8");
   const rule = readFileSync(new URL(import.meta.resolve("@ole/ui/styles/theme-workbench.css")), "utf8");
   assert.match(rule, /--color-overlay-edge: var\(--ole-overlay-edge\)/);
+  for (const name of ["alert-dialog", "context-menu", "preview-card"]) {
+    const source = readFileSync(new URL(`../src/coss/${name}.tsx`, import.meta.url), "utf8");
+    const popup = source.match(/"[^"\n]*bg-popover[^"\n]*shadow-overlay[^"\n]*"/)?.[0];
+    assert.ok(popup?.split(" ").includes("border-overlay-edge"), name);
+  }
 
   const luminance = ([r, g, b]: number[]) => [r, g, b].reduce((sum, channel, index) =>
     sum + [0.2126, 0.7152, 0.0722][index] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4), 0);

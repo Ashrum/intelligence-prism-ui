@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  AppShell, Button, Combobox, ComboboxChips, ComboboxInput, Input, InputGroup, LayoutList,
+  AppShell, BreadcrumbLink, Button, Combobox, ComboboxChips, ComboboxInput, Input, InputGroup, LayoutList,
   MainViewport, Meter, MeterIndicator, MeterTrack, NumberField, NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement,
   PageHeader, Select, SelectButton, SelectTrigger, TagsInput, Textarea, Toggle,
 } from "@ole/ui";
@@ -78,6 +78,48 @@ test("interactive controls use the M2 6px radius and matching inset corners", ()
   ]) {
     assert.ok(classes(slotTag(html, slot)).includes(`${prefix}-[calc(var(--ole-radius-md)-1px)]`), slot);
   }
+});
+
+test("buttons and toggles use the host density at every viewport width", () => {
+  for (const [size, tokenSize, iconSize] of [
+    ["sm", "sm", "icon-sm"], ["default", "md", "icon"], ["lg", "lg", "icon-lg"],
+  ] as const) {
+    const height = `min-h-(--ole-control-height-${tokenSize})`;
+    for (const control of [createElement(Button, { size }), createElement(Toggle, { size })]) {
+      const html = renderToStaticMarkup(control);
+      assert.ok(classes(html).includes(height));
+      assert.doesNotMatch(html, /(?:^|[ "])(?:sm:)?h-\d/);
+    }
+    const icon = classes(renderToStaticMarkup(createElement(Button, { size: iconSize })));
+    assert.ok(icon.includes(height));
+    assert.ok(icon.includes(`min-w-(--ole-control-height-${tokenSize})`));
+  }
+
+  for (const size of ["xs", "icon-xs"] as const) {
+    const button = classes(renderToStaticMarkup(createElement(Button, { size })));
+    assert.ok(button.includes("min-h-(--ole-interaction-min-hit-target)"));
+    assert.ok(button.includes("min-w-(--ole-interaction-min-hit-target)"));
+  }
+});
+
+test("breadcrumb links allocate a hit target and retain the destination", () => {
+  const html = renderToStaticMarkup(createElement(BreadcrumbLink, { href: "/papers" }, "P"));
+  assert.match(html, /href="\/papers"/);
+  const link = classes(slotTag(html, "breadcrumb-link"));
+  assert.ok(link.includes("min-h-(--ole-interaction-min-hit-target)"));
+  assert.ok(link.includes("min-w-(--ole-interaction-min-hit-target)"));
+});
+
+test("the tags editor has a token-sized keyboard outline and a system focus color", () => {
+  const html = renderToStaticMarkup(createElement(TagsInput, { label: "Tags" }));
+  const control = html.match(/data-slot="tags-input"><div [^>]+>/)?.[0];
+  assert.ok(control);
+  const styles = classes(control);
+  for (const rule of ["outline-solid", "outline-ring", "outline-[length:var(--ole-border-focus-ring-width)]",
+    "outline-offset-[length:var(--ole-border-focus-ring-offset)]"]) {
+    assert.ok(styles.includes(`has-[input:focus-visible]:${rule}`));
+  }
+  assert.ok(styles.includes("forced-colors:has-[input:focus-visible]:outline-[Highlight]"));
 });
 
 test("PageHeader renders controls inside the heading before actions in both widths", () => {

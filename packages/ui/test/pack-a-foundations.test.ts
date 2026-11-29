@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  Button, Checkbox, Combobox, ComboboxChips, ComboboxChipsInput, ComboboxInput, Input,
+  Button, Checkbox, Combobox, ComboboxChips, ComboboxChipsInput, ComboboxInput, Field, FieldError, Input,
   PrismRulerShell, Radio, RadioGroup, Select, SelectTrigger, Switch, Textarea, Toggle,
 } from "@ole/ui";
 
@@ -285,6 +285,7 @@ test("disabled Buttons neutralize while loading Buttons retain the role and show
 });
 
 test("fields and choice groups preserve outer focus rings alongside invalid borders", () => {
+  assert.match(theme, /--color-field-invalid: var\(--ole-border-strong\);/);
   const invalid = { "aria-invalid": true } as const;
   const samples = [
     { focus: "input-control", input: "input", element: createElement(Input, invalid) },
@@ -305,12 +306,15 @@ test("fields and choice groups preserve outer focus rings alongside invalid bord
     assert.ok(focusClasses.includes(`${modifier}:${ringWidth}`), focus);
     assert.ok(focusClasses.includes(`${modifier}:${ringOffset}`), focus);
     assert.ok(focusClasses.includes("ring-ring") || focusClasses.includes(`${modifier}:ring-ring`), focus);
-    assert.ok(focusClasses.some((name) => /aria-invalid.*:border-error-border$/.test(name)), focus);
+    assert.ok(focusClasses.some((name) => /aria-invalid.*:border-field-invalid$/.test(name)), focus);
+    if (focus !== "switch") assert.ok(focusClasses.includes("bg-card"), focus);
     assert.ok(!focusClasses.some((name) => /aria-invalid.*:(?:ring|outline)/.test(name)), focus);
     assert.ok(focusClasses.some((name) => name.includes("hover:")), focus);
   }
   const group = renderToStaticMarkup(createElement(RadioGroup, invalid, createElement(Radio, { value: "draft" })));
-  assert.ok(classes(slotTag(group, "radio")).includes("in-[[data-slot=radio-group][aria-invalid=true]]:border-error-border"));
+  assert.ok(classes(slotTag(group, "radio")).includes("in-[[data-slot=radio-group][aria-invalid=true]]:border-field-invalid"));
+  const field = renderToStaticMarkup(createElement(Field, null, createElement(FieldError, { match: true }, "Enter a title.")));
+  assert.ok(classes(slotTag(field, "field-error")).includes("text-foreground"));
 });
 
 test("placeholder and disabled styles use opaque semantic foregrounds", () => {

@@ -48,6 +48,7 @@
   --color-accent-foreground: var(--ole-text-primary);
   --color-border: var(--ole-border-subtle);
   --color-input: var(--ole-border-control);
+  --color-field-invalid: var(--ole-border-strong);
   --color-ring: var(--ole-focus-ring);
   --color-overlay-edge: var(--ole-overlay-edge);
   --color-focus-inset-primary: var(--ole-focus-inset-on-primary);

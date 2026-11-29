@@ -34,7 +34,7 @@ export function BreadcrumbItem({
 }: React.ComponentProps<"li">): React.ReactElement {
   return (
     <li
-      className={cn("inline-flex items-center gap-1.5", className)}
+      className={cn("inline-flex min-w-0 max-w-full items-center gap-1.5", className)}
       data-slot="breadcrumb-item"
       {...props}
     />
@@ -47,7 +47,7 @@ export function BreadcrumbLink({
   ...props
 }: useRender.ComponentProps<"a">): React.ReactElement {
   const defaultProps = {
-    className: cn("transition-colors hover:text-foreground", className),
+    className: cn("inline-flex min-h-(--ole-interaction-min-hit-target) min-w-(--ole-interaction-min-hit-target) items-center wrap-anywhere transition-colors hover:text-foreground", className),
     "data-slot": "breadcrumb-link",
   };
 

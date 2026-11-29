@@ -25,7 +25,7 @@ export function Radio({
   return (
     <RadioPrimitive.Root
       className={cn(
-        "relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border border-input bg-background outline-hidden transition-shadow not-data-disabled:hover:bg-accent data-checked:not-data-disabled:bg-primary data-checked:not-data-disabled:hover:bg-primary-hover focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] focus-visible:ring-offset-background aria-invalid:border-error-border in-[[data-slot=radio-group][aria-invalid=true]]:border-error-border text-primary-foreground data-disabled:cursor-not-allowed data-disabled:bg-card data-disabled:text-disabled-foreground sm:size-4",
+        "relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border border-input bg-card outline-hidden transition-shadow not-data-disabled:hover:bg-accent data-checked:not-data-disabled:bg-primary data-checked:not-data-disabled:hover:bg-primary-hover focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] focus-visible:ring-offset-background aria-invalid:border-field-invalid in-[[data-slot=radio-group][aria-invalid=true]]:border-field-invalid text-primary-foreground data-disabled:cursor-not-allowed data-disabled:bg-card data-disabled:text-disabled-foreground sm:size-4",
         className,
       )}
       data-slot="radio"

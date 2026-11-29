@@ -23,7 +23,7 @@ export function Textarea({
       className={
         cn(
           !unstyled &&
-            "relative inline-flex w-full rounded-md border border-input bg-background text-base ring-ring not-has-disabled:hover:bg-accent transition-shadow has-focus-visible:has-aria-invalid:border-error-border has-aria-invalid:border-error-border has-focus-visible:border-ring has-disabled:bg-card has-disabled:cursor-not-allowed has-focus-visible:outline-hidden has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] has-focus-visible:ring-offset-background sm:text-sm",
+            "relative inline-flex w-full rounded-md border border-input bg-card text-base ring-ring not-has-disabled:hover:bg-accent transition-shadow has-focus-visible:has-aria-invalid:border-field-invalid has-aria-invalid:border-field-invalid has-focus-visible:border-ring has-disabled:cursor-not-allowed has-focus-visible:outline-hidden has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] has-focus-visible:ring-offset-background sm:text-sm",
           className,
         ) || undefined
       }
