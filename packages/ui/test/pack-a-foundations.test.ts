@@ -56,9 +56,14 @@ test("ruler mobile, top-only and full tiers have mutually exclusive query paths"
   assert.equal(block(topOnly, ".prism-ruler-top"), "display: grid;");
   assert.equal(block(topOnly, ".prism-ruler-toolbar"), "display: none;");
   assert.doesNotMatch(topOnly, /\.prism-ruler-(origin|left)/);
+  assert.equal(block(topOnly, ".prism-paper-frame"), "margin-block-start: var(--prism-paper-top-height);");
+  assert.equal(block(topOnly, ".prism-paper-top"), "display: grid;");
+  assert.doesNotMatch(topOnly, /\.prism-paper-left/);
   const full = block(containerSupport, "@container prism-ruler-shell (min-width: 1024px)");
   assert.equal(block(full, ".prism-ruler-origin, .prism-ruler-left"), "display: grid;");
   assert.equal(block(full, ".prism-ruler-top"), "height: var(--prism-ruler-top-height);");
+  assert.equal(block(full, ".prism-paper-frame"), "margin-inline-start: var(--prism-paper-left-width);");
+  assert.equal(block(full, ".prism-paper-left"), "display: grid;");
   assert.equal(block(fallback, "@media (min-width: 768px)"), topOnly);
   assert.equal(block(fallback, "@media (min-width: 1024px)"), full);
 });
@@ -130,39 +135,59 @@ test("the paper ruler frames the sheet only and puts both scales outside its rou
   assert.match(host, /background: transparent;/);
   assert.match(host, /--prism-paper-left-width: 14px;/);
   assert.match(host, /--prism-paper-top-height: 16px;/);
-  assert.match(block(ruler, ".prism-paper-frame"), /border: var\(--ole-ruler-border-width\) solid var\(--prism-paper-line\);/);
-  assert.match(block(ruler, ".prism-paper-frame"), /border-radius: 14px;/);
+  const frame = block(ruler, ".prism-paper-frame");
+  assert.match(frame, /border: var\(--ole-ruler-border-width\) solid var\(--prism-paper-line\);/);
+  assert.match(frame, /border-radius: 14px;/);
+  assert.doesNotMatch(frame, /margin/);
+  assert.match(block(ruler, ".prism-paper-frame[data-has-rows]"), /--prism-paper-left-width: 22px;/);
   const top = block(ruler, "\n.prism-paper-top");
   const left = block(ruler, "\n.prism-paper-left");
   assert.match(top, /inset: auto 0 100%;/);
   assert.match(top, /repeat\(8, minmax\(0, 1fr\)\)/);
-  assert.match(top, /font: 9px\/1 ui-monospace/);
   assert.match(left, /inset: 0 100% 0 auto;/);
   const rails = block(ruler, ".prism-paper-top, .prism-paper-left");
   assert.match(rails, /display: none;/);
-  assert.doesNotMatch([rails, top, left].join(" "), /border:|background-color:/);
-  const tiers = block(ruler, "@supports (container-type: inline-size)");
-  const desktop = block(tiers, "@container prism-ruler-shell (min-width: 768px)");
-  assert.equal(block(desktop, ".prism-paper-top"), "display: grid;");
-  assert.equal(block(desktop, ".prism-paper-left"), "display: block;");
+  assert.match(rails, /font: 9px\/1 ui-monospace/);
+  assert.doesNotMatch([rails, top, left].join(" "), /border(?:-[\w-]+)?:|background(?:-color)?:/);
 });
 
-test("paper divisions stay decorative and the accessible readout reports the selected business coordinate", () => {
+test("paper marks highlight the selected label and a graduation facing the sheet", () => {
+  const activeMark = '.prism-paper-mark[data-active="true"]';
+  assert.match(block(ruler, activeMark), /color: var\(--ole-ruler-active-cursor\);/);
+  assert.match(block(ruler, `${activeMark}::after`), /background: var\(--ole-ruler-active-cursor\);/);
+  const top = block(ruler, `.prism-paper-top ${activeMark}::after`);
+  assert.match(top, /inset-block-end: 0;/);
+  assert.match(top, /inline-size: var\(--ole-ruler-cursor-thickness\);/);
+  const left = block(ruler, `.prism-paper-left ${activeMark}::after`);
+  assert.match(left, /inset-inline-end: 0;/);
+  assert.match(left, /block-size: var\(--ole-ruler-cursor-thickness\);/);
+});
+
+test("unlabelled paper keeps its eight decorative divisions", () => {
   const bare = renderToStaticMarkup(createElement(PrismRulerShell, null, "Paper"));
-  const active = renderToStaticMarkup(createElement(PrismRulerShell, {
-    appearance: "paper", columns: ["题干", "作答"], rows: ["Q6"], activeRow: "Q6", activeColumn: "作答",
-    formatReadout: (row, column) => `${row} · ${column}`,
-  }, "Paper"));
-  for (const html of [bare, active]) {
-    assert.match(html, /data-appearance="paper"/);
-    const top = html.match(/<div class="prism-paper-top" aria-hidden="true">(.+?)<\/div>/)?.[1];
-    assert.equal(top, ["01", "02", "03", "04", "05", "06", "07", "08"].map(label => `<span>${label}</span>`).join(""));
-    assert.match(html, /<div class="prism-paper-left" aria-hidden="true"><\/div>/);
-    assert.doesNotMatch(html, /prism-ruler-origin|prism-ruler-mark|data-active/);
-  }
-  assert.match(active, /aria-live="polite" aria-atomic="true">Q6 · 作答</);
+  assert.match(bare, /data-appearance="paper"/);
+  const top = bare.match(/<div class="prism-paper-top" aria-hidden="true">(.+?)<\/div>/)?.[1];
+  assert.equal(top, ["01", "02", "03", "04", "05", "06", "07", "08"].map(label => `<span>${label}</span>`).join(""));
+  assert.match(bare, /<div class="prism-paper-left" aria-hidden="true"><\/div>/);
+  assert.doesNotMatch(bare, /prism-ruler-origin|prism-ruler-mark|data-active/);
   const plain = renderToStaticMarkup(createElement(PrismRulerShell, { appearance: "indexed" }, "Plain canvas"));
   assert.doesNotMatch(plain, /prism-ruler-marks|prism-paper-top|prism-paper-left/);
+});
+
+test("paper ruler uses supplied structural labels and reports the selected coordinate", () => {
+  const html = renderToStaticMarkup(createElement(PrismRulerShell, {
+    appearance: "paper", columns: ["Stem", "Rubric"], rows: ["Q1", "Q2"], activeRow: "Q2", activeColumn: "Stem",
+    formatReadout: (row, column) => `${row} · ${column}`,
+  }, "Paper"));
+  assert.match(html, /data-appearance="paper"/);
+  assert.match(html, /class="prism-paper-frame" data-has-rows="true"/);
+  const top = html.match(/class="prism-paper-top" aria-hidden="true" style="grid-template-columns:repeat\(2, minmax\(0, 1fr\)\)">(.+?)<\/div>/)?.[1];
+  assert.equal(top, '<span class="prism-paper-mark" data-active="true">Stem</span><span class="prism-paper-mark">Rubric</span>');
+  const left = html.match(/class="prism-paper-left" aria-hidden="true" style="grid-template-rows:repeat\(2, minmax\(0, 1fr\)\)">(.+?)<\/div>/)?.[1];
+  assert.equal(left, '<span class="prism-paper-mark">Q1</span><span class="prism-paper-mark" data-active="true">Q2</span>');
+  assert.match(html, /class="prism-ruler-toolbar"[^>]*><span aria-hidden="true">Q2 · Stem<\/span>/);
+  assert.match(html, /aria-live="polite" aria-atomic="true">Q2 · Stem<\/span>/);
+  assert.doesNotMatch(html, /data-inset|prism-ruler-origin|prism-ruler-mark|>01</);
 });
 
 test("PrismRulerShell synchronizes supplied structural indices with the active readout", () => {

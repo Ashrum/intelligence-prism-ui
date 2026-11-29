@@ -5,7 +5,7 @@ const paperDivisions = ["01", "02", "03", "04", "05", "06", "07", "08"];
 
 export interface PrismRulerShellProps extends ComponentProps<"div"> {
   maxWidth?: number | string;
-  /** Paper draws the original sheet graduations. Indexed displays the supplied row and column labels on tracks. */
+  /** Paper draws the original sheet graduations with optional labels. Indexed displays labels on framed tracks. */
   appearance?: "paper" | "indexed";
   /** Allocate visible rails inside the assigned canvas width. */
   inset?: boolean;
@@ -63,11 +63,27 @@ export function PrismRulerShell({
   if (!indexed) {
     return (
       <div {...props} className={cn("prism-ruler-shell", className)} style={{ maxWidth, ...style }} data-appearance="paper">
-        <div className="prism-paper-frame">
-          <div className="prism-paper-top" aria-hidden="true">
-            {paperDivisions.map((number) => <span key={number}>{number}</span>)}
+        <div className="prism-paper-frame" data-has-rows={hasRows || undefined}>
+          <div
+            className="prism-paper-top"
+            aria-hidden="true"
+            style={hasColumns ? { gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` } : undefined}
+          >
+            {hasColumns
+              ? columns.map((label) => (
+                <span className="prism-paper-mark" key={label} data-active={label === column || undefined}>{label}</span>
+              ))
+              : paperDivisions.map((number) => <span key={number}>{number}</span>)}
           </div>
-          <div className="prism-paper-left" aria-hidden="true" />
+          <div
+            className="prism-paper-left"
+            aria-hidden="true"
+            style={hasRows ? { gridTemplateRows: `repeat(${rows.length}, minmax(0, 1fr))` } : undefined}
+          >
+            {rows.map((label) => (
+              <span className="prism-paper-mark" key={label} data-active={label === row || undefined}>{label}</span>
+            ))}
+          </div>
           <div className="prism-paper-surface">
             {readings}
             {children}
