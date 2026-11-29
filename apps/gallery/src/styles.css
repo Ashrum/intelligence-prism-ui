@@ -174,6 +174,17 @@
   content: "";
 }
 
+/* Preserve Lucide's existing check mark, page crease, and chart axis when the shapes are filled. */
+[data-teacher-area-icon="grading"][fill="currentColor"] > path:last-child,
+[data-teacher-area-icon="resources"][fill="currentColor"] > path:first-child {
+  fill: none;
+  stroke: var(--ole-surface-layer-1);
+}
+
+[data-teacher-area-icon="analytics"][fill="currentColor"] > path {
+  fill: none;
+}
+
 [data-teacher-topbar-variant="daily"] .teacher-topbar-search {
   min-inline-size: 7.5rem;
   block-size: calc(var(--ole-spacing-32) - var(--ole-spacing-2));

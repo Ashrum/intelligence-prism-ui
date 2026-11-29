@@ -3,8 +3,11 @@ import {
   CommandEmpty, CommandInput, CommandItem, CommandList, CommandPanel, Kbd, Popover, PopoverClose, PopoverPopup,
   PopoverTitle, PopoverTrigger, Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger, TopBar,
 } from "@ole/ui";
-import { Bell, BellDot, BookOpen, ChartNoAxesColumnIncreasing, Circle, ClipboardCheck, Menu, Search, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import {
+  Bell, BellDot, BookOpen, ChartColumnBig, ChartNoAxesColumnIncreasing, Circle, CircleCheck, ClipboardCheck,
+  Clock3, Inbox, ListChecks, Menu, Search, Sparkles,
+} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DemoSection } from "./demo-section";
 
 const areas = [
@@ -14,6 +17,14 @@ const areas = [
   { id: "analytics", label: "学情分析", icon: ChartNoAxesColumnIncreasing },
 ] as const;
 type Area = typeof areas[number];
+
+const pendingGrading = 3;
+const gradingStatuses = [
+  { id: "all", label: "全部", icon: ListChecks, count: 20 },
+  { id: "mine", label: "待我处理", icon: Inbox, count: pendingGrading },
+  { id: "processing", label: "处理中", icon: Clock3, count: 1 },
+  { id: "completed", label: "已完成", icon: CircleCheck, count: 16 },
+] as const;
 
 const examples = [
   { id: "compact", title: "紧凑组合", underline: true, searchOutline: true },
@@ -43,22 +54,54 @@ function AreaLinks({ active, example, inSheet = false }: {
   return (
     <nav aria-label="教师工作台一级导航" className={inSheet ? "flex flex-col gap-1" : "teacher-topbar-nav"}
       data-underline={underline || undefined}>
-      {areas.map(({ id, label, icon: Icon }) => (
-        <Button key={id} size="sm" variant={id === active && !underline ? "secondary" : "ghost"}
-          render={<a href={areaHref(id)} />}
-          aria-current={id === active ? "page" : undefined}
-          className={inSheet ? "w-full justify-start" : undefined}>
-          {!underline && <Icon aria-hidden="true" />}
-          <span className="teacher-topbar-nav-label">{label}</span>
-          {id === "grading" && (
-            <Badge size="sm" variant={underline ? "info" : "warning"}
-              className={example.id === "candidate" ? "teacher-topbar-reminder-count" : undefined}>
-              <span className="sr-only">待处理 </span>3
-            </Badge>
-          )}
-        </Button>
-      ))}
+      {areas.map(({ id, label, icon }) => {
+        const selected = id === active;
+        const Icon = selected && id === "analytics" ? ChartColumnBig : icon;
+        return (
+          <Button key={id} size="sm" variant={selected && !underline ? "secondary" : "ghost"}
+            render={<a href={areaHref(id)} />}
+            aria-current={selected ? "page" : undefined}
+            className={inSheet ? "w-full justify-start" : undefined}>
+            {!underline && <Icon aria-hidden="true" fill={selected ? "currentColor" : "none"} data-teacher-area-icon={id} />}
+            <span className="teacher-topbar-nav-label">{label}</span>
+            {id === "grading" && (
+              <Badge size="sm" variant={underline ? "info" : "warning"}
+                className={example.id === "candidate" ? "teacher-topbar-reminder-count" : undefined}>
+                <span className="sr-only">待处理 </span>{pendingGrading}
+              </Badge>
+            )}
+          </Button>
+        );
+      })}
     </nav>
+  );
+}
+
+function GradingL2Preview() {
+  const [selected, setSelected] = useState<typeof gradingStatuses[number]["id"]>("all");
+  const fieldId = useId();
+
+  return (
+    <section id="teacher-l2-counts" aria-labelledby={`${fieldId}-title`}
+      className="w-52 max-w-full scroll-mt-4 rounded-lg border border-border bg-card p-(--ole-inline-gap)">
+      <h3 id={`${fieldId}-title`} className="px-2 pb-1 text-ui-meta font-medium text-muted-foreground">
+        L2 · 批阅状态
+      </h3>
+      <div className="grid gap-1">
+        {gradingStatuses.map(({ id, label, icon: Icon, count }) => {
+          const countId = `${fieldId}-${id}`;
+          return (
+            <Button key={id} size="sm" variant={selected === id ? "secondary" : "ghost"}
+              aria-label={label} aria-pressed={selected === id} aria-describedby={countId}
+              className="min-h-9 w-full justify-start" onClick={() => setSelected(id)}>
+              <Icon aria-hidden="true" />{label}
+              <Badge id={countId} size="sm" variant="secondary"
+                className={id === "mine" ? "ms-auto teacher-topbar-reminder-count" : "ms-auto"}>{count}</Badge>
+            </Button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -172,6 +215,7 @@ export function TeacherTopbarDemo() {
         <div ref={exampleList} className="grid min-w-0 gap-(--ole-section-gap)">
           {examples.map(example => <TeacherTopbar key={example.id} example={example} active={active}
             unread={unread} onReadAll={() => setUnread(false)} shortcut={shortcut} />)}
+          <GradingL2Preview />
         </div>
         <CommandDialogPopup className="max-w-sm">
           <CommandDialogPrimitive.Title className="sr-only">搜索工作台页面</CommandDialogPrimitive.Title>
