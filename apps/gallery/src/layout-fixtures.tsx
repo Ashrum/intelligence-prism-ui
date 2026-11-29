@@ -615,7 +615,6 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
   const fail = useRef(failSave);
   const fields = { score: useRef<HTMLInputElement>(null), note: useRef<HTMLInputElement>(null) };
   const dialogFocus = useRef<HTMLInputElement>(null);
-  const lightOverlayTrigger = useRef<HTMLButtonElement>(null);
   const leaveFocus = useRef<HTMLInputElement>(null);
   const sequence = useRef(0);
   const navigation = drawer("nav", "导航", "navigation");
@@ -697,8 +696,10 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
             <p>{view.title} · 答案 01</p>
             <div className="flex flex-wrap gap-2">
               <Popover>
-                <PopoverTrigger ref={lightOverlayTrigger} render={<Button size="sm" variant="outline" />}>轻浮层</PopoverTrigger>
-                <PopoverPopup finalFocus={lightOverlayTrigger}><p>按 ESC 返回详情操作。</p></PopoverPopup>
+                <PopoverTrigger aria-describedby="fixture-drawer-help" render={<Button size="sm" variant="outline" />}>轻浮层</PopoverTrigger>
+                <PopoverPopup initialFocus={false} finalFocus={false}>
+                  <p id="fixture-drawer-help">按 ESC 返回详情操作。</p>
+                </PopoverPopup>
               </Popover>
               <Select items={[{ value: "a", label: "答案 01" }, { value: "b", label: "答案 02" }]} defaultValue="a">
                 <SelectTrigger aria-label="选择答案"><SelectValue /></SelectTrigger>
