@@ -13,9 +13,10 @@
   },
   "scripts": {
     "build": "npm run build --workspaces",
-    "check": "npm run check:no-radix && npm run check -w @ole/ui && npm run build -w @ole/ui && node scripts/check-no-radix.mjs --verify-dist && npm run check -w @ole/gallery && npm run build -w @ole/gallery",
+    "check": "npm run check:gallery-select && npm run check:no-radix && npm run check -w @ole/ui && npm run build -w @ole/ui && node scripts/check-no-radix.mjs --verify-dist && npm run check -w @ole/gallery && npm run build -w @ole/gallery",
+    "check:gallery-select": "node scripts/check-gallery-select.mjs",
     "check:no-radix": "node scripts/check-no-radix.mjs",
-    "test": "node --experimental-strip-types --test packages/ui/test/*.test.ts",
+    "test": "node --experimental-strip-types --test packages/ui/test/*.test.ts scripts/*.test.mjs",
     "dev": "npm run build -w @ole/ui && npm run dev -w @ole/gallery",
     "preview": "npm run preview -w @ole/gallery"
   },
