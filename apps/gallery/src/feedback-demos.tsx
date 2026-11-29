@@ -1,9 +1,9 @@
 import {
   Alert, AlertAction, AlertDescription, AlertTitle, Badge, Button, Popover, PopoverClose,
-  PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive,
+  PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive, Toggle,
 } from "@ole/ui";
 import {
-  Bookmark, CircleAlert, CircleCheck, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
+  Bookmark, BookmarkCheck, CircleAlert, CircleCheck, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
   TriangleAlert, UserCheck,
 } from "lucide-react";
 import { useState } from "react";
@@ -62,9 +62,9 @@ export function ReminderDemo() {
   const unread = noticeState === "unread";
   const toast = ToastPrimitive.useToastManager();
 
-  function toggleReminder() {
-    setSaved(!saved);
-    toast.add({ title: saved ? "已移除提醒" : "已保存个人提醒", type: "success" });
+  function toggleReminder(pressed: boolean) {
+    setSaved(pressed);
+    toast.add({ title: pressed ? "已保存个人提醒" : "已移除提醒", type: "success" });
   }
 
   return (
@@ -89,9 +89,9 @@ export function ReminderDemo() {
           </PopoverPopup>
         </Popover>
         <GalleryTooltip
-          trigger={<Button variant="ghost" aria-pressed={saved} onClick={toggleReminder} />}
+          trigger={<Toggle pressed={saved} onPressedChange={toggleReminder} />}
           description="保存为教师自己的提醒。">
-          <Bookmark aria-hidden="true" />保存个人提醒
+          {saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}保存个人提醒
         </GalleryTooltip>
       </div>
     </DemoSection>

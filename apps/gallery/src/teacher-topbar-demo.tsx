@@ -78,7 +78,7 @@ function GradingL2Preview() {
 
   return (
     <section id="teacher-l2-counts" aria-labelledby={`${fieldId}-title`}
-      className="w-52 max-w-full scroll-mt-4 rounded-lg border border-border bg-card p-(--ole-inline-gap)">
+      className="w-[212px] max-w-full scroll-mt-4 rounded-lg border border-border bg-card p-(--ole-inline-gap)">
       <h3 id={`${fieldId}-title`} className="px-2 pb-1 text-ui-meta font-medium text-muted-foreground">
         L2 · 批阅状态
       </h3>
@@ -91,7 +91,7 @@ function GradingL2Preview() {
               className="min-h-9 w-full justify-start" onClick={() => setSelected(id)}>
               <Icon aria-hidden="true" />{label}
               <Badge id={countId} size="sm" variant="secondary"
-                className={id === "mine" && count > 0 ? "ms-auto teacher-topbar-reminder-count" : "ms-auto"}>{count}</Badge>
+                className={id === "mine" && count > 0 ? "ms-auto teacher-topbar-reminder-count" : "ms-auto teacher-topbar-count"}>{count}</Badge>
             </Button>
           );
         })}

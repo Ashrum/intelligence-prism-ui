@@ -75,8 +75,10 @@ import {
   TabsTab,
   ToastPrimitive,
   ToastProvider,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@ole/ui";
-import { ArrowDown, ArrowUpRight, Layers, PanelRightOpen } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check, Layers, PanelRightOpen } from "lucide-react";
 import { DemoSection } from "./demo-section";
 import { SearchablePickerDemo, SliderDemo } from "./control-demos";
 import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
@@ -370,7 +372,7 @@ function DataDisplay() {
       <FilterBar aria-label="Assignment filters">
         <FilterBarHeader expanded={expanded}>
           <span className="text-ui-action">Filters</span>
-          {!expanded && status && (
+          {status && (
             <FilterBarChips aria-label="Applied assignment filters">
               <FilterChipShell label="Status" removeLabel={`Remove status filter: ${status}`} onRemove={() => {
                 filterBy("");
@@ -390,14 +392,15 @@ function DataDisplay() {
           />
         </FilterBarHeader>
         <FilterBarBody id="assignment-filter-options" expanded={expanded}>
-          <div className="flex flex-wrap items-center gap-1 p-2">
+          <ToggleGroup size="sm" aria-label="Assignment status" className="max-w-full flex-wrap p-2"
+            value={status ? [status] : []} onValueChange={([next]) => filterBy(next ?? "")}>
             {assignmentStatuses.map((option) => (
-              <Button key={option.id} size="xs" variant="outline" aria-pressed={status === option.id}
-                disabled={option.count === 0} onClick={() => filterBy(option.id)}>
+              <ToggleGroupItem key={option.id} value={option.id} disabled={option.count === 0}>
+                {status === option.id && <Check aria-hidden="true" />}
                 {option.label} <span className="tabular-nums">{option.count}</span>
-              </Button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </FilterBarBody>
       </FilterBar>
       <p className="text-ui-hint text-muted-foreground">Scroll the assignment table to see due dates and reviewers.</p>

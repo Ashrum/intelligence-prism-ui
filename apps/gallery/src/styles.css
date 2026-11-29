@@ -122,13 +122,14 @@
 }
 
 .teacher-topbar-preview {
+  --wb-top-bar-height: 52px;
   container: teacher-topbar / inline-size;
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-lg);
 }
 
 .teacher-topbar-preview [data-slot="workbench-top-bar"] {
-  min-block-size: var(--ole-spacing-48);
+  min-block-size: var(--wb-top-bar-height);
   border: 0;
   border-radius: inherit;
   padding-inline: var(--ole-spacing-12);
@@ -166,6 +167,13 @@
 .teacher-topbar-grading-dot circle {
   fill: var(--ole-accent-magenta-ui);
   stroke: var(--ole-accent-magenta-ui);
+}
+
+.teacher-topbar-count, .teacher-topbar-reminder-count {
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+  block-size: auto;
+  min-inline-size: calc(var(--ole-typography-scale-metadata-line-height) + 2 * var(--ole-border-width));
 }
 
 .teacher-topbar-reminder-count {
@@ -220,9 +228,10 @@
 }
 
 .foundation-grading-track {
-  border-radius: var(--ole-radius-pill);
-  color: var(--ole-accent-blue-brand-raw);
-  background-color: var(--ole-accent-blue-subtle-bg);
+  border-radius: var(--ole-radius-xs);
+  background-color: var(--ole-surface-layer-2);
+  --prism-hatch-ink: var(--ole-text-muted);
+  --prism-hatch-ground: transparent;
 }
 
 .foundation-grading-track > [data-slot="meter-indicator"] { border-radius: inherit; }
@@ -247,19 +256,18 @@
 
 .foundation-retest-plot > span {
   inline-size: min(45%, 3rem);
-  border: var(--ole-border-width) solid var(--ole-accent-lime-text);
-  background-color: var(--ole-accent-lime-brand-raw);
+  border: var(--ole-border-width) solid currentColor;
+  color: var(--ole-chart-categorical-series-1);
+  background-color: currentColor;
 }
 
-.foundation-retest-plot > [data-tone="magenta"] {
-  color: var(--ole-accent-magenta-text);
-  border-color: currentColor;
-  background-color: var(--ole-accent-magenta-brand-raw);
-  --prism-hatch-surface: var(--ole-accent-magenta-subtle-bg);
+.foundation-retest-plot > [data-series="2"] {
+  color: var(--ole-chart-categorical-series-2);
+  --prism-hatch-surface: var(--ole-surface-layer-1);
 }
 
 @media (forced-colors: active) {
-  .foundation-retest-plot > [data-tone] {
+  .foundation-retest-plot > [data-series] {
     forced-color-adjust: none;
     background-color: CanvasText;
     border-color: CanvasText;
@@ -430,7 +438,7 @@
 }
 
 .control-error {
-  color: var(--ole-status-issue-blocking-error-fg);
+  color: var(--ole-text-primary);
   font-size: var(--ole-typography-scale-metadata-font-size);
 }
 
@@ -546,3 +554,13 @@
 }
 
 .gallery-heading + nav { margin-block-end: var(--ole-section-gap); }
+
+.layout-fixture[data-fixture="list"] :is(
+  [data-slot="workbench-l1"], [data-slot="workbench-l2"], [data-slot="workbench-drawer-body"]:has([data-fixture-navigation])
+) {
+  background: var(--ole-surface-layer-0);
+}
+
+.layout-fixture[data-fixture="list"] [data-slot="workbench-list-tools"] {
+  background: var(--ole-surface-layer-2);
+}

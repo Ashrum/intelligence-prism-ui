@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  Alert, AlertDescription, Button, DatePicker, Editable, FileUpload, ResizableHandle, ResizablePanel, ResizablePanelGroup,
-  TagsInput, VirtualList, type VirtualListHandle, type VirtualListScrollSnapshot,
+  Alert, AlertDescription, Button, DatePicker, Editable, FileUpload, NumberField, NumberFieldDecrement, NumberFieldGroup,
+  NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, VirtualList,
+  type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
 
@@ -68,6 +69,74 @@ function VirtualListDemo() {
   );
 }
 
+const minPanelSize = 24;
+const initialPanelSize = 45;
+const maxPanelSize = 100 - minPanelSize;
+
+function ResizablePanelsDemo() {
+  const firstPanel = useRef<ResizablePanelHandle>(null);
+  const [percentage, setPercentage] = useState(initialPanelSize);
+  const collapsed = percentage === 0;
+
+  return (
+    <DemoSection id="resizable-panels" title="Resizable panels">
+      <ResizablePanelGroup className="h-32 border bg-card text-card-foreground" onLayoutChange={(layout) => {
+        const size = layout["gallery-primary"];
+        if (size !== undefined) setPercentage(size);
+      }}>
+        <ResizablePanel id="gallery-primary" panelRef={firstPanel} collapsible
+          defaultSize={`${initialPanelSize}%`} minSize={`${minPanelSize}%`}>
+          <p className="p-3 text-ui-body">First panel</p>
+        </ResizablePanel>
+        <ResizableHandle aria-label="Resize first panel" aria-valuetext={`${percentage}%`} />
+        <ResizablePanel id="gallery-secondary" minSize={`${minPanelSize}%`}>
+          <p className="p-3 text-ui-body">Second panel</p>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+      <div className="flex flex-wrap items-end gap-(--ole-inline-gap)">
+        <NumberField id="gallery-panel-percentage" value={percentage} min={collapsed ? 0 : minPanelSize}
+          max={maxPanelSize} step="any" disabled={collapsed} format={{ maximumFractionDigits: 3 }}
+          className="max-w-44" onValueCommitted={(value) => {
+            if (value !== null) firstPanel.current?.resize(`${value}%`);
+          }}>
+          <label htmlFor="gallery-panel-percentage" className="text-ui-action">First panel width (%)</label>
+          <NumberFieldGroup>
+            <NumberFieldDecrement aria-label="Decrease first panel width" />
+            <NumberFieldInput onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+              event.preventDefault();
+              // NumberField commits typed text on blur, including locale parsing and clamping.
+              const input = event.currentTarget;
+              input.blur();
+              input.focus({ preventScroll: true });
+            }} />
+            <NumberFieldIncrement aria-label="Increase first panel width" />
+          </NumberFieldGroup>
+        </NumberField>
+        <Button variant="outline" aria-controls="gallery-primary" aria-expanded={!collapsed}
+          onClick={() => collapsed ? firstPanel.current?.expand() : firstPanel.current?.collapse()}>
+          {collapsed ? "Expand first panel" : "Collapse first panel"}
+        </Button>
+        {[50, 65, 35].map((preset) => (
+          <Button key={preset} variant="outline" aria-controls="gallery-primary"
+            onClick={() => firstPanel.current?.resize(`${preset}%`)}>
+            {preset}/{100 - preset}
+          </Button>
+        ))}
+      </div>
+      <output className="text-ui-hint text-muted-foreground empty:hidden">
+        {collapsed && "First panel collapsed."}
+        {percentage === minPanelSize && `Minimum expanded width reached (${minPanelSize}%).`}
+        {percentage === maxPanelSize && `Maximum width reached (${maxPanelSize}%).`}
+      </output>
+      <p className="text-ui-hint text-muted-foreground">
+        Arrow keys resize by 5 percentage points, or 1 with Shift. Home and End reach the limits.
+        Press Enter or double-click the separator to reset.
+      </p>
+    </DemoSection>
+  );
+}
+
 function UploadFeedbackDemo() {
   const [files, setFiles] = useState<File[]>([]);
   const [result, setResult] = useState<"idle" | "duplicate" | "failed" | "completed">("idle");
@@ -113,18 +182,7 @@ export function WaveTwoDemos() {
   return (
     <>
       <VirtualListDemo />
-      <DemoSection id="resizable-panels" title="Resizable panels">
-        <ResizablePanelGroup className="h-32 rounded-lg border bg-card text-card-foreground">
-          <ResizablePanel id="gallery-primary" defaultSize="45%" minSize="24%">
-            <p className="p-3 text-ui-body">First panel</p>
-          </ResizablePanel>
-          <ResizableHandle aria-label="Resize first panel" />
-          <ResizablePanel id="gallery-secondary" minSize="24%">
-            <p className="p-3 text-ui-body">Second panel</p>
-          </ResizablePanel>
-        </ResizablePanelGroup>
-        <p className="text-ui-hint text-muted-foreground">Use arrow keys to resize, Shift for a larger step, and Home or End for the limits. Press Enter or double-click to reset.</p>
-      </DemoSection>
+      <ResizablePanelsDemo />
       <DemoSection id="date-picker" title="Date picker">
         <div className="flex flex-wrap gap-2">
           <DatePicker label="Single date" />

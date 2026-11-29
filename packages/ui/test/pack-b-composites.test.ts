@@ -189,6 +189,10 @@ test("Pack B foreground roles meet contrast on the five neutral surfaces and ove
     }
     assert.ok(contrast(color("overlay-edge"), color("surface-overlay")) >= 3, `${context} edge against popup`);
     assert.ok(contrast(color("accent-blue-ui"), color("surface-layer-2")) >= 3, `${context} progress fill against its track`);
+    assert.ok(contrast(color("text-muted"), color("surface-layer-2")) >= 3, `${context} progress remainder hatching`);
+    for (const series of ["chart-categorical-series-1", "chart-categorical-series-2"]) {
+      assert.ok(contrast(color(series), color("surface-layer-1")) >= 3, `${context} ${series} against its plot`);
+    }
     assert.ok(contrast(color("accent-blue-subtle-fg"), color("accent-blue-subtle-bg")) >= 4.5, `${context} selected controls`);
   }
 });

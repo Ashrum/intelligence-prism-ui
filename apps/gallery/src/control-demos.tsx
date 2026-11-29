@@ -5,9 +5,12 @@ import {
 import { useState } from "react";
 import { DemoSection } from "./demo-section";
 
+const scoreStep = 5;
+const scoreLabels = ["最低分", "最高分"] as const;
+
 export function SliderDemo() {
   const [speed, setSpeed] = useState(5);
-  const [scores, setScores] = useState<readonly number[]>([45, 80]);
+  const [scores, setScores] = useState<[number, number]>([45, 80]);
   const speedRange = { min: 0, max: 20, step: 0.5 };
 
   return (
@@ -37,12 +40,40 @@ export function SliderDemo() {
         </div>
         <div className="grid gap-(--ole-inline-gap)">
           <h3 className="text-ui-action">分数区间</h3>
-          <Slider min={0} max={100} step={5} minStepsBetweenValues={1} value={scores}
-            getAriaLabel={(index) => index === 0 ? "最低分" : "最高分"}
+          <Slider min={0} max={100} step={scoreStep} minStepsBetweenValues={1} thumbCollisionBehavior="none" value={scores}
+            getAriaLabel={(index) => scoreLabels[index === 0 ? 0 : 1]}
             getAriaValueText={(_, value) => `${value} 分`}
-            onValueChange={(value) => { if (typeof value !== "number") setScores(value); }}>
+            onValueChange={(value) => {
+              if (typeof value !== "number" && value[0] !== undefined && value[1] !== undefined) {
+                setScores([value[0], value[1]]);
+              }
+            }}>
             <SliderValue>{() => `${scores[0]}–${scores[1]} 分`}</SliderValue>
           </Slider>
+          <div className="flex flex-wrap gap-(--ole-inline-gap)">
+            {scoreLabels.map((label, index) => {
+              const isLower = index === 0;
+              const id = isLower ? "gallery-score-min" : "gallery-score-max";
+              const min = isLower ? 0 : scores[0] + scoreStep;
+              const max = isLower ? scores[1] - scoreStep : 100;
+              return (
+                <NumberField key={id} id={id} min={min} max={max} step={scoreStep} smallStep={scoreStep}
+                  snapOnStep value={isLower ? scores[0] : scores[1]} className="w-40 max-w-full"
+                  onValueChange={(value) => {
+                    if (value === null) return;
+                    const next = Math.max(min, Math.min(max, Math.round(value / scoreStep) * scoreStep));
+                    setScores(isLower ? [next, scores[1]] : [scores[0], next]);
+                  }}>
+                  <label htmlFor={id} className="text-ui-action">{label}</label>
+                  <NumberFieldGroup>
+                    <NumberFieldDecrement aria-label={`降低${label}`} />
+                    <NumberFieldInput />
+                    <NumberFieldIncrement aria-label={`提高${label}`} />
+                  </NumberFieldGroup>
+                </NumberField>
+              );
+            })}
+          </div>
         </div>
         <div className="grid gap-(--ole-inline-gap)">
           <h3 className="text-ui-action">已锁定的评分参数</h3>

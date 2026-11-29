@@ -1,10 +1,10 @@
-import { ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  AppShell, Badge, BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, FilterSummaryList, InspectorSlot,
+  AppShell, Badge, BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
   Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Tabs, TabsList, TabsTab, ToastProvider, WorkbenchDialog, toastManager,
+  Tabs, TabsList, TabsTab, ToastProvider, ToggleGroup, ToggleGroupItem, WorkbenchDialog, toastManager,
   useBasketDrawer, useDrawerChannel, useLeaveGuard, useProcessHost,
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
@@ -52,7 +52,7 @@ function drawer(id: string, title: string, kind: DrawerChannelView["kind"], size
 }
 
 function NavigationRails() {
-  return <ul className="space-y-4 p-1.5 text-center text-sm"><li>教学</li><li>资源</li><li>批阅</li></ul>;
+  return <ul data-fixture-navigation="" className="space-y-4 p-1.5 text-center text-sm"><li>教学</li><li>资源</li><li>批阅</li></ul>;
 }
 
 function FixtureShell({
@@ -63,6 +63,7 @@ function FixtureShell({
   children: ReactNode;
   overlays?: ReactNode;
   oleContext?: OleContext;
+  surface?: AppShellProps["surface"];
 }) {
   const channel = useDrawerChannel();
   return (
@@ -75,21 +76,59 @@ function FixtureShell({
   );
 }
 
-const papers = Array.from({ length: 128 }, (_, index) => ({
-  id: index + 1, title: `第 ${index + 1} 套 · 九年级数学练习卷`,
+const papers = Array.from({ length: 128 }, (_, index) => {
+  const stage = index % 2 === 0 ? "初中" : "高中";
+  const subject = Math.floor(index / 2) % 2 === 0 ? "数学" : "物理";
+  return {
+    id: index + 1, title: `第 ${index + 1} 套 · ${stage === "初中" ? "九年级" : "高一"}${subject}练习卷`,
+    学段: stage, 学科: subject, 年份: String(2026 - Math.floor(index / 4) % 2),
+    来源: Math.floor(index / 8) % 2 === 0 ? "校本" : "区统考",
+    难度: Math.floor(index / 16) % 2 === 0 ? "基础" : "进阶",
+  };
+});
+const facetNames = ["学段", "学科", "年份", "来源", "难度"] as const;
+type PaperFacet = (typeof facetNames)[number];
+const facets = facetNames.map((name) => ({
+  name, options: Object.fromEntries(["全部", ...new Set(papers.map((paper) => paper[name]))].map((value) => [value, value])),
 }));
+const papersPerPage = 20;
 
 function ListFixture({ switcher }: { switcher: ReactNode }) {
   const basket = useBasketDrawer();
   const [selected, setSelected] = useState<number[]>([]);
   const [expandedFilters, setExpandedFilters] = useState(false);
   const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<Partial<Record<PaperFacet, string>>>({});
   const [tab, setTab] = useState<"all" | "basket">("all");
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState("");
-  const shown = tab === "basket" ? papers.filter((paper) => selected.includes(paper.id)) : papers;
+  const searchInput = useRef<HTMLInputElement>(null);
+  const activeFacets = facetNames.filter((name) => filters[name] !== undefined);
+  const matches = papers.filter((paper) => (tab === "all" || selected.includes(paper.id))
+    && paper.title.includes(search.trim()) && activeFacets.every((name) => paper[name] === filters[name]));
+  const pageCount = Math.ceil(matches.length / papersPerPage);
+  const currentPage = Math.min(page, Math.max(1, pageCount));
+  const start = (currentPage - 1) * papersPerPage;
+  const pagePapers = matches.slice(start, start + papersPerPage);
+  function changeTab(next: typeof tab) {
+    setTab(next);
+    setPage(1);
+  }
+  function filterBy(name: PaperFacet, value: string) {
+    setFilters((before) => ({ ...before, [name]: value === "全部" ? undefined : value }));
+    setPage(1);
+  }
+  function clearFilters() {
+    setSearch("");
+    setFilters({});
+    setPage(1);
+    searchInput.current?.focus();
+  }
   function toggle(id: number) {
     setSelected((before) => before.includes(id) ? before.filter((value) => value !== id) : [...before, id]);
+    if (tab === "basket" && matches.some((paper) => paper.id === id)) {
+      setPage(Math.min(currentPage, Math.max(1, Math.ceil((matches.length - 1) / papersPerPage))));
+    }
   }
   const shellOverlays = (
     <DrawerChannelHost closeLabel="关闭" backLabel="返回"
@@ -105,51 +144,70 @@ function ListFixture({ switcher }: { switcher: ReactNode }) {
     />
   );
   return (
-    <FixtureShell switcher={switcher} overlays={shellOverlays}
+    <FixtureShell switcher={switcher} overlays={shellOverlays} surface="layer1"
       actions={<BasketTrigger count={selected.length} aria-expanded={basket.open} onClick={() => basket.onOpenChange(true)} />}>
-      <FilterSummaryList
+      <FilterSummaryList surface="layer1"
         header={{
           title: "试卷库", back: <Action onClick={() => setMessage("已返回资源入口")}>返回</Action>,
           primaryAction: { id: "new", label: "新建试卷", onSelect: () => setMessage("已打开新建入口") },
           secondaryActions: ["导入", "导出", "管理"].map((label) => ({ id: label, label, onSelect: () => setMessage(label) })),
-          tabs: <Tabs value={tab} onValueChange={(value) => setTab(value === "basket" ? "basket" : "all")}>
-            <TabsList variant="underline" size="sm">
+          tabs: <Tabs value={tab} onValueChange={(value) => changeTab(value === "basket" ? "basket" : "all")}>
+            <TabsList variant="underline" size="sm" aria-label="试卷分类">
               <TabsTab value="all">全部试卷</TabsTab><TabsTab value="basket">已入篮</TabsTab>
             </TabsList>
           </Tabs>,
           compactTabs: <GallerySelect label="试卷分类" options={{ all: "全部试卷", basket: "已入篮" }}
-            value={tab} onValueChange={setTab} />,
+            value={tab} onValueChange={changeTab} />,
         }}
         filters={
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <input className="fixture-input" placeholder="搜索试卷" aria-label="搜索试卷" value={search}
-                onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
-              <Action onClick={() => setExpandedFilters(!expandedFilters)}>
+              <label htmlFor="fixture-paper-search" className="text-ui-action">搜索试卷</label>
+              <Input id="fixture-paper-search" ref={searchInput} className="w-44 max-w-full" placeholder="输入试卷名称"
+                value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+              <Button variant="outline" size="sm" aria-expanded={expandedFilters} aria-controls="fixture-paper-facets"
+                onClick={() => setExpandedFilters(!expandedFilters)}>
                 {expandedFilters ? "收起筛选" : "展开筛选"}
-              </Action>
+              </Button>
+              {(search !== "" || activeFacets.length > 0) && <Button size="sm" variant="ghost" onClick={clearFilters}>清空筛选</Button>}
             </div>
-            {expandedFilters && ["学段", "学科", "年份", "来源", "难度"].map((label) => (
-              <GallerySelect key={label} label={label} showLabel options={{ 全部: "全部", 示例: "示例" }} defaultValue="全部" />
-            ))}
+            <div id="fixture-paper-facets" hidden={!expandedFilters}>
+              <div className="flex flex-wrap gap-(--ole-inline-gap)">
+                {facets.map(({ name, options }) => (
+                  <GallerySelect key={name} label={name} showLabel options={options}
+                    value={filters[name] ?? "全部"} onValueChange={(value) => filterBy(name, value)} />
+                ))}
+              </div>
+            </div>
+            {activeFacets.length > 0 && <div role="group" aria-label="已生效筛选" className="flex flex-wrap gap-2">
+              {activeFacets.map((name) => <FilterChipShell key={name} label={`${name} · ${filters[name]}`}
+                removeLabel={`移除${name}筛选`} onRemove={() => { filterBy(name, "全部"); searchInput.current?.focus(); }} />)}
+            </div>}
           </div>
         }
         summaryLabel="资源摘要"
-        summary={<p className="py-2">第 {page} 页 · 共 {shown.length} 套 · 已加入 {selected.length} 套</p>}
-        bottomBar={<><Action onClick={() => setPage(Math.max(1, page - 1))}>上一页</Action>
-          <span>第 {page} 页</span><Action onClick={() => setPage(page + 1)}>下一页</Action>
-          <Action disabled={!selected.length} onClick={() => setSelected([])}>清空已选</Action></>}>
+        summary={<p className="py-2 tabular-nums" role="status">
+          {matches.length > 0 && `第 ${start + 1}–${start + pagePapers.length} 套 · `}共 {matches.length} 套 · 已加入 {selected.length} 套
+        </p>}
+        bottomBar={<>
+          <Button size="sm" variant="outline" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>上一页</Button>
+          <span className="tabular-nums">{pageCount ? `第 ${currentPage} / ${pageCount} 页` : "0 页"}</span>
+          <Button size="sm" variant="outline" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>下一页</Button>
+          <Button size="sm" variant="ghost" disabled={!selected.length} onClick={() => { setSelected([]); if (tab === "basket") setPage(1); }}>清空已选</Button>
+        </>}>
         <output className="block" aria-live="polite">{message}</output>
-        <ul aria-label="试卷结果">
-          {shown.filter((paper) => paper.title.includes(search)).map(({ id, title }) => (
+        {pagePapers.length > 0 ? <ul aria-label="试卷结果">
+          {pagePapers.map(({ id, title }) => (
             <li key={id} className="fixture-row flex flex-wrap items-center justify-between gap-2 py-2">
               <span>{title}</span>
-              <Action label={`${selected.includes(id) ? "移除" : "加入试卷篮"} ${id}`} onClick={() => toggle(id)}>
+              <Button size="sm" variant="outline" aria-label={`${selected.includes(id) ? "移除" : "加入试卷篮"} ${id}`} onClick={() => toggle(id)}>
                 {selected.includes(id) ? "移除" : "入篮"}
-              </Action>
+              </Button>
             </li>
           ))}
-        </ul>
+        </ul> : tab === "basket" && selected.length === 0
+          ? <PageStatePanel state="empty" title="试卷篮为空" description="在全部试卷中选择要加入的试卷。" />
+          : <PageStatePanel state="no-results" description="当前搜索或筛选条件没有匹配的试卷。" onReset={clearFilters} />}
       </FilterSummaryList>
     </FixtureShell>
   );
@@ -184,8 +242,11 @@ function SplitFixture({ switcher }: { switcher: ReactNode }) {
           <LayoutSplit singleView={view} onSingleViewChange={setView}
             header={{ title: "对象核对" }}
             list={<ul className="space-y-2 p-3">{papers.slice(0, 50).map(({ id }) => (
-              <li key={id}><button type="button" data-slot="workbench-action" aria-pressed={selected === id}
-                onClick={() => { setSelected(id); setView("detail"); }}>对象 {id}</button></li>
+              <li key={id}><Button variant="outline" aria-pressed={selected === id}
+                className="aria-pressed:bg-info aria-pressed:text-info-foreground"
+                onClick={() => { setSelected(id); setView("detail"); }}>
+                {selected === id && <Check aria-hidden="true" />}对象 {id}
+              </Button></li>
             ))}</ul>}>
             <article className="space-y-4 p-4">
               <h2 className="text-ui-title">对象 {selected} · 详情</h2>
@@ -201,6 +262,12 @@ function SplitFixture({ switcher }: { switcher: ReactNode }) {
 function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeSelector: ReactNode }) {
   const channel = useDrawerChannel();
   const [pane, setPane] = useState<"inspector" | "agent">("inspector");
+  const inlineTabsRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const host = inlineTabsRef.current;
+    inlineTabsRef.current = null;
+    host?.querySelector<HTMLElement>(`[data-slot="workbench-auxiliary-view"]:not([hidden]) [data-pane-choice="${pane}"]`)?.focus();
+  }, [pane]);
   const [paneSize, setPaneSize] = useState<"sm" | "md">("md");
   const [shown, setShown] = useState(true);
   const [score, setScore] = useState("");
@@ -211,8 +278,17 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
   const preview = drawer("review-preview", "原卷预览", "business", "xl");
   const activeView = channel.state.views.at(-1);
   const previewInDrawer = () => channel.pushChild(auxiliary.id, preview);
-  const tabs = <><Action primary={pane === "inspector"} onClick={() => setPane("inspector")}>检查器</Action>
-    <Action primary={pane === "agent"} onClick={() => setPane("agent")}>Agent</Action></>;
+  const tabs = <ToggleGroup aria-label="辅助视图" size="sm" variant="outline" value={[pane]} onValueChange={([next]) => {
+    if (next !== "inspector" && next !== "agent") return;
+    inlineTabsRef.current = document.activeElement?.closest<HTMLElement>('[data-slot="workbench-auxiliary"]') ?? null;
+    setPane(next);
+  }}>
+    {(["inspector", "agent"] as const).map((choice) => (
+      <ToggleGroupItem key={choice} value={choice} data-pane-choice={choice}>
+        {pane === choice && <Check aria-hidden="true" />}{choice === "inspector" ? "检查器" : "Agent"}
+      </ToggleGroupItem>
+    ))}
+  </ToggleGroup>;
   const content = (kind: typeof pane, inDrawer: boolean) => (
     <InspectorSlot label={kind === "inspector" ? "评分检查器" : "复核 Agent"} controls={tabs}>
       {kind === "inspector" ? (
@@ -329,10 +405,10 @@ function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?:
   return (
     <article data-ole-context="paperForcedLight" className="fixture-paper m-2 min-w-72 space-y-5 border p-5">
       <Heading className="text-ui-title">{paperTitle}</Heading>
-      <p>{paperPrompt}</p>
-      <p>作答记录</p>
+      <p className="text-read-body">{paperPrompt}</p>
+      <p className="text-ui-title">作答记录</p>
       <div className="space-y-4">
-        {paperAnswer.map((line) => <p key={line}>{line}</p>)}
+        {paperAnswer.map((line) => <p className="text-read-body" key={line}>{line}</p>)}
       </div>
       {!readOnly && <label className="grid gap-2">原卷批注<input className="fixture-input" /></label>}
     </article>
@@ -661,7 +737,7 @@ export function LayoutFixtures({ initialFixture, theme, density, themeSelector }
     }} />
   );
   return (
-    <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} className="layout-fixture" lang="zh">
+    <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} data-fixture={fixture} className="layout-fixture" lang="zh">
       <PortalScope oleContext={theme} oleDensity={density}>
         <LeaveGuardProvider key={fixture}>
           <DrawerChannelProvider>
