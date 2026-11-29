@@ -64,7 +64,7 @@ export const componentGroups: GalleryGroup[] = [
     { id: "sliders", label: "滑块与数值", sample: demo("control-demos"), exports: ["Slider", "SliderValue", "NumberField", "NumberFieldInput", "Field"],
       action: "拖动或键入速度、分数上下限", states: "单值、区间、禁用、步进边界及同步输入", recipes: coss("slider", "number-field", "field") },
     { id: "date-picker", label: "日期选择器", sample: demo("wave-two-demos"), exports: ["DatePicker", "Calendar", "Popover", "Button"],
-      action: "翻月、选日期或跨月范围", states: "单日、区间端点及中段、今日、方向键、取消和回焦",
+      action: "翻月、选日期或跨月范围", states: "单日、区间端点及中段、今日、方向键。按 Esc 关闭并回到触发器。范围只选起点时会保留起点，重新打开可续选终点。",
       implementation: [shared("date-picker")], recipes: coss("date-picker", "calendar"), drivers: [dayPicker], extension: "默认中文和周一开周。提交完整范围后收起并回焦。" },
     { id: "tags-input", label: "标签输入", sample: demo("wave-two-demos"), exports: ["TagsInput", "InputGroup", "InputGroupInput", "Badge", "Button"],
       action: "输入可自由命名的标签，按回车或逗号添加", states: "中文 IME、去重、粘贴、上限、退格、删除后回焦",
