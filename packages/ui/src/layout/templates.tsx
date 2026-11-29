@@ -40,6 +40,8 @@ export interface PageHeaderProps {
   title: string;
   /** Supply a back control only when the page registers PageHeader as its return owner. */
   back?: ReactElement;
+  controls?: ReactNode;
+  surface?: "default" | "transparent" | "layer1";
   primaryAction?: PageHeaderAction;
   secondaryActions?: readonly PageHeaderAction[];
   overflowLabel?: string;
@@ -84,7 +86,7 @@ function HeaderOverflow({ items, label }: { items: readonly PageHeaderAction[]; 
 }
 
 export function PageHeader({
-  title, back, primaryAction, secondaryActions = [], overflowLabel = "更多操作",
+  title, back, controls, surface = "default", primaryAction, secondaryActions = [], overflowLabel = "更多操作",
   tabs, compactTabs, compact,
 }: PageHeaderProps) {
   const ref = useRef<HTMLElement>(null);
@@ -94,10 +96,12 @@ export function PageHeader({
   const tabContent = narrow ? compactTabs ?? tabs : tabs ?? compactTabs;
 
   return (
-    <header ref={ref} data-slot="workbench-page-header" data-compact={narrow || undefined}>
+    <header ref={ref} data-slot="workbench-page-header" data-compact={narrow || undefined}
+      data-surface={surface === "default" ? undefined : surface}>
       <div data-slot="workbench-page-heading">
         {back && <div data-slot="workbench-page-back">{back}</div>}
         <h1 data-slot="workbench-page-title" title={title}>{title}</h1>
+        {controls}
         {secondaryActions.slice(0, visibleSecondaryCount).map((action) => <HeaderAction key={action.id} action={action} />)}
         <HeaderOverflow items={secondaryActions.slice(visibleSecondaryCount)} label={overflowLabel} />
         {primaryAction && <HeaderAction action={primaryAction} primary />}
@@ -157,6 +161,7 @@ function visibleVerticalSpan(element: HTMLElement): VerticalSpan {
 }
 
 export interface LayoutListProps extends PaddedTemplateProps {
+  surface?: "layer0" | "layer1";
   filters?: ReactNode;
   /** Use a controlled summary or a disclosure in this slot. */
   summary?: ReactNode;
@@ -165,7 +170,7 @@ export interface LayoutListProps extends PaddedTemplateProps {
 }
 
 export function LayoutList({
-  header, children, filters, summary, bottomBar, compact, compactAt = workbenchLayout.fullScreenWidth,
+  header, children, surface, filters, summary, bottomBar, compact, compactAt = workbenchLayout.fullScreenWidth,
   shouldCollapseTools = computeListShouldCollapse,
 }: LayoutListProps) {
   const rootRef = useRef<HTMLElement>(null);
@@ -227,6 +232,7 @@ export function LayoutList({
 
   return (
     <section ref={rootRef} data-slot="workbench-layout-list" data-compact={narrow || undefined}
+      data-surface={surface}
       data-tools-collapsed={collapsed} data-fixed-chrome-height={height.fixedChromeHeight}
       data-visible-body-height={Number.isFinite(height.visibleBodyHeight) ? height.visibleBodyHeight : undefined}
       style={{ "--wb-list-tools-height": `${collapsed ? 0 : height.toolsHeight}px` } as CSSProperties}>

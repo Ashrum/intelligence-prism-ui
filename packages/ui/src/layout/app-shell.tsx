@@ -44,10 +44,11 @@ export interface MainViewportProps {
   children: ReactNode;
   /** Page-owned scrolling is used for independently scrollable columns or stages. */
   scroll?: "viewport" | "page";
+  surface?: "layer0" | "layer1";
 }
 
-export function MainViewport({ children, scroll = "viewport" }: MainViewportProps) {
-  return <main data-slot="workbench-main" data-scroll={scroll} tabIndex={-1}>{children}</main>;
+export function MainViewport({ children, scroll = "viewport", surface }: MainViewportProps) {
+  return <main data-slot="workbench-main" data-scroll={scroll} data-surface={surface} tabIndex={-1}>{children}</main>;
 }
 
 export interface AuxiliaryPaneProps {
@@ -111,6 +112,8 @@ interface AppShellBaseProps extends OlePortalContext {
   auxiliaryPane?: AppShellAuxiliaryPane;
   budget?: AppShellBudget;
   scroll?: MainViewportProps["scroll"];
+  /** Background of the shell's main viewport. */
+  surface?: MainViewportProps["surface"];
   /** Shell-level overlays, including the global Toast and channel host. */
   overlays?: ReactNode;
 }
@@ -146,7 +149,7 @@ function shellLayout(
 function AppShellContents(props: AppShellProps) {
   const {
     mode = "standard", l1, l1Label = "Business areas", l2, l2Label = "Section navigation",
-    auxiliaryPane, navigationEntry, topBar, focusTopBar, scroll, children, overlays,
+    auxiliaryPane, navigationEntry, topBar, focusTopBar, scroll, surface, children, overlays,
   } = props;
   const attributes = useOlePortalAttributes();
   const yielded = useAuxiliaryPaneYielded();
@@ -194,7 +197,9 @@ function AppShellContents(props: AppShellProps) {
             : <TopBar {...topBar} navigation={<>{topBar?.navigation}{navigationTrigger}</>}
                 actions={<>{topBar?.actions}{auxiliaryTrigger}</>} />}
           <div data-slot="workbench-content">
-            <MainViewport scroll={scroll}>{typeof children === "function" ? children(layout) : children}</MainViewport>
+            <MainViewport scroll={scroll} surface={surface}>
+              {typeof children === "function" ? children(layout) : children}
+            </MainViewport>
             {auxiliaryPane && <AuxiliaryPane {...auxiliaryPane} size={inlineAuxiliary?.size ?? auxiliaryPane.size} hidden={!inlineAuxiliary} />}
           </div>
         </div>

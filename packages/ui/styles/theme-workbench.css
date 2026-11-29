@@ -224,6 +224,14 @@
 
 [data-slot="workbench-main"][data-scroll="page"] { overflow: hidden; }
 
+:is([data-slot="workbench-main"], [data-slot="workbench-layout-list"])[data-surface="layer0"] {
+  background: var(--ole-surface-layer-0);
+}
+
+:is([data-slot="workbench-main"], [data-slot="workbench-layout-list"], [data-slot="workbench-page-header"])[data-surface="layer1"] {
+  background: var(--ole-surface-layer-1);
+}
+
 [data-slot="workbench-auxiliary"] {
   position: relative;
   z-index: var(--ole-z-index-auxiliary);
@@ -381,6 +389,8 @@
   background: var(--ole-surface-layer-0);
   box-shadow: inset 0 calc(-1 * var(--ole-border-width)) var(--ole-border-subtle);
 }
+
+[data-slot="workbench-page-header"][data-surface="transparent"] { background: transparent; }
 
 :where([data-slot="workbench-page-heading"], [data-slot="workbench-process-heading"]) {
   display: flex;
