@@ -1,4 +1,4 @@
-@import "./tokens.css";
+@import "./prism-colors.css";
 
 @source "../dist/coss";
 @source "../dist/data-table.js";
@@ -124,6 +124,21 @@
   --animate-toast-success-odd: prism-toast-pulse-alt var(--ole-motion-duration-normal) var(--ole-motion-easing-standard);
   --animate-toast-error-even: prism-toast-shake var(--ole-motion-duration-normal) var(--ole-motion-easing-standard);
   --animate-toast-error-odd: prism-toast-shake-alt var(--ole-motion-duration-normal) var(--ole-motion-easing-standard);
+}
+
+@layer components {
+  .prism-data-hatch {
+    background-image: repeating-linear-gradient(135deg,
+      var(--prism-hatch-ink, currentColor) 0 1.5px,
+      var(--prism-hatch-ground, transparent) 1.5px var(--prism-hatch-repeat, 6px));
+  }
+
+  [data-slot="meter-track"].prism-data-hatch {
+    --prism-hatch-ink: color-mix(in srgb, currentColor 42%, transparent);
+    --prism-hatch-ground: color-mix(in srgb, currentColor 8%, transparent);
+    --prism-hatch-repeat: 5px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+  }
 }
 
 @keyframes ole-spin { to { transform: rotate(360deg); } }

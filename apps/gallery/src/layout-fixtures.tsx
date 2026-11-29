@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import {
   AppShell, Badge, BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, FilterSummaryList, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
-  Popover, PopoverPopup, PopoverTrigger, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
+  Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Tabs, TabsList, TabsTab, ToastProvider, WorkbenchDialog, toastManager,
   useBasketDrawer, useDrawerChannel, useLeaveGuard, useProcessHost,
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
@@ -200,7 +200,7 @@ function SplitFixture({ switcher }: { switcher: ReactNode }) {
   );
 }
 
-function FocusFixture({ switcher }: { switcher: ReactNode }) {
+function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeSelector: ReactNode }) {
   const channel = useDrawerChannel();
   const [pane, setPane] = useState<"inspector" | "agent">("inspector");
   const [paneSize, setPaneSize] = useState<"sm" | "md">("md");
@@ -273,6 +273,7 @@ function FocusFixture({ switcher }: { switcher: ReactNode }) {
         toolbar={<>
           <Action onClick={() => setEdge(!edge)}>{edge ? "标准留白" : "贴边"}</Action>
           <Action onClick={() => channel.openRoot(preview)}>预览</Action>
+          {themeSelector}
           {layout.auxiliaryPane?.kind === "inline" &&
             <Action onClick={() => setShown(false)}>收起辅助</Action>}
         </>}
@@ -300,7 +301,7 @@ function FocusStage({ restoreInline, onRestore, edge, toolbar }: {
   useEffect(() => { if (restoreInline) onRestore(); }, [restoreInline, onRestore]);
   return (
     <PaperStage edgeToEdge={edge} toolbarHeight={40} toolbar={toolbar}>
-      <PrismRulerShell className="fixture-focus-sheet" inset maxWidth="none" originLabel="题" rows={[paperRow]} columns={paperColumns}
+      <PrismRulerShell className="fixture-focus-sheet" appearance="paper" maxWidth="none" rows={[paperRow]} columns={paperColumns}
         activeRow={paperRow} activeColumn={activeColumn}
         formatReadout={(_row, column) => `第 ${paperQuestionNumber} 题 · ${column}`}>
         <article className="fixture-paper fixture-indexed-paper" data-ole-context="paperForcedLight" aria-label={paperTitle}>
@@ -648,11 +649,11 @@ const components = {
   grading: GradingFixture, overlays: OverlaysFixture, states: StatesFixture,
 };
 
-export function LayoutFixtures({ initialFixture, theme, oleContext, density }: {
+export function LayoutFixtures({ initialFixture, theme, density, themeSelector }: {
   initialFixture: Fixture;
-  theme: string;
-  oleContext: OleContext;
+  theme: "light" | "dark";
   density: OleDensity;
+  themeSelector: ReactNode;
 }) {
   const [fixture, setFixture] = useState(initialFixture);
   const Component = components[fixture];
@@ -669,12 +670,14 @@ export function LayoutFixtures({ initialFixture, theme, oleContext, density }: {
     </select>
   );
   return (
-    <div data-prism-theme={theme} data-ole-context={oleContext} data-ole-density={density} className="layout-fixture" lang="zh">
-      <LeaveGuardProvider key={fixture}>
-        <DrawerChannelProvider>
-          <Component switcher={switcher} />
-        </DrawerChannelProvider>
-      </LeaveGuardProvider>
+    <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} className="layout-fixture" lang="zh">
+      <PortalScope oleContext={theme} oleDensity={density}>
+        <LeaveGuardProvider key={fixture}>
+          <DrawerChannelProvider>
+            <Component switcher={switcher} themeSelector={themeSelector} />
+          </DrawerChannelProvider>
+        </LeaveGuardProvider>
+      </PortalScope>
     </div>
   );
 }

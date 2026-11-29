@@ -1,0 +1,65 @@
+@import "./tokens.css";
+
+/* Smart Prism's two application palettes, from the original Demo
+   app/(next)/next/theme.css, themes 04 and 05. The versioned M2 base
+   supplies the remaining semantic roles and the separate paper context. */
+:root:not([data-ole-context]), [data-ole-context="light"] {
+  --ole-surface-layer-0: #f6f6f3;
+  --ole-surface-layer-1: #ffffff;
+  --ole-surface-layer-2: #f3f5f8;
+  --ole-surface-overlay: var(--ole-surface-layer-1);
+  --ole-surface-hover: #e4ecf8;
+  --ole-text-primary: #16181d;
+  --ole-text-secondary: #4b5260;
+  --ole-text-muted: var(--ole-text-secondary);
+  --ole-text-readonly: var(--ole-text-secondary);
+  --ole-border-subtle: #d6dae1;
+  --ole-border-control: #1d2026;
+  --ole-border-strong: var(--ole-border-control);
+  --ole-focus-ring: #1d5fbf;
+  --ole-action-primary-bg: var(--ole-text-primary);
+  --ole-action-primary-fg: var(--ole-surface-layer-1);
+  --ole-accent-blue-text: #0f5fa8;
+  --ole-accent-blue-subtle-fg: var(--ole-accent-blue-text);
+  --ole-accent-blue-subtle-bg: #e3f1fd;
+  --ole-accent-magenta-text: #a8245c;
+  --ole-accent-magenta-subtle-fg: var(--ole-accent-magenta-text);
+  --ole-accent-magenta-subtle-bg: #fce6f0;
+  --ole-accent-lime-text: #3f6309;
+  --ole-accent-lime-subtle-fg: var(--ole-accent-lime-text);
+  --ole-accent-lime-subtle-bg: #eefbd3;
+  --prism-drafting-grid: rgb(29 32 38 / 4.5%);
+  /* The analytics Demo sets a cool, ungridded surround directly behind the sheet. */
+  --prism-paper-surround: #f8fafc;
+}
+
+[data-ole-context="dark"] {
+  --ole-surface-layer-0: #081322;
+  --ole-surface-layer-1: #0d1c31;
+  --ole-surface-layer-2: #12253f;
+  --ole-surface-overlay: var(--ole-surface-layer-1);
+  --ole-surface-hover: #16305a;
+  --ole-text-primary: #e6edf7;
+  --ole-text-secondary: #a9b8cc;
+  --ole-text-muted: var(--ole-text-secondary);
+  --ole-text-readonly: var(--ole-text-secondary);
+  --ole-text-placeholder: var(--ole-text-secondary);
+  --ole-text-disabled: var(--ole-text-placeholder);
+  --ole-border-subtle: #23385a;
+  --ole-border-control: #c9d6e8;
+  --ole-border-strong: var(--ole-border-control);
+  --ole-focus-ring: #6ea8ff;
+  --ole-action-primary-bg: var(--ole-text-primary);
+  --ole-action-primary-fg: var(--ole-surface-layer-0);
+  --ole-accent-blue-text: #5bb4f5;
+  --ole-accent-blue-subtle-fg: var(--ole-accent-blue-text);
+  --ole-accent-blue-subtle-bg: #123a5e;
+  --ole-accent-magenta-text: #f48bba;
+  --ole-accent-magenta-subtle-fg: var(--ole-accent-magenta-text);
+  --ole-accent-magenta-subtle-bg: #4a1a33;
+  --ole-accent-lime-text: #c2f25b;
+  --ole-accent-lime-subtle-fg: var(--ole-accent-lime-text);
+  --ole-accent-lime-subtle-bg: #2e3f12;
+  --prism-drafting-grid: rgb(201 214 232 / 6%);
+  --prism-paper-surround: var(--ole-surface-layer-0);
+}

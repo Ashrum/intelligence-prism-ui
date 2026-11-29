@@ -1,8 +1,12 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./cn.js";
 
+const paperDivisions = ["01", "02", "03", "04", "05", "06", "07", "08"];
+
 export interface PrismRulerShellProps extends ComponentProps<"div"> {
   maxWidth?: number | string;
+  /** Paper draws the original sheet graduations. Indexed displays the supplied row and column labels on tracks. */
+  appearance?: "paper" | "indexed";
   /** Allocate visible rails inside the assigned canvas width. */
   inset?: boolean;
   originLabel?: string;
@@ -18,6 +22,7 @@ export interface PrismRulerShellProps extends ComponentProps<"div"> {
 
 export function PrismRulerShell({
   maxWidth = 1280,
+  appearance,
   inset = false,
   originLabel,
   columns = [],
@@ -33,6 +38,7 @@ export function PrismRulerShell({
 }: PrismRulerShellProps) {
   const hasColumns = columns.length > 0;
   const hasRows = rows.length > 0;
+  const indexed = appearance ? appearance === "indexed" : hasColumns || hasRows || originLabel != null || inset;
   const column = activeColumn === undefined ? undefined : columns.find((label) => label === activeColumn);
   const row = activeRow === undefined ? undefined : rows.find((label) => label === activeRow);
   const activeReadings = formatReadout && (row !== undefined || column !== undefined)
@@ -41,6 +47,35 @@ export function PrismRulerShell({
       row !== undefined ? `Row ${row}` : undefined,
       column !== undefined ? `Column ${column}` : undefined,
     ].filter(Boolean).join(", ");
+
+  const readings = (
+    <>
+      {(activeReadings || readout != null) && (
+        <div className="prism-ruler-toolbar" role="group" aria-label="Canvas ruler readout">
+          {activeReadings && <span aria-hidden="true">{activeReadings}</span>}
+          {readout}
+        </div>
+      )}
+      {activeReadings && <span className="prism-ruler-accessible-reading" aria-live="polite" aria-atomic="true">{activeReadings}</span>}
+    </>
+  );
+
+  if (!indexed) {
+    return (
+      <div {...props} className={cn("prism-ruler-shell", className)} style={{ maxWidth, ...style }} data-appearance="paper">
+        <div className="prism-paper-frame">
+          <div className="prism-paper-top" aria-hidden="true">
+            {paperDivisions.map((number) => <span key={number}>{number}</span>)}
+          </div>
+          <div className="prism-paper-left" aria-hidden="true" />
+          <div className="prism-paper-surface">
+            {readings}
+            {children}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const canvas = (
     <>
@@ -63,13 +98,7 @@ export function PrismRulerShell({
           )}
         </div>
       )}
-      {(activeReadings || readout != null) && (
-        <div className="prism-ruler-toolbar" role="group" aria-label="Canvas ruler readout">
-          {activeReadings && <span aria-hidden="true">{activeReadings}</span>}
-          {readout}
-        </div>
-      )}
-      {activeReadings && <span className="prism-ruler-accessible-reading" aria-live="polite" aria-atomic="true">{activeReadings}</span>}
+      {readings}
       {inset ? <div className="prism-ruler-content">{children}</div> : children}
     </>
   );

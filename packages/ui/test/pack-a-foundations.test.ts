@@ -112,9 +112,9 @@ test("inset rulers allocate tracks inside the host and share the original fine a
   assert.match(host, /--prism-ruler-major-length: var\(--ole-spacing-6\);/);
   assert.match(host, /--prism-ruler-minor-length: calc\(var\(--prism-ruler-major-length\) \/ 2\);/);
   for (const [rail, direction, inside] of [["top", "right", "block-end"], ["left", "bottom", "inline-end"]]) {
-    const track = block(ruler, `.prism-ruler-${rail}`);
+    const track = block(ruler, `.prism-ruler-${rail}, .prism-paper-${rail}`);
     for (const size of ["major", "minor"]) {
-      assert.ok(track.includes(`repeating-linear-gradient(to ${direction}, var(--ole-ruler-tick-${size})`));
+      assert.ok(track.includes(`repeating-linear-gradient(to ${direction}, var(--prism-ruler-${size}-ink)`));
       assert.ok(track.includes(`var(--prism-ruler-${size}-step)`));
     }
     const insetTrack = block(ruler, `.prism-ruler-layout > .prism-ruler-marks > .prism-ruler-${rail}`);
@@ -122,6 +122,47 @@ test("inset rulers allocate tracks inside the host and share the original fine a
       "border: 0;", `border-${inside}: var(--ole-ruler-border-width) solid var(--ole-border-subtle);`,
     ]);
   }
+});
+
+test("the paper ruler frames the sheet only and puts both scales outside its rounded edge", () => {
+  const host = block(ruler, '.prism-ruler-shell[data-appearance="paper"]');
+  assert.match(host, /border: 0;/);
+  assert.match(host, /background: transparent;/);
+  assert.match(host, /--prism-paper-left-width: 14px;/);
+  assert.match(host, /--prism-paper-top-height: 16px;/);
+  assert.match(block(ruler, ".prism-paper-frame"), /border: var\(--ole-ruler-border-width\) solid var\(--prism-paper-line\);/);
+  assert.match(block(ruler, ".prism-paper-frame"), /border-radius: 14px;/);
+  const top = block(ruler, "\n.prism-paper-top");
+  const left = block(ruler, "\n.prism-paper-left");
+  assert.match(top, /inset: auto 0 100%;/);
+  assert.match(top, /repeat\(8, minmax\(0, 1fr\)\)/);
+  assert.match(top, /font: 9px\/1 ui-monospace/);
+  assert.match(left, /inset: 0 100% 0 auto;/);
+  const rails = block(ruler, ".prism-paper-top, .prism-paper-left");
+  assert.match(rails, /display: none;/);
+  assert.doesNotMatch([rails, top, left].join(" "), /border:|background-color:/);
+  const tiers = block(ruler, "@supports (container-type: inline-size)");
+  const desktop = block(tiers, "@container prism-ruler-shell (min-width: 768px)");
+  assert.equal(block(desktop, ".prism-paper-top"), "display: grid;");
+  assert.equal(block(desktop, ".prism-paper-left"), "display: block;");
+});
+
+test("paper divisions stay decorative and the accessible readout reports the selected business coordinate", () => {
+  const bare = renderToStaticMarkup(createElement(PrismRulerShell, null, "Paper"));
+  const active = renderToStaticMarkup(createElement(PrismRulerShell, {
+    appearance: "paper", columns: ["题干", "作答"], rows: ["Q6"], activeRow: "Q6", activeColumn: "作答",
+    formatReadout: (row, column) => `${row} · ${column}`,
+  }, "Paper"));
+  for (const html of [bare, active]) {
+    assert.match(html, /data-appearance="paper"/);
+    const top = html.match(/<div class="prism-paper-top" aria-hidden="true">(.+?)<\/div>/)?.[1];
+    assert.equal(top, ["01", "02", "03", "04", "05", "06", "07", "08"].map(label => `<span>${label}</span>`).join(""));
+    assert.match(html, /<div class="prism-paper-left" aria-hidden="true"><\/div>/);
+    assert.doesNotMatch(html, /prism-ruler-origin|prism-ruler-mark|data-active/);
+  }
+  assert.match(active, /aria-live="polite" aria-atomic="true">Q6 · 作答</);
+  const plain = renderToStaticMarkup(createElement(PrismRulerShell, { appearance: "indexed" }, "Plain canvas"));
+  assert.doesNotMatch(plain, /prism-ruler-marks|prism-paper-top|prism-paper-left/);
 });
 
 test("PrismRulerShell synchronizes supplied structural indices with the active readout", () => {

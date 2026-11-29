@@ -30,9 +30,13 @@ Install `@ole/ui` with React 19 and React DOM 19 in your application. Add these 
 @import "@ole/ui/styles/ruler.css";
 ```
 
-The theme registers the package's compiled components for Tailwind class scanning. Use `PrismRulerShell` with `columns` and `rows` when a canvas has meaningful coordinates, and pass `activeColumn` and `activeRow` to synchronize the markers and narrow readout. Import the ruler stylesheet for canvases using this component. The shell shows both rails from 1024px, the top rail from 768px, and the active readout below 768px.
+The theme registers the package's compiled components for Tailwind class scanning.
 
-The Foundations grid and the [paper ruler fixture](http://127.0.0.1:5188/?fixture=focus) use `inset` to fit the rails inside the allocated canvas. Both share 1px graduations every 16px and longer ticks every 64px. In the fixture, open and collapse the inspector to check the rail layout, then focus the answer section at 390px to check the Chinese position readout.
+### Smart Prism in the Gallery
+
+- The [paper ruler fixture](http://127.0.0.1:5188/?fixture=focus) uses `PrismRulerShell appearance="paper"`. This carries the original grading and analytics sheet into the Gallery: a 1px paper edge with a 14px corner radius, a transparent 16px top ruler and a transparent 14px left ruler. Both face the paper edge with 3px ticks every 16px and 6px ticks every 64px. The eight small top labels are decorative. For a host under 768px, the rails collapse and the active question and section appear in the readout. Structured review canvases can explicitly request `appearance="indexed"` to display row and column labels on the tracks.
+- The [Smart Prism swatches](http://127.0.0.1:5188/#prism-colors) show the original blue (#339FF2), magenta (#E0438F) and lime (#C2F25B) alongside their theme-specific text, subtle and solid roles. The Gallery wordmark uses the original three-bar signature.
+- The [progress and chart samples](http://127.0.0.1:5188/#data-textures) reproduce two optional uses of hatching. Grading progress uses a solid fill with a hatched remainder. The retest chart hatches one series. Toggle the pattern to compare the same values and labels with solid fills.
 
 ```tsx
 import { useState } from "react";
@@ -60,7 +64,7 @@ export function Workspace() {
 }
 ```
 
-Set `data-ole-context` to `light`, `dark`, or `paperForcedLight` on the theme boundary and pass the same value to `PortalScope`. For Smart Prism hosts, map `blueprint` to `light`, `blueprint-night` to `dark`, and `paper` to `paperForcedLight`. Use `text-ui-*` for interface copy, `text-read-*` for longer text, and `text-block-title` for section titles.
+Set `data-ole-context` to `light` for the original Blueprint palette or `dark` for Blueprint Night. The Gallery theme selector on the home page and in the paper fixture toolbar saves the same preference. Use `paperForcedLight` on a paper region to retain its white surface in either theme. Pass the effective context to `PortalScope`. Use `text-ui-*` for interface copy, `text-read-*` for longer text, and `text-block-title` for section titles.
 
 COSS popup wrappers and toast providers use the nearest `PortalScope` by default. An overlay can override that host with `portalProps.container`. Pass `null` to wait for a host to mount. Without a scope, Base UI picks the parent portal or the document body as appropriate. The same scoped wrappers are available from `@ole/ui/scoped-overlays`.
 

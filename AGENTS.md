@@ -10,6 +10,6 @@
 - Run `npm test` after building `@ole/ui` to test the public ESM exports and primitive helpers.
 - Run `npm run dev` or `npm run preview` from the root. Both use loopback port 5188 with strict port selection.
 - Keep `@ole/ui` and its lockfile dependency tree free of `@radix-ui/*`, `radix-ui`, `@mui/*`, `@emotion/*`, `vaul`, and `sonner`. Keep package entry points ESM with TypeScript 5.9-compatible declaration files.
-- Set `data-prism-theme` to `light`, `dark`, `blueprint`, `blueprint-night`, or `paper`. Blueprint and paper use the light UI tokens, and blueprint-night uses the dark UI tokens.
+- Use `light` (the original Blueprint palette) and `dark` (Blueprint Night) as application themes. Set `data-ole-context` and the logical `PortalScope` to the effective context. Use `paperForcedLight` locally for authored paper.
 - Keep portal hosts inside the intended theme boundary and outside clipped or transformed surfaces. Preserve Base UI keyboard behavior, focus return, and reduced-motion support.
 - Keep `SOURCE.md` and `LICENSE` with the component port. Keep generated files and package caches out of Git.

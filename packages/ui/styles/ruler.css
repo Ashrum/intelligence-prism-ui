@@ -1,4 +1,4 @@
-@import "./tokens.css";
+@import "./prism-colors.css";
 
 :where(:root, [data-ole-density="default"]) {
   --prism-ruler-left-width: var(--ole-ruler-left-width-default);
@@ -21,6 +21,8 @@
   --prism-ruler-major-step: calc(4 * var(--prism-ruler-minor-step));
   --prism-ruler-major-length: var(--ole-spacing-6);
   --prism-ruler-minor-length: calc(var(--prism-ruler-major-length) / 2);
+  --prism-ruler-major-ink: var(--ole-ruler-tick-major);
+  --prism-ruler-minor-ink: var(--ole-ruler-tick-minor);
 }
 
 .prism-ruler-marks {
@@ -58,9 +60,12 @@
   height: var(--ole-ruler-top-height-compact);
   border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   border-block-end: 0;
+}
+
+.prism-ruler-top, .prism-paper-top {
   background-image:
-    repeating-linear-gradient(to right, var(--ole-ruler-tick-major) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-major-step)),
-    repeating-linear-gradient(to right, var(--ole-ruler-tick-minor) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-minor-step));
+    repeating-linear-gradient(to right, var(--prism-ruler-major-ink) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-major-step)),
+    repeating-linear-gradient(to right, var(--prism-ruler-minor-ink) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-minor-step));
   background-size: 100% var(--prism-ruler-major-length), 100% var(--prism-ruler-minor-length);
   background-repeat: no-repeat;
   background-position: left bottom;
@@ -73,9 +78,12 @@
   width: var(--prism-ruler-left-width);
   border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   border-inline-end: 0;
+}
+
+.prism-ruler-left, .prism-paper-left {
   background-image:
-    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-major) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-major-step)),
-    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-minor) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-minor-step));
+    repeating-linear-gradient(to bottom, var(--prism-ruler-major-ink) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-major-step)),
+    repeating-linear-gradient(to bottom, var(--prism-ruler-minor-ink) 0 var(--ole-ruler-border-width), transparent var(--ole-ruler-border-width) var(--prism-ruler-minor-step));
   background-size: var(--prism-ruler-major-length) 100%, var(--prism-ruler-minor-length) 100%;
   background-repeat: no-repeat;
   background-position: right top;
@@ -185,10 +193,65 @@
   white-space: nowrap;
 }
 
+/* The original paper ruler is printed on the surrounding surface. Only the
+   paper itself has a border. The exterior marks align with its padding edge. */
+.prism-ruler-shell[data-appearance="paper"] {
+  display: grid;
+  border: 0;
+  background: transparent;
+  --prism-paper-left-width: 14px;
+  --prism-paper-top-height: 16px;
+  --prism-paper-line: light-dark(#e3e5e9, var(--ole-border-subtle));
+  --prism-ruler-major-ink: light-dark(rgb(15 23 42 / 16%), rgb(169 184 204 / 42%));
+  --prism-ruler-minor-ink: var(--prism-paper-line);
+}
+
+.prism-paper-frame {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+  border: var(--ole-ruler-border-width) solid var(--prism-paper-line);
+  border-radius: 14px;
+  background: var(--ole-surface-layer-1);
+}
+
+.prism-paper-surface {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: clip;
+  border-radius: calc(14px - var(--ole-ruler-border-width));
+}
+
+.prism-paper-top, .prism-paper-left {
+  position: absolute;
+  display: none;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.prism-paper-top {
+  inset: auto 0 100%;
+  height: var(--prism-paper-top-height);
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  padding-inline: var(--ole-spacing-6);
+  color: light-dark(#b0b4bb, #7d90aa);
+  font: 9px/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-synthesis: none;
+}
+
+.prism-paper-left {
+  inset: 0 100% 0 auto;
+  width: var(--prism-paper-left-width);
+}
+
 @supports (container-type: inline-size) {
   @container prism-ruler-shell (min-width: 768px) {
     .prism-ruler-top { display: grid; }
     .prism-ruler-toolbar { display: none; }
+    .prism-paper-frame { margin-block-start: var(--prism-paper-top-height); margin-inline-start: var(--prism-paper-left-width); }
+    .prism-paper-top { display: grid; }
+    .prism-paper-left { display: block; }
   }
 
   @container prism-ruler-shell (min-width: 1024px) {
@@ -201,6 +264,9 @@
   @media (min-width: 768px) {
     .prism-ruler-top { display: grid; }
     .prism-ruler-toolbar { display: none; }
+    .prism-paper-frame { margin-block-start: var(--prism-paper-top-height); margin-inline-start: var(--prism-paper-left-width); }
+    .prism-paper-top { display: grid; }
+    .prism-paper-left { display: block; }
   }
 
   @media (min-width: 1024px) {

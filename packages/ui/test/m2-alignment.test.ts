@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   AppShell, Button, Combobox, ComboboxChips, ComboboxInput, Input, InputGroup, LayoutList,
-  MainViewport, NumberField, NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement,
+  MainViewport, Meter, MeterIndicator, MeterTrack, NumberField, NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement,
   PageHeader, Select, SelectButton, SelectTrigger, TagsInput, Textarea, Toggle,
 } from "@ole/ui";
 
@@ -18,6 +18,17 @@ function slotTag(html: string, slot: string) {
 function classes(tag: string) {
   return tag.match(/ class="([^"]*)"/)?.[1].split(" ") ?? [];
 }
+
+test("meter track hatching is optional and preserves the measured fill", () => {
+  for (const pattern of [undefined, "solid", "hatch"] as const) {
+    const html = renderToStaticMarkup(createElement(Meter, { value: 72, "aria-label": "Marked papers" },
+      createElement(MeterTrack, { pattern }, createElement(MeterIndicator)),
+    ));
+    assert.equal(classes(slotTag(html, "meter-track")).includes("prism-data-hatch"), pattern === "hatch");
+    assert.match(html, /aria-valuenow="72"/);
+    assert.match(slotTag(html, "meter-indicator"), /width:72%/);
+  }
+});
 
 test("interactive controls use the M2 6px radius and matching inset corners", () => {
   const tokens = readFileSync(new URL(import.meta.resolve("@ole/ui/styles/tokens.css")), "utf8");

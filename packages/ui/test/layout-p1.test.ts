@@ -31,7 +31,7 @@ test("P1 styles resolve from the package and supply all semantic layers without 
   })) {
     assert.match(tokens, new RegExp(`${tokenName}: ${value};`));
   }
-  assert.match(workbenchTheme, /@import "\.\/tokens\.css"/);
+  assert.match(workbenchTheme, /@import "\.\/prism-colors\.css"/);
   assert.match(workbenchTheme, /@source[^;]+dist\/layout/);
   assert.match(workbenchTheme, /@custom-variant dark/);
   assert.doesNotMatch(workbenchTheme, /@container\s+style\(/);

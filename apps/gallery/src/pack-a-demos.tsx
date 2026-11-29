@@ -1,7 +1,8 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
-  Input, PaperStage, Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Input, Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PaperStage, Popover, PopoverDescription,
+  PopoverPopup, PopoverTitle, PopoverTrigger,
   PortalScope, PrismRulerShell, Radio, RadioGroup, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Switch, Textarea, Toggle, ToastPrimitive, type OleDensity,
 } from "@ole/ui";
@@ -10,9 +11,9 @@ import { DemoSection } from "./demo-section";
 const subjects = ["Mathematics", "Science", "Language arts"];
 const subjectOptions = subjects.map((subject) => ({ label: subject, value: subject }));
 const accents = [
-  { role: "blue", label: "Blue", solid: "Run AI" },
-  { role: "magenta", label: "Magenta", solid: "Take over" },
-  { role: "lime", label: "Lime", solid: "3 topics" },
+  { role: "blue", label: "Blue", swatch: "bg-prism-sky", hex: "#339FF2", solid: "Run AI" },
+  { role: "magenta", label: "Magenta", swatch: "bg-prism-pink", hex: "#E0438F", solid: "Take over" },
+  { role: "lime", label: "Lime", swatch: "bg-prism-lime", hex: "#C2F25B", solid: "3 topics" },
 ] as const;
 
 function SubjectSelect({ disabled, defaultValue = subjects[0], ...triggerProps }: {
@@ -103,7 +104,7 @@ function StructuralRulerDemo() {
   return (
     <section aria-labelledby="foundation-ruler-title">
       <h3 id="foundation-ruler-title" className="text-ui-title">Structural ruler</h3>
-      <PrismRulerShell inset originLabel="Q" columns={rulerSections} rows={rulerRows}
+      <PrismRulerShell appearance="paper" columns={rulerSections} rows={rulerRows}
         activeRow={active.row} activeColumn={active.column}>
         <div className="foundation-ruler-grid">
           {rulerQuestions.map((question) => rulerSections.map((column) => {
@@ -120,6 +121,56 @@ function StructuralRulerDemo() {
           }))}
         </div>
       </PrismRulerShell>
+    </section>
+  );
+}
+
+const retestCounts = [
+  { label: "已补回", count: 24, tone: "lime" },
+  { label: "未补回", count: 6, tone: "magenta" },
+] as const;
+const retestTotal = retestCounts.reduce((total, entry) => total + entry.count, 0);
+
+function DataTextureDemo() {
+  const [hatched, setHatched] = useState(true);
+  const marked = 72;
+  const total = 100;
+  return (
+    <section id="data-textures" className="grid gap-4" aria-labelledby="texture-title" lang="zh-CN">
+      <div className="foundation-density">
+        <h3 id="texture-title" className="text-ui-title">进度与柱状图</h3>
+        <label className="flex items-center gap-2 text-ui-action">
+          <Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹
+        </label>
+      </div>
+      <div className="foundation-data-examples">
+        <div className="grid content-start gap-2">
+          <Meter value={marked} max={total} role="progressbar"
+            getAriaValueText={() => `已批阅 ${marked} 份，共 ${total} 份`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <MeterLabel>AI 批阅进度</MeterLabel><MeterValue />
+            </div>
+            <MeterTrack pattern={hatched ? "hatch" : "solid"} className="foundation-grading-track">
+              <MeterIndicator className="bg-prism-sky" />
+            </MeterTrack>
+          </Meter>
+          <p className="text-ui-hint text-muted-foreground">已批阅 {marked} 份 · 待批阅 {total - marked} 份</p>
+        </div>
+        <figure className="grid gap-2">
+          <figcaption className="text-ui-action">再考结果 · {retestTotal} 项次</figcaption>
+          <ul className="foundation-retest-bars">
+            {retestCounts.map(({ label, count, tone }) => (
+              <li key={label}>
+                <div className="foundation-retest-plot" aria-hidden="true">
+                  <span data-tone={tone} className={hatched && tone === "magenta" ? "prism-data-hatch" : undefined}
+                    style={{ height: `${100 * count / retestTotal}%` }} />
+                </div>
+                <span className="text-ui-hint">{label} <b className="tabular-nums">{count}</b></span>
+              </li>
+            ))}
+          </ul>
+        </figure>
+      </div>
     </section>
   );
 }
@@ -144,13 +195,14 @@ export function Foundations({ density, onDensityChange }: {
       <ul className="foundation-surfaces">
         <li className="bg-background"><code>surface.layer0</code><span>Application shell</span></li>
         <li className="bg-card"><code>surface.layer1</code><span>Primary content</span></li>
-        <li className="bg-secondary"><code>surface.layer2</code><span>Rulers and summaries</span></li>
+        <li className="bg-secondary"><code>surface.layer2</code><span>Headers and summaries</span></li>
       </ul>
-      <h3 className="text-ui-title">Semantic accents</h3>
-      <ul className="foundation-accents">
-        {accents.map(({ role, label, solid }) => (
+      <h3 id="prism-colors" className="text-ui-title">Smart Prism accents</h3>
+      <ul className="foundation-accents" aria-labelledby="prism-colors">
+        {accents.map(({ role, label, swatch, hex, solid }) => (
           <li key={role} data-accent={role} className="foundation-accent">
             <h4 className="text-ui-action">{label}</h4>
+            <span className="flex items-center gap-2"><i aria-hidden="true" className={`size-4 rounded-xs ${swatch}`} /><code>{hex}</code></span>
             <span className="foundation-accent-text">Text</span>
             <span><span className="foundation-accent-ui" aria-hidden="true" /> UI</span>
             <span className="foundation-accent-subtle">Subtle</span>
@@ -158,6 +210,7 @@ export function Foundations({ density, onDensityChange }: {
           </li>
         ))}
       </ul>
+      <DataTextureDemo />
       <StructuralRulerDemo />
       <PaperStageDemo />
     </DemoSection>

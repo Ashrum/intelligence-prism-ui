@@ -30,7 +30,6 @@ import {
   FilterChipShell,
   useDataTable,
   type ColumnDef,
-  type OleContext,
   type OleDensity,
   Dialog,
   DialogClose,
@@ -80,18 +79,8 @@ import { WaveTwoDemos } from "./wave-two-demos";
 const themes = {
   light: "Light",
   dark: "Dark",
-  blueprint: "Blueprint",
-  "blueprint-night": "Blueprint night",
-  paper: "Paper",
 };
 type Theme = keyof typeof themes;
-const themeContexts: Record<Theme, OleContext> = {
-  light: "light",
-  dark: "dark",
-  blueprint: "light",
-  "blueprint-night": "dark",
-  paper: "paperForcedLight",
-};
 
 const themeKey = "ole-gallery-theme";
 const densityKey = "ole-gallery-density";
@@ -136,7 +125,12 @@ function savePreference(key: string, value: string) {
 
 function initialTheme(): Theme {
   const saved = readPreference(themeKey);
-  if (saved && Object.hasOwn(themes, saved)) return saved as Theme;
+  if (saved === "light" || saved === "dark") return saved;
+  if (saved === "blueprint" || saved === "blueprint-night" || saved === "paper") {
+    const theme = saved === "blueprint-night" ? "dark" : "light";
+    savePreference(themeKey, theme);
+    return theme;
+  }
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
@@ -373,7 +367,6 @@ function DataDisplay() {
 export function App() {
   const [theme, setTheme] = useState(initialTheme);
   const [density, setDensity] = useState<OleDensity>(() => readPreference(densityKey) === "compact" ? "compact" : "default");
-  const oleContext = themeContexts[theme];
   const [fixture] = useState(readLayoutFixture);
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   function changeTheme(next: Theme) {
@@ -385,23 +378,26 @@ export function App() {
     savePreference(densityKey, next);
   }
 
-  if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} oleContext={oleContext} density={density} />;
+  const themeSelector = (
+    <select aria-label={fixture ? "主题" : "Theme"} className="fixture-input" value={theme}
+      onChange={(event) => changeTheme(event.target.value as Theme)}>
+      {Object.entries(themes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+    </select>
+  );
+  if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} density={density} themeSelector={themeSelector} />;
 
   return (
-    <div className="gallery" data-prism-theme={theme} data-ole-context={oleContext} data-ole-density={density}>
+    <div className="gallery" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
       <a className="skip-link" href="#gallery-main">Skip to components</a>
       <div className="gallery-layout">
         <header className="site-header">
           <a href="./" className="wordmark" aria-label="OLE UI gallery">
-            <span className="wordmark-mark" aria-hidden="true">O</span>
+            <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span>
             OLE<span className="wordmark-ui">UI</span>
           </a>
           <label className="flex items-center gap-2 text-ui-action">
             Theme
-            <select className="rounded-lg border border-input bg-card px-2 py-1 text-card-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              value={theme} onChange={(event) => changeTheme(event.target.value as Theme)}>
-              {Object.entries(themes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
+            {themeSelector}
           </label>
         </header>
 
@@ -419,7 +415,7 @@ export function App() {
           </header>
 
           <LayoutFixtureLinks />
-          <PortalScope container={portalHost} oleContext={oleContext} oleDensity={density}>
+          <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
             <ToastProvider>
               <div className="gallery-sheet">
                 <nav className="sheet-directory" aria-label="On this page">
