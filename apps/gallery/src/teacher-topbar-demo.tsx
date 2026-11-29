@@ -16,9 +16,9 @@ const areas = [
 type Area = typeof areas[number];
 
 const examples = [
-  { id: "compact", title: "紧凑组合", underline: true, dot: false, searchOutline: true },
-  { id: "daily", title: "5175 现有样式", underline: true, dot: true, searchOutline: false },
-  { id: "candidate", title: "5197 候选样式", underline: false, dot: false, searchOutline: true },
+  { id: "compact", title: "紧凑组合", underline: true, searchOutline: true },
+  { id: "daily", title: "5175 胶囊样式", underline: true, searchOutline: false },
+  { id: "candidate", title: "5197 导航样式", underline: false, searchOutline: true },
 ] as const;
 type TopbarExample = typeof examples[number];
 
@@ -66,7 +66,8 @@ function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
   onReadAll: () => void;
   shortcut: string;
 }) {
-  const noticeLabel = unread ? `通知，${notices.length} 条未读` : "通知";
+  const noticeLabel = unread ? "通知，有未读" : "通知";
+  const dailyStyle = example.id === "daily";
 
   return (
     <section data-teacher-topbar-variant={example.id} aria-labelledby={`teacher-topbar-${example.id}-title`}>
@@ -100,30 +101,31 @@ function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
               </CommandDialogTrigger>
               <Popover>
                 <PopoverTrigger aria-label={noticeLabel}
-                  render={<Button variant="ghost" size="icon-sm" className="relative" />}>
+                  render={<Button variant="ghost" size="icon-sm" className="teacher-topbar-bell" />}>
                   <Bell aria-hidden="true" />
-                  {unread && (example.dot ? (
-                    <span aria-hidden="true" className="teacher-topbar-notice-dot" />
-                  ) : (
-                    <Badge size="sm" variant="info" aria-hidden="true"
-                      className="pointer-events-none absolute -end-1 -top-1">{notices.length}</Badge>
-                  ))}
+                  {unread && <span aria-hidden="true" className="teacher-topbar-notice-dot" />}
                 </PopoverTrigger>
-                <PopoverPopup align="end" collisionPadding={8} className="w-72 max-w-[var(--available-width)]">
-                  <PopoverTitle>最近通知</PopoverTitle>
-                  <ul className="my-2 divide-y divide-border">
+                <PopoverPopup align="end" collisionPadding={8}
+                  className={dailyStyle ? "w-80 max-w-[var(--available-width)] rounded-2xl" : "w-72 max-w-[var(--available-width)]"}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <PopoverTitle>{dailyStyle ? "通知" : "最近通知"}</PopoverTitle>
+                    {unread && <PopoverClose render={<Button size="xs" variant="ghost" />}
+                      onClick={onReadAll}>全部标为已读</PopoverClose>}
+                  </div>
+                  <ul className="mt-1 divide-y divide-border">
                     {notices.map(({ title, detail }) => (
-                      <li className="grid gap-1 py-2" key={title}>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-ui-action">{title}</span>
-                          <Badge size="sm" variant={unread ? "info" : "outline"}>{unread ? "未读" : "已读"}</Badge>
+                      <li className="flex items-start gap-2 py-2" key={title}>
+                        <span aria-hidden="true" data-unread={unread || undefined}
+                          className="mt-2 size-1.5 shrink-0 rounded-full data-unread:bg-(--ole-accent-magenta-ui)" />
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-ui-action">
+                            {title}{unread && <span className="sr-only">，未读</span>}
+                          </p>
+                          <p className="text-ui-meta text-muted-foreground">{detail}</p>
                         </div>
-                        <p className="text-ui-meta text-muted-foreground">{detail}</p>
                       </li>
                     ))}
                   </ul>
-                  {unread && <PopoverClose render={<Button size="sm" variant="outline" />}
-                    onClick={onReadAll}>全部标为已读</PopoverClose>}
                 </PopoverPopup>
               </Popover>
             </>

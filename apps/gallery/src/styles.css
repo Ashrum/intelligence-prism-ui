@@ -175,19 +175,38 @@
 }
 
 [data-teacher-topbar-variant="daily"] .teacher-topbar-search {
+  min-inline-size: 7.5rem;
+  block-size: calc(var(--ole-spacing-32) - var(--ole-spacing-2));
+  border-color: var(--ole-border-subtle);
   border-radius: var(--ole-radius-pill);
-  background: var(--ole-surface-layer-2);
+  background: color-mix(in srgb, var(--ole-text-primary) 4%, var(--ole-surface-layer-1));
+}
+
+[data-teacher-topbar-variant="daily"] .teacher-topbar-search:hover {
+  background: var(--ole-surface-hover);
+}
+
+[data-teacher-topbar-variant="daily"] .teacher-topbar-bell {
+  inline-size: var(--ole-spacing-32);
+  block-size: var(--ole-spacing-32);
+  border-radius: var(--ole-radius-pill);
 }
 
 .teacher-topbar-notice-dot {
   position: absolute;
   inset-inline-end: var(--ole-spacing-2);
   inset-block-start: var(--ole-spacing-2);
-  inline-size: var(--ole-spacing-8);
-  block-size: var(--ole-spacing-8);
+  inline-size: var(--ole-spacing-6);
+  block-size: var(--ole-spacing-6);
   border-radius: var(--ole-radius-pill);
   background: var(--ole-accent-magenta-ui);
+  box-shadow: 0 0 0 var(--ole-border-width) var(--ole-surface-layer-1);
   pointer-events: none;
+}
+
+[data-teacher-topbar-variant="daily"] .teacher-topbar-notice-dot {
+  inset-inline-end: calc(var(--ole-spacing-6) + var(--ole-border-width));
+  inset-block-start: var(--ole-spacing-6);
 }
 
 .teacher-topbar-preview .teacher-topbar-menu {
@@ -198,8 +217,15 @@
   .teacher-topbar-preview [data-slot="workbench-top-bar-context"] { display: none; }
   .teacher-topbar-preview [data-slot="workbench-top-bar-actions"] { margin-inline-start: auto; }
   .teacher-topbar-preview .teacher-topbar-menu { display: inline-flex; }
-  .teacher-topbar-preview .teacher-topbar-search { inline-size: var(--ole-spacing-32); padding-inline: 0; }
+  .teacher-topbar-preview .teacher-topbar-search { inline-size: var(--ole-spacing-32); min-inline-size: 0; padding-inline: 0; }
   .teacher-topbar-preview .teacher-topbar-search-label { display: none; }
+}
+
+@container teacher-topbar (width < 600px) {
+  [data-teacher-topbar-variant="daily"] :is(.teacher-topbar-search, .teacher-topbar-bell) {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
 }
 
 .foundation-density {
