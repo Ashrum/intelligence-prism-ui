@@ -24,16 +24,16 @@ export function NavigationButtonsDemo() {
       <div className="grid gap-(--ole-inline-gap)">
         <nav aria-label="一级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
           <Button size="sm" variant={resourcesActive ? "secondary" : "ghost"}
-            aria-current={resourcesActive ? "location" : undefined} data-teacher-module="resources"
+            aria-current={resourcesActive ? "location" : undefined}
             render={<a href={navigationHref("papers")} />}>
             <BookOpen aria-hidden="true" fill={resourcesActive ? "currentColor" : "none"} data-teacher-area-icon="resources" />
-            <span className="teacher-topbar-nav-label">教学资源</span>
+            教学资源
           </Button>
           <Button size="sm" variant={resourcesActive ? "ghost" : "secondary"}
-            aria-current={resourcesActive ? undefined : "location"} data-teacher-module="grading"
+            aria-current={resourcesActive ? undefined : "location"}
             render={<a href={navigationHref("review")} />}>
             <ClipboardCheck aria-hidden="true" fill={resourcesActive ? "none" : "currentColor"} data-teacher-area-icon="grading" />
-            <span className="teacher-topbar-nav-label">智能批阅</span>
+            智能批阅
             <GradingReminderDot />
           </Button>
         </nav>

@@ -97,7 +97,7 @@ type Theme = keyof typeof themes;
 const themeKey = "ole-gallery-theme";
 const densityKey = "ole-gallery-density";
 const sections = [
-  { id: "teacher-topbar", label: "教师顶栏对照", lang: "zh" },
+  { id: "teacher-topbar", label: "教师工作台顶栏", lang: "zh" },
   { id: "foundations", label: "Foundations" },
   { id: "controls", label: "Controls" },
   { id: "status-labels", label: "状态标签", lang: "zh" },

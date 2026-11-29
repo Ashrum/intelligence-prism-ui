@@ -26,13 +26,6 @@ const gradingStatuses = [
   { id: "completed", label: "已完成", icon: CircleCheck, count: 16 },
 ] as const;
 
-const examples = [
-  { id: "compact", title: "紧凑组合", underline: true, searchOutline: true },
-  { id: "daily", title: "5175 胶囊样式", underline: true, searchOutline: false },
-  { id: "candidate", title: "5197 导航样式", underline: false, searchOutline: true },
-] as const;
-type TopbarExample = typeof examples[number];
-
 const notices = [
   { title: "有答卷待复核", detail: "二次函数单元练习 · 3 份待处理" },
   { title: "班级学情已更新", detail: "八年级 2 班 · 本周概览" },
@@ -55,27 +48,22 @@ export function GradingReminderDot() {
   </>;
 }
 
-function AreaLinks({ active, example, inSheet = false }: {
+function AreaLinks({ active, inSheet = false }: {
   active: Area["id"];
-  example: TopbarExample;
   inSheet?: boolean;
 }) {
-  const underline = example.underline && !inSheet;
-
   return (
-    <nav aria-label="教师工作台一级导航" className={inSheet ? "flex flex-col gap-1" : "teacher-topbar-nav"}
-      data-underline={underline || undefined}>
+    <nav aria-label="教师工作台一级导航" className={inSheet ? "flex flex-col gap-1" : "teacher-topbar-nav"}>
       {areas.map(({ id, label, icon }) => {
         const selected = id === active;
         const Icon = selected && id === "analytics" ? ChartColumnBig : icon;
         return (
-          <Button key={id} size="sm" variant={selected && !underline ? "secondary" : "ghost"}
+          <Button key={id} size="sm" variant={selected ? "secondary" : "ghost"}
             render={<a href={areaHref(id)} />}
             aria-current={selected ? "page" : undefined}
-            data-teacher-module={example.id === "candidate" ? id : undefined}
             className={inSheet ? "w-full justify-start" : undefined}>
-            {!underline && <Icon aria-hidden="true" fill={selected ? "currentColor" : "none"} data-teacher-area-icon={id} />}
-            <span className="teacher-topbar-nav-label">{label}</span>
+            <Icon aria-hidden="true" fill={selected ? "currentColor" : "none"} data-teacher-area-icon={id} />
+            {label}
             {id === "grading" && pendingGrading > 0 && <GradingReminderDot />}
           </Button>
         );
@@ -112,12 +100,12 @@ function GradingL2Preview() {
   );
 }
 
-function WorkbenchSearchTrigger({ outline = true }: { outline?: boolean }) {
+function WorkbenchSearchTrigger() {
   const shortcut = /Mac|iPad|iPhone/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
   return (
     <CommandDialogTrigger aria-label="搜索工作台页面" aria-keyshortcuts="Control+K Meta+K"
       data-teacher-topbar-search="" className="teacher-topbar-search"
-      render={<Button variant={outline ? "outline" : "ghost"} size="sm" />}>
+      render={<Button variant="outline" size="sm" />}>
       <Search aria-hidden="true" />
       <span className="teacher-topbar-search-label">搜索</span>
       <Kbd className="teacher-topbar-search-label" aria-hidden="true">{shortcut}</Kbd>
@@ -147,21 +135,14 @@ function WorkbenchSearchPopup() {
   );
 }
 
-function TeacherTopbar({ example, active, unread, onReadAll }: {
-  example: TopbarExample;
+function TeacherTopbar({ active, unread, onReadAll }: {
   active: Area["id"];
   unread: boolean;
   onReadAll: () => void;
 }) {
   const noticeLabel = unread ? "通知，有未读" : "通知";
-  const dailyStyle = example.id === "daily";
-
   return (
-    <section data-teacher-topbar-variant={example.id} aria-labelledby={`teacher-topbar-${example.id}-title`}>
-      <h3 id={`teacher-topbar-${example.id}-title`} className="mb-2 text-ui-meta font-medium text-muted-foreground">
-        {example.title}
-      </h3>
-      <div className="teacher-topbar-preview">
+    <div className="teacher-topbar-preview">
         <TopBar
           navigation={
             <>
@@ -170,25 +151,25 @@ function TeacherTopbar({ example, active, unread, onReadAll }: {
                   render={<Button size="icon-sm" variant="ghost" />}><Menu aria-hidden="true" /></SheetTrigger>
                 <SheetPopup side="left" className="max-w-xs" closeProps={{ "aria-label": "关闭工作台导航" }}>
                   <SheetHeader><SheetTitle>工作台导航</SheetTitle></SheetHeader>
-                  <SheetPanel><AreaLinks active={active} example={example} inSheet /></SheetPanel>
+                  <SheetPanel><AreaLinks active={active} inSheet /></SheetPanel>
                 </SheetPopup>
               </Sheet>
               <span className="text-ui-action whitespace-nowrap">教师工作台</span>
             </>
           }
-          context={<AreaLinks active={active} example={example} />}
+          context={<AreaLinks active={active} />}
           actions={
             <>
-              <WorkbenchSearchTrigger outline={example.searchOutline} />
+              <WorkbenchSearchTrigger />
               <Popover>
                 <PopoverTrigger aria-label={noticeLabel}
-                  render={<Button variant="ghost" size="icon-sm" className="teacher-topbar-bell" />}>
+                  render={<Button variant="ghost" size="icon-sm" />}>
                   <TeacherBellIcon unread={unread} />
                 </PopoverTrigger>
                 <PopoverPopup align="end" collisionPadding={8}
-                  className={dailyStyle ? "w-80 max-w-[var(--available-width)] rounded-2xl" : "w-72 max-w-[var(--available-width)]"}>
+                  className="w-72 max-w-[var(--available-width)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <PopoverTitle>{dailyStyle ? "通知" : "最近通知"}</PopoverTitle>
+                    <PopoverTitle>最近通知</PopoverTitle>
                     {unread && <PopoverClose render={<Button size="xs" variant="ghost" />}
                       onClick={onReadAll}>全部标为已读</PopoverClose>}
                   </div>
@@ -212,8 +193,7 @@ function TeacherTopbar({ example, active, unread, onReadAll }: {
             </>
           }
         />
-      </div>
-    </section>
+    </div>
   );
 }
 
@@ -227,8 +207,7 @@ function useWorkbenchSearchShortcut(sectionId: "teacher-topbar" | "workbench-sea
       if (focus !== document.body && !section.contains(focus)) return;
       if (focus === document.body && window.location.hash !== `#${sectionId}`) return;
       if (document.querySelector('[role="dialog"][data-open], [role="alertdialog"][data-open]')) return;
-      const row = focus?.closest("[data-teacher-topbar-variant]") ?? section;
-      const search = row.querySelector<HTMLButtonElement>("[data-teacher-topbar-search]");
+      const search = section.querySelector<HTMLButtonElement>("[data-teacher-topbar-search]");
       if (!search) return;
       event.preventDefault();
       search.focus();
@@ -258,11 +237,10 @@ export function TeacherTopbarDemo() {
   useWorkbenchSearchShortcut("teacher-topbar");
 
   return (
-    <DemoSection id="teacher-topbar" title="教师工作台顶栏对照" lang="zh">
+    <DemoSection id="teacher-topbar" title="教师工作台顶栏" lang="zh">
       <CommandDialog>
         <div className="grid min-w-0 gap-(--ole-section-gap)">
-          {examples.map(example => <TeacherTopbar key={example.id} example={example} active={active}
-            unread={unread} onReadAll={() => setUnread(false)} />)}
+          <TeacherTopbar active={active} unread={unread} onReadAll={() => setUnread(false)} />
           <GradingL2Preview />
         </div>
         <WorkbenchSearchPopup />

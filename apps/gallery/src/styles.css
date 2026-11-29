@@ -151,49 +151,6 @@
   gap: var(--ole-spacing-2);
 }
 
-/* The text-only comparison uses an underline at the bottom of the bar. */
-.teacher-topbar-nav[data-underline] > a {
-  align-self: stretch;
-  block-size: auto;
-  border-radius: 0;
-  padding-inline: var(--ole-spacing-12);
-}
-
-.teacher-topbar-nav[data-underline] > a[aria-current] {
-  color: var(--ole-text-primary);
-  font-weight: var(--ole-typography-scale-section-title-font-weight);
-}
-
-.teacher-topbar-nav[data-underline] > a[aria-current] .teacher-topbar-nav-label::after {
-  position: absolute;
-  inset-inline: var(--ole-spacing-12);
-  inset-block-end: 0;
-  block-size: var(--ole-spacing-2);
-  border-radius: var(--ole-radius-xs) var(--ole-radius-xs) 0 0;
-  background: var(--ole-accent-blue-ui);
-  content: "";
-}
-
-[data-teacher-module][aria-current] .teacher-topbar-nav-label { position: relative; }
-[data-teacher-module][aria-current] .teacher-topbar-nav-label::after {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 100%;
-  block-size: 5px;
-  background-color: var(--teacher-nav-accent, var(--ole-accent-blue-ui));
-  clip-path: polygon(0 45%, 70% 45%, 80% 0, 100% 0, 92% 100%, 0 100%);
-  pointer-events: none;
-  content: "";
-}
-[data-teacher-module="grading"] { --teacher-nav-accent: var(--ole-accent-magenta-ui); }
-[data-teacher-module="analytics"] { --teacher-nav-accent: var(--ole-accent-lime-ui); }
-@media (forced-colors: active) {
-  [data-teacher-module][aria-current] .teacher-topbar-nav-label::after {
-    forced-color-adjust: none;
-    background-color: LinkText;
-  }
-}
-
 /* Preserve Lucide's existing check mark, page crease, and chart axis when the shapes are filled. */
 [data-teacher-area-icon="grading"][fill="currentColor"] > path:last-child,
 [data-teacher-area-icon="resources"][fill="currentColor"] > path:first-child {
@@ -203,24 +160,6 @@
 
 [data-teacher-area-icon="analytics"][fill="currentColor"] > path {
   fill: none;
-}
-
-[data-teacher-topbar-variant="daily"] .teacher-topbar-search {
-  min-inline-size: 7.5rem;
-  block-size: calc(var(--ole-spacing-32) - var(--ole-spacing-2));
-  border-color: var(--ole-border-subtle);
-  border-radius: var(--ole-radius-pill);
-  background: color-mix(in srgb, var(--ole-text-primary) 4%, var(--ole-surface-layer-1));
-}
-
-[data-teacher-topbar-variant="daily"] .teacher-topbar-search:hover {
-  background: var(--ole-surface-hover);
-}
-
-[data-teacher-topbar-variant="daily"] .teacher-topbar-bell {
-  inline-size: var(--ole-spacing-32);
-  block-size: var(--ole-spacing-32);
-  border-radius: var(--ole-radius-pill);
 }
 
 .teacher-topbar-bell-dot circle,
@@ -244,13 +183,6 @@
   .teacher-topbar-preview .teacher-topbar-menu { display: inline-flex; }
   .teacher-topbar-preview .teacher-topbar-search { inline-size: var(--ole-spacing-32); min-inline-size: 0; padding-inline: 0; }
   .teacher-topbar-preview .teacher-topbar-search-label { display: none; }
-}
-
-@container teacher-topbar (width < 600px) {
-  [data-teacher-topbar-variant="daily"] :is(.teacher-topbar-search, .teacher-topbar-bell) {
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-  }
 }
 
 .foundation-density {
