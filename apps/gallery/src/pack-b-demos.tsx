@@ -53,7 +53,7 @@ export function PageStatesDemo() {
   const [feedback, setFeedback] = useState("");
   return (
     <DemoSection id="page-states" title="PageStatePanel">
-      <div className="grid gap-3 min-[720px]:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <PageStatePanel state="loading" title="Loading" description="Fetching assignment submissions." />
         <PageStatePanel state="empty" title="Empty" description="This class has no assignments yet." />
         <PageStatePanel state="error" title="Error" description="The assignment list could not load."
