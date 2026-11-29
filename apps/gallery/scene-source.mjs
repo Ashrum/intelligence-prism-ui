@@ -1,0 +1,42 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+
+/** @returns {import("vite").Plugin} */
+export function gallerySceneSource() {
+  let development = false;
+  return {
+    name: "ole-gallery-scene-source",
+    enforce: "pre",
+    configResolved(config) { development = config.command === "serve"; },
+    load(id) {
+      const suffix = "?scene-source";
+      if (!id.endsWith(`/layout-fixtures.tsx${suffix}`)) return;
+      const file = id.slice(0, -suffix.length);
+      const packageStyle = createRequire(file).resolve("@ole/ui/styles/theme-workbench.css");
+      const manifest = resolve(dirname(packageStyle), "../package.json");
+      this.addWatchFile(file);
+      this.addWatchFile(manifest);
+
+      const source = readFileSync(file, "utf8");
+      const lines = {};
+      for (const [index, line] of source.split(/\r?\n/).entries()) {
+        const name = /^function (\w+)Fixture\(/.exec(line)?.[1];
+        if (name) lines[name.toLowerCase()] = index + 1;
+      }
+      const root = resolve(dirname(file), "../../..");
+      const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true });
+      const status = git("status", "--porcelain", "--", "apps/gallery", "packages/ui", "package-lock.json");
+      const head = git("rev-parse", "--show-prefix", "HEAD").stdout?.trim();
+      const workspaceManifest = resolve(root, "packages/ui/package.json");
+      let unbound = null;
+      if (development) unbound = "开发模式使用实时工作树，提交以本机 Git 为准";
+      else if (status.status !== 0 || !/^[a-f0-9]{40}$/.test(head ?? "")) unbound = "无法读取此组件仓的 Git 提交";
+      else if (status.stdout.trim()) unbound = "Gallery 或组件源码含未提交修改";
+      else if (!existsSync(workspaceManifest) || realpathSync(manifest) !== realpathSync(workspaceManifest)) unbound = "组件来自独立制品";
+      const uiVersion = JSON.parse(readFileSync(manifest, "utf8")).version;
+      return `export default ${JSON.stringify({ revision: unbound ? null : head, unbound, lines, uiVersion })};`;
+    },
+  };
+}

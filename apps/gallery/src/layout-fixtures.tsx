@@ -9,6 +9,7 @@ import {
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
 import { GallerySelect } from "./gallery-select";
+import { FixtureSelection } from "./fixture-selection";
 
 const fixtures = {
   list: "清单",
@@ -728,13 +729,16 @@ export function LayoutFixtures({ initialFixture, theme, density, themeSelector }
   const [fixture, setFixture] = useState(initialFixture);
   const Component = components[fixture];
   const switcher = (
-    <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={(next) => {
-      const url = new URL(window.location.href);
-      url.searchParams.set("fixture", next);
-      url.hash = "";
-      window.history.replaceState(null, "", url);
-      setFixture(next);
-    }} />
+    <div className="flex min-w-0 items-center gap-1">
+      <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={(next) => {
+        const url = new URL(window.location.href);
+        url.searchParams.set("fixture", next);
+        url.hash = "";
+        window.history.replaceState(null, "", url);
+        setFixture(next);
+      }} />
+      <FixtureSelection fixture={fixture} label={fixtures[fixture]} />
+    </div>
   );
   return (
     <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} data-fixture={fixture} className="layout-fixture" lang="zh">
