@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import {
-  Alert, AlertDescription, Button, DatePicker, Editable, FileUpload, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
-  NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, Toggle, VirtualList,
+  Alert, AlertDescription, Button, DatePicker, Editable, Field, FieldLabel, FileUpload, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
+  NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, Toggle,
+  ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, VirtualList,
   type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
 } from "@ole/ui";
 import { GripVertical } from "lucide-react";
@@ -72,11 +73,13 @@ function VirtualListDemo() {
 const minPanelSize = 24;
 const initialPanelSize = 45;
 const maxPanelSize = 100 - minPanelSize;
+const panelPresets = [50, 65, 35];
 
 function ResizablePanelsDemo() {
   const firstPanel = useRef<ResizablePanelHandle>(null);
   const [percentage, setPercentage] = useState(initialPanelSize);
   const collapsed = percentage === 0;
+  const selectedPreset = panelPresets.find((preset) => Math.abs(percentage - preset) < 0.01);
 
   return (
     <DemoSection id="resizable-panels" title="Resizable panels">
@@ -98,35 +101,41 @@ function ResizablePanelsDemo() {
         </ResizablePanel>
       </ResizablePanelGroup>
       <div className="flex flex-wrap items-end gap-(--ole-inline-gap)">
-        <NumberField id="gallery-panel-percentage" value={percentage} min={collapsed ? 0 : minPanelSize}
-          max={maxPanelSize} step="any" disabled={collapsed} format={{ maximumFractionDigits: 3 }}
-          className="max-w-44" onValueCommitted={(value) => {
-            if (value !== null) firstPanel.current?.resize(`${value}%`);
-          }}>
-          <label htmlFor="gallery-panel-percentage" className="text-ui-action">First panel width (%)</label>
-          <NumberFieldGroup>
-            <NumberFieldDecrement aria-label="Decrease first panel width" />
-            <NumberFieldInput onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-              event.preventDefault();
-              // NumberField commits typed text on blur, including locale parsing and clamping.
-              const input = event.currentTarget;
-              input.blur();
-              input.focus({ preventScroll: true });
-            }} />
-            <NumberFieldIncrement aria-label="Increase first panel width" />
-          </NumberFieldGroup>
-        </NumberField>
+        <Field disabled={collapsed}>
+          <FieldLabel>First panel width (%)</FieldLabel>
+          <NumberField id="gallery-panel-percentage" value={percentage} min={collapsed ? 0 : minPanelSize}
+            max={maxPanelSize} step="any" format={{ maximumFractionDigits: 3 }}
+            className="max-w-44" onValueCommitted={(value) => {
+              if (value !== null) firstPanel.current?.resize(`${value}%`);
+            }}>
+            <NumberFieldGroup>
+              <NumberFieldDecrement aria-label="Decrease first panel width" />
+              <NumberFieldInput onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+                event.preventDefault();
+                // NumberField commits typed text on blur, including locale parsing and clamping.
+                const input = event.currentTarget;
+                input.blur();
+                input.focus({ preventScroll: true });
+              }} />
+              <NumberFieldIncrement aria-label="Increase first panel width" />
+            </NumberFieldGroup>
+          </NumberField>
+        </Field>
         <Button variant="secondary" aria-controls="gallery-primary" aria-expanded={!collapsed}
           onClick={() => collapsed ? firstPanel.current?.expand() : firstPanel.current?.collapse()}>
           {collapsed ? "Expand first panel" : "Collapse first panel"}
         </Button>
-        {[50, 65, 35].map((preset) => (
-          <Toggle key={preset} variant="outline" pressed={Math.abs(percentage - preset) < 0.01} aria-controls="gallery-primary"
-            onPressedChange={(pressed) => { if (pressed) firstPanel.current?.resize(`${preset}%`); }}>
-            {preset}/{100 - preset}
-          </Toggle>
-        ))}
+        <ToggleGroup variant="outline" aria-label="Panel width presets" multiple={false}
+          value={selectedPreset === undefined ? [] : [String(selectedPreset)]}
+          onValueChange={([next]) => { if (next) firstPanel.current?.resize(`${next}%`); }}>
+          {panelPresets.map((preset, index) => (
+            <Fragment key={preset}>
+              {index > 0 && <ToggleGroupSeparator />}
+              <ToggleGroupItem value={String(preset)} aria-controls="gallery-primary">{preset}/{100 - preset}</ToggleGroupItem>
+            </Fragment>
+          ))}
+        </ToggleGroup>
       </div>
       <output className="text-ui-hint text-muted-foreground empty:hidden">
         {collapsed && "First panel collapsed."}
@@ -197,7 +206,8 @@ export function WaveTwoDemos() {
         <Editable label="Display text" defaultValue="Sample text" className="max-w-sm" />
       </DemoSection>
       <DemoSection id="tags-input" title="Tags input">
-        <TagsInput label="Tags" defaultValue={["Blue", "Green"]} maxTags={5} placeholder="Type a tag, then press Enter or comma" className="max-w-lg" />
+        <TagsInput label="Tags" defaultValue={["Blue", "Green"]} maxTags={5} delimiters={[",", "，"]}
+          placeholder="输入标签，按回车或逗号添加" className="max-w-lg" />
       </DemoSection>
       <UploadFeedbackDemo />
     </>

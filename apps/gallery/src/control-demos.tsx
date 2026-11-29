@@ -1,5 +1,6 @@
 import {
-  Badge, Combobox, ComboboxChip, ComboboxChips, ComboboxChipsInput, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup, NumberField,
+  Badge, Combobox, ComboboxChip, ComboboxChips, ComboboxChipsInput, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup, Field,
+  FieldDescription, FieldLabel, NumberField,
   NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement, NumberFieldInput, Slider, SliderValue,
 } from "@ole/ui";
 import { Search } from "lucide-react";
@@ -58,20 +59,22 @@ export function SliderDemo() {
               const min = isLower ? 0 : scores[0] + scoreStep;
               const max = isLower ? scores[1] - scoreStep : 100;
               return (
-                <NumberField key={id} id={id} min={min} max={max} step={scoreStep} smallStep={scoreStep}
+                <Field key={id}>
+                  <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                  <NumberField id={id} min={min} max={max} step={scoreStep} smallStep={scoreStep}
                   snapOnStep value={isLower ? scores[0] : scores[1]} className="w-40 max-w-full"
                   onValueChange={(value) => {
                     if (value === null) return;
                     const next = Math.max(min, Math.min(max, Math.round(value / scoreStep) * scoreStep));
                     setScores(isLower ? [next, scores[1]] : [scores[0], next]);
                   }}>
-                  <label htmlFor={id} className="text-ui-action">{label}</label>
-                  <NumberFieldGroup>
-                    <NumberFieldDecrement aria-label={`降低${label}`} />
-                    <NumberFieldInput />
-                    <NumberFieldIncrement aria-label={`提高${label}`} />
-                  </NumberFieldGroup>
-                </NumberField>
+                    <NumberFieldGroup>
+                      <NumberFieldDecrement aria-label={`降低${label}`} />
+                      <NumberFieldInput />
+                      <NumberFieldIncrement aria-label={`提高${label}`} />
+                    </NumberFieldGroup>
+                  </NumberField>
+                </Field>
               );
             })}
           </div>
@@ -103,8 +106,8 @@ export function SearchablePickerDemo() {
   return (
     <DemoSection id="searchable-picker" title="可搜索选择器 · Combobox" lang="zh">
       <div className="grid gap-6 min-[1000px]:grid-cols-2">
-        <div className="grid content-start gap-(--ole-inline-gap)">
-          <label htmlFor="gallery-student-search" className="text-ui-action">答卷对应的学生</label>
+        <Field className="grid min-w-0 content-start gap-(--ole-inline-gap)">
+          <FieldLabel htmlFor="gallery-student-search">答卷对应的学生</FieldLabel>
           <Combobox items={students} value={student} onValueChange={(value, event) => {
             if (event.reason === "escape-key") event.cancel();
             else setStudent(value);
@@ -118,19 +121,22 @@ export function SearchablePickerDemo() {
               <ComboboxList>
                 {(item: DemoStudent) => (
                   <ComboboxItem key={item.number} value={item}>
-                    <span>{item.name}</span>
-                    <span className="ms-auto text-ui-meta text-muted-foreground tabular-nums">{item.number} · {item.seat} 号</span>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3">
+                      <span className="wrap-anywhere">{item.name}</span>
+                      <span className="whitespace-nowrap text-ui-meta text-muted-foreground tabular-nums">{item.number} · {item.seat} 号</span>
+                    </div>
                   </ComboboxItem>
                 )}
               </ComboboxList>
             </ComboboxPopup>
           </Combobox>
+          <FieldDescription>可使用姓名、学号或座号筛选。</FieldDescription>
           <div role="status" className="text-ui-meta text-muted-foreground">
             {student ? <Badge variant="outline">已选 {student.name} · {student.number}</Badge> : "尚未关联学生"}
           </div>
-        </div>
-        <div className="grid content-start gap-(--ole-inline-gap)">
-          <label htmlFor="gallery-subject-filters" className="text-ui-action">范围学科</label>
+        </Field>
+        <Field className="grid min-w-0 content-start gap-(--ole-inline-gap)">
+          <FieldLabel htmlFor="gallery-subject-filters">范围学科</FieldLabel>
           <Combobox items={subjects} multiple value={filters} onValueChange={(value, event) => {
             if (event.reason === "escape-key") event.cancel();
             else setFilters(value);
@@ -145,7 +151,7 @@ export function SearchablePickerDemo() {
             </ComboboxPopup>
           </Combobox>
           <span className="text-ui-meta text-muted-foreground" role="status">{filters.length ? `已选 ${filters.length} 门学科` : "全部学科"}</span>
-        </div>
+        </Field>
       </div>
     </DemoSection>
   );

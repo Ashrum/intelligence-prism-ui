@@ -2,12 +2,13 @@ import { createElement, useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
-  Input, Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PaperStage, Popover, PopoverDescription,
+  Field, FieldDescription, FieldError, FieldLabel, Input, Label, Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PaperStage, Popover, PopoverDescription,
   PopoverPopup, PopoverTitle, PopoverTrigger,
   PortalScope, PrismRulerShell, Radio, RadioGroup, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Switch, Textarea, Toggle, ToastPrimitive, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
+import { DraftConfirmation } from "./draft-confirmation";
 import { GallerySelect } from "./gallery-select";
 
 const subjects = ["Mathematics", "Science", "Language arts"];
@@ -18,16 +19,10 @@ const accents = [
   { role: "lime", label: "Lime", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
 ] as const;
 
-function SubjectSelect({ disabled, defaultValue = subjects[0], ...triggerProps }: {
-  disabled?: boolean;
-  defaultValue?: string | null;
-  "aria-label": string;
-  "aria-invalid"?: boolean;
-  "aria-describedby"?: string;
-}) {
+function SubjectSelect({ defaultValue = subjects[0] }: { defaultValue?: string | null }) {
   return (
-    <Select items={subjectOptions} defaultValue={defaultValue} disabled={disabled}>
-      <SelectTrigger className="min-w-0" {...triggerProps}><SelectValue placeholder="Choose a subject" /></SelectTrigger>
+    <Select items={subjectOptions} defaultValue={defaultValue}>
+      <SelectTrigger className="min-w-0"><SelectValue placeholder="Choose a subject" /></SelectTrigger>
       <SelectPopup alignItemWithTrigger={false}>
         {subjects.map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
       </SelectPopup>
@@ -145,9 +140,7 @@ function DataTextureDemo() {
         <h3 id="texture-title" className="text-ui-title">进度与柱状图</h3>
         <div className="flex flex-wrap items-center gap-2">
           <GallerySelect label="样例场景" showLabel options={textureScenarios} value={scenario} onValueChange={setScenario} />
-          <label className="flex items-center gap-2 text-ui-action">
-            <Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹
-          </label>
+          <Field><FieldLabel><Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹</FieldLabel></Field>
         </div>
       </div>
       <div className="foundation-data-examples" data-scenario={scenario}>
@@ -237,7 +230,7 @@ export function BasicControlStates() {
         const disabled = state === "Disabled";
         const invalid = state === "Invalid" || undefined;
         const prefix = `controls-${state.toLowerCase()}`;
-        const controlProps = { disabled, "aria-invalid": invalid };
+        const fieldState = { disabled, invalid };
 
         return (
           <section className="control-state" aria-labelledby={`${prefix}-title`} key={state}>
@@ -246,69 +239,59 @@ export function BasicControlStates() {
               <span className="text-ui-action">Button</span>
               <Button disabled={disabled}>Save assignment</Button>
             </div>
-            <div className="control-sample">
-              <label className="text-ui-action" htmlFor={`${prefix}-title-input`}>Input</label>
-              <Input {...controlProps} id={`${prefix}-title-input`} placeholder="Assignment title"
-                defaultValue={invalid ? "" : "Linear equations"} aria-describedby={invalid && `${prefix}-input-error`} />
-              {invalid && <p className="control-error" id={`${prefix}-input-error`}>Enter a title.</p>}
-            </div>
-            <div className="control-sample">
-              <span className="text-ui-action">Select</span>
-              <SubjectSelect {...controlProps} defaultValue={state === "Default" ? null : undefined}
-                aria-label="Select subject" aria-describedby={invalid && `${prefix}-select-error`} />
-              {invalid && <p className="control-error" id={`${prefix}-select-error`}>This subject is unavailable for the class.</p>}
-            </div>
-            <div className="control-sample">
-              <label className="text-ui-action" htmlFor={`${prefix}-search`}>Combobox</label>
+            <Field className="control-sample" {...fieldState}>
+              <FieldLabel>Assignment title</FieldLabel>
+              <Input id={`${prefix}-title-input`} placeholder="Assignment title" defaultValue={invalid ? "" : "Linear equations"} />
+              <FieldDescription>Shown on the assignment page.</FieldDescription>
+              {invalid && <FieldError match>Enter a title.</FieldError>}
+            </Field>
+            <Field className="control-sample" {...fieldState}>
+              <FieldLabel>Select subject</FieldLabel>
+              <SubjectSelect defaultValue={state === "Default" ? null : undefined} />
+              {invalid && <FieldError match>This subject is unavailable for the class.</FieldError>}
+            </Field>
+            <Field className="control-sample" {...fieldState}>
+              <FieldLabel htmlFor={`${prefix}-search`}>Search subjects</FieldLabel>
               <Combobox items={subjects} disabled={disabled} defaultInputValue={invalid ? "History" : ""}>
-                <ComboboxInput id={`${prefix}-search`} aria-invalid={invalid}
-                  aria-describedby={invalid && `${prefix}-combobox-error`} placeholder="Find a subject" />
+                <ComboboxInput id={`${prefix}-search`} placeholder="Find a subject" />
                 <ComboboxPopup>
                   <ComboboxList>{(subject: string) => <ComboboxItem key={subject} value={subject}>{subject}</ComboboxItem>}</ComboboxList>
                 </ComboboxPopup>
               </Combobox>
-              {invalid && <p className="control-error" id={`${prefix}-combobox-error`}>Choose a subject from the list.</p>}
-            </div>
-            <div className="control-sample">
-              <label className="text-ui-action" htmlFor={`${prefix}-notes`}>Textarea</label>
-              <Textarea {...controlProps} id={`${prefix}-notes`} placeholder="Assignment notes"
-                aria-describedby={invalid && `${prefix}-textarea-error`} />
-              {invalid && <p className="control-error" id={`${prefix}-textarea-error`}>Enter review instructions.</p>}
-            </div>
+              {invalid && <FieldError match>Choose a subject from the list.</FieldError>}
+            </Field>
+            <Field className="control-sample" {...fieldState}>
+              <FieldLabel>Assignment notes</FieldLabel>
+              <Textarea id={`${prefix}-notes`} placeholder="Assignment notes" />
+              {invalid && <FieldError match>Enter review instructions.</FieldError>}
+            </Field>
             <div className="control-sample">
               <span className="text-ui-action">Toggle</span>
               <Toggle disabled={disabled} variant="outline" defaultPressed={state === "Default"}>Show hints</Toggle>
             </div>
-            <div className="control-sample">
-              <span className="text-ui-action">Checkbox</span>
-              <label className="control-option">
-                <Checkbox {...controlProps} defaultChecked={state === "Default"} aria-describedby={invalid && `${prefix}-checkbox-error`} /> Include practice
-              </label>
-              {invalid && <p className="control-error" id={`${prefix}-checkbox-error`}>Include at least one practice activity.</p>}
-            </div>
-            <div className="control-sample">
-              <span className="text-ui-action">RadioGroup</span>
-              <RadioGroup {...controlProps} aria-label="Submission mode" defaultValue={invalid ? null : "draft"}
-                aria-describedby={invalid && `${prefix}-radio-error`}>
-                <label className="control-option"><Radio value="draft" /> Draft</label>
-                <label className="control-option"><Radio value="ready" /> Ready to review</label>
+            <Field className="control-sample" {...fieldState}>
+              <FieldLabel><Checkbox defaultChecked={state === "Default"} /> Include practice</FieldLabel>
+              {invalid && <FieldError match>Include at least one practice activity.</FieldError>}
+            </Field>
+            <Field className="control-sample" {...fieldState}>
+              <FieldLabel render={<span />} nativeLabel={false}>Submission mode</FieldLabel>
+              <RadioGroup defaultValue={invalid ? null : "draft"}>
+                <Label><Radio value="draft" /> Draft</Label>
+                <Label><Radio value="ready" /> Ready to review</Label>
               </RadioGroup>
-              {invalid && <p className="control-error" id={`${prefix}-radio-error`}>Choose a submission mode.</p>}
-            </div>
-            <div className="control-sample">
-              <span className="text-ui-action">Switch</span>
-              <label className="control-option">
-                <Switch {...controlProps} aria-describedby={invalid && `${prefix}-switch-error`} /> Allow revisions
-              </label>
-              {invalid && <p className="control-error" id={`${prefix}-switch-error`}>Enable revisions for peer review.</p>}
-            </div>
+              {invalid && <FieldError match>Choose a submission mode.</FieldError>}
+            </Field>
+            <Field className="control-sample" {...fieldState}>
+              <FieldLabel><Switch /> Allow revisions</FieldLabel>
+              {invalid && <FieldError match>Enable revisions for peer review.</FieldError>}
+            </Field>
           </section>
         );
       })}
       <section className="control-state control-readonly" aria-labelledby="controls-readonly-title">
         <h3 id="controls-readonly-title" className="text-ui-title">只读</h3>
-        <label className="control-sample">试卷名称<Input readOnly value="Linear equations" /></label>
-        <label className="control-sample">已保存批注<Textarea readOnly value="Reviewed by the mathematics team." /></label>
+        <Field className="control-sample"><FieldLabel>试卷名称</FieldLabel><Input readOnly value="Linear equations" /></Field>
+        <Field className="control-sample"><FieldLabel>已保存批注</FieldLabel><Textarea readOnly value="Reviewed by the mathematics team." /></Field>
       </section>
     </div>
   );
@@ -317,20 +300,22 @@ export function BasicControlStates() {
 export function ButtonExamples() {
   const toast = ToastPrimitive.useToastManager();
   const [submissions, setSubmissions] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<"outer" | "inset" | null>(null);
+  const [hasDraft, setHasDraft] = useState(true);
+  const saveButton = useRef<HTMLButtonElement>(null);
   const pending = useRef<number | null>(null);
 
   useEffect(() => () => {
     if (pending.current !== null) window.clearTimeout(pending.current);
   }, []);
 
-  function runAi() {
+  function runAi(mode: "outer" | "inset") {
     if (pending.current !== null) return;
     pending.current = window.setTimeout(() => {
       pending.current = null;
-      setLoading(false);
-    }, 500);
-    setLoading(true);
+      setLoading(null);
+    }, 850);
+    setLoading(mode);
     setSubmissions((count) => count + 1);
   }
 
@@ -340,27 +325,28 @@ export function ButtonExamples() {
 
   return (
     <div className="button-audit grid gap-(--ole-spacing-16)">
-      <div className="button-examples" aria-label="按钮变体">
-      <Button onClick={() => toast.add({
-        title: "Draft saved", description: "Your assignment is ready to edit.", type: "success",
-      })}>Save draft</Button>
-      <Button variant="ai" loading={loading} onClick={runAi} aria-label="Run AI">Run AI</Button>
-      <Button variant="destructive" onClick={() => showResult("Draft deleted")}>Delete draft</Button>
-      <Button variant="destructive-outline" render={<a href="#overlays" />}>View discard confirmation</Button>
-      <Button variant="magenta" onClick={() => showResult("Review taken over")}>Take over review</Button>
-      <Button variant="outline" onClick={() => toast.add({ title: "Share link generated", type: "info" })}>Generate link</Button>
-      <Button variant="secondary" onClick={() => showResult("Draft duplicated")}>Duplicate draft</Button>
-      <Button variant="ghost" onClick={() => showResult("Draft kept")}>Keep draft</Button>
-      <Button variant="link" render={<a href="#foundations" />}>View foundations</Button>
-      <Button variant="ai" loading>Analyzing</Button>
-      <Button variant="magenta" disabled>Takeover unavailable</Button>
-      <Button variant="ai" focusMode="inset" onClick={runAi}>Run AI · Inset focus</Button>
+      <div className="button-examples" role="group" aria-label="按钮变体">
+        <Button ref={saveButton} onClick={() => { setHasDraft(true); showResult("Draft saved"); }}>Save draft</Button>
+        <Button variant="ai" loading={loading === "outer"} disabled={loading === "inset"} onClick={() => runAi("outer")}>Run AI</Button>
+        <DraftConfirmation action="Delete" disabled={!hasDraft} confirmFocus={saveButton} onConfirm={() => {
+          setHasDraft(false);
+          showResult("Draft deleted");
+        }} />
+        <Button variant="magenta" onClick={() => showResult("Review taken over")}>Take over review</Button>
+        <Button variant="outline" onClick={() => toast.add({ title: "Share link generated", type: "info" })}>Generate link</Button>
+        <Button variant="secondary" disabled={!hasDraft} onClick={() => showResult("Draft duplicated")}>Duplicate draft</Button>
+        <Button variant="ghost" render={<a href="#overlays" />}>View confirmation examples</Button>
+        <Button variant="link" render={<a href="#foundations" />}>View foundations</Button>
+        <Button variant="ai" loading>Analyzing</Button>
+        <Button variant="magenta" disabled>Takeover unavailable</Button>
+        <Button variant="link" disabled render={<a href="#data" />}>Review report unavailable</Button>
+        <Button variant="ai" focusMode="inset" loading={loading === "inset"} disabled={loading === "outer"} onClick={() => runAi("inset")}>Run AI · Inset focus</Button>
       </div>
-      <div className="button-examples" aria-label="文字按钮尺寸">
+      <div className="button-examples" role="group" aria-label="文字按钮尺寸">
         {(["xs", "sm", "default", "lg", "xl"] as const).map((size) =>
           <Button key={size} variant="outline" size={size} onClick={() => showResult(`Text button ${size}`)}>{size}</Button>)}
       </div>
-      <div className="button-examples" aria-label="图标按钮尺寸">
+      <div className="button-examples button-icon-sizes" role="group" aria-label="图标按钮尺寸">
         {(["icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"] as const).map((size) =>
           <Button key={size} variant="outline" size={size} aria-label={`Add · ${size}`} onClick={() => showResult(`Icon button ${size}`)}><Plus aria-hidden="true" /></Button>)}
       </div>

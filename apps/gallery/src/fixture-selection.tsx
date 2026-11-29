@@ -6,8 +6,15 @@ const choices = {
     ["只提供上一页、下一页的底栏快捷操作", 'Button variant="outline" size="sm"'],
     ["清空已选试卷", 'Button variant="ghost" size="sm"'],
   ],
-  split: [["打开对象详情，窄屏返回同一清单", 'LayoutSplit singleView="selection" / "detail"']],
-  form: [["保存、提交或进入下一步，共用规则校验", "ProcessHost actions.save / submit / next"]],
+  split: [
+    ["打开对象详情，窄屏返回同一清单", 'LayoutSplit singleView="selection" / "detail"'],
+    ["同时只选一个宽度预设或对象", 'ToggleGroup multiple={false} + ToggleGroupItem'],
+  ],
+  form: [
+    ["保存、提交或进入下一步，共用规则校验", "ProcessHost actions.save / submit / next"],
+    ["切换场景前保护未保存的表单", "LeaveGuardProvider + useLeaveGuard().request + LeaveConfirmDialog"],
+    ["将必填说明及错误与字段关联", "Field + FieldLabel + FieldDescription + FieldError"],
+  ],
   focus: [["在检查器和 Agent 间切换，仅保留一个选中项", 'ToggleGroup variant="outline" size="sm" + ToggleGroupItem']],
   grading: [
     ["标识模型建议、规则通过和人工核验", 'Badge variant="ai-suggested" / "rule-verified" / "human-verified"'],
@@ -24,8 +31,7 @@ const governance = "https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main
 
 export function FixtureSelection({ fixture, label }: { fixture: keyof typeof choices; label: string }) {
   const line = source.lines[fixture];
-  const permalink = source.revision && line &&
-    `https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/${source.revision}/apps/gallery/src/layout-fixtures.tsx#L${line}`;
+  const sourcePath = source.paths["apps/gallery/src/layout-fixtures.tsx"];
   return (
     <Popover>
       <PopoverTrigger render={<Button variant="ghost" size="sm" aria-label={`${label}组件选型`} />}>选型</PopoverTrigger>
@@ -48,7 +54,7 @@ export function FixtureSelection({ fixture, label }: { fixture: keyof typeof cho
           <p className="text-ui-hint text-muted-foreground">
             Gallery 解析的包清单为 <code>@ole/ui@{source.uiVersion}</code>。接入前核对目标宿主的锁定版本、制品完整性和公开变体。
           </p>
-          {permalink ? <a className="w-fit underline" href={permalink}>场景源码 · {source.revision?.slice(0, 8)}</a> :
+          {sourcePath ? <a className="w-fit underline" href={sourcePath}>场景源码{line && ` · 第 ${line} 行`}{source.revision && ` · ${source.revision.slice(0, 8)}`}</a> :
             <p className="text-ui-hint text-muted-foreground">{source.unbound ?? "此场景尚无源码定位"}。示例见 <code>apps/gallery/src/layout-fixtures.tsx</code>{line && ` 第 ${line} 行`}。</p>}
           <nav aria-label="选型依据" className="flex flex-wrap gap-x-4 gap-y-1">
             <a className="underline" href={`${governance}/ole-design-spec/02-components/selection-guide.md`}>组件选型索引</a>

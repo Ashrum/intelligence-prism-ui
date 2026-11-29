@@ -1,10 +1,11 @@
 import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
 import {
-  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, FilterChipShell, FilterSummaryList, Input, InspectorSlot,
+  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldDescription, FieldError, FieldLabel,
+  FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
   Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Tabs, TabsList, TabsTab, Textarea, ToastProvider, Toggle, ToggleGroup, ToggleGroupItem, WorkbenchDialog, toastManager,
+  Tabs, TabsList, TabsTab, Textarea, ToastProvider, ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, WorkbenchDialog, toastManager,
   useBasketDrawer, useDrawerChannel, useLeaveGuard, useProcessHost,
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
@@ -163,9 +164,11 @@ function ListFixture({ switcher }: { switcher: ReactNode }) {
         filters={
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="fixture-paper-search" className="text-ui-action">搜索试卷</label>
-              <Input id="fixture-paper-search" ref={searchInput} className="w-44 max-w-full" placeholder="输入试卷名称"
-                value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+              <Field className="min-w-0 flex-row flex-wrap items-center">
+                <FieldLabel>搜索试卷</FieldLabel>
+                <Input id="fixture-paper-search" ref={searchInput} className="w-44 max-w-full" placeholder="输入试卷名称"
+                  value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+              </Field>
               <Button variant="outline" size="sm" aria-expanded={expandedFilters} aria-controls="fixture-paper-facets"
                 onClick={() => setExpandedFilters(!expandedFilters)}>
                 {expandedFilters ? "收起筛选" : "展开筛选"}
@@ -214,6 +217,8 @@ function ListFixture({ switcher }: { switcher: ReactNode }) {
   );
 }
 
+const reviewWidths = [760, 761, 762] as const;
+
 function SplitFixture({ switcher }: { switcher: ReactNode }) {
   const [requestedWidth, setRequestedWidth] = useState<number>();
   const [actualWidth, setActualWidth] = useState(0);
@@ -230,24 +235,34 @@ function SplitFixture({ switcher }: { switcher: ReactNode }) {
     <FixtureShell switcher={switcher}>
       <div className="flex h-full min-h-0 min-w-0 flex-col">
         <div className="flex shrink-0 flex-wrap items-center gap-2 p-2">
-          <label className="flex flex-wrap items-center gap-2">
-            正文净宽
+          <Field className="flex-row flex-wrap items-center">
+            <FieldLabel>正文净宽</FieldLabel>
             <Input className="w-24" size="sm" type="number" min={1} placeholder="自动" value={requestedWidth ?? ""}
               onChange={(event) => setRequestedWidth(event.target.valueAsNumber > 0 ? event.target.valueAsNumber : undefined)} />
-          </label>
-          {[760, 761, 762].map((width) => <Action key={width} onClick={() => setRequestedWidth(width)}>{width}</Action>)}
-          <Action onClick={() => setRequestedWidth(undefined)}>自动</Action>
+          </Field>
+          <ToggleGroup aria-label="正文宽度预设" variant="outline" size="sm" multiple={false}
+            value={requestedWidth === undefined ? ["auto"] : reviewWidths.some((width) => width === requestedWidth) ? [String(requestedWidth)] : []}
+            onValueChange={([next]) => { if (next) setRequestedWidth(next === "auto" ? undefined : Number(next)); }}>
+            {reviewWidths.map((width) => <Fragment key={width}>
+              <ToggleGroupItem value={String(width)}>{width}</ToggleGroupItem>
+              <ToggleGroupSeparator />
+            </Fragment>)}
+            <ToggleGroupItem value="auto">自动</ToggleGroupItem>
+          </ToggleGroup>
           <output>{Math.round(actualWidth)} px</output>
         </div>
         <div className="min-h-0 max-w-full flex-1" ref={frame} style={{ width: requestedWidth }}>
           <LayoutSplit singleView={view} onSingleViewChange={setView}
             header={{ title: "对象核对" }}
-            list={<ul className="space-y-2 p-3">{papers.slice(0, 50).map(({ id }) => (
-              <li key={id}><Toggle variant="outline" pressed={selected === id}
-                onPressedChange={() => { setSelected(id); setView("detail"); }}>
+            list={<ToggleGroup aria-label="核对对象" orientation="vertical" multiple={false}
+              className="w-full gap-1 p-3" value={[String(selected)]} onValueChange={([next]) => {
+                if (next) setSelected(Number(next));
+                setView("detail");
+              }}>
+              {papers.slice(0, 50).map(({ id }) => <ToggleGroupItem key={id} value={String(id)} className="justify-start">
                 {selected === id && <Check aria-hidden="true" />}对象 {id}
-              </Toggle></li>
-            ))}</ul>}>
+              </ToggleGroupItem>)}
+            </ToggleGroup>}>
             <article className="space-y-4 p-4">
               <h2 className="text-ui-title">对象 {selected} · 详情</h2>
               {Array.from({ length: 25 }, (_, index) => <p key={index}>证据条目 {index + 1} · 此栏独立滚动。</p>)}
@@ -278,28 +293,31 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
   const preview = drawer("review-preview", "原卷预览", "business", "xl");
   const activeView = channel.state.views.at(-1);
   const previewInDrawer = () => channel.pushChild(auxiliary.id, preview);
-  const tabs = <ToggleGroup aria-label="辅助视图" size="sm" variant="outline" value={[pane]} onValueChange={([next]) => {
+  const tabs = <ToggleGroup aria-label="辅助视图" size="sm" variant="outline" multiple={false} value={[pane]} onValueChange={([next]) => {
     if (next !== "inspector" && next !== "agent") return;
     inlineTabsRef.current = document.activeElement?.closest<HTMLElement>('[data-slot="workbench-auxiliary"]') ?? null;
     setPane(next);
   }}>
-    {(["inspector", "agent"] as const).map((choice) => (
-      <ToggleGroupItem key={choice} value={choice} data-pane-choice={choice}>
-        {pane === choice && <Check aria-hidden="true" />}{choice === "inspector" ? "检查器" : "Agent"}
-      </ToggleGroupItem>
+    {(["inspector", "agent"] as const).map((choice, index) => (
+      <Fragment key={choice}>
+        {index > 0 && <ToggleGroupSeparator />}
+        <ToggleGroupItem value={choice} data-pane-choice={choice}>
+          {pane === choice && <Check aria-hidden="true" />}{choice === "inspector" ? "检查器" : "Agent"}
+        </ToggleGroupItem>
+      </Fragment>
     ))}
   </ToggleGroup>;
   const content = (kind: typeof pane, inDrawer: boolean) => (
     <InspectorSlot label={kind === "inspector" ? "评分检查器" : "复核 Agent"} controls={tabs}>
       {kind === "inspector" ? (
-        <label className="grid gap-2">当前答案评分
+        <Field><FieldLabel>当前答案评分</FieldLabel>
           <Input type="number" min={0} max={10} data-review-score=""
             value={score} onChange={(event) => setScore(event.target.value)} />
-        </label>
+        </Field>
       ) : (
-        <label className="grid gap-2">Agent 草稿
+        <Field><FieldLabel>Agent 草稿</FieldLabel>
           <Textarea value={draft} onChange={(event) => setDraft(event.target.value)} />
-        </label>
+        </Field>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Action onClick={() => setSaved(score)}>保存评分</Action>
@@ -324,7 +342,7 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
   const config: AppShellProps = {
     mode: "immersive",
     focusTopBar: {
-      back: <a data-slot="workbench-action" href="./">返回</a>,
+      back: <Button variant="outline" data-slot="workbench-action" render={<a href="./" />}>返回</Button>,
       identity: <div className="flex min-w-0 items-center gap-x-2">
         {switcher}<span className="min-w-0 truncate" title="人工复核 · 答案 01">人工复核 · 答案 01</span>
       </div>,
@@ -390,7 +408,7 @@ function FocusStage({ restoreInline, onRestore, edge, toolbar }: {
                 <>
                   <h2 className="text-ui-title">{column}</h2>
                   {paperAnswer.map((line) => <p key={line} className="text-read-body">{line}</p>)}
-                  <label className="grid gap-2">原卷批注<Input /></label>
+                  <Field><FieldLabel>原卷批注</FieldLabel><Input /></Field>
                 </>
               )}
             </section>
@@ -410,7 +428,7 @@ function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?:
       <div className="space-y-4">
         {paperAnswer.map((line) => <p className="text-read-body" key={line}>{line}</p>)}
       </div>
-      {!readOnly && <label className="grid gap-2">原卷批注<Input /></label>}
+      {!readOnly && <Field><FieldLabel>原卷批注</FieldLabel><Input /></Field>}
     </article>
   );
 }
@@ -455,18 +473,19 @@ function GradingFixture({ switcher }: { switcher: ReactNode }) {
             <p>AI 建议 8 分。规则校验范围为得分区间。</p>
             {draft ? (
               <form className="grid w-full max-w-sm gap-3" onSubmit={submit}>
-                <label className="grid gap-1">改判得分
+                <Field><FieldLabel>改判得分</FieldLabel>
                   <Input type="number" min={0} max={10} step="any" required
                     value={draft.score} onChange={(event) => setDraft({ ...draft, score: event.target.value })} />
-                </label>
-                <label className="grid gap-1">改判理由
+                  <FieldDescription>请输入 0 至 10 分。</FieldDescription>
+                </Field>
+                <Field><FieldLabel>改判理由</FieldLabel>
                   <Input required value={draft.reason}
                     onChange={(event) => setDraft({ ...draft, reason: event.target.value })} />
-                </label>
-                <label className="flex items-center gap-2">
+                </Field>
+                <Field><FieldLabel>
                   <Checkbox checked={simulateFailure} onCheckedChange={setSimulateFailure} />
                   演示保存失败
-                </label>
+                </FieldLabel></Field>
                 {failed && <p role="alert">本次改判未保存，已保留草稿。</p>}
                 <Button type="submit" className="justify-self-start" disabled={!draft.reason.trim()}>保存改判</Button>
               </form>
@@ -491,27 +510,60 @@ function FormSubmit() {
     onClick={() => process?.run("submit")}>校验并提交</Action>;
 }
 
-function FormFixture({ switcher }: { switcher: ReactNode }) {
-  const [title, setTitle] = useState("");
+const initialFormDraft = { title: "", parameters: Array.from({ length: 12 }, (_, index) => String(index + 1)) };
+
+function FormFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixture) => void }) {
+  const guard = useLeaveGuard();
+  const [draft, setDraft] = useState(initialFormDraft);
   const [invalidCount, setInvalidCount] = useState(0);
   const invalid = invalidCount > 0;
   const [status, setStatus] = useState("");
+  const live = useRef(draft);
+  const saved = useRef(initialFormDraft);
   const field = useRef<HTMLInputElement>(null);
+  const switcherRef = useRef<HTMLButtonElement>(null);
+  const returnToField = useRef(false);
+  const sequence = useRef(0);
   useLayoutEffect(() => {
     if (!invalidCount) return;
     field.current?.focus({ preventScroll: true });
     field.current?.closest("[data-form-name]")?.scrollIntoView({ block: "nearest" });
   }, [invalidCount]);
+  function updateDraft(next: typeof initialFormDraft) {
+    live.current = next;
+    setDraft(next);
+  }
   function submit(action: ProcessAction) {
-    if (title.trim()) {
+    if (live.current.title.trim()) {
+      saved.current = live.current;
       setInvalidCount(0);
       setStatus(action === "next" ? "已进入下一步" : action === "save" ? "已保存" : "已提交");
       return;
     }
     setInvalidCount((count) => count + 1);
   }
+  function leave(next: Fixture) {
+    if (next === "form") return;
+    const id = `form-fixture:${++sequence.current}`;
+    guard.request({
+      id, target: next, navigate: () => onFixtureChange(next),
+      read: () => ({
+        intentId: id, target: next, valid: true,
+        hosts: [{
+          id: "scoring-rules", objectId: "draft-rules",
+          dirty: live.current.title !== saved.current.title || live.current.parameters.some((value, index) => value !== saved.current.parameters[index]),
+          save: async () => {
+            if (!live.current.title.trim()) throw new Error("请输入规则名称后再保存。");
+            submit("save");
+          },
+          discard: () => updateDraft(saved.current),
+          returnToEdit: () => { returnToField.current = true; },
+        }],
+      }),
+    });
+  }
   return (
-    <FixtureShell switcher={switcher}>
+    <FixtureShell switcher={<FixtureSwitcher fixture="form" onChange={leave} triggerRef={switcherRef} />}>
       <ProcessHost ownsHeader title="评分配置" steps={<span>当前步骤 · 设置评分规则</span>}
         actions={{ save: {}, submit: {}, next: {} }} onAction={submit}
         save={(state, run) => <Action disabled={state.disabled} onClick={run}>保存</Action>}
@@ -523,21 +575,30 @@ function FormFixture({ switcher }: { switcher: ReactNode }) {
         </ul>}
           header={{ title: "规则设置" }}
           bottomBar={<><FormSubmit /><output aria-live="polite">{status}</output></>}>
-          {Array.from({ length: 12 }, (_, index) => (
-            <label key={index} id={index === 0 ? "fixture-form-basics" : undefined} className="grid gap-2">
-              评分参数 {index + 1}
-              <Input type="number" defaultValue={index + 1} />
-            </label>
+          {draft.parameters.map((value, index) => (
+            <Field key={index} id={index === 0 ? "fixture-form-basics" : undefined}>
+              <FieldLabel>评分参数 {index + 1}</FieldLabel>
+              <Input type="number" value={value} onChange={(event) => {
+                const parameters = [...live.current.parameters];
+                parameters[index] = event.target.value;
+                updateDraft({ ...live.current, parameters });
+              }} />
+            </Field>
           ))}
-          <label className="grid gap-2" data-form-name="">
-            规则名称
+          <Field invalid={invalid} data-form-name="">
+            <FieldLabel>规则名称</FieldLabel>
             <Input ref={field} id="fixture-form-name" required
-              aria-invalid={invalid || undefined} aria-describedby={invalid ? "fixture-form-error" : undefined}
-              value={title} onChange={(event) => { setTitle(event.target.value); setInvalidCount(0); }} />
-            {invalid && <span id="fixture-form-error" role="alert">请输入规则名称。</span>}
-          </label>
+              value={draft.title} onChange={(event) => { updateDraft({ ...live.current, title: event.target.value }); setInvalidCount(0); }} />
+            <FieldDescription>保存或提交评分规则前必填。</FieldDescription>
+            {invalid && <FieldError match role="alert">请输入规则名称。</FieldError>}
+          </Field>
         </LayoutForm>
       </ProcessHost>
+      <LeaveConfirmDialog hostLabel={() => "当前评分规则"} finalFocus={() => {
+        const target = returnToField.current ? field.current : switcherRef.current;
+        returnToField.current = false;
+        return target ?? true;
+      }} />
     </FixtureShell>
   );
 }
@@ -658,7 +719,7 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
         <WorkbenchDialog size={dialogSize} title="复核设置与已登记的长标题详情" description="填写备注或返回当前页面。"
           open={dialog} onOpenChange={setDialog} initialFocus={dialogFocus}
           footer={<><Action onClick={notify}>触发通知</Action><Action primary onClick={() => setDialog(false)}>完成</Action></>}>
-          <label className="my-2 grid gap-2">备注<Input ref={dialogFocus} /></label>
+          <Field className="my-2"><FieldLabel>备注</FieldLabel><Input ref={dialogFocus} /></Field>
           <ul className="space-y-2">{Array.from({ length: 40 }, (_, index) => <li key={index}>复核设置 {index + 1}</li>)}</ul>
         </WorkbenchDialog>
       </ToastProvider>
@@ -672,16 +733,16 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
               value={dialogSize} onValueChange={setDialogSize} />
             <Action onClick={() => setDialog(true)}>打开 Dialog</Action>
           </div>
-          <label className="grid gap-2">评分草稿
+          <Field><FieldLabel>评分草稿</FieldLabel>
             <Input ref={fields.score} className="max-w-sm" value={drafts.score} onChange={(event) => update("score", event.target.value)} />
-          </label>
-          <label className="grid gap-2">批注草稿
+          </Field>
+          <Field><FieldLabel>批注草稿</FieldLabel>
             <Input ref={fields.note} className="max-w-sm" value={drafts.note} onChange={(event) => update("note", event.target.value)} />
-          </label>
-          <label className="flex items-center gap-2">
+          </Field>
+          <Field><FieldLabel>
             <Checkbox checked={failSave} onCheckedChange={(checked) => { fail.current = checked; setFailSave(checked); }} />
             模拟保存失败
-          </label>
+          </FieldLabel></Field>
           <div className="flex flex-wrap gap-2">
             <Action onClick={() => update("score", "")}>处理评分草稿</Action>
             <Action onClick={() => update("note", "")}>处理批注草稿</Action>
@@ -713,9 +774,20 @@ function StatesFixture({ switcher }: { switcher: ReactNode }) {
 }
 
 const components = {
-  list: ListFixture, split: SplitFixture, focus: FocusFixture, form: FormFixture,
+  list: ListFixture, split: SplitFixture, focus: FocusFixture,
   grading: GradingFixture, overlays: OverlaysFixture, states: StatesFixture,
 };
+
+function FixtureSwitcher({ fixture, onChange, triggerRef }: {
+  fixture: Fixture; onChange: (next: Fixture) => void; triggerRef?: Ref<HTMLButtonElement>;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={onChange} triggerRef={triggerRef} />
+      <FixtureSelection fixture={fixture} label={fixtures[fixture]} />
+    </div>
+  );
+}
 
 export function LayoutFixtures({ initialFixture, theme, density, themeSelector }: {
   initialFixture: Fixture;
@@ -724,25 +796,22 @@ export function LayoutFixtures({ initialFixture, theme, density, themeSelector }
   themeSelector: ReactNode;
 }) {
   const [fixture, setFixture] = useState(initialFixture);
-  const Component = components[fixture];
-  const switcher = (
-    <div className="flex min-w-0 items-center gap-1">
-      <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={(next) => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("fixture", next);
-        url.hash = "";
-        window.history.replaceState(null, "", url);
-        setFixture(next);
-      }} />
-      <FixtureSelection fixture={fixture} label={fixtures[fixture]} />
-    </div>
-  );
+  const Component = fixture === "form" ? null : components[fixture];
+  function changeFixture(next: Fixture) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("fixture", next);
+    url.hash = "";
+    window.history.replaceState(null, "", url);
+    setFixture(next);
+  }
   return (
     <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} data-fixture={fixture} className="layout-fixture" lang="zh">
       <PortalScope oleContext={theme} oleDensity={density}>
         <LeaveGuardProvider key={fixture}>
           <DrawerChannelProvider>
-            <Component switcher={switcher} themeSelector={themeSelector} />
+            {Component
+              ? <Component switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />} themeSelector={themeSelector} />
+              : <FormFixture onFixtureChange={changeFixture} />}
           </DrawerChannelProvider>
         </LeaveGuardProvider>
       </PortalScope>

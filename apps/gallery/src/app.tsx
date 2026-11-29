@@ -4,14 +4,6 @@ import {
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogPopup,
-  AlertDialogTitle,
-  AlertDialogTrigger,
   Button,
   ContextMenu,
   ContextMenuItem,
@@ -40,6 +32,8 @@ import {
   DialogPopup,
   DialogTitle,
   DialogTrigger,
+  Field,
+  FieldLabel,
   Input,
   Pagination,
   PaginationContent,
@@ -79,9 +73,10 @@ import {
   ToggleGroupItem,
 } from "@ole/ui";
 import { ArrowUpRight, Check, Layers, PanelRightOpen } from "lucide-react";
-import { dependencies } from "../package.json";
+import sceneSource from "./layout-fixtures.tsx?scene-source";
 import { DemoSection } from "./demo-section";
 import { SearchablePickerDemo, SliderDemo } from "./control-demos";
+import { DraftConfirmation } from "./draft-confirmation";
 import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
 import { GallerySelect } from "./gallery-select";
 import { ComponentDirectory, GalleryReview } from "./gallery-index";
@@ -199,10 +194,10 @@ function FocusDemo() {
           </DialogDescription>
         </DialogHeader>
         <DialogPanel className="grid gap-4">
-          <div className="grid gap-1.5">
-            <label htmlFor="dialog-name" className="text-ui-action">Assignment title</label>
+          <Field>
+            <FieldLabel>Assignment title</FieldLabel>
             <Input id="dialog-name" ref={titleInput} defaultValue="Linear equations" />
-          </div>
+          </Field>
           <SubjectSelect label="Assignment subject" />
           <Popover>
             <PopoverTrigger render={<Button variant="outline" className="justify-self-start" />}>
@@ -279,20 +274,7 @@ function Overlays() {
       <div className="button-examples">
         <GallerySelect label="确认框操作区" showLabel options={{ default: "分隔底栏", bare: "同底色" }}
           value={confirmationFooter} onValueChange={setConfirmationFooter} />
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="destructive-outline" />}>Discard draft</AlertDialogTrigger>
-          <AlertDialogPopup>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Discard this draft?</AlertDialogTitle>
-              <AlertDialogDescription>Unsaved assignment changes will be lost.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter variant={confirmationFooter}>
-              <AlertDialogClose render={<Button variant="ghost" />}>Keep draft</AlertDialogClose>
-              <AlertDialogClose render={<Button variant="destructive" />}
-                onClick={() => toast.add({ title: "Draft discarded" })}>Discard</AlertDialogClose>
-            </AlertDialogFooter>
-          </AlertDialogPopup>
-        </AlertDialog>
+        <DraftConfirmation action="Discard" variant={confirmationFooter} onConfirm={() => toast.add({ title: "Draft discarded" })} />
       </div>
       <ContextMenu open={contextOpen !== null} onOpenChange={(open) => setContextOpen(open ? "pointer" : null)}>
         <ContextMenuTrigger ref={contextTrigger} tabIndex={0} className="rounded-lg border border-dashed p-4 text-ui-body"
@@ -309,8 +291,12 @@ function Overlays() {
             <ContextMenuSubTrigger>Move to</ContextMenuSubTrigger>
             <ContextMenuSubPopup>
               <ContextMenuItem onClick={() => toast.add({ title: "Assignment moved to drafts" })}>Drafts</ContextMenuItem>
+              <ContextMenuItem disabled>Archived course</ContextMenuItem>
             </ContextMenuSubPopup>
           </ContextMenuSub>
+          <ContextMenuItem variant="destructive" onClick={() => toast.add({ title: "Assignment unpinned" })}>
+            Unpin assignment
+          </ContextMenuItem>
         </ContextMenuPopup>
       </ContextMenu>
     </DemoSection>
@@ -463,7 +449,8 @@ export function App() {
               <h1>{review ? "验收清单" : "组件 Gallery"}</h1>
               <p className="text-muted-foreground">{review ? "按组件、变体和工作台场景打开真实样例。" : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>
               <div className="gallery-provenance text-ui-meta">
-                <code>@ole/ui {dependencies["@ole/ui"]}</code>
+                <code>@ole/ui {sceneSource.uiVersion}</code>
+                {sceneSource.revision && <code data-gallery-revision={sceneSource.revision} title={sceneSource.revision}>{sceneSource.revision.slice(0, 8)}</code>}
                 <a href="https://coss.com/ui/docs">COSS</a>
                 <a href="https://ui.shadcn.com/docs/components">shadcn/ui</a>
                 <a href="https://vercel.com/geist/">Geist</a>

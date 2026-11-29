@@ -1,7 +1,7 @@
 import {
   Badge, Button, Command, CommandDialog, CommandDialogPopup, CommandDialogPrimitive, CommandDialogTrigger,
   CommandEmpty, CommandInput, CommandItem, CommandList, CommandPanel, Kbd, Popover, PopoverClose, PopoverPopup,
-  PopoverTitle, PopoverTrigger, Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger, TopBar,
+  PopoverTitle, PopoverTrigger, Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger, ToggleGroup, ToggleGroupItem, TopBar,
 } from "@ole/ui";
 import {
   Bell, BellDot, BookOpen, ChartColumnBig, ChartNoAxesCombined, Circle, CircleCheck, ClipboardCheck,
@@ -82,20 +82,23 @@ function GradingL2Preview() {
       <h3 id={`${fieldId}-title`} className="px-2 pb-1 text-ui-meta font-medium text-muted-foreground">
         L2 · 批阅状态
       </h3>
-      <div className="grid gap-1">
+      <ToggleGroup aria-labelledby={`${fieldId}-title`} orientation="vertical" size="sm" multiple={false}
+        className="w-full gap-1" value={[selected]} onValueChange={([next]) => {
+          const status = gradingStatuses.find(({ id }) => id === next);
+          if (status) setSelected(status.id);
+        }}>
         {gradingStatuses.map(({ id, label, icon: Icon, count }) => {
           const countId = `${fieldId}-${id}`;
           return (
-            <Button key={id} size="sm" variant={selected === id ? "secondary" : "ghost"}
-              aria-label={label} aria-pressed={selected === id} aria-describedby={countId}
-              className="min-h-9 w-full justify-start" onClick={() => setSelected(id)}>
+            <ToggleGroupItem key={id} value={id} aria-label={label} aria-describedby={countId}
+              className="min-h-9 w-full justify-start">
               <Icon aria-hidden="true" />{label}
               <Badge id={countId} size="sm" variant="secondary"
                 className={id === "mine" && count > 0 ? "ms-auto teacher-topbar-reminder-count" : "ms-auto teacher-topbar-count"}>{count}</Badge>
-            </Button>
+            </ToggleGroupItem>
           );
         })}
-      </div>
+      </ToggleGroup>
     </section>
   );
 }

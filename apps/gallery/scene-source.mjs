@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import { catalogSourcePaths } from "./src/gallery-catalog.ts";
 
 /** @returns {import("vite").Plugin} */
 export function gallerySceneSource() {
@@ -27,8 +28,8 @@ export function gallerySceneSource() {
       }
       const root = resolve(dirname(file), "../../..");
       const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true });
-      const status = git("status", "--porcelain", "--", "apps/gallery", "packages/ui", "package-lock.json");
-      const head = git("rev-parse", "--show-prefix", "HEAD").stdout?.trim();
+      const status = git("status", "--porcelain");
+      const head = git("rev-parse", "HEAD").stdout?.trim();
       const workspaceManifest = resolve(root, "packages/ui/package.json");
       let unbound = null;
       if (development) unbound = "开发模式使用实时工作树，提交以本机 Git 为准";
@@ -36,7 +37,22 @@ export function gallerySceneSource() {
       else if (status.stdout.trim()) unbound = "Gallery 或组件源码含未提交修改";
       else if (!existsSync(workspaceManifest) || realpathSync(manifest) !== realpathSync(workspaceManifest)) unbound = "组件来自独立制品";
       const uiVersion = JSON.parse(readFileSync(manifest, "utf8")).version;
-      return `export default ${JSON.stringify({ revision: unbound ? null : head, unbound, lines, uiVersion })};`;
+      const revision = unbound ? null : head;
+      const paths = {};
+      if (!development) {
+        for (const path of catalogSourcePaths) {
+          const fileName = `sources/${revision ?? "working-tree"}/${path}.txt`;
+          let bytes = readFileSync(resolve(root, path));
+          if (revision) {
+            const blob = spawnSync("git", ["show", `${revision}:${path}`], { cwd: root, windowsHide: true });
+            if (blob.status !== 0) this.error(`Cannot read Gallery source ${path} at ${revision}`);
+            bytes = blob.stdout;
+          }
+          this.emitFile({ type: "asset", fileName, source: bytes });
+          paths[path] = `./${fileName}`;
+        }
+      }
+      return `export default ${JSON.stringify({ revision, unbound, lines, uiVersion, paths })};`;
     },
   };
 }

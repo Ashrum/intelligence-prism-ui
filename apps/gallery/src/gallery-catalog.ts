@@ -1,0 +1,152 @@
+type Reference = { label: string; href: string };
+
+export type GalleryExample = {
+  id: string;
+  label: string;
+  sample: string;
+  exports: string[];
+  action: string;
+  states: string;
+  implementation?: string[];
+  recipes?: Reference[];
+  drivers?: Reference[];
+  history?: Reference[];
+  extension?: string;
+};
+type GalleryGroup = { label: string; examples: GalleryExample[]; fixture?: boolean };
+
+const demo = (file: string) => `apps/gallery/src/${file}.tsx`;
+const shared = (file: string) => `packages/ui/src/${file}.tsx`;
+const coss = (...names: string[]): Reference[] => names.map((name) => ({ label: `COSS ${name}`, href: `https://coss.com/ui/docs/components/${name}` }));
+const reactTable = { label: "TanStack Table", href: "https://tanstack.com/table/latest" };
+const dayPicker = { label: "React DayPicker", href: "https://daypicker.dev/v9" };
+const panels = { label: "react-resizable-panels", href: "https://github.com/bvaughn/react-resizable-panels" };
+const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/${name}.tsx` }];
+
+export const componentGroups: GalleryGroup[] = [
+  { label: "视觉基础", examples: [
+    { id: "foundations", label: "色彩、材质与纸面", sample: demo("pack-a-demos"), exports: ["PrismRulerShell", "PaperStage", "Meter", "Switch"],
+      action: "读纸面坐标、切换密度和斜纹", states: "明暗表面、嵌套浅色纸面、常规／紧凑、近完成／细轨", recipes: coss("meter", "switch"),
+      implementation: ["packages/ui/styles/tokens.css", shared("ruler-shell")], extension: "OLE 主题、结构标尺、纸面和批阅斜纹。视觉基准来自 Geist。" },
+    { id: "controls", label: "按钮与字段", sample: demo("pack-a-demos"), exports: ["Button", "Field", "FieldLabel", "FieldDescription", "FieldError", "Input", "Select", "Combobox", "Textarea", "Toggle", "Checkbox", "RadioGroup", "Switch", "Accordion"],
+      action: "保存、运行 AI、接管、确认删除、查找和校验", states: "九种动作外观、五档文字与图标尺寸、加载、键盘焦点、禁用链接、只读、字段错误",
+      implementation: [shared("coss/button"), shared("coss/field"), demo("draft-confirmation")], recipes: coss("button", "field", "input", "select", "combobox", "alert-dialog"),
+      extension: "OLE 加入 AI、人工接管、内向焦点和忙碌保护。提交后端接本宿主。" },
+    { id: "status-labels", label: "状态标签", sample: demo("feedback-demos"), exports: ["Badge"],
+      action: "辨识审核依据、异常和数量", states: "常规、轮廓、危险、成功、提示、警告、模型建议、规则核验、人工核验",
+      recipes: coss("badge"), implementation: [shared("coss/badge")], extension: "OLE 定义批阅事实和异常等级。" },
+  ] },
+  { label: "导航与选择", examples: [
+    { id: "teacher-topbar", label: "教师工作台顶栏", sample: demo("teacher-topbar-demo"), exports: ["TopBar", "Button", "Badge", "ToggleGroup", "ToggleGroupItem", "Sheet", "Popover"],
+      action: "进入功能模块、筛选批阅状态、读取通知", states: "当前入口、互斥选择、批阅提醒、通知未读、窄屏导航",
+      recipes: coss("button", "toggle-group", "sheet", "popover"), implementation: [shared("layout/app-shell")], extension: "模块路由、计数和提醒含义来自工作台示例。" },
+    { id: "navigation-buttons", label: "导航按钮", sample: demo("navigation-demos"), exports: ["Button"],
+      action: "前往页面、返回目录", states: "真实链接、当前页、选中与常规、提醒图标", recipes: coss("button") },
+    { id: "workbench-search", label: "工作台搜索", sample: demo("teacher-topbar-demo"), exports: ["Command", "CommandDialog", "CommandDialogTrigger", "CommandDialogPopup", "Kbd"],
+      action: "用 Ctrl+K 或 ⌘K 搜索功能并跳转", states: "键盘打开、过滤、空结果、选择、关闭回焦",
+      recipes: coss("command", "kbd"), extension: "路由、数据和快捷键由示例绑定。" },
+    { id: "breadcrumbs", label: "面包屑", sample: demo("navigation-demos"), exports: ["Breadcrumb", "BreadcrumbList", "BreadcrumbLink", "BreadcrumbPage"],
+      action: "查看层级并返回上级", states: "祖先可导航、当前页、长标题换行", recipes: coss("breadcrumb") },
+    { id: "tabs", label: "标签页", sample: demo("navigation-demos"), exports: ["Tabs", "TabsList", "TabsTab", "TabsPanel"],
+      action: "切换同一页面的内容分区", states: "下划线、分段、选中、禁用及方向键切换", recipes: coss("tabs") },
+    { id: "pagination", label: "分页", sample: demo("navigation-demos"), exports: ["Pagination", "PaginationLink", "PaginationPrevious", "PaginationNext", "Select", "Alert"],
+      action: "翻页、调整每页条数和重试", states: "首尾边界、当前页、省略、加载与失败恢复",
+      recipes: coss("pagination", "select", "alert"), extension: "页码与失败重试由示例持有。" },
+    { id: "toolbar", label: "文档工具栏", sample: demo("navigation-demos"), exports: ["Toolbar", "ToolbarButton", "Button", "ToggleGroup", "ToggleGroupItem", "Menu"],
+      action: "翻页、适合宽度／整页、打开更多操作", states: "单个焦点路径、互斥缩放、菜单打开与回焦", recipes: coss("toolbar", "toggle-group", "menu") },
+    { id: "searchable-picker", label: "可搜索选择器", sample: demo("control-demos"), exports: ["Combobox", "ComboboxInput", "ComboboxItem", "ComboboxChips", "ComboboxChip", "Field"],
+      action: "按姓名、学号或座号找学生，按名单选择一项或多项", states: "浅底搜索、单选、受限多选标签、键盘筛选、空结果、清除",
+      recipes: coss("combobox", "field"), implementation: [shared("coss/combobox")], extension: "筛选字段和姓名／学号列由 OLE 样例提供。" },
+    { id: "sliders", label: "滑块与数值", sample: demo("control-demos"), exports: ["Slider", "SliderValue", "NumberField", "NumberFieldInput", "Field"],
+      action: "拖动或键入速度、分数上下限", states: "单值、区间、禁用、步进边界及同步输入", recipes: coss("slider", "number-field", "field") },
+    { id: "date-picker", label: "日期选择器", sample: demo("wave-two-demos"), exports: ["DatePicker", "Calendar", "Popover", "Button"],
+      action: "翻月、选日期或跨月范围", states: "单日、区间端点及中段、今日、方向键、取消和回焦",
+      implementation: [shared("date-picker")], recipes: coss("date-picker", "calendar"), drivers: [dayPicker], extension: "默认中文和周一开周。提交完整范围后收起并回焦。" },
+    { id: "tags-input", label: "标签输入", sample: demo("wave-two-demos"), exports: ["TagsInput", "InputGroup", "InputGroupInput", "Badge", "Button"],
+      action: "输入可自由命名的标签，按回车或逗号添加", states: "中文 IME、去重、粘贴、上限、退格、删除后回焦",
+      implementation: [shared("particles/tags-input")], recipes: coss("combobox#multiple-selection", "input-group", "badge"), history: dice("tags-input"),
+      extension: "COSS 多选标签承担有候选名单的选择。OLE 以 InputGroup 和 Badge 组合自由录入与分隔逻辑。" },
+    { id: "editable", label: "行内编辑", sample: demo("wave-two-demos"), exports: ["Editable", "Input", "Button", "Field", "FieldLabel"],
+      action: "就地改名、保存或按 Escape 取消", states: "进入编辑、中文输入、确认、取消和回焦",
+      implementation: [shared("particles/editable")], recipes: coss("input", "button", "field"), history: dice("editable"),
+      extension: "OLE 维护单行草稿及确认、取消和回焦。" },
+    { id: "file-upload", label: "文件选择", sample: demo("wave-two-demos"), exports: ["FileUpload", "Input", "Button", "Field", "FieldDescription", "FieldError", "Alert"],
+      action: "选择文件、移除队列项、处理失败后重试", states: "类型和大小校验、重选同文件、重复项、移除后回焦、失败保留和重试",
+      implementation: [shared("particles/file-upload")], recipes: coss("input#file", "field"), history: dice("file-upload"),
+      extension: "COSS File Input 调用系统文件选择器。OLE 用独立按钮和队列表达累计选择，处理由宿主提供，Gallery 模拟失败和成功。" },
+  ] },
+  { label: "提示与浮层", examples: [
+    { id: "reminders", label: "提醒与通知", sample: demo("feedback-demos"), exports: ["Tooltip", "Popover", "ToastProvider", "Toggle"],
+      action: "查阅未读提醒并设为已读或保存", states: "悬停提示、弹出通知、已读和保存反馈", recipes: coss("tooltip", "popover", "toast", "toggle") },
+    { id: "inline-alerts", label: "页内提示", sample: demo("feedback-demos"), exports: ["Alert", "AlertTitle", "AlertDescription", "AlertAction", "Button"],
+      action: "阅读提示和处理失败", states: "说明、警告、错误、成功与带动作提示", recipes: coss("alert") },
+    { id: "overlays", label: "对话框与菜单", sample: demo("app"), exports: ["Dialog", "AlertDialog", "AlertDialogFooter", "Sheet", "Popover", "PreviewCard", "ContextMenu"],
+      action: "编辑资料、确认放弃、打开二级菜单", states: "分隔／同色底栏、安全按钮首焦点、右侧 Sheet、菜单禁用、子菜单、关闭回焦",
+      implementation: [demo("draft-confirmation"), shared("coss/alert-dialog")], recipes: coss("dialog", "alert-dialog", "sheet", "popover", "preview-card", "context-menu") },
+    { id: "scoped-overlays", label: "嵌套浮层", sample: demo("pack-b-demos"), exports: ["Dialog", "Popover", "Menu", "Sheet", "Drawer", "ToastProvider", "PortalScope", "DatePicker"],
+      action: "在对话框内选日期、切换主题密度、逐层关闭", states: "主题和密度继承、菜单禁用、抽屉、关闭顺序及回焦",
+      recipes: coss("dialog", "popover", "menu", "sheet", "drawer", "toast"), extension: "PortalScope 提供 OLE 主题、密度和挂载宿主。" },
+    { id: "page-states", label: "页面反馈", sample: demo("pack-b-demos"), exports: ["PageStatePanel", "Button", "Spinner"],
+      action: "恢复失败、清空筛选、重试失败项", states: "加载、空、错误、部分成功、无结果、无权限",
+      implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "OLE 面板规定状态、图标和恢复回调。Button 和 Spinner 是内部使用的基础件。" },
+  ] },
+  { label: "数据与布局", examples: [
+    { id: "indicators", label: "进度与仪表", sample: demo("pack-b-demos"), exports: ["Badge", "Progress", "Meter", "Toggle"],
+      action: "查看任务进度和额度", states: "确定／不定进度、容量读数、批阅斜纹与选中状态", recipes: coss("progress", "meter"), extension: "批阅纹理和读数含义来自 OLE。" },
+    { id: "data", label: "表格与筛选", sample: demo("app"), exports: ["DataTable", "useDataTable", "FilterBar", "FilterChipShell", "FilterChipOptions", "ToggleGroup", "Pagination"],
+      action: "筛选、改值、清除条件和翻页", states: "零计数、无结果、横向滚动、当前页",
+      implementation: [shared("data-table"), shared("particles/filter-bar"), "packages/ui/src/particles/SOURCE.md"],
+      recipes: [...coss("table#data-table-with-tanstack", "pagination"), { label: "COSS Cal.com 筛选示例", href: "https://github.com/cosscom/ui/tree/11f4620946e5fb0e2c12a815388ccdf5b3120dd0/apps/examples/calcom/components/app" }],
+      drivers: [reactTable], extension: "DataTable 组合 COSS Table 和 TanStack 行模型。FilterBar 来自 COSS 应用示例，含 OLE 受控筛选和计数。" },
+    { id: "virtual-list", label: "虚拟列表", sample: demo("wave-two-demos"), exports: ["VirtualList", "Input", "Button", "Toggle"],
+      action: "搜索长列表、追加记录、到底部并恢复滚动", states: "可变行高、底部锚定、重新挂载、空结果",
+      implementation: [shared("virtual-list")], drivers: [{ label: "TanStack Virtual", href: "https://tanstack.com/virtual/latest" }],
+      extension: "OLE 包装行高测量、底部跟随和滚动快照。操作栏由基础控件组合。" },
+    { id: "resizable-panels", label: "可调整分栏", sample: demo("wave-two-demos"), exports: ["ResizablePanelGroup", "ResizablePanel", "ResizableHandle", "NumberField", "ToggleGroup", "ToggleGroupItem"],
+      action: "拖动或键盘调整分栏比例，折叠或选择预设", states: "精细步进、输入、复位、单选、自由比例无选中",
+      implementation: [shared("resizable-panels")], recipes: coss("number-field", "toggle-group"), drivers: [panels],
+      history: [{ label: "shadcn/ui Base Resizable 对照", href: "https://ui.shadcn.com/docs/components/base/resizable" }], extension: "OLE 基于面板库增加可访问的步进、复位；预设用 COSS 单选组。" },
+  ] },
+];
+
+export const fixtureExamples: GalleryExample[] = [
+  { id: "list", label: "清单", sample: demo("layout-fixtures"), exports: ["FilterSummaryList", "FilterChipShell", "BasketTrigger", "Tabs", "Select", "Field", "Button"],
+    action: "搜索试卷、加入试卷篮、清空筛选、翻页", states: "摘要、批量选择、空结果、重置回焦、窄屏菜单", implementation: [shared("layout/pilot-assets"), shared("layout/templates")],
+    recipes: coss("button", "menu", "tabs"), extension: "OLE 清单宿主和 DrawerChannel 试卷篮。" },
+  { id: "split", label: "分屏审阅", sample: demo("layout-fixtures"), exports: ["LayoutSplit", "Field", "Input", "ToggleGroup", "ToggleGroupItem", "Button"],
+    action: "选择核对对象、切换宽度预设、返回同一清单", states: "760／761／762 边界、并排／单栏、选中、单栏焦点", implementation: [shared("layout/templates")], recipes: coss("toggle-group", "field"),
+    extension: "LayoutSplit 根据正文宽度分配视图，样例保存对象选择。" },
+  { id: "form", label: "表单", sample: demo("layout-fixtures"), exports: ["ProcessHost", "LayoutForm", "Field", "FieldDescription", "FieldError", "LeaveGuardProvider", "useLeaveGuard", "LeaveConfirmDialog"],
+    action: "保存评分规则、提交、继续编辑、放弃修改或保存后离开", states: "必填失败和回焦、未保存切换保护、确认、取消及继续编辑",
+    implementation: [shared("layout/process-host"), shared("layout/leave-guard-context"), shared("layout/overlays")], recipes: coss("field", "alert-dialog"), extension: "ProcessHost 收拢动作，LeaveGuard 管理编辑和切换意图。Gallery 保存为本地示例状态。" },
+  { id: "focus", label: "纸面标尺", sample: demo("layout-fixtures"), exports: ["AppShell", "PaperStage", "PrismRulerShell", "InspectorSlot", "ToggleGroup", "Field", "Button"],
+    action: "读原卷标尺、打开检查器，在检查器和 Agent 间切换", states: "纸面浅色、贴边、窄屏抽屉、预览返回及焦点", implementation: [shared("ruler-shell"), shared("layout/app-shell")],
+    recipes: coss("toggle-group", "button"), extension: "OLE 纸面、标尺和复核辅助通道。" },
+  { id: "grading", label: "AI 批阅", sample: demo("layout-fixtures"), exports: ["LayoutSplit", "Badge", "Button", "Field", "FieldDescription", "Input", "Checkbox"],
+    action: "教师接管、改判，保存失败后保留并复核", states: "模型建议／规则校验／人工核验、校验、失败、回执焦点",
+    recipes: coss("badge", "button", "field"), extension: "Gallery 以表单维护改判稿，模拟保存和回执。" },
+  { id: "overlays", label: "浮层组合", sample: demo("layout-fixtures"), exports: ["WorkbenchDialog", "DrawerChannelHost", "LeaveConfirmDialog", "Popover", "Select", "ToastProvider", "Button"],
+    action: "打开复核设置、在抽屉中切换、处理未保存的编辑", states: "SM／MD／LG、全屏、嵌套浮层、继续／放弃／保存、失败重试和回焦",
+    implementation: [shared("layout/overlays"), shared("layout/drawer-channel"), shared("coss/dialog"), shared("coss/alert-dialog")], recipes: coss("dialog", "alert-dialog", "drawer"),
+    extension: "公开弹层槽位提供材质和焦点。OLE 管理安全区、全屏、抽屉层级和离开意图。" },
+  { id: "states", label: "页面状态", sample: demo("layout-fixtures"), exports: ["LayoutList", "PageStatePanel", "Button", "Spinner"],
+    action: "重试、重置筛选、重试失败项", states: "加载、失败、无权限、空、无结果、部分成功",
+    implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "页面反馈与组件页使用同一 OLE 面板。" },
+];
+
+export const galleryGroups: GalleryGroup[] = [...componentGroups, { label: "工作台场景", examples: fixtureExamples, fixture: true }];
+export const catalogSourcePaths = [...new Set(galleryGroups.flatMap(({ examples }) =>
+  examples.flatMap(({ sample, implementation = [] }) => [sample, ...implementation])))].sort();
+
+export function findGalleryExamples(query: string) {
+  const terms = query.normalize("NFKC").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  return galleryGroups.map((group) => ({
+    ...group,
+    examples: group.examples.filter((example) => {
+      const { id, label, exports, action, states, extension, recipes = [], drivers = [], history = [] } = example;
+      const text = [group.label, id, label, ...exports, action, states, extension,
+        ...[...recipes, ...drivers, ...history].map(({ label }) => label)].join(" ").normalize("NFKC").toLowerCase();
+      return terms.every((term) => text.includes(term));
+    }),
+  })).filter(({ examples }) => examples.length > 0);
+}

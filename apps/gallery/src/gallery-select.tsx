@@ -1,5 +1,5 @@
-import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@ole/ui";
-import { useId } from "react";
+import { Field, FieldLabel, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@ole/ui";
+import { useId, type Ref } from "react";
 
 interface GallerySelectProps<Value extends string> {
   label: string;
@@ -8,16 +8,17 @@ interface GallerySelectProps<Value extends string> {
   value?: NoInfer<Value>;
   defaultValue?: NoInfer<Value>;
   onValueChange?: (value: NoInfer<Value>) => void;
+  triggerRef?: Ref<HTMLButtonElement>;
 }
 
 export function GallerySelect<Value extends string>({
-  label, showLabel, options, value, defaultValue, onValueChange,
+  label, showLabel, options, value, defaultValue, onValueChange, triggerRef,
 }: GallerySelectProps<Value>) {
   const id = useId();
   const select = (
     <Select<Value> items={options} value={value} defaultValue={defaultValue}
       onValueChange={(next) => { if (next !== null) onValueChange?.(next); }}>
-      <SelectTrigger id={id} aria-label={label} className="w-fit min-w-0 max-w-full">
+      <SelectTrigger id={id} ref={triggerRef} aria-label={showLabel ? undefined : label} className="w-fit min-w-0 max-w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectPopup alignItemWithTrigger={false}>
@@ -29,9 +30,9 @@ export function GallerySelect<Value extends string>({
   );
   if (!showLabel) return select;
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <label className="text-ui-action" htmlFor={id}>{label}</label>
+    <Field className="min-w-0 flex-row items-center">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {select}
-    </div>
+    </Field>
   );
 }
