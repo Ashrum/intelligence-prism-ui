@@ -6,9 +6,10 @@ import {
   Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PageStatePanel,
   Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue,
   Sheet, SheetDescription, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger,
-  ToastPrimitive, ToastProvider, Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger, type OleDensity,
+  ToastPrimitive, ToastProvider, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
+import { GalleryTooltip } from "./gallery-tooltip";
 
 export function ProgressAndBadges() {
   const [reviewed, setReviewed] = useState(8);
@@ -132,12 +133,10 @@ export function ScopedOverlaysDemo() {
                             <MenuItem disabled>Archive</MenuItem>
                           </MenuPopup>
                         </Menu>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger render={<Button variant="ghost" />}>Review help</TooltipTrigger>
-                            <TooltipPopup>Only reviewers can mark this assignment ready.</TooltipPopup>
-                          </Tooltip>
-                        </TooltipProvider>
+                        <GalleryTooltip trigger={<Button variant="ghost" />}
+                          description="Only reviewers can mark this assignment ready.">
+                          Review help
+                        </GalleryTooltip>
                         <DatePicker label="Review date" formatLocale="en" />
                         <PublishToast label="Notify this workspace" title="Review updated" />
                       </div>

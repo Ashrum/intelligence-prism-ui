@@ -78,8 +78,11 @@ import {
 } from "@ole/ui";
 import { ArrowDown, ArrowUpRight, Layers, PanelRightOpen } from "lucide-react";
 import { DemoSection } from "./demo-section";
+import { SearchablePickerDemo, SliderDemo } from "./control-demos";
+import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
 import { GallerySelect } from "./gallery-select";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
+import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
 import { WaveTwoDemos } from "./wave-two-demos";
@@ -95,6 +98,16 @@ const densityKey = "ole-gallery-density";
 const sections = [
   { id: "foundations", label: "Foundations" },
   { id: "controls", label: "Controls" },
+  { id: "status-labels", label: "状态标签", lang: "zh" },
+  { id: "pagination", label: "列表翻页", lang: "zh" },
+  { id: "reminders", label: "提醒气泡", lang: "zh" },
+  { id: "navigation-buttons", label: "导航按钮", lang: "zh" },
+  { id: "tabs", label: "Tabs" },
+  { id: "sliders", label: "滑块", lang: "zh" },
+  { id: "toolbar", label: "文档工具栏", lang: "zh" },
+  { id: "inline-alerts", label: "页内提示条", lang: "zh" },
+  { id: "searchable-picker", label: "可搜索选择器", lang: "zh" },
+  { id: "breadcrumbs", label: "面包屑", lang: "zh" },
   { id: "indicators", label: "Indicators" },
   { id: "overlays", label: "Overlays" },
   { id: "scoped-overlays", label: "Scoped overlays" },
@@ -466,11 +479,21 @@ export function App() {
             <ToastProvider>
               <div className="gallery-sheet">
                 <nav className="sheet-directory" aria-label="On this page">
-                  {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
+                  {sections.map(({ id, label, lang }) => <a key={id} href={`#${id}`} lang={lang}>{label}</a>)}
                 </nav>
                 <div className="sheet-content">
                   <Foundations density={density} onDensityChange={changeDensity} />
                   <Controls />
+                  <StatusLabelsDemo />
+                  <PaginationDemo />
+                  <ReminderDemo />
+                  <NavigationButtonsDemo />
+                  <TabsDemo />
+                  <SliderDemo />
+                  <ToolbarDemo />
+                  <InlineAlertDemo />
+                  <SearchablePickerDemo />
+                  <BreadcrumbDemo />
                   <ProgressAndBadges />
                   <Overlays />
                   <ScopedOverlaysDemo />

@@ -1,0 +1,120 @@
+import {
+  Alert, AlertAction, AlertDescription, AlertTitle, Badge, Button, Popover, PopoverClose,
+  PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive,
+} from "@ole/ui";
+import {
+  Bell, Bookmark, CircleAlert, CircleCheck, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
+  TriangleAlert, UserCheck,
+} from "lucide-react";
+import { useState } from "react";
+import { DemoSection } from "./demo-section";
+import { GallerySelect } from "./gallery-select";
+import { GalleryTooltip } from "./gallery-tooltip";
+
+export function StatusLabelsDemo() {
+  return (
+    <DemoSection id="status-labels" title="状态标签 · Badge" lang="zh">
+      <dl className="grid gap-(--ole-section-gap)">
+        <div className="grid gap-(--ole-inline-gap)">
+          <dt className="text-ui-meta text-muted-foreground">工作进度</dt>
+          <dd className="flex flex-wrap gap-(--ole-inline-gap)">
+            <Badge variant="outline">待处理</Badge>
+            <Badge variant="info">处理中</Badge>
+            <Badge variant="success">已完成</Badge>
+            <Badge variant="secondary">12 份答卷</Badge>
+          </dd>
+        </div>
+        <div className="grid gap-(--ole-inline-gap)">
+          <dt className="text-ui-meta text-muted-foreground">审核事实</dt>
+          <dd className="flex flex-wrap gap-(--ole-inline-gap)">
+            <Badge variant="ai-suggested"><Sparkles aria-hidden="true" />AI 建议通过</Badge>
+            <Badge variant="rule-verified"><ShieldCheck aria-hidden="true" />规则校验通过</Badge>
+            <Badge variant="human-verified"><UserCheck aria-hidden="true" />人工已核验</Badge>
+          </dd>
+        </div>
+        <div className="grid gap-(--ole-inline-gap)">
+          <dt className="text-ui-meta text-muted-foreground">审核异常</dt>
+          <dd className="flex flex-wrap gap-(--ole-inline-gap)">
+            <Badge variant="review-recommended"><TriangleAlert aria-hidden="true" />建议复核</Badge>
+            <Badge variant="action-required"><ListTodo aria-hidden="true" />必须处理</Badge>
+            <Badge variant="blocking-error"><OctagonAlert aria-hidden="true" />阻断错误</Badge>
+          </dd>
+        </div>
+      </dl>
+    </DemoSection>
+  );
+}
+
+const unreadOptions = { "0": "0 条", "3": "3 条", "120": "120 条" };
+type UnreadOption = keyof typeof unreadOptions;
+
+export function ReminderDemo() {
+  const [unreadOption, setUnreadOption] = useState<UnreadOption>("3");
+  const [saved, setSaved] = useState(false);
+  const unread = Number(unreadOption);
+  const toast = ToastPrimitive.useToastManager();
+
+  function toggleReminder() {
+    setSaved(!saved);
+    toast.add({ title: saved ? "已移除提醒" : "已保存个人提醒", type: "success" });
+  }
+
+  return (
+    <DemoSection id="reminders" title="提醒气泡 · Tooltip、Popover、Toast" lang="zh">
+      <div className="flex flex-wrap items-center gap-(--ole-section-gap)">
+        <GallerySelect label="未读数量" showLabel options={unreadOptions}
+          value={unreadOption} onValueChange={setUnreadOption} />
+        <Popover>
+          <PopoverTrigger render={<Button variant="outline" />}
+            aria-label={unread > 0 ? `通知，${unread} 条未读` : "通知"}>
+            <Bell aria-hidden="true" />通知
+            {unread > 0 && <Badge variant="error" size="sm" aria-hidden="true">{unread > 99 ? "99+" : unread}</Badge>}
+          </PopoverTrigger>
+          <PopoverPopup className="w-64 max-w-[var(--available-width)]" align="start">
+            <PopoverTitle>批阅通知</PopoverTitle>
+            <PopoverDescription>
+              {unread > 0 ? `有 ${unread} 条未读通知。最新一条来自试卷复核。` : "所有通知均已读。"}
+            </PopoverDescription>
+            {unread > 0 && (
+              <PopoverClose render={<Button variant="outline" size="sm" className="mt-3" />}
+                onClick={() => setUnreadOption("0")}>全部标为已读</PopoverClose>
+            )}
+          </PopoverPopup>
+        </Popover>
+        <GalleryTooltip
+          trigger={<Button variant="ghost" aria-pressed={saved} onClick={toggleReminder} />}
+          description="保存为教师自己的提醒。">
+          <Bookmark aria-hidden="true" />保存个人提醒
+        </GalleryTooltip>
+      </div>
+    </DemoSection>
+  );
+}
+
+export function InlineAlertDemo() {
+  const [manual, setManual] = useState(false);
+
+  return (
+    <DemoSection id="inline-alerts" title="页内提示条 · Alert" lang="zh">
+      <div className="grid gap-(--ole-inline-gap)">
+        <Alert variant={manual ? "success" : "error"} role={manual ? "status" : "alert"}>
+          {manual ? <CircleCheck aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
+          <AlertTitle>{manual ? "已移入人工复核队列" : "AI 未能批阅这份答卷"}</AlertTitle>
+          <AlertDescription>
+            {manual ? "评分草稿与原答卷已为复核保留。" : "原答卷和评分草稿已保留，可以按评分点继续给分。"}
+          </AlertDescription>
+          <AlertAction>
+            <Button size="sm" variant="outline" onClick={() => setManual(!manual)}>
+              {manual ? "恢复示例" : "转人工复核"}
+            </Button>
+          </AlertAction>
+        </Alert>
+        <Alert variant="warning" role="note">
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>缺少第 2 页扫描件</AlertTitle>
+          <AlertDescription>补齐该页后再提交这一份答卷。</AlertDescription>
+        </Alert>
+      </div>
+    </DemoSection>
+  );
+}

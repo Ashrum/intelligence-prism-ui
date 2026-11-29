@@ -34,6 +34,18 @@ export const badgeVariants = cva(
           "bg-secondary text-secondary-foreground [button&,a&]:hover:bg-accent",
         success: "bg-success text-success-foreground",
         warning: "bg-warning text-warning-foreground",
+        "ai-suggested":
+          "border-[color:var(--ole-status-positive-ai-suggested-border)] bg-[color:var(--ole-status-positive-ai-suggested-bg)] text-[color:var(--ole-status-positive-ai-suggested-fg)]",
+        "rule-verified":
+          "border-[color:var(--ole-status-positive-rule-verified-border)] bg-[color:var(--ole-status-positive-rule-verified-bg)] text-[color:var(--ole-status-positive-rule-verified-fg)]",
+        "human-verified":
+          "border-[color:var(--ole-status-positive-human-verified-border)] bg-[color:var(--ole-status-positive-human-verified-bg)] text-[color:var(--ole-status-positive-human-verified-fg)]",
+        "review-recommended":
+          "border-[color:var(--ole-status-issue-review-recommended-border)] bg-[color:var(--ole-status-issue-review-recommended-bg)] text-[color:var(--ole-status-issue-review-recommended-fg)]",
+        "action-required":
+          "border-[color:var(--ole-status-issue-action-required-border)] bg-[color:var(--ole-status-issue-action-required-bg)] text-[color:var(--ole-status-issue-action-required-fg)]",
+        "blocking-error":
+          "border-[color:var(--ole-status-issue-blocking-error-border)] bg-[color:var(--ole-status-issue-blocking-error-bg)] text-[color:var(--ole-status-issue-blocking-error-fg)]",
       },
     },
   },

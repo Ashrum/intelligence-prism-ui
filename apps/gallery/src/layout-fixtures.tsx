@@ -373,8 +373,8 @@ function GradingFixture({ switcher }: { switcher: ReactNode }) {
           <PaperSample readOnly heading="h2" />
           <section className="grid justify-items-start gap-3 p-2" aria-label="批阅依据">
             <div className="flex flex-wrap gap-2">
-              <Badge variant="outline"><Sparkles aria-hidden="true" /> AI 建议通过</Badge>
-              <Badge variant="outline"><ShieldCheck aria-hidden="true" /> 规则校验通过</Badge>
+              <Badge variant="ai-suggested"><Sparkles aria-hidden="true" /> AI 建议通过</Badge>
+              <Badge variant="rule-verified"><ShieldCheck aria-hidden="true" /> 规则校验通过</Badge>
             </div>
             <p>AI 建议 8 分。规则校验范围为得分区间。</p>
             {draft ? (
@@ -397,7 +397,7 @@ function GradingFixture({ switcher }: { switcher: ReactNode }) {
               </form>
             ) : receipt ? (
               <div className="grid gap-2" ref={receiptRef} tabIndex={-1} role="group" aria-label="人工核验回执">
-                <div><Badge variant="outline"><UserCheck aria-hidden="true" /> 人工已核验</Badge></div>
+                <div><Badge variant="human-verified"><UserCheck aria-hidden="true" /> 人工已核验</Badge></div>
                 <output>第 6 题 · v1 · {receipt.score} 分。{receipt.reason}</output>
               </div>
             ) : (
