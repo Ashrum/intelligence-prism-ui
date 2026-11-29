@@ -12,9 +12,9 @@ import { GallerySelect } from "./gallery-select";
 const subjects = ["Mathematics", "Science", "Language arts"];
 const subjectOptions = subjects.map((subject) => ({ label: subject, value: subject }));
 const accents = [
-  { role: "blue", label: "Blue", swatch: "bg-prism-sky", hex: "#339FF2", solid: "Run AI" },
-  { role: "magenta", label: "Magenta", swatch: "bg-prism-pink", hex: "#E0438F", solid: "Take over" },
-  { role: "lime", label: "Lime", swatch: "bg-prism-lime", hex: "#C2F25B", solid: "3 topics" },
+  { role: "blue", label: "Blue", swatch: "bg-prism-sky", token: "accent.blue.brandRaw", solid: "Run AI" },
+  { role: "magenta", label: "Magenta", swatch: "bg-prism-pink", token: "accent.magenta.brandRaw", solid: "Take over" },
+  { role: "lime", label: "Lime", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
 ] as const;
 
 function SubjectSelect({ disabled, defaultValue = subjects[0], ...triggerProps }: {
@@ -206,10 +206,13 @@ export function Foundations({ density, onDensityChange }: {
       </ul>
       <h3 id="prism-colors" className="text-ui-title">Smart Prism accents</h3>
       <ul className="foundation-accents" aria-labelledby="prism-colors">
-        {accents.map(({ role, label, swatch, hex, solid }) => (
+        {accents.map(({ role, label, swatch, token, solid }) => (
           <li key={role} data-accent={role} className="foundation-accent">
             <h4 className="text-ui-action">{label}</h4>
-            <span className="flex items-center gap-2"><i aria-hidden="true" className={`size-4 rounded-xs ${swatch}`} /><code>{hex}</code></span>
+            <span className="flex items-center gap-2">
+              <i aria-hidden="true" className={`size-4 shrink-0 rounded-xs ${swatch}`} />
+              <code className="wrap-anywhere">{token}</code>
+            </span>
             <span className="foundation-accent-text">Text</span>
             <span><span className="foundation-accent-ui" aria-hidden="true" /> UI</span>
             <span className="foundation-accent-subtle">Subtle</span>
