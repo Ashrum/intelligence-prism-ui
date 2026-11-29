@@ -21,12 +21,18 @@ function classes(tag: string) {
 
 test("meter track hatching is optional and preserves the measured fill", () => {
   for (const pattern of [undefined, "solid", "hatch"] as const) {
-    const html = renderToStaticMarkup(createElement(Meter, { value: 72, "aria-label": "Marked papers" },
-      createElement(MeterTrack, { pattern }, createElement(MeterIndicator)),
-    ));
-    assert.equal(classes(slotTag(html, "meter-track")).includes("prism-data-hatch"), pattern === "hatch");
-    assert.match(html, /aria-valuenow="72"/);
-    assert.match(slotTag(html, "meter-indicator"), /width:72%/);
+    for (const value of [0, 72, 100]) {
+      const html = renderToStaticMarkup(createElement(Meter, { value, "aria-label": "Marked papers" },
+        createElement(MeterTrack, { pattern }, createElement(MeterIndicator, null, "Original content")),
+      ));
+      assert.ok(html.includes(`aria-valuenow="${value}"`));
+      assert.ok(slotTag(html, "meter-indicator").includes(`width:${value}%`));
+      assert.equal((html.match(/data-slot="meter-indicator"/g) ?? []).length, 1);
+      assert.equal(classes(slotTag(html, "meter-track")).includes("prism-meter-hatch-track"), pattern === "hatch");
+      assert.equal(html.includes('Original content<span class="prism-meter-remainder" aria-hidden="true">'), pattern === "hatch");
+      assert.equal(html.includes('class="prism-hatch-ink"'), pattern === "hatch");
+      assert.match(html, /Original content/);
+    }
   }
 });
 

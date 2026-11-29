@@ -162,6 +162,9 @@
 }
 
 .foundation-grading-track > [data-slot="meter-indicator"] { border-radius: inherit; }
+.foundation-data-examples[data-scenario="thin"] .foundation-grading-track { block-size: var(--ole-spacing-4); }
+.foundation-data-examples[data-scenario="compact"] .foundation-grading-track { max-inline-size: 5rem; }
+.foundation-data-examples[data-scenario="compact"] .foundation-retest-plot { block-size: 2rem; }
 
 .foundation-retest-bars {
   display: grid;
@@ -188,9 +191,16 @@
   color: var(--ole-accent-magenta-text);
   border-color: currentColor;
   background-color: var(--ole-accent-magenta-brand-raw);
+  --prism-hatch-surface: var(--ole-accent-magenta-subtle-bg);
 }
 
-.foundation-retest-plot > .prism-data-hatch { background-color: var(--ole-accent-magenta-subtle-bg); }
+@media (forced-colors: active) {
+  .foundation-retest-plot > [data-tone] {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+    border-color: CanvasText;
+  }
+}
 
 .foundation-surfaces code {
   font-family: var(--ole-typography-font-family-mono);

@@ -131,20 +131,25 @@ const retestCounts = [
   { label: "未补回", count: 6, tone: "magenta" },
 ] as const;
 const retestTotal = retestCounts.reduce((total, entry) => total + entry.count, 0);
+const textureScenarios = { standard: "常规", nearlyDone: "接近完成", thin: "细轨道", compact: "紧凑" };
 
 function DataTextureDemo() {
   const [hatched, setHatched] = useState(true);
-  const marked = 72;
+  const [scenario, setScenario] = useState<keyof typeof textureScenarios>("standard");
+  const marked = scenario === "nearlyDone" ? 99 : 72;
   const total = 100;
   return (
     <section id="data-textures" className="grid gap-4" aria-labelledby="texture-title" lang="zh-CN">
       <div className="foundation-density">
         <h3 id="texture-title" className="text-ui-title">进度与柱状图</h3>
-        <label className="flex items-center gap-2 text-ui-action">
-          <Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <GallerySelect label="样例场景" showLabel options={textureScenarios} value={scenario} onValueChange={setScenario} />
+          <label className="flex items-center gap-2 text-ui-action">
+            <Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹
+          </label>
+        </div>
       </div>
-      <div className="foundation-data-examples">
+      <div className="foundation-data-examples" data-scenario={scenario}>
         <div className="grid content-start gap-2">
           <Meter value={marked} max={total} role="progressbar"
             getAriaValueText={() => `已批阅 ${marked} 份，共 ${total} 份`}>
@@ -160,15 +165,22 @@ function DataTextureDemo() {
         <figure className="grid gap-2">
           <figcaption className="text-ui-action">再考结果 · {retestTotal} 项次</figcaption>
           <ul className="foundation-retest-bars">
-            {retestCounts.map(({ label, count, tone }) => (
-              <li key={label}>
-                <div className="foundation-retest-plot" aria-hidden="true">
-                  <span data-tone={tone} className={hatched && tone === "magenta" ? "prism-data-hatch" : undefined}
-                    style={{ height: `${100 * count / retestTotal}%` }} />
-                </div>
-                <span className="text-ui-hint">{label} <b className="tabular-nums">{count}</b></span>
-              </li>
-            ))}
+            {retestCounts.map(({ label, count, tone }) => {
+              const patterned = hatched && tone === "magenta";
+              return (
+                <li key={label}>
+                  <div className="foundation-retest-plot" aria-hidden="true">
+                    {count > 0 && (
+                      <span data-tone={tone} className={patterned ? "prism-data-hatch" : undefined}
+                        style={{ height: `${100 * count / retestTotal}%` }}>
+                        {patterned && <span className="prism-hatch-ink" />}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-ui-hint">{label} <b className="tabular-nums">{count}</b></span>
+                </li>
+              );
+            })}
           </ul>
         </figure>
       </div>

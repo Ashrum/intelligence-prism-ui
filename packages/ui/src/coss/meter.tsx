@@ -1,8 +1,11 @@
 "use client";
 
 import { Meter as MeterPrimitive } from "@base-ui/react/meter";
+import { createContext, useContext } from "react";
 import type React from "react";
 import { cn } from "../cn.js";
+
+const HatchRemainder = createContext(false);
 
 export function Meter({
   className,
@@ -40,29 +43,37 @@ export function MeterLabel({
 
 export function MeterTrack({
   className,
+  children,
   pattern = "solid",
   ...props
 }: MeterPrimitive.Track.Props & { pattern?: "solid" | "hatch" }): React.ReactElement {
   return (
     <MeterPrimitive.Track
       className={cn("block h-2 w-full overflow-hidden bg-input",
-        pattern === "hatch" && "prism-data-hatch bg-card text-muted-foreground", className)}
+        pattern === "hatch" && "prism-meter-hatch-track bg-card text-muted-foreground", className)}
       data-slot="meter-track"
       {...props}
-    />
+    >
+      <HatchRemainder.Provider value={pattern === "hatch"}>{children}</HatchRemainder.Provider>
+    </MeterPrimitive.Track>
   );
 }
 
 export function MeterIndicator({
   className,
+  children,
   ...props
 }: MeterPrimitive.Indicator.Props): React.ReactElement {
+  const hatch = useContext(HatchRemainder);
   return (
     <MeterPrimitive.Indicator
-      className={cn("bg-primary transition-all duration-[var(--ole-motion-duration-normal)]", className)}
+      className={cn("bg-primary transition-all duration-[var(--ole-motion-duration-normal)]", hatch && "relative", className)}
       data-slot="meter-indicator"
       {...props}
-    />
+    >
+      {children}
+      {hatch && <span className="prism-meter-remainder" aria-hidden="true"><span className="prism-hatch-ink" /></span>}
+    </MeterPrimitive.Indicator>
   );
 }
 
