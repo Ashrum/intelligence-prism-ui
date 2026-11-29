@@ -4,6 +4,7 @@ import { Check, Pencil, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
+import { Field, FieldLabel } from "../coss/field.js";
 import { Input } from "../coss/input.js";
 
 export interface EditableProps {
@@ -52,7 +53,7 @@ export function Editable({
 
   return (
     <div
-      className={cn("flex min-w-0 items-center gap-1.5", className)}
+      className={cn("flex min-w-0 items-center gap-1.5 pointer-coarse:gap-3", className)}
       data-slot="editable"
       onKeyDown={(event) => {
         if (!editing || event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -65,7 +66,10 @@ export function Editable({
     >
       {editing ? (
         <>
-          <Input ref={inputRef} aria-label={label} value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <Field className="min-w-0 flex-1">
+            <FieldLabel className="sr-only">{label}</FieldLabel>
+            <Input ref={inputRef} value={draft} onChange={(event) => setDraft(event.target.value)} />
+          </Field>
           <Button variant="ghost" size="icon" aria-label={commitLabel} onClick={() => finish(true)}>
             <Check aria-hidden="true" />
           </Button>

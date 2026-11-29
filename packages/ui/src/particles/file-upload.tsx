@@ -4,6 +4,8 @@ import { FilePlus, X } from "lucide-react";
 import { useId, useRef, useState, type ReactElement } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
+import { Field, FieldDescription, FieldError } from "../coss/field.js";
+import { Input } from "../coss/input.js";
 
 export interface FileRejection {
   file: File;
@@ -75,7 +77,9 @@ export function FileUpload({
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const hintId = useId();
+  const errorId = useId();
   const fileHint = hint ?? [accept, maxSize === undefined ? undefined : `Up to ${formatFileSize(maxSize)} per file`].filter(Boolean).join(" · ");
+  const description = [fileHint && hintId, rejected.length > 0 && errorId].filter(Boolean).join(" ");
 
   function update(next: File[]) {
     if (controlledValue === undefined) setValue(next);
@@ -83,10 +87,13 @@ export function FileUpload({
   }
 
   return (
-    <div className={cn("grid min-w-0 justify-items-start gap-2", className)} data-slot="file-upload">
-      <input
+    <Field disabled={disabled} className={cn("min-w-0", className)} data-slot="file-upload">
+      <Input
         ref={input}
         type="file"
+        nativeInput
+        unstyled
+        className="hidden"
         accept={accept}
         multiple={multiple}
         disabled={disabled}
@@ -100,35 +107,31 @@ export function FileUpload({
           if (accepted.length) update(multiple ? [...files, ...accepted] : accepted.slice(0, 1));
         }}
       />
-      <Button ref={trigger} variant="outline" className="hover:bg-accent data-pressed:bg-accent" disabled={disabled} aria-describedby={fileHint ? hintId : undefined} onClick={() => input.current?.click()}>
+      <Button ref={trigger} variant="outline" disabled={disabled} aria-describedby={description || undefined} onClick={() => input.current?.click()}>
         <FilePlus aria-hidden="true" /> {label}
       </Button>
-      {fileHint && <p id={hintId} className="text-xs text-muted-foreground tabular-nums">{fileHint}</p>}
+      {fileHint && <FieldDescription id={hintId} className="tabular-nums">{fileHint}</FieldDescription>}
       {files.length > 0 && (
         <ul aria-label={queueLabel} role="list" className="grid w-full gap-1">
           {files.map((file, index) => (
             <li key={`${index}:${file.name}`} className="flex min-w-0 items-center gap-2 rounded-lg border bg-card px-2 py-1 text-sm text-card-foreground">
               <span className="min-w-0 flex-1 wrap-anywhere">{file.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatFileSize(file.size)}</span>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={removeLabel(file)}
-                disabled={disabled}
-                onClick={() => {
-                  update(files.filter((_, position) => position !== index));
-                  trigger.current?.focus();
-                }}
-              >
-                <X aria-hidden="true" />
-              </Button>
+              <span className="pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center">
+                <Button variant="ghost" size="icon-xs" aria-label={removeLabel(file)} disabled={disabled}
+                  onClick={() => { update(files.filter((_, position) => position !== index)); trigger.current?.focus(); }}>
+                  <X aria-hidden="true" />
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
       )}
-      <div role="status" className="text-sm text-destructive-foreground empty:absolute">
-        {rejected.map((entry, index) => <p key={`${index}:${entry.file.name}`} className="wrap-anywhere">{rejectionLabel(entry)}</p>)}
+      <div role="status" className="empty:absolute">
+        {rejected.length > 0 && <FieldError id={errorId} match className="text-destructive-foreground">
+          {rejected.map((entry, index) => <p key={`${index}:${entry.file.name}`} className="wrap-anywhere">{rejectionLabel(entry)}</p>)}
+        </FieldError>}
       </div>
-    </div>
+    </Field>
   );
 }

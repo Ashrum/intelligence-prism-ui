@@ -58,18 +58,24 @@ export function AlertDialogPopup({
   className,
   bottomStickOnMobile = true,
   portalProps,
+  backdropProps,
+  viewportProps,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   bottomStickOnMobile?: boolean;
   portalProps?: AlertDialogPrimitive.Portal.Props;
+  backdropProps?: AlertDialogPrimitive.Backdrop.Props;
+  viewportProps?: AlertDialogPrimitive.Viewport.Props;
 }): React.ReactElement {
   return (
     <AlertDialogPortal {...usePortalProps(portalProps)}>
-      <AlertDialogBackdrop />
+      <AlertDialogBackdrop {...backdropProps} />
       <AlertDialogViewport
+        {...viewportProps}
         className={cn(
           bottomStickOnMobile &&
             "max-sm:grid-rows-[1fr_auto] max-sm:p-0 max-sm:pt-12",
+          viewportProps?.className,
         )}
       >
         <AlertDialogPrimitive.Popup

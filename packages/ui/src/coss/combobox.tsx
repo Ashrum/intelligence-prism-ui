@@ -83,7 +83,7 @@ export function ComboboxInput({
 
   return (
     <ComboboxPrimitive.InputGroup
-      className="relative not-has-[>*.w-full]:w-fit w-full text-foreground has-disabled:text-disabled-foreground has-disabled:cursor-not-allowed has-disabled:bg-muted"
+      className="relative not-has-[>*.w-full]:w-fit w-full text-foreground has-disabled:text-disabled-foreground has-disabled:cursor-not-allowed"
       data-slot="combobox-input-group"
     >
       {startAddon && (

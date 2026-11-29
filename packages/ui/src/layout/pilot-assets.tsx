@@ -2,6 +2,7 @@
 
 import { ShoppingBasketIcon } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { Button } from "../coss/button.js";
 import { useDrawerChannel, type DrawerChannelView } from "./drawer-channel.js";
 import { LayoutList, type LayoutListProps } from "./templates.js";
 
@@ -12,12 +13,12 @@ export interface BasketTriggerProps extends Omit<ComponentProps<"button">, "chil
 
 export function BasketTrigger({ count, label = "试卷篮", ...props }: BasketTriggerProps) {
   return (
-    <button type="button" data-slot="workbench-action" {...props}
+    <Button variant="outline" data-slot="workbench-action" {...props}
       aria-label={props["aria-label"] ?? `${label}（${count}）`} aria-haspopup="dialog">
       <ShoppingBasketIcon aria-hidden="true" size={16} />
       <span>{label}</span>
       <span data-slot="workbench-basket-count" aria-hidden="true">{count}</span>
-    </button>
+    </Button>
   );
 }
 

@@ -1,9 +1,11 @@
 "use client";
 
-import { Dialog } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { PortalScope, usePortalProps, type PortalContainer } from "../portal-scope.js";
+import { useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle } from "../coss/alert-dialog.js";
+import { Button } from "../coss/button.js";
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "../coss/dialog.js";
+import { PortalScope, type PortalContainer } from "../portal-scope.js";
 import { useMediaQuery } from "../use-media-query.js";
 import { dialogWidths, workbenchLayout, type DialogSize } from "./contracts.js";
 import { useLeaveGuard, useLeaveGuardState } from "./leave-guard-context.js";
@@ -19,8 +21,8 @@ export interface WorkbenchDialogProps {
   closeLabel?: string;
   dismissible?: boolean;
   allowBackdropExit?: boolean;
-  initialFocus?: Dialog.Popup.Props["initialFocus"];
-  finalFocus?: Dialog.Popup.Props["finalFocus"];
+  initialFocus?: ComponentProps<typeof DialogPopup>["initialFocus"];
+  finalFocus?: ComponentProps<typeof DialogPopup>["finalFocus"];
   container?: PortalContainer;
 }
 
@@ -31,8 +33,8 @@ function WorkbenchModal({
   const closeRef = useRef<HTMLButtonElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [visual, setVisual] = useState<{ height: number; top: number }>();
-  const portalProps = usePortalProps({ container });
   const desktop = useMediaQuery(`(min-width: ${workbenchLayout.fullScreenWidth}px)`);
+  const viewport = desktop ? "desktop" : "mobile";
   const depth = confirmation ? "confirmation" : "first";
   useLayoutEffect(() => {
     const viewport = window.visualViewport;
@@ -47,47 +49,56 @@ function WorkbenchModal({
     };
   }, [open]);
 
-  return (
-    <Dialog.Root open={open} modal disablePointerDismissal={!dismissible || !allowBackdropExit}
-      onOpenChange={(next, details) => {
-        if (!next && (!dismissible || (details.reason === "escape-key" && details.event.repeat))) {
-          details.cancel();
-          return;
-        }
-        onOpenChange(next);
-      }}>
-      <Dialog.Portal {...portalProps} data-slot="workbench-dialog-portal">
-        <Dialog.Backdrop data-slot="workbench-dialog-backdrop" data-depth={depth} forceRender={confirmation} />
-        <div data-slot="workbench-dialog-viewport" data-depth={depth} data-viewport={desktop ? "desktop" : "mobile"}
-          style={visual && {
-            "--wb-dialog-viewport-height": `${visual.height}px`,
-            "--wb-dialog-viewport-top": `${visual.top}px`,
-          } as CSSProperties}>
-          <Dialog.Popup data-slot="workbench-dialog" data-size={size} data-viewport={desktop ? "desktop" : "mobile"}
-            role={confirmation ? "alertdialog" : "dialog"} aria-modal="true"
-            initialFocus={initialFocus ?? (() => closeRef.current ?? true)} finalFocus={finalFocus}
-            style={{ "--wb-dialog-size": `${dialogWidths[size]}px` } as CSSProperties}>
-            <header data-slot="workbench-dialog-header">
-              <Dialog.Title title={title}>{title}</Dialog.Title>
-              {dismissible && (
-                <Dialog.Close ref={closeRef} data-slot="workbench-action" aria-label={closeLabel} title={closeLabel}>
-                  <XIcon aria-hidden="true" size={16} />
-                </Dialog.Close>
-              )}
-            </header>
-            <PortalScope container={host}>
-              <div data-slot="workbench-dialog-body">
-                {description != null && <Dialog.Description>{description}</Dialog.Description>}
-                {children}
-              </div>
-              {footer != null && <footer data-slot="workbench-dialog-footer">{footer}</footer>}
-            </PortalScope>
-            <div ref={setHost} data-slot="workbench-dialog-light-host" data-depth={depth} />
-          </Dialog.Popup>
+  const handleOpenChange: NonNullable<ComponentProps<typeof Dialog>["onOpenChange"]> = (next, details) => {
+    if (!next && (!dismissible || (details.reason === "escape-key" && details.event.repeat))) {
+      details.cancel();
+      return;
+    }
+    onOpenChange(next);
+  };
+  const Popup = confirmation ? AlertDialogPopup : DialogPopup;
+  const Header = confirmation ? AlertDialogHeader : DialogHeader;
+  const Title = confirmation ? AlertDialogTitle : DialogTitle;
+  const Close = confirmation ? AlertDialogClose : DialogClose;
+  const Description = confirmation ? AlertDialogDescription : DialogDescription;
+  const Footer = confirmation ? AlertDialogFooter : DialogFooter;
+  const portalProps = { container, "data-slot": "workbench-dialog-portal" };
+  const backdropProps = { forceRender: confirmation, "data-slot": "workbench-dialog-backdrop", "data-depth": depth };
+  const viewportProps = {
+    "data-slot": "workbench-dialog-viewport", "data-depth": depth, "data-viewport": viewport,
+    style: visual && {
+      "--wb-dialog-viewport-height": `${visual.height}px`,
+      "--wb-dialog-viewport-top": `${visual.top}px`,
+    } as CSSProperties,
+  };
+  const popup = (
+    <Popup bottomStickOnMobile={false} {...(confirmation ? {} : { showCloseButton: false })}
+      portalProps={portalProps} backdropProps={backdropProps} viewportProps={viewportProps}
+      data-slot="workbench-dialog" data-size={size} data-viewport={viewport}
+      initialFocus={initialFocus ?? (() => closeRef.current ?? true)} finalFocus={finalFocus}
+      style={{ "--wb-dialog-size": `${dialogWidths[size]}px` } as CSSProperties}>
+      <Header data-slot="workbench-dialog-header">
+        <Title title={title}>{title}</Title>
+        {dismissible && (
+          <Close ref={closeRef} aria-label={closeLabel} title={closeLabel}
+            render={<Button variant="ghost" size="icon" />}>
+            <XIcon aria-hidden="true" />
+          </Close>
+        )}
+      </Header>
+      <PortalScope container={host}>
+        <div data-slot="workbench-dialog-body">
+          {description != null && <Description>{description}</Description>}
+          {children}
         </div>
-      </Dialog.Portal>
-    </Dialog.Root>
+        {footer != null && <Footer data-slot="workbench-dialog-footer">{footer}</Footer>}
+      </PortalScope>
+      <div ref={setHost} data-slot="workbench-dialog-light-host" data-depth={depth} />
+    </Popup>
   );
+  return confirmation
+    ? <AlertDialog open={open} onOpenChange={handleOpenChange}>{popup}</AlertDialog>
+    : <Dialog open={open} onOpenChange={handleOpenChange} disablePointerDismissal={!dismissible || !allowBackdropExit}>{popup}</Dialog>;
 }
 
 /** First-level modal. Use LeaveConfirmDialog for a nested leave confirmation. */
@@ -118,13 +129,17 @@ export function LeaveConfirmDialog({
   const saving = state.status === "saving";
   const dismiss = () => guard.dismiss("continue");
   const continueButton = (
-    <button data-slot="workbench-action" type="button" ref={continueRef} onClick={dismiss} disabled={saving}>继续编辑</button>
+    <Button variant="outline" data-slot="workbench-action" ref={continueRef} onClick={dismiss} disabled={saving}>继续编辑</Button>
   );
   const inline = (state.status === "blocked" || state.status === "failed") && (inlineStatuses?.includes(state.status) ?? presentation === "inline");
   const open = state.status !== "idle" && (presentation === "inline" ? inline : !inline);
   const title = state.status === "blocked" ? "有多处未保存修改"
     : state.status === "failed" ? "保存未完成" : "离开编辑？";
+  useLayoutEffect(() => {
+    if (open && state.status === "failed") continueRef.current?.focus();
+  }, [open, state.status]);
   let content: ReactNode;
+  let description: ReactNode;
   let footer: ReactNode;
 
   switch (state.status) {
@@ -136,7 +151,7 @@ export function LeaveConfirmDialog({
             {state.hosts.map((host) => (
               <li key={host.id}>
                 <span>{hostLabel(host.id, host.objectId)}</span>
-                <button data-slot="workbench-action" type="button" onClick={() => guard.returnToEdit(host.id)}>返回编辑</button>
+                <Button variant="outline" data-slot="workbench-action" onClick={() => guard.returnToEdit(host.id)}>返回编辑</Button>
               </li>
             ))}
           </ul>
@@ -148,23 +163,24 @@ export function LeaveConfirmDialog({
       content = <p role="alert" data-slot="workbench-dialog-error">{errorMessage(state.error)}</p>;
       footer = (
         <>
-          <button data-slot="workbench-action" type="button" onClick={() => guard.returnToEdit(state.host.id)}>返回编辑</button>
-          {onRetry && <button data-slot="workbench-action" data-primary type="button" onClick={() => onRetry(state.host.id)}>重试</button>}
+          <Button ref={continueRef} variant="outline" data-slot="workbench-action" onClick={() => guard.returnToEdit(state.host.id)}>返回编辑</Button>
+          {onRetry && <Button data-slot="workbench-action" data-primary onClick={() => onRetry(state.host.id)}>重试</Button>}
         </>
       );
       break;
     case "saving":
     case "confirming":
-      content = <p role="status">{saving ? "正在保存修改…" : `${hostLabel(state.host.id, state.host.objectId)}有未保存修改。`}</p>;
+      description = <span role="status">{saving ? "正在保存修改…" : `${hostLabel(state.host.id, state.host.objectId)}有未保存修改。`}</span>;
       footer = (
         <>
           {continueButton}
-          <button data-slot="workbench-action" type="button" disabled={saving} onClick={() => guard.discard(state.pending.token)}>放弃修改</button>
+          <Button variant={saving || state.canSaveAndLeave ? "destructive-outline" : "destructive"}
+            data-slot="workbench-action" disabled={saving} onClick={() => guard.discard(state.pending.token)}>放弃修改</Button>
           {(saving || state.canSaveAndLeave) && (
-            <button data-slot="workbench-action" data-primary type="button" disabled={saving} aria-busy={saving}
+            <Button data-slot="workbench-action" data-primary loading={saving}
               onClick={() => guard.saveAndLeave(state.pending.token)}>
               {saving ? "保存中…" : "保存后离开"}
-            </button>
+            </Button>
           )}
         </>
       );
@@ -175,6 +191,7 @@ export function LeaveConfirmDialog({
     return open ? (
       <section data-slot="workbench-leave-inline" aria-label={title}>
         <h2>{title}</h2>
+        {description && <p>{description}</p>}
         {content}
         <div data-slot="workbench-leave-actions">{footer}</div>
       </section>
@@ -182,7 +199,7 @@ export function LeaveConfirmDialog({
   }
 
   return (
-    <WorkbenchModal confirmation size="sm" open={open} title={title} footer={footer}
+    <WorkbenchModal confirmation size="sm" open={open} title={title} description={description} footer={footer}
       onOpenChange={(next) => { if (!next) dismiss(); }} dismissible={!saving} allowBackdropExit={false}
       initialFocus={() => continueRef.current ?? true} finalFocus={finalFocus}>
       {content}

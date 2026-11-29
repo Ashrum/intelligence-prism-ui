@@ -3,12 +3,12 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
-import type * as React from "react";
+import * as React from "react";
 import { cn } from "../cn.js";
 import { Spinner } from "./spinner.js";
 
 export const buttonVariants = cva(
-  "relative inline-flex min-w-(--ole-interaction-min-hit-target) shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border font-medium text-ui-action outline-hidden ring-ring transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--ole-radius-md)-1px)] focus-visible:ring-[length:var(--ole-border-focus-ring-width)] disabled:pointer-events-none disabled:not-data-loading:border-border disabled:not-data-loading:bg-muted disabled:not-data-loading:text-disabled-foreground data-loading:select-none [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0",
+  "relative inline-flex min-w-(--ole-interaction-min-hit-target) shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border font-medium text-ui-action outline-hidden ring-ring transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--ole-radius-md)-1px)] focus-visible:ring-[length:var(--ole-border-focus-ring-width)] disabled:pointer-events-none aria-disabled:not-data-loading:cursor-not-allowed aria-disabled:not-data-loading:border-border aria-disabled:not-data-loading:bg-muted aria-disabled:not-data-loading:text-disabled-foreground data-loading:cursor-progress data-loading:select-none [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0",
   {
     defaultVariants: {
       focusMode: "outer",
@@ -55,6 +55,7 @@ export const buttonVariants = cva(
       },
     },
     compoundVariants: [
+      { size: ["icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"], className: "pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 pointer-coarse:after:-translate-x-1/2 pointer-coarse:after:-translate-y-1/2 pointer-coarse:after:content-['']" },
       { focusMode: "inset", variant: "default", className: "focus-visible:ring-focus-inset-primary" },
       { focusMode: "inset", variant: "ai", className: "focus-visible:ring-focus-inset-ai" },
       { focusMode: "inset", variant: "destructive", className: "focus-visible:ring-focus-inset-danger" },
@@ -70,6 +71,11 @@ export interface ButtonProps extends useRender.ComponentProps<"button"> {
   loading?: boolean;
 }
 
+function preventActivation(event: React.SyntheticEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 export function Button({
   className,
   focusMode,
@@ -81,7 +87,6 @@ export function Button({
   disabled: disabledProp,
   ...props
 }: ButtonProps): React.ReactElement {
-  const isDisabled: boolean = Boolean(loading || disabledProp);
   const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] =
     render ? undefined : "button";
 
@@ -91,6 +96,7 @@ export function Button({
         {children}
         {loading && (
           <Spinner
+            aria-hidden="true"
             className="pointer-events-none opacity-100"
             data-slot="button-loading-indicator"
           />
@@ -98,17 +104,35 @@ export function Button({
       </>
     ),
     className: cn(buttonVariants({ className, focusMode, size, variant })),
-    "aria-busy": loading || undefined,
-    "aria-disabled": loading || undefined,
     "data-loading": loading ? "" : undefined,
     "data-slot": "button",
-    disabled: isDisabled,
     type: typeValue,
   };
 
-  return useRender({
+  const element = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(defaultProps, props),
     render,
+  }) as React.ReactElement<React.ComponentPropsWithRef<"button"> & { href?: string }>;
+  const disabled = disabledProp ?? element.props.disabled;
+  if (!disabled && !loading) return element;
+
+  const link = element.type === "a";
+  // Guard the resolved element so a render slot's own activation cannot run first.
+  return React.cloneElement(element, {
+    disabled: link ? undefined : disabled,
+    "aria-busy": loading || undefined,
+    "aria-disabled": true,
+    ...(link && {
+      href: undefined,
+      role: element.props.role ?? "link",
+      tabIndex: disabled ? -1 : element.props.tabIndex ?? 0,
+    }),
+    onClickCapture: preventActivation,
+    onAuxClickCapture: preventActivation,
+    onKeyDownCapture(event) {
+      if (event.key === "Enter" || event.key === " ") preventActivation(event);
+      else element.props.onKeyDownCapture?.(event);
+    },
   });
 }

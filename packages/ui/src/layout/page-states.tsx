@@ -1,7 +1,9 @@
 "use client";
 
-import { CircleAlert, Inbox, ListFilter, LoaderCircle, LockKeyhole, TriangleAlert } from "lucide-react";
+import { CircleAlert, Inbox, ListFilter, LockKeyhole, TriangleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
+import { Button } from "../coss/button.js";
+import { Spinner } from "../coss/spinner.js";
 
 type StateContent = { title?: string; description?: ReactNode };
 export type PageStatePanelProps = StateContent & (
@@ -21,7 +23,6 @@ const titles = {
 } as const;
 
 const icons = {
-  loading: LoaderCircle,
   error: CircleAlert,
   forbidden: LockKeyhole,
   empty: Inbox,
@@ -31,7 +32,7 @@ const icons = {
 
 export function PageStatePanel(props: PageStatePanelProps) {
   const { state, title = titles[state], description } = props;
-  const Icon = icons[state];
+  const Icon = state === "loading" ? Spinner : icons[state];
   const id = useId();
   const action = state === "error" ? { label: "重试", run: props.onRetry }
     : state === "no-results" ? { label: "重置筛选", run: props.onReset }
@@ -46,7 +47,7 @@ export function PageStatePanel(props: PageStatePanelProps) {
         </h2>
         {description != null && <div data-slot="workbench-page-state-description">{description}</div>}
       </div>
-      {action && <button data-slot="workbench-action" type="button" onClick={action.run}>{action.label}</button>}
+      {action && <Button variant="outline" data-slot="workbench-action" onClick={action.run}>{action.label}</Button>}
     </section>
   );
 }

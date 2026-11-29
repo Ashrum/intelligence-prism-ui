@@ -1,10 +1,11 @@
 "use client";
 
-import { Input as BaseInput } from "@base-ui/react/input";
 import { X } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactElement } from "react";
 import { cn } from "../cn.js";
+import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
+import { InputGroup, InputGroupInput } from "../coss/input-group.js";
 
 const defaultDelimiters = [","];
 const emptyTags: readonly string[] = [];
@@ -47,6 +48,8 @@ export function TagsInput({
   const current = controlledValue ?? value;
   const tags = useMemo(() => appendTags([], current), [current]);
   const input = useRef<HTMLInputElement>(null);
+  const composing = useRef(false);
+  const compositionValue = useRef<string | null>(null);
   const countId = useId();
   const separator = useMemo(() => {
     const tokens = delimiters.filter(Boolean).sort((a, b) => b.length - a.length);
@@ -71,44 +74,49 @@ export function TagsInput({
 
   return (
     <div className={cn("grid min-w-0 gap-1.5", className)} data-slot="tags-input">
-      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-border contrast-more:border-input forced-colors:border-[CanvasText] bg-muted p-1.5 text-sm text-foreground has-[input:focus-visible]:border-ring has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-[length:var(--ole-border-focus-ring-width)] has-[input:focus-visible]:outline-ring has-[input:focus-visible]:outline-offset-[length:var(--ole-border-focus-ring-offset)] forced-colors:has-[input:focus-visible]:outline-[Highlight]">
+      <InputGroup className="min-h-9 flex-wrap gap-1 p-1 sm:min-h-8 [&_input]:h-7 [&_input]:min-w-24 [&_input]:flex-1 [&_input]:px-1 sm:[&_input]:h-6">
         {tags.length > 0 && (
-          <ul aria-label={label} role="list" className="flex min-w-0 flex-wrap gap-1.5">
+          <ul aria-label={label} role="list" className="flex min-w-0 max-w-full flex-wrap gap-1">
             {tags.map((tag) => (
-              <li key={tag} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-secondary ps-2 text-secondary-foreground">
+              <Badge key={tag} render={<li />} variant="secondary"
+                className="h-auto min-h-6 min-w-0 max-w-full justify-start border-0 bg-accent ps-2 pe-0 text-accent-foreground whitespace-normal">
                 <span className="min-w-0 wrap-anywhere">{tag}</span>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={removeLabel(tag)}
-                  disabled={disabled}
-                  onClick={() => {
-                    update(tags.filter((item) => item !== tag));
-                    input.current?.focus();
-                  }}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              </li>
+                <span className="pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center">
+                  <Button size="icon-xs" variant="ghost" aria-label={removeLabel(tag)} disabled={disabled}
+                    onClick={() => { update(tags.filter((item) => item !== tag)); input.current?.focus(); }}>
+                    <X aria-hidden="true" />
+                  </Button>
+                </span>
+              </Badge>
             ))}
           </ul>
         )}
-        <BaseInput
+        <InputGroupInput
           ref={input}
           id={id}
           aria-label={label}
           aria-describedby={countId}
-          className="min-h-6 min-w-24 flex-1 px-1 outline-none placeholder:text-muted-foreground"
           disabled={disabled}
           placeholder={placeholder}
           value={draft}
           onChange={(event) => {
-            if ("isComposing" in event.nativeEvent && event.nativeEvent.isComposing) setDraft(event.target.value);
-            else parse(event.target.value);
+            const text = event.target.value;
+            const finalCompositionValue = compositionValue.current;
+            compositionValue.current = null;
+            if (composing.current || ("isComposing" in event.nativeEvent && event.nativeEvent.isComposing)) setDraft(text);
+            else if (text !== finalCompositionValue) parse(text);
           }}
-          onCompositionEnd={(event) => parse(event.currentTarget.value)}
+          onCompositionStart={() => {
+            composing.current = true;
+            compositionValue.current = null;
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            compositionValue.current = event.currentTarget.value;
+            parse(event.currentTarget.value);
+          }}
           onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === "Enter") {
               event.preventDefault();
               add([draft]);
@@ -119,7 +127,7 @@ export function TagsInput({
             }
           }}
         />
-      </div>
+      </InputGroup>
       <output id={countId} className={cn("text-xs text-muted-foreground tabular-nums", maxTags === undefined && "sr-only")}>
         {maxTags === undefined ? tags.length : `${tags.length} / ${maxTags}`}
       </output>

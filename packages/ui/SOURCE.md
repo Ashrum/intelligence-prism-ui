@@ -17,3 +17,5 @@ Version 0.2.0 adds `accordion.tsx`, `alert-dialog.tsx`, `context-menu.tsx`, and 
 Version 0.2.0 also incorporates the Workbench contracts for Smart Prism font-size merging, segmented-control item sizes and icon layout, named sidebar breakpoints and configurable sidebar persistence, popover collision settings, and the paper theme's light variant.
 
 The package retains the upstream MIT notice in [LICENSE](LICENSE).
+
+`src/date-picker.tsx` implements the COSS [single and range picker recipe](https://coss.com/ui/docs/components/date-picker) and ports the [Calendar slots and states](https://github.com/cosscom/ui/blob/11f4620946e5fb0e2c12a815388ccdf5b3120dd0/apps/ui/registry/default/ui/calendar.tsx) from the same MIT snapshot. It keeps the installed `react-day-picker@9.8.1`, uses the shared popover and OLE theme and focus tokens, and adds Chinese defaults, a Monday start and focus return when a selection closes the picker.

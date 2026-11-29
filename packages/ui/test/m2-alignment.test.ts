@@ -110,16 +110,14 @@ test("breadcrumb links allocate a hit target and retain the destination", () => 
   assert.ok(link.includes("min-w-(--ole-interaction-min-hit-target)"));
 });
 
-test("the tags editor has a token-sized keyboard outline and a system focus color", () => {
+test("the tags editor uses the shared input group focus ring and forced-color outline", () => {
   const html = renderToStaticMarkup(createElement(TagsInput, { label: "Tags" }));
-  const control = html.match(/data-slot="tags-input"><div [^>]+>/)?.[0];
-  assert.ok(control);
-  const styles = classes(control);
-  for (const rule of ["outline-solid", "outline-ring", "outline-[length:var(--ole-border-focus-ring-width)]",
+  const styles = classes(slotTag(html, "input-group"));
+  assert.ok(styles.includes("has-[input:focus-visible,textarea:focus-visible]:ring-[length:var(--ole-border-focus-ring-width)]"));
+  for (const rule of ["outline-solid", "outline-[Highlight]", "outline-[length:var(--ole-border-focus-ring-width)]",
     "outline-offset-[length:var(--ole-border-focus-ring-offset)]"]) {
-    assert.ok(styles.includes(`has-[input:focus-visible]:${rule}`));
+    assert.ok(styles.includes(`forced-colors:has-[input:focus-visible,textarea:focus-visible]:${rule}`));
   }
-  assert.ok(styles.includes("forced-colors:has-[input:focus-visible]:outline-[Highlight]"));
 });
 
 test("PageHeader renders controls inside the heading before actions in both widths", () => {

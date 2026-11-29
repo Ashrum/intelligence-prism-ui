@@ -6,6 +6,7 @@ import {
   createContext, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore,
   type CSSProperties, type ReactNode, type RefObject,
 } from "react";
+import { Button } from "../coss/button.js";
 import { PortalScope, usePortalProps, type PortalContainer } from "../portal-scope.js";
 import { useMediaQuery } from "../use-media-query.js";
 import { drawerWidths, workbenchLayout, type DrawerSize } from "./contracts.js";
@@ -348,15 +349,15 @@ export function DrawerChannelHost({
             {active && (
               <header data-slot="workbench-drawer-header">
                 {policy.action === "back" && (
-                  <button ref={buttonRef} type="button" aria-label={backLabel} onClick={() => requestExit("topbar")}>
+                  <Button ref={buttonRef} variant="ghost" size="icon" aria-label={backLabel} onClick={() => requestExit("topbar")}>
                     <ArrowLeftIcon aria-hidden="true" />
-                  </button>
+                  </Button>
                 )}
                 <DrawerPrimitive.Title title={active.title}>{active.title}</DrawerPrimitive.Title>
                 {policy.action === "close" && (
-                  <button ref={buttonRef} type="button" aria-label={closeLabel} onClick={() => requestExit("topbar")}>
+                  <Button ref={buttonRef} variant="ghost" size="icon" aria-label={closeLabel} onClick={() => requestExit("topbar")}>
                     <XIcon aria-hidden="true" />
-                  </button>
+                  </Button>
                 )}
               </header>
             )}

@@ -69,20 +69,26 @@ export function DialogPopup({
   bottomStickOnMobile = true,
   closeProps,
   portalProps,
+  backdropProps,
+  viewportProps,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
   bottomStickOnMobile?: boolean;
   closeProps?: DialogPrimitive.Close.Props;
   portalProps?: DialogPrimitive.Portal.Props;
+  backdropProps?: DialogPrimitive.Backdrop.Props;
+  viewportProps?: DialogPrimitive.Viewport.Props;
 }): React.ReactElement {
   return (
     <DialogPortal {...usePortalProps(portalProps)}>
-      <DialogBackdrop />
+      <DialogBackdrop {...backdropProps} />
       <DialogViewport
+        {...viewportProps}
         className={cn(
           bottomStickOnMobile &&
             "max-sm:grid-rows-[1fr_auto] max-sm:p-0 max-sm:pt-12",
+          viewportProps?.className,
         )}
       >
         <DialogPrimitive.Popup

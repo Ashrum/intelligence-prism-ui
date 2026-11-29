@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
 import { useRef, useState, type ComponentProps, type ReactElement } from "react";
 import { DayPicker, type ClassNames, type DateRange, type DayPickerProps } from "react-day-picker";
 import { zhCN } from "react-day-picker/locale";
@@ -12,35 +12,50 @@ export type { DateRange } from "react-day-picker";
 
 export type CalendarProps = Extract<DayPickerProps, { mode: "single" | "range" }>;
 
-const focus = "outline-none focus-visible:outline-[length:var(--ole-border-focus-ring-width)] focus-visible:-outline-offset-2 focus-visible:outline-ring";
-const navButton = `grid size-(--ole-control-height-md) place-items-center rounded-md not-aria-disabled:hover:bg-accent not-aria-disabled:active:ring-1 not-aria-disabled:active:ring-inset not-aria-disabled:active:ring-[var(--ole-border-strong)] aria-disabled:text-disabled-foreground ${focus}`;
-const calendarClasses = {
-  root: "relative w-fit max-w-full text-sm tabular-nums",
-  months: "flex flex-wrap gap-4",
-  month: "w-63 max-w-full",
-  month_caption: "flex min-h-(--ole-control-height-md) items-center ps-1 pe-[calc(2*var(--ole-control-height-md)+var(--ole-inline-gap))] font-semibold",
-  nav: "absolute end-0 top-0 flex gap-1",
-  button_previous: navButton,
-  button_next: navButton,
-  chevron: "size-4 fill-current",
-  month_grid: "mt-1 w-full table-fixed border-separate border-spacing-0",
-  weekday: "h-(--ole-control-height-sm) text-xs font-medium text-muted-foreground",
-  day: "p-0 text-center",
-  day_button: `block h-(--ole-control-height-lg) w-full max-w-9 rounded-md enabled:hover:bg-accent enabled:hover:text-accent-foreground enabled:active:ring-1 enabled:active:ring-inset enabled:active:ring-[var(--ole-border-strong)] disabled:cursor-default disabled:text-disabled-foreground disabled:line-through ${focus}`,
-  today: "[&>button]:underline [&>button]:underline-offset-4",
+// COSS Calendar, adapted for the package's DayPicker 9 API and Geist tokens. See SOURCE.md.
+const calendarButton = "relative flex size-(--cell-size) items-center justify-center rounded-md text-base text-foreground outline-none not-in-data-selected:not-aria-disabled:enabled:hover:bg-accent disabled:pointer-events-none disabled:text-disabled-foreground aria-disabled:text-disabled-foreground focus-visible:z-1 focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring [&_svg]:pointer-events-none [&_svg]:size-4.5 [&_svg]:shrink-0 sm:text-sm sm:[&_svg]:size-4";
+const calendarClasses: Partial<ClassNames> = {
+  button_next: calendarButton,
+  button_previous: calendarButton,
+  caption_label: "flex h-full items-center gap-2 text-base font-medium sm:text-sm",
+  day: "size-(--cell-size) py-px text-center",
+  day_button: cn(calendarButton,
+    "in-data-disabled:line-through in-data-outside:text-muted-foreground in-data-selected:bg-primary in-data-selected:font-semibold in-data-selected:text-primary-foreground in-[[data-selected].range-middle]:rounded-none in-[[data-selected].range-middle]:bg-accent in-[[data-selected].range-middle]:text-foreground in-[[data-selected].range-end:not(.range-start)]:rounded-s-none in-[[data-selected].range-start:not(.range-end)]:rounded-e-none forced-colors:in-data-selected:outline forced-colors:in-data-selected:outline-[Highlight]"),
+  dropdown: "absolute inset-0 bg-popover opacity-0",
+  dropdown_root: "relative flex h-(--cell-size) items-center gap-1 rounded-md border border-input px-2 has-focus-visible:border-ring has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-ring [&_svg]:size-4",
+  dropdowns: "flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm",
+  hidden: "invisible",
+  month: "max-w-full",
+  month_caption: "relative z-2 mx-(--cell-size) mb-1 flex h-(--cell-size) items-center justify-center px-1",
+  month_grid: "w-full border-separate border-spacing-0",
+  months: "relative flex flex-col gap-2 sm:flex-row sm:flex-wrap",
+  nav: "absolute top-0 z-1 flex w-full justify-between",
   outside: "text-muted-foreground",
-  selected: "[&:not(.ole-calendar-range-middle)>button]:font-semibold [&:not(.ole-calendar-range-middle)>button]:ring-1 [&:not(.ole-calendar-range-middle)>button]:ring-inset [&:not(.ole-calendar-range-middle)>button]:ring-info-border [&:not(.ole-calendar-range-middle)>button:enabled:not(:hover)]:bg-info [&:not(.ole-calendar-range-middle)>button:enabled:not(:hover)]:text-info-foreground [&>button:focus-visible]:outline-offset-2",
-  range_middle: "ole-calendar-range-middle bg-info text-info-foreground",
-  range_start: "rounded-s-md bg-info text-info-foreground",
-  range_end: "rounded-e-md bg-info text-info-foreground",
-} satisfies Partial<ClassNames>;
+  range_end: "range-end",
+  range_middle: "range-middle",
+  range_start: "range-start",
+  today: "[&>button]:after:pointer-events-none [&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:start-1/2 [&>button]:after:size-[3px] [&>button]:after:-translate-x-1/2 [&>button]:after:rounded-full [&>button]:after:bg-primary [&[data-selected]:not(.range-middle)>button]:after:bg-primary-foreground [&[data-disabled]>button]:after:bg-muted-foreground",
+  weekday: "size-(--cell-size) p-0 text-xs font-medium text-muted-foreground",
+  week_number: "size-(--cell-size) p-0 text-xs font-medium text-muted-foreground",
+};
 
-export function Calendar({ locale = zhCN, weekStartsOn = 1, classNames, labels, ...props }: CalendarProps): ReactElement {
+const calendarComponents: DayPickerProps["components"] = {
+  Chevron: ({ orientation, className, ...props }) => {
+    const Icon = orientation === "left" ? ChevronLeft : orientation === "right" ? ChevronRight : ChevronsUpDown;
+    return <Icon {...props} className={cn(className, "rtl:rotate-180")} aria-hidden="true" />;
+  },
+};
+
+export function Calendar({ locale = zhCN, weekStartsOn = 1, showOutsideDays = true, className, classNames, labels, components, ...props }: CalendarProps): ReactElement {
   const navigationLabels = locale.code === "zh-CN" ? {
     labelNav: () => "月份导航",
     labelPrevious: () => "上个月",
     labelNext: () => "下个月",
   } : undefined;
+  const mergedClassNames = { ...classNames };
+  for (const slot of Object.keys(calendarClasses) as (keyof ClassNames)[]) {
+    mergedClassNames[slot] = cn(calendarClasses[slot], classNames?.[slot]);
+  }
   return (
     <div data-slot="calendar" className="max-w-full" lang={locale.code}>
       <DayPicker
@@ -48,8 +63,11 @@ export function Calendar({ locale = zhCN, weekStartsOn = 1, classNames, labels, 
         animate={false}
         locale={locale}
         weekStartsOn={weekStartsOn}
+        showOutsideDays={showOutsideDays}
+        className={cn("w-fit max-w-full tabular-nums [--cell-size:--spacing(10)] sm:[--cell-size:--spacing(9)]", className)}
         labels={{ ...navigationLabels, ...labels }}
-        classNames={{ ...calendarClasses, ...classNames }}
+        classNames={mergedClassNames}
+        components={{ ...calendarComponents, ...components }}
       />
     </div>
   );

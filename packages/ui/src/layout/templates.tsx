@@ -1,12 +1,12 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import { EllipsisIcon } from "lucide-react";
 import {
   useLayoutEffect, useRef, useState,
   type CSSProperties, type ReactElement, type ReactNode, type RefObject,
 } from "react";
-import { usePortalProps } from "../portal-scope.js";
+import { Button } from "../coss/button.js";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../coss/menu.js";
 import { computeSplitCanSideBySide, workbenchLayout } from "./contracts.js";
 import { useProcessHost } from "./process-host.js";
 
@@ -53,35 +53,30 @@ export interface PageHeaderProps {
 
 function HeaderAction({ action, primary }: { action: PageHeaderAction; primary?: boolean }) {
   return (
-    <button type="button" data-slot="workbench-action" data-primary={primary || undefined}
-      disabled={action.disabled || action.pending} aria-busy={action.pending}
+    <Button variant={primary ? "default" : "outline"} data-slot="workbench-action" data-primary={primary || undefined}
+      disabled={action.disabled} loading={action.pending}
       title={action.label} onClick={action.onSelect}>
       <span>{action.label}</span>
-    </button>
+    </Button>
   );
 }
 
 function HeaderOverflow({ items, label }: { items: readonly PageHeaderAction[]; label: string }) {
-  const portalProps = usePortalProps();
   if (!items.length) return null;
   return (
-    <Menu.Root modal={false}>
-      <Menu.Trigger data-slot="workbench-action" aria-label={label} title={label}>
+    <Menu modal={false}>
+      <MenuTrigger render={<Button variant="outline" size="icon" data-slot="workbench-action" />} aria-label={label} title={label}>
         <EllipsisIcon aria-hidden="true" size={16} />
-      </Menu.Trigger>
-      <Menu.Portal {...portalProps}>
-        <Menu.Positioner data-slot="workbench-header-menu-positioner" align="end" sideOffset={4}>
-          <Menu.Popup data-slot="workbench-header-menu">
-            {items.map((item) => (
-              <Menu.Item key={item.id} data-slot="workbench-header-menu-item"
-                disabled={item.disabled || item.pending} onClick={item.onSelect}>
-                {item.label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </MenuTrigger>
+      <MenuPopup align="end" className="w-60 max-w-(--available-width)" data-slot="workbench-header-menu">
+        {items.map((item) => (
+          <MenuItem key={item.id} data-slot="workbench-header-menu-item" className="wrap-anywhere"
+            disabled={item.disabled || item.pending} onClick={item.onSelect}>
+            {item.label}
+          </MenuItem>
+        ))}
+      </MenuPopup>
+    </Menu>
   );
 }
 
@@ -308,9 +303,9 @@ export function LayoutSplit({
       <TemplateHeader header={header} />
       {!beside && (
         <div data-slot="workbench-split-switch">
-          <button data-slot="workbench-action" type="button" onClick={() => changeView(view === "detail" ? "selection" : "detail")}>
+          <Button variant="outline" data-slot="workbench-action" onClick={() => changeView(view === "detail" ? "selection" : "detail")}>
             {view === "detail" ? listLabel : detailLabel}
-          </button>
+          </Button>
         </div>
       )}
       <div ref={gridRef} data-slot="workbench-split-grid" data-split={beside ? "side-by-side" : "single-view"}

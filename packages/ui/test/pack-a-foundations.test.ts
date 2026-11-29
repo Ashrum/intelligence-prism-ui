@@ -267,13 +267,16 @@ test("disabled Buttons neutralize while loading Buttons retain the role and show
     const disabled = slotTag(renderToStaticMarkup(createElement(Button, { variant, disabled: true })), "button");
     assert.match(disabled, / disabled=""/);
     assert.doesNotMatch(disabled, / data-loading="/);
-    for (const name of ["disabled:not-data-loading:border-border", "disabled:not-data-loading:bg-muted", "disabled:not-data-loading:text-disabled-foreground"]) {
+    for (const name of ["aria-disabled:not-data-loading:border-border", "aria-disabled:not-data-loading:bg-muted", "aria-disabled:not-data-loading:text-disabled-foreground"]) {
       assert.ok(classes(disabled).includes(name));
     }
 
-    const loading = renderToStaticMarkup(createElement(Button, { variant, loading: true, disabled: true }, "Working"));
+    const loading = renderToStaticMarkup(createElement(Button, { variant, loading: true }, "Working"));
     const tag = slotTag(loading, "button");
-    assert.match(tag, /aria-busy="true".*data-loading="".*disabled=""/);
+    assert.match(tag, / aria-busy="true"/);
+    assert.match(tag, / data-loading=""/);
+    assert.match(tag, / aria-disabled="true"/);
+    assert.doesNotMatch(tag, / disabled=""/);
     assert.ok(classes(tag).includes(`bg-${bg}`));
     assert.ok(classes(tag).includes(`text-${fg}`));
     assert.doesNotMatch(tag, /text-transparent|disabled:opacity/);

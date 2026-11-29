@@ -14,12 +14,12 @@ Net new npm dependencies for C5: **0**. Dice UI's `base/ui/faceted.tsx` imports 
 
 ## Wave 2 reference sources
 
-The local `Editable`, `TagsInput`, and `FileUpload` implementations use the existing Base UI inputs or COSS buttons, Lucide icons, and `cn`. The [Dice UI MIT registry](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/LICENSE) at `618791b98e571772db9fd643c244b62df71bb726` was reviewed for their interaction contracts.
+The [Dice UI MIT registry](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/LICENSE) at `618791b98e571772db9fd643c244b62df71bb726` is the historical interaction reference. OLE owns these three compositions and uses public COSS primitives for fields and actions.
 
 | Reference | Local scope |
 | --- | --- |
-| [Base Editable](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/editable.tsx) | Single-line editing, explicit commit and cancel, focus return |
-| [Base Tags Input](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/tags-input.tsx) | Local tag state and delimited input, with no registry package dependency |
-| [Base File Upload](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/file-upload.tsx) | Native file picker and local queue with type and size validation |
+| [Base Editable](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/editable.tsx) | COSS Field, Input and Button present the single-line draft, explicit commit and cancel. OLE handles IME and focus return. |
+| [Base Tags Input](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/tags-input.tsx) | The [COSS chip recipe](https://coss.com/ui/docs/components/combobox#multiple-selection) covers selecting known values. COSS InputGroup, Badge and Button present the local free-entry tags, which support delimiters, paste, de-duplication, limits and IME. |
+| [Base File Upload](https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/file-upload.tsx) | The [COSS File Input recipe](https://coss.com/ui/docs/components/input#file) opens the system picker. OLE uses the shared Input as the picker bridge and presents the current queue with a labelled Button, Field descriptions and validation. The consuming host owns upload processing and retry. |
 
 Net new npm dependencies for the three particles: **0**.
