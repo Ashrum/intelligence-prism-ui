@@ -43,7 +43,7 @@ export function NumberFieldGroup({
   return (
     <NumberFieldPrimitive.Group
       className={cn(
-        "relative flex w-full justify-between rounded-md border border-input bg-card text-base text-foreground ring-ring transition-shadow focus-within:border-ring focus-within:ring-[length:var(--ole-border-focus-ring-width)] has-aria-invalid:border-field-invalid focus-within:has-aria-invalid:border-field-invalid data-disabled:pointer-events-none data-disabled:opacity-64 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex w-full justify-between rounded-md border border-border contrast-more:border-input forced-colors:border-[CanvasText] bg-card text-base text-foreground ring-ring transition-shadow focus-within:border-ring focus-within:ring-[length:var(--ole-border-focus-ring-width)] has-aria-invalid:border-field-invalid focus-within:has-aria-invalid:border-field-invalid data-disabled:pointer-events-none data-disabled:bg-muted data-disabled:text-disabled-foreground sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       data-slot="number-field-group"

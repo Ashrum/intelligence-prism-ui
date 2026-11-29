@@ -5,7 +5,7 @@ import { ChevronsUpDownIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { cn } from "../cn.js";
 import { usePortalProps } from "../portal-scope.js";
-import { Input } from "./input.js";
+import { Input, type InputProps } from "./input.js";
 import { ScrollArea } from "./scroll-area.js";
 
 export const ComboboxContext: React.Context<{
@@ -64,6 +64,7 @@ export function ComboboxInput({
   showTrigger = true,
   showClear = false,
   startAddon,
+  variant,
   size,
   triggerProps,
   clearProps,
@@ -72,6 +73,7 @@ export function ComboboxInput({
   showTrigger?: boolean;
   showClear?: boolean;
   startAddon?: React.ReactNode;
+  variant?: InputProps["variant"];
   size?: "sm" | "default" | "lg" | number;
   ref?: React.Ref<HTMLInputElement>;
   triggerProps?: ComboboxPrimitive.Trigger.Props;
@@ -81,7 +83,7 @@ export function ComboboxInput({
 
   return (
     <ComboboxPrimitive.InputGroup
-      className="relative not-has-[>*.w-full]:w-fit w-full text-foreground has-disabled:text-disabled-foreground has-disabled:cursor-not-allowed"
+      className="relative not-has-[>*.w-full]:w-fit w-full text-foreground has-disabled:text-disabled-foreground has-disabled:cursor-not-allowed has-disabled:bg-muted"
       data-slot="combobox-input-group"
     >
       {startAddon && (
@@ -107,6 +109,7 @@ export function ComboboxInput({
           <Input
             nativeInput
             size={sizeValue}
+            variant={variant}
           />
         }
         {...props}
@@ -189,7 +192,7 @@ export function ComboboxPopup({
       >
         <span
           className={cn(
-            "relative flex max-h-full min-w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) rounded-(--ole-radius-floating) border bg-popover shadow-menu transition-[scale,opacity]",
+            "relative flex max-h-full min-w-(--anchor-width) max-w-(--available-width) origin-(--transform-origin) rounded-(--ole-radius-floating) border border-border contrast-more:border-foreground forced-colors:border-[CanvasText] bg-popover shadow-menu transition-[scale,opacity]",
             className,
           )}
         >
@@ -378,7 +381,7 @@ export function ComboboxChips({
   return (
     <ComboboxPrimitive.Chips
       className={cn(
-        "relative inline-flex min-h-9 w-full flex-wrap gap-1 rounded-md border border-input bg-card p-[calc(--spacing(1)-1px)] text-base ring-ring transition-shadow *:min-h-7 not-has-disabled:hover:bg-accent has-focus-visible:outline-hidden has-focus-visible:border-ring has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] has-focus-visible:ring-offset-background has-data-[size=lg]:min-h-10 has-data-[size=sm]:min-h-8 aria-invalid:border-field-invalid has-aria-invalid:border-field-invalid has-disabled:cursor-not-allowed has-focus-visible:aria-invalid:border-field-invalid has-focus-visible:has-aria-invalid:border-field-invalid has-data-[size=lg]:*:min-h-8 has-data-[size=sm]:*:min-h-6 sm:min-h-8 sm:text-sm sm:has-data-[size=lg]:min-h-9 sm:has-data-[size=sm]:min-h-7 sm:*:min-h-6 sm:has-data-[size=lg]:*:min-h-7 sm:has-data-[size=sm]:*:min-h-5",
+        "relative inline-flex min-h-9 w-full flex-wrap gap-1 rounded-md border border-border contrast-more:border-input forced-colors:border-[CanvasText] bg-card p-[calc(--spacing(1)-1px)] text-base ring-ring transition-shadow *:min-h-7 not-has-disabled:hover:bg-accent has-focus-visible:outline-hidden has-focus-visible:border-ring has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] has-focus-visible:ring-offset-background has-data-[size=lg]:min-h-10 has-data-[size=sm]:min-h-8 aria-invalid:border-field-invalid has-aria-invalid:border-field-invalid has-disabled:cursor-not-allowed has-disabled:bg-muted has-focus-visible:aria-invalid:border-field-invalid has-focus-visible:has-aria-invalid:border-field-invalid has-data-[size=lg]:*:min-h-8 has-data-[size=sm]:*:min-h-6 sm:min-h-8 sm:text-sm sm:has-data-[size=lg]:min-h-9 sm:has-data-[size=sm]:min-h-7 sm:*:min-h-6 sm:has-data-[size=lg]:*:min-h-7 sm:has-data-[size=sm]:*:min-h-5",
         className,
       )}
       data-slot="combobox-chips"

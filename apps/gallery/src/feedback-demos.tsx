@@ -3,7 +3,7 @@ import {
   PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive, Toggle,
 } from "@ole/ui";
 import {
-  Bookmark, BookmarkCheck, CircleAlert, CircleCheck, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
+  Bookmark, BookmarkCheck, CircleAlert, CircleCheck, Info, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
   TriangleAlert, UserCheck,
 } from "lucide-react";
 import { useState } from "react";
@@ -23,6 +23,15 @@ export function StatusLabelsDemo() {
             <Badge variant="info">处理中</Badge>
             <Badge variant="success">已完成</Badge>
             <Badge variant="secondary">12 份答卷</Badge>
+          </dd>
+        </div>
+        <div className="grid gap-(--ole-inline-gap)">
+          <dt className="text-ui-meta text-muted-foreground">发布与校验</dt>
+          <dd className="flex flex-wrap items-center gap-(--ole-inline-gap)">
+            <Badge size="lg">已发布</Badge>
+            <Badge variant="warning">待补交</Badge>
+            <Badge variant="error">校验失败</Badge>
+            <Badge variant="destructive" size="sm">已撤销</Badge>
           </dd>
         </div>
         <div className="grid gap-(--ole-inline-gap)">
@@ -104,6 +113,15 @@ export function InlineAlertDemo() {
   return (
     <DemoSection id="inline-alerts" title="页内提示条 · Alert" lang="zh">
       <div className="grid gap-(--ole-inline-gap)">
+        <Alert role="note">
+          <AlertTitle>草稿自动保存</AlertTitle>
+          <AlertDescription>保留当前表单内容，提交后才会进入批阅队列。</AlertDescription>
+        </Alert>
+        <Alert variant="info" role="note">
+          <Info aria-hidden="true" />
+          <AlertTitle>评分规则已同步</AlertTitle>
+          <AlertDescription>本次批阅采用当前班级的评分规则。</AlertDescription>
+        </Alert>
         <Alert variant={manual ? "success" : "error"} role={manual ? "status" : "alert"}>
           {manual ? <CircleCheck aria-hidden="true" /> : <CircleAlert aria-hidden="true" />}
           <AlertTitle>{manual ? "已移入人工复核队列" : "AI 未能批阅这份答卷"}</AlertTitle>

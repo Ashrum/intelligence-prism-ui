@@ -122,7 +122,7 @@ function Toasts({
             <Toast.Root
               key={toast.id}
               className={cn(
-                "absolute z-[calc(-1*var(--toast-index,0))] h-(--toast-calc-height) w-full select-none rounded-lg border border-overlay-edge bg-popover data-behind:not-data-expanded:bg-muted text-popover-foreground shadow-overlay transition-[transform,opacity,height,background-color] duration-[var(--ole-motion-duration-normal)]",
+                "absolute z-[calc(-1*var(--toast-index,0))] h-(--toast-calc-height) w-full select-none rounded-lg border border-border contrast-more:border-foreground forced-colors:border-[CanvasText] bg-popover data-behind:not-data-expanded:bg-muted text-popover-foreground shadow-overlay transition-[transform,opacity,height,background-color] duration-[var(--ole-motion-duration-normal)]",
                 // Base positioning using data-position
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
@@ -247,7 +247,7 @@ function AnchoredToasts({
             >
               <Toast.Root
                 className={cn(
-                  "relative text-balance border border-overlay-edge bg-popover text-popover-foreground text-xs shadow-overlay transition-[scale,opacity] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0",
+                  "relative text-balance border border-border contrast-more:border-foreground forced-colors:border-[CanvasText] bg-popover text-popover-foreground text-xs shadow-overlay transition-[scale,opacity] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0",
                   tooltipStyle
                     ? "rounded-md"
                     : "rounded-lg",

@@ -29,7 +29,7 @@ export const badgeVariants = cva(
           "bg-error-surface text-destructive-foreground",
         info: "bg-info text-info-foreground",
         outline:
-          "border-input bg-background text-foreground [button&,a&]:hover:bg-accent",
+          "border-border bg-card text-foreground [button&,a&]:hover:bg-accent",
         secondary:
           "bg-secondary text-secondary-foreground [button&,a&]:hover:bg-accent",
         success: "bg-success text-success-foreground",

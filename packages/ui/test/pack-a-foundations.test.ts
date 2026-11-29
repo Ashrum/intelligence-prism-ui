@@ -267,7 +267,7 @@ test("disabled Buttons neutralize while loading Buttons retain the role and show
     const disabled = slotTag(renderToStaticMarkup(createElement(Button, { variant, disabled: true })), "button");
     assert.match(disabled, / disabled=""/);
     assert.doesNotMatch(disabled, / data-loading="/);
-    for (const name of ["disabled:not-data-loading:bg-card", "disabled:not-data-loading:text-disabled-foreground"]) {
+    for (const name of ["disabled:not-data-loading:border-border", "disabled:not-data-loading:bg-muted", "disabled:not-data-loading:text-disabled-foreground"]) {
       assert.ok(classes(disabled).includes(name));
     }
 
@@ -280,12 +280,12 @@ test("disabled Buttons neutralize while loading Buttons retain the role and show
     assert.match(loading, />Working<svg/);
     assert.match(loading, /data-slot="button-loading-indicator"/);
   }
-  assert.match(theme, /--color-card: var\(--ole-surface-layer-1\);/);
+  assert.match(theme, /--color-muted: var\(--ole-surface-layer-2\);/);
   assert.match(theme, /--color-disabled-foreground: var\(--ole-text-disabled\);/);
 });
 
 test("fields and choice groups preserve outer focus rings alongside invalid borders", () => {
-  assert.match(theme, /--color-field-invalid: var\(--ole-border-strong\);/);
+  assert.match(theme, /--color-field-invalid: var\(--ole-border-invalid\);/);
   const invalid = { "aria-invalid": true } as const;
   const samples = [
     { focus: "input-control", input: "input", element: createElement(Input, invalid) },
@@ -302,6 +302,11 @@ test("fields and choice groups preserve outer focus rings alongside invalid bord
     const html = renderToStaticMarkup(element);
     assert.match(slotTag(html, input), / aria-invalid="true"/, input);
     const focusClasses = classes(slotTag(html, focus));
+    if (["input-control", "select-trigger", "textarea-control", "combobox-chips"].includes(focus)) {
+      for (const style of ["border-border", "contrast-more:border-input", "forced-colors:border-[CanvasText]"]) {
+        assert.ok(focusClasses.includes(style), `${focus} needs ${style}`);
+      }
+    }
     const modifier = focus !== input && focus !== "radio" ? "has-focus-visible" : "focus-visible";
     assert.ok(focusClasses.includes(`${modifier}:${ringWidth}`), focus);
     assert.ok(focusClasses.includes(`${modifier}:${ringOffset}`), focus);

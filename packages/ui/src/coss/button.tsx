@@ -8,7 +8,7 @@ import { cn } from "../cn.js";
 import { Spinner } from "./spinner.js";
 
 export const buttonVariants = cva(
-  "relative inline-flex min-w-(--ole-interaction-min-hit-target) shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border font-medium text-ui-action outline-hidden ring-ring transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--ole-radius-md)-1px)] focus-visible:ring-[length:var(--ole-border-focus-ring-width)] disabled:pointer-events-none disabled:not-data-loading:border-input disabled:not-data-loading:bg-card disabled:not-data-loading:text-disabled-foreground data-loading:select-none [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0",
+  "relative inline-flex min-w-(--ole-interaction-min-hit-target) shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border font-medium text-ui-action outline-hidden ring-ring transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--ole-radius-md)-1px)] focus-visible:ring-[length:var(--ole-border-focus-ring-width)] disabled:pointer-events-none disabled:not-data-loading:border-border disabled:not-data-loading:bg-muted disabled:not-data-loading:text-disabled-foreground data-loading:select-none [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0",
   {
     defaultVariants: {
       focusMode: "outer",
@@ -44,12 +44,12 @@ export const buttonVariants = cva(
         magenta:
           "border-transparent bg-magenta-solid text-magenta-solid-foreground hover:bg-magenta-solid-hover active:bg-magenta-solid-hover data-pressed:bg-magenta-solid-hover",
         "destructive-outline":
-          "border-input bg-popover text-destructive-foreground hover:border-error-border hover:bg-error-surface data-pressed:border-error-border data-pressed:bg-error-surface",
+          "border-border bg-card text-destructive-foreground hover:border-error-border hover:bg-error-surface data-pressed:border-error-border data-pressed:bg-error-surface",
         ghost:
           "border-transparent text-foreground hover:bg-accent data-pressed:bg-accent",
         link: "border-transparent text-foreground underline-offset-4 hover:underline data-pressed:underline",
         outline:
-          "border-input bg-popover text-foreground hover:bg-accent/50 data-pressed:bg-accent/50",
+          "border-border bg-card text-foreground hover:bg-accent data-pressed:bg-accent contrast-more:border-input forced-colors:border-[CanvasText]",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/90 data-pressed:bg-secondary/90 [:active,[data-pressed]]:bg-secondary/80",
       },

@@ -31,11 +31,12 @@ export function ToggleGroup({
     <ToggleGroupPrimitive
       className={cn(
         "flex w-fit *:focus-visible:z-10",
+        orientation === "vertical" && "flex-col",
         variant === "default"
           ? "gap-0.5"
           : orientation === "horizontal"
             ? "*:not-first:rounded-s-none *:not-last:rounded-e-none *:not-first:border-s-0 *:not-last:border-e-0"
-            : "flex-col *:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0",
+            : "*:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0",
         className,
       )}
       data-size={size}

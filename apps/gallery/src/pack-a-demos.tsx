@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
   Input, Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PaperStage, Popover, PopoverDescription,
@@ -112,12 +113,12 @@ function StructuralRulerDemo() {
             const row = question.label;
             const selectCell = () => setActive({ row, column });
             return (
-              <button type="button" key={`${row}-${column}`} className="foundation-ruler-cell"
+              <Button variant="ghost" focusMode="inset" key={`${row}-${column}`} className="foundation-ruler-cell min-w-0 whitespace-normal rounded-none border-0"
                 aria-current={(row === active.row && column === active.column) || undefined}
                 onPointerEnter={selectCell} onFocus={selectCell} onClick={selectCell}>
                 <span className="text-ui-action">{row} · {column}</span>
                 <span className="text-ui-body">{question[column]}</span>
-              </button>
+              </Button>
             );
           }))}
         </div>
@@ -244,7 +245,6 @@ export function BasicControlStates() {
             <div className="control-sample">
               <span className="text-ui-action">Button</span>
               <Button disabled={disabled}>Save assignment</Button>
-              {invalid && <p className="text-ui-hint text-muted-foreground">Invalid/Error: N/A. Use the associated field to show errors.</p>}
             </div>
             <div className="control-sample">
               <label className="text-ui-action" htmlFor={`${prefix}-title-input`}>Input</label>
@@ -277,13 +277,12 @@ export function BasicControlStates() {
             </div>
             <div className="control-sample">
               <span className="text-ui-action">Toggle</span>
-              <Toggle disabled={disabled} variant="outline">Show hints</Toggle>
-              {invalid && <p className="text-ui-hint text-muted-foreground">Invalid/Error: N/A. Use the associated field or group to show errors.</p>}
+              <Toggle disabled={disabled} variant="outline" defaultPressed={state === "Default"}>Show hints</Toggle>
             </div>
             <div className="control-sample">
               <span className="text-ui-action">Checkbox</span>
               <label className="control-option">
-                <Checkbox {...controlProps} aria-describedby={invalid && `${prefix}-checkbox-error`} /> Include practice
+                <Checkbox {...controlProps} defaultChecked={state === "Default"} aria-describedby={invalid && `${prefix}-checkbox-error`} /> Include practice
               </label>
               {invalid && <p className="control-error" id={`${prefix}-checkbox-error`}>Include at least one practice activity.</p>}
             </div>
@@ -306,6 +305,11 @@ export function BasicControlStates() {
           </section>
         );
       })}
+      <section className="control-state control-readonly" aria-labelledby="controls-readonly-title">
+        <h3 id="controls-readonly-title" className="text-ui-title">只读</h3>
+        <label className="control-sample">试卷名称<Input readOnly value="Linear equations" /></label>
+        <label className="control-sample">已保存批注<Textarea readOnly value="Reviewed by the mathematics team." /></label>
+      </section>
     </div>
   );
 }
@@ -330,18 +334,36 @@ export function ButtonExamples() {
     setSubmissions((count) => count + 1);
   }
 
+  function showResult(title: string) {
+    toast.add({ id: title, title });
+  }
+
   return (
-    <div className="button-examples button-audit">
+    <div className="button-audit grid gap-(--ole-spacing-16)">
+      <div className="button-examples" aria-label="按钮变体">
       <Button onClick={() => toast.add({
         title: "Draft saved", description: "Your assignment is ready to edit.", type: "success",
       })}>Save draft</Button>
       <Button variant="ai" loading={loading} onClick={runAi} aria-label="Run AI">Run AI</Button>
-      <Button variant="destructive">Delete draft</Button>
-      <Button variant="magenta">Take over review</Button>
+      <Button variant="destructive" onClick={() => showResult("Draft deleted")}>Delete draft</Button>
+      <Button variant="destructive-outline" render={<a href="#overlays" />}>View discard confirmation</Button>
+      <Button variant="magenta" onClick={() => showResult("Review taken over")}>Take over review</Button>
       <Button variant="outline" onClick={() => toast.add({ title: "Share link generated", type: "info" })}>Generate link</Button>
+      <Button variant="secondary" onClick={() => showResult("Draft duplicated")}>Duplicate draft</Button>
+      <Button variant="ghost" onClick={() => showResult("Draft kept")}>Keep draft</Button>
+      <Button variant="link" render={<a href="#foundations" />}>View foundations</Button>
       <Button variant="ai" loading>Analyzing</Button>
       <Button variant="magenta" disabled>Takeover unavailable</Button>
-      <Button variant="ai" focusMode="inset">Run AI · Inset focus</Button>
+      <Button variant="ai" focusMode="inset" onClick={runAi}>Run AI · Inset focus</Button>
+      </div>
+      <div className="button-examples" aria-label="文字按钮尺寸">
+        {(["xs", "sm", "default", "lg", "xl"] as const).map((size) =>
+          <Button key={size} variant="outline" size={size} onClick={() => showResult(`Text button ${size}`)}>{size}</Button>)}
+      </div>
+      <div className="button-examples" aria-label="图标按钮尺寸">
+        {(["icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"] as const).map((size) =>
+          <Button key={size} variant="outline" size={size} aria-label={`Add · ${size}`} onClick={() => showResult(`Icon button ${size}`)}><Plus aria-hidden="true" /></Button>)}
+      </div>
       <p className="button-submissions text-ui-hint" role="status">AI submissions: {submissions}</p>
     </div>
   );

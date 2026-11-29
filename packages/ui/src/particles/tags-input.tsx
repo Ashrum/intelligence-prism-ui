@@ -71,7 +71,7 @@ export function TagsInput({
 
   return (
     <div className={cn("grid min-w-0 gap-1.5", className)} data-slot="tags-input">
-      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-input bg-background p-1.5 text-sm text-foreground has-[input:focus-visible]:border-ring has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-[length:var(--ole-border-focus-ring-width)] has-[input:focus-visible]:outline-ring has-[input:focus-visible]:outline-offset-[length:var(--ole-border-focus-ring-offset)] forced-colors:has-[input:focus-visible]:outline-[Highlight]">
+      <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-md border border-border contrast-more:border-input forced-colors:border-[CanvasText] bg-muted p-1.5 text-sm text-foreground has-[input:focus-visible]:border-ring has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-[length:var(--ole-border-focus-ring-width)] has-[input:focus-visible]:outline-ring has-[input:focus-visible]:outline-offset-[length:var(--ole-border-focus-ring-offset)] forced-colors:has-[input:focus-visible]:outline-[Highlight]">
         {tags.length > 0 && (
           <ul aria-label={label} role="list" className="flex min-w-0 flex-wrap gap-1.5">
             {tags.map((tag) => (

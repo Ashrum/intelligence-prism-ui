@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import {
-  Alert, AlertDescription, Button, DatePicker, Editable, FileUpload, NumberField, NumberFieldDecrement, NumberFieldGroup,
-  NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, VirtualList,
+  Alert, AlertDescription, Button, DatePicker, Editable, FileUpload, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
+  NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, Toggle, VirtualList,
   type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
 } from "@ole/ui";
+import { GripVertical } from "lucide-react";
 import { DemoSection } from "./demo-section";
 
 const initialRows = Array.from({ length: 500 }, (_, index) => index + 1);
@@ -22,10 +23,10 @@ function VirtualListDemo() {
   return (
     <DemoSection id="virtual-list" title="Virtual list">
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" onClick={() => list.current?.scrollToBottom()}>Go to bottom</Button>
-        <Button size="sm" variant="outline" onClick={() => setRows((current) => [...current, current.length + 1])}>Append row</Button>
-        <Button size="sm" variant="outline" aria-pressed={expanded} onClick={() => setExpanded((current) => !current)}>Expand last row</Button>
-        <Button size="sm" variant="outline" onClick={() => {
+        <Button size="sm" variant="secondary" onClick={() => list.current?.scrollToBottom()}>Go to bottom</Button>
+        <Button size="sm" onClick={() => setRows((current) => [...current, current.length + 1])}>Append row</Button>
+        <Toggle size="sm" pressed={expanded} onPressedChange={setExpanded}>Expand last row</Toggle>
+        <Button size="sm" variant="ghost" onClick={() => {
           savedScroll.current = list.current?.getScrollSnapshot();
           setVersion((current) => current + 1);
         }}>Remount and restore</Button>
@@ -36,7 +37,7 @@ function VirtualListDemo() {
         ref={list}
         role="region"
         aria-label="Virtual rows"
-        className="h-64 rounded-lg border bg-card text-card-foreground"
+        className="h-64 rounded-lg border bg-card text-card-foreground [scrollbar-color:var(--ole-border-control)_transparent] [scrollbar-width:thin]"
         items={visible}
         estimateSize={42}
         overscan={5}
@@ -46,9 +47,8 @@ function VirtualListDemo() {
         onBottomAnchorChange={setAtBottom}
         stickyHeader={(
           <div className="border-b p-2">
-            <input
-              type="search" aria-label="Search rows" placeholder="Search rows" value={query}
-              className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            <Input
+              type="search" size="sm" variant="subtle" aria-label="Search rows" placeholder="Search rows" value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
                 list.current?.restoreScrollOffset(0);
@@ -80,7 +80,7 @@ function ResizablePanelsDemo() {
 
   return (
     <DemoSection id="resizable-panels" title="Resizable panels">
-      <ResizablePanelGroup className="h-32 border bg-card text-card-foreground" onLayoutChange={(layout) => {
+      <ResizablePanelGroup className="h-32 rounded-lg border bg-card text-card-foreground" onLayoutChange={(layout) => {
         const size = layout["gallery-primary"];
         if (size !== undefined) setPercentage(size);
       }}>
@@ -88,7 +88,11 @@ function ResizablePanelsDemo() {
           defaultSize={`${initialPanelSize}%`} minSize={`${minPanelSize}%`}>
           <p className="p-3 text-ui-body">First panel</p>
         </ResizablePanel>
-        <ResizableHandle aria-label="Resize first panel" aria-valuetext={`${percentage}%`} />
+        <ResizableHandle aria-label="Resize first panel" aria-valuetext={`${percentage}%`}>
+          <span className="pointer-events-none absolute z-10 grid size-4 place-items-center rounded-sm border bg-card" aria-hidden="true">
+            <GripVertical size={12} />
+          </span>
+        </ResizableHandle>
         <ResizablePanel id="gallery-secondary" minSize={`${minPanelSize}%`}>
           <p className="p-3 text-ui-body">Second panel</p>
         </ResizablePanel>
@@ -113,15 +117,15 @@ function ResizablePanelsDemo() {
             <NumberFieldIncrement aria-label="Increase first panel width" />
           </NumberFieldGroup>
         </NumberField>
-        <Button variant="outline" aria-controls="gallery-primary" aria-expanded={!collapsed}
+        <Button variant="secondary" aria-controls="gallery-primary" aria-expanded={!collapsed}
           onClick={() => collapsed ? firstPanel.current?.expand() : firstPanel.current?.collapse()}>
           {collapsed ? "Expand first panel" : "Collapse first panel"}
         </Button>
         {[50, 65, 35].map((preset) => (
-          <Button key={preset} variant="outline" aria-controls="gallery-primary"
-            onClick={() => firstPanel.current?.resize(`${preset}%`)}>
+          <Toggle key={preset} variant="outline" pressed={Math.abs(percentage - preset) < 0.01} aria-controls="gallery-primary"
+            onPressedChange={(pressed) => { if (pressed) firstPanel.current?.resize(`${preset}%`); }}>
             {preset}/{100 - preset}
-          </Button>
+          </Toggle>
         ))}
       </div>
       <output className="text-ui-hint text-muted-foreground empty:hidden">
@@ -160,7 +164,7 @@ function UploadFeedbackDemo() {
           label="选择文件" queueLabel="已选文件" hint="文本或图片，每份最高 2 MiB。"
           removeLabel={(file) => `移除 ${file.name}`}
           rejectionLabel={({ file, reason }) => `${file.name} · ${reason === "size" ? "文件超过 2 MiB" : "文件类型不支持"}`} />
-        <Button size="sm" variant="outline" disabled={files.length === 0} className="justify-self-start"
+        <Button size="sm" variant={result === "failed" ? "outline" : "secondary"} disabled={files.length === 0} className="justify-self-start"
           onClick={() => setResult(result === "failed" ? "completed" : "failed")}>
           {result === "failed" ? "重试示例处理" : "模拟文件处理"}
         </Button>

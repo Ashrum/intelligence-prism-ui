@@ -76,7 +76,7 @@ export function Editable({
       ) : (
         <Button
           ref={triggerRef}
-          variant="outline"
+          variant="ghost"
           className="max-w-full justify-start"
           aria-label={`${editLabel} ${label} · ${committed || emptyPlaceholder}`}
           disabled={disabled}

@@ -39,9 +39,16 @@ test("badge, tab and pagination render their default geometry and readable state
   assert.ok(tabClasses.includes("rounded-md"));
   assert.ok(tabClasses.includes("min-h-(--ole-control-height-sm)"));
   assert.ok(tabClasses.includes("data-disabled:text-disabled-foreground"));
-  assert.ok(classList(slot(tabs, "tab-indicator")).includes("bg-info"));
+  const indicator = classList(slot(tabs, "tab-indicator"));
+  assert.ok(indicator.includes("bg-card"));
+  assert.ok(indicator.includes("shadow-tooltip"));
+  assert.ok(indicator.includes("contrast-more:border-input"));
   assert.doesNotMatch(tabs, /opacity-/);
   assert.match(tabs, /aria-selected="true"/);
+  const underline = renderToStaticMarkup(h(Tabs, { defaultValue: "ready" },
+    h(TabsList, { variant: "underline" }, h(TabsTab, { value: "ready" }, "Ready")),
+  ));
+  assert.ok(classList(slot(underline, "tab-indicator")).includes("bg-primary"));
 
   for (const render of [undefined, h("button")]) {
     const html = renderToStaticMarkup(h(PaginationLink, { isActive: true, render }, "12"));
@@ -158,11 +165,14 @@ test("Pack B foreground roles meet contrast on the five neutral surfaces and ove
   assert.match(rule, /--color-overlay-edge: var\(--ole-overlay-edge\)/);
   assert.match(rule, /--shadow-menu: var\(--ole-shadow-menu\)/);
   for (const [name, shadow] of [
-    ["alert-dialog", "shadow-overlay"], ["context-menu", "shadow-menu"], ["preview-card", "shadow-overlay"],
+    ["alert-dialog", "shadow-overlay"], ["context-menu", "shadow-menu"], ["preview-card", "shadow-menu"],
+    ["tooltip", "shadow-tooltip"],
   ]) {
     const source = readFileSync(new URL(`../src/coss/${name}.tsx`, import.meta.url), "utf8");
     const popupClasses = source.match(/"([^"\n]*bg-popover[^"\n]*)"/)?.[1]?.split(" ");
-    assert.ok(popupClasses?.includes("border-overlay-edge"), name);
+    assert.ok(popupClasses?.includes("border-border"), name);
+    assert.ok(popupClasses.includes("contrast-more:border-foreground"), name);
+    assert.ok(popupClasses.includes("forced-colors:border-[CanvasText]"), name);
     assert.ok(popupClasses.includes(shadow), name);
   }
 

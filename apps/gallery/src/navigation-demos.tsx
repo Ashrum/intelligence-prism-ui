@@ -2,7 +2,7 @@ import {
   Alert, AlertAction, AlertDescription, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, Menu, MenuItem, MenuPopup, MenuTrigger, Pagination,
   PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
-  Tabs, TabsList, TabsPanel, TabsTab, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup,
+  Tabs, TabsList, TabsPanel, TabsTab, Toggle, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup,
 } from "@ole/ui";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -98,6 +98,14 @@ export function TabsDemo() {
         <TabsPanel value="pending"><span className="text-ui-body">有 3 份答卷待复核。</span></TabsPanel>
         <TabsPanel value="completed"><span className="text-ui-body">本学期已完成 12 次批阅。</span></TabsPanel>
         <TabsPanel value="archive"><span className="text-ui-body">历史归档</span></TabsPanel>
+      </Tabs>
+      <Tabs defaultValue="today" className="min-w-0">
+        <TabsList aria-label="检查时间" size="sm">
+          <TabsTab value="today">今天</TabsTab>
+          <TabsTab value="term">本学期</TabsTab>
+        </TabsList>
+        <TabsPanel value="today"><span className="text-ui-body">今天已复核 8 份。</span></TabsPanel>
+        <TabsPanel value="term"><span className="text-ui-body">本学期已复核 92 份。</span></TabsPanel>
       </Tabs>
       <Button size="sm" variant="outline" className="justify-self-start" render={<a href="?fixture=list" />}>
         打开窄屏切换示例
@@ -211,8 +219,8 @@ export function PaginationDemo() {
             </PaginationItem>
           </PaginationContent>
         </Pagination>
-        <Button size="sm" variant="ghost" aria-pressed={failNext} disabled={pendingPage !== null}
-          onClick={() => setFailNext(!failNext)}>模拟下一次翻页失败</Button>
+        <Toggle size="sm" pressed={failNext} disabled={pendingPage !== null}
+          onPressedChange={setFailNext}>模拟下一次翻页失败</Toggle>
       </div>
       {failedPage !== null && (
         <Alert variant="error">

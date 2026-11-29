@@ -59,7 +59,7 @@ export function ContextMenuPopup({
       >
         <ContextMenuPrimitive.Popup
           className={cn(
-            "relative flex not-[class*='w-']:min-w-32 origin-(--transform-origin) rounded-(--ole-radius-floating) border border-overlay-edge bg-popover shadow-menu outline-none focus:outline-none",
+            "relative flex not-[class*='w-']:min-w-32 origin-(--transform-origin) rounded-(--ole-radius-floating) border border-border contrast-more:border-foreground forced-colors:border-[CanvasText] bg-popover shadow-menu outline-none focus:outline-none",
             className,
           )}
           data-slot="context-menu-popup"

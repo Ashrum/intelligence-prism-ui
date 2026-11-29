@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Accordion,
   AccordionItem,
@@ -78,11 +78,13 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@ole/ui";
-import { ArrowDown, ArrowUpRight, Check, Layers, PanelRightOpen } from "lucide-react";
+import { ArrowUpRight, Check, Layers, PanelRightOpen } from "lucide-react";
+import { dependencies } from "../package.json";
 import { DemoSection } from "./demo-section";
 import { SearchablePickerDemo, SliderDemo } from "./control-demos";
 import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
 import { GallerySelect } from "./gallery-select";
+import { ComponentDirectory, GalleryReview } from "./gallery-index";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
@@ -98,33 +100,6 @@ type Theme = keyof typeof themes;
 
 const themeKey = "ole-gallery-theme";
 const densityKey = "ole-gallery-density";
-const sections = [
-  { id: "teacher-topbar", label: "教师工作台顶栏", lang: "zh" },
-  { id: "foundations", label: "Foundations" },
-  { id: "controls", label: "Controls" },
-  { id: "status-labels", label: "状态标签", lang: "zh" },
-  { id: "pagination", label: "列表翻页", lang: "zh" },
-  { id: "reminders", label: "提醒气泡", lang: "zh" },
-  { id: "navigation-buttons", label: "导航按钮", lang: "zh" },
-  { id: "workbench-search", label: "工作台搜索", lang: "zh" },
-  { id: "tabs", label: "Tabs" },
-  { id: "sliders", label: "滑块", lang: "zh" },
-  { id: "toolbar", label: "文档工具栏", lang: "zh" },
-  { id: "inline-alerts", label: "页内提示条", lang: "zh" },
-  { id: "searchable-picker", label: "可搜索选择器", lang: "zh" },
-  { id: "breadcrumbs", label: "面包屑", lang: "zh" },
-  { id: "indicators", label: "Indicators" },
-  { id: "overlays", label: "Overlays" },
-  { id: "scoped-overlays", label: "Scoped overlays" },
-  { id: "data", label: "Data display" },
-  { id: "page-states", label: "Page states" },
-  { id: "virtual-list", label: "Virtual list" },
-  { id: "resizable-panels", label: "Resizable panels" },
-  { id: "date-picker", label: "Date picker" },
-  { id: "editable", label: "Editable" },
-  { id: "tags-input", label: "Tags input" },
-  { id: "file-upload", label: "File picker" },
-];
 const subjects = [
   { value: "math", label: "Mathematics" },
   { value: "science", label: "Science" },
@@ -259,6 +234,7 @@ function Overlays() {
   const toast = ToastPrimitive.useToastManager();
   const contextTrigger = useRef<HTMLDivElement>(null);
   const [contextOpen, setContextOpen] = useState<"pointer" | "keyboard" | null>(null);
+  const [confirmationFooter, setConfirmationFooter] = useState<"default" | "bare">("default");
   return (
     <DemoSection id="overlays" title="Overlays">
       <div className="overlay-demo">
@@ -293,26 +269,30 @@ function Overlays() {
             <PopoverDescription>Use the subject field to organize related assignments.</PopoverDescription>
           </PopoverPopup>
         </Popover>
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="outline" />}>Discard draft</AlertDialogTrigger>
-          <AlertDialogPopup>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Discard this draft?</AlertDialogTitle>
-              <AlertDialogDescription>Unsaved assignment changes will be lost.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogClose render={<Button variant="ghost" />}>Keep draft</AlertDialogClose>
-              <AlertDialogClose render={<Button variant="destructive" />}
-                onClick={() => toast.add({ title: "Draft discarded" })}>Discard</AlertDialogClose>
-            </AlertDialogFooter>
-          </AlertDialogPopup>
-        </AlertDialog>
         <PreviewCard>
           <PreviewCardTrigger href="#data" className="text-ui-action underline underline-offset-4">
             Preview assignments
           </PreviewCardTrigger>
           <PreviewCardPopup>View assignment titles, subjects and review statuses.</PreviewCardPopup>
         </PreviewCard>
+      </div>
+      <div className="button-examples">
+        <GallerySelect label="确认框操作区" showLabel options={{ default: "分隔底栏", bare: "同底色" }}
+          value={confirmationFooter} onValueChange={setConfirmationFooter} />
+        <AlertDialog>
+          <AlertDialogTrigger render={<Button variant="destructive-outline" />}>Discard draft</AlertDialogTrigger>
+          <AlertDialogPopup>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Discard this draft?</AlertDialogTitle>
+              <AlertDialogDescription>Unsaved assignment changes will be lost.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter variant={confirmationFooter}>
+              <AlertDialogClose render={<Button variant="ghost" />}>Keep draft</AlertDialogClose>
+              <AlertDialogClose render={<Button variant="destructive" />}
+                onClick={() => toast.add({ title: "Draft discarded" })}>Discard</AlertDialogClose>
+            </AlertDialogFooter>
+          </AlertDialogPopup>
+        </AlertDialog>
       </div>
       <ContextMenu open={contextOpen !== null} onOpenChange={(open) => setContextOpen(open ? "pointer" : null)}>
         <ContextMenuTrigger ref={contextTrigger} tabIndex={0} className="rounded-lg border border-dashed p-4 text-ui-body"
@@ -439,7 +419,13 @@ export function App() {
   const [theme, setTheme] = useState(initialTheme);
   const [density, setDensity] = useState<OleDensity>(() => readPreference(densityKey) === "compact" ? "compact" : "default");
   const [fixture] = useState(readLayoutFixture);
+  const review = !fixture && new URLSearchParams(window.location.search).get("view") === "review";
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (fixture || review || !window.location.hash) return;
+    const section = document.getElementById(window.location.hash.slice(1));
+    section?.scrollIntoView();
+  }, [fixture, review]);
   function changeTheme(next: Theme) {
     setTheme(next);
     savePreference(themeKey, next);
@@ -450,14 +436,14 @@ export function App() {
   }
 
   const themeSelector = (
-    <GallerySelect label={fixture ? "主题" : "Theme"} showLabel={!fixture} options={themes}
+    <GallerySelect label={fixture ? "主题" : "Theme"} options={themes}
       value={theme} onValueChange={changeTheme} />
   );
   if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} density={density} themeSelector={themeSelector} />;
 
   return (
     <div className="gallery" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
-      <a className="skip-link" href="#gallery-main">Skip to components</a>
+      <a className="skip-link" href="#gallery-main">跳转到内容</a>
       <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
         <div className="gallery-layout">
           <header className="site-header">
@@ -465,52 +451,57 @@ export function App() {
               <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span>
               OLE<span className="wordmark-ui">UI</span>
             </a>
-            {themeSelector}
+            <nav className="site-navigation" aria-label="Gallery 页面">
+              <Button variant="ghost" size="sm" render={<a href="./" aria-current={!review ? "page" : undefined} />}>组件</Button>
+              <Button variant="ghost" size="sm" render={<a href="?view=review" aria-current={review ? "page" : undefined} />}>验收清单</Button>
+            </nav>
+            <div className="site-settings">{themeSelector}</div>
           </header>
 
           <main id="gallery-main" tabIndex={-1}>
             <header className="gallery-heading">
-              <div>
-                <h1>Component Gallery</h1>
-                <p className="text-read-body text-muted-foreground">
-                  Shared <code>@ole/ui</code> components with visual guidance from <a className="underline underline-offset-4" href="https://vercel.com/geist/">Geist</a>.
-                </p>
+              <h1>{review ? "验收清单" : "组件 Gallery"}</h1>
+              <p className="text-muted-foreground">{review ? "按组件、变体和工作台场景打开真实样例。" : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>
+              <div className="gallery-provenance text-ui-meta">
+                <code>@ole/ui {dependencies["@ole/ui"]}</code>
+                <a href="https://coss.com/ui/docs">COSS</a>
+                <a href="https://ui.shadcn.com/docs/components">shadcn/ui</a>
+                <a href="https://vercel.com/geist/">Geist</a>
               </div>
-              <a href="#controls" className="jump-link text-ui-action">
-                Explore components <ArrowDown size={15} aria-hidden="true" />
-              </a>
             </header>
 
-            <LayoutFixtureLinks />
-            <ToastProvider>
-              <div className="gallery-sheet">
-                <nav className="sheet-directory" aria-label="On this page">
-                  {sections.map(({ id, label, lang }) => <a key={id} href={`#${id}`} lang={lang}>{label}</a>)}
-                </nav>
-                <div className="sheet-content">
-                  <TeacherTopbarDemo />
-                  <Foundations density={density} onDensityChange={changeDensity} />
-                  <Controls />
-                  <StatusLabelsDemo />
-                  <PaginationDemo />
-                  <ReminderDemo />
-                  <NavigationButtonsDemo />
-                  <WorkbenchSearchDemo />
-                  <TabsDemo />
-                  <SliderDemo />
-                  <ToolbarDemo />
-                  <InlineAlertDemo />
-                  <SearchablePickerDemo />
-                  <BreadcrumbDemo />
-                  <ProgressAndBadges />
-                  <Overlays />
-                  <ScopedOverlaysDemo />
-                  <DataDisplay />
-                  <PageStatesDemo />
-                  <WaveTwoDemos />
-                </div>
-              </div>
-            </ToastProvider>
+            {review ? <GalleryReview /> : (
+              <>
+                <LayoutFixtureLinks />
+                <ToastProvider>
+                  <div className="gallery-sheet">
+                    <ComponentDirectory />
+                    <div className="sheet-content">
+                      <TeacherTopbarDemo />
+                      <Foundations density={density} onDensityChange={changeDensity} />
+                      <Controls />
+                      <StatusLabelsDemo />
+                      <PaginationDemo />
+                      <ReminderDemo />
+                      <NavigationButtonsDemo />
+                      <WorkbenchSearchDemo />
+                      <TabsDemo />
+                      <SliderDemo />
+                      <ToolbarDemo />
+                      <InlineAlertDemo />
+                      <SearchablePickerDemo />
+                      <BreadcrumbDemo />
+                      <ProgressAndBadges />
+                      <Overlays />
+                      <ScopedOverlaysDemo />
+                      <DataDisplay />
+                      <PageStatesDemo />
+                      <WaveTwoDemos />
+                    </div>
+                  </div>
+                </ToastProvider>
+              </>
+            )}
           </main>
         </div>
       </PortalScope>

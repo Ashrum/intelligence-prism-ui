@@ -1,10 +1,10 @@
 import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  AppShell, Badge, BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, FilterChipShell, FilterSummaryList, Input, InspectorSlot,
+  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
   Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Tabs, TabsList, TabsTab, ToastProvider, ToggleGroup, ToggleGroupItem, WorkbenchDialog, toastManager,
+  Tabs, TabsList, TabsTab, Textarea, ToastProvider, Toggle, ToggleGroup, ToggleGroupItem, WorkbenchDialog, toastManager,
   useBasketDrawer, useDrawerChannel, useLeaveGuard, useProcessHost,
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
@@ -43,8 +43,8 @@ function Action({ children, onClick, primary, disabled, label }: {
   children: ReactNode; onClick?: () => void; primary?: boolean; disabled?: boolean; label?: string;
 }) {
   return (
-    <button type="button" data-slot="workbench-action" data-primary={primary || undefined} disabled={disabled}
-      aria-label={label} onClick={onClick}>{children}</button>
+    <Button size="sm" variant={primary ? "default" : "outline"} disabled={disabled}
+      aria-label={label} onClick={onClick}>{children}</Button>
   );
 }
 
@@ -232,7 +232,7 @@ function SplitFixture({ switcher }: { switcher: ReactNode }) {
         <div className="flex shrink-0 flex-wrap items-center gap-2 p-2">
           <label className="flex flex-wrap items-center gap-2">
             正文净宽
-            <input className="fixture-input w-24" type="number" min={1} placeholder="自动" value={requestedWidth ?? ""}
+            <Input className="w-24" size="sm" type="number" min={1} placeholder="自动" value={requestedWidth ?? ""}
               onChange={(event) => setRequestedWidth(event.target.valueAsNumber > 0 ? event.target.valueAsNumber : undefined)} />
           </label>
           {[760, 761, 762].map((width) => <Action key={width} onClick={() => setRequestedWidth(width)}>{width}</Action>)}
@@ -243,11 +243,10 @@ function SplitFixture({ switcher }: { switcher: ReactNode }) {
           <LayoutSplit singleView={view} onSingleViewChange={setView}
             header={{ title: "对象核对" }}
             list={<ul className="space-y-2 p-3">{papers.slice(0, 50).map(({ id }) => (
-              <li key={id}><Button variant="outline" aria-pressed={selected === id}
-                className="aria-pressed:bg-info aria-pressed:text-info-foreground"
-                onClick={() => { setSelected(id); setView("detail"); }}>
+              <li key={id}><Toggle variant="outline" pressed={selected === id}
+                onPressedChange={() => { setSelected(id); setView("detail"); }}>
                 {selected === id && <Check aria-hidden="true" />}对象 {id}
-              </Button></li>
+              </Toggle></li>
             ))}</ul>}>
             <article className="space-y-4 p-4">
               <h2 className="text-ui-title">对象 {selected} · 详情</h2>
@@ -294,12 +293,12 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
     <InspectorSlot label={kind === "inspector" ? "评分检查器" : "复核 Agent"} controls={tabs}>
       {kind === "inspector" ? (
         <label className="grid gap-2">当前答案评分
-          <input className="fixture-input" type="number" min={0} max={10} data-review-score=""
+          <Input type="number" min={0} max={10} data-review-score=""
             value={score} onChange={(event) => setScore(event.target.value)} />
         </label>
       ) : (
         <label className="grid gap-2">Agent 草稿
-          <textarea className="fixture-input" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <Textarea value={draft} onChange={(event) => setDraft(event.target.value)} />
         </label>
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -391,7 +390,7 @@ function FocusStage({ restoreInline, onRestore, edge, toolbar }: {
                 <>
                   <h2 className="text-ui-title">{column}</h2>
                   {paperAnswer.map((line) => <p key={line} className="text-read-body">{line}</p>)}
-                  <label className="grid gap-2">原卷批注<input className="fixture-input" /></label>
+                  <label className="grid gap-2">原卷批注<Input /></label>
                 </>
               )}
             </section>
@@ -411,7 +410,7 @@ function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?:
       <div className="space-y-4">
         {paperAnswer.map((line) => <p className="text-read-body" key={line}>{line}</p>)}
       </div>
-      {!readOnly && <label className="grid gap-2">原卷批注<input className="fixture-input" /></label>}
+      {!readOnly && <label className="grid gap-2">原卷批注<Input /></label>}
     </article>
   );
 }
@@ -457,16 +456,15 @@ function GradingFixture({ switcher }: { switcher: ReactNode }) {
             {draft ? (
               <form className="grid w-full max-w-sm gap-3" onSubmit={submit}>
                 <label className="grid gap-1">改判得分
-                  <input className="fixture-input" type="number" min={0} max={10} step="any" required
+                  <Input type="number" min={0} max={10} step="any" required
                     value={draft.score} onChange={(event) => setDraft({ ...draft, score: event.target.value })} />
                 </label>
                 <label className="grid gap-1">改判理由
-                  <input className="fixture-input" required value={draft.reason}
+                  <Input required value={draft.reason}
                     onChange={(event) => setDraft({ ...draft, reason: event.target.value })} />
                 </label>
                 <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={simulateFailure}
-                    onChange={(event) => setSimulateFailure(event.target.checked)} />
+                  <Checkbox checked={simulateFailure} onCheckedChange={setSimulateFailure} />
                   演示保存失败
                 </label>
                 {failed && <p role="alert">本次改判未保存，已保留草稿。</p>}
@@ -528,12 +526,12 @@ function FormFixture({ switcher }: { switcher: ReactNode }) {
           {Array.from({ length: 12 }, (_, index) => (
             <label key={index} id={index === 0 ? "fixture-form-basics" : undefined} className="grid gap-2">
               评分参数 {index + 1}
-              <input className="fixture-input w-full" type="number" defaultValue={index + 1} />
+              <Input type="number" defaultValue={index + 1} />
             </label>
           ))}
           <label className="grid gap-2" data-form-name="">
             规则名称
-            <input ref={field} className="fixture-input w-full" id="fixture-form-name" required
+            <Input ref={field} id="fixture-form-name" required
               aria-invalid={invalid || undefined} aria-describedby={invalid ? "fixture-form-error" : undefined}
               value={title} onChange={(event) => { setTitle(event.target.value); setInvalidCount(0); }} />
             {invalid && <span id="fixture-form-error" role="alert">请输入规则名称。</span>}
@@ -637,7 +635,7 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
             <p>{view.title} · 答案 01</p>
             <div className="flex flex-wrap gap-2">
               <Popover>
-                <PopoverTrigger data-slot="workbench-action">轻浮层</PopoverTrigger>
+                <PopoverTrigger render={<Button size="sm" variant="outline" />}>轻浮层</PopoverTrigger>
                 <PopoverPopup><p>按 ESC 返回详情操作。</p></PopoverPopup>
               </Popover>
               <Select items={[{ value: "a", label: "答案 01" }, { value: "b", label: "答案 02" }]} defaultValue="a">
@@ -660,7 +658,7 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
         <WorkbenchDialog size={dialogSize} title="复核设置与已登记的长标题详情" description="填写备注或返回当前页面。"
           open={dialog} onOpenChange={setDialog} initialFocus={dialogFocus}
           footer={<><Action onClick={notify}>触发通知</Action><Action primary onClick={() => setDialog(false)}>完成</Action></>}>
-          <label className="my-2 grid gap-2">备注<input ref={dialogFocus} className="fixture-input" /></label>
+          <label className="my-2 grid gap-2">备注<Input ref={dialogFocus} /></label>
           <ul className="space-y-2">{Array.from({ length: 40 }, (_, index) => <li key={index}>复核设置 {index + 1}</li>)}</ul>
         </WorkbenchDialog>
       </ToastProvider>
@@ -675,14 +673,13 @@ function OverlaysFixture({ switcher }: { switcher: ReactNode }) {
             <Action onClick={() => setDialog(true)}>打开 Dialog</Action>
           </div>
           <label className="grid gap-2">评分草稿
-            <input ref={fields.score} className="fixture-input max-w-sm" value={drafts.score} onChange={(event) => update("score", event.target.value)} />
+            <Input ref={fields.score} className="max-w-sm" value={drafts.score} onChange={(event) => update("score", event.target.value)} />
           </label>
           <label className="grid gap-2">批注草稿
-            <input ref={fields.note} className="fixture-input max-w-sm" value={drafts.note} onChange={(event) => update("note", event.target.value)} />
+            <Input ref={fields.note} className="max-w-sm" value={drafts.note} onChange={(event) => update("note", event.target.value)} />
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={failSave}
-              onChange={(event) => { fail.current = event.target.checked; setFailSave(event.target.checked); }} />
+            <Checkbox checked={failSave} onCheckedChange={(checked) => { fail.current = checked; setFailSave(checked); }} />
             模拟保存失败
           </label>
           <div className="flex flex-wrap gap-2">

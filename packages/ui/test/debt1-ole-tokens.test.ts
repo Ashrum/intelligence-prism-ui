@@ -18,10 +18,10 @@ function assertRegisteredTokens(source: string, filename: string) {
 }
 
 test("tokens.css matches the generated Geist candidate artifact across LF and CRLF checkouts", () => {
-  // open-learning-engine a98004e generated/tokens.css
+  // open-learning-engine 6b42c2e generated/tokens.css
   const expected = [
-    "b4b3ebcbea02eb13d835b8192bb82752080e5303a989381772fc8061c9297e2e", // Git blob (LF)
-    "de1aff6b8e0850220b3d4a0628dd8f19fb24b8f6f65d28efe4cb1ca1b87473d7", // Windows checkout (CRLF)
+    "33fcf474f59954e78f42861ebeaf84e89713a4cb3aee64c90d870dc2554ff1a8", // Git blob (LF)
+    "b8c0761d3400787f5615afde8d2275f051e90ae5c0aff66d37fdf11b39f46883", // Windows checkout (CRLF)
   ];
   assert.ok(expected.includes(createHash("sha256").update(tokens).digest("hex")));
 });

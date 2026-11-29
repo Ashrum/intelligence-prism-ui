@@ -48,7 +48,7 @@
   --color-accent-foreground: var(--ole-text-primary);
   --color-border: var(--ole-border-subtle);
   --color-input: var(--ole-border-control);
-  --color-field-invalid: var(--ole-border-strong);
+  --color-field-invalid: var(--ole-border-invalid);
   --color-ring: var(--ole-focus-ring);
   --color-overlay-edge: var(--ole-overlay-edge);
   --color-focus-inset-primary: var(--ole-focus-inset-on-primary);
@@ -91,6 +91,7 @@
   --radius-lg: var(--ole-radius-lg);
   --radius-xl: var(--ole-radius-lg);
   --radius-2xl: var(--ole-radius-lg);
+  --shadow-tooltip: var(--ole-shadow-tooltip);
   --shadow-menu: var(--ole-shadow-menu);
   --shadow-overlay: var(--ole-shadow-overlay);
 
@@ -787,7 +788,8 @@
   inline-size: min(100%, var(--wb-dialog-size));
   max-block-size: min(85dvh, 720px, 100%);
   overflow: auto;
-  border-radius: var(--ole-radius-lg);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-floating);
   background: var(--ole-surface-overlay);
   color: var(--ole-text-primary);
   box-shadow: var(--ole-shadow-overlay);
@@ -798,9 +800,18 @@
   inline-size: 100%;
   block-size: 100%;
   border-radius: 0;
+  border-inline-width: 0;
   max-block-size: 100%;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+@media (prefers-contrast: more) {
+  [data-slot="workbench-dialog"] { border-color: var(--ole-text-primary); }
+}
+
+@media (forced-colors: active) {
+  [data-slot="workbench-dialog"] { border-color: CanvasText; }
 }
 
 :where([data-slot="workbench-dialog-header"], [data-slot="workbench-dialog-footer"]) {

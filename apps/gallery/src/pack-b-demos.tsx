@@ -6,7 +6,7 @@ import {
   Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PageStatePanel,
   Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue,
   Sheet, SheetDescription, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger,
-  ToastPrimitive, ToastProvider, type OleDensity,
+  ToastPrimitive, ToastProvider, Toggle, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
 import { GalleryTooltip } from "./gallery-tooltip";
@@ -42,9 +42,7 @@ export function ProgressAndBadges() {
         <Button variant="outline" onClick={() => setReviewed((value) => value === 12 ? 0 : value + 1)}>
           {reviewed === 12 ? "Reset review count" : "Review next assignment"}
         </Button>
-        <Button variant="ghost" aria-pressed={loading} onClick={() => setLoading(!loading)}>
-          {loading ? "Show review progress" : "Check queue"}
-        </Button>
+        <Toggle pressed={loading} onPressedChange={setLoading}>Check queue</Toggle>
       </div>
     </DemoSection>
   );
@@ -113,10 +111,10 @@ export function ScopedOverlaysDemo() {
                           <PopoverPopup className="w-64" align="start" initialFocus>
                             <PopoverTitle>Local appearance</PopoverTitle>
                             <div className="mt-3 grid gap-(--ole-inline-gap)">
-                              <Button variant="outline" aria-pressed={theme === "dark"}
-                                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>Dark theme</Button>
-                              <Button variant="outline" aria-pressed={density === "compact"}
-                                onClick={() => setDensity(density === "compact" ? "default" : "compact")}>Compact density</Button>
+                              <Toggle variant="outline" pressed={theme === "dark"}
+                                onPressedChange={(pressed) => setTheme(pressed ? "dark" : "light")}>Dark theme</Toggle>
+                              <Toggle variant="outline" pressed={density === "compact"}
+                                onPressedChange={(pressed) => setDensity(pressed ? "compact" : "default")}>Compact density</Toggle>
                             </div>
                           </PopoverPopup>
                         </Popover>
