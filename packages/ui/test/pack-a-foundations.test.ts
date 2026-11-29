@@ -76,25 +76,53 @@ test("full ruler geometry follows density and the stage top-only tier stays at 2
     assert.ok(stageGeometry.includes(`--wb-ruler-full-top: var(--ole-ruler-top-height-${density});`));
   }
   for (const rail of [".prism-ruler-top", ".prism-ruler-left", ".prism-ruler-origin"]) {
-    assert.match(block(ruler, rail), /border: var\(--ole-ruler-border-width\) solid/);
+    assert.match(block(ruler, rail), /border(?:-block-start)?: var\(--ole-ruler-border-width\) solid/);
   }
   assert.match(ruler, /var\(--ole-ruler-track-bg\)/);
   assert.equal(block(theme, '[data-slot="workbench-focus-frame"][data-ruler="top"]'),
     "--wb-ruler-top: var(--ole-ruler-top-height-compact);");
 });
 
-test("PrismRulerShell exposes the unit, both rails and a mobile readout", () => {
-  const html = renderToStaticMarkup(createElement(PrismRulerShell, { className: "custom" }, "Canvas content"));
-  assert.match(html, /class="prism-ruler-shell custom" style="max-width:1280px"/);
-  assert.match(html, /class="prism-ruler-marks" aria-hidden="true"><div class="prism-ruler-origin">mm<\/div>/);
-  assert.match(html, /class="prism-ruler-top"><span>01<\/span>.*<span>08<\/span>/);
-  assert.match(html, /class="prism-ruler-left"><span>A<\/span>.*<span>D<\/span>/);
-  assert.match(html, /class="prism-ruler-toolbar" role="group" aria-label="Canvas ruler readout"><span>mm<\/span><span>Columns 01–08<\/span><span>Rows A–D<\/span>/);
-  assert.match(html, /Canvas content/);
-  const custom = renderToStaticMarkup(createElement(PrismRulerShell, { originLabel: "cm", maxWidth: "90%" }));
-  assert.match(custom, /max-width:90%/);
-  assert.match(custom, /prism-ruler-origin">cm<\/div>/);
-  assert.match(custom, /Canvas ruler readout"><span>cm<\/span>/);
+test("ruler tracks share one-pixel seams with the origin and canvas", () => {
+  const originBorders = block(ruler, ".prism-ruler-origin").match(/border[-\w]*: [^;]+;/g);
+  assert.deepEqual(originBorders, [
+    "border-block-start: var(--ole-ruler-border-width) solid var(--ole-border-subtle);",
+    "border-inline-start: var(--ole-ruler-border-width) solid var(--ole-border-subtle);",
+  ]);
+  for (const [rail, edge] of [[".prism-ruler-top", "block-end"], [".prism-ruler-left", "inline-end"]]) {
+    assert.deepEqual(block(ruler, rail).match(/border[-\w]*: [^;]+;/g), [
+      "border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);",
+      `border-${edge}: 0;`,
+    ]);
+  }
+  assert.match(block(ruler, ".prism-ruler-marks"), /inset: calc\(-1 \* var\(--ole-ruler-border-width\)\);/);
+  assert.match(block(ruler, ".prism-ruler-mark[data-active]::after"), /background: var\(--ole-ruler-active-cursor\);/);
+});
+
+test("PrismRulerShell synchronizes supplied structural indices with the active readout", () => {
+  const columns = ["Prompt", "Response", "Rubric"];
+  const rows = ["Q1", "Q2"];
+  for (const [activeRow, activeColumn] of [["Q1", "Prompt"], ["Q2", "Rubric"]]) {
+    const html = renderToStaticMarkup(createElement(PrismRulerShell, {
+      rows, columns, activeRow, activeColumn, originLabel: "Q", className: "custom", maxWidth: "90%",
+      readout: createElement("span", null, "Zoom 100%"),
+    }, "Canvas content"));
+    assert.match(html, /class="prism-ruler-shell custom" style="max-width:90%"/);
+    assert.match(html, /class="prism-ruler-marks" aria-hidden="true"><div class="prism-ruler-origin">Q<\/div>/);
+    for (const [rail, labels, active] of [["top", columns, activeColumn], ["left", rows, activeRow]] as const) {
+      const markup = html.match(new RegExp(`class="prism-ruler-${rail}">(.+?)</div>`))?.[1] ?? "";
+      const marks = [...markup.matchAll(/class="prism-ruler-mark"( data-active="true")?>([^<]+)<\/span>/g)];
+      assert.deepEqual(marks.map(([, , label]) => label), labels);
+      assert.deepEqual(marks.filter(([, marker]) => marker).map(([, , label]) => label), [active]);
+    }
+    assert.match(html, new RegExp(`aria-live="polite" aria-atomic="true">Row ${activeRow}, Column ${activeColumn}</span>`));
+    assert.match(html, /Zoom 100%.*Canvas content/);
+  }
+  const unindexed = renderToStaticMarkup(createElement(PrismRulerShell, null, "Canvas"));
+  assert.doesNotMatch(unindexed, /prism-ruler-(marks|toolbar)/);
+  const singleRail = renderToStaticMarkup(createElement(PrismRulerShell, { columns, activeColumn: "Missing" }));
+  assert.match(singleRail, /prism-ruler-top/);
+  assert.doesNotMatch(singleRail, /prism-ruler-(left|origin|toolbar)|data-active/);
 });
 
 test("Buttons expose role fills, foregrounds and inset focus without an outer offset", () => {
@@ -152,17 +180,15 @@ test("disabled Buttons neutralize while loading Buttons retain the role and show
   assert.match(theme, /--color-disabled-foreground: var\(--ole-text-disabled\);/);
 });
 
-test("basic controls preserve outer focus rings alongside invalid borders", () => {
+test("fields and choice groups preserve outer focus rings alongside invalid borders", () => {
   const invalid = { "aria-invalid": true } as const;
   const samples = [
-    { focus: "button", element: createElement(Button, invalid) },
     { focus: "input-control", input: "input", element: createElement(Input, invalid) },
     { focus: "select-trigger", element: createElement(Select, null, createElement(SelectTrigger, invalid)) },
     { focus: "input-control", input: "combobox-input", element: createElement(Combobox, null, createElement(ComboboxInput, invalid)) },
     { focus: "combobox-chips", input: "combobox-chips-input", element: createElement(Combobox<string, true>, { multiple: true },
       createElement(ComboboxChips, null, createElement(ComboboxChipsInput, invalid))) },
     { focus: "textarea-control", input: "textarea", element: createElement(Textarea, invalid) },
-    { focus: "toggle", element: createElement(Toggle, invalid) },
     { focus: "checkbox", element: createElement(Checkbox, invalid) },
     { focus: "radio", input: "radio-group", element: createElement(RadioGroup, invalid, createElement(Radio, { value: "draft" })) },
     { focus: "switch", element: createElement(Switch, invalid) },
@@ -181,4 +207,18 @@ test("basic controls preserve outer focus rings alongside invalid borders", () =
   }
   const group = renderToStaticMarkup(createElement(RadioGroup, invalid, createElement(Radio, { value: "draft" })));
   assert.ok(classes(slotTag(group, "radio")).includes("in-[[data-slot=radio-group][aria-invalid=true]]:border-error-border"));
+});
+
+test("placeholder and disabled styles use opaque semantic foregrounds", () => {
+  assert.match(theme, /--color-placeholder-foreground: var\(--ole-text-placeholder\);/);
+  for (const control of ["input", "textarea", "select", "combobox", "toggle", "checkbox", "radio-group", "switch"]) {
+    const source = readFileSync(new URL(`../src/coss/${control}.tsx`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /(?:placeholder|text-muted-foreground)[^"\s]*\/72|(?:has-|data-)?disabled:opacity-64/, control);
+    assert.match(source, /disabled:text-disabled-foreground/, control);
+    assert.match(source, /disabled:cursor-not-allowed/, control);
+    if (["input", "textarea", "select", "combobox"].includes(control)) {
+      assert.match(source, /placeholder:text-placeholder-foreground/, control);
+    }
+  }
+  assert.match(slotTag(renderToStaticMarkup(createElement(Toggle, { disabled: true })), "toggle"), / disabled=""/);
 });

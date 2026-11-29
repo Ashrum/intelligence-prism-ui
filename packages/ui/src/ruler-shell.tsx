@@ -1,42 +1,71 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./cn.js";
-
-const columns = ["01", "02", "03", "04", "05", "06", "07", "08"];
-const rows = ["A", "B", "C", "D"];
 
 export interface PrismRulerShellProps extends ComponentProps<"div"> {
   maxWidth?: number | string;
   originLabel?: string;
+  /** Unique labels in canvas order. */
+  columns?: readonly string[];
+  rows?: readonly string[];
+  activeColumn?: string;
+  activeRow?: string;
+  /** Additional canvas readings, such as zoom. */
+  readout?: ReactNode;
 }
 
 export function PrismRulerShell({
   maxWidth = 1280,
-  originLabel = "mm",
+  originLabel,
+  columns = [],
+  rows = [],
+  activeColumn,
+  activeRow,
+  readout,
   className,
   style,
   children,
   ...props
 }: PrismRulerShellProps) {
+  const hasColumns = columns.length > 0;
+  const hasRows = rows.length > 0;
+  const column = activeColumn === undefined ? undefined : columns.find((label) => label === activeColumn);
+  const row = activeRow === undefined ? undefined : rows.find((label) => label === activeRow);
+  const activeReadings = [
+    row !== undefined ? `Row ${row}` : undefined,
+    column !== undefined ? `Column ${column}` : undefined,
+  ].filter(Boolean).join(", ");
+
   return (
     <div
       {...props}
       className={cn("prism-ruler-shell", className)}
       style={{ maxWidth, ...style }}
     >
-      <div className="prism-ruler-marks" aria-hidden="true">
-        <div className="prism-ruler-origin">{originLabel}</div>
-        <div className="prism-ruler-top">
-          {columns.map((mark) => <span key={mark}>{mark}</span>)}
+      {(hasColumns || hasRows) && (
+        <div className="prism-ruler-marks" aria-hidden="true">
+          {hasColumns && hasRows && <div className="prism-ruler-origin">{originLabel}</div>}
+          {hasColumns && (
+            <div className="prism-ruler-top">
+              {columns.map((label) => (
+                <span className="prism-ruler-mark" key={label} data-active={label === column || undefined}>{label}</span>
+              ))}
+            </div>
+          )}
+          {hasRows && (
+            <div className="prism-ruler-left">
+              {rows.map((label) => (
+                <span className="prism-ruler-mark" key={label} data-active={label === row || undefined}>{label}</span>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="prism-ruler-left">
-          {rows.map((mark) => <span key={mark}>{mark}</span>)}
+      )}
+      {(activeReadings || readout != null) && (
+        <div className="prism-ruler-toolbar" role="group" aria-label="Canvas ruler readout">
+          {activeReadings && <span aria-live="polite" aria-atomic="true">{activeReadings}</span>}
+          {readout}
         </div>
-      </div>
-      <div className="prism-ruler-toolbar" role="group" aria-label="Canvas ruler readout">
-        <span>{originLabel}</span>
-        <span>Columns {columns[0]}–{columns.at(-1)}</span>
-        <span>Rows {rows[0]}–{rows.at(-1)}</span>
-      </div>
+      )}
       {children}
     </div>
   );

@@ -372,7 +372,7 @@ function GradingFixture({ switcher }: { switcher: ReactNode }) {
                 <output>第 6 题 · v1 · {receipt.score} 分。{receipt.reason}</output>
               </div>
             ) : (
-              <Button onClick={() => setDraft({ score: "8", reason: "" })}>接管并改判</Button>
+              <Button variant="magenta" onClick={() => setDraft({ score: "8", reason: "" })}>接管并改判</Button>
             )}
           </section>
         </div>

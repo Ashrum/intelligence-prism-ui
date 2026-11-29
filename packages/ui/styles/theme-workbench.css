@@ -54,6 +54,7 @@
   --color-focus-inset-danger: var(--ole-focus-inset-on-danger);
   --color-focus-inset-magenta: var(--ole-focus-inset-on-magenta);
   --color-disabled-foreground: var(--ole-text-disabled);
+  --color-placeholder-foreground: var(--ole-text-placeholder);
   --color-destructive: var(--ole-action-danger-bg);
   --color-destructive-foreground: var(--ole-status-issue-blocking-error-fg);
   --color-danger-ink: var(--ole-action-danger-fg);

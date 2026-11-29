@@ -30,13 +30,13 @@ Install `@ole/ui` with React 19 and React DOM 19 in your application. Add these 
 @import "@ole/ui/styles/ruler.css";
 ```
 
-The theme registers the package's compiled components for Tailwind class scanning. Import the ruler sheet when using `PrismRulerShell`. Its top marks (01–08) and left marks (A–D) hide when the viewport or sheet is narrower than 1080 CSS pixels.
+The theme registers the package's compiled components for Tailwind class scanning. Use `PrismRulerShell` with `columns` and `rows` when a canvas has meaningful coordinates, and pass `activeColumn` and `activeRow` to synchronize the markers and narrow readout. Import the ruler stylesheet for canvases using this component. The shell shows both rails from 1024px, the top rail from 768px, and the active readout below 768px.
 
 ```tsx
 import { useState } from "react";
 import {
   Button, Dialog, DialogPopup, DialogTitle, DialogTrigger,
-  PortalScope, PrismRulerShell,
+  PortalScope,
 } from "@ole/ui";
 
 export function Workspace() {
@@ -45,14 +45,12 @@ export function Workspace() {
   return (
     <div data-ole-context="light">
       <PortalScope container={portalHost} oleContext="light">
-        <PrismRulerShell>
-          <Dialog>
-            <DialogTrigger render={<Button />}>Open</DialogTrigger>
-            <DialogPopup>
-              <DialogTitle>Assignment details</DialogTitle>
-            </DialogPopup>
-          </Dialog>
-        </PrismRulerShell>
+        <Dialog>
+          <DialogTrigger render={<Button />}>Open</DialogTrigger>
+          <DialogPopup>
+            <DialogTitle>Assignment details</DialogTitle>
+          </DialogPopup>
+        </Dialog>
       </PortalScope>
       <div ref={setPortalHost} />
     </div>

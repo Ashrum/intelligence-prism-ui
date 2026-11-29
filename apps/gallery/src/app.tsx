@@ -52,7 +52,6 @@ import {
   PreviewCard,
   PreviewCardPopup,
   PreviewCardTrigger,
-  PrismRulerShell,
   Select,
   SelectItem,
   SelectPopup,
@@ -409,12 +408,10 @@ export function App() {
           <LayoutFixtureLinks />
           <PortalScope container={portalHost} oleContext={oleContext} oleDensity={density}>
             <ToastProvider>
-              <PrismRulerShell className="gallery-sheet">
-                <aside className="sheet-aside">
-                  <nav aria-label="On this page">
-                    {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
-                  </nav>
-                </aside>
+              <div className="gallery-sheet">
+                <nav className="sheet-directory" aria-label="On this page">
+                  {sections.map(({ id, label }) => <a key={id} href={`#${id}`}>{label}</a>)}
+                </nav>
                 <div className="sheet-content">
                   <Foundations density={density} onDensityChange={setDensity} />
                   <Controls />
@@ -422,7 +419,7 @@ export function App() {
                   <DataDisplay />
                   <WaveTwoDemos />
                 </div>
-              </PrismRulerShell>
+              </div>
             </ToastProvider>
           </PortalScope>
         </main>

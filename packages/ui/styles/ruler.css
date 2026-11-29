@@ -21,7 +21,7 @@
 
 .prism-ruler-marks {
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--ole-ruler-border-width));
   pointer-events: none;
   color: var(--ole-ruler-label);
   font: 10px/1 var(--ole-typography-font-family-mono);
@@ -36,39 +36,70 @@
 }
 
 .prism-ruler-origin {
-  inset: auto 100% 100% auto;
+  inset-block-end: 100%;
+  inset-inline-end: 100%;
   width: var(--prism-ruler-left-width);
   height: var(--prism-ruler-top-height);
   place-items: center;
-  border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+  border-block-start: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
+  border-inline-start: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   font-size: 12px;
 }
 
 .prism-ruler-top {
-  inset: auto 0 100%;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  align-items: start;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   height: var(--ole-ruler-top-height-compact);
-  padding-inline: 6px;
   border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   border-block-end: 0;
-  background:
-    repeating-linear-gradient(to right, var(--ole-ruler-tick-major) 0 1px, transparent 1px 64px) left bottom / 100% 7px no-repeat,
-    repeating-linear-gradient(to right, var(--ole-ruler-tick-minor) 0 1px, transparent 1px 16px) left bottom / 100% 3px no-repeat
-    var(--ole-ruler-track-bg);
 }
 
 .prism-ruler-left {
-  inset: 0 100% 0 auto;
-  grid-template-rows: repeat(4, minmax(0, 1fr));
+  inset-block: 0;
+  inset-inline-end: 100%;
+  grid-auto-rows: minmax(0, 1fr);
   width: var(--prism-ruler-left-width);
-  padding-block: 5px;
   border: var(--ole-ruler-border-width) solid var(--ole-border-subtle);
   border-inline-end: 0;
-  background:
-    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-major) 0 1px, transparent 1px 64px) right top / 7px 100% no-repeat,
-    repeating-linear-gradient(to bottom, var(--ole-ruler-tick-minor) 0 1px, transparent 1px 16px) right top / 3px 100% no-repeat
-    var(--ole-ruler-track-bg);
+}
+
+.prism-ruler-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  --prism-ruler-tick-size: var(--ole-ruler-border-width);
+}
+
+.prism-ruler-mark::after {
+  content: "";
+  position: absolute;
+  background: var(--ole-ruler-tick-major);
+}
+
+.prism-ruler-top .prism-ruler-mark::after {
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  inline-size: var(--prism-ruler-tick-size);
+  block-size: var(--ole-spacing-4);
+}
+
+.prism-ruler-left .prism-ruler-mark::after {
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  inline-size: var(--ole-spacing-4);
+  block-size: var(--prism-ruler-tick-size);
+}
+
+.prism-ruler-mark[data-active] {
+  --prism-ruler-tick-size: var(--ole-ruler-cursor-thickness);
+  color: var(--ole-text-primary);
+  font-weight: 700;
+}
+
+.prism-ruler-mark[data-active]::after {
+  background: var(--ole-ruler-active-cursor);
 }
 
 .prism-ruler-toolbar {

@@ -1,8 +1,8 @@
-import { createElement } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
   Input, PaperStage, Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger,
-  PortalScope, Radio, RadioGroup, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
+  PortalScope, PrismRulerShell, Radio, RadioGroup, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Switch, Textarea, Toggle, ToastPrimitive, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
@@ -15,15 +15,16 @@ const accents = [
   { role: "lime", label: "Lime", solid: "3 topics" },
 ] as const;
 
-function SubjectSelect({ disabled, ...triggerProps }: {
+function SubjectSelect({ disabled, defaultValue = subjects[0], ...triggerProps }: {
   disabled?: boolean;
+  defaultValue?: string | null;
   "aria-label": string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
 }) {
   return (
-    <Select items={subjectOptions} defaultValue={subjects[0]} disabled={disabled}>
-      <SelectTrigger className="min-w-0" {...triggerProps}><SelectValue /></SelectTrigger>
+    <Select items={subjectOptions} defaultValue={defaultValue} disabled={disabled}>
+      <SelectTrigger className="min-w-0" {...triggerProps}><SelectValue placeholder="Choose a subject" /></SelectTrigger>
       <SelectPopup alignItemWithTrigger={false}>
         {subjects.map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
       </SelectPopup>
@@ -87,6 +88,44 @@ function PaperStageDemo() {
   );
 }
 
+const rulerSections = ["Stem", "Rubric"] as const;
+const rulerQuestions = [
+  { label: "Q1", Stem: "Solve 2x + 3 = 11.", Rubric: "Award one point for isolating x and one for x = 4." },
+  { label: "Q2", Stem: "Find the area of a 3 by 5 rectangle.", Rubric: "Award one point for 15 square units." },
+] as const;
+const rulerRows = rulerQuestions.map(({ label }) => label);
+
+function StructuralRulerDemo() {
+  const [active, setActive] = useState<{ row: string; column: string }>({
+    row: rulerQuestions[0].label, column: rulerSections[0],
+  });
+
+  return (
+    <section aria-labelledby="foundation-ruler-title">
+      <h3 id="foundation-ruler-title" className="text-ui-title">Structural ruler</h3>
+      <div className="foundation-ruler-gutter">
+        <PrismRulerShell originLabel="Q" columns={rulerSections} rows={rulerRows}
+          activeRow={active.row} activeColumn={active.column}>
+          <div className="foundation-ruler-grid">
+            {rulerQuestions.map((question) => rulerSections.map((column) => {
+              const row = question.label;
+              const selectCell = () => setActive({ row, column });
+              return (
+                <button type="button" key={`${row}-${column}`} className="foundation-ruler-cell"
+                  aria-current={(row === active.row && column === active.column) || undefined}
+                  onFocus={selectCell} onClick={selectCell}>
+                  <span className="text-ui-action">{row} · {column}</span>
+                  <span className="text-ui-body">{question[column]}</span>
+                </button>
+              );
+            }))}
+          </div>
+        </PrismRulerShell>
+      </div>
+    </section>
+  );
+}
+
 export function Foundations({ density, onDensityChange }: {
   density: OleDensity;
   onDensityChange: (value: OleDensity) => void;
@@ -121,6 +160,7 @@ export function Foundations({ density, onDensityChange }: {
           </li>
         ))}
       </ul>
+      <StructuralRulerDemo />
       <PaperStageDemo />
     </DemoSection>
   );
@@ -142,8 +182,8 @@ export function BasicControlStates() {
             <h3 id={`${prefix}-title`} className="text-ui-title">{state}</h3>
             <div className="control-sample">
               <span className="text-ui-action">Button</span>
-              <Button {...controlProps} aria-describedby={invalid && `${prefix}-button-error`}>Save assignment</Button>
-              {invalid && <p className="control-error" id={`${prefix}-button-error`}>Enter an assignment title before saving.</p>}
+              <Button disabled={disabled}>Save assignment</Button>
+              {invalid && <p className="text-ui-hint text-muted-foreground">Invalid/Error: N/A. Use the associated field to show errors.</p>}
             </div>
             <div className="control-sample">
               <label className="text-ui-action" htmlFor={`${prefix}-title-input`}>Input</label>
@@ -153,7 +193,8 @@ export function BasicControlStates() {
             </div>
             <div className="control-sample">
               <span className="text-ui-action">Select</span>
-              <SubjectSelect {...controlProps} aria-label="Select subject" aria-describedby={invalid && `${prefix}-select-error`} />
+              <SubjectSelect {...controlProps} defaultValue={state === "Default" ? null : undefined}
+                aria-label="Select subject" aria-describedby={invalid && `${prefix}-select-error`} />
               {invalid && <p className="control-error" id={`${prefix}-select-error`}>This subject is unavailable for the class.</p>}
             </div>
             <div className="control-sample">
@@ -175,8 +216,8 @@ export function BasicControlStates() {
             </div>
             <div className="control-sample">
               <span className="text-ui-action">Toggle</span>
-              <Toggle {...controlProps} variant="outline" aria-describedby={invalid && `${prefix}-toggle-error`}>Show hints</Toggle>
-              {invalid && <p className="control-error" id={`${prefix}-toggle-error`}>Hints are required for this activity.</p>}
+              <Toggle disabled={disabled} variant="outline">Show hints</Toggle>
+              {invalid && <p className="text-ui-hint text-muted-foreground">Invalid/Error: N/A. Use the associated field or group to show errors.</p>}
             </div>
             <div className="control-sample">
               <span className="text-ui-action">Checkbox</span>
@@ -210,18 +251,37 @@ export function BasicControlStates() {
 
 export function ButtonExamples() {
   const toast = ToastPrimitive.useToastManager();
+  const [submissions, setSubmissions] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const pending = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (pending.current !== null) window.clearTimeout(pending.current);
+  }, []);
+
+  function runAi() {
+    if (pending.current !== null) return;
+    pending.current = window.setTimeout(() => {
+      pending.current = null;
+      setLoading(false);
+    }, 500);
+    setLoading(true);
+    setSubmissions((count) => count + 1);
+  }
+
   return (
     <div className="button-examples button-audit">
       <Button onClick={() => toast.add({
         title: "Draft saved", description: "Your assignment is ready to edit.", type: "success",
       })}>Save draft</Button>
-      <Button variant="ai">Run AI</Button>
+      <Button variant="ai" loading={loading} onClick={runAi} aria-label="Run AI">Run AI</Button>
       <Button variant="destructive">Delete draft</Button>
       <Button variant="magenta">Take over review</Button>
       <Button variant="outline" onClick={() => toast.add({ title: "Share link generated", type: "info" })}>Generate link</Button>
       <Button variant="ai" loading>Analyzing</Button>
       <Button variant="magenta" disabled>Takeover unavailable</Button>
       <Button variant="ai" focusMode="inset">Run AI · Inset focus</Button>
+      <p className="button-submissions text-ui-hint" role="status">AI submissions: {submissions}</p>
     </div>
   );
 }

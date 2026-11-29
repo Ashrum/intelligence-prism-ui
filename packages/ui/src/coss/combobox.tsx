@@ -47,7 +47,7 @@ export function ComboboxChipsInput({
   return (
     <ComboboxPrimitive.Input
       className={cn(
-        "min-w-12 flex-1 text-base text-foreground outline-none sm:text-sm [[data-slot=combobox-chip]+&]:ps-0.5",
+        "min-w-12 flex-1 text-base text-foreground outline-none disabled:text-disabled-foreground disabled:cursor-not-allowed placeholder:text-placeholder-foreground placeholder:opacity-100 sm:text-sm [[data-slot=combobox-chip]+&]:ps-0.5",
         sizeValue === "sm" ? "ps-1.5" : "ps-2",
         className,
       )}
@@ -81,7 +81,7 @@ export function ComboboxInput({
 
   return (
     <ComboboxPrimitive.InputGroup
-      className="relative not-has-[>*.w-full]:w-fit w-full text-foreground has-disabled:opacity-64"
+      className="relative not-has-[>*.w-full]:w-fit w-full text-foreground has-disabled:text-disabled-foreground has-disabled:cursor-not-allowed"
       data-slot="combobox-input-group"
     >
       {startAddon && (
@@ -105,7 +105,6 @@ export function ComboboxInput({
         data-slot="combobox-input"
         render={
           <Input
-            className="has-disabled:opacity-100"
             nativeInput
             size={sizeValue}
           />
@@ -115,7 +114,7 @@ export function ComboboxInput({
       {showTrigger && (
         <ComboboxTrigger
           className={cn(
-            "absolute top-1/2 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-opacity pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+            "absolute top-1/2 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent not-disabled:not-data-disabled:opacity-80 disabled:cursor-not-allowed data-disabled:cursor-not-allowed outline-none transition-opacity pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 not-disabled:not-data-disabled:hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
             sizeValue === "sm" ? "end-0" : "end-0.5",
           )}
           {...triggerProps}
@@ -128,7 +127,7 @@ export function ComboboxInput({
       {showClear && (
         <ComboboxClear
           className={cn(
-            "absolute top-1/2 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-opacity pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+            "absolute top-1/2 inline-flex size-8 shrink-0 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md border border-transparent not-disabled:not-data-disabled:opacity-80 disabled:cursor-not-allowed data-disabled:cursor-not-allowed outline-none transition-opacity pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 not-disabled:not-data-disabled:hover:opacity-100 has-[+[data-slot=combobox-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
             sizeValue === "sm" ? "end-0" : "end-0.5",
           )}
           {...clearProps}
@@ -215,7 +214,7 @@ export function ComboboxItem({
   return (
     <ComboboxPrimitive.Item
       className={cn(
-        "grid min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-default grid-cols-[1rem_minmax(0,1fr)] items-center gap-2 rounded-sm py-1 ps-2 pe-4 text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "grid min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-default grid-cols-[1rem_minmax(0,1fr)] items-center gap-2 rounded-sm py-1 ps-2 pe-4 text-base outline-none data-highlighted:not-data-disabled:bg-accent data-highlighted:not-data-disabled:text-accent-foreground data-disabled:cursor-not-allowed data-disabled:text-disabled-foreground sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       data-slot="combobox-item"
@@ -379,7 +378,7 @@ export function ComboboxChips({
   return (
     <ComboboxPrimitive.Chips
       className={cn(
-        "relative inline-flex min-h-9 w-full flex-wrap gap-1 rounded-md border border-input bg-background p-[calc(--spacing(1)-1px)] text-base ring-ring transition-shadow *:min-h-7 not-has-disabled:hover:bg-accent has-focus-visible:outline-hidden has-focus-visible:border-ring has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] has-focus-visible:ring-offset-background has-disabled:pointer-events-none has-data-[size=lg]:min-h-10 has-data-[size=sm]:min-h-8 aria-invalid:border-error-border has-aria-invalid:border-error-border has-disabled:opacity-64 has-focus-visible:aria-invalid:border-error-border has-focus-visible:has-aria-invalid:border-error-border has-data-[size=lg]:*:min-h-8 has-data-[size=sm]:*:min-h-6 sm:min-h-8 sm:text-sm sm:has-data-[size=lg]:min-h-9 sm:has-data-[size=sm]:min-h-7 sm:*:min-h-6 sm:has-data-[size=lg]:*:min-h-7 sm:has-data-[size=sm]:*:min-h-5",
+        "relative inline-flex min-h-9 w-full flex-wrap gap-1 rounded-md border border-input bg-background p-[calc(--spacing(1)-1px)] text-base ring-ring transition-shadow *:min-h-7 not-has-disabled:hover:bg-accent has-focus-visible:outline-hidden has-focus-visible:border-ring has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-offset-[length:var(--ole-border-focus-ring-offset)] has-focus-visible:ring-offset-background has-data-[size=lg]:min-h-10 has-data-[size=sm]:min-h-8 aria-invalid:border-error-border has-aria-invalid:border-error-border has-disabled:bg-card has-disabled:cursor-not-allowed has-focus-visible:aria-invalid:border-error-border has-focus-visible:has-aria-invalid:border-error-border has-data-[size=lg]:*:min-h-8 has-data-[size=sm]:*:min-h-6 sm:min-h-8 sm:text-sm sm:has-data-[size=lg]:min-h-9 sm:has-data-[size=sm]:min-h-7 sm:*:min-h-6 sm:has-data-[size=lg]:*:min-h-7 sm:has-data-[size=sm]:*:min-h-5",
         className,
       )}
       data-slot="combobox-chips"
