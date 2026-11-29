@@ -3,7 +3,7 @@ import {
   CommandEmpty, CommandInput, CommandItem, CommandList, CommandPanel, Kbd, Popover, PopoverClose, PopoverPopup,
   PopoverTitle, PopoverTrigger, Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger, TopBar,
 } from "@ole/ui";
-import { Bell, BookOpen, ChartNoAxesColumnIncreasing, ClipboardCheck, Menu, Search, Sparkles } from "lucide-react";
+import { Bell, BellDot, BookOpen, ChartNoAxesColumnIncreasing, Circle, ClipboardCheck, Menu, Search, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DemoSection } from "./demo-section";
 
@@ -33,11 +33,13 @@ function areaHref(area: Area["id"]) {
   return `?${params}#teacher-topbar`;
 }
 
-function AreaLinks({ active, underline = false, inSheet = false }: {
+function AreaLinks({ active, example, inSheet = false }: {
   active: Area["id"];
-  underline?: boolean;
+  example: TopbarExample;
   inSheet?: boolean;
 }) {
+  const underline = example.underline && !inSheet;
+
   return (
     <nav aria-label="教师工作台一级导航" className={inSheet ? "flex flex-col gap-1" : "teacher-topbar-nav"}
       data-underline={underline || undefined}>
@@ -49,7 +51,8 @@ function AreaLinks({ active, underline = false, inSheet = false }: {
           {!underline && <Icon aria-hidden="true" />}
           <span className="teacher-topbar-nav-label">{label}</span>
           {id === "grading" && (
-            <Badge size="sm" variant={underline ? "info" : "warning"}>
+            <Badge size="sm" variant={underline ? "info" : "warning"}
+              className={example.id === "candidate" ? "teacher-topbar-reminder-count" : undefined}>
               <span className="sr-only">待处理 </span>3
             </Badge>
           )}
@@ -83,13 +86,13 @@ function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
                   render={<Button size="icon-sm" variant="ghost" />}><Menu aria-hidden="true" /></SheetTrigger>
                 <SheetPopup side="left" className="max-w-xs" closeProps={{ "aria-label": "关闭工作台导航" }}>
                   <SheetHeader><SheetTitle>工作台导航</SheetTitle></SheetHeader>
-                  <SheetPanel><AreaLinks active={active} inSheet /></SheetPanel>
+                  <SheetPanel><AreaLinks active={active} example={example} inSheet /></SheetPanel>
                 </SheetPopup>
               </Sheet>
               <span className="text-ui-action whitespace-nowrap">教师工作台</span>
             </>
           }
-          context={<AreaLinks active={active} underline={example.underline} />}
+          context={<AreaLinks active={active} example={example} />}
           actions={
             <>
               <CommandDialogTrigger aria-label="搜索工作台页面" aria-keyshortcuts="Control+K Meta+K"
@@ -102,8 +105,7 @@ function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
               <Popover>
                 <PopoverTrigger aria-label={noticeLabel}
                   render={<Button variant="ghost" size="icon-sm" className="teacher-topbar-bell" />}>
-                  <Bell aria-hidden="true" />
-                  {unread && <span aria-hidden="true" className="teacher-topbar-notice-dot" />}
+                  {unread ? <BellDot aria-hidden="true" /> : <Bell aria-hidden="true" />}
                 </PopoverTrigger>
                 <PopoverPopup align="end" collisionPadding={8}
                   className={dailyStyle ? "w-80 max-w-[var(--available-width)] rounded-2xl" : "w-72 max-w-[var(--available-width)]"}>
@@ -115,8 +117,9 @@ function TeacherTopbar({ example, active, unread, onReadAll, shortcut }: {
                   <ul className="mt-1 divide-y divide-border">
                     {notices.map(({ title, detail }) => (
                       <li className="flex items-start gap-2 py-2" key={title}>
-                        <span aria-hidden="true" data-unread={unread || undefined}
-                          className="mt-2 size-1.5 shrink-0 rounded-full data-unread:bg-(--ole-accent-magenta-ui)" />
+                        <Circle aria-hidden="true" data-unread={unread || undefined}
+                          size={6} fill="currentColor" stroke="none"
+                          className="mt-2 shrink-0 text-(--ole-accent-magenta-ui) not-data-unread:invisible" />
                         <div className="min-w-0 space-y-1">
                           <p className="text-ui-action">
                             {title}{unread && <span className="sr-only">，未读</span>}

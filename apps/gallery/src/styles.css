@@ -192,21 +192,18 @@
   border-radius: var(--ole-radius-pill);
 }
 
-.teacher-topbar-notice-dot {
-  position: absolute;
-  inset-inline-end: var(--ole-spacing-2);
-  inset-block-start: var(--ole-spacing-2);
-  inline-size: var(--ole-spacing-6);
-  block-size: var(--ole-spacing-6);
-  border-radius: var(--ole-radius-pill);
-  background: var(--ole-accent-magenta-ui);
-  box-shadow: 0 0 0 var(--ole-border-width) var(--ole-surface-layer-1);
-  pointer-events: none;
+.teacher-topbar-bell .lucide-bell-dot circle {
+  fill: var(--ole-accent-magenta-ui);
+  stroke: var(--ole-accent-magenta-ui);
 }
 
-[data-teacher-topbar-variant="daily"] .teacher-topbar-notice-dot {
-  inset-inline-end: calc(var(--ole-spacing-6) + var(--ole-border-width));
-  inset-block-start: var(--ole-spacing-6);
+.teacher-topbar-reminder-count {
+  background-color: var(--ole-accent-magenta-ui);
+  color: var(--ole-text-primary);
+}
+
+[data-ole-context="dark"] .teacher-topbar-reminder-count {
+  color: var(--ole-accent-magenta-solid-fg);
 }
 
 .teacher-topbar-preview .teacher-topbar-menu {
