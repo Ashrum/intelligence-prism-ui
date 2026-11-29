@@ -105,7 +105,7 @@ function StructuralRulerDemo() {
   return (
     <section aria-labelledby="foundation-ruler-title">
       <h3 id="foundation-ruler-title" className="text-ui-title">Structural ruler</h3>
-      <PrismRulerShell appearance="paper" columns={rulerSections} rows={rulerRows}
+      <PrismRulerShell inset columns={rulerSections} rows={rulerRows}
         activeRow={active.row} activeColumn={active.column}>
         <div className="foundation-ruler-grid">
           {rulerQuestions.map((question) => rulerSections.map((column) => {
