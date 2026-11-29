@@ -7,11 +7,13 @@ import {
   InfoIcon,
   LoaderCircleIcon,
   TriangleAlertIcon,
+  XIcon,
 } from "lucide-react";
 import type React from "react";
+import { createContext, useContext } from "react";
 import { cn } from "../cn.js";
 import { usePortalProps } from "../portal-scope.js";
-import { buttonVariants } from "./button.js";
+import { Button, buttonVariants } from "./button.js";
 
 const TOAST_ICONS = {
   error: CircleAlertIcon,
@@ -30,6 +32,30 @@ type ToastData = {
   >;
   tooltipStyle?: boolean;
 };
+
+function getToastRootProps(rootProps: ToastData["rootProps"]): NonNullable<ToastData["rootProps"]> {
+  return {
+    ...rootProps,
+    onKeyDown(event) {
+      rootProps?.onKeyDown?.(event);
+      // Base UI closes the focused toast. Keep the Escape inside its layer.
+      if (event.key === "Escape") event.stopPropagation();
+    },
+  };
+}
+
+function ToastDismiss() {
+  return (
+    <Toast.Close
+      render={<Button variant="ghost" size="icon-xs" focusMode="inset" />}
+      aria-label="Dismiss notification"
+      // A click should leave the focus on the control the user was working with.
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      <XIcon aria-hidden="true" />
+    </Toast.Close>
+  );
+}
 
 function getSwipeDirection(position: ToastPosition): SwipeDirection[] {
   const verticalDirection: SwipeDirection = position.startsWith("top")
@@ -96,7 +122,7 @@ function Toasts({
             <Toast.Root
               key={toast.id}
               className={cn(
-                "absolute z-[calc(-1*var(--toast-index,0))] h-(--toast-calc-height) w-full select-none rounded-lg border bg-popover data-behind:not-data-expanded:bg-muted text-popover-foreground shadow-overlay transition-[transform,opacity,height,background-color] duration-[var(--ole-motion-duration-normal)]",
+                "absolute z-[calc(-1*var(--toast-index,0))] h-(--toast-calc-height) w-full select-none rounded-lg border border-overlay-edge bg-popover data-behind:not-data-expanded:bg-muted text-popover-foreground shadow-overlay transition-[transform,opacity,height,background-color] duration-[var(--ole-motion-duration-normal)]",
                 // Base positioning using data-position
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
@@ -138,19 +164,20 @@ function Toasts({
                 "data-expanded:data-ending-style:data-[swipe-direction=down]:transform-[translateY(calc(var(--toast-swipe-movement-y)+100%+var(--toast-inset)))]",
                 upsertReplayClassName(toast),
               )}
-              {...toastData?.rootProps}
+              {...getToastRootProps(toastData?.rootProps)}
               data-position={position}
+              data-slot="toast-popup"
               swipeDirection={swipeDirection}
               toast={toast}
             >
-              <Toast.Content className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-hidden px-3.5 py-3 text-sm transition-opacity duration-[var(--ole-motion-duration-normal)] data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
-                <div className="flex gap-2">
+              <Toast.Content className="pointer-events-auto flex flex-wrap items-center justify-between gap-(--ole-inline-gap) overflow-hidden p-(--ole-panel-padding) text-sm transition-opacity duration-[var(--ole-motion-duration-normal)] data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
+                <div className="flex min-w-0 flex-1 basis-32 gap-(--ole-inline-gap) wrap-anywhere">
                   {Icon && (
                     <div
                       className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                       data-slot="toast-icon"
                     >
-                      <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive-foreground in-data-[type=info]:text-info-foreground in-data-[type=success]:text-success-foreground in-data-[type=warning]:text-warning-foreground in-data-[type=loading]:opacity-80" />
+                      <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive-foreground in-data-[type=info]:text-info-foreground in-data-[type=success]:text-success-foreground in-data-[type=warning]:text-warning-foreground" />
                     </div>
                   )}
 
@@ -165,14 +192,17 @@ function Toasts({
                     />
                   </div>
                 </div>
-                {toast.actionProps && (
-                  <Toast.Action
-                    className={buttonVariants({ size: "xs" })}
-                    data-slot="toast-action"
-                  >
-                    {toast.actionProps.children}
-                  </Toast.Action>
-                )}
+                <div className="ms-auto flex flex-wrap items-center gap-1">
+                  {toast.actionProps && (
+                    <Toast.Action
+                      className={buttonVariants({ size: "xs" })}
+                      data-slot="toast-action"
+                    >
+                      {toast.actionProps.children}
+                    </Toast.Action>
+                  )}
+                  <ToastDismiss />
+                </div>
               </Toast.Content>
             </Toast.Root>
           );
@@ -217,29 +247,30 @@ function AnchoredToasts({
             >
               <Toast.Root
                 className={cn(
-                  "relative text-balance border bg-popover text-popover-foreground text-xs shadow-overlay transition-[scale,opacity] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0",
+                  "relative text-balance border border-overlay-edge bg-popover text-popover-foreground text-xs shadow-overlay transition-[scale,opacity] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0",
                   tooltipStyle
                     ? "rounded-md"
                     : "rounded-lg",
                   upsertReplayClassName(toast),
                 )}
-                {...toastData?.rootProps}
+                {...getToastRootProps(toastData?.rootProps)}
                 data-slot="toast-popup"
                 toast={toast}
               >
                 {tooltipStyle ? (
-                  <Toast.Content className="pointer-events-auto px-2 py-1">
+                  <Toast.Content className="pointer-events-auto flex items-center gap-(--ole-inline-gap) px-(--ole-inline-gap) py-1">
                     <Toast.Title data-slot="toast-title" />
+                    <ToastDismiss />
                   </Toast.Content>
                 ) : (
-                  <Toast.Content className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-hidden px-3.5 py-3 text-sm">
-                    <div className="flex gap-2">
+                  <Toast.Content className="pointer-events-auto flex flex-wrap items-center justify-between gap-(--ole-inline-gap) overflow-hidden p-(--ole-panel-padding) text-sm">
+                    <div className="flex min-w-0 flex-1 basis-32 gap-(--ole-inline-gap) wrap-anywhere">
                       {Icon && (
                         <div
                           className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                           data-slot="toast-icon"
                         >
-                          <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive-foreground in-data-[type=info]:text-info-foreground in-data-[type=success]:text-success-foreground in-data-[type=warning]:text-warning-foreground in-data-[type=loading]:opacity-80" />
+                          <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive-foreground in-data-[type=info]:text-info-foreground in-data-[type=success]:text-success-foreground in-data-[type=warning]:text-warning-foreground" />
                         </div>
                       )}
 
@@ -262,6 +293,7 @@ function AnchoredToasts({
                         {toast.actionProps.children}
                       </Toast.Action>
                     )}
+                    <ToastDismiss />
                   </Toast.Content>
                 )}
               </Toast.Root>
@@ -278,6 +310,9 @@ export const toastManager: ReturnType<typeof Toast.createToastManager> =
 
 export const anchoredToastManager: ReturnType<typeof Toast.createToastManager> =
   Toast.createToastManager();
+
+const ToastProviderContext = createContext(false);
+const AnchoredToastProviderContext = createContext(false);
 
 export type ToastPosition =
   | "top-left"
@@ -298,11 +333,14 @@ export function ToastProvider({
   portalProps,
   ...props
 }: ToastProviderProps): React.ReactElement {
+  const nested = useContext(ToastProviderContext);
   return (
-    <Toast.Provider toastManager={toastManager} {...props}>
-      {children}
-      <Toasts portalProps={portalProps} position={position} />
-    </Toast.Provider>
+    <ToastProviderContext.Provider value>
+      <Toast.Provider toastManager={nested ? undefined : toastManager} {...props}>
+        {children}
+        <Toasts portalProps={portalProps} position={position} />
+      </Toast.Provider>
+    </ToastProviderContext.Provider>
   );
 }
 
@@ -315,11 +353,14 @@ export function AnchoredToastProvider({
   portalProps,
   ...props
 }: AnchoredToastProviderProps): React.ReactElement {
+  const nested = useContext(AnchoredToastProviderContext);
   return (
-    <Toast.Provider toastManager={anchoredToastManager} {...props}>
-      {children}
-      <AnchoredToasts portalProps={portalProps} />
-    </Toast.Provider>
+    <AnchoredToastProviderContext.Provider value>
+      <Toast.Provider toastManager={nested ? undefined : anchoredToastManager} {...props}>
+        {children}
+        <AnchoredToasts portalProps={portalProps} />
+      </Toast.Provider>
+    </AnchoredToastProviderContext.Provider>
   );
 }
 

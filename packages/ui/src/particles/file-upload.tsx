@@ -100,10 +100,10 @@ export function FileUpload({
           if (accepted.length) update(multiple ? [...files, ...accepted] : accepted.slice(0, 1));
         }}
       />
-      <Button ref={trigger} variant="outline" disabled={disabled} aria-describedby={fileHint ? hintId : undefined} onClick={() => input.current?.click()}>
+      <Button ref={trigger} variant="outline" className="hover:bg-accent data-pressed:bg-accent" disabled={disabled} aria-describedby={fileHint ? hintId : undefined} onClick={() => input.current?.click()}>
         <FilePlus aria-hidden="true" /> {label}
       </Button>
-      {fileHint && <p id={hintId} className="text-xs text-muted-foreground">{fileHint}</p>}
+      {fileHint && <p id={hintId} className="text-xs text-muted-foreground tabular-nums">{fileHint}</p>}
       {files.length > 0 && (
         <ul aria-label={queueLabel} role="list" className="grid w-full gap-1">
           {files.map((file, index) => (

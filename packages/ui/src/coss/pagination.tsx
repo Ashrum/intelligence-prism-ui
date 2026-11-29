@@ -58,15 +58,12 @@ export function PaginationLink({
 }: PaginationLinkProps): React.ReactElement {
   const defaultProps = {
     "aria-current": isActive ? ("page" as const) : undefined,
-    className: render
-      ? className
-      : cn(
-          buttonVariants({
-            size,
-            variant: isActive ? "outline" : "ghost",
-          }),
-          className,
-        ),
+    className: cn(
+      !render && buttonVariants({ size, variant: isActive ? "outline" : "ghost" }),
+      !render && isActive && "border-info-border bg-info text-info-foreground hover:bg-accent hover:text-accent-foreground data-pressed:bg-accent",
+      "tabular-nums",
+      className,
+    ),
     "data-active": isActive,
     "data-slot": "pagination-link",
   };

@@ -12,7 +12,7 @@ export function FilterBar({ className, ...props }: ComponentProps<"section">) {
 }
 
 export function FilterBarHeader({ expanded, className, ...props }: ComponentProps<"div"> & { expanded: boolean }) {
-  return <div className={cn("flex min-w-0 items-center gap-2 px-3", expanded ? "min-h-9 border-b border-border" : "min-h-[34px]", className)} {...props} />;
+  return <div className={cn("flex min-w-0 items-center gap-2 px-3", expanded ? "min-h-[calc(var(--ole-control-height-md)+var(--ole-spacing-4))] border-b border-border" : "min-h-[calc(var(--ole-control-height-md)+var(--ole-spacing-2))]", className)} {...props} />;
 }
 
 export function FilterBarChips({ className, ...props }: ComponentProps<"div">) {
@@ -21,7 +21,7 @@ export function FilterBarChips({ className, ...props }: ComponentProps<"div">) {
 
 export function FilterChipRemove({ className, ...props }: ComponentProps<typeof Button> & { "aria-label": string }) {
   return (
-    <Button type="button" size="icon-xs" variant="outline" className={cn("border-border dark:bg-popover dark:hover:bg-accent motion-reduce:transition-none", className)} {...props}>
+    <Button type="button" size="icon-xs" variant="outline" className={cn("bg-card hover:bg-accent data-pressed:bg-accent motion-reduce:transition-none", className)} {...props}>
       <X aria-hidden="true" />
     </Button>
   );
@@ -37,7 +37,7 @@ export function FilterChipShell({ children, label, removeLabel, onRemove, classN
     <Group className={cn("shrink-0", className)} {...props}>
       <GroupText
         className={cn(buttonVariants({ size: "xs", variant: "outline" }),
-          "pointer-events-none max-w-48 border-border text-muted-foreground dark:bg-popover motion-reduce:transition-none")}
+          "pointer-events-none max-w-48 bg-card text-muted-foreground motion-reduce:transition-none")}
         title={label}
       >
         <span className="truncate">{label}</span>
@@ -67,13 +67,13 @@ export function FilterChipOptions({ options, value, valueLabel, triggerLabel, op
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        render={<Button size="xs" variant="outline" className="max-w-48 border-border dark:bg-popover dark:hover:bg-accent motion-reduce:transition-none" />}
+        render={<Button size="xs" variant="outline" className="max-w-48 bg-card hover:bg-accent data-pressed:bg-accent motion-reduce:transition-none" />}
         aria-label={triggerLabel}
       >
         <span className="truncate">{selected?.label ?? valueLabel}</span>
         <ChevronDown aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverPopup align="start" className="min-w-36 max-w-(--available-width) border-border motion-reduce:transition-none [&>[data-slot=popover-viewport]]:p-1">
+      <PopoverPopup align="start" className="min-w-36 max-w-(--available-width) motion-reduce:transition-none [&>[data-slot=popover-viewport]]:p-1">
         <PopoverTitle className="sr-only">{optionsLabel}</PopoverTitle>
         <div className="grid gap-0.5">
           {choices.map((option) => {

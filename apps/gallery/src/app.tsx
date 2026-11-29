@@ -41,6 +41,12 @@ import {
   DialogTitle,
   DialogTrigger,
   Input,
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
   Popover,
   PopoverClose,
   PopoverDescription,
@@ -75,6 +81,7 @@ import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
+import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
 import { WaveTwoDemos } from "./wave-two-demos";
 
 const themes = {
@@ -88,8 +95,11 @@ const densityKey = "ole-gallery-density";
 const sections = [
   { id: "foundations", label: "Foundations" },
   { id: "controls", label: "Controls" },
+  { id: "indicators", label: "Indicators" },
   { id: "overlays", label: "Overlays" },
+  { id: "scoped-overlays", label: "Scoped overlays" },
   { id: "data", label: "Data display" },
+  { id: "page-states", label: "Page states" },
   { id: "virtual-list", label: "Virtual list" },
   { id: "resizable-panels", label: "Resizable panels" },
   { id: "date-picker", label: "Date picker" },
@@ -103,9 +113,10 @@ const subjects = [
   { value: "language", label: "Language arts" },
 ];
 const assignmentRows = [
-  { id: "linear-equations", title: "Linear equations", subject: "Mathematics", status: "Ready" },
-  { id: "states-of-matter", title: "States of matter", subject: "Science", status: "In review" },
-  { id: "reading-inference", title: "Reading inference", subject: "Language arts", status: "Draft" },
+  { id: "linear-equations", title: "Linear equations", subject: "Mathematics", status: "Ready", submitted: 28, reviewed: 28, due: "Nov 24", reviewer: "R. Chen" },
+  { id: "states-of-matter", title: "States of matter", subject: "Science", status: "In review", submitted: 31, reviewed: 19, due: "Nov 25", reviewer: "M. Lin" },
+  { id: "reading-inference", title: "Reading inference", subject: "Language arts", status: "Draft", submitted: 0, reviewed: 0, due: "Nov 27", reviewer: "S. Wu" },
+  { id: "fractions", title: "Equivalent fractions", subject: "Mathematics", status: "Ready", submitted: 24, reviewed: 24, due: "Nov 28", reviewer: "R. Chen" },
 ];
 
 function readPreference(key: string) {
@@ -312,6 +323,10 @@ const assignmentColumns: ColumnDef<(typeof assignmentRows)[number]>[] = [
   { accessorKey: "title", header: "Assignment" },
   { accessorKey: "subject", header: "Subject" },
   { accessorKey: "status", header: "Status" },
+  { accessorKey: "submitted", header: "Submissions" },
+  { accessorKey: "reviewed", header: "Reviewed" },
+  { accessorKey: "due", header: "Due date" },
+  { accessorKey: "reviewer", header: "Reviewer" },
 ];
 const assignmentStatuses = ["Ready", "In review", "Draft", "Archived"].map((status) => ({
   id: status, label: status, count: assignmentRows.filter((row) => row.status === status).length,
@@ -320,9 +335,19 @@ const assignmentStatuses = ["Ready", "In review", "Draft", "Archived"].map((stat
 function DataDisplay() {
   const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState("Ready");
+  const [page, setPage] = useState(1);
   const expandButton = useRef<HTMLButtonElement>(null);
   const rows = status ? assignmentRows.filter((row) => row.status === status) : assignmentRows;
-  const table = useDataTable({ data: rows, columns: assignmentColumns, getRowId: (row) => row.id });
+  const pageSize = 2;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const table = useDataTable({ data: rows.slice((page - 1) * pageSize, page * pageSize), columns: assignmentColumns, getRowId: (row) => row.id });
+  const numericColumn = (id: string) => id === "submitted" || id === "reviewed";
+  const pageArrow = <Button variant="ghost" className="aria-disabled:text-disabled-foreground aria-disabled:hover:bg-transparent" />;
+
+  function filterBy(next: string) {
+    setStatus(next);
+    setPage(1);
+  }
 
   return (
     <DemoSection id="data" title="Data display">
@@ -332,16 +357,16 @@ function DataDisplay() {
           {!expanded && status && (
             <FilterBarChips aria-label="Applied assignment filters">
               <FilterChipShell label="Status" removeLabel={`Remove status filter: ${status}`} onRemove={() => {
-                setStatus("");
+                filterBy("");
                 expandButton.current?.focus();
               }}>
                 <FilterChipOptions options={assignmentStatuses} value={status} valueLabel={status}
-                  triggerLabel={`Change status filter: ${status}`} optionsLabel="Status options" onValueChange={setStatus} />
+                  triggerLabel={`Change status filter: ${status}`} optionsLabel="Status options" onValueChange={filterBy} />
               </FilterChipShell>
             </FilterBarChips>
           )}
           <FilterBarActions
-            reset={{ children: "Reset", disabled: !status, onClick: () => setStatus("") }}
+            reset={{ children: "Reset", disabled: !status, onClick: () => filterBy("") }}
             toggle={{
               ref: expandButton, "aria-expanded": expanded, "aria-controls": "assignment-filter-options",
               children: expanded ? "Collapse filters" : "Expand filters", onClick: () => setExpanded(!expanded),
@@ -352,15 +377,41 @@ function DataDisplay() {
           <div className="flex flex-wrap items-center gap-1 p-2">
             {assignmentStatuses.map((option) => (
               <Button key={option.id} size="xs" variant="outline" aria-pressed={status === option.id}
-                disabled={option.count === 0} onClick={() => setStatus(option.id)}>
+                disabled={option.count === 0} onClick={() => filterBy(option.id)}>
                 {option.label} <span className="tabular-nums">{option.count}</span>
               </Button>
             ))}
           </div>
         </FilterBarBody>
       </FilterBar>
-      <DataTable table={table} aria-label="Example assignment statuses"
-        getCellClassName={({ column }) => column.id === "title" ? "font-medium" : undefined} />
+      <p className="text-ui-hint text-muted-foreground">Scroll the assignment table to see due dates and reviewers.</p>
+      <DataTable table={table} aria-label="Example assignment statuses" tableClassName="min-w-[84rem]"
+        getHeaderClassName={({ column }) => numericColumn(column.id) ? "text-right" : undefined}
+        getCellClassName={({ column }) => numericColumn(column.id) ? "text-right" : column.id === "title" ? "font-medium" : undefined} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-ui-hint text-muted-foreground tabular-nums" role="status">
+          {rows.length} {rows.length === 1 ? "assignment" : "assignments"}. Page {page} of {pageCount}.
+        </p>
+        <Pagination aria-label="Assignment pages" className="mx-0 w-auto">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious render={pageArrow} aria-disabled={page === 1} onClick={() => setPage(Math.max(1, page - 1))} />
+            </PaginationItem>
+            {Array.from({ length: pageCount }, (_, index) => (
+              <PaginationItem key={index}>
+                <PaginationLink render={<Button size="icon" variant={page === index + 1 ? "outline" : "ghost"} />}
+                  className={page === index + 1 ? "border-info-border bg-info text-info-foreground hover:bg-accent hover:text-accent-foreground" : undefined}
+                  aria-label={`Page ${index + 1}`} isActive={page === index + 1} onClick={() => setPage(index + 1)}>
+                  {index + 1}
+                </PaginationLink>
+              </PaginationItem>
+            ))}
+            <PaginationItem>
+              <PaginationNext render={pageArrow} aria-disabled={page === pageCount} onClick={() => setPage(Math.min(pageCount, page + 1))} />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      </div>
     </DemoSection>
   );
 }
@@ -420,8 +471,11 @@ export function App() {
                 <div className="sheet-content">
                   <Foundations density={density} onDensityChange={changeDensity} />
                   <Controls />
+                  <ProgressAndBadges />
                   <Overlays />
+                  <ScopedOverlaysDemo />
                   <DataDisplay />
+                  <PageStatesDemo />
                   <WaveTwoDemos />
                 </div>
               </div>

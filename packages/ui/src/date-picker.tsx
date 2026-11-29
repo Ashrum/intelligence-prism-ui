@@ -12,28 +12,27 @@ export type { DateRange } from "react-day-picker";
 
 export type CalendarProps = Extract<DayPickerProps, { mode: "single" | "range" }>;
 
-const focus = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
-const navButton = `grid size-8 place-items-center rounded-md not-aria-disabled:hover:bg-accent aria-disabled:text-muted-foreground ${focus}`;
+const focus = "outline-none focus-visible:outline-[length:var(--ole-border-focus-ring-width)] focus-visible:-outline-offset-2 focus-visible:outline-ring";
+const navButton = `grid size-(--ole-control-height-md) place-items-center rounded-md not-aria-disabled:hover:bg-accent not-aria-disabled:active:ring-1 not-aria-disabled:active:ring-inset not-aria-disabled:active:ring-[var(--ole-border-strong)] aria-disabled:text-disabled-foreground ${focus}`;
 const calendarClasses = {
   root: "relative w-fit max-w-full text-sm tabular-nums",
   months: "flex flex-wrap gap-4",
   month: "w-63 max-w-full",
-  month_caption: "flex h-8 items-center px-1 pr-20 font-semibold",
+  month_caption: "flex min-h-(--ole-control-height-md) items-center ps-1 pe-[calc(2*var(--ole-control-height-md)+var(--ole-inline-gap))] font-semibold",
   nav: "absolute end-0 top-0 flex gap-1",
   button_previous: navButton,
   button_next: navButton,
   chevron: "size-4 fill-current",
   month_grid: "mt-1 w-full table-fixed border-separate border-spacing-0",
-  weekday: "h-8 text-xs font-medium text-muted-foreground",
+  weekday: "h-(--ole-control-height-sm) text-xs font-medium text-muted-foreground",
   day: "p-0 text-center",
-  day_button: `block h-9 w-full max-w-9 rounded-md hover:bg-accent disabled:cursor-default disabled:line-through disabled:hover:bg-transparent ${focus}`,
+  day_button: `block h-(--ole-control-height-lg) w-full max-w-9 rounded-md enabled:hover:bg-accent enabled:hover:text-accent-foreground enabled:active:ring-1 enabled:active:ring-inset enabled:active:ring-[var(--ole-border-strong)] disabled:cursor-default disabled:text-disabled-foreground disabled:line-through ${focus}`,
   today: "[&>button]:underline [&>button]:underline-offset-4",
   outside: "text-muted-foreground",
-  disabled: "text-muted-foreground",
-  selected: "[&:not(.ole-calendar-range-middle)>button]:bg-primary [&:not(.ole-calendar-range-middle)>button]:font-semibold [&:not(.ole-calendar-range-middle)>button]:text-primary-foreground [&>button:focus-visible]:outline-offset-2",
-  range_middle: "ole-calendar-range-middle bg-accent text-accent-foreground",
-  range_start: "rounded-s-md bg-accent [&>button]:bg-primary [&>button]:text-primary-foreground",
-  range_end: "rounded-e-md bg-accent [&>button]:bg-primary [&>button]:text-primary-foreground",
+  selected: "[&:not(.ole-calendar-range-middle)>button]:font-semibold [&:not(.ole-calendar-range-middle)>button]:ring-1 [&:not(.ole-calendar-range-middle)>button]:ring-inset [&:not(.ole-calendar-range-middle)>button]:ring-info-border [&:not(.ole-calendar-range-middle)>button:enabled:not(:hover)]:bg-info [&:not(.ole-calendar-range-middle)>button:enabled:not(:hover)]:text-info-foreground [&>button:focus-visible]:outline-offset-2",
+  range_middle: "ole-calendar-range-middle bg-info text-info-foreground",
+  range_start: "rounded-s-md bg-info text-info-foreground",
+  range_end: "rounded-e-md bg-info text-info-foreground",
 } satisfies Partial<ClassNames>;
 
 export function Calendar({ locale = zhCN, weekStartsOn = 1, classNames, labels, ...props }: CalendarProps): ReactElement {
@@ -117,10 +116,10 @@ export function DatePicker(props: DatePickerProps): ReactElement {
       <PopoverTrigger
         disabled={disabled}
         aria-label={`${label} · ${formatted || placeholder}`}
-        render={<Button variant="outline" className={cn("justify-start", className)} />}
+        render={<Button variant="outline" className={cn("justify-start hover:bg-accent data-pressed:bg-accent", className)} />}
       >
         <CalendarDays aria-hidden="true" />
-        <span className={formatted ? undefined : "text-muted-foreground"}>{formatted || placeholder}</span>
+        <span className={cn("tabular-nums", !formatted && "text-placeholder-foreground")}>{formatted || placeholder}</span>
       </PopoverTrigger>
       <PopoverPopup
         ref={calendarRef}

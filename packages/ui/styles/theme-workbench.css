@@ -49,6 +49,7 @@
   --color-border: var(--ole-border-subtle);
   --color-input: var(--ole-border-control);
   --color-ring: var(--ole-focus-ring);
+  --color-overlay-edge: var(--ole-overlay-edge);
   --color-focus-inset-primary: var(--ole-focus-inset-on-primary);
   --color-focus-inset-ai: var(--ole-focus-inset-on-ai);
   --color-focus-inset-danger: var(--ole-focus-inset-on-danger);
@@ -173,8 +174,11 @@
 }
 
 @media (forced-colors: active) {
-  [data-slot="meter-track"] { outline: 1px solid CanvasText; }
-  [data-slot="meter-indicator"] { forced-color-adjust: none; background-color: Highlight; }
+  :is([data-slot="meter-track"], [data-slot="progress-track"]) { outline: 1px solid CanvasText; }
+  :is([data-slot="meter-indicator"], [data-slot="progress-indicator"]:not([data-indeterminate])) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
 }
 
 @keyframes ole-spin { to { transform: rotate(360deg); } }
@@ -867,14 +871,40 @@
 [data-slot="workbench-page-state"] {
   display: grid;
   justify-items: start;
-  gap: var(--ole-spacing-8);
-  padding: var(--ole-spacing-16);
+  gap: var(--ole-inline-gap);
+  padding: var(--ole-panel-padding);
   background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-md);
 }
 
-[data-slot="workbench-page-state-description"] { color: var(--ole-text-secondary); }
+[data-slot="workbench-page-state-title"] {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-inline-gap);
+  margin: 0;
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+}
+
+[data-slot="workbench-page-state-title"] > svg {
+  flex: none;
+  inline-size: var(--ole-spacing-16);
+  block-size: var(--ole-spacing-16);
+}
+
+[data-state="error"] > [role="alert"] > [data-slot="workbench-page-state-title"] > svg {
+  color: var(--ole-status-issue-blocking-error-fg);
+}
+
+[data-state="partial-success"] > [role="status"] > [data-slot="workbench-page-state-title"] > svg {
+  color: var(--ole-status-issue-review-recommended-fg);
+}
+
+[data-slot="workbench-page-state-description"] {
+  margin-block-start: var(--ole-spacing-4);
+  color: var(--ole-text-secondary);
+}
 
 [data-slot="workbench-basket-count"] {
   padding-inline: var(--ole-spacing-4);
