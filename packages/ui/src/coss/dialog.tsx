@@ -87,7 +87,7 @@ export function DialogPopup({
       >
         <DialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg origin-center flex-col rounded-lg border border-overlay-edge bg-popover text-popover-foreground shadow-overlay outline-none transition-[scale,opacity,translate] duration-[var(--ole-motion-duration-normal)] will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0 sm:data-ending-style:scale-98 sm:data-starting-style:scale-98",
+            "relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg origin-center flex-col rounded-(--ole-radius-floating) border border-overlay-edge bg-popover text-popover-foreground shadow-overlay outline-none transition-[scale,opacity,translate] duration-[var(--ole-motion-duration-normal)] will-change-transform data-ending-style:opacity-0 data-starting-style:opacity-0 sm:data-ending-style:scale-98 sm:data-starting-style:scale-98",
             bottomStickOnMobile &&
               "max-sm:max-w-none max-sm:origin-bottom max-sm:rounded-none max-sm:border-x-0 max-sm:border-t max-sm:border-b-0 max-sm:data-ending-style:translate-y-4 max-sm:data-starting-style:translate-y-4",
             className,
@@ -142,7 +142,7 @@ export function DialogFooter({
 }): React.ReactElement {
   const defaultProps = {
     className: cn(
-      "flex flex-col-reverse gap-2 px-(--ole-panel-padding) sm:flex-row sm:justify-end sm:rounded-b-[calc(var(--ole-radius-lg)-1px)]",
+      "flex flex-col-reverse gap-2 px-(--ole-panel-padding) sm:flex-row sm:justify-end sm:rounded-b-[calc(var(--ole-radius-floating)-var(--ole-border-width))]",
       variant === "default" && "border-t bg-muted py-(--ole-panel-padding)",
       variant === "bare" &&
         "in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3 pt-4 pb-(--ole-panel-padding)",

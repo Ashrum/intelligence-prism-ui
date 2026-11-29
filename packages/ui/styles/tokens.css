@@ -42,7 +42,7 @@
   --ole-action-primary-bg-pressed: color(srgb 0.03529411764705882 0.03529411764705882 0.043137254901960784 / 1);
   --ole-action-primary-bg-selected: color(srgb 0.22745098039215686 0.22745098039215686 0.25882352941176473 / 1);
   --ole-action-primary-fg: color(srgb 1 1 1 / 1);
-  --ole-border-control: color(srgb 0.5215686274509804 0.5215686274509804 0.5607843137254902 / 1);
+  --ole-border-control: color(srgb 0.5333333333333333 0.5333333333333333 0.5333333333333333 / 1);
   --ole-border-strong: color(srgb 0.3215686274509804 0.3215686274509804 0.3568627450980392 / 1);
   --ole-border-subtle: color(srgb 0.8941176470588236 0.8941176470588236 0.9058823529411765 / 1);
   --ole-chart-categorical-series-1: color(srgb 0.1450980392156863 0.38823529411764707 0.9215686274509803 / 1);
@@ -70,11 +70,11 @@
   --ole-focus-inset-on-magenta: color(srgb 1 1 1 / 1);
   --ole-focus-inset-on-primary: color(srgb 1 1 1 / 1);
   --ole-focus-ring: color(srgb 0.0784313725490196 0.5176470588235295 0.8627450980392157 / 1);
-  --ole-overlay-edge: color(srgb 0.06666666666666667 0.06666666666666667 0.07450980392156863 / 1);
+  --ole-overlay-edge: color(srgb 0.3215686274509804 0.3215686274509804 0.3568627450980392 / 1);
   --ole-overlay-scrim: color(srgb 0 0 0 / 0.32);
   --ole-ruler-active-cursor: color(srgb 0.0784313725490196 0.5176470588235295 0.8627450980392157 / 1);
   --ole-ruler-label: color(srgb 0.38823529411764707 0.38823529411764707 0.4196078431372549 / 1);
-  --ole-ruler-tick-major: color(srgb 0.5215686274509804 0.5215686274509804 0.5607843137254902 / 1);
+  --ole-ruler-tick-major: color(srgb 0.5333333333333333 0.5333333333333333 0.5333333333333333 / 1);
   --ole-ruler-tick-minor: color(srgb 0.8941176470588236 0.8941176470588236 0.9058823529411765 / 1);
   --ole-ruler-track-bg: color(srgb 0.9568627450980393 0.9568627450980393 0.9607843137254902 / 1);
   --ole-selection-bg: color(srgb 0 0.43137254901960786 0.7686274509803922 / 1);
@@ -135,6 +135,7 @@
   --ole-motion-duration-slow: 240ms;
   --ole-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --ole-motion-reduced-duration: 0ms;
+  --ole-radius-floating: 12px;
   --ole-radius-lg: 8px;
   --ole-radius-md: 6px;
   --ole-radius-none: 0px;
@@ -149,6 +150,7 @@
   --ole-ruler-left-width-default: 28px;
   --ole-ruler-top-height-compact: 20px;
   --ole-ruler-top-height-default: 24px;
+  --ole-shadow-menu: 0px 8px 20px -10px color(srgb 0 0 0 / 0.2);
   --ole-shadow-overlay: 0px 16px 40px -16px color(srgb 0 0 0 / 0.2);
   --ole-shadow-sticky-bar: 0px 4px 12px -4px color(srgb 0 0 0 / 0.16);
   --ole-spacing-0: 0px;
@@ -233,7 +235,7 @@
   --ole-action-primary-bg-pressed: color(srgb 0.03529411764705882 0.03529411764705882 0.043137254901960784 / 1);
   --ole-action-primary-bg-selected: color(srgb 0.22745098039215686 0.22745098039215686 0.25882352941176473 / 1);
   --ole-action-primary-fg: color(srgb 1 1 1 / 1);
-  --ole-border-control: color(srgb 0.5215686274509804 0.5215686274509804 0.5607843137254902 / 1);
+  --ole-border-control: color(srgb 0.5333333333333333 0.5333333333333333 0.5333333333333333 / 1);
   --ole-border-strong: color(srgb 0.3215686274509804 0.3215686274509804 0.3568627450980392 / 1);
   --ole-border-subtle: color(srgb 0.8941176470588236 0.8941176470588236 0.9058823529411765 / 1);
   --ole-chart-categorical-series-1: color(srgb 0.1450980392156863 0.38823529411764707 0.9215686274509803 / 1);
@@ -261,11 +263,11 @@
   --ole-focus-inset-on-magenta: color(srgb 1 1 1 / 1);
   --ole-focus-inset-on-primary: color(srgb 1 1 1 / 1);
   --ole-focus-ring: color(srgb 0.0784313725490196 0.5176470588235295 0.8627450980392157 / 1);
-  --ole-overlay-edge: color(srgb 0.06666666666666667 0.06666666666666667 0.07450980392156863 / 1);
+  --ole-overlay-edge: color(srgb 0.3215686274509804 0.3215686274509804 0.3568627450980392 / 1);
   --ole-overlay-scrim: color(srgb 0 0 0 / 0.32);
   --ole-ruler-active-cursor: color(srgb 0.0784313725490196 0.5176470588235295 0.8627450980392157 / 1);
   --ole-ruler-label: color(srgb 0.38823529411764707 0.38823529411764707 0.4196078431372549 / 1);
-  --ole-ruler-tick-major: color(srgb 0.5215686274509804 0.5215686274509804 0.5607843137254902 / 1);
+  --ole-ruler-tick-major: color(srgb 0.5333333333333333 0.5333333333333333 0.5333333333333333 / 1);
   --ole-ruler-tick-minor: color(srgb 0.8941176470588236 0.8941176470588236 0.9058823529411765 / 1);
   --ole-ruler-track-bg: color(srgb 0.9568627450980393 0.9568627450980393 0.9607843137254902 / 1);
   --ole-selection-bg: color(srgb 0 0.43137254901960786 0.7686274509803922 / 1);
@@ -326,6 +328,7 @@
   --ole-motion-duration-slow: 240ms;
   --ole-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --ole-motion-reduced-duration: 0ms;
+  --ole-radius-floating: 12px;
   --ole-radius-lg: 8px;
   --ole-radius-md: 6px;
   --ole-radius-none: 0px;
@@ -340,6 +343,7 @@
   --ole-ruler-left-width-default: 28px;
   --ole-ruler-top-height-compact: 20px;
   --ole-ruler-top-height-default: 24px;
+  --ole-shadow-menu: 0px 8px 20px -10px color(srgb 0 0 0 / 0.2);
   --ole-shadow-overlay: 0px 16px 40px -16px color(srgb 0 0 0 / 0.2);
   --ole-shadow-sticky-bar: 0px 4px 12px -4px color(srgb 0 0 0 / 0.16);
   --ole-spacing-0: 0px;
@@ -452,7 +456,7 @@
   --ole-focus-inset-on-magenta: color(srgb 0.0392156862745098 0.0392156862745098 0.0392156862745098 / 1);
   --ole-focus-inset-on-primary: color(srgb 0.0392156862745098 0.0392156862745098 0.0392156862745098 / 1);
   --ole-focus-ring: color(srgb 0.2 0.6235294117647059 0.9490196078431372 / 1);
-  --ole-overlay-edge: color(srgb 0.9294117647058824 0.9294117647058824 0.9294117647058824 / 1);
+  --ole-overlay-edge: color(srgb 0.44313725490196076 0.44313725490196076 0.4823529411764706 / 1);
   --ole-overlay-scrim: color(srgb 0 0 0 / 0.32);
   --ole-ruler-active-cursor: color(srgb 0.2 0.6235294117647059 0.9490196078431372 / 1);
   --ole-ruler-label: color(srgb 0.5568627450980392 0.5568627450980392 0.596078431372549 / 1);
@@ -517,6 +521,7 @@
   --ole-motion-duration-slow: 240ms;
   --ole-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --ole-motion-reduced-duration: 0ms;
+  --ole-radius-floating: 12px;
   --ole-radius-lg: 8px;
   --ole-radius-md: 6px;
   --ole-radius-none: 0px;
@@ -531,6 +536,7 @@
   --ole-ruler-left-width-default: 28px;
   --ole-ruler-top-height-compact: 20px;
   --ole-ruler-top-height-default: 24px;
+  --ole-shadow-menu: 0px 8px 20px -10px color(srgb 0 0 0 / 0.55);
   --ole-shadow-overlay: 0px 16px 40px -16px color(srgb 0 0 0 / 0.7);
   --ole-shadow-sticky-bar: 0px 4px 12px -4px color(srgb 0 0 0 / 0.45);
   --ole-spacing-0: 0px;
@@ -615,7 +621,7 @@
   --ole-action-primary-bg-pressed: color(srgb 0.03529411764705882 0.03529411764705882 0.043137254901960784 / 1);
   --ole-action-primary-bg-selected: color(srgb 0.22745098039215686 0.22745098039215686 0.25882352941176473 / 1);
   --ole-action-primary-fg: color(srgb 1 1 1 / 1);
-  --ole-border-control: color(srgb 0.5215686274509804 0.5215686274509804 0.5607843137254902 / 1);
+  --ole-border-control: color(srgb 0.5333333333333333 0.5333333333333333 0.5333333333333333 / 1);
   --ole-border-strong: color(srgb 0.3215686274509804 0.3215686274509804 0.3568627450980392 / 1);
   --ole-border-subtle: color(srgb 0.8941176470588236 0.8941176470588236 0.9058823529411765 / 1);
   --ole-chart-categorical-series-1: color(srgb 0.1450980392156863 0.38823529411764707 0.9215686274509803 / 1);
@@ -643,11 +649,11 @@
   --ole-focus-inset-on-magenta: color(srgb 1 1 1 / 1);
   --ole-focus-inset-on-primary: color(srgb 1 1 1 / 1);
   --ole-focus-ring: color(srgb 0.0784313725490196 0.5176470588235295 0.8627450980392157 / 1);
-  --ole-overlay-edge: color(srgb 0.06666666666666667 0.06666666666666667 0.07450980392156863 / 1);
+  --ole-overlay-edge: color(srgb 0.3215686274509804 0.3215686274509804 0.3568627450980392 / 1);
   --ole-overlay-scrim: color(srgb 0 0 0 / 0.32);
   --ole-ruler-active-cursor: color(srgb 0.0784313725490196 0.5176470588235295 0.8627450980392157 / 1);
   --ole-ruler-label: color(srgb 0.38823529411764707 0.38823529411764707 0.4196078431372549 / 1);
-  --ole-ruler-tick-major: color(srgb 0.5215686274509804 0.5215686274509804 0.5607843137254902 / 1);
+  --ole-ruler-tick-major: color(srgb 0.5333333333333333 0.5333333333333333 0.5333333333333333 / 1);
   --ole-ruler-tick-minor: color(srgb 0.8941176470588236 0.8941176470588236 0.9058823529411765 / 1);
   --ole-ruler-track-bg: color(srgb 0.9568627450980393 0.9568627450980393 0.9607843137254902 / 1);
   --ole-selection-bg: color(srgb 0 0.43137254901960786 0.7686274509803922 / 1);
@@ -708,6 +714,7 @@
   --ole-motion-duration-slow: 240ms;
   --ole-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --ole-motion-reduced-duration: 0ms;
+  --ole-radius-floating: 12px;
   --ole-radius-lg: 8px;
   --ole-radius-md: 6px;
   --ole-radius-none: 0px;
@@ -722,6 +729,7 @@
   --ole-ruler-left-width-default: 28px;
   --ole-ruler-top-height-compact: 20px;
   --ole-ruler-top-height-default: 24px;
+  --ole-shadow-menu: 0px 8px 20px -10px color(srgb 0 0 0 / 0.2);
   --ole-shadow-overlay: 0px 16px 40px -16px color(srgb 0 0 0 / 0.2);
   --ole-shadow-sticky-bar: 0px 4px 12px -4px color(srgb 0 0 0 / 0.16);
   --ole-spacing-0: 0px;

@@ -301,7 +301,7 @@ function Overlays() {
               <AlertDialogDescription>Unsaved assignment changes will be lost.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogClose render={<Button variant="outline" />}>Keep draft</AlertDialogClose>
+              <AlertDialogClose render={<Button variant="ghost" />}>Keep draft</AlertDialogClose>
               <AlertDialogClose render={<Button variant="destructive" />}
                 onClick={() => toast.add({ title: "Draft discarded" })}>Discard</AlertDialogClose>
             </AlertDialogFooter>
@@ -473,7 +473,7 @@ export function App() {
               <div>
                 <h1>Component Gallery</h1>
                 <p className="text-read-body text-muted-foreground">
-                  Explore the controls, overlays and Smart Prism theme in <code>@ole/ui</code>.
+                  Shared <code>@ole/ui</code> components with visual guidance from <a className="underline underline-offset-4" href="https://vercel.com/geist/">Geist</a>.
                 </p>
               </div>
               <a href="#controls" className="jump-link text-ui-action">

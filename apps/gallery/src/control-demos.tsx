@@ -2,6 +2,7 @@ import {
   Badge, Combobox, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup, NumberField,
   NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement, NumberFieldInput, Slider, SliderValue,
 } from "@ole/ui";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { DemoSection } from "./demo-section";
 
@@ -104,7 +105,7 @@ export function SearchablePickerDemo() {
         <Combobox items={students} value={student} onValueChange={setStudent}
           itemToStringLabel={(item) => item.name} itemToStringValue={(item) => item.number}
           filter={(item, query) => [item.name, item.number, item.seat].some((value) => value.includes(query.trim()))}>
-          <ComboboxInput id="gallery-student-search" className="w-full" showClear placeholder="按姓名、学号或座号搜索"
+          <ComboboxInput id="gallery-student-search" className="w-full" showClear placeholder="按姓名、学号或座号搜索" startAddon={<Search aria-hidden="true" />}
             clearProps={{ "aria-label": "清除已选学生" }} triggerProps={{ "aria-label": "展开学生列表" }} />
           <ComboboxPopup>
             <ComboboxEmpty>未找到学生，请核对姓名或学号。</ComboboxEmpty>

@@ -63,7 +63,7 @@ export function MenuPopup({
       >
         <MenuPrimitive.Popup
           className={cn(
-            "relative flex not-[class*='w-']:min-w-32 origin-(--transform-origin) rounded-lg border border-overlay-edge bg-popover text-popover-foreground shadow-overlay outline-none focus:outline-none",
+            "relative flex not-[class*='w-']:min-w-32 origin-(--transform-origin) rounded-(--ole-radius-floating) border border-overlay-edge bg-popover text-popover-foreground shadow-menu outline-none focus:outline-none",
             className,
           )}
           data-slot="menu-popup"

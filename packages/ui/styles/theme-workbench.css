@@ -91,6 +91,7 @@
   --radius-lg: var(--ole-radius-lg);
   --radius-xl: var(--ole-radius-lg);
   --radius-2xl: var(--ole-radius-lg);
+  --shadow-menu: var(--ole-shadow-menu);
   --shadow-overlay: var(--ole-shadow-overlay);
 
   --text-ui-meta: var(--ole-typography-scale-metadata-font-size);
