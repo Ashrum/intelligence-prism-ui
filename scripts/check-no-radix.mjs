@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const uiPath = "packages/ui";
-const moduleFile = /\.(?:[cm]?[jt]sx?|css|[cm]?[jt]sx?\.map)$/;
+const moduleFile = /\.(?:[cm]?[jt]sx?|css)(?:\.map)?$/;
+const javascriptFile = /\.[cm]?js$/;
+const declarationFile = /\.d\.[cm]?ts$/;
 const scopedPackages = /^(?:@radix-ui|@mui|@emotion|@assistant-ui|@motionone|@kokonut(?:ui)?|@next|@streamdown|@shikijs|@ai-sdk)\//;
 const packages = /^(?:radix-ui|vaul|sonner|framer-motion(?:-3d)?|motion(?:-dom|-utils|-one)?|assistant-ui(?:-[\w-]+)?|kokonut(?:-?ui)?(?:-[\w-]+)?|next|ai|streamdown|shiki|temml|katex)$/i;
 const copiedPackage = /(?:^|[\\/])(?:framer-motion(?:-3d)?|motion(?:-dom|-utils|-one)?|assistant-ui(?:-[\w-]+)?|kokonut(?:-?ui)?(?:-[\w-]+)?)(?:[\\/]|\.[cm]?[jt]sx?(?:\.map)?$)/i;
@@ -20,7 +22,11 @@ function forbiddenPackage(name) {
 }
 
 function forbiddenSource(path) {
-  return copiedPackage.test(path) || upstream.test(path) || /(?:^|\/)@(?:assistant-ui|motionone|kokonut(?:ui)?)\//i.test(path);
+  const parts = path.replaceAll("\\", "/").split("/");
+  const hasForbiddenOwner = parts.some((part, index) =>
+    part === "node_modules" && forbiddenPackage(packageName(parts.slice(index + 1).join("/"))));
+  return hasForbiddenOwner || copiedPackage.test(path) || upstream.test(path) ||
+    /(?:^|\/)@(?:assistant-ui|motionone|kokonut(?:ui)?)\//i.test(path);
 }
 
 export function checkUiDependencies(root, { verifyDist = false } = {}) {
@@ -166,13 +172,13 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
     for (const reference of source.typeReferenceDirectives) inspectSpecifier(reference.fileName, reference.pos);
   }
 
-  function inspectModules(directory) {
+  function inspectModules(directory, inspect = inspectModuleFile) {
     let count = 0;
     for (const entry of readdirSync(absolute(directory), { withFileTypes: true })) {
       const path = posix.join(directory, entry.name);
-      if (entry.isDirectory()) count += inspectModules(path);
+      if (entry.isDirectory()) count += inspectModules(path, inspect);
       else if (entry.isFile() && moduleFile.test(entry.name)) {
-        inspectModuleFile(path);
+        inspect(path);
         count++;
       }
     }
@@ -183,15 +189,24 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
   inspectDependencies(uiPath, manifest, true);
   const sourceFiles = inspectModules(`${uiPath}/src`) + inspectModules(`${uiPath}/styles`) + inspectModules("apps/gallery/src");
   const distDirectory = `${uiPath}/dist`;
-  const distFiles = existsSync(absolute(distDirectory)) ? inspectModules(distDirectory) : 0;
-  if (verifyDist && !distFiles) issues.add(`No build artifacts found in ${distDirectory}`);
+  const hasDist = existsSync(absolute(distDirectory));
+  let javascriptFiles = 0;
+  let declarationFiles = 0;
+  const distFiles = hasDist ? inspectModules(distDirectory, (path) => {
+    inspectModuleFile(path);
+    if (javascriptFile.test(path)) javascriptFiles++;
+    if (declarationFile.test(path)) declarationFiles++;
+  }) : 0;
+  if ((hasDist || verifyDist) && javascriptFiles + declarationFiles === 0) {
+    issues.add(`No JavaScript or declaration artifacts found in ${distDirectory}`);
+  }
   if (verifyDist && manifest.exports?.["./ai"]) {
     for (const entry of Object.values(manifest.exports["./ai"])) {
       if (!existsSync(absolute(posix.join(uiPath, entry)))) issues.add(`Missing AI export artifact ${entry}`);
     }
   }
 
-  return { issues: [...issues].sort(), packages: visited.size, sourceFiles, distFiles };
+  return { issues: [...issues].sort(), packages: visited.size, sourceFiles, distFiles, javascriptFiles, declarationFiles };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

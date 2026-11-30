@@ -65,3 +65,44 @@ test("UI guard rejects a hoisted transitive alias and a disguised package origin
   assert.ok(issues.includes("node_modules/widget uses @assistant-ui/react"));
   assert.ok(issues.some((issue) => issue.startsWith("node_modules/local uses forbidden origin")));
 });
+
+test("existing dist must contain JavaScript or declarations even when CSS is valid", (t) => {
+  const root = fixture(t);
+  const dist = join(root, "packages/ui/dist");
+  rmSync(dist, { recursive: true });
+  assert.deepEqual(checkUiDependencies(root).issues, []);
+  assert.match(checkUiDependencies(root, { verifyDist: true }).issues.join("\n"), /No JavaScript or declaration artifacts/);
+
+  const ai = join(dist, "ai");
+  mkdirSync(ai, { recursive: true });
+  assert.match(checkUiDependencies(root).issues.join("\n"), /No JavaScript or declaration artifacts/);
+  writeFileSync(join(ai, "theme.css"), ".motion-reduce { transition: none; }");
+  assert.match(checkUiDependencies(root, { verifyDist: true }).issues.join("\n"), /No JavaScript or declaration artifacts/);
+
+  writeFileSync(join(ai, "index.js"), "export {};");
+  assert.equal(checkUiDependencies(root).javascriptFiles, 1);
+  assert.match(checkUiDependencies(root, { verifyDist: true }).issues.join("\n"), /Missing AI export artifact/);
+  writeFileSync(join(ai, "index.d.ts"), "export {};");
+  const complete = checkUiDependencies(root, { verifyDist: true });
+  assert.equal(complete.declarationFiles, 1);
+  assert.deepEqual(complete.issues, []);
+});
+
+test("UI guard checks scoped npm ownership inside source maps and leaves legal paths intact", (t) => {
+  const blocked = "../../node_modules/@radix-ui/react-portal/dist/index.mjs";
+  const nested = "../../node_modules/ui-wrapper/node_modules/@emotion/react/dist/index.js";
+  const root = fixture(t, {
+    "packages/ui/dist/ai/index.js.map": JSON.stringify({
+      sources: [blocked, nested, "../../node_modules/ui-wrapper/node_modules/@base-ui/react/index.js", "../../src/ai/index.ts"],
+    }),
+    "packages/ui/dist/ai/theme.css.map": JSON.stringify({
+      sourceRoot: "webpack:///./node_modules/@mui",
+      sources: ["system/index.css"],
+    }),
+  });
+  assert.deepEqual(checkUiDependencies(root, { verifyDist: true }).issues, [
+    `packages/ui/dist/ai/index.js.map maps to ${nested}`,
+    `packages/ui/dist/ai/index.js.map maps to ${blocked}`,
+    "packages/ui/dist/ai/theme.css.map maps to system/index.css",
+  ].sort());
+});
