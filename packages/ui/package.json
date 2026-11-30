@@ -1,6 +1,6 @@
 {
   "name": "@ole/ui",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "OLE UI components and Smart Prism theme for React 19",
   "type": "module",
   "license": "MIT",
@@ -12,6 +12,8 @@
     "styles",
     "LICENSE",
     "SOURCE.md",
+    "PACK-E-UI.md",
+    "PACK-E-SOURCES.json",
     "src/particles/LICENSE",
     "src/particles/SOURCE.md"
   ],
@@ -21,6 +23,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./ai": {
+      "types": "./dist/ai/index.d.ts",
+      "import": "./dist/ai/index.js"
     },
     "./scoped-overlays": {
       "types": "./dist/scoped-overlays.d.ts",

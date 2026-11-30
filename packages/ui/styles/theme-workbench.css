@@ -1,6 +1,7 @@
 @import "./tokens.css";
 
 @source "../dist/coss";
+@source "../dist/ai";
 @source "../dist/data-table.js";
 @source "../dist/date-picker.js";
 @source "../dist/particles";

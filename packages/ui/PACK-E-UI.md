@@ -53,3 +53,13 @@ shadcn Base 的样式与配方用于消息、折叠过程、工具、审批、�
 | [Inline Citation](https://ui.shadcn.com/docs/ai-elements/base/inline-citation.md) 配方原文 | `7c251ee6b5b9a8f35dc44f102a43af35f79c6c7171889e1b76211c45206ddcf2` |
 
 滚动评估包 `@shadcn/react@0.3.1`，MIT，子路径 `./message-scroller`，ESM，仅声明 React 与类型的可选 peer，npm 元数据 SRI 与下载内容一致。SRI 为 `sha512-2gOR0HDMtWeRsCZfNDaU0YDFdgH3zsDQ6lz67Fv/y/qjY9y+R8kJqAn6q56phqv7/zHi0wqURjntrNO9zL7vnQ==`。工作台既有 `p1-specialist-bundle-NOTICES.txt` 的 Streamdown、DOMPurify 与相邻专项依赖仍由该宿主管理，UI 包的 COSS 和 shadcn 声明随 UI 发运，宿主新增声明由其依赖候选另行更新。 [npm 固定包](https://registry.npmjs.org/@shadcn/react/-/react-0.3.1.tgz) · [Home/PageUp 问题](https://github.com/shadcn-ui/ui/issues/12021) · [同数量替换问题](https://github.com/shadcn-ui/ui/issues/11128)
+
+## 0.6.0 候选实现
+
+Composer 复用 COSS 选区、IME、键盘导航和撤销逻辑。无标签剪贴板载荷采用 `application/x-ole-composer-v1`，引用传出由 `canCopyReference(key)` 开启，传入与撤销用当前解析器校验同一固定版。引用不可用时保留草稿身份并阻止提交。文件选择复用 FileUpload，状态使用 Badge。同一修订的提交在回调未结算时合并成一次意图。
+
+滚动原包 0.3.1 在 Chrome 的 Home、PageUp 两条回放均被拉回底部，单独替换 typing 行时从 `seed-148` 跳至 `seed-0`。在 npm 构建来源 `63c1308d112b6b1205d86244a156cca1abef5087` 上应用两份未合并修补后，原两条失败可通过，历史前插后再替换仍将读者带回新插入的首行。候选 `MessageScroller` 采用已在工作台使用的首个可见行 ID＋视口偏移及 resize 后恢复，借用 shadcn Base 的视口／内容／回底装配。实现维持一个滚动控制者，消息仍完整留在 DOM，宿主原虚拟化、流传输以及问答索引由各自后续集成处理。 [滚动键最小补丁](https://github.com/shadcn-ui/ui/pull/12029) · [同数量替换最小补丁](https://github.com/shadcn-ui/ui/pull/11129)
+
+滚动行为对照源为 `ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7:src/features/teacher/agent-workspace-page/TeacherHistoryWindow.tsx`，候选沿用可见行锚定和阅读姿态。候选包对该行为的依赖由 OLE 源码承载。A1 对 shadcn npm 版本的评估取证仍保留。
+
+SplitReviewPane 通过既有 ResizablePanelGroup、ResizablePanel、ResizableHandle 保存布局和键盘语义。两块内容在同一组内持续挂载，宿主用 `mode` 选择并排或单面，使用 `secondaryPercentage` 读入偏好并在完成操作时接回比例。

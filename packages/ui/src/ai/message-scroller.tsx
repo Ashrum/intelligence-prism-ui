@@ -1,0 +1,251 @@
+"use client";
+
+import { ArrowDown } from "lucide-react";
+import {
+  useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref,
+} from "react";
+import { cn } from "../cn.js";
+import { Button } from "../coss/button.js";
+
+export interface MessageScrollerRow {
+  /** Keep the ID stable for the same logical row when its content is replaced. */
+  id: string;
+}
+type VisibleRow = { rowId: string; offset: number };
+export type MessageScrollerPosition = "start" | "end" | VisibleRow;
+
+export interface MessageScrollerHandle {
+  scrollToEnd: () => void;
+  scrollToRow: (rowId: string) => boolean;
+  getPosition: () => MessageScrollerPosition;
+}
+
+export interface MessageScrollerProps<Row extends MessageScrollerRow> {
+  conversationKey: string;
+  rows: readonly Row[];
+  renderRow: (row: Row, index: number) => ReactNode;
+  initialPosition?: MessageScrollerPosition;
+  header?: ReactNode;
+  busy?: boolean;
+  ariaLabel?: string;
+  endLabel?: string;
+  className?: string;
+  ref?: Ref<MessageScrollerHandle>;
+}
+
+const bottomThreshold = 8;
+const upwardKeys = new Set(["ArrowUp", "PageUp", "Home"]);
+const downwardKeys = new Set(["ArrowDown", "PageDown"]);
+
+export function MessageScroller<Row extends MessageScrollerRow>(props: MessageScrollerProps<Row>) {
+  return <MessageViewport key={props.conversationKey} {...props} />;
+}
+
+// First visible row and offset follow the Workbench TeacherHistoryWindow's
+// capture/restore behavior. This viewport owns following, reading and resize corrections.
+function MessageViewport<Row extends MessageScrollerRow>({
+  rows, renderRow, initialPosition = "end", header, busy, ariaLabel = "对话消息",
+  endLabel = "回到最新消息", className, ref,
+}: MessageScrollerProps<Row>) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const elements = useRef(new Map<string, HTMLDivElement>());
+  const initial = useRef(initialPosition);
+  const initialized = useRef(false);
+  const following = useRef(initialPosition === "end");
+  const [showEnd, setShowEnd] = useState(false);
+  const anchor = useRef<VisibleRow>(undefined);
+  const direction = useRef<"away" | "toward">(undefined);
+  const lastTop = useRef(0);
+  const touch = useRef<number>(undefined);
+  const activelyScrollingUntil = useRef(0);
+
+  function distance(element: HTMLDivElement) {
+    return element.scrollHeight - element.clientHeight - element.scrollTop;
+  }
+
+  function capture(): VisibleRow | undefined {
+    const element = viewport.current;
+    const children = list.current?.children;
+    if (!element || !children?.length) return undefined;
+    const bounds = element.getBoundingClientRect();
+    let start = 0;
+    let end = children.length;
+    while (start < end) {
+      const middle = (start + end) >>> 1;
+      if (children[middle]!.getBoundingClientRect().bottom <= bounds.top) start = middle + 1;
+      else end = middle;
+    }
+    const row = children[start] as HTMLElement | undefined;
+    const rect = row?.getBoundingClientRect();
+    return rect && rect.top < bounds.bottom && row?.dataset.messageId
+      ? { rowId: row.dataset.messageId, offset: rect.top - bounds.top }
+      : undefined;
+  }
+
+  function move(top: number) {
+    const element = viewport.current;
+    if (!element) return;
+    if (Math.abs(element.scrollTop - top) > 0.5) element.scrollTop = top;
+    lastTop.current = element.scrollTop;
+  }
+
+  function restore(position: VisibleRow) {
+    const element = viewport.current;
+    const row = elements.current.get(position.rowId);
+    if (!element || !row) return false;
+    move(element.scrollTop + row.getBoundingClientRect().top - element.getBoundingClientRect().top - position.offset);
+    return true;
+  }
+
+  function scrollToEnd() {
+    following.current = true;
+    direction.current = undefined;
+    activelyScrollingUntil.current = 0;
+    anchor.current = undefined;
+    move(viewport.current?.scrollHeight ?? 0);
+    setShowEnd(false);
+  }
+
+  function scrollToRow(rowId: string) {
+    if (!restore({ rowId, offset: 0 })) return false;
+    following.current = false;
+    direction.current = undefined;
+    anchor.current = capture();
+    setShowEnd(true);
+    return true;
+  }
+
+  function reconcile() {
+    const element = viewport.current;
+    if (!element?.clientHeight || !list.current?.childElementCount) return;
+    if (!initialized.current) {
+      initialized.current = true;
+      if (initial.current === "end") scrollToEnd();
+      else {
+        if (typeof initial.current === "string") move(0);
+        else if (!restore(initial.current)) move(0);
+        anchor.current = capture();
+        setShowEnd(distance(element) > bottomThreshold);
+      }
+      return;
+    }
+    if (following.current) move(element.scrollHeight);
+    else if (anchor.current && performance.now() >= activelyScrollingUntil.current) restore(anchor.current);
+  }
+
+  useImperativeHandle(ref, () => ({
+    scrollToEnd,
+    scrollToRow,
+    getPosition: () => following.current ? "end" : capture() ?? "start",
+  }));
+
+  useLayoutEffect(reconcile);
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    const body = content.current;
+    if (!element || !body) return;
+    const observer = new ResizeObserver(reconcile);
+    observer.observe(element);
+    observer.observe(body);
+    const owner = element.ownerDocument;
+    const onSelectionChange = () => {
+      const selection = owner.getSelection();
+      if (selection && !selection.isCollapsed && element.contains(selection.anchorNode)) {
+        following.current = false;
+        anchor.current = capture();
+        setShowEnd(distance(element) > bottomThreshold);
+      }
+    };
+    owner.addEventListener("selectionchange", onSelectionChange);
+    return () => {
+      observer.disconnect();
+      owner.removeEventListener("selectionchange", onSelectionChange);
+    };
+  }, []);
+
+  function readerIntent(next: "away" | "toward") {
+    direction.current = next;
+    activelyScrollingUntil.current = performance.now() + 110;
+    if (next === "away") {
+      following.current = false;
+      anchor.current = capture();
+    }
+  }
+
+  function onScroll() {
+    const element = viewport.current;
+    if (!element) return;
+    const top = element.scrollTop;
+    const delta = top - lastTop.current;
+    lastTop.current = top;
+    if (delta < -0.5) following.current = false;
+    if (delta > 0.5 && direction.current !== "away" && distance(element) <= bottomThreshold) following.current = true;
+    if (!following.current) anchor.current = capture();
+    setShowEnd(!following.current && distance(element) > bottomThreshold);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.nativeEvent.isComposing || !(event.target instanceof Element) ||
+      event.target.closest("input,textarea,select,button,a,[contenteditable=true]")) return;
+    if (upwardKeys.has(event.key) || (event.key === " " && event.shiftKey)) readerIntent("away");
+    else if (downwardKeys.has(event.key) || event.key === " ") readerIntent("toward");
+    else if (event.key === "End" && event.target === event.currentTarget) {
+      event.preventDefault();
+      scrollToEnd();
+    }
+  }
+
+  return (
+    <div data-slot="message-scroller" className={cn("relative flex size-full min-h-0 min-w-0 flex-col overflow-hidden", className)}>
+      <div
+        ref={viewport}
+        data-slot="message-scroller-viewport"
+        role="region"
+        aria-label={ariaLabel}
+        tabIndex={0}
+        className="size-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        onScroll={onScroll}
+        onKeyDown={onKeyDown}
+        onWheel={(event) => {
+          if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) readerIntent(event.deltaY < 0 ? "away" : "toward");
+        }}
+        onTouchStart={(event) => { touch.current = event.touches[0]?.clientY; }}
+        onTouchMove={(event) => {
+          const next = event.touches[0]?.clientY;
+          if (next !== undefined && touch.current !== undefined && Math.abs(next - touch.current) > 2) {
+            readerIntent(next > touch.current ? "away" : "toward");
+          }
+          touch.current = next;
+        }}
+        onPointerDown={(event) => {
+          if (event.target === event.currentTarget) direction.current = undefined;
+        }}
+      >
+        <div ref={content} className="min-h-full min-w-0">
+          {header}
+          <div ref={list} role="log" aria-relevant="additions" aria-busy={busy}
+            data-slot="message-scroller-content" className="grid min-w-0 gap-3 p-2 pb-12">
+            {rows.map((row, index) => (
+              <div key={row.id} data-slot="message-scroller-item" data-message-id={row.id} className="min-w-0"
+                ref={(element) => {
+                  if (element) elements.current.set(row.id, element);
+                  else elements.current.delete(row.id);
+                }}>
+                {renderRow(row, index)}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      {showEnd && <Button type="button" variant="secondary" size="sm" className="absolute bottom-2 left-1/2 -translate-x-1/2 border border-border shadow-sm"
+        onClick={(event) => {
+          if (event.currentTarget === event.currentTarget.ownerDocument.activeElement) viewport.current?.focus({ preventScroll: true });
+          scrollToEnd();
+        }}>
+        <ArrowDown aria-hidden="true" /> {endLabel}
+      </Button>}
+    </div>
+  );
+}
