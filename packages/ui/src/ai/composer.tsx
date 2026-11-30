@@ -12,7 +12,7 @@ import {
 } from "./coss/composer.js";
 import { referenceToken, tokenReferenceKey, type ComposerClipboardPolicy } from "./coss/composer-clipboard.js";
 import {
-  captureComposerSubmission, resolveFixedReference,
+  captureComposerSubmission, hasAvailableComposerReferences, resolveFixedReference,
   type ComposerDraft, type ComposerPart, type ComposerReference, type ComposerReferenceKey,
   type ComposerReferenceResolver, type ComposerSubmitIntent,
 } from "./draft.js";
@@ -76,14 +76,15 @@ export function Composer({
   const statusId = useId();
   const pending = useRef(new Set<string>());
   const [submitting, setSubmitting] = useState<ReadonlySet<string>>(new Set());
-  const [failedKey, setFailedKey] = useState<string>();
+  const [failedRevisions, setFailedRevisions] = useState<ReadonlyMap<string, number>>(() => new Map());
   const { scopeKey, sessionId, branchId, draftId } = draft.address;
   const addressKey = JSON.stringify([scopeKey, sessionId, branchId, draftId]);
   const revisionKey = JSON.stringify([scopeKey, sessionId, branchId, draftId, draft.revision]);
   const clipboard: ComposerClipboardPolicy = { resolveReference, canCopyReference, unavailableReferenceLabel: copy.unavailableReference };
   const editorValue = draft.parts.map((part) => part.type === "text" ? part : referenceToken(part, clipboard));
-  const missingReference = draft.parts.some((part) => part.type === "reference" && !resolveFixedReference(part, resolveReference));
-  const blocked = submitDisabled || missingReference || draft.attachments.some(({ status }) => status !== "ready");
+  const missingReference = !hasAvailableComposerReferences(draft.parts, resolveReference);
+  const hasUnreadyAttachments = draft.attachments.some(({ status }) => status !== "ready");
+  const blocked = submitDisabled || missingReference || hasUnreadyAttachments;
   const triggers: ComposerTrigger[] = [];
   if (portalReady && references.length) {
     triggers.push({
@@ -99,15 +100,24 @@ export function Composer({
   }
 
   async function submit() {
-    if (blocked || pending.current.has(revisionKey)) return;
+    if (disabled || readOnly || submitDisabled || hasUnreadyAttachments || pending.current.has(revisionKey)) return;
+    if (!hasAvailableComposerReferences(draft.parts, resolveReference)) return;
     const intent = captureComposerSubmission(draft, createSubmissionId?.(draft) ?? crypto.randomUUID());
+    if (!hasAvailableComposerReferences(intent.parts, resolveReference)) return;
     pending.current.add(revisionKey);
     setSubmitting(new Set(pending.current));
-    setFailedKey((current) => current === revisionKey ? undefined : current);
+    setFailedRevisions((current) => {
+      if (current.get(addressKey) !== draft.revision) return current;
+      const next = new Map(current);
+      next.delete(addressKey);
+      return next;
+    });
     try {
       await onSubmit(intent);
     } catch {
-      setFailedKey(revisionKey);
+      setFailedRevisions((current) => (current.get(addressKey) ?? -1) > draft.revision
+        ? current
+        : new Map(current).set(addressKey, draft.revision));
     } finally {
       pending.current.delete(revisionKey);
       setSubmitting(new Set(pending.current));
@@ -192,7 +202,7 @@ export function Composer({
         </ul>
       )}
       {missingReference && <p id={statusId} role="status" className="px-2 text-sm text-warning-foreground">{copy.unavailableReference}</p>}
-      {failedKey === revisionKey && <p role="status" className="px-2 text-sm text-destructive-foreground">{copy.submitFailed}</p>}
+      {failedRevisions.get(addressKey) === draft.revision && <p role="status" className="px-2 text-sm text-destructive-foreground">{copy.submitFailed}</p>}
       <ComposerActions className="gap-2 px-2 pt-1">
         {onAddFiles && <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
           label={copy.addFiles} disabled={disabled || readOnly} onValueChange={onAddFiles}

@@ -61,13 +61,15 @@ export function SplitReviewPane({
   return (
     <ResizablePanelGroup data-slot="split-review-pane" data-mode={mode} className={cn("h-full w-full", className)}
       orientation="horizontal" disabled={!split} groupRef={group} elementRef={groupElement}
+      resizeTargetMinimumSize={{ fine: 24, coarse: 44 }}
       onLayoutChanged={(layout, meta) => { if (meta.isUserInteraction) commit(layout); }}>
       <ResizablePanel id={primaryId} data-slot="split-review-primary" minSize={split ? `${primaryMinSize}px` : "0px"}
         maxSize={mode === "secondary" ? "0%" : "100%"} aria-hidden={mode === "secondary" || undefined}
         inert={mode === "secondary"} className="min-h-0 min-w-0">
         {primary}
       </ResizablePanel>
-      <ResizableHandle elementRef={handleElement} aria-label={resizeLabel} disabled={!split} className={cn(!split && "hidden")}
+      <ResizableHandle elementRef={handleElement} aria-label={resizeLabel} disabled={!split}
+        className={cn("shrink-0 aria-[orientation=vertical]:w-(--ole-interaction-resizable-visual-width)", !split && "hidden")}
         onKeyDownCapture={(event) => {
           if (!split || !resizeKeys.has(event.key)) return;
           const before = group.current?.getLayout()[secondaryId];

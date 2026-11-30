@@ -28,7 +28,7 @@
 
 [来源映射](PACK-E-SOURCES.json) 记录上游来源、候选目标与 SHA-256。G1 同时检查已登记的禁止来源及忽略注释和空白的源码 token 指纹，覆盖只改文件名或移走声明的复制源码。
 
-COSS UI registry 的六个编辑文件与固定提交原文件逐字节一致。现有 ScrollArea 保留并复用，对照源列在表末尾。编辑器用当前 `@base-ui/react@1.8.0`、React 和 React DOM。保留 COSS MIT 版权声明。`@coss/chat` 递归清单声明了 `motion@14.0.0`，其捕获文件只用于界定来源。 [COSS Composer](https://coss.com/ui/docs/components/composer) · [固定 COSS 源码](https://github.com/cosscom/ui/tree/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default) · [COSS MIT](https://github.com/cosscom/ui/blob/106c20b698cad8f7a3f549fd55747a641c8cfd40/LICENSE)
+COSS UI registry 的六份编辑器来源与固定提交原文件逐字节一致，组件包收录的是按 OLE 接口适配的版本。已有 ScrollArea 保留并复用，对照源列在表末尾。编辑器使用 `@base-ui/react@1.8.0`、React 和 React DOM。COSS MIT 版权声明随包附带。`@coss/chat` 递归清单声明了 `motion@14.0.0`，所存清单用于核对归属。 [COSS Composer](https://coss.com/ui/docs/components/composer) · [固定 COSS 源码](https://github.com/cosscom/ui/tree/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default) · [COSS MIT](https://github.com/cosscom/ui/blob/106c20b698cad8f7a3f549fd55747a641c8cfd40/LICENSE)
 
 | COSS 上游文件 | SHA-256 | 迁入目标 |
 | --- | --- | --- |
@@ -56,10 +56,10 @@ shadcn Base 的样式与配方用于消息、折叠过程、工具、审批、�
 
 ## 0.6.0 候选实现
 
-Composer 复用 COSS 选区、IME、键盘导航和撤销逻辑。无标签剪贴板载荷采用 `application/x-ole-composer-v1`，引用传出由 `canCopyReference(key)` 开启，传入与撤销用当前解析器校验同一固定版。引用不可用时保留草稿身份并阻止提交。文件选择复用 FileUpload，状态使用 Badge。同一修订的提交在回调未结算时合并成一次意图。
+Composer 复用 COSS 选区、IME、键盘导航和撤销逻辑。无标签剪贴板载荷采用 `application/x-ole-composer-v1`，复制按原始 DOM Range 识别 token：整枚选中时仅在导出许可和当前固定版均可解析时携带引用键；部分标签或跨边界选区改写为通用 `[引用]`。文本与自定义 MIME 使用同一授权结果。提交意图发出前重新解析引用；同地址、会话、分支、草稿实例和修订分别显示失败状态，迟到的其他草稿失败不会覆盖当前错误。授权方在输入法合成期间权威清空或设只读时立即恢复受控值并丢弃预编辑输入；普通合成继续提交。文件选择复用 FileUpload，状态使用 Badge。同一修订的提交在回调未结算时合并成一次意图。
 
 滚动原包 0.3.1 在 Chrome 的 Home、PageUp 两条回放均被拉回底部，单独替换 typing 行时从 `seed-148` 跳至 `seed-0`。在 npm 构建来源 `63c1308d112b6b1205d86244a156cca1abef5087` 上应用两份未合并修补后，原两条失败可通过，历史前插后再替换仍将读者带回新插入的首行。候选 `MessageScroller` 采用已在工作台使用的首个可见行 ID＋视口偏移及 resize 后恢复，借用 shadcn Base 的视口／内容／回底装配。实现维持一个滚动控制者，消息仍完整留在 DOM，宿主原虚拟化、流传输以及问答索引由各自后续集成处理。 [滚动键最小补丁](https://github.com/shadcn-ui/ui/pull/12029) · [同数量替换最小补丁](https://github.com/shadcn-ui/ui/pull/11129)
 
 滚动行为对照源为 `ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7:src/features/teacher/agent-workspace-page/TeacherHistoryWindow.tsx`，候选沿用可见行锚定和阅读姿态。候选包对该行为的依赖由 OLE 源码承载。A1 对 shadcn npm 版本的评估取证仍保留。
 
-SplitReviewPane 通过既有 ResizablePanelGroup、ResizablePanel、ResizableHandle 保存布局和键盘语义。两块内容在同一组内持续挂载，宿主用 `mode` 选择并排或单面，使用 `secondaryPercentage` 读入偏好并在完成操作时接回比例。
+SplitReviewPane 通过既有 ResizablePanelGroup、ResizablePanel、ResizableHandle 保存布局和键盘语义。分隔线占 1 CSS px，由分栏原语在该线两侧保留 24 px 鼠标和 44 px 触控命中宽度。两块内容在同一组内持续挂载，宿主用 `mode` 选择并排或单面，使用 `secondaryPercentage` 读入偏好并在完成操作时接回比例。

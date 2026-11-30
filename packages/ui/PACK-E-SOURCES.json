@@ -17,25 +17,31 @@
       "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/hooks/use-composer-editor.ts",
       "target": "packages/ui/src/ai/coss/use-composer-editor.ts",
       "sourceSha256": "2e302f8506ad0f6c419dfd3c3cefdf2bb5ee8ec5bcf3c1d968ed18c50ab3160d",
-      "targetSha256": "bca07a969bab6ac5c5e7a4cced4d778d3d09a723466dd67d4ce6d2d7e47a6f0a"
+      "targetSha256": "7ee356e07722740bb958213565dbfcb2f26a7c9d4794da280af8659725b9bfb1"
     },
     {
       "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/lib/composer-document.ts",
       "target": "packages/ui/src/ai/coss/composer-document.ts",
       "sourceSha256": "3a2e2a3fe8137dc2c8bd555eac53aecf62bc268ecebc7f6a5163109f2ce81bc8",
-      "targetSha256": "9cb8154445b483ab4d282ff959614f7b31b74c824f78801bbf70f97d24c348c9"
+      "targetSha256": "06e8f4e28b90b87ba0d33f73bfaf2be12dc3f1bd60a83668f3b5f825b025e952"
     },
     {
       "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/lib/composer-clipboard.ts",
       "target": "packages/ui/src/ai/coss/composer-clipboard.ts",
       "sourceSha256": "0c9d85b0a2068ef37d6bb86e55075a3c0bd2f391cc636f68c0f3fd91fdf97667",
-      "targetSha256": "961048c4fe79df8c8668e2934c6f1bcc06876e149120c5e328afa41f0fb7d6dd"
+      "targetSha256": "e5d7a444b4018354d4d97ae33f17b7e5fa2ff41589e542498388f241d5150f9e"
     },
     {
       "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/lib/composer-query.ts",
       "target": "packages/ui/src/ai/coss/composer-query.ts",
       "sourceSha256": "099ebb9cb6b43906f9c17616f8c57e7d946fef6096b0f7d579d12492d3a8eb99",
       "targetSha256": "696258b24773b5f3833f41b0262e986d0503633ae62690cdf390fe75aba95cde"
+    },
+    {
+      "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/ui/scroll-area.tsx",
+      "target": "packages/ui/src/coss/scroll-area.tsx",
+      "sourceSha256": "6274eace4599cba26e731b0f02cd2307d2207947162ccc575e45984e87aa269f",
+      "targetSha256": "4aec9f7214c2ddf27a583cd73d4f76b2eaa55edd7f676253c84a7d82c296098a"
     },
     {
       "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/avatar.tsx",
@@ -137,19 +143,19 @@
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/message.tsx",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "b57f3c9921ceb0695cb8164c7be8ce229519f2b485b95923bb980a5e39e11c72",
-      "targetSha256": "eb2a16427753902eca6fbd289369c7ecae4c032ad11f074d30f560272e0587e5"
+      "targetSha256": "681a982a81d39ba180d204936dc35d3d1fa3c715dbcbbe5aa18846736c49f5ec"
     },
     {
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/trace.tsx",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "39aa939c4845029793d98bb9f4d9814686be0198ccee257cc198da276294ca79",
-      "targetSha256": "eb2a16427753902eca6fbd289369c7ecae4c032ad11f074d30f560272e0587e5"
+      "targetSha256": "681a982a81d39ba180d204936dc35d3d1fa3c715dbcbbe5aa18846736c49f5ec"
     },
     {
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/code-block.tsx",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "66ae50e6a08ca54a0ffd8be7f71cb4f60002a0e0cb592910d85e8e2d839cca0a",
-      "targetSha256": "eb2a16427753902eca6fbd289369c7ecae4c032ad11f074d30f560272e0587e5"
+      "targetSha256": "681a982a81d39ba180d204936dc35d3d1fa3c715dbcbbe5aa18846736c49f5ec"
     },
     {
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/message-scroller.tsx",
@@ -161,19 +167,19 @@
       "origin": "https://ui.shadcn.com/docs/ai-elements/base/tool.md",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "480b8a44505a7ecd953377628b25e5aea34a3127ef0610d8b5b1a57fdac2696e",
-      "targetSha256": "eb2a16427753902eca6fbd289369c7ecae4c032ad11f074d30f560272e0587e5"
+      "targetSha256": "681a982a81d39ba180d204936dc35d3d1fa3c715dbcbbe5aa18846736c49f5ec"
     },
     {
       "origin": "https://ui.shadcn.com/docs/ai-elements/base/confirmation.md",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "2b09743e1fa7e3a4861cf013e5dff68653348a8cce580b3c5e268da344cb6e6d",
-      "targetSha256": "eb2a16427753902eca6fbd289369c7ecae4c032ad11f074d30f560272e0587e5"
+      "targetSha256": "681a982a81d39ba180d204936dc35d3d1fa3c715dbcbbe5aa18846736c49f5ec"
     },
     {
       "origin": "https://ui.shadcn.com/docs/ai-elements/base/inline-citation.md",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "7c251ee6b5b9a8f35dc44f102a43af35f79c6c7171889e1b76211c45206ddcf2",
-      "targetSha256": "eb2a16427753902eca6fbd289369c7ecae4c032ad11f074d30f560272e0587e5"
+      "targetSha256": "681a982a81d39ba180d204936dc35d3d1fa3c715dbcbbe5aa18846736c49f5ec"
     }
   ]
 }

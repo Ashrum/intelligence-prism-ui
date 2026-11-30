@@ -4,6 +4,7 @@ import {
   captureComposerSubmission, clearAcceptedComposerDraft,
   type ComposerDraft, type ComposerReceipt,
 } from "@ole/ui/ai";
+import { hasAvailableComposerReferences } from "../src/ai/draft.ts";
 
 const draft: ComposerDraft = {
   schemaVersion: 1,
@@ -37,4 +38,19 @@ test("accepted Composer receipts clear only the originally submitted draft revis
   const otherOperation = { ...accepted, identity: { ...accepted.identity, submissionId: "submit-2" } };
   assert.equal(clearAcceptedComposerDraft(draft, intent.identity, otherOperation), draft);
   assert.equal(clearAcceptedComposerDraft(draft, intent.identity, { ...accepted, status: "failed" }), draft);
+});
+
+test("submission re-resolves fixed references immediately before dispatch", () => {
+  let visible = true;
+  const parts = [{ type: "reference" as const, id: "guide", version: "v3" }];
+  const resolve = (key: { id: string; version: string }) =>
+    visible && key.id === "guide" && key.version === "v3"
+      ? { ...key, label: "Review guide" }
+      : null;
+
+  assert.equal(hasAvailableComposerReferences(parts, resolve), true);
+  visible = false;
+  assert.equal(hasAvailableComposerReferences(parts, resolve), false);
+  visible = true;
+  assert.equal(hasAvailableComposerReferences(parts, (key) => ({ ...key, version: "v4", label: "New version" })), false);
 });

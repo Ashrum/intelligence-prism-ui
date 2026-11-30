@@ -39,6 +39,7 @@ import {
   hasVisibleItems,
   insertItem,
   insertPlainText,
+  readSelectionValue,
   readSelection,
   readValue,
   restoreSelection,
@@ -91,6 +92,10 @@ type ComposerEditorController = {
   };
 };
 
+function isCompositionInput(event: InputEvent) {
+  return event.isComposing || /composition/i.test(event.inputType);
+}
+
 export function useComposerEditor({
   value,
   onValueChange,
@@ -134,6 +139,7 @@ export function useComposerEditor({
   const historyAction = useRef<(direction: "undo" | "redo") => void>(() => {});
   const rootRef = useRef<HTMLFormElement>(null);
   const composing = useRef(false);
+  const cancelledComposition = useRef(false);
   const [isComposing, setIsComposing] = useState(false);
   const compositionValue = useRef(value);
   const ignoreCompositionInput = useRef(false);
@@ -218,9 +224,14 @@ export function useComposerEditor({
     if (!input || input instanceof HTMLTextAreaElement) return;
     const beforeInput = (event: InputEvent) => {
       if (event.defaultPrevented) return;
-      if (disabled || readOnly || event.inputType.startsWith("format")) {
+      if (disabled || readOnly || event.inputType.startsWith("format") ||
+        (cancelledComposition.current && isCompositionInput(event))) {
         event.preventDefault();
         return;
+      }
+      if (cancelledComposition.current && event.isTrusted) {
+        // A cancelled IME may never deliver compositionend after focus moves.
+        ignoreCompositionInput.current = false;
       }
       if (
         event.inputType === "historyUndo" ||
@@ -241,6 +252,33 @@ export function useComposerEditor({
     return () => input.removeEventListener("beforeinput", beforeInput);
   }, [inputElement, disabled, readOnly]);
 
+  useLayoutEffect(() => {
+    const input = inputElement;
+    if (!input || input instanceof HTMLTextAreaElement) return;
+    const owner = input.ownerDocument;
+    const copy = (event: ClipboardEvent) => {
+      if (event.defaultPrevented || !event.clipboardData) return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+      const selection = owner.getSelection();
+      if (!selection?.rangeCount || selection.isCollapsed) return;
+      const range = selection.getRangeAt(0);
+      const contained = input.contains(range.startContainer) && input.contains(range.endContainer);
+      if (event.type === "cut" && contained && event.target instanceof Node && input.contains(event.target)) return;
+      if (!contained && !Array.from(input.querySelectorAll("[data-composer-token]"))
+        .some((token) => range.intersectsNode(token))) return;
+      // Chrome can send copy to a node outside the editor for a spanning Range.
+      // Serialize only the editor intersection when a reference is selected.
+      event.preventDefault();
+      writeComposerClipboard(event.clipboardData, readSelectionValue(input, range), clipboard);
+    };
+    owner.addEventListener("copy", copy);
+    owner.addEventListener("cut", copy);
+    return () => {
+      owner.removeEventListener("copy", copy);
+      owner.removeEventListener("cut", copy);
+    };
+  }, [inputElement, clipboard]);
+
   useEffect(() => {
     const onSelectionChange = () => {
       const input = inputRef.current;
@@ -257,13 +295,38 @@ export function useComposerEditor({
   // Check each commit, including edits the controlled owner rejects without changing value.
   useLayoutEffect(() => {
     const input = inputRef.current;
-    if (!input || composing.current) return;
+    if (!input) return;
     const expected: ComposerValue =
       input instanceof HTMLTextAreaElement
         ? getComposerText(value)
           ? [{ type: "text", text: getComposerText(value) }]
           : []
         : value;
+    if (composing.current) {
+      const authorityChanged = !equalValue(compositionValue.current, expected);
+      if (!authorityChanged && !disabled && !readOnly) return;
+      composing.current = false;
+      cancelledComposition.current = true;
+      ignoreCompositionInput.current = true;
+      setIsComposing(false);
+      setQuery(null);
+      lastSelection.current = null;
+      pendingInput.current = { type: "", selection: null };
+      history.current = {
+        current: { value: expected, selection: null },
+        past: [],
+        future: [],
+        inputType: "",
+        timestamp: 0,
+      };
+      writeValue(input, expected);
+      syncTokenHosts(input);
+      if (input instanceof HTMLTextAreaElement) {
+        input.disabled = disabled;
+        input.readOnly = readOnly;
+      }
+      return;
+    }
     if (!equalValue(history.current.current.value, expected)) {
       lastSelection.current = null;
       history.current = {
@@ -554,11 +617,17 @@ export function useComposerEditor({
         dismissedQuery.current = null;
         setQuery(null);
       },
-      onInput: () => {
-        if (ignoreCompositionInput.current) return;
+      onInput: (event) => {
+        const cancelled = cancelledComposition.current &&
+          (ignoreCompositionInput.current || isCompositionInput(event.nativeEvent as InputEvent));
+        if (cancelled) forceReconcile((revision) => revision + 1);
+        if (cancelled || ignoreCompositionInput.current) return;
         publish();
       },
       onCompositionStart: () => {
+        if (disabled || readOnly) return;
+        cancelledComposition.current = false;
+        ignoreCompositionInput.current = false;
         pendingInput.current = {
           type: "composition",
           selection: inputRef.current ? readSelection(inputRef.current) : null,
@@ -569,6 +638,18 @@ export function useComposerEditor({
         setQuery(null);
       },
       onCompositionEnd: () => {
+        if (cancelledComposition.current) {
+          cancelledComposition.current = false;
+          composing.current = false;
+          setIsComposing(false);
+          setQuery(null);
+          ignoreCompositionInput.current = true;
+          queueMicrotask(() => {
+            ignoreCompositionInput.current = false;
+          });
+          forceReconcile((revision) => revision + 1);
+          return;
+        }
         composing.current = false;
         setIsComposing(false);
         ignoreCompositionInput.current = true;
@@ -577,26 +658,6 @@ export function useComposerEditor({
         });
         if (equalValue(compositionValue.current, value)) publish();
         forceReconcile((revision) => revision + 1);
-      },
-      onCopy: (event) => {
-        if (
-          event.defaultPrevented ||
-          event.currentTarget instanceof HTMLTextAreaElement
-        )
-          return;
-        const selection = window.getSelection();
-        if (
-          !selection?.rangeCount ||
-          selection.isCollapsed ||
-          !event.currentTarget.contains(selection.anchorNode) ||
-          !event.currentTarget.contains(selection.focusNode)
-        )
-          return;
-        const fragment = document.createElement("div");
-        fragment.append(selection.getRangeAt(0).cloneContents());
-        const copiedValue = readValue(fragment, false);
-        writeComposerClipboard(event.clipboardData, copiedValue, clipboard);
-        event.preventDefault();
       },
       onCut: (event) => {
         if (
@@ -612,11 +673,9 @@ export function useComposerEditor({
           !event.currentTarget.contains(selection.focusNode)
         )
           return;
-        const fragment = document.createElement("div");
-        fragment.append(selection.getRangeAt(0).cloneContents());
-        const copiedValue = readValue(fragment, false);
-        writeComposerClipboard(event.clipboardData, copiedValue, clipboard);
         event.preventDefault();
+        const copiedValue = readSelectionValue(event.currentTarget, selection.getRangeAt(0));
+        writeComposerClipboard(event.clipboardData, copiedValue, clipboard);
         if (disabled || readOnly || composing.current) return;
         pendingInput.current = {
           type: "cut",

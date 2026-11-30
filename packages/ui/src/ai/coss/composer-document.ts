@@ -59,6 +59,11 @@ function pushText(parts: ComposerPart[], text: string): void {
   else parts.push({ type: "text", text });
 }
 
+function readToken(node: HTMLElement, type: ComposerTokenPart["type"]): ComposerTokenPart {
+  const { id = "", label = "", trigger = "@", kind, data, text } = node.dataset;
+  return { type, id, label, trigger, kind: kind || undefined, data, text };
+}
+
 function readValue(
   root: HTMLElement,
   ignoreTrailingPlaceholder = true,
@@ -77,19 +82,7 @@ function readValue(
       if (!(node instanceof HTMLElement)) continue;
       const tokenType = node.dataset.composerToken;
       if (tokenType === "mention" || tokenType === "action") {
-        parts.push({
-          type: tokenType,
-          id: node.dataset.id ?? "",
-          label: node.dataset.label ?? "",
-          trigger: node.dataset.trigger ?? "@",
-          ...(node.dataset.kind ? { kind: node.dataset.kind } : {}),
-          ...(node.dataset.data !== undefined
-            ? { data: node.dataset.data }
-            : {}),
-          ...(node.dataset.text !== undefined
-            ? { text: node.dataset.text }
-            : {}),
-        });
+        parts.push(readToken(node, tokenType));
       } else if (node.tagName === "BR") {
         if (node.hasAttribute("data-composer-placeholder")) continue;
         // Browsers end empty lines with a placeholder BR, which is not another newline.
@@ -119,6 +112,62 @@ function readValue(
   }
   children(root);
   return parts;
+}
+
+/** Read a selected range without leaking the label inside a protected token. */
+export function readSelectionValue(root: HTMLElement, range: Range): ComposerValue {
+  const parts: ComposerPart[] = [];
+
+  function visit(node: Node): void {
+    if (!range.intersectsNode(node)) return;
+    if (node instanceof Text) {
+      const start = range.startContainer === node ? range.startOffset : 0;
+      const end = range.endContainer === node ? range.endOffset : node.length;
+      pushText(parts, node.data.slice(start, end));
+      return;
+    }
+    if (!(node instanceof HTMLElement)) return;
+
+    const tokenType = node.dataset.composerToken;
+    if (tokenType === "mention" || tokenType === "action") {
+      const fullySelected =
+        range.isPointInRange(node, 0) &&
+        range.isPointInRange(node, node.childNodes.length);
+      if (fullySelected) {
+        parts.push(readToken(node, tokenType));
+      } else {
+        const isReference = tokenType === "mention" &&
+          node.dataset.kind !== undefined && node.dataset.data !== undefined;
+        pushText(parts, isReference ? "[引用]" : node.dataset.text ?? node.dataset.label ?? "[引用]");
+      }
+      return;
+    }
+    if (node.tagName === "BR") {
+      if (!node.hasAttribute("data-composer-placeholder")) pushText(parts, "\n");
+      return;
+    }
+
+    const nodes = Array.from(node.childNodes);
+    for (const [index, child] of nodes.entries()) {
+      if (!(child instanceof HTMLElement || child instanceof Text)) continue;
+      if (!range.intersectsNode(child)) continue;
+      const isBlock = child instanceof HTMLElement &&
+        (child.tagName === "DIV" || child.tagName === "P");
+      if (
+        isBlock && index > 0 &&
+        !(nodes[index - 1] instanceof HTMLBRElement)
+      ) pushText(parts, "\n");
+      visit(child);
+      if (isBlock && index < nodes.length - 1) {
+        const next = nodes[index + 1];
+        if (!(next instanceof HTMLElement && (next.tagName === "DIV" || next.tagName === "P")))
+          pushText(parts, "\n");
+      }
+    }
+  }
+
+  visit(root);
+  return normalizeValue(parts);
 }
 
 function normalizeValue(value: ComposerValue): ComposerValue {

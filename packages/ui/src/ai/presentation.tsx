@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Wrench } from "lucide-react";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
@@ -138,6 +138,7 @@ export function Confirmation({ title, children, state, statusLabel, onDecision,
 }
 
 export interface InlineCitationProps {
+  ref?: Ref<HTMLButtonElement>;
   label: ReactNode;
   preview?: ReactNode;
   onOpen?: () => void;
@@ -147,16 +148,16 @@ export interface InlineCitationProps {
   className?: string;
 }
 
-export function InlineCitation({ label, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
+export function InlineCitation({ ref, label, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
   const [open, setOpen] = useState(false);
   const classes = cn("inline-flex h-auto min-h-6 max-w-full min-w-0 align-baseline wrap-anywhere whitespace-normal", className);
   if (preview == null || !portalReady || disabled) {
-    return <Button data-slot="ai-inline-citation" type="button" variant="outline" size="xs" className={classes}
+    return <Button ref={ref} data-slot="ai-inline-citation" type="button" variant="outline" size="xs" className={classes}
       disabled={disabled || !onOpen} onClick={onOpen}>{label}</Button>;
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger data-slot="ai-inline-citation" render={<Button type="button" variant="outline" size="xs" className={classes} />}>
+      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" render={<Button type="button" variant="outline" size="xs" className={classes} />}>
         {label}
       </PopoverTrigger>
       <PopoverPopup align="start" className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">

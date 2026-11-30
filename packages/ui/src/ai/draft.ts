@@ -64,6 +64,30 @@ export function resolveFixedReference(
   return reference?.id === key.id && reference.version === key.version ? reference : null;
 }
 
+export function hasAvailableComposerReferences(
+  parts: readonly ComposerPart[],
+  resolve: ComposerReferenceResolver,
+): boolean {
+  return parts.every((part) => part.type !== "reference" || resolveFixedReference(part, resolve) !== null);
+}
+
+export function prepareComposerClipboard(
+  parts: readonly ComposerPart[],
+  resolve: ComposerReferenceResolver,
+  canCopyReference?: (key: ComposerReferenceKey) => boolean,
+): { text: string; parts: readonly ComposerPart[] } {
+  const safeParts = parts.flatMap<ComposerPart>((part) => {
+    if (part.type !== "reference") return [part];
+    return canCopyReference?.(part) && resolveFixedReference(part, resolve)
+      ? [{ type: "reference", id: part.id, version: part.version }]
+      : [{ type: "text", text: "[引用]" }];
+  });
+  return {
+    text: safeParts.map((part) => part.type === "text" ? part.text : "[引用]").join(""),
+    parts: safeParts,
+  };
+}
+
 export function captureComposerSubmission(draft: ComposerDraft, submissionId: string): ComposerSubmitIntent {
   return {
     identity: { address: { ...draft.address }, revision: draft.revision, submissionId },
