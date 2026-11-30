@@ -71,14 +71,15 @@ export function GalleryReview() {
       {groups.map(({ label, examples, fixture }, index) => <section key={label} aria-labelledby={`review-category-${index}`}>
         <h2 id={`review-category-${index}`} className="text-block-title">{label}</h2>
         <ul className="review-grid">
-          {examples.map(({ id, label: name, exports, action, states, sample, implementation, recipes, drivers, history, extension }) => <li key={id}>
+          {examples.map(({ id, label: name, exports, aiExports, action, states, sample, implementation, recipes, drivers, history, extension }) => <li key={id}>
             <a className="review-example" href={exampleHref(id, fixture)}>
               {name}<ArrowUpRight size={14} aria-hidden="true" />
             </a>
             <p className="text-ui-body">{action}</p>
             <dl className="review-details">
               <div><dt>状态</dt><dd>{states}</dd></div>
-              <div><dt>公开 API</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>
+              {!!exports.length && <div><dt>公开 API · @ole/ui</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
+              {!!aiExports?.length && <div><dt>公开 API · @ole/ui/ai</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{aiExports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
               <div><dt>{fixture ? "工作台场景源码" : "示例源码"}</dt><dd><SourceLinks paths={[sample]} /></dd></div>
               {implementation?.length && <div><dt>实现与来源记录</dt><dd><SourceLinks paths={implementation} /></dd></div>}
               <References label="上游配方" references={recipes} />

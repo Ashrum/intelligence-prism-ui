@@ -84,6 +84,7 @@ import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
+import { PackEFixtures, PackESceneLinks, readPackEScene } from "./pack-e-fixtures";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { WaveTwoDemos } from "./wave-two-demos";
 
@@ -405,13 +406,14 @@ export function App() {
   const [theme, setTheme] = useState(initialTheme);
   const [density, setDensity] = useState<OleDensity>(() => readPreference(densityKey) === "compact" ? "compact" : "default");
   const [fixture] = useState(readLayoutFixture);
-  const review = !fixture && new URLSearchParams(window.location.search).get("view") === "review";
+  const [agentScene] = useState(readPackEScene);
+  const review = !fixture && !agentScene && new URLSearchParams(window.location.search).get("view") === "review";
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (fixture || review || !window.location.hash) return;
+    if (fixture || agentScene || review || !window.location.hash) return;
     const section = document.getElementById(window.location.hash.slice(1));
     section?.scrollIntoView();
-  }, [fixture, review]);
+  }, [fixture, agentScene, review]);
   function changeTheme(next: Theme) {
     setTheme(next);
     savePreference(themeKey, next);
@@ -422,9 +424,10 @@ export function App() {
   }
 
   const themeSelector = (
-    <GallerySelect label={fixture ? "主题" : "Theme"} options={themes}
+    <GallerySelect label={fixture || agentScene ? "主题" : "Theme"} options={themes}
       value={theme} onValueChange={changeTheme} />
   );
+  if (agentScene) return <PackEFixtures scene={agentScene} theme={theme} density={density} themeSelector={themeSelector} />;
   if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} density={density} themeSelector={themeSelector} />;
 
   return (
@@ -459,7 +462,7 @@ export function App() {
 
             {review ? <GalleryReview /> : (
               <>
-                <LayoutFixtureLinks />
+                <div className="grid gap-2"><LayoutFixtureLinks /><PackESceneLinks /></div>
                 <ToastProvider>
                   <div className="gallery-sheet">
                     <ComponentDirectory />
