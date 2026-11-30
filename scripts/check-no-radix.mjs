@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +12,23 @@ const scopedPackages = /^(?:@radix-ui|@mui|@emotion|@assistant-ui|@motionone|@ko
 const packages = /^(?:radix-ui|vaul|sonner|framer-motion(?:-3d)?|motion(?:-dom|-utils|-one)?|assistant-ui(?:-[\w-]+)?|kokonut(?:-?ui)?(?:-[\w-]+)?|next|ai|streamdown|shiki|temml|katex)$/i;
 const copiedPackage = /(?:^|[\\/])(?:framer-motion(?:-3d)?|motion(?:-dom|-utils|-one)?|assistant-ui(?:-[\w-]+)?|kokonut(?:-?ui)?(?:-[\w-]+)?)(?:[\\/]|\.[cm]?[jt]sx?(?:\.map)?$)/i;
 const upstream = /(?:github\.com|raw\.githubusercontent\.com)\/(?:framer\/motion|motiondivision\/motion|assistant-ui\/[^/\s]+|kokonut-labs\/[^/\s]+|kokonutui\/[^/\s]+)|(?:www\.)?kokonutui\.com\/(?:r|registry)\//i;
+
+const cssTrivia = String.raw`(?:\s|\/\*[\s\S]*?\*\/)*`;
+const cssString = String.raw`"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'`;
+const cssImports = new RegExp(
+  String.raw`\/\*[\s\S]*?\*\/|${cssString}|@import\b${cssTrivia}(?:(${cssString})|url\(${cssTrivia}(?:(${cssString})|([^()\s'"]+))${cssTrivia}\))`,
+  "gi",
+);
+const sha256 = /^[a-f0-9]{64}$/;
+
+export function sourceTokenFingerprint(content) {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.JSX, content);
+  const hash = createHash("sha256");
+  for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+    hash.update(scanner.getTokenText()).update("\0");
+  }
+  return hash.digest("hex");
+}
 
 function packageName(specifier) {
   const parts = specifier.split("/");
@@ -41,6 +59,22 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
   const lockedPackages = lockfile.packages;
   const issues = new Set();
   const visited = new Set();
+  const provenance = JSON.parse(readFile(`${uiPath}/PACK-E-SOURCES.json`));
+  if (provenance.schemaVersion !== 1 || !Array.isArray(provenance.sources)) {
+    throw new Error("Expected a Pack E source provenance map.");
+  }
+  const forbiddenTargets = new Map();
+  const forbiddenDigests = new Map();
+  const forbiddenTokenDigests = new Map();
+  for (const { origin, target, sourceSha256, targetSha256, tokenSha256 } of provenance.sources) {
+    if (!origin || !sha256.test(sourceSha256) || (targetSha256 && !sha256.test(targetSha256)) ||
+        (tokenSha256 && !sha256.test(tokenSha256))) throw new Error("Invalid Pack E source provenance entry.");
+    if (!forbiddenSource(origin)) continue;
+    if (target) forbiddenTargets.set(target, origin);
+    forbiddenDigests.set(sourceSha256, origin);
+    if (targetSha256) forbiddenDigests.set(targetSha256, origin);
+    if (tokenSha256) forbiddenTokenDigests.set(tokenSha256, origin);
+  }
 
   function inspectName(name, origin) {
     if (forbiddenPackage(name)) issues.add(`${origin} uses ${name}`);
@@ -111,6 +145,11 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
   function inspectModuleFile(path) {
     if (forbiddenSource(path)) issues.add(`${path} has a forbidden source path`);
     const content = readFile(path);
+    const origin = forbiddenTargets.get(path) ??
+      forbiddenDigests.get(createHash("sha256").update(content).digest("hex")) ??
+      (forbiddenTokenDigests.size ? forbiddenTokenDigests.get(sourceTokenFingerprint(content)) : undefined);
+    if (origin) issues.add(`${path} matches forbidden registered source ${origin}`);
+
     if (path.endsWith(".map")) {
       const { sourceRoot = "", sources = [] } = JSON.parse(content);
       for (const source of sources) {
@@ -135,8 +174,10 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
     }
 
     if (path.endsWith(".css")) {
-      for (const match of content.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/g)) {
-        inspectSpecifier(match[1], match.index);
+      for (const match of content.matchAll(cssImports)) {
+        const quoted = match[1] ?? match[2];
+        const specifier = quoted ? quoted.slice(1, -1) : match[3];
+        if (specifier) inspectSpecifier(specifier, match.index);
       }
       return;
     }

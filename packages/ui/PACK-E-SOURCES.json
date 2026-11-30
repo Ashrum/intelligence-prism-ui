@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/ui/composer.tsx",
+      "target": "packages/ui/src/ai/coss/composer.tsx",
+      "sourceSha256": "9b1aeb1b321a19f80b4adbbd287e83c99e56eb7032363ac29380bca422d190f1"
+    },
+    {
+      "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/lib/composer-editor.ts",
+      "target": "packages/ui/src/ai/coss/composer-editor.ts",
+      "sourceSha256": "d2e2b65cad6530854be0f111475d56cdeb5614fe34bb0120e67fe9997c37f42c"
+    },
+    {
+      "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/hooks/use-composer-editor.ts",
+      "target": "packages/ui/src/ai/coss/use-composer-editor.ts",
+      "sourceSha256": "2e302f8506ad0f6c419dfd3c3cefdf2bb5ee8ec5bcf3c1d968ed18c50ab3160d"
+    },
+    {
+      "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/lib/composer-document.ts",
+      "target": "packages/ui/src/ai/coss/composer-document.ts",
+      "sourceSha256": "3a2e2a3fe8137dc2c8bd555eac53aecf62bc268ecebc7f6a5163109f2ce81bc8"
+    },
+    {
+      "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/lib/composer-clipboard.ts",
+      "target": "packages/ui/src/ai/coss/composer-clipboard.ts",
+      "sourceSha256": "0c9d85b0a2068ef37d6bb86e55075a3c0bd2f391cc636f68c0f3fd91fdf97667"
+    },
+    {
+      "origin": "https://raw.githubusercontent.com/cosscom/ui/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default/lib/composer-query.ts",
+      "target": "packages/ui/src/ai/coss/composer-query.ts",
+      "sourceSha256": "099ebb9cb6b43906f9c17616f8c57e7d946fef6096b0f7d579d12492d3a8eb99"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/avatar.tsx",
+      "target": null,
+      "sourceSha256": "a00b475ea74a8d0569533f0c2d0e800b9598d4e049bdacba4278cfddfe0da3b4",
+      "tokenSha256": "04ef79bfd311daf45a43025fc2192e18662d9c71d6faeff1630c8a66c236e605"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/code-block.tsx",
+      "target": null,
+      "sourceSha256": "edba2cb5c3ee410ab8be3bd9e07ec36c7aa50a8bc63670bee43402704b68214d",
+      "tokenSha256": "472fe836027a19c6e98f85acdd21267ff8fe0b50a131a3a5294f5dc6fa53d256"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/dot-matrix.tsx",
+      "target": null,
+      "sourceSha256": "e862f4b81eca8f629b6a5704d956b60fe02ebe804854a874ce6af5f213e0fc49",
+      "tokenSha256": "e0228f242670572e59cffdf24a11b2ae137b540237f4fdf83e94101f65aad448"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/elements/option-list.tsx",
+      "target": null,
+      "sourceSha256": "c7fdc589ea67d9eb9b7cc47c54a785da9a0dc12b1fa5b3069aaf14c636c181d2",
+      "tokenSha256": "28687be85d6cfb251f6b9e907ca7e23eef09dda45039b5398c92a58a4cd19ec9"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/elements/receipt-focus.ts",
+      "target": null,
+      "sourceSha256": "0be780a30c042bbb41b6c0621d76ef8506ebe92011ebf36cd5d9e77fb7fd6ec0",
+      "tokenSha256": "27b673374d68533c95dcf6c4c6dcc127c02672220bc49b949795df410781e3f9"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/elements/surfaces.tsx",
+      "target": null,
+      "sourceSha256": "5d81fbb669e67ae20026cd30ed57efc51a5e3ee0f4f5d265e1723de75359b8fa",
+      "tokenSha256": "0cc099ac1a0e5e34796c631771a16745474b9b445c1d061ec578376670d413f0"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/utils/range.ts",
+      "target": null,
+      "sourceSha256": "3506d5f07865c042a4ef9b96904f687d19372a14e7dfccf946749860a3606182",
+      "tokenSha256": "e7ab6683993a3243a2155964e5b3510779d1fe152f741afe0a72aab56cd91a20"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/assistant-ui/utils/useIsomorphicLayoutEffect.ts",
+      "target": null,
+      "sourceSha256": "8db117d730e640655e5099e086af4e00d545c283839d9ef5885ca93419d51893",
+      "tokenSha256": "a6fe8db3ffaa3bf8fe76889c12fb70a02dde566a2a8288825ce17e70964eea77"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/kokonutui/ai-loading-step.tsx",
+      "target": null,
+      "sourceSha256": "487aa5c3bbd4356bf29ed6736ef47d512ba145da882e76b56a255b83cc60330a",
+      "tokenSha256": "fe517f4abc2ea596f1336b141e8dc3253378d017cf4ef302bad13e471ce3dec1"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/kokonutui/ai-prompt-controls.tsx",
+      "target": null,
+      "sourceSha256": "f05942c762f1d0439f66bdb5f4dfd34684d594d526093f1bd58e6b8a8321acb5",
+      "tokenSha256": "263f2ce2cb9e930ee115d439525add557fdaa8968139502d4cfe58d25052599f"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/kokonutui/ai-text-loading.tsx",
+      "target": null,
+      "sourceSha256": "cb7d45e671cb4fd8e5051ec394af45ba0186fa0fa0506b2f1611f8be682d9f21",
+      "tokenSha256": "d6b517f116f42668ecaef10b015e23a469834059d192c55f372c33f60b07ca39"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/kokonutui/ai-tool-approval.tsx",
+      "target": null,
+      "sourceSha256": "2e339875b259165e3b40c9b9ff5b8b81840e146a84d7c839d249fb6e35a95f2b",
+      "tokenSha256": "f4b3b309da1e7a4241492e83e412afe1f44f642ce38b6b72ce7cfe355a51c746"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/kokonutui/ai-tool-calls.tsx",
+      "target": null,
+      "sourceSha256": "cb68e673b9257e2e160e324369359c76fe4e80ec8851efb7bab2ff43bfbf2795",
+      "tokenSha256": "64d7ac36afe60a81d2eaf81e86370d2e776cac76cf77176f08d42ddc7cacc733"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/kokonutui/dot-field.tsx",
+      "target": null,
+      "sourceSha256": "14386ad22b375b7a3b69a2342074538db7b463ac5cb4dd424ca8cb93ff5c4cfc",
+      "tokenSha256": "14280cd842b7044a1c10ebaff2e230f6aca03033347acb162de1e7dfdbb3e9bd"
+    },
+    {
+      "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/components/kokonutui/scroll-index.tsx",
+      "target": null,
+      "sourceSha256": "ce2aef385a9c50309bb7d46325aa1348c74791804648d07ab09ead41919fa785",
+      "tokenSha256": "3bc804b5eea3bbb243f4cbcb52e77614b04e221ca68a4325cbc953956249c01a"
+    }
+  ]
+}

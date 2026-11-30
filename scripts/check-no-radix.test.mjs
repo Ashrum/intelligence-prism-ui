@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { checkUiDependencies } from "./check-no-radix.mjs";
+import { checkUiDependencies, sourceTokenFingerprint } from "./check-no-radix.mjs";
 
 function fixture(t, files = {}, dependencies = {}, locked = {}) {
   const root = mkdtempSync(join(tmpdir(), "ole-ui-dependencies-"));
@@ -17,6 +18,7 @@ function fixture(t, files = {}, dependencies = {}, locked = {}) {
   mkdirSync(join(root, "apps/gallery/src"), { recursive: true });
   const manifest = { dependencies, exports: { "./ai": { types: "./dist/ai/index.d.ts", import: "./dist/ai/index.js" } } };
   write("packages/ui/package.json", JSON.stringify(manifest));
+  write("packages/ui/PACK-E-SOURCES.json", '{"schemaVersion":1,"sources":[]}');
   write("package-lock.json", JSON.stringify({ lockfileVersion: 3, packages: { "packages/ui": manifest, ...locked } }));
   write("packages/ui/src/index.ts", 'export const className = "motion-reduce:transition-none";');
   write("packages/ui/dist/ai/index.js", "export {};");
@@ -105,4 +107,36 @@ test("UI guard checks scoped npm ownership inside source maps and leaves legal p
     `packages/ui/dist/ai/index.js.map maps to ${blocked}`,
     "packages/ui/dist/ai/theme.css.map maps to system/index.css",
   ].sort());
+});
+
+test("UI guard distinguishes real CSS imports from text and comments", (t) => {
+  const root = fixture(t, {
+    "packages/ui/styles/theme.css": '/* @import "motion"; */\n.legal::before { content: \'@import "motion"\'; }',
+    "packages/ui/dist/ai/negative.css": '@import /* theme */ "motion";\n@import url(@radix-ui/react-dialog);',
+  });
+  assert.deepEqual(checkUiDependencies(root, { verifyDist: true }).issues, [
+    "packages/ui/dist/ai/negative.css:1 uses motion",
+    "packages/ui/dist/ai/negative.css:2 uses @radix-ui/react-dialog",
+  ]);
+});
+
+test("UI guard follows source provenance across a rename and ignores governance prose", (t) => {
+  const origin = "https://kokonutui.com/r/scroll-index.json";
+  const original = "// original notice\nexport const widget = 5;\n";
+  const registeredTarget = "packages/ui/src/ai/candidate.ts";
+  const unlistedCopy = "packages/ui/src/ai/renamed.ts";
+  const root = fixture(t, {
+    "packages/ui/PACK-E-SOURCES.json": JSON.stringify({ schemaVersion: 1, sources: [{
+      origin, target: registeredTarget,
+      sourceSha256: createHash("sha256").update(original).digest("hex"),
+      tokenSha256: sourceTokenFingerprint(original),
+    }] }),
+    [registeredTarget]: "export const edited = 3;",
+    [unlistedCopy]: "export const widget = 5;",
+    "packages/ui/PACK-E-UI.md": `Forbidden origin for review: ${origin}`,
+  });
+  assert.deepEqual(checkUiDependencies(root, { verifyDist: true }).issues, [
+    `${registeredTarget} matches forbidden registered source ${origin}`,
+    `${unlistedCopy} matches forbidden registered source ${origin}`,
+  ]);
 });

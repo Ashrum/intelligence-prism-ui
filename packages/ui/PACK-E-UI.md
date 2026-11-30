@@ -26,6 +26,8 @@
 
 ## 上游核对
 
+[来源映射](PACK-E-SOURCES.json) 记录上游来源、候选目标与 SHA-256。G1 同时检查已登记的禁止来源及忽略注释和空白的源码 token 指纹，覆盖只改文件名或移走声明的复制源码。
+
 COSS UI registry 的六个编辑文件与固定提交原文件逐字节一致。现有 ScrollArea 保留并复用，对照源列在表末尾。编辑器用当前 `@base-ui/react@1.8.0`、React 和 React DOM。保留 COSS MIT 版权声明。`@coss/chat` 递归清单声明了 `motion@14.0.0`，其捕获文件只用于界定来源。 [COSS Composer](https://coss.com/ui/docs/components/composer) · [固定 COSS 源码](https://github.com/cosscom/ui/tree/106c20b698cad8f7a3f549fd55747a641c8cfd40/apps/ui/registry/default) · [COSS MIT](https://github.com/cosscom/ui/blob/106c20b698cad8f7a3f549fd55747a641c8cfd40/LICENSE)
 
 | COSS 上游文件 | SHA-256 | 迁入目标 |
