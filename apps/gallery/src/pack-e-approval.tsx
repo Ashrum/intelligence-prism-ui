@@ -84,6 +84,12 @@ export function ToolsApproval({ generation = false, standalone = false }: { gene
   const { label, tone, state } = approvalPresentation[receipt.phase];
   return <div className="agent-fixture-stack">
     {generation && <GenerationExample />}
+    <div className="agent-controls">
+      <GallerySelect label="审批回执条件" options={outcomes} value={outcome} onValueChange={reset} />
+      <Button size="sm" variant="outline" disabled={outcome === "lost"} onClick={() => reset("lost")}>模拟回执丢失</Button>
+      <Button size="sm" variant="outline" disabled={outcome === "failed"} onClick={() => reset("failed")}>模拟提交失败</Button>
+      <Button size="sm" variant="ghost" onClick={() => reset("normal")}>重置审批</Button>
+    </div>
     {!standalone && <>
       <Message author="Agent">已汇总本单元的练习分布。请确认能否生成课堂练习草案。</Message>
       <Trace title="查看处理过程" status={<AiStateChip tone="success">读取完成</AiStateChip>}>
@@ -93,12 +99,6 @@ export function ToolsApproval({ generation = false, standalone = false }: { gene
         <CodeOutput canExport />
       </Tool>
     </>}
-    <div className="agent-controls">
-      <GallerySelect label="审批回执条件" options={outcomes} value={outcome} onValueChange={reset} />
-      <Button size="sm" variant="outline" disabled={outcome === "lost"} onClick={() => reset("lost")}>模拟回执丢失</Button>
-      <Button size="sm" variant="outline" disabled={outcome === "failed"} onClick={() => reset("failed")}>模拟提交失败</Button>
-      <Button size="sm" variant="ghost" onClick={() => reset("normal")}>重置审批</Button>
-    </div>
     <Confirmation title="批准生成练习草案" state={state} statusLabel={label} onDecision={decide}
       approveLabel={receipt.phase === "failed" ? (receipt.last === "approve" ? "重试批准" : "改为批准") : "批准"}
       denyLabel={receipt.phase === "failed" ? (receipt.last === "deny" ? "重试拒绝" : "改为拒绝") : "拒绝"}>

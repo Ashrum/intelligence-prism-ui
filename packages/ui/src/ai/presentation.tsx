@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Wrench } from "lucide-react";
-import { useState, type ComponentProps, type ReactNode, type Ref } from "react";
+import { useId, useState, type ComponentProps, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
@@ -40,7 +40,7 @@ export function Message({ align = "start", author, avatar, footer, children, cla
       {avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end">
         {author && <header className="min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground">{author}</header>}
-        <div data-slot="ai-message-body" className="min-w-0 max-w-full wrap-anywhere group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">
+        <div data-slot="ai-message-body" className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">
           {children}
         </div>
         {footer && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}</footer>}
@@ -55,6 +55,7 @@ export interface TraceProps {
   icon?: ReactNode;
   status?: ReactNode;
   actions?: ReactNode;
+  variant?: "subtle" | "card";
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -62,27 +63,30 @@ export interface TraceProps {
 }
 
 // Retain the single focusable disclosure row from the shadcn Base Trace recipe.
-export function Trace({ title, icon, status, actions, children, open, defaultOpen, onOpenChange, className }: TraceProps) {
+export function Trace({ title, icon, status, actions, children, variant = "subtle", open, defaultOpen, onOpenChange, className }: TraceProps) {
   const summary = <>
     {icon && <span aria-hidden="true" className="shrink-0 [&_svg]:size-4">{icon}</span>}
     <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
     {status}
   </>;
   return (
-    <Collapsible data-slot="ai-trace" className={cn("min-w-0 rounded-lg border border-border bg-card", className)}
+    <Collapsible data-slot="ai-trace" className={cn("min-w-0", variant === "card" && "rounded-lg border border-border bg-card", className)}
       open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <div className="flex min-w-0 items-center gap-1.5 p-1.5">
+      <div className={cn("flex min-w-0 items-center gap-1.5", variant === "card" && "p-1.5")}>
         {children == null
           ? <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-sm">{summary}</div>
           : <CollapsibleTrigger render={<Button variant="ghost" size="sm" />} data-slot="ai-trace-trigger"
               className="group/trace h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal">
               {summary}
-              <ChevronDown aria-hidden="true" className="shrink-0 transition-transform group-aria-expanded/trace:rotate-180 motion-reduce:transition-none" />
+              <ChevronDown aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-aria-expanded/trace:rotate-180 motion-reduce:transition-none" />
             </CollapsibleTrigger>}
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
       {children != null && <CollapsiblePanel className="motion-reduce:transition-none">
-        <div className="min-w-0 border-t border-border px-3 py-2.5 text-sm">{children}</div>
+        <div className={cn(
+          "min-w-0 border-t border-border",
+          variant === "card" ? "px-3 py-2.5 text-sm" : "mx-2 py-2 text-ui-body text-muted-foreground",
+        )}>{children}</div>
       </CollapsiblePanel>}
     </Collapsible>
   );
@@ -120,18 +124,20 @@ const decisionTones: Record<ConfirmationState, AiStateTone> = {
 export function Confirmation({ title, children, state, statusLabel, onDecision,
   approveLabel = "批准", denyLabel = "拒绝", className,
 }: ConfirmationProps) {
+  const titleId = useId();
   const actionable = state === "pending" || state === "failed";
   const showActions = actionable || state === "submitting";
   return (
-    <section data-slot="ai-confirmation" aria-busy={state === "submitting"} className={cn("grid min-w-0 gap-2 rounded-lg border border-border bg-card p-3", className)}>
-      <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <h3 className="min-w-0 wrap-anywhere font-medium">{title}</h3>
+    <section data-slot="ai-confirmation" aria-labelledby={titleId} aria-busy={state === "submitting"}
+      className={cn("grid min-w-0 gap-(--ole-spacing-8) rounded-lg border border-border bg-card p-(--ole-spacing-16)", className)}>
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-(--ole-spacing-8)">
+        <h3 id={titleId} className="min-w-0 wrap-anywhere text-read-body font-semibold text-card-foreground">{title}</h3>
         <AiStateChip role="status" tone={decisionTones[state]}>{statusLabel}</AiStateChip>
       </header>
-      {children && <div className="min-w-0 wrap-anywhere text-sm text-muted-foreground">{children}</div>}
-      {showActions && <div className="flex flex-wrap justify-end gap-2">
+      {children && <div className="min-w-0 wrap-anywhere text-ui-body text-muted-foreground">{children}</div>}
+      {showActions && <div className="flex flex-wrap justify-end gap-(--ole-spacing-8) pt-(--ole-spacing-4)">
         <Button type="button" variant="outline" size="sm" disabled={!actionable} onClick={() => onDecision("deny")}>{denyLabel}</Button>
-        <Button type="button" size="sm" disabled={!actionable} onClick={() => onDecision("approve")}>{approveLabel}</Button>
+        <Button type="button" variant="default" size="sm" disabled={!actionable} onClick={() => onDecision("approve")}>{approveLabel}</Button>
       </div>}
     </section>
   );

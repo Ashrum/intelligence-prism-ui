@@ -2,6 +2,7 @@ import { BasketTrigger, Button, Checkbox, DrawerChannelHost, SplitReviewPane, us
 import { AiStateChip, Confirmation, InlineCitation, Message } from "@ole/ui/ai";
 import { useRef, useState, type MouseEvent } from "react";
 import { GallerySelect } from "./gallery-select";
+import { questionDifficultyDistribution } from "./pack-e-paper-statistics";
 
 const questions = [
   {
@@ -47,6 +48,7 @@ export function QuestionBasketExample() {
   const eligible = items.filter(isAvailable);
   const picked = eligible.filter((id) => selection.includes(id)).map(findQuestion);
   const total = picked.reduce((sum, { points }) => sum + points, 0);
+  const difficulties = questionDifficultyDistribution(picked);
 
   function openQuestion(question: Question) {
     source.current = messageLink.current[question.id];
@@ -87,7 +89,7 @@ export function QuestionBasketExample() {
           {questions.map((question) => <Message key={question.id} author="Agent" footer={<InlineCitation
             ref={(element) => { messageLink.current[question.id] = element; }}
             label={question.title} onOpen={() => openQuestion(question)} />}>
-            <p className="agent-reading">{question.id === "q-axis" ? "先检查学生读截距的依据。" : "接着用变化率核对他们的判断。"}</p>
+            <p>{question.id === "q-axis" ? "先检查学生读截距的依据。" : "接着用变化率核对他们的判断。"}</p>
           </Message>)}
           {receipt && <p role="status">{receipt}</p>}
         </div>}
@@ -136,13 +138,13 @@ export function QuestionBasketExample() {
           </ul>
           <section className="grid gap-2" aria-label="已选题目统计">
             <p className="tabular-nums" role="status">已选 {picked.length} 题 / {total} 分</p>
-            <div className="flex gap-px overflow-hidden rounded-sm" aria-hidden="true">
-              {picked.map(({ id, points, level }) => <span key={id} className="h-2" style={{ flexGrow: points, background: levelColor[level] }} />)}
+            <div className="flex overflow-hidden rounded-sm" aria-hidden="true">
+              {difficulties.map(({ level, percentage }) => <span key={level} className="h-2" style={{ width: `${percentage}%`, background: levelColor[level] }} />)}
             </div>
             <ul className="agent-controls text-sm tabular-nums" aria-label="难度图例">
-              {(["基础", "巩固"] as const).map((level) => <li key={level} className="agent-controls">
+              {difficulties.map(({ level, count }) => <li key={level} className="agent-controls">
                 <span className="size-3 rounded-sm" style={{ background: levelColor[level] }} aria-hidden="true" />
-                {level} {picked.filter((question) => question.level === level).length} 题
+                {level} {count} 题
               </li>)}
             </ul>
           </section>

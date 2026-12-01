@@ -84,8 +84,8 @@ test("each public Pack E component has an independent deep link and pinned selec
     assert.ok(example.hosts.every(({ href }) => /\/-\/blob\/[0-9a-f]{40}\//.test(href)), example.id);
     assert.ok(example.hosts.every(({ label, href }) => label.includes(/\/-\/blob\/([0-9a-f]{8})/.exec(href)?.[1] ?? "missing")), example.id);
   }
-  assert.match(releaseReferences[0].label, /已发布制品.*0\.6\.0/);
-  assert.match(releaseReferences[1].label, /主干锁快照.*4faca9f3/);
+  assert.match(releaseReferences[0].label, /正式制品.*0\.6\.1/);
+  assert.match(releaseReferences[1].label, /正式锁.*0\.6\.1.*主干快照.*941471ea/);
   assert.match(releaseReferences[2].label, /业务准入.*签收/);
   const teacherAnswer = teacherActionExamples.find(({ id }) => id === "ai-streamed-answer");
   assert.equal(teacherAnswer.practice.href, "?component=ai-message-scroller");

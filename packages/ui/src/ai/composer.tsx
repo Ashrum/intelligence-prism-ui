@@ -2,6 +2,7 @@
 
 import { FileIcon, X } from "lucide-react";
 import { useId, useRef, useState, type Ref } from "react";
+import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
 import { FileUpload, filterSelectedFiles, type FileRejection } from "../particles/file-upload.js";
 import { AiStateChip } from "./presentation.js";
@@ -135,7 +136,10 @@ export function Composer({
   return (
     <CossComposer
       key={addressKey}
-      className={className}
+      className={cn(
+        "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
+        className,
+      )}
       value={editorValue}
       onValueChange={(next, { reason }) => onPartsChange(next.flatMap<ComposerPart>((part) => {
         if (part.type === "text") return [part];
@@ -158,6 +162,7 @@ export function Composer({
     >
       <ComposerInput
         ref={inputRef}
+        className="px-0"
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
         placeholder={copy.placeholder}
@@ -187,9 +192,9 @@ export function Composer({
         </ComposerList>
       </ComposerPopup>}
       {draft.attachments.length > 0 && (
-        <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 gap-1 overflow-y-auto overscroll-contain px-2" role="list">
+        <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain" role="list">
           {draft.attachments.map(({ id, name, status }) => (
-            <li key={id} data-slot="attachment" className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-card px-2 py-1">
+            <li key={id} data-slot="attachment" className="flex min-w-0 items-center gap-(--ole-spacing-8) rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)">
               <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0 flex-1 wrap-anywhere text-sm">{name}</span>
               <AiStateChip tone={status === "failed" ? "error" : status === "ready" ? "success" : "neutral"}>
@@ -210,9 +215,9 @@ export function Composer({
           ))}
         </ul>
       )}
-      {missingReference && <p id={statusId} role="status" className="px-2 text-sm text-warning-foreground">{copy.unavailableReference}</p>}
-      {failedRevisions.get(addressKey) === draft.revision && <p role="status" className="px-2 text-sm text-destructive-foreground">{copy.submitFailed}</p>}
-      <ComposerActions className="gap-2 px-2 pt-1">
+      {missingReference && <p id={statusId} role="status" className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
+      {failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
+      <ComposerActions className="mx-0 gap-(--ole-spacing-8)">
         {onAddFiles && <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
           label={copy.addFiles} disabled={disabled || readOnly} onValueChange={onAddFiles}
           onReject={onRejectFiles} />}

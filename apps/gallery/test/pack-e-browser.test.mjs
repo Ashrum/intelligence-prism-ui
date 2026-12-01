@@ -288,6 +288,13 @@ test("external link defaults to cancellation, preserves the draft and invalidate
 test("tool and approval share receipt, query is read-only, and only transport failure retries", () => scenario("approval", async (page) => {
   await at(page, "?fixture=ai-tool-approval");
   const tool = page.locator('[data-slot="ai-tool"]');
+  const confirmation = page.getByRole("region", { name: "批准生成练习草案" });
+  assert.equal(await confirmation.getAttribute("data-slot"), "ai-confirmation");
+  assert.equal(await tool.getByRole("region", { name: "批准生成练习草案" }).count(), 0);
+  assert.notEqual(
+    await confirmation.getByRole("button", { name: "批准", exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor),
+    await confirmation.getByRole("button", { name: "拒绝", exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor),
+  );
   await click(page, "模拟回执丢失");
   await click(page, "批准");
   await shown(tool.getByText("等待查询原回执", { exact: true }));
@@ -344,6 +351,10 @@ test("basket details preserve chosen subset and exact selected scope reaches arr
     await click(page, "返回原消息");
   }
   await click(page, "题篮（2）");
+  const statistics = page.getByRole("region", { name: "已选题目统计" });
+  const bars = statistics.locator("div[aria-hidden=true] > span");
+  assert.deepEqual(await bars.evaluateAll((segments) => segments.map((segment) => segment.style.width)), ["50%", "50%"]);
+  assert.deepEqual(await statistics.getByRole("list", { name: "难度图例" }).getByRole("listitem").allTextContents(), ["基础 1 题", "巩固 1 题"]);
   await page.getByRole("checkbox", { name: "选择解释坐标变化" }).click();
   await seen(page, "已选 1 题 / 4 分");
   await page.getByRole("dialog").getByRole("button", { name: "图像上的截距", exact: true }).click();
@@ -453,6 +464,16 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   await click(page, "重试上传");
   await click(page, "完成上传");
   assert.equal(await page.getByRole("button", { name: "登记资源", exact: true }).isEnabled(), true);
+  const composer = page.locator('[data-slot="composer"]');
+  await editor.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  assert.equal(await editor.evaluate((element) => element.matches(":focus-visible")), true);
+  assert.ok(await composer.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth) > 0));
+  for (const control of await composer.getByRole("button").all()) {
+    const { width, height } = await control.boundingBox();
+    assert.ok(width >= 24 && height >= 24, "Composer controls meet the minimum hit target");
+  }
   await at(page, "?component=ai-message-scroller");
   await choose(page, "初始位置", "第 8 条锚点");
   await click(page, "查看当前锚点");
@@ -466,20 +487,36 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   await click(page, "查看当前锚点");
   await seen(page, "当前跟随最新消息");
   await at(page, "?component=ai-message");
+  const messageBody = page.locator('[data-slot="ai-message-body"]');
+  assert.deepEqual(await messageBody.evaluate((element) => {
+    const { fontSize, lineHeight } = getComputedStyle(element);
+    return [fontSize, lineHeight];
+  }), ["16px", "28px"]);
   await choose(page, "消息变体", "教师 · 右侧");
   await shown(page.locator('[data-slot="ai-message"][data-align="end"]'));
   await click(page, "练习固定版 · V1");
   await seen(page, "合成端口已打开 练习固定版 · V1。");
   await at(page, "?component=ai-trace");
+  const traceRow = page.locator('[data-slot="ai-trace"]');
   const trace = page.getByRole("button", { name: /^读取习题与教学素材的处理过程/ });
+  assert.equal(await traceRow.getByRole("button").count(), 1);
+  assert.equal(await traceRow.evaluate((element) => getComputedStyle(element).borderTopWidth), "0px");
   await trace.focus();
   await page.keyboard.press("Enter");
   await seen(page, "已读取两份教学材料，当前保留原件版本。");
+  assert.equal(await trace.getAttribute("aria-expanded"), "true");
+  assert.equal(await traceRow.locator('[data-slot="collapsible-panel"] > div').evaluate((element) => getComputedStyle(element).borderTopWidth), "1px");
+  await choose(page, "过程样式", "卡片");
+  assert.equal(await traceRow.evaluate((element) => getComputedStyle(element).borderTopWidth), "1px");
   await choose(page, "过程变体", "宿主控制与多操作");
   await click(page, "宿主展开");
   await click(page, "日志");
   await seen(page, "已查看过程日志。");
   await at(page, "?component=ai-tool");
+  const toolRow = page.locator('[data-slot="ai-tool"] [data-slot="ai-trace"]');
+  assert.equal(await toolRow.evaluate((element) => getComputedStyle(element).borderTopWidth), "0px");
+  await choose(page, "工具样式", "卡片");
+  assert.equal(await toolRow.evaluate((element) => getComputedStyle(element).borderTopWidth), "1px");
   await choose(page, "工具状态", "失败");
   await click(page, "重试工具");
   await seen(page, "已完成");
