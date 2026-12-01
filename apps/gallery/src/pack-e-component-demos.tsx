@@ -101,7 +101,7 @@ export function MessageExample() {
           <InlineCitation label="课堂讲义.pdf" onOpen={() => setOpened("课堂讲义.pdf")} />
           <InlineCitation label="练习固定版 · V1" onOpen={() => setOpened("练习固定版 · V1")} />
         </>}>
-        <p className="agent-reading">{human ? "请用两道题检查学生能否从图像读出截距。" : variant === "long"
+        <p>{human ? "请用两道题检查学生能否从图像读出截距。" : variant === "long"
           ? "一起检查课堂叙述的可读性。A longer English passage remains readable when it wraps across a narrow working surface. 可以使用页脚中的材料和固定版引用。"
           : "从横坐标变化和纵坐标变化入手，让学生先描述观察，再解释原因。"}</p>
       </Message>
@@ -111,17 +111,21 @@ export function MessageExample() {
 }
 
 const traceOptions = { summary: "仅状态", disclosure: "可开合", controlled: "宿主控制与多操作" };
+const disclosureStyles = { subtle: "轻量行", card: "卡片" };
+type DisclosureStyle = keyof typeof disclosureStyles;
 
 export function TraceExample() {
   const [variant, setVariant] = useState<keyof typeof traceOptions>("disclosure");
+  const [style, setStyle] = useState<DisclosureStyle>("subtle");
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState("");
   return <div className="agent-fixture-stack">
     <div className="agent-controls">
       <GallerySelect label="过程变体" options={traceOptions} value={variant} onValueChange={(next) => { setVariant(next); setOpen(false); setAction(""); }} />
+      <GallerySelect label="过程样式" options={disclosureStyles} value={style} onValueChange={setStyle} />
       {variant === "controlled" && <Button size="sm" variant="outline" onClick={() => setOpen(!open)}>{open ? "宿主收起" : "宿主展开"}</Button>}
     </div>
-    <Trace key={variant} title="读取习题与教学素材的处理过程" icon={<BookOpen />} status={<AiStateChip tone="info">已读取</AiStateChip>}
+    <Trace key={variant} variant={style} title="读取习题与教学素材的处理过程" icon={<BookOpen />} status={<AiStateChip tone="info">已读取</AiStateChip>}
       open={variant === "controlled" ? open : undefined} onOpenChange={variant === "controlled" ? setOpen : undefined}
       actions={variant === "controlled" ? <>
         <Button size="xs" variant="ghost" onClick={() => setAction("已核对来源版本 V1。")}>来源</Button>
@@ -137,13 +141,17 @@ const toolOptions = { pending: "待确认", complete: "已完成", failed: "失�
 const toolColors: Record<Exclude<keyof typeof toolOptions, "noState">, AiStateTone> = { pending: "warning", complete: "success", failed: "error" };
 
 export function ToolExample() {
-  const [variant, setVariant] = useState<keyof typeof toolOptions>("pending");
+  const [status, setStatus] = useState<keyof typeof toolOptions>("pending");
+  const [style, setStyle] = useState<DisclosureStyle>("subtle");
   const [refresh, setRefresh] = useState(0);
   return <div className="agent-fixture-stack">
-    <GallerySelect label="工具状态" options={toolOptions} value={variant} onValueChange={setVariant} />
-    <Tool title="读取课堂练习记录" icon={<BookOpen />}
-      state={variant === "noState" ? undefined : { label: toolOptions[variant], tone: toolColors[variant] }}
-      actions={variant === "failed" ? <Button size="xs" variant="outline" onClick={() => { setRefresh(refresh + 1); setVariant("complete"); }}>重试工具</Button> : undefined}>
+    <div className="agent-controls">
+      <GallerySelect label="工具状态" options={toolOptions} value={status} onValueChange={setStatus} />
+      <GallerySelect label="工具样式" options={disclosureStyles} value={style} onValueChange={setStyle} />
+    </div>
+    <Tool variant={style} title="读取课堂练习记录" icon={<BookOpen />}
+      state={status === "noState" ? undefined : { label: toolOptions[status], tone: toolColors[status] }}
+      actions={status === "failed" ? <Button size="xs" variant="outline" onClick={() => { setRefresh(refresh + 1); setStatus("complete"); }}>重试工具</Button> : undefined}>
       <p>工具摘要包含两个知识点、三道题和一项待核对的来源。</p>
     </Tool>
     {refresh > 0 && <p role="status">已重试 {refresh} 次。</p>}

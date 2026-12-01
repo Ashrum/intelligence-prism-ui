@@ -267,7 +267,7 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
         <ToggleGroupItem value="new">另起话题</ToggleGroupItem>
       </ToggleGroup>}>
         <p className="text-ui-meta text-muted-foreground">{scopeLabel(scope)}</p>
-        <p ref={prompt} tabIndex={-1} className="agent-reading focus-visible:outline-2 focus-visible:outline-ring">{work[session].revisions[scope.questionRevision].prompt}</p>
+        <p ref={prompt} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-ring">{work[session].revisions[scope.questionRevision].prompt}</p>
       </Message>
       {scope.questionRevision === 1 && <Button size="sm" variant="ghost" className="w-fit" onClick={() => {
         setWorkspace((current) => ({ ...current, revisions: { ...current.revisions, [session]: 2 } }));

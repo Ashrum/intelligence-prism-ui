@@ -102,7 +102,7 @@ export function StreamedAnswer() {
     </AiStateChip>{readable && <span className="text-sm text-muted-foreground">{exportAccess ? "已获合成内容导出许可" : "仅可读"}</span>}</div>
     {readable && <div className="agent-scroll-stage">
       <MessageScroller conversationKey="answer-demo" rows={[{ id: "received" }]} renderRow={() => <Message author="Agent">
-        <div className="agent-reading grid w-full min-w-0 max-w-prose gap-3">
+        <div className="grid w-full min-w-0 max-w-prose gap-3">
           <h2 className="text-block-title">怎样从一张表读出一次函数？</h2>
           <p>在黑板上写下三组坐标 <code>(0, 1)</code>、<code>(1, 3)</code>、<code>(2, 5)</code>。先让学生独立预测第四个点，再请同桌解释预测的依据。</p>
           {hasFence && <>

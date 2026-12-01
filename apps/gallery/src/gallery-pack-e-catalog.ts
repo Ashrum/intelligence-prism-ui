@@ -14,12 +14,12 @@ const host = (label: string, path: string) => ({
 
 export const releaseReferences = [
   {
-    label: "已发布制品 @ole/ui@0.6.0 · GitLab 发布记录",
-    href: "https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/7597be8ba1a5efc3d2c87ca565278a7b370f608a/docs/governance/handoffs/FRONTEND_COMPONENT_SYSTEM_HANDOFF.md#L104",
+    label: "正式制品 @ole/ui@0.6.1 · 组件版本清单",
+    href: "https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/71718c2f164953b4fde8e8b4a3f495cf5d28bf7d/packages/ui/package.json#L3",
   },
   {
-    label: "工作台主干锁快照 · 2026-12-01 · 4faca9f3",
-    href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/4faca9f3a5096fea5a357c6607514ca008693ba8/package-lock.json#L2148",
+    label: "教师工作台正式锁 @ole/ui@0.6.1 · 主干快照 941471ea",
+    href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/941471eab7a5319656c653f553bfdceee4a33397/package-lock.json#L2148",
   },
   {
     label: "教师业务准入与标杆签收规则",
@@ -75,8 +75,7 @@ const draftExports = ["Button", "Field", "FieldLabel", "PortalScope", ...selectE
 const approvalExports = ["Button", "PortalScope", ...selectExports];
 const reviewExports = ["Button", "Field", "FieldLabel", "Input", "LeaveConfirmDialog", "LeaveGuardProvider", "PortalScope", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem", "useLeaveGuard"];
 const surfaceExports = [...reviewExports, "BasketTrigger", "DrawerChannelHost", "DrawerChannelProvider", "useBasketDrawer"];
-const simulated = "Gallery 使用合成数据与端口。教师工作台业务准入以目标宿主验收和标杆签收为准。";
-const componentFidelity = "Gallery 单件示例使用合成数据。教师工作台业务准入以目标宿主验收和标杆签收为准。";
+const simulated = "Gallery 从组件工作树构建，使用合成数据和端口。工作台候选快照用于参考接线。教师工作台业务准入以目标宿主验收和标杆签收为准。";
 
 type PackEExample = GalleryExample & {
   fidelity: string;
@@ -191,8 +190,8 @@ const workSurfaceExamples = [
   {
     id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["BasketTrigger", "Button", "Checkbox", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
     aiExports: ["Message", "InlineCitation", "AiStateChip"], action: "打开完整题目、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
-    states: "空篮、全选、部分选择、题版失效、分值和分类统计一致、详情返回保留选集并回焦",
-    implementation: [shared("layout/drawer-channel"), shared("layout/pilot-assets"), ...aiSource],
+    states: "空篮、全选、部分选择、题版失效、总分与按题数统计的难度分布、详情返回保留选集并回焦",
+    implementation: ["apps/gallery/src/pack-e-paper-statistics.ts", shared("layout/drawer-channel"), shared("layout/pilot-assets"), ...aiSource],
     recipes: [citation, coss("checkbox"), coss("select")], hosts: [basket, host("工作台篮体与难度图例", "papers/PapersBasketBody.tsx#L24")],
     fidelity: simulated, extension: "样例两个原消息和篮体共享一个合成题篮端口。正式工作台由现有 WorkspaceBasketSheet 和唯一全局题篮负责。",
     related: [documentDemo, related("固定版与编排", interactive("ai-paper-versions"))],
@@ -247,7 +246,7 @@ export const packEComponentExamples = [
   },
   {
     id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", ...selectExports], aiExports: ["Message", "InlineCitation"],
-    action: "比较教师和 Agent 对齐、作者头像和页脚、打开消息引用", states: "教师 end／Agent start、长中英文、附件、固定版、阅读字号",
+    action: "比较教师和 Agent 对齐、作者头像和页脚、打开消息引用", states: "教师 end／Agent start、长中英文、附件、固定版、Agent 正文 16/28 px",
     options: [controlOptions("Message", { align: ["start", "end"] })],
     implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],
     related: [related("长回答", interactive("ai-streamed-answer")), documentDemo],
@@ -256,6 +255,7 @@ export const packEComponentExamples = [
     id: "ai-trace", label: "Trace", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Trace", "AiStateChip"],
     action: "折叠或键盘展开处理过程，运行独立附属操作", states: "仅状态、可折叠、宿主受控、附属动作、减弱动态",
     options: [
+      controlOptions("Trace", { variant: ["subtle", "card"] }),
       controlOptions("Button", { variant: ["outline"], size: ["sm"] }),
       controlOptions("Button", { variant: ["ghost"], size: ["xs"] }),
       controlOptions("AiStateChip", { tone: ["info"] }),
@@ -265,11 +265,12 @@ export const packEComponentExamples = [
   {
     id: "ai-tool", label: "Tool", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Tool", "Trace", "AiStateChip"],
     action: "查看单项工具及正文，比较无状态、待确认、完成和失败", states: "图标、标题、状态、正文、附属动作、失败时重试",
+    options: [controlOptions("Tool", { variant: ["subtle", "card"] })],
     implementation: aiSource, recipes: [tool, coss("badge")], hosts: [entry, generation], related: [toolDemo],
   },
   {
     id: "ai-confirmation", label: "Confirmation", sample: demo("pack-e-approval"), exports: approvalExports, aiExports: ["Confirmation"],
-    action: "批准或拒绝、失败重试、仅查询原决定", states: "pending、submitting、approved、denied、failed、unavailable",
+    action: "在独立确认卡中批准或拒绝、失败重试、仅查询原决定", states: "pending、submitting、approved、denied、failed、unavailable",
     options: [controlOptions("Confirmation", { state: ["pending", "submitting", "approved", "denied", "failed", "unavailable"] })],
     implementation: aiSource, recipes: [confirmation, coss("button")], hosts: [entry, paper], related: [toolDemo],
   },
@@ -308,4 +309,4 @@ export const packEComponentExamples = [
     implementation: splitSource, recipes: [coss("toggle-group")], hosts: [layout], drivers: [panels],
     related: [related("可调整分栏", "./#resizable-panels"), related("工作面三层返回", interactive("ai-work-surface"))],
   },
-].map((item) => ({ ...item, fidelity: componentFidelity, standalone: true })) satisfies PackEExample[];
+].map((item) => ({ ...item, fidelity: simulated, standalone: true })) satisfies PackEExample[];
