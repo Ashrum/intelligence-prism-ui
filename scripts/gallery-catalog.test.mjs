@@ -3,18 +3,19 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import * as ui from "@ole/ui";
 import * as ai from "@ole/ui/ai";
-import { catalogSourcePaths, componentGroups, findGalleryExamples, fixtureExamples } from "../apps/gallery/src/gallery-catalog.ts";
+import { catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
+import { legacyPackEExamples, packEComponentExamples, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
 
-test("Gallery examples name real package exports and committed source paths", () => {
-  const components = componentGroups.flatMap(({ examples }) => examples);
-  for (const [examples, count] of [[components, 25], [fixtureExamples, 10]]) {
-    assert.equal(new Set(examples.map(({ id }) => id)).size, count);
-    for (const example of examples) {
-      for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
-      for (const name of example.aiExports ?? []) {
-        assert.ok(Object.hasOwn(ai, name), `${example.id} lists unknown AI API ${name}`);
-        assert.equal(Object.hasOwn(ui, name), false, `${name} must stay on @ole/ui/ai`);
-      }
+test("Gallery examples name real package exports and checked-in source paths", () => {
+  const examples = galleryGroups.flatMap(({ examples }) => examples);
+  const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
+  assert.equal(new Set(routes).size, routes.length);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 25);
+  for (const example of examples) {
+    for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
+    for (const name of example.aiExports ?? []) {
+      assert.ok(Object.hasOwn(ai, name), `${example.id} lists unknown AI API ${name}`);
+      assert.equal(Object.hasOwn(ui, name), false, `${name} must stay on @ole/ui/ai`);
     }
   }
   for (const path of catalogSourcePaths) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path);
@@ -24,19 +25,73 @@ test("Gallery examples name real package exports and committed source paths", ()
     "list", "split", "form", "focus", "grading", "overlays", "states",
     "ai-input-recovery", "ai-tool-approval", "ai-document-basket",
   ]);
-  for (const example of fixtureExamples.slice(-3)) {
-    assert.equal(example.sample, "apps/gallery/src/pack-e-fixtures.tsx");
-    assert.ok(example.aiExports.length > 0);
-  }
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });
 
-test("Gallery lookup searches actions, states, upstream references and fixtures", () => {
+test("teachers can look up each action and open its independent fixture", () => {
+  const searchTargets = {
+    "新建 切换": "ai-conversation-directory",
+    "另起话题 只补登记": "ai-teaching-input",
+    "按需语法高亮": "ai-streamed-answer",
+    "站外链接 草稿": "ai-external-link",
+    "停止服务端 查询原回执": "ai-generation-approval",
+    "原消息附件 翻页": "ai-original-attachment",
+    "只选一题": "ai-question-basket",
+    "编排 仅重试关联": "ai-paper-versions",
+    "返回上一层 键盘调宽": "ai-work-surface",
+  };
+  const ids = (query) => findGalleryExamples(query).flatMap(({ examples }) => examples.map(({ id }) => id));
+  assert.deepEqual(teacherActionExamples.map(({ id }) => id).sort(), Object.values(searchTargets).sort());
+  for (const [query, target] of Object.entries(searchTargets)) {
+    assert.ok(ids(query).includes(target), query);
+    const fixture = teacherActionExamples.find(({ id }) => id === target);
+    assert.equal(exampleHref(fixture, true), `?fixture=${target}`);
+  }
+  assert.deepEqual(ids("教师动作").sort(), Object.values(searchTargets).sort());
+});
+
+test("each public Pack E component has an independent deep link and pinned selection evidence", () => {
+  const focusedApis = {
+    "ai-composer": "Composer",
+    "ai-message-scroller": "MessageScroller",
+    "ai-message": "Message",
+    "ai-trace": "Trace",
+    "ai-tool": "Tool",
+    "ai-confirmation": "Confirmation",
+    "ai-state-chip": "AiStateChip",
+    "ai-inline-citation": "InlineCitation",
+    "ai-code-block": "CodeBlock",
+    "split-review-pane": "SplitReviewPane",
+  };
+  assert.deepEqual(packEComponentExamples.map(({ id }) => id).sort(), Object.keys(focusedApis).sort());
+  for (const component of packEComponentExamples) {
+    const api = focusedApis[component.id];
+    assert.ok([...component.exports, ...(component.aiExports ?? [])].includes(api));
+    assert.equal(exampleHref(component), `?component=${component.id}`);
+    assert.ok(findGalleryExamples(api).some(({ examples }) => examples.includes(component)));
+  }
+  for (const example of [...legacyPackEExamples, ...teacherActionExamples, ...packEComponentExamples]) {
+    assert.match(example.fidelity, /合成.*0\.6\.0|0\.6\.0.*合成/);
+    assert.ok(example.recipes?.length);
+    assert.ok(example.related.length);
+    assert.ok(example.hosts.every(({ href }) => /\/-\/blob\/[0-9a-f]{40}\//.test(href)), example.id);
+  }
+  const input = legacyPackEExamples.find(({ id }) => id === "ai-input-recovery");
+  assert.match(input.extension, /onCommand/);
+  assert.ok(input.drivers.some(({ label }) => label.includes("TanStack Query")));
+  const approval = legacyPackEExamples.find(({ id }) => id === "ai-tool-approval");
+  assert.match(approval.extension, /onCopy/);
+  assert.ok(["Trace", "CodeBlock"].every((api) => approval.aiExports.includes(api)));
+  const document = legacyPackEExamples.find(({ id }) => id === "ai-document-basket");
+  assert.ok(["DrawerChannelHost", "DrawerChannelProvider", "Field", "Input", "Button", "PortalScope", "ToggleGroup"]
+    .every((api) => document.exports.includes(api)));
+});
+
+test("existing Gallery lookup includes upstream references and fixtures", () => {
   const ids = (query) => findGalleryExamples(query).flatMap(({ examples }) => examples.map(({ id }) => id));
   assert.ok(ids("保存后离开").includes("form"));
   assert.ok(ids("工作台场景 焦点").includes("split"));
   assert.ok(ids("ｔａｎｓｔａｃｋ virtual").includes("virtual-list"));
   assert.deepEqual(ids("Dice UI"), ["tags-input", "editable", "file-upload"]);
-  assert.deepEqual(ids("MessageScroller"), ["ai-input-recovery"]);
   assert.deepEqual(ids("xq89--no-match"), []);
 });

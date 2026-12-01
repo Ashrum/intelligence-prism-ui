@@ -1,31 +1,41 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type ReactNode } from "react";
+import { Button, DrawerChannelProvider, LeaveGuardProvider, PortalScope, type OleContext, type OleDensity } from "@ole/ui";
 import {
-  BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, Field, FieldLabel, Input,
-  PortalScope, SplitReviewPane, useBasketDrawer, type OleContext, type OleDensity,
-} from "@ole/ui";
-import {
-  AiStateChip, CodeBlock, Composer, Confirmation, InlineCitation, Message, MessageScroller, Tool, Trace,
-  clearAcceptedComposerDraft,
-  type ComposerDraft, type ComposerReference, type ComposerSubmitIntent, type ConfirmationDecision,
+  Composer, Message, MessageScroller, clearAcceptedComposerDraft,
+  type ComposerDraft, type ComposerReference, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
+import { ExampleDetails } from "./gallery-index";
+import { legacyPackEExamples, packEComponentExamples, teacherActionExamples } from "./gallery-pack-e-catalog";
+import type { GalleryExample } from "./gallery-catalog";
+import { ToolsApproval } from "./pack-e-approval";
+import { OriginalAttachmentExample } from "./pack-e-attachments";
+import { CodeBlockExample, StreamedAnswer } from "./pack-e-answer";
+import { InlineCitationExample, MessageExample, MessageScrollerExample, SplitReviewPaneExample, StateChipExample, ToolExample, TraceExample } from "./pack-e-component-demos";
+import { ConversationDirectoryExample, ExternalLinkExample } from "./pack-e-conversation";
+import { PaperVersionsExample, QuestionBasketExample } from "./pack-e-paper";
+import { TeachingInputExample } from "./pack-e-teaching-input";
+import { DocumentBasket } from "./pack-e-work-surface";
 
-const scenes = {
-  "ai-input-recovery": "输入与恢复",
-  "ai-tool-approval": "工具与审批",
-  "ai-document-basket": "文档与题篮",
-} as const;
+type PackEPage = { example: GalleryExample; fixture: boolean };
 
-export type PackEScene = keyof typeof scenes;
-export function readPackEScene(): PackEScene | undefined {
-  const id = new URLSearchParams(window.location.search).get("fixture");
-  return id && Object.hasOwn(scenes, id) ? id as PackEScene : undefined;
+export function readPackEExample(): PackEPage | undefined {
+  const query = new URLSearchParams(window.location.search);
+  const fixture = query.get("fixture");
+  const component = query.get("component");
+  if (fixture) {
+    const example = [...legacyPackEExamples, ...teacherActionExamples].find(({ id }) => id === fixture);
+    return example ? { example, fixture: true } : undefined;
+  }
+  const example = packEComponentExamples.find(({ id }) => id === component);
+  return example ? { example, fixture: false } : undefined;
 }
 
-export function PackESceneLinks({ active }: { active?: PackEScene }) {
+export function PackESceneLinks() {
   return <nav className="flex flex-wrap gap-2" aria-label="Agent 场景">
-    {Object.entries(scenes).map(([id, label]) => <Button key={id} variant="outline" size="sm"
-      render={<a href={`?fixture=${id}`} aria-current={active === id ? "page" : undefined} />}>{label}</Button>)}
+    <Button variant="outline" size="sm" render={<a href="?view=review&query=教师动作" />}>查找教师动作</Button>
+    {legacyPackEExamples.map(({ id, label }) => <Button key={id} variant="ghost" size="sm"
+      render={<a href={`?fixture=${id}`} />}>{label}</Button>)}
   </nav>;
 }
 
@@ -273,7 +283,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
     });
   }
 
-  return <div className="mx-auto grid w-full max-w-3xl gap-4">
+  return <div className="grid w-full max-w-3xl gap-4">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <GallerySelect label="会话" options={sessions} value={session} onValueChange={setSession} />
       <div className="flex flex-wrap gap-1">
@@ -368,169 +378,66 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
   </div>;
 }
 
-const plainCode = `const chapters = ["函数", "概率"];
-return chapters.map((chapter) => ({ chapter, questions: 3 }));
-// ${"课堂练习和学情建议 ".repeat(22)}`;
+const examples: Record<string, (portalReady: boolean) => ReactNode> = {
+  "ai-input-recovery": (portalReady) => <InputRecovery portalReady={portalReady} />,
+  "ai-tool-approval": () => <ToolsApproval />,
+  "ai-document-basket": (portalReady) => <DocumentBasket portalReady={portalReady} />,
+  "ai-conversation-directory": () => <ConversationDirectoryExample />,
+  "ai-teaching-input": (portalReady) => <TeachingInputExample portalReady={portalReady} />,
+  "ai-streamed-answer": () => <StreamedAnswer />,
+  "ai-external-link": (portalReady) => <ExternalLinkExample portalReady={portalReady} />,
+  "ai-generation-approval": () => <ToolsApproval generation />,
+  "ai-original-attachment": () => <OriginalAttachmentExample />,
+  "ai-question-basket": () => <QuestionBasketExample />,
+  "ai-paper-versions": () => <PaperVersionsExample />,
+  "ai-work-surface": (portalReady) => <DocumentBasket portalReady={portalReady} showcase />,
+  "ai-composer": (portalReady) => <TeachingInputExample portalReady={portalReady} standalone />,
+  "ai-message-scroller": () => <MessageScrollerExample />,
+  "ai-message": () => <MessageExample />,
+  "ai-trace": () => <TraceExample />,
+  "ai-tool": () => <ToolExample />,
+  "ai-confirmation": () => <ToolsApproval standalone />,
+  "ai-state-chip": () => <StateChipExample />,
+  "ai-inline-citation": (portalReady) => <InlineCitationExample portalReady={portalReady} />,
+  "ai-code-block": () => <CodeBlockExample />,
+  "split-review-pane": () => <SplitReviewPaneExample />,
+};
 
-function ToolsApproval() {
-  const [decision, setDecision] = useState<ConfirmationDecision>();
-  const [state, setState] = useState<"pending" | "submitting" | "approved" | "denied" | "failed">("pending");
-  const [dropNext, setDropNext] = useState(false);
-  const [count, setCount] = useState(0);
-  const [copied, setCopied] = useState(false);
-  const inFlight = useRef(false);
-  const status = { pending: "等待教师确认", submitting: "提交中", approved: "已批准", denied: "已拒绝", failed: "等待查询原回执" };
-  const finish = (value: ConfirmationDecision) => setState(value === "approve" ? "approved" : "denied");
-
-  function decide(value: ConfirmationDecision) {
-    if (inFlight.current || decision) return;
-    inFlight.current = true;
-    setDecision(value);
-    setState("submitting");
-    setCount((current) => current + 1);
-    setTimeout(() => {
-      inFlight.current = false;
-      if (dropNext) setState("failed");
-      else finish(value);
-    }, 240);
-  }
-
-  return <div className="mx-auto grid max-w-2xl gap-3">
-    <Message author="Agent">已汇总本单元的练习分布。请确认能否生成课堂练习草案。</Message>
-    <Trace title="查看处理过程" status={<AiStateChip tone="success">已完成</AiStateChip>}>
-      <p>按知识点读取了两组练习，保留了无权限条目的空位。</p>
-    </Trace>
-    <Tool title="生成课堂练习草案" state={{ label: "待确认", tone: "warning" }}>
-      <CodeBlock code={plainCode} language="JavaScript" onCopy={(text) => {
-        void navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false));
-      }} />
-      {copied && <p role="status">已复制代码</p>}
-    </Tool>
-    <Confirmation title="批准生成练习草案" state={state} statusLabel={status[state]} onDecision={(value) => {
-      if (state === "failed" && decision) finish(decision);
-      else decide(value);
-    }} approveLabel={state === "failed" ? "查询原回执" : "批准"} denyLabel={state === "failed" ? "核对原决定" : "拒绝"}>
-      此场景通过合成回执演示两种决定及回查。
-    </Confirmation>
-    <div className="flex flex-wrap items-center gap-2">
-      <Button type="button" size="sm" variant="outline" disabled={!!decision} onClick={() => setDropNext(!dropNext)}>
-        {dropNext ? "恢复回执" : "模拟回执丢失"}
-      </Button>
-      <span className="text-sm text-muted-foreground" data-decision-count={count}>已提交 {count} 次决定</span>
-    </div>
-  </div>;
-}
-
-function DocumentBasket({ portalReady }: { portalReady: boolean }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [widthPreset, setWidthPreset] = useState(() => {
-    const preset = Number(new URLSearchParams(location.search).get("reviewWidth"));
-    return [1015, 1016, 1064, 1200].includes(preset) ? preset : undefined;
-  });
-  const [split, setSplit] = useState(false);
-  const [panel, setPanel] = useState<"primary" | "secondary">("primary");
-  const [percentage, setPercentage] = useState(() => {
-    const saved = Number(sessionStorage.getItem("ole-gallery-pack-e-secondary"));
-    return saved > 0 && saved < 100 ? saved : undefined;
-  });
-  const [inBasket, setInBasket] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState("");
-  const basket = useBasketDrawer({ title: "题篮" });
-  const heading = useRef<HTMLHeadingElement>(null);
-  const citation = useRef<HTMLButtonElement>(null);
-
-  useLayoutEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    let previous: boolean | undefined;
-    const measure = () => {
-      const width = element.clientWidth;
-      previous = width >= (previous === false ? 1064 : 1016);
-      setSplit(previous);
-    };
-    const observer = new ResizeObserver(measure);
-    measure();
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
-  function commit(next: number) {
-    setPercentage(next);
-    sessionStorage.setItem("ole-gallery-pack-e-secondary", String(next));
-  }
-
-  function openDocument() {
-    setOpen(true);
-    setPanel("secondary");
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
-  }
-
-  function returnToMessage() {
-    setPanel("primary");
-    requestAnimationFrame(() => citation.current?.focus({ preventScroll: true }));
-  }
-
-  return <div className="grid min-w-0 gap-3">
-    <header className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap gap-1" aria-label="分栏预设">
-        {[1015, 1016, 1064, 1200].map((size) => <Button key={size} size="sm" variant="outline"
-          aria-pressed={widthPreset === size} onClick={() => setWidthPreset(size)}>{size} px</Button>)}
-        <Button size="sm" variant="outline" disabled={!split} onClick={() => commit(53)}>较宽审阅面</Button>
-        <Button size="sm" variant="outline" disabled={!split} onClick={() => commit(44)}>较窄审阅面</Button>
-      </div>
-      <BasketTrigger label="题篮" count={inBasket ? 1 : 0} onClick={() => basket.onOpenChange(true)} />
-    </header>
-    <div ref={host} data-review-width="" className="h-[min(67dvh,35rem)] min-h-72 w-full min-w-0 overflow-hidden rounded-lg bg-card ring-1 ring-inset ring-border"
-      style={{ maxWidth: widthPreset === undefined ? undefined : widthPreset }}>
-      <SplitReviewPane mode={split ? "split" : panel} secondaryPercentage={percentage} onSecondaryPercentageChange={commit}
-        primary={<div className="h-full overflow-auto p-4">
-          <Message author="Agent">请先核对难度与知识点，再决定是否加入题篮。</Message>
-          <div className="mt-3">
-            <InlineCitation ref={citation} label="课堂练习 · v1" preview="固定版引用，包含 3 道课堂练习。"
-              portalReady={portalReady} onOpen={openDocument} />
-          </div>
-        </div>}
-        secondary={open ? <section className="grid h-full content-start gap-3 overflow-auto p-4" aria-label="审阅文档">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">课堂练习 · v1</h2>
-            <Button size="sm" variant="outline" onClick={returnToMessage}>返回消息</Button>
-          </div>
-          <p className="text-sm text-muted-foreground">第一题 · 判断这两种解法各自适用的条件。</p>
-          <Field>
-            <FieldLabel>审阅备注</FieldLabel>
-            <Input value={note} onChange={(event) => setNote(event.currentTarget.value)} />
-          </Field>
-          <Button size="sm" className="w-fit" disabled={inBasket} onClick={() => setInBasket(true)}>{inBasket ? "已加入题篮" : "加入题篮"}</Button>
-        </section> : <div className="grid h-full place-items-center p-4 text-sm text-muted-foreground">打开消息中的引用以审阅固定版。</div>} />
-    </div>
-    <DrawerChannelHost closeLabel="关闭题篮" backLabel="返回" renderView={() => inBasket
-      ? <p className="p-4">课堂练习 · v1，第一题</p>
-      : <p className="p-4">题篮为空</p>} />
-  </div>;
-}
-
-export function PackEFixtures({ scene, theme, density, themeSelector }: {
-  scene: PackEScene; theme: OleContext; density: OleDensity; themeSelector: ReactNode;
+export function PackEFixtures({ page, theme, density, themeSelector }: {
+  page: PackEPage; theme: OleContext; density: OleDensity; themeSelector: ReactNode;
 }) {
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
+  const { example, fixture } = page;
+  const renderExample = examples[example.id];
+  if (!renderExample) throw new Error(`Missing interactive Gallery example ${example.id}`);
   return <div className="gallery" data-ole-context={theme} data-ole-density={density} data-prism-theme={theme} lang="zh">
+    <a className="skip-link" href="#gallery-main">跳转到操作样例</a>
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
-      <DrawerChannelProvider>
-        <div className="gallery-layout mx-auto max-w-7xl">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3">
-            <a className="font-semibold text-foreground underline-offset-4 hover:underline" href="./">OLE UI Gallery</a>
-            <PackESceneLinks active={scene} />
-            {themeSelector}
-          </header>
-          <main className="grid min-w-0 gap-4 pt-6">
-            <h1 className="text-xl font-semibold">{scenes[scene]}</h1>
-            {scene === "ai-input-recovery" && <InputRecovery portalReady={portalHost !== null} />}
-            {scene === "ai-tool-approval" && <ToolsApproval />}
-            {scene === "ai-document-basket" && <DocumentBasket portalReady={portalHost !== null} />}
-          </main>
-        </div>
-      </DrawerChannelProvider>
+      <LeaveGuardProvider>
+        <DrawerChannelProvider>
+          <div className="gallery-layout">
+            <header className="agent-fixture-header">
+              <Button size="sm" variant="ghost" render={<a href="./" />}>OLE UI Gallery</Button>
+              <nav className="agent-controls" aria-label="样例目录">
+                <Button size="sm" variant="ghost" render={<a href="?view=review&query=教师动作" />}>教师动作</Button>
+                <Button size="sm" variant="ghost" render={<a href="?view=review&query=Agent+组件" />}>Agent 组件</Button>
+              </nav>
+              {themeSelector}
+            </header>
+            <main id="gallery-main" data-gallery-example={example.id} tabIndex={-1} className="agent-fixture-main">
+              <header className="grid gap-1.5">
+                <h1 className="text-xl font-semibold">{example.label}</h1>
+                <p className="text-sm text-muted-foreground">{example.fidelity}</p>
+              </header>
+              {renderExample(portalHost !== null)}
+              <details className="agent-fixture-details">
+                <summary>公开 API、来源与相关样例</summary>
+                <ExampleDetails example={example} fixture={fixture} />
+              </details>
+            </main>
+          </div>
+        </DrawerChannelProvider>
+      </LeaveGuardProvider>
     </PortalScope>
     <div ref={setPortalHost} data-gallery-portal="" />
   </div>;

@@ -629,3 +629,101 @@
 .layout-fixture[data-fixture="list"] [data-slot="workbench-list-tools"] {
   background: var(--ole-surface-layer-2);
 }
+
+.agent-fixture-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+  padding-block: var(--ole-spacing-12);
+  border-bottom: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.agent-fixture-main {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-24);
+  padding-block-start: var(--ole-spacing-24);
+}
+
+.agent-fixture-stack,
+.agent-fixture-details {
+  display: grid;
+  min-inline-size: 0;
+  inline-size: min(100%, 52rem);
+  gap: var(--ole-spacing-12);
+}
+
+.agent-fixture-details {
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-block-start: var(--ole-spacing-12);
+}
+
+.agent-fixture-details > summary {
+  min-block-size: var(--ole-interaction-min-hit-target);
+  margin-block-end: var(--ole-spacing-8);
+  cursor: pointer;
+}
+
+.agent-fixture-details .review-details {
+  overflow-wrap: anywhere;
+}
+
+.agent-controls {
+  display: flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--ole-spacing-6);
+}
+
+.agent-fixture-surface,
+.agent-scroll-stage,
+.agent-paper {
+  min-inline-size: 0;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+}
+
+.agent-fixture-surface,
+.agent-paper,
+.agent-pane {
+  padding: var(--ole-spacing-12);
+}
+
+.agent-scroll-stage {
+  block-size: min(62dvh, 35rem);
+  min-block-size: 16rem;
+  overflow: hidden;
+}
+
+.agent-paper-stage {
+  block-size: min(72dvh, 38rem);
+}
+
+.agent-pane {
+  display: grid;
+  align-content: start;
+  block-size: 100%;
+  min-inline-size: 0;
+  overflow: auto;
+  gap: var(--ole-spacing-12);
+}
+
+.agent-reading {
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  line-height: var(--ole-typography-scale-reading-body-line-height);
+  overflow-wrap: anywhere;
+}
+
+.agent-paper {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  color: var(--ole-text-primary);
+}
+
+.agent-code-keyword {
+  color: var(--ole-accent-magenta-text);
+}

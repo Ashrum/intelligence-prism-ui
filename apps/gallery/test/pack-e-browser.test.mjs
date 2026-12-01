@@ -1,0 +1,359 @@
+import assert from "node:assert/strict";
+import { createReadStream, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { dirname, extname, resolve, sep } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { packEComponentExamples, teacherActionExamples } from "../src/gallery-pack-e-catalog.ts";
+
+const { chromium } = await import(process.env.GALLERY_PLAYWRIGHT_MODULE ?? "playwright-core");
+const dist = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
+const formats = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webm": "video/webm", ".txt": "text/plain" };
+let url;
+let server;
+let browser;
+
+before(async () => {
+  if (process.env.GALLERY_URL) url = new URL(process.env.GALLERY_URL);
+  else {
+    server = createServer((request, response) => {
+      const path = resolve(dist, `.${new URL(request.url, "http://localhost").pathname}`);
+      const file = path === dist ? resolve(dist, "index.html") : path;
+      if (!file.startsWith(dist + sep)) return response.writeHead(404).end();
+      try {
+        const stat = statSync(file);
+        if (!stat.isFile()) return response.writeHead(404).end();
+        response.writeHead(200, { "Content-Type": formats[extname(file)] ?? "application/octet-stream", "Content-Length": stat.size });
+        createReadStream(file).pipe(response);
+      } catch { response.writeHead(404).end(); }
+    });
+    await new Promise((start) => server.listen(0, "127.0.0.1", start));
+    url = new URL(`http://127.0.0.1:${server.address().port}/`);
+  }
+  browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
+});
+
+after(async () => {
+  await browser?.close();
+  if (server) await new Promise((finish) => server.close(finish));
+});
+
+const click = (page, name) => page.getByRole("button", { name, exact: true }).click();
+const shown = (locator) => locator.waitFor({ state: "visible" });
+const hidden = (locator) => locator.waitFor({ state: "hidden" });
+const seen = (page, text) => shown(page.getByText(text, { exact: true }).first());
+const heading = (page, name) => page.getByRole("heading", { name, exact: true });
+async function choose(page, name, option) {
+  await page.getByRole("combobox", { name, exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+async function at(page, query) {
+  await page.goto(new URL(query, url).href);
+  await shown(page.getByRole("main"));
+}
+
+async function focussed(page, button) {
+  await page.waitForFunction((name) => document.activeElement?.textContent?.trim() === name, button);
+}
+
+async function scenario(name, run, width = 1440) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  page.setDefaultTimeout(4500);
+  try {
+    await run(page);
+    assert.deepEqual(errors, [], name);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `horizontal document overflow in ${name}`);
+  } finally {
+    await context.close();
+  }
+}
+
+test("search and all action/component deep links render their own operation and provenance", () => scenario("index", async (page) => {
+  await at(page, "?view=review&query=教师动作");
+  await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("只选一题");
+  await page.getByRole("link", { name: "题目引用、逐题选择与题篮" }).click();
+  await shown(heading(page, "题目引用、逐题选择与题篮"));
+  for (const [kind, examples] of [["fixture", teacherActionExamples], ["component", packEComponentExamples]]) {
+    for (const { id, label } of examples) {
+      await at(page, `?${kind}=${id}`);
+      await shown(heading(page, label));
+      assert.equal(await page.getByRole("main").getAttribute("data-gallery-example"), id);
+      await page.getByText("公开 API、来源与相关样例", { exact: true }).click();
+      await seen(page, "工作台接线");
+    }
+  }
+}));
+
+test("directory retry, switching, archived read-only and Escape restore focus at 320px", () => scenario("directory", async (page) => {
+  await at(page, "?fixture=ai-conversation-directory");
+  await choose(page, "目录条件", "首次失败");
+  await click(page, "打开会话目录");
+  await shown(heading(page, "会话目录加载失败"));
+  await click(page, "重试");
+  await click(page, "课堂导入");
+  await shown(heading(page, "课堂导入"));
+  await focussed(page, "打开会话目录");
+  await choose(page, "目录条件", "目录可用");
+  await click(page, "打开会话目录");
+  await page.getByRole("button", { name: "上周课堂记录" }).click();
+  await seen(page, "已归档 · 只读");
+  await click(page, "打开会话目录");
+  await page.keyboard.press("Escape");
+  await focussed(page, "打开会话目录");
+}, 320));
+
+test("teaching input restores long attachments on reload and recovers original registration", () => scenario("teaching input", async (page) => {
+  await at(page, "?fixture=ai-teaching-input");
+  await click(page, "另起话题");
+  await seen(page, "已选另起话题。请写下新的教学问题，原草稿仍在。");
+  await click(page, "导入长文件示例");
+  await click(page, "完成上传");
+  await page.reload();
+  await seen(page, "待核对的附件保留在草稿中。");
+  assert.equal(await page.getByRole("button", { name: "登记资源", exact: true }).isEnabled(), false);
+  await click(page, "重新核对附件");
+  await choose(page, "提交回执条件", "附件已绑定，登记失败");
+  await click(page, "登记资源");
+  await click(page, "仅补登记");
+  await seen(page, "原附件已绑定，仅补登记完成。");
+  await seen(page, "模型请求 0 次 · 资源登记 1 次");
+}, 320));
+
+test("streamed answer recovers a partial fence and hides protected content on revocation", () => scenario("answer", async (page) => {
+  await at(page, "?fixture=ai-streamed-answer");
+  await click(page, "开始流式回答");
+  await click(page, "接收代码围栏");
+  await click(page, "模拟接收失败");
+  await shown(page.locator("pre"));
+  await hidden(page.getByRole("button", { name: "复制代码" }));
+  await click(page, "继续接收");
+  await click(page, "接收完成");
+  await click(page, "按需高亮");
+  await shown(page.locator(".agent-code-keyword"));
+  await click(page, "授予合成导出许可");
+  await shown(page.getByRole("button", { name: "复制代码" }));
+  await click(page, "撤销读取权限");
+  await hidden(page.locator("pre"));
+}, 390));
+
+test("external link defaults to cancellation, preserves the draft and invalidates revoked intent", () => scenario("external link", async (page) => {
+  await at(page, "?fixture=ai-external-link");
+  await page.getByRole("textbox", { name: "对话草稿" }).fill("保留我写的草稿");
+  await click(page, "查看站外资料");
+  await focussed(page, "取消");
+  await page.keyboard.press("Escape");
+  await focussed(page, "查看站外资料");
+  await click(page, "查看站外资料");
+  await click(page, "模拟权限变更");
+  await seen(page, "已打开 0 次。已撤销链接权限，待确认动作已经取消。");
+  await click(page, "恢复站外链接权限");
+  await click(page, "查看站外资料");
+  await click(page, "打开链接");
+  await seen(page, "已打开 1 次。已将此地址交给 Gallery 的合成打开端口。");
+  assert.equal(await page.getByRole("textbox", { name: "对话草稿" }).inputValue(), "保留我写的草稿");
+}, 390));
+
+test("tool and approval share receipt, query is read-only, and only transport failure retries", () => scenario("approval", async (page) => {
+  await at(page, "?fixture=ai-tool-approval");
+  const tool = page.locator('[data-slot="ai-tool"]');
+  await click(page, "模拟回执丢失");
+  await click(page, "批准");
+  await shown(tool.getByText("等待查询原回执", { exact: true }));
+  assert.equal(await page.locator("[data-decision-count]").getAttribute("data-decision-count"), "1");
+  await click(page, "查询原回执");
+  await shown(tool.getByText("已批准", { exact: true }));
+  await seen(page, "已提交 1 次决定，尝试 1 次。");
+  await click(page, "模拟提交失败");
+  await click(page, "拒绝");
+  await shown(tool.getByText("提交失败，可重试", { exact: true }));
+  await seen(page, "已提交 0 次决定，尝试 1 次。");
+  await click(page, "重试拒绝");
+  await shown(tool.getByText("已拒绝", { exact: true }));
+  await seen(page, "已提交 1 次决定，尝试 2 次。");
+  await at(page, "?fixture=ai-generation-approval");
+  await click(page, "开始生成");
+  await click(page, "仅本机停收");
+  await click(page, "停止服务端生成");
+  await click(page, "暂停观察");
+  await click(page, "查看生成进度");
+  await seen(page, "服务端已停止 · 已查进度 1 次");
+}));
+
+test("attachments retry, keep paper light, play local media and return to the original trigger", () => scenario("attachments", async (page) => {
+  await at(page, "?fixture=ai-original-attachment");
+  await choose(page, "主题", "Dark");
+  await choose(page, "附件读取条件", "附件列表首次失败");
+  await shown(heading(page, "原消息附件读取失败"));
+  await click(page, "重试");
+  await click(page, "课堂练习讲义.pdf");
+  await click(page, "下一页");
+  await click(page, "放大");
+  await seen(page, "第 2 / 2 页 · 125%");
+  const paper = page.getByRole("region", { name: "PDF 纸面滚动区域" }).locator('article[data-ole-context="paperForcedLight"]');
+  await shown(paper);
+  assert.notEqual(await paper.evaluate((element) => getComputedStyle(element).backgroundColor),
+    await page.locator(".gallery").evaluate((element) => getComputedStyle(element).backgroundColor));
+  await click(page, "回到原消息");
+  await focussed(page, "课堂练习讲义.pdf");
+  await click(page, "点沿函数图像移动.webm");
+  await shown(page.locator("video"));
+  await page.locator("video").evaluate((video) => video.play());
+  await page.waitForFunction(() => document.querySelector("video").currentTime > 0);
+  await click(page, "撤销读取权限");
+  await hidden(page.locator("video"));
+}, 390));
+
+test("basket details preserve chosen subset and exact selected scope reaches arrangement", () => scenario("question basket", async (page) => {
+  await at(page, "?fixture=ai-question-basket");
+  for (const title of ["图像上的截距", "解释坐标变化"]) {
+    await click(page, title);
+    assert.equal(await page.getByRole("region", { name: "题目详情" }).getByRole("listitem").count(), 4);
+    await click(page, "加入题篮");
+    await click(page, "返回原消息");
+  }
+  await click(page, "题篮（2）");
+  await page.getByRole("checkbox", { name: "选择解释坐标变化" }).click();
+  await seen(page, "已选 1 题 / 4 分");
+  await page.getByRole("dialog").getByRole("button", { name: "图像上的截距", exact: true }).click();
+  await click(page, "返回题篮");
+  await focussed(page, "图像上的截距");
+  await seen(page, "已选 1/2 题 · 4 分");
+  await click(page, "进入编排");
+  await seen(page, "已将 图像上的截距 送入初二（2）班的合成编排草稿（4 分）。");
+}, 390));
+
+test("paper association retries without saving another version; old fixed order survives V2", () => scenario("paper", async (page) => {
+  await at(page, "?fixture=ai-paper-versions");
+  await click(page, "模拟关联失败");
+  await click(page, "保存为固定版");
+  await click(page, "确认保存");
+  await click(page, "仅重试 V1 关联");
+  await seen(page, "已保存 1 个版本 · 已关联 1 次。V1 已关联原消息，版本保存次数未增加。");
+  await click(page, "下移图像上的截距");
+  await click(page, "恢复关联端口");
+  await click(page, "保存为固定版");
+  await click(page, "确认保存");
+  await click(page, "课堂练习 · V1");
+  await click(page, "1 · 图像上的截距");
+  await click(page, "下一题");
+  await shown(heading(page, "解释坐标变化"));
+  await click(page, "返回固定版");
+  await click(page, "返回原消息");
+  await focussed(page, "课堂练习 · V1");
+}, 390));
+
+test("document work surface starts closed, exercises width hysteresis and returns up the stack", () => scenario("work surface", async (page) => {
+  await at(page, "?fixture=ai-document-basket&reviewWidth=1016");
+  const surface = page.locator("[data-mode][data-slot='split-review-pane']");
+  const mode = (value) => shown(surface.and(page.locator(`[data-mode="${value}"]`)));
+  await mode("primary");
+  await click(page, "课堂练习 · v1");
+  await click(page, "打开引用");
+  await mode("split");
+  await click(page, "1015 px");
+  await mode("secondary");
+  await click(page, "1016 px");
+  await mode("secondary");
+  await click(page, "1064 px");
+  await mode("split");
+  assert.equal(await page.getByRole("button", { name: "1064 px", exact: true }).getAttribute("aria-pressed"), "true");
+  await click(page, "返回消息");
+  await mode("primary");
+  await focussed(page, "课堂练习 · v1");
+  await at(page, "?fixture=ai-work-surface");
+  await click(page, "打开工作面");
+  await click(page, "查看课堂练习");
+  await click(page, "查看练习详情");
+  await seen(page, "练习对象与适用范围");
+  await click(page, "返回上一层");
+  await page.getByRole("textbox", { name: "审阅备注" }).fill("核对后再离开");
+  await click(page, "返回上一层");
+  await click(page, "继续编辑");
+  assert.equal(await page.getByRole("textbox", { name: "审阅备注" }).inputValue(), "核对后再离开");
+  await click(page, "返回上一层");
+  await page.getByRole("button", { name: "放弃修改", exact: true }).click();
+  await seen(page, "本班学情与资源");
+}));
+
+test("component comparisons exercise code language and export, citation ports, and inert panes", () => scenario("component variants", async (page) => {
+  await at(page, "?component=ai-code-block");
+  await shown(page.locator("figcaption").getByText("JavaScript", { exact: true }));
+  await click(page, "隐藏语言标签");
+  await hidden(page.locator("figcaption"));
+  await click(page, "授予导出许可");
+  await click(page, "复制代码");
+  await seen(page, "已复制示例代码。");
+  await hidden(page.locator("figcaption").getByText("JavaScript", { exact: true }));
+  await click(page, "显示高亮节点");
+  await shown(page.locator(".agent-code-keyword"));
+  assert.ok(await page.locator("pre").evaluate((pre) => pre.scrollWidth > pre.clientWidth));
+  await at(page, "?component=ai-inline-citation");
+  await choose(page, "引用变体", "仅预览");
+  await click(page, "课堂练习固定版 · V1");
+  await hidden(page.getByRole("button", { name: "打开引用", exact: true }));
+  await page.keyboard.press("Escape");
+  await focussed(page, "课堂练习固定版 · V1");
+  await at(page, "?component=split-review-pane");
+  await click(page, "右侧");
+  assert.equal(await page.locator('[data-slot="split-review-primary"]').getAttribute("inert"), "");
+  await click(page, "主区");
+  assert.equal(await page.locator('[data-slot="split-review-secondary"]').getAttribute("inert"), "");
+}, 320));
+
+test("remaining component controls compare editable, anchored, aligned, disclosure and trust states", () => scenario("component state matrix", async (page) => {
+  await at(page, "?component=ai-composer");
+  const editor = page.getByRole("textbox", { name: "消息" });
+  await choose(page, "Composer 变体", "只读");
+  assert.equal(await editor.getAttribute("contenteditable"), "false");
+  await choose(page, "Composer 变体", "引用失效");
+  await seen(page, "引用不可用");
+  await choose(page, "Composer 变体", "可编辑");
+  await click(page, "导入长文件示例");
+  await click(page, "模拟上传失败");
+  await click(page, "重试上传");
+  await click(page, "完成上传");
+  assert.equal(await page.getByRole("button", { name: "登记资源", exact: true }).isEnabled(), true);
+  await at(page, "?component=ai-message-scroller");
+  await choose(page, "初始位置", "第 8 条锚点");
+  await click(page, "查看当前锚点");
+  await shown(page.getByText("首见行 a-8", { exact: false }));
+  await click(page, "前插历史");
+  await click(page, "替换输入中");
+  await click(page, "增长末行");
+  await click(page, "查看当前锚点");
+  await shown(page.getByText("首见行 a-8", { exact: false }));
+  await click(page, "主动回底");
+  await click(page, "查看当前锚点");
+  await seen(page, "当前跟随最新消息");
+  await at(page, "?component=ai-message");
+  await choose(page, "消息变体", "教师 · 右侧");
+  await shown(page.locator('[data-slot="ai-message"][data-align="end"]'));
+  await click(page, "练习固定版 · V1");
+  await seen(page, "合成端口已打开 练习固定版 · V1。");
+  await at(page, "?component=ai-trace");
+  const trace = page.getByRole("button", { name: /^读取习题与教学素材的处理过程/ });
+  await trace.focus();
+  await page.keyboard.press("Enter");
+  await seen(page, "已读取两份教学材料，当前保留原件版本。");
+  await choose(page, "过程变体", "宿主控制与多操作");
+  await click(page, "宿主展开");
+  await click(page, "日志");
+  await seen(page, "已查看过程日志。");
+  await at(page, "?component=ai-tool");
+  await choose(page, "工具状态", "失败");
+  await click(page, "重试工具");
+  await seen(page, "已完成");
+  await at(page, "?component=ai-confirmation");
+  await choose(page, "审批回执条件", "无审批权限");
+  await seen(page, "无权审批");
+  await hidden(page.getByRole("button", { name: "批准", exact: true }));
+  await at(page, "?component=ai-state-chip");
+  await choose(page, "状态 tone", "error · 读取失败");
+  await click(page, "禁用登记动作");
+  assert.equal(await page.getByRole("button", { name: "登记状态", exact: true }).isEnabled(), false);
+  for (const source of ["模型建议", "规则校验", "人工核验"]) await seen(page, source);
+}, 320));

@@ -16,7 +16,7 @@ The development gallery runs at http://127.0.0.1:5188. Run `npm run build` to em
 
 ## 工作台场景
 
-从 Gallery 主页的「工作台场景」打开[清单](http://127.0.0.1:5188/?fixture=list)、[分屏审阅](http://127.0.0.1:5188/?fixture=split)、[表单](http://127.0.0.1:5188/?fixture=form)、[纸面标尺](http://127.0.0.1:5188/?fixture=focus)或 [AI 批阅](http://127.0.0.1:5188/?fixture=grading)。AI 批阅样板使用演示答案，可查看接管、保存失败保留草稿和核验回执。工作台的实际页面入口见[页面复用索引](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/02-components/selection-guide.md)。
+从 Gallery 主页的「工作台场景」打开[清单](http://127.0.0.1:5188/?fixture=list)、[分屏审阅](http://127.0.0.1:5188/?fixture=split)、[表单](http://127.0.0.1:5188/?fixture=form)、[纸面标尺](http://127.0.0.1:5188/?fixture=focus)或 [AI 批阅](http://127.0.0.1:5188/?fixture=grading)。AI 批阅样板使用演示答案，可查看接管、保存失败保留草稿和核验回执。工作台的实际页面入口见[页面复用索引](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/02-components/selection-guide.md)。 教师 Agent 的动作检索、单件变体和浏览器回放见[包 E Gallery 样例](apps/gallery/PACK-E.md)。
 
 `npm run check` checks the UI package's dependencies and reachable npm lockfile entries, runs `tsc --noEmit` for both workspaces, and builds both packages. The UI dependency guard covers direct and transitive dependencies, peers, optional dependencies, and npm aliases.
 

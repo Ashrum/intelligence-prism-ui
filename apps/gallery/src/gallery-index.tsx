@@ -1,11 +1,9 @@
 import { Input } from "@ole/ui";
 import { ArrowUpRight, Search } from "lucide-react";
 import { useState } from "react";
-import { findGalleryExamples, type GalleryExample } from "./gallery-catalog";
+import { exampleHref, findGalleryExamples, type GalleryExample } from "./gallery-catalog";
 import source from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
-
-const exampleHref = (id: string, fixture?: boolean) => fixture ? `?fixture=${id}` : `./#${id}`;
 
 function DirectorySearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
@@ -26,7 +24,7 @@ export function ComponentDirectory() {
       <nav aria-label="按类浏览组件">
         {visible.map(({ label, examples, fixture }) => <div className="directory-group" key={label}>
           <h2>{label}</h2>
-          {examples.map(({ id, label: name }) => <a key={id} href={exampleHref(id, fixture)}>{name}</a>)}
+          {examples.map((example) => <a key={example.id} href={exampleHref(example, fixture)}>{example.label}</a>)}
         </div>)}
         {visible.length === 0 && <p className="text-ui-meta text-muted-foreground" role="status">没有匹配的样例。</p>}
       </nav>
@@ -52,8 +50,26 @@ function SourceLinks({ paths }: { paths: readonly string[] }) {
   </ul>;
 }
 
+export function ExampleDetails({ example, fixture }: { example: GalleryExample; fixture?: boolean }) {
+  const { exports, aiExports, states, sample, implementation, recipes, drivers, hosts, history, extension, fidelity, related } = example;
+  return <dl className="review-details">
+    <div><dt>状态</dt><dd>{states}</dd></div>
+    {!!exports.length && <div><dt>公开 API · @ole/ui</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
+    {!!aiExports?.length && <div><dt>公开 API · @ole/ui/ai</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{aiExports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
+    <div><dt>{fixture ? "Gallery 场景源码" : "示例源码"}</dt><dd><SourceLinks paths={[sample]} /></dd></div>
+    {implementation?.length && <div><dt>实现与来源记录</dt><dd><SourceLinks paths={implementation} /></dd></div>}
+    <References label="上游配方" references={recipes} />
+    <References label="底层与宿主驱动" references={drivers} />
+    <References label="工作台接线" references={hosts} />
+    <References label="历史与对照" references={history} />
+    {fidelity && <div><dt>制品与能力范围</dt><dd>{fidelity}</dd></div>}
+    {extension && <div><dt>OLE 组合与端口</dt><dd>{extension}</dd></div>}
+    <References label="可操作的相关样例" references={related} />
+  </dl>;
+}
+
 export function GalleryReview() {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("query") ?? "");
   const groups = findGalleryExamples(query);
   return (
     <div className="review-index">
@@ -71,22 +87,12 @@ export function GalleryReview() {
       {groups.map(({ label, examples, fixture }, index) => <section key={label} aria-labelledby={`review-category-${index}`}>
         <h2 id={`review-category-${index}`} className="text-block-title">{label}</h2>
         <ul className="review-grid">
-          {examples.map(({ id, label: name, exports, aiExports, action, states, sample, implementation, recipes, drivers, history, extension }) => <li key={id}>
-            <a className="review-example" href={exampleHref(id, fixture)}>
-              {name}<ArrowUpRight size={14} aria-hidden="true" />
+          {examples.map((example) => <li key={example.id}>
+            <a className="review-example" href={exampleHref(example, fixture)}>
+              {example.label}<ArrowUpRight size={14} aria-hidden="true" />
             </a>
-            <p className="text-ui-body">{action}</p>
-            <dl className="review-details">
-              <div><dt>状态</dt><dd>{states}</dd></div>
-              {!!exports.length && <div><dt>公开 API · @ole/ui</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
-              {!!aiExports?.length && <div><dt>公开 API · @ole/ui/ai</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{aiExports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
-              <div><dt>{fixture ? "工作台场景源码" : "示例源码"}</dt><dd><SourceLinks paths={[sample]} /></dd></div>
-              {implementation?.length && <div><dt>实现与来源记录</dt><dd><SourceLinks paths={implementation} /></dd></div>}
-              <References label="上游配方" references={recipes} />
-              <References label="底层依赖" references={drivers} />
-              <References label="历史与对照" references={history} />
-              {extension && <div><dt>OLE 扩展</dt><dd>{extension}</dd></div>}
-            </dl>
+            <p className="text-ui-body">{example.action}</p>
+            <ExampleDetails example={example} fixture={fixture} />
           </li>)}
         </ul>
       </section>)}

@@ -84,7 +84,7 @@ import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
-import { PackEFixtures, PackESceneLinks, readPackEScene } from "./pack-e-fixtures";
+import { PackEFixtures, PackESceneLinks, readPackEExample } from "./pack-e-fixtures";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { WaveTwoDemos } from "./wave-two-demos";
 
@@ -406,7 +406,7 @@ export function App() {
   const [theme, setTheme] = useState(initialTheme);
   const [density, setDensity] = useState<OleDensity>(() => readPreference(densityKey) === "compact" ? "compact" : "default");
   const [fixture] = useState(readLayoutFixture);
-  const [agentScene] = useState(readPackEScene);
+  const [agentScene] = useState(readPackEExample);
   const review = !fixture && !agentScene && new URLSearchParams(window.location.search).get("view") === "review";
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -427,7 +427,7 @@ export function App() {
     <GallerySelect label={fixture || agentScene ? "主题" : "Theme"} options={themes}
       value={theme} onValueChange={changeTheme} />
   );
-  if (agentScene) return <PackEFixtures scene={agentScene} theme={theme} density={density} themeSelector={themeSelector} />;
+  if (agentScene) return <PackEFixtures page={agentScene} theme={theme} density={density} themeSelector={themeSelector} />;
   if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} density={density} themeSelector={themeSelector} />;
 
   return (

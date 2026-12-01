@@ -1,3 +1,5 @@
+import { legacyPackEExamples, packEComponentExamples, teacherActionExamples } from "./gallery-pack-e-catalog.ts";
+
 type Reference = { label: string; href: string };
 
 export type GalleryExample = {
@@ -13,6 +15,10 @@ export type GalleryExample = {
   drivers?: Reference[];
   history?: Reference[];
   extension?: string;
+  fidelity?: string;
+  hosts?: Reference[];
+  related?: Reference[];
+  standalone?: boolean;
 };
 type GalleryGroup = { label: string; examples: GalleryExample[]; fixture?: boolean };
 
@@ -138,30 +144,19 @@ export const fixtureExamples: GalleryExample[] = [
   { id: "states", label: "页面状态", sample: demo("layout-fixtures"), exports: ["LayoutList", "PageStatePanel", "Button", "Spinner"],
     action: "重试、重置筛选、重试失败项", states: "加载、失败、无权限、空、无结果、部分成功",
     implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "页面反馈与组件页使用同一 OLE 面板。" },
-  { id: "ai-input-recovery", label: "输入与恢复", sample: demo("pack-e-fixtures"), exports: ["Button", "Select", "PortalScope"],
-    aiExports: ["Composer", "MessageScroller", "Message", "clearAcceptedComposerDraft"],
-    action: "输入文字和固定版引用、切换会话、恢复草稿、核对异步回执",
-    states: "@ 与 / 建议、中文输入法、提交失败、迟到回执、查看撤权、引用导出权限",
-    implementation: [shared("ai/composer"), shared("ai/message-scroller"), shared("ai/presentation")],
-    recipes: coss("composer", "scroll-area"), extension: "Gallery 用合成回执演示提交身份与会话隔离；工作台负责业务授权、传输和幂等。" },
-  { id: "ai-tool-approval", label: "工具与审批", sample: demo("pack-e-fixtures"), exports: ["Button"],
-    aiExports: ["Message", "Trace", "Tool", "Confirmation", "CodeBlock", "AiStateChip"],
-    action: "查看处理过程与工具结果，提交决定并查回原回执",
-    states: "折叠过程、待确认、已批准、已拒绝、回执丢失和回查",
-    implementation: [shared("ai/presentation")],
-    recipes: [{ label: "shadcn/ui Base Tool", href: "https://ui.shadcn.com/docs/ai-elements/base/tool" },
-      { label: "shadcn/ui Base Confirmation", href: "https://ui.shadcn.com/docs/ai-elements/base/confirmation" }],
-    extension: "展示件仅表达宿主状态；审批资格、幂等和原回执查询由工作台管理。" },
-  { id: "ai-document-basket", label: "文档与题篮", sample: demo("pack-e-fixtures"), exports: ["SplitReviewPane", "BasketTrigger"],
-    aiExports: ["Message", "InlineCitation"],
-    action: "打开固定版引用、审阅文档、加入题篮并返回原消息",
-    states: "宽度迟滞、单栏与并排、引用预览、审阅焦点、题篮抽屉和回焦",
-    implementation: [shared("ai/presentation"), shared("layout/split-review-pane"), shared("layout/pilot-assets")],
-    recipes: coss("popover", "resizable"),
-    extension: "OLE 分栏、题篮与焦点回路组合公开根入口和 AI 入口展示件。" },
+  ...legacyPackEExamples,
 ];
 
-export const galleryGroups: GalleryGroup[] = [...componentGroups, { label: "工作台场景", examples: fixtureExamples, fixture: true }];
+export const galleryGroups: GalleryGroup[] = [
+  { label: "教师动作", examples: teacherActionExamples, fixture: true },
+  ...componentGroups,
+  { label: "Agent 组件", examples: packEComponentExamples },
+  { label: "工作台场景", examples: fixtureExamples, fixture: true },
+];
+
+export function exampleHref(example: Pick<GalleryExample, "id" | "standalone">, fixture?: boolean) {
+  return fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`;
+}
 export const catalogSourcePaths = [...new Set(galleryGroups.flatMap(({ examples }) =>
   examples.flatMap(({ sample, implementation = [] }) => [sample, ...implementation])))].sort();
 
@@ -170,9 +165,9 @@ export function findGalleryExamples(query: string) {
   return galleryGroups.map((group) => ({
     ...group,
     examples: group.examples.filter((example) => {
-      const { id, label, exports, action, states, extension, aiExports = [], recipes = [], drivers = [], history = [] } = example;
+      const { id, label, exports, action, states, extension, aiExports = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
       const text = [group.label, id, label, ...exports, ...aiExports, action, states, extension,
-        ...[...recipes, ...drivers, ...history].map(({ label }) => label)].join(" ").normalize("NFKC").toLowerCase();
+        ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" ").normalize("NFKC").toLowerCase();
       return terms.every((term) => text.includes(term));
     }),
   })).filter(({ examples }) => examples.length > 0);
