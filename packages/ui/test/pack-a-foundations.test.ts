@@ -172,12 +172,12 @@ test("plain paper supplies a bounded coordinate alphabet and fits its labels at 
   const left = bare.match(/<div class="prism-paper-left" aria-hidden="true">(.+?)<\/div>/)?.[1];
   assert.equal(left, Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", label => `<span>${label}</span>`).join(""));
   const frame = block(ruler, ".prism-paper-frame[data-coordinate-grid]");
-  assert.match(frame, /--prism-paper-column-step: calc\(10 \* var\(--ole-spacing-16\)\)/);
+  assert.match(frame, /--prism-paper-label-step: calc\(10 \* var\(--ole-spacing-16\)\)/);
   const horizontal = block(ruler, ".prism-paper-frame[data-coordinate-grid] > .prism-paper-top");
   assert.match(horizontal, /repeat\(auto-fill, 2ch\)/);
-  assert.match(horizontal, /column-gap: calc\(var\(--prism-paper-column-step\) - 2ch\)/);
+  assert.match(horizontal, /column-gap: calc\(var\(--prism-paper-label-step\) - 2ch\)/);
   const vertical = block(ruler, ".prism-paper-frame[data-coordinate-grid] > .prism-paper-left");
-  assert.match(vertical, /row-gap: calc\(var\(--prism-ruler-major-step\) - 1em\)/);
+  assert.match(vertical, /row-gap: calc\(var\(--prism-paper-label-step\) - 1em\)/);
   assert.doesNotMatch(vertical, /--prism-ruler-major-step:/);
   assert.doesNotMatch(bare, /prism-ruler-origin|prism-ruler-mark|data-active/);
   const plain = renderToStaticMarkup(createElement(PrismRulerShell, { appearance: "indexed" }, "Plain canvas"));

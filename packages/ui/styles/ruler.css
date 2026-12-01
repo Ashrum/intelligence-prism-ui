@@ -283,7 +283,7 @@
 /* Printed coordinates stay attached to the paper, including when an inspector
    narrows the canvas. Structural labels use the responsive rails below. */
 .prism-paper-frame[data-coordinate-grid] {
-  --prism-paper-column-step: calc(10 * var(--ole-spacing-16));
+  --prism-paper-label-step: calc(10 * var(--ole-spacing-16));
   --prism-paper-left-width: var(--ole-spacing-16);
   --prism-paper-line: light-dark(color-mix(in srgb, var(--ole-border-subtle) 96%, var(--ole-ruler-label)), var(--ole-border-subtle));
   --prism-ruler-major-ink: light-dark(color-mix(in srgb, var(--ole-ruler-label) 30%, var(--ole-surface-layer-1)), var(--ole-ruler-tick-major));
@@ -308,7 +308,7 @@
   grid-template-columns: repeat(auto-fill, 2ch);
   grid-auto-rows: 100%;
   row-gap: 1em;
-  column-gap: calc(var(--prism-paper-column-step) - 2ch);
+  column-gap: calc(var(--prism-paper-label-step) - 2ch);
   padding-block-start: var(--ole-ruler-border-width);
   padding-inline-start: var(--ole-spacing-6);
   padding-inline-end: 0;
@@ -320,7 +320,8 @@
   grid-auto-flow: column;
   grid-auto-columns: 100%;
   grid-template-rows: repeat(auto-fill, 1em);
-  row-gap: calc(var(--prism-ruler-major-step) - 1em);
+  row-gap: calc(var(--prism-paper-label-step) - 1em);
+  padding-block-start: var(--ole-spacing-6);
 }
 
 .prism-paper-frame[data-coordinate-grid] > .prism-paper-left > span {
