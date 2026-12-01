@@ -1,4 +1,4 @@
-import { legacyPackEExamples, packEComponentExamples, teacherActionExamples } from "./gallery-pack-e-catalog.ts";
+import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 
 type Reference = { label: string; href: string };
 
@@ -20,7 +20,7 @@ export type GalleryExample = {
   related?: Reference[];
   standalone?: boolean;
 };
-type GalleryGroup = { label: string; examples: GalleryExample[]; fixture?: boolean };
+type GalleryGroup = { label: string; examples: GalleryExample[]; fixture?: boolean; collection?: string };
 
 const demo = (file: string) => `apps/gallery/src/${file}.tsx`;
 const shared = (file: string) => `packages/ui/src/${file}.tsx`;
@@ -148,7 +148,7 @@ export const fixtureExamples: GalleryExample[] = [
 ];
 
 export const galleryGroups: GalleryGroup[] = [
-  { label: "教师动作", examples: teacherActionExamples, fixture: true },
+  ...teacherActionGroups.map((group) => ({ ...group, fixture: true, collection: "教师动作" })),
   ...componentGroups,
   { label: "Agent 组件", examples: packEComponentExamples },
   { label: "工作台场景", examples: fixtureExamples, fixture: true },
@@ -166,7 +166,7 @@ export function findGalleryExamples(query: string) {
     ...group,
     examples: group.examples.filter((example) => {
       const { id, label, exports, action, states, extension, aiExports = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
-      const text = [group.label, id, label, ...exports, ...aiExports, action, states, extension,
+      const text = [group.collection, group.label, id, label, ...exports, ...aiExports, action, states, extension,
         ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" ").normalize("NFKC").toLowerCase();
       return terms.every((term) => text.includes(term));
     }),

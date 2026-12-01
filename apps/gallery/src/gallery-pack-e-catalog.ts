@@ -97,9 +97,9 @@ export const legacyPackEExamples = [
   },
 ] satisfies PackEExample[];
 
-export const teacherActionExamples = [
+const conversationExamples = [
   {
-    id: "ai-conversation-directory", label: "会话目录与窄屏导航", sample: demo("pack-e-conversation"), exports: ["Button", "DrawerChannelHost", "DrawerChannelProvider", "PageStatePanel", "PortalScope", "useDrawerChannel", ...selectExports],
+    id: "ai-conversation-directory", label: "会话目录、错误重试与窄屏导航", sample: demo("pack-e-conversation"), exports: ["Button", "DrawerChannelHost", "DrawerChannelProvider", "PageStatePanel", "PortalScope", "useDrawerChannel", ...selectExports],
     aiExports: ["AiStateChip", "Message"], action: "打开会话目录、新建或切换会话、读取已归档会话、重试首次加载",
     states: "正在加载、空目录、首次失败、重试成功、无权、当前会话、已归档只读、按 Escape 回焦",
     implementation: [shared("layout/page-states"), shared("layout/drawer-channel")],
@@ -107,7 +107,7 @@ export const teacherActionExamples = [
     related: [related("导航按钮", "./#navigation-buttons"), related("页面状态", "?fixture=states"), related("浮层组合", "?fixture=overlays")],
   },
   {
-    id: "ai-teaching-input", label: "教学输入、澄清与草稿恢复", sample: demo("pack-e-teaching-input"), exports: draftExports,
+    id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("pack-e-teaching-input"), exports: draftExports,
     aiExports: ["Composer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
     action: "写消息、添加附件或引用、继续原问题或另起话题、刷新恢复草稿、未送达续发、只补登记",
     states: "纯文、纯附件、@、斜杠命令 /、中文 IME、长名称、上传失败、撤权待核对、可调用模型与资源登记",
@@ -125,8 +125,11 @@ export const teacherActionExamples = [
     extension: "Markdown 段落、围栏事件和高亮节点来自合成端口。当前候选工作台消息为受限正文。",
     related: [inputDemo, toolDemo],
   },
+] satisfies PackEExample[];
+
+const messageExamples = [
   {
-    id: "ai-external-link", label: "消息中的站外链接确认", sample: demo("pack-e-conversation"), exports: ["Button", "Field", "FieldLabel", "Input", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPopup", "DialogTitle", "DialogTrigger", "LeaveGuardProvider", "PortalScope", "useLeaveGuard"],
+    id: "ai-external-link", label: "消息内站外链接确认", sample: demo("pack-e-conversation"), exports: ["Button", "Field", "FieldLabel", "Input", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPopup", "DialogTitle", "DialogTrigger", "LeaveGuardProvider", "PortalScope", "useLeaveGuard"],
     aiExports: ["Message"], action: "查看站外链接地址，确认打开、取消或按 Escape，权限改变后取消旧意图",
     states: "默认取消获焦、回焦原消息链接、保留草稿、撤销权限、不执行失效意图",
     recipes: [coss("button"), coss("dialog")], hosts: [host("工作台站外链接确认与权限检查", `${agent}/AgentExternalLink.tsx#L15`)],
@@ -142,7 +145,7 @@ export const teacherActionExamples = [
     extension: "生成控制、审批计数和原回执读取使用可重复的合成端口。",
   },
   {
-    id: "ai-original-attachment", label: "原消息附件与受控预览", sample: demo("pack-e-attachments"), exports: ["Button", "PageStatePanel", "PortalScope", "SplitReviewPane", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
+    id: "ai-original-attachment", label: "原消息附件链接与受控预览", sample: demo("pack-e-attachments"), exports: ["Button", "PageStatePanel", "PortalScope", "SplitReviewPane", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
     aiExports: ["Message", "AiStateChip"], action: "从原消息打开附件，翻页缩放、重试列举或预览、区分读取与导出、关闭回同一条消息",
     states: "PDF、中文 TXT、DOCX、图片、视频、旧 DOC、加载、失败、空列表、撤权、纸面固定浅色",
     implementation: [...splitSource, "apps/gallery/PACK-E.md"], recipes: [coss("button")], drivers: previewDrivers,
@@ -150,8 +153,11 @@ export const teacherActionExamples = [
     fidelity: simulated, extension: "PDF 和 DOCX 使用预先构造的纸面投影，文件引擎留在工作台。图片、视频和文本使用本地合成内容。",
     related: [related("文件选择", "./#file-upload"), related("纸面标尺", "?fixture=focus"), documentDemo],
   },
+] satisfies PackEExample[];
+
+const workSurfaceExamples = [
   {
-    id: "ai-question-basket", label: "题目引用、逐题选择与题篮", sample: demo("pack-e-paper"), exports: ["BasketTrigger", "Button", "Checkbox", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
+    id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["BasketTrigger", "Button", "Checkbox", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
     aiExports: ["Message", "InlineCitation", "AiStateChip"], action: "打开完整题目、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
     states: "空篮、全选、部分选择、题版失效、分值和分类统计一致、详情返回保留选集并回焦",
     implementation: [shared("layout/drawer-channel"), shared("layout/pilot-assets"), ...aiSource],
@@ -160,7 +166,7 @@ export const teacherActionExamples = [
     related: [documentDemo, related("固定版与编排", interactive("ai-paper-versions"))],
   },
   {
-    id: "ai-paper-versions", label: "编排、固定版与相邻题导航", sample: demo("pack-e-paper"), exports: ["Button", "PortalScope", "SplitReviewPane"],
+    id: "ai-paper-versions", label: "试卷编排、固定版本与相邻题导航", sample: demo("pack-e-paper"), exports: ["Button", "PortalScope", "SplitReviewPane"],
     aiExports: ["Confirmation", "InlineCitation", "Message"], action: "调序、确认保存 V1 或 V2、仅重试关联、从原消息重开原版、查看相邻题",
     states: "上下移边界、快照保存与会话关联分别回执、关联失败、同层切题",
     implementation: [...aiSource, ...splitSource], recipes: [confirmation, citation, coss("button")], hosts: [paper, host("工作台固定题单", `${agent}/FixedPaperQuestions.tsx#L5`)],
@@ -176,6 +182,14 @@ export const teacherActionExamples = [
     fidelity: simulated, related: [related("可调整分栏", "./#resizable-panels"), related("分屏审阅", "?fixture=split"), documentDemo],
   },
 ] satisfies PackEExample[];
+
+export const teacherActionGroups = [
+  { label: "会话与输入", examples: conversationExamples },
+  { label: "消息与审批", examples: messageExamples },
+  { label: "题目与工作面", examples: workSurfaceExamples },
+];
+
+export const teacherActionExamples = teacherActionGroups.flatMap<PackEExample>(({ examples }) => examples);
 
 export const packEComponentExamples = [
   {

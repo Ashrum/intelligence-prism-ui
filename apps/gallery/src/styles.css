@@ -45,6 +45,12 @@
 }
 
 .site-navigation, .site-settings { display: flex; gap: var(--ole-spacing-4); align-items: center; }
+@media (max-width: 560px) {
+  .site-header { grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--ole-spacing-8); }
+  .site-navigation { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
+  .site-settings { grid-column: 2; grid-row: 1; }
+}
+
 .site-navigation [aria-current="page"] { background: var(--ole-surface-layer-2); }
 
 .wordmark {
@@ -190,6 +196,8 @@
 .review-references { display: flex; flex-wrap: wrap; gap: var(--ole-spacing-4) var(--ole-spacing-12); font-size: .75rem; color: var(--ole-text-secondary); }
 .review-references a { text-decoration: underline; text-underline-offset: .18em; }
 .review-details { display: grid; gap: var(--ole-spacing-8); font-size: .8125rem; }
+.guide-sources summary { cursor: pointer; font-size: .8125rem; color: var(--ole-text-secondary); }
+.guide-sources[open] summary { margin-block-end: var(--ole-spacing-12); }
 .review-details dt { font-weight: 600; }
 .review-details dd { min-width: 0; overflow-wrap: anywhere; color: var(--ole-text-secondary); }
 
@@ -587,6 +595,8 @@
 }
 
 .fixture-focus-sheet { min-block-size: 100%; }
+
+.fixture-focus-sheet .prism-paper-top > span:not(.prism-paper-mark) { display: none; }
 
 .fixture-indexed-paper {
   display: grid;

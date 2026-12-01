@@ -33,7 +33,6 @@ export function readPackEExample(): PackEPage | undefined {
 
 export function PackESceneLinks() {
   return <nav className="flex flex-wrap gap-2" aria-label="Agent 场景">
-    <Button variant="outline" size="sm" render={<a href="?view=review&query=教师动作" />}>查找教师动作</Button>
     {legacyPackEExamples.map(({ id, label }) => <Button key={id} variant="ghost" size="sm"
       render={<a href={`?fixture=${id}`} />}>{label}</Button>)}
   </nav>;
@@ -419,7 +418,7 @@ export function PackEFixtures({ page, theme, density, themeSelector }: {
             <header className="agent-fixture-header">
               <Button size="sm" variant="ghost" render={<a href="./" />}>OLE UI Gallery</Button>
               <nav className="agent-controls" aria-label="样例目录">
-                <Button size="sm" variant="ghost" render={<a href="?view=review&query=教师动作" />}>教师动作</Button>
+                <Button size="sm" variant="ghost" render={<a href="?view=agent" />}>Agent 操作样例</Button>
                 <Button size="sm" variant="ghost" render={<a href="?view=review&query=Agent+组件" />}>Agent 组件</Button>
               </nav>
               {themeSelector}

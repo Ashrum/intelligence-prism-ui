@@ -68,20 +68,22 @@ export function ExampleDetails({ example, fixture }: { example: GalleryExample; 
   </dl>;
 }
 
-export function GalleryReview() {
+export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }) {
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("query") ?? "");
-  const groups = findGalleryExamples(query);
+  const groups = findGalleryExamples(query).filter((group) => !teacherOnly || group.collection === "教师动作");
   return (
     <div className="review-index">
       <div className="grid gap-2">
         <DirectorySearch value={query} onChange={setQuery} />
-        <p className="text-ui-meta text-muted-foreground">
-          公开 API 取自 Gallery 当前候选 <code>@ole/ui@{source.uiVersion}</code>。接入时核对目标宿主锁定的版本与变体。
-        </p>
-        <ul className="review-references" aria-label="全局视觉参考">
-          <li><a href="https://vercel.com/geist/">Geist 视觉与状态</a></li>
-          <li><a href={geistLicense}>Geist 字体许可</a></li>
-        </ul>
+        {!teacherOnly && <>
+          <p className="text-ui-meta text-muted-foreground">
+            公开 API 取自 Gallery 当前候选 <code>@ole/ui@{source.uiVersion}</code>。接入时核对目标宿主锁定的版本与变体。
+          </p>
+          <ul className="review-references" aria-label="全局视觉参考">
+            <li><a href="https://vercel.com/geist/">Geist 视觉与状态</a></li>
+            <li><a href={geistLicense}>Geist 字体许可</a></li>
+          </ul>
+        </>}
       </div>
       {groups.length === 0 && <p role="status">没有匹配的样例。</p>}
       {groups.map(({ label, examples, fixture }, index) => <section key={label} aria-labelledby={`review-category-${index}`}>
@@ -92,7 +94,12 @@ export function GalleryReview() {
               {example.label}<ArrowUpRight size={14} aria-hidden="true" />
             </a>
             <p className="text-ui-body">{example.action}</p>
-            <ExampleDetails example={example} fixture={fixture} />
+            {teacherOnly ? (
+              <details className="guide-sources">
+                <summary>组件与来源</summary>
+                <ExampleDetails example={example} fixture={fixture} />
+              </details>
+            ) : <ExampleDetails example={example} fixture={fixture} />}
           </li>)}
         </ul>
       </section>)}

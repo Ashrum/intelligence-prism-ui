@@ -75,10 +75,17 @@ async function scenario(name, run, width = 1440) {
 }
 
 test("search and all action/component deep links render their own operation and provenance", () => scenario("index", async (page) => {
+  await at(page, "./");
+  await page.getByRole("link", { name: "Agent 操作样例", exact: true }).click();
+  await shown(heading(page, "OLE Agent 操作样例"));
+  for (const name of ["会话与输入", "消息与审批", "题目与工作面"]) {
+    assert.equal(await page.getByRole("region", { name, exact: true }).locator("li > a.review-example").count(), 3);
+  }
+  assert.equal(await page.locator("main a.review-example").count(), 9);
   await at(page, "?view=review&query=教师动作");
   await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("只选一题");
-  await page.getByRole("link", { name: "题目引用、逐题选择与题篮" }).click();
-  await shown(heading(page, "题目引用、逐题选择与题篮"));
+  await page.getByRole("link", { name: "题目引用、逐题选择与全局题篮" }).click();
+  await shown(heading(page, "题目引用、逐题选择与全局题篮"));
   for (const [kind, examples] of [["fixture", teacherActionExamples], ["component", packEComponentExamples]]) {
     for (const { id, label } of examples) {
       await at(page, `?${kind}=${id}`);
@@ -113,6 +120,12 @@ test("teaching input restores long attachments on reload and recovers original r
   await click(page, "另起话题");
   await seen(page, "已选另起话题。请写下新的教学问题，原草稿仍在。");
   await click(page, "导入长文件示例");
+  await click(page, "撤销资源权限");
+  assert.equal(await page.getByRole("button", { name: "完成上传" }).isEnabled(), false);
+  await page.reload();
+  await shown(page.getByRole("button", { name: "恢复资源权限" }));
+  assert.equal(await page.getByRole("button", { name: "登记资源", exact: true }).isEnabled(), false);
+  await click(page, "恢复资源权限");
   await click(page, "完成上传");
   await page.reload();
   await seen(page, "待核对的附件保留在草稿中。");
@@ -120,6 +133,8 @@ test("teaching input restores long attachments on reload and recovers original r
   await click(page, "重新核对附件");
   await choose(page, "提交回执条件", "附件已绑定，登记失败");
   await click(page, "登记资源");
+  await page.reload();
+  assert.equal(await page.getByRole("button", { name: "登记资源", exact: true }).isEnabled(), false);
   await click(page, "仅补登记");
   await seen(page, "原附件已绑定，仅补登记完成。");
   await seen(page, "模型请求 0 次 · 资源登记 1 次");
@@ -129,11 +144,15 @@ test("streamed answer recovers a partial fence and hides protected content on re
   await at(page, "?fixture=ai-streamed-answer");
   await click(page, "开始流式回答");
   await click(page, "接收代码围栏");
+  const partial = await page.locator("pre").innerText();
   await click(page, "模拟接收失败");
   await shown(page.locator("pre"));
   await hidden(page.getByRole("button", { name: "复制代码" }));
   await click(page, "继续接收");
   await click(page, "接收完成");
+  assert.ok((await page.locator("pre").innerText()).startsWith(partial));
+  assert.ok(await page.locator(".agent-scroll-stage").evaluate((stage) =>
+    [...stage.querySelectorAll("*")].some((element) => /auto|scroll/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight)));
   await click(page, "按需高亮");
   await shown(page.locator(".agent-code-keyword"));
   await click(page, "授予合成导出许可");
@@ -359,3 +378,21 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   assert.equal(await page.getByRole("button", { name: "登记状态", exact: true }).isEnabled(), false);
   for (const source of ["模型建议", "规则校验", "人工核验"]) await seen(page, source);
 }, 320));
+
+test("paper ruler keeps its graduations without decorative numbers and structural labels remain visible", () => scenario("paper ruler", async (page) => {
+  await at(page, "?fixture=focus");
+  const sheet = page.locator(".fixture-focus-sheet");
+  const top = sheet.locator(".prism-paper-top");
+  await shown(top);
+  assert.equal((await top.innerText()).trim(), "");
+  for (const rail of [top, sheet.locator(".prism-paper-left")]) {
+    await shown(rail);
+    assert.match(await rail.evaluate((element) => getComputedStyle(element).backgroundImage), /repeating-linear-gradient/);
+  }
+  assert.ok(await sheet.locator(".prism-paper-frame").evaluate((element) => parseFloat(getComputedStyle(element).borderTopWidth) > 0));
+
+  await at(page, "./#foundations");
+  const columns = page.locator("#foundations .prism-paper-top");
+  await shown(columns.getByText("Stem", { exact: true }));
+  await shown(columns.getByText("Rubric", { exact: true }));
+}, 1920));

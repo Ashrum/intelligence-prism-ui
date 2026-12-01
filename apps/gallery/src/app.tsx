@@ -407,13 +407,15 @@ export function App() {
   const [density, setDensity] = useState<OleDensity>(() => readPreference(densityKey) === "compact" ? "compact" : "default");
   const [fixture] = useState(readLayoutFixture);
   const [agentScene] = useState(readPackEExample);
-  const review = !fixture && !agentScene && new URLSearchParams(window.location.search).get("view") === "review";
+  const view = new URLSearchParams(window.location.search).get("view");
+  const review = view === "review";
+  const agentGuide = view === "agent";
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (fixture || agentScene || review || !window.location.hash) return;
+    if (fixture || agentScene || review || agentGuide || !window.location.hash) return;
     const section = document.getElementById(window.location.hash.slice(1));
     section?.scrollIntoView();
-  }, [fixture, agentScene, review]);
+  }, [fixture, agentScene, review, agentGuide]);
   function changeTheme(next: Theme) {
     setTheme(next);
     savePreference(themeKey, next);
@@ -441,7 +443,8 @@ export function App() {
               OLE<span className="wordmark-ui">UI</span>
             </a>
             <nav className="site-navigation" aria-label="Gallery 页面">
-              <Button variant="ghost" size="sm" render={<a href="./" aria-current={!review ? "page" : undefined} />}>组件</Button>
+              <Button variant="ghost" size="sm" render={<a href="./" aria-current={!review && !agentGuide ? "page" : undefined} />}>组件</Button>
+              <Button variant="ghost" size="sm" render={<a href="?view=agent" aria-current={agentGuide ? "page" : undefined} />}>Agent 操作样例</Button>
               <Button variant="ghost" size="sm" render={<a href="?view=review" aria-current={review ? "page" : undefined} />}>验收清单</Button>
             </nav>
             <div className="site-settings">{themeSelector}</div>
@@ -449,8 +452,8 @@ export function App() {
 
           <main id="gallery-main" tabIndex={-1}>
             <header className="gallery-heading">
-              <h1>{review ? "验收清单" : "组件 Gallery"}</h1>
-              <p className="text-muted-foreground">{review ? "按组件、变体和工作台场景打开真实样例。" : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>
+              <h1>{agentGuide ? "OLE Agent 操作样例" : review ? "验收清单" : "组件 Gallery"}</h1>
+              {!agentGuide && <p className="text-muted-foreground">{review ? "按组件、变体和工作台场景打开真实样例。" : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>}
               <div className="gallery-provenance text-ui-meta">
                 <code>@ole/ui {sceneSource.uiVersion}</code>
                 {sceneSource.revision && <code data-gallery-revision={sceneSource.revision} title={sceneSource.revision}>{sceneSource.revision.slice(0, 8)}</code>}
@@ -460,7 +463,7 @@ export function App() {
               </div>
             </header>
 
-            {review ? <GalleryReview /> : (
+            {review || agentGuide ? <GalleryReview teacherOnly={agentGuide} /> : (
               <>
                 <div className="grid gap-2"><LayoutFixtureLinks /><PackESceneLinks /></div>
                 <ToastProvider>

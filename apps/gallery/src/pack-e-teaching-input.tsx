@@ -18,13 +18,22 @@ const composerModes = { editable: "可编辑", readOnly: "只读", disabled: "�
 type SubmissionMode = keyof typeof submissionModes;
 type ComposerMode = keyof typeof composerModes;
 type Recovery = { intent: ComposerSubmitIntent; action: "ai" | "default"; kind: "pending" | "unreceived" | "bound" };
-type Workspace = { session: Session; drafts: Record<Session, ComposerDraft> };
+type Workspace = {
+  session: Session;
+  drafts: Record<Session, ComposerDraft>;
+  permission: boolean;
+  recovery: Partial<Record<Session, Recovery>>;
+  totals: Record<"ai" | "default", number>;
+};
 const storeKey = "ole-gallery-pack-e-teaching-input-v1";
 const emptyDraft = (sessionId: Session): ComposerDraft => ({
   schemaVersion: 1, address: { scopeKey: "gallery-teaching-input", sessionId, branchId: "main", draftId: `teaching-${sessionId}` },
   revision: 0, parts: [], attachments: [],
 });
-const resetWorkspace = (): Workspace => ({ session: "review", drafts: { review: emptyDraft("review"), intro: emptyDraft("intro") } });
+const resetWorkspace = (): Workspace => ({
+  session: "review", drafts: { review: emptyDraft("review"), intro: emptyDraft("intro") },
+  permission: true, recovery: {}, totals: { ai: 0, default: 0 },
+});
 const markChecking = (draft: ComposerDraft): ComposerDraft => ({
   ...draft, attachments: draft.attachments.map((attachment) => attachment.status === "ready" ? { ...attachment, status: "checking" } : attachment),
 });
@@ -32,9 +41,12 @@ function storedWorkspace(): Workspace {
   try {
     const saved = sessionStorage.getItem(storeKey);
     if (saved) {
-      const { session, drafts } = JSON.parse(saved) as Workspace;
+      const { session, drafts, permission, recovery, totals } = JSON.parse(saved) as Workspace;
       if (Object.hasOwn(sessions, session) && drafts.review.schemaVersion === 1 && drafts.intro.schemaVersion === 1) {
-        return { session, drafts: { review: markChecking(drafts.review), intro: markChecking(drafts.intro) } };
+        return {
+          session, drafts: { review: markChecking(drafts.review), intro: markChecking(drafts.intro) },
+          permission: permission ?? true, recovery: recovery ?? {}, totals: totals ?? { ai: 0, default: 0 },
+        };
       }
     }
   } catch { /* Browsers can disable storage. The fixture remains operable with the open draft. */ }
@@ -49,14 +61,11 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
   const [workspace, setWorkspace] = useState(standalone ? resetWorkspace : storedWorkspace);
   const [submission, setSubmission] = useState<SubmissionMode>("normal");
   const [mode, setMode] = useState<ComposerMode>("editable");
-  const [recovery, setRecovery] = useState<Partial<Record<Session, Recovery>>>({});
-  const [permission, setPermission] = useState(true);
   const [receipt, setReceipt] = useState("");
   const [clarify, setClarify] = useState<"original" | "new">("original");
   const [command, setCommand] = useState("");
-  const [totals, setTotals] = useState({ ai: 0, default: 0 });
   const pendingFinish = useRef(new Map<string, () => void>());
-  const { session, drafts } = workspace;
+  const { session, drafts, permission, recovery, totals } = workspace;
   const draft = drafts[session];
   const currentRecovery = recovery[session];
   const checking = draft.attachments.some(({ status }) => status === "checking");
@@ -64,6 +73,10 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
   const failed = draft.attachments.some(({ status }) => status === "failed");
   const action = actionFor(draft);
   const editable = mode === "editable" || mode === "reference";
+  const canUpload = editable && permission && !currentRecovery;
+  const resourceBlocked = action === "default" && !permission;
+  const recoveryBlocked = !editable || (currentRecovery?.action === "default" && !permission)
+    || (currentRecovery?.kind === "unreceived" && checking);
 
   useEffect(() => {
     if (standalone) return;
@@ -71,17 +84,20 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
     catch { setReceipt("本浏览器未开放标签页存储。仍可操作当前草稿。"); }
   }, [standalone, workspace]);
 
-  function updateDraft(update: (current: ComposerDraft) => ComposerDraft) {
+  function updateDraft(update: (current: ComposerDraft) => ComposerDraft, contentChanged = true) {
     setWorkspace((current) => ({
       ...current,
-      drafts: { ...current.drafts, [session]: { ...update(current.drafts[session]), revision: current.drafts[session].revision + 1 } },
+      drafts: { ...current.drafts, [session]: { ...update(current.drafts[session]), revision: current.drafts[session].revision + (contentChanged ? 1 : 0) } },
     }));
   }
 
   function accept(intent: ComposerSubmitIntent, kind: "ai" | "default", message?: string) {
+    if (kind === "default" && !permission) return;
     const owner = intent.identity.address.sessionId as Session;
     setWorkspace((current) => ({
       ...current,
+      recovery: { ...current.recovery, [owner]: undefined },
+      totals: { ...current.totals, [kind]: current.totals[kind] + 1 },
       drafts: {
         ...current.drafts,
         [owner]: clearAcceptedComposerDraft(current.drafts[owner], intent.identity, { identity: intent.identity, status: "accepted" }),
@@ -89,18 +105,17 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
     }));
     pendingFinish.current.get(intent.identity.submissionId)?.();
     pendingFinish.current.delete(intent.identity.submissionId);
-    setRecovery((current) => ({ ...current, [owner]: undefined }));
-    setTotals((current) => ({ ...current, [kind]: current[kind] + 1 }));
     setReceipt(message ?? (kind === "ai" ? "模型请求已接收。" : "附件或固定版引用已登记。"));
   }
 
   function submit(intent: ComposerSubmitIntent) {
+    if (currentRecovery || resourceBlocked) return;
     const nextAction = action;
     if (submission === "normal" || (submission === "bound" && !intent.attachmentIds.length)) {
       accept(intent, nextAction);
       return;
     }
-    setRecovery((current) => ({ ...current, [session]: { intent, action: nextAction, kind: submission } }));
+    setWorkspace((current) => ({ ...current, recovery: { ...current.recovery, [session]: { intent, action: nextAction, kind: submission } } }));
     setReceipt(submission === "pending" ? "等待原提交的回执。" : submission === "unreceived" ? "原提交未送达，已保留原稿。"
       : "附件已绑定，原消息登记未完成。");
     if (submission === "pending") return new Promise<void>((resolve) => pendingFinish.current.set(intent.identity.submissionId, resolve));
@@ -112,7 +127,10 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
   }
 
   function changeAttachmentStatus(from: ComposerAttachment["status"], to: ComposerAttachment["status"]) {
-    updateDraft((current) => ({ ...current, attachments: current.attachments.map((item) => item.status === from ? { ...item, status: to } : item) }));
+    // Rechecking the same attachment IDs does not change the submitted draft content.
+    updateDraft((current) => ({
+      ...current, attachments: current.attachments.map((item) => item.status === from ? { ...item, status: to } : item),
+    }), false);
   }
 
   return <div className="agent-fixture-stack">
@@ -145,7 +163,7 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
         <p className="text-sm text-muted-foreground" role="status">模型请求 {totals.ai} 次 · 资源登记 {totals.default} 次</p>
       </div>
       <Composer draft={draft} portalReady={portalReady} references={references} commands={commands}
-        readOnly={mode === "readOnly"} disabled={mode === "disabled"} submitDisabled={!!currentRecovery || checking}
+        readOnly={mode === "readOnly"} disabled={mode === "disabled"} submitDisabled={!!currentRecovery || resourceBlocked}
         submitVariant={action} labels={{ send: action === "ai" ? "发送" : "登记资源" }}
         onCommand={({ label }) => setCommand(label)}
         resolveReference={({ id, version }) => permission && mode !== "reference" ? references.find((item) => item.id === id && item.version === version) ?? null : null}
@@ -153,17 +171,17 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
         onPartsChange={(parts) => updateDraft((current) => ({ ...current, parts }))}
         onSubmit={submit}
         accept="image/*,application/pdf,.pdf,.txt,.docx"
-        onAddFiles={editable ? (files) => addAttachments(files.map(({ name }) => name), "uploading") : undefined}
-        onRemoveAttachment={editable ? (id) => updateDraft((current) => ({ ...current, attachments: current.attachments.filter((file) => file.id !== id) })) : undefined} />
+        onAddFiles={canUpload ? (files) => addAttachments(files.map(({ name }) => name), "uploading") : undefined}
+        onRemoveAttachment={editable && !currentRecovery ? (id) => updateDraft((current) => ({ ...current, attachments: current.attachments.filter((file) => file.id !== id) })) : undefined} />
       <div className="agent-controls">
-        <Button size="sm" variant="outline" disabled={!editable || !!currentRecovery}
+        <Button size="sm" variant="outline" disabled={!canUpload}
           onClick={() => addAttachments(Array.from({ length: 8 }, (_, index) =>
             `课堂复习活动小组任务与学习成果记录第${index + 1}份完整文件名.txt`), "uploading")}>导入长文件示例</Button>
         {uploading && <>
-          <Button size="sm" variant="outline" onClick={() => changeAttachmentStatus("uploading", "ready")}>完成上传</Button>
-          <Button size="sm" variant="ghost" onClick={() => changeAttachmentStatus("uploading", "failed")}>模拟上传失败</Button>
+          <Button size="sm" variant="outline" disabled={!canUpload} onClick={() => changeAttachmentStatus("uploading", "ready")}>完成上传</Button>
+          <Button size="sm" variant="ghost" disabled={!canUpload} onClick={() => changeAttachmentStatus("uploading", "failed")}>模拟上传失败</Button>
         </>}
-        {failed && <Button size="sm" variant="outline" onClick={() => changeAttachmentStatus("failed", "uploading")}>重试上传</Button>}
+        {failed && <Button size="sm" variant="outline" disabled={!canUpload} onClick={() => changeAttachmentStatus("failed", "uploading")}>重试上传</Button>}
         {!standalone && <Button size="sm" variant="outline" onClick={() => {
           if (currentRecovery) return;
           if (draft.attachments.some(({ status }) => status === "ready")) changeAttachmentStatus("ready", "checking");
@@ -174,10 +192,14 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
           setReceipt(permission ? "附件核对完成。" : "当前无权核对附件。恢复授权或移除附件后再发送。");
         }}>重新核对附件</Button>}
         <Button size="sm" variant="ghost" onClick={() => {
-          if (permission && draft.attachments.some(({ status }) => status === "ready")) changeAttachmentStatus("ready", "checking");
-          setPermission(!permission);
+          setWorkspace((current) => ({
+            ...current, permission: !current.permission,
+            drafts: current.permission
+              ? { review: markChecking(current.drafts.review), intro: markChecking(current.drafts.intro) }
+              : current.drafts,
+          }));
         }}>{permission ? "撤销资源权限" : "恢复资源权限"}</Button>
-        {currentRecovery && <Button size="sm" disabled={!permission && currentRecovery.action === "default"}
+        {currentRecovery && <Button size="sm" disabled={recoveryBlocked}
           onClick={() => accept(currentRecovery.intent, currentRecovery.action,
           currentRecovery.kind === "bound" ? "原附件已绑定，仅补登记完成。" : currentRecovery.kind === "unreceived" ? "已按原稿续发并收到回执。" : "已收到原提交回执。")}>
           {currentRecovery.kind === "pending" ? "确认收到回执" : currentRecovery.kind === "unreceived" ? "按原稿续发" : "仅补登记"}
