@@ -1,11 +1,12 @@
 import { Fragment, useMemo, useRef, useState } from "react";
 import {
-  Alert, AlertDescription, Button, DatePicker, Editable, Field, FieldLabel, FileUpload, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
+  Button, DatePicker, Editable, Field, FieldLabel, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
   NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, Toggle,
   ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, VirtualList,
   type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
+import { UploadFeedbackDemo } from "./file-upload-demo";
 
 const initialRows = Array.from({ length: 500 }, (_, index) => index + 1);
 const rowKey = (id: number) => id;
@@ -141,47 +142,6 @@ function ResizablePanelsDemo() {
         Arrow keys resize by 5 percentage points, or 1 with Shift. Home and End reach the limits.
         Press Enter or double-click the separator to reset.
       </p>
-    </DemoSection>
-  );
-}
-
-function UploadFeedbackDemo() {
-  const [files, setFiles] = useState<File[]>([]);
-  const [result, setResult] = useState<"idle" | "duplicate" | "failed" | "completed">("idle");
-
-  function updateFiles(next: File[]) {
-    const identities = new Set<string>();
-    const unique = next.filter((file) => {
-      const identity = JSON.stringify([file.name, file.size, file.lastModified]);
-      if (identities.has(identity)) return false;
-      identities.add(identity);
-      return true;
-    });
-    setFiles(unique);
-    setResult(unique.length === next.length ? "idle" : "duplicate");
-  }
-
-  return (
-    <DemoSection id="file-upload" title="File picker">
-      <div className="grid max-w-lg gap-(--ole-inline-gap)" lang="zh">
-        <FileUpload accept=".txt,image/*" maxSize={2 * 1024 * 1024} value={files} onValueChange={updateFiles}
-          label="选择文件" queueLabel="已选文件" hint="文本或图片，每份最高 2 MiB。"
-          removeLabel={(file) => `移除 ${file.name}`}
-          rejectionLabel={({ file, reason }) => `${file.name} · ${reason === "size" ? "文件超过 2 MiB" : "文件类型不支持"}`} />
-        <Button size="sm" variant={result === "failed" ? "outline" : "secondary"} disabled={files.length === 0} className="justify-self-start"
-          onClick={() => setResult(result === "failed" ? "completed" : "failed")}>
-          {result === "failed" ? "重试示例处理" : "模拟文件处理"}
-        </Button>
-        {result === "duplicate" && (
-          <Alert variant="info" role="status"><AlertDescription>该文件已在队列中。</AlertDescription></Alert>
-        )}
-        {result === "failed" && (
-          <Alert variant="error"><AlertDescription>模拟处理失败。已选文件保留，可以重试。</AlertDescription></Alert>
-        )}
-        {result === "completed" && (
-          <Alert variant="success" role="status"><AlertDescription>示例处理完成，共 {files.length} 份文件。</AlertDescription></Alert>
-        )}
-      </div>
     </DemoSection>
   );
 }

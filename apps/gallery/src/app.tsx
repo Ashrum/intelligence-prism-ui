@@ -85,6 +85,8 @@ import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, Toolba
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
+import { QueryFiltersDemo } from "./query-filters-demo";
+import { DataTableCandidateDemo } from "./reui-data-table-demo";
 import { WaveTwoDemos } from "./wave-two-demos";
 
 const themes = {
@@ -449,7 +451,7 @@ export function App() {
               <h1>{review ? "验收清单" : "组件 Gallery"}</h1>
               <p className="text-muted-foreground">{review ? "按组件、变体和工作台场景打开真实样例。" : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>
               <div className="gallery-provenance text-ui-meta">
-                <code>@ole/ui {sceneSource.uiVersion}</code>
+                <code>@ole/ui {sceneSource.uiVersion} · 复合组件候选</code>
                 {sceneSource.revision && <code data-gallery-revision={sceneSource.revision} title={sceneSource.revision}>{sceneSource.revision.slice(0, 8)}</code>}
                 <a href="https://coss.com/ui/docs">COSS</a>
                 <a href="https://ui.shadcn.com/docs/components">shadcn/ui</a>
@@ -482,6 +484,8 @@ export function App() {
                       <Overlays />
                       <ScopedOverlaysDemo />
                       <DataDisplay />
+                      <DataTableCandidateDemo />
+                      <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>
                       <PageStatesDemo />
                       <WaveTwoDemos />
                     </div>

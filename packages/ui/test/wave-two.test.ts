@@ -82,3 +82,14 @@ test("File queue accepts the exact size limit and reports type and size rejectio
     rejected: [{ file: tooLarge, reason: "size" }, { file: wrongType, reason: "accept" }],
   });
 });
+
+test("FileUpload keeps drop and per-file preview optional while naming each enabled action", () => {
+  const files = [new File(["one"], "单元.txt"), new File(["two"], "观察.txt")];
+  const picker = renderToStaticMarkup(createElement(FileUpload, { value: files }));
+  assert.doesNotMatch(picker, /file-upload-dropzone|attachment-preview/);
+  const drop = renderToStaticMarkup(createElement(FileUpload, {
+    value: files, dropLabel: "拖入材料", onPreview() {}, previewLabel: (file) => `阅读 ${file.name}`,
+  }));
+  assert.match(drop, /role="group" aria-label="拖入材料"/);
+  for (const { name } of files) assert.ok(drop.includes(`aria-label="阅读 ${name}"`));
+});

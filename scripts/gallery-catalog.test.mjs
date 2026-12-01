@@ -6,7 +6,7 @@ import { catalogSourcePaths, componentGroups, findGalleryExamples, fixtureExampl
 
 test("Gallery examples name real package exports and committed source paths", () => {
   const components = componentGroups.flatMap(({ examples }) => examples);
-  for (const [examples, count] of [[components, 25], [fixtureExamples, 7]]) {
+  for (const [examples, count] of [[components, 27], [fixtureExamples, 7]]) {
     assert.equal(new Set(examples.map(({ id }) => id)).size, count);
     for (const example of examples) {
       for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
