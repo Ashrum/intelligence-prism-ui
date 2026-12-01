@@ -174,6 +174,11 @@ test("plain paper supplies a bounded coordinate alphabet and fits its labels at 
   assert.equal(left, Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", label => `<span>${label}</span>`).join(""));
   const frame = block(ruler, ".prism-paper-frame[data-coordinate-grid]");
   assert.match(frame, /--prism-paper-label-step: calc\(10 \* var\(--ole-spacing-16\)\)/);
+  assert.match(frame, /border-radius: var\(--ole-radius-lg\);/);
+  assert.match(
+    block(ruler, ".prism-paper-frame[data-coordinate-grid] > .prism-paper-surface"),
+    /border-radius: calc\(var\(--ole-radius-lg\) - var\(--ole-ruler-border-width\)\);/,
+  );
   const horizontal = block(ruler, ".prism-paper-frame[data-coordinate-grid] > .prism-paper-top");
   assert.match(horizontal, /repeat\(auto-fill, 2ch\)/);
   assert.match(horizontal, /column-gap: calc\(var\(--prism-paper-label-step\) - 2ch\)/);
