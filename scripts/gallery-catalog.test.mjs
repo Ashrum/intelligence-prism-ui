@@ -10,7 +10,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 29);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 31);
   for (const example of examples) {
     for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
     for (const name of example.aiExports ?? []) {
@@ -89,7 +89,7 @@ test("each public Pack E component has an independent deep link and pinned selec
 
 test("existing Gallery lookup includes upstream references and fixtures", () => {
   const ids = (query) => findGalleryExamples(query).flatMap(({ examples }) => examples.map(({ id }) => id));
-  for (const [query, target] of [["教材 章节 方向键", "chapter-tree"], ["试卷 拖动 锁题", "paper-sortable"]]) {
+  for (const [query, target] of [["教材 章节 方向键", "chapter-tree"], ["试卷 拖动 锁题", "paper-sortable"], ["考试 范围 草稿", "exam-stepper"], ["批阅 教师 改判 撤销", "grading-timeline"]]) {
     assert.ok(ids(query).includes(target));
     assert.equal(exampleHref({ id: target }), `./#${target}`);
   }

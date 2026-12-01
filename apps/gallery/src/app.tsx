@@ -87,6 +87,8 @@ import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-
 import { PackEFixtures, PackESceneLinks, readPackEExample } from "./pack-e-fixtures";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { QueryFiltersDemo } from "./query-filters-demo";
+import { ExamStepperDemo } from "./exam-stepper-demo";
+import { GradingTimelineDemo } from "./grading-timeline-demo";
 import { ChapterTreeDemo } from "./chapter-tree-demo";
 import { PaperSortableDemo } from "./paper-sortable-demo";
 import { DataTableCandidateDemo } from "./reui-data-table-demo";
@@ -489,12 +491,14 @@ export function App() {
                       <SearchablePickerDemo />
                       <BreadcrumbDemo />
                       <ChapterTreeDemo />
+                      <ExamStepperDemo />
                       <ProgressAndBadges />
                       <Overlays />
                       <ScopedOverlaysDemo />
                       <DataDisplay />
                       <DataTableCandidateDemo />
                       <PaperSortableDemo />
+                      <GradingTimelineDemo />
                       <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>
                       <PageStatesDemo />
                       <WaveTwoDemos />
