@@ -685,14 +685,6 @@
 
 .fixture-focus-sheet { min-block-size: 100%; }
 
-.fixture-focus-sheet .prism-paper-frame[data-coordinate-grid] {
-  border-radius: var(--ole-radius-lg);
-}
-
-.fixture-focus-sheet .prism-paper-frame[data-coordinate-grid] > .prism-paper-surface {
-  border-radius: calc(var(--ole-radius-lg) - var(--ole-ruler-border-width));
-}
-
 .fixture-focus-sheet[data-fixture-edge="false"] {
   min-block-size: calc(100% - 2 * var(--ole-spacing-16));
   margin-block: var(--ole-spacing-16);
