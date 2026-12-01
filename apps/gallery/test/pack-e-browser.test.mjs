@@ -640,11 +640,24 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
     await at(page, "?fixture=focus");
     const sheet = page.locator(".fixture-focus-sheet");
     const paper = sheet.getByRole("article", { name: "原卷 · 数学第 6 题" });
+    const frame = sheet.locator(".prism-paper-frame");
     const top = sheet.locator(".prism-paper-top");
     const left = sheet.locator(".prism-paper-left");
     const stage = page.locator('[data-slot="workbench-focus-stage"]');
+    const checkStageCenter = async () => {
+      const geometry = await stage.evaluate((el) => {
+        const stageBox = el.getBoundingClientRect();
+        const paperBox = el.querySelector(".prism-paper-frame").getBoundingClientRect();
+        return { left: paperBox.left - stageBox.left, right: stageBox.right - paperBox.right };
+      });
+      assert.ok(Math.abs(geometry.left - geometry.right) <= 1, JSON.stringify(geometry));
+    };
     await shown(top);
     await shown(left);
+    await checkStageCenter();
+    await click(page, "贴边");
+    await checkStageCenter();
+    await click(page, "标准留白");
     const checkColumns = async () => {
       const columns = await paperMarks(top);
       const room = await top.evaluate((el) => el.clientWidth);
@@ -696,7 +709,6 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
     assert.equal(await readout.count(), 1);
     if (width === 390) await shown(readout);
 
-    const frame = sheet.locator(".prism-paper-frame");
     for (const [size, expected] of [[322, 2], [350, 3]]) {
       await frame.evaluate((el, length) => {
         el.style.inlineSize = el.style.blockSize = length + "px";
@@ -711,6 +723,12 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
     await stage.evaluate((el) => { el.scrollTop = 3900; });
     await ticksPastLastLabel(page, left, "y");
     await stage.evaluate((el) => { el.scrollTop = 0; });
+    const classicScrollbar = await page.addStyleTag({ content: '[data-slot="workbench-focus-stage"]::-webkit-scrollbar { width: 16px; }' });
+    assert.ok(await stage.evaluate((el) => el.scrollHeight > el.clientHeight));
+    assert.equal(await stage.evaluate((el) => el.clientLeft), 16);
+    assert.equal(await stage.evaluate((el) => el.offsetWidth - el.clientWidth), 32);
+    await checkStageCenter();
+    await classicScrollbar.evaluate((el) => el.remove());
     await paper.evaluate((el) => { el.style.minHeight = "1173px"; });
     const shortened = await checkLetters();
     assert.ok(shortened > initial && shortened < 26);
@@ -730,6 +748,12 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
     const structural = page.locator("#foundations .prism-paper-frame");
     const columns = structural.locator(".prism-paper-top");
     const rows = structural.locator(".prism-paper-left");
+    const structuralGaps = await structural.evaluate((el) => {
+      const hostBox = el.parentElement.getBoundingClientRect();
+      const paperBox = el.getBoundingClientRect();
+      return { left: paperBox.left - hostBox.left, right: hostBox.right - paperBox.right };
+    });
+    assert.ok(Math.abs(structuralGaps.left - structuralGaps.right) <= 1, JSON.stringify(structuralGaps));
     if (width === 390) {
       await hidden(columns);
       await hidden(rows);
