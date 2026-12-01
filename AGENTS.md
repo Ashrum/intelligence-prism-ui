@@ -1,23 +1,10 @@
-# Current state
+# ole-ui-system
 
-- Use the Node version pinned in `.nvmrc` and the npm version declared in `package.json` under `packageManager`.
-- `packages/ui` exports `@ole/ui` for React 19. Use its package manifest for the version and its public entry point for available exports. The COSS modules in `src/coss/` use Base UI.
-- `apps/gallery` is a static Vite/React/Tailwind CSS v4 gallery that consumes the public package exports.
-
-## Selecting components
-
-- Start with the user action and host. Check the [OLE selection guide](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/02-components/selection-guide.md), then verify the actual export in the installed package or the Gallery's workspace package. Use a matching public control and its supported slots. Gallery settings, fixture toolbars and compact layouts follow the same rule as the examples they demonstrate.
-- When public components leave a specific gap, first check [COSS](https://coss.com/ui/docs). Use the [shadcn/ui Base UI recipes](https://ui.shadcn.com/docs/components) as the second source. Use [Geist](https://vercel.com/geist/) as the visual reference for colors, typography, materials and state hierarchy. Apply those roles in the shared package so the Gallery and its consumers render the same component.
-- Compose existing controls freely for page layout, data presentation and workflows. If a required action is still missing, inspect the registered candidates and their admission status. Use a pilot candidate within its approved host and purpose. Production use follows the existing admission and release process. A domain-specific composition or drawing can stay in its feature.
-- In the change description identify the component or composition that implements the user action. For a genuine native exception, give the concrete capability needed, the gap in the public API, the affected host and how to exercise it. Review keyboard, focus, semantics and theme in that host. New shared primitives and third-party dependencies follow the existing OLE admission rules.
-- Run `npm run check:gallery-select` for the Gallery's known duplicate-control failure. It checks direct JSX native selects in `apps/gallery/src`. Finite visible choices use the public Select. A statically hidden form bridge is supported. A visible native exception needs a matching file and usage ID, technical reason and verification in `scripts/check-gallery-select.mjs`. Other control choices still require review of the rendered result.
-
-## Working here
-
-- Install from the lockfile with `npm ci --legacy-peer-deps=false --strict-peer-deps --engine-strict` and run `npm run check` to execute the dependency/dist guards (`--verify-dist`), type checks, and production builds.
-- Run `npm test` after building `@ole/ui` to test the public ESM exports and primitive helpers.
-- Run `npm run dev` or `npm run preview` from the root. Both use loopback port 5188 with strict port selection.
-- Keep `@ole/ui` and its lockfile dependency tree free of `@radix-ui/*`, `radix-ui`, `@mui/*`, `@emotion/*`, `vaul`, and `sonner`. Keep package entry points ESM with TypeScript 5.9-compatible declaration files.
-- Use the default `light` and `dark` palettes from `packages/ui/styles/tokens.css` as application themes. Set `data-ole-context` and the logical `PortalScope` to the effective context. Use `paperForcedLight` locally for authored paper.
-- Keep portal hosts inside the intended theme boundary and outside clipped or transformed surfaces. Preserve Base UI keyboard behavior, focus return, and reduced-motion support.
-- Keep `SOURCE.md` and `LICENSE` with the component port. Keep generated files and package caches out of Git.
+- `packages/ui` exports `@ole/ui` for React 19. Check `packages/ui/package.json` for the version and `packages/ui/src/index.ts` for the public entry point. COSS modules in `src/coss/` use Base UI. `apps/gallery` is a static Vite/React/Tailwind CSS v4 gallery consuming public exports.
+- Start at [Frontend Handbook §0](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册_v2.2.md#0-任务总路由) (`open-learning-engine: docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册_v2.2.md#0-任务总路由`). In isolation run `git -C <open-learning-engine> show <已核SHA>:docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册_v2.2.md`.
+- For a public component gap, check [COSS](https://coss.com/ui/docs), then [shadcn/ui Base UI recipes](https://ui.shadcn.com/docs/components). Use [Geist](https://vercel.com/geist/) as the visual reference and apply its roles in `@ole/ui`. Follow OLE admission rules for shared primitives and third-party dependencies. Keep `SOURCE.md` and `LICENSE` with ports.
+- Keep `@ole/ui` and its lockfile dependency tree free of `@radix-ui/*`, `radix-ui`, `@mui/*`, `@emotion/*`, `vaul`, and `sonner`. Keep ESM exports with TypeScript 5.9-compatible declarations. Keep generated files and package caches out of Git.
+- Gallery examples, settings, fixture toolbars and compact layouts use matching public controls and supported slots. Use public `Select` for finite visible choices. Run `npm run check:gallery-select` to catch duplicate controls from direct JSX native selects in `apps/gallery/src`. Review other control choices as rendered.
+- Gallery supports statically hidden form bridges. For visible native exceptions, register the file, usage ID (`data-ole-native-select`), technical reason and verification in `scripts/check-gallery-select.mjs`. In the change description record the needed capability, public API gap, affected host and how to exercise it. Verify keyboard, focus, semantics and theme there.
+- Use `light` and `dark` from `packages/ui/styles/tokens.css`. Set `data-ole-context` and the logical `PortalScope` to the effective context, with `paperForcedLight` local to authored paper. Keep portal hosts inside the theme boundary and outside clipped or transformed surfaces. Preserve Base UI keyboard behavior, focus return and reduced-motion support.
+- At the root, use Node from `.nvmrc` and npm from `package.json` `packageManager`. Install from the lockfile with `npm ci --legacy-peer-deps=false --strict-peer-deps --engine-strict`. Run `npm run check` (dependency/dist guards including `--verify-dist`, type checks and production builds) and `npm test` after building `@ole/ui` (public ESM exports and primitive helpers). Use `npm run dev` or `npm run preview` on strict loopback port 5188.
