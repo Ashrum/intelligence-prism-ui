@@ -33,6 +33,13 @@ async function center(locator) {
   return { x: Math.round(bounds.x + bounds.width / 2), y: Math.round(bounds.y + bounds.height / 2) };
 }
 
+async function waitForKeyboardGeometry(page, demo, list, start) {
+  await list.locator('[data-dragging="true"]').waitFor();
+  await demo.getByText(`当前目标为第 ${start} 位。`, { exact: true }).waitFor({ state: "attached" });
+  // KeyboardSensor attaches on a later task and sortable measures its targets on layout.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 test("paper order commits once by button, keyboard or mouse, respects locked rows and discards cancelled or stale drags", async () => {
   await withDemo({ viewport: { width: 1280, height: 900 }, colorScheme: "light", reducedMotion: "reduce" }, async ({ page, demo, list, button, order }) => {
     const grip = button("拖动排序：判断函数图像的对称轴");
@@ -42,12 +49,13 @@ test("paper order commits once by button, keyboard or mouse, respects locked row
     assert.deepEqual(await order(), swapped);
     await grip.focus();
     await page.keyboard.press("Space");
-    await list.locator('[data-dragging="true"]').waitFor();
+    await waitForKeyboardGeometry(page, demo, list, 2);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Escape");
+    await list.locator('[data-dragging="true"]').waitFor({ state: "detached" });
     assert.deepEqual(await order(), swapped);
     await page.keyboard.press("Enter");
-    await list.locator('[data-dragging="true"]').waitFor();
+    await waitForKeyboardGeometry(page, demo, list, 2);
     await page.keyboard.press("ArrowUp");
     await demo.getByText("当前目标为第 1 位。", { exact: true }).waitFor({ state: "attached" });
     await page.keyboard.press("Enter");
@@ -122,9 +130,10 @@ test("the same paper draft supports spatial grid keys, cross-row moves, pointer 
     assert.ok(Math.abs(first.y - second.y) < 2 && second.x > first.x);
     assert.ok(Math.abs(first.x - third.x) < 2 && third.y > first.y);
     async function keyboardMove(key, position, expected) {
+      const start = (await order()).indexOf("axis") + 1;
       await grip.focus();
       await page.keyboard.press("Space");
-      await list.locator('[data-dragging="true"]').waitFor();
+      await waitForKeyboardGeometry(page, demo, list, start);
       await page.keyboard.press(key);
       await demo.getByText(`当前目标为第 ${position} 位。`, { exact: true }).waitFor({ state: "attached" });
       await page.keyboard.press("Enter");
