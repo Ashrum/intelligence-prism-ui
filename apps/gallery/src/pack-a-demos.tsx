@@ -136,7 +136,7 @@ function DataTextureDemo() {
         <h3 id="texture-title" className="text-ui-title">进度与柱状图</h3>
         <div className="flex flex-wrap items-center gap-2">
           <GallerySelect label="样例场景" showLabel options={textureScenarios} value={scenario} onValueChange={setScenario} />
-          <Field><FieldLabel><Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹</FieldLabel></Field>
+          <Field><FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹</FieldLabel></Field>
         </div>
       </div>
       <div className="foundation-data-examples" data-scenario={scenario}>
@@ -246,7 +246,7 @@ export function BasicControlStates() {
               <Toggle disabled={disabled} variant="outline" defaultPressed={state === "Default"}>Show hints</Toggle>
             </div>
             <Field className="control-sample" {...fieldState}>
-              <FieldLabel><Checkbox defaultChecked={state === "Default"} /> Include practice</FieldLabel>
+              <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Checkbox defaultChecked={state === "Default"} /> Include practice</FieldLabel>
               {invalid && <FieldError match>Include at least one practice activity.</FieldError>}
             </Field>
             <Field className="control-sample" {...fieldState}>
@@ -258,7 +258,7 @@ export function BasicControlStates() {
               {invalid && <FieldError match>Choose a submission mode.</FieldError>}
             </Field>
             <Field className="control-sample" {...fieldState}>
-              <FieldLabel><Switch /> Allow revisions</FieldLabel>
+              <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Switch /> Allow revisions</FieldLabel>
               {invalid && <FieldError match>Enable revisions for peer review.</FieldError>}
             </Field>
           </section>

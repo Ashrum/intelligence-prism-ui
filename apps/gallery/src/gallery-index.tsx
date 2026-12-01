@@ -1,37 +1,52 @@
-import { Input } from "@ole/ui";
+import { Button, FilterBar, Input } from "@ole/ui";
 import { ArrowUpRight, Search } from "lucide-react";
-import { useState } from "react";
-import { exampleHref, findGalleryExamples, type GalleryExample } from "./gallery-catalog";
+import { useState, type MouseEventHandler, type Ref } from "react";
+import { exampleHref, findGalleryExamples, galleryGroups, type GalleryExample } from "./gallery-catalog";
 import { releaseReferences } from "./gallery-pack-e-catalog";
 import source from "./layout-fixtures.tsx?scene-source";
-import geistLicense from "./typefaces/OFL.txt?url";
 
 export const componentDirectorySearchId = "component-directory-search";
 
-function DirectorySearch({ id, value, onChange }: { id?: string; value: string; onChange: (value: string) => void }) {
+function DirectorySearch({ id, inputRef, compact, value, onChange }: {
+  id?: string;
+  inputRef?: Ref<HTMLInputElement>;
+  compact?: boolean;
+  value: string;
+  onChange: (value: string) => void;
+}) {
   return (
-    <div className="directory-search max-w-md">
+    <div className="directory-search">
       <Search size={14} aria-hidden="true" />
-      <Input id={id} type="search" variant="subtle" size="sm" aria-label="查找组件、动作或场景"
-        placeholder="查找组件、动作或场景" value={value} onChange={(event) => onChange(event.target.value)} />
+      <Input id={id} ref={inputRef} type="search" variant="subtle" size="sm" aria-label="查找组件、动作或场景"
+        placeholder={compact ? "查找组件" : "查找组件、动作或场景"} value={value} onChange={(event) => onChange(event.target.value)} />
     </div>
   );
 }
 
-export function ComponentDirectory() {
-  const [query, setQuery] = useState("");
+export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate }: {
+  query: string;
+  onQueryChange: (query: string) => void;
+  searchRef: Ref<HTMLInputElement>;
+  onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+}) {
   const visible = findGalleryExamples(query);
+  const matches = visible.reduce((total, group) => total + group.examples.length, 0);
   return (
-    <aside className="sheet-directory" aria-label="组件目录">
-      <DirectorySearch id={componentDirectorySearchId} value={query} onChange={setQuery} />
-      <nav aria-label="按类浏览组件">
+    <div className="component-directory">
+      <div className="directory-toolbar">
+        <DirectorySearch id={componentDirectorySearchId} inputRef={searchRef} compact value={query} onChange={onQueryChange} />
+        <p className="directory-count" role="status">{matches} 个样例</p>
+      </div>
+      <div className="directory-groups">
         {visible.map(({ label, examples, fixture }) => <div className="directory-group" key={label}>
-          <h2>{label}</h2>
-          {examples.map((example) => <a key={example.id} href={exampleHref(example, fixture, query)}>{example.label}</a>)}
+          <h2>{label}<span>{examples.length}</span></h2>
+          <ul>{examples.map((example) => <li key={example.id}>
+            <a href={exampleHref(example, fixture, query)} onClick={onNavigate}>{example.label}</a>
+          </li>)}</ul>
         </div>)}
-        {visible.length === 0 && <p className="text-ui-meta text-muted-foreground" role="status">没有匹配的样例。</p>}
-      </nav>
-    </aside>
+        {visible.length === 0 && <p className="text-ui-meta text-muted-foreground">没有匹配的样例。</p>}
+      </div>
+    </div>
   );
 }
 
@@ -78,21 +93,26 @@ export function ExampleDetails({ example, fixture }: { example: GalleryExample; 
 
 export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }) {
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("query") ?? "");
-  const groups = findGalleryExamples(query).filter((group) => !teacherOnly || group.collection === "教师动作");
+  const groups = findGalleryExamples(query).filter((group) => !teacherOnly || group.collection === "教师动作")
+    .map((group) => ({ ...group, headingId: `review-category-${galleryGroups.findIndex(({ label }) => label === group.label)}` }));
+  const matches = groups.reduce((total, group) => total + group.examples.length, 0);
   return (
     <div className="review-index">
-      <div className="grid gap-2">
-        <DirectorySearch value={query} onChange={setQuery} />
-        {!teacherOnly && <>
-          <ul className="review-references" aria-label="全局视觉参考">
-            <li><a href="https://vercel.com/geist/">Geist 视觉与状态</a></li>
-            <li><a href={geistLicense}>Geist 字体许可</a></li>
-          </ul>
-        </>}
-      </div>
-      {groups.length === 0 && <p role="status">没有匹配的样例。</p>}
-      {groups.map(({ label, examples, fixture }, index) => <section key={label} aria-labelledby={`review-category-${index}`}>
-        <h2 id={`review-category-${index}`} className="text-block-title">{label}</h2>
+      <FilterBar aria-label="样例筛选" className="review-filter">
+        <div className="review-filter-search">
+          <DirectorySearch value={query} onChange={setQuery} />
+          <p className="directory-count" role="status">{matches} 个样例</p>
+          {!teacherOnly && <p className="review-filter-help">支持按变体或尺寸查找，如 <code>Button ghost</code>、<code>Button icon-xs</code>。</p>}
+        </div>
+        {groups.length > 0 && <nav className="review-category-links" aria-label="跳转到类别">
+          {groups.map(({ label, headingId }) => <Button key={headingId} variant="ghost" size="xs" render={<a href={`#${headingId}`} />}>
+            {label}
+          </Button>)}
+        </nav>}
+      </FilterBar>
+      {groups.length === 0 && <p>没有匹配的样例。</p>}
+      {groups.map(({ label, examples, fixture, headingId }) => <section key={label} aria-labelledby={headingId}>
+        <h2 id={headingId} className="text-block-title" tabIndex={-1}>{label}</h2>
         <ul className="review-grid">
           {examples.map((example) => <li key={example.id}>
             <a className="review-example" href={exampleHref(example, fixture, query)}>

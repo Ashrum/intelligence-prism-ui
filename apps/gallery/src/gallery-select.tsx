@@ -1,9 +1,10 @@
 import { Field, FieldLabel, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@ole/ui";
-import { useId, type Ref } from "react";
+import { useId, type ComponentProps, type Ref } from "react";
 
 interface GallerySelectProps<Value extends string> {
   label: string;
   showLabel?: boolean;
+  size?: ComponentProps<typeof SelectTrigger>["size"];
   options: Record<Value, string>;
   value?: NoInfer<Value>;
   defaultValue?: NoInfer<Value>;
@@ -12,13 +13,13 @@ interface GallerySelectProps<Value extends string> {
 }
 
 export function GallerySelect<Value extends string>({
-  label, showLabel, options, value, defaultValue, onValueChange, triggerRef,
+  label, showLabel, size, options, value, defaultValue, onValueChange, triggerRef,
 }: GallerySelectProps<Value>) {
   const id = useId();
   const select = (
     <Select<Value> items={options} value={value} defaultValue={defaultValue}
       onValueChange={(next) => { if (next !== null) onValueChange?.(next); }}>
-      <SelectTrigger id={id} ref={triggerRef} aria-label={showLabel ? undefined : label} className="w-fit min-w-0 max-w-full">
+      <SelectTrigger id={id} ref={triggerRef} size={size} aria-label={showLabel ? undefined : label} className="w-fit min-w-0 max-w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectPopup alignItemWithTrigger={false}>

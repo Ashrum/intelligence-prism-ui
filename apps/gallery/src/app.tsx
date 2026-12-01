@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Accordion,
   AccordionItem,
@@ -47,7 +47,6 @@ import {
   PopoverPopup,
   PopoverTitle,
   PopoverTrigger,
-  PortalScope,
   PreviewCard,
   PreviewCardPopup,
   PreviewCardTrigger,
@@ -73,14 +72,13 @@ import {
   ToggleGroupItem,
 } from "@ole/ui";
 import { ArrowUpRight, Check, Layers, PanelRightOpen } from "lucide-react";
-import sceneSource from "./layout-fixtures.tsx?scene-source";
 import { DemoSection } from "./demo-section";
 import { SearchablePickerDemo, SliderDemo } from "./control-demos";
 import { DraftConfirmation } from "./draft-confirmation";
 import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
 import { GallerySelect } from "./gallery-select";
-import { ComponentDirectory, GalleryReview, ReferenceLinks, componentDirectorySearchId } from "./gallery-index";
-import { releaseReferences } from "./gallery-pack-e-catalog";
+import { GalleryReview } from "./gallery-index";
+import { GalleryShell } from "./gallery-shell";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
@@ -275,7 +273,7 @@ function Overlays() {
           </PopoverPopup>
         </Popover>
         <PreviewCard>
-          <PreviewCardTrigger href="#data" className="text-ui-action underline underline-offset-4">
+          <PreviewCardTrigger href="#data" className="inline-flex min-h-(--ole-interaction-min-hit-target) items-center text-ui-action underline underline-offset-4">
             Preview assignments
           </PreviewCardTrigger>
           <PreviewCardPopup>View assignment titles, subjects and review statuses.</PreviewCardPopup>
@@ -419,13 +417,6 @@ export function App() {
   const view = new URLSearchParams(window.location.search).get("view");
   const review = view === "review";
   const agentGuide = view === "agent";
-  const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (fixture || agentScene || review || agentGuide || !window.location.hash) return;
-    const section = document.getElementById(window.location.hash.slice(1));
-    section?.scrollIntoView();
-    if (section?.id === componentDirectorySearchId) section.focus({ preventScroll: true });
-  }, [fixture, agentScene, review, agentGuide]);
   function changeTheme(next: Theme) {
     setTheme(next);
     savePreference(themeKey, next);
@@ -436,91 +427,52 @@ export function App() {
   }
 
   const themeSelector = (
-    <GallerySelect label={fixture || agentScene ? "主题" : "Theme"} options={themes}
+    <GallerySelect label={fixture || agentScene ? "主题" : "Theme"} size={fixture || agentScene ? undefined : "sm"} options={themes}
       value={theme} onValueChange={changeTheme} />
   );
   if (agentScene) return <PackEFixtures page={agentScene} theme={theme} density={density} themeSelector={themeSelector} />;
   if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} density={density} themeSelector={themeSelector} />;
 
   return (
-    <div className="gallery" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
-      <a className="skip-link" href="#gallery-main">跳转到内容</a>
-      <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
-        <div className="gallery-layout">
-          <header className="site-header">
-            <a href="./" className="wordmark" aria-label="OLE UI gallery">
-              <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span>
-              OLE<span className="wordmark-ui">UI</span>
-            </a>
-            <nav className="site-navigation" aria-label="Gallery 页面">
-              <Button variant="ghost" size="sm" render={<a href="./" aria-current={!review && !agentGuide ? "page" : undefined} />}>组件</Button>
-              <Button variant="ghost" size="sm" render={<a href="?view=agent" aria-current={agentGuide ? "page" : undefined} />}>Agent 操作样例</Button>
-              <Button variant="ghost" size="sm" render={<a href="?view=review" aria-current={review ? "page" : undefined} />}>验收清单</Button>
-            </nav>
-            <div className="site-settings">{themeSelector}</div>
-          </header>
-
-          <main id="gallery-main" tabIndex={-1}>
-            <header className="gallery-heading">
-              <h1 className="text-read-title">{agentGuide ? "OLE Agent 操作样例" : review ? "验收清单" : "组件 Gallery"}</h1>
-              {!agentGuide && <p className="text-muted-foreground">{review
-                ? <>按组件、动作或场景查找。可加上变体或尺寸，例如 <code>Button ghost</code> 或 <code>Button icon-xs</code>。</>
-                : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>}
-              <div className="gallery-provenance text-ui-meta">
-                <span>Gallery 构建解析 <code>@ole/ui@{sceneSource.uiVersion}</code></span>
-                {sceneSource.revision
-                  ? <span>组件仓源码 <code data-gallery-revision={sceneSource.revision} title={sceneSource.revision}>{sceneSource.revision.slice(0, 8)}</code></span>
-                  : <span>{sceneSource.unbound}</span>}
-                <a href="https://coss.com/ui/docs">COSS</a>
-                <a href="https://ui.shadcn.com/docs/components">shadcn/ui</a>
-                <a href="https://vercel.com/geist/">Geist</a>
-              </div>
-              <ReferenceLinks label="发布与业务准入依据" references={releaseReferences} />
-            </header>
-
-            {review || agentGuide ? <GalleryReview teacherOnly={agentGuide} /> : (
-              <>
-                <div className="grid gap-2"><LayoutFixtureLinks /><PackESceneLinks /></div>
-                <ToastProvider>
-                  <div className="gallery-sheet">
-                    <ComponentDirectory />
-                    <div className="sheet-content">
-                      <TeacherTopbarDemo />
-                      <Foundations density={density} onDensityChange={changeDensity} />
-                      <Controls />
-                      <StatusLabelsDemo />
-                      <PaginationDemo />
-                      <ReminderDemo />
-                      <NavigationButtonsDemo />
-                      <WorkbenchSearchDemo />
-                      <TabsDemo />
-                      <SliderDemo />
-                      <ToolbarDemo />
-                      <InlineAlertDemo />
-                      <SearchablePickerDemo />
-                      <BreadcrumbDemo />
-                      <ChapterTreeDemo />
-                      <ExamStepperDemo />
-                      <LoadingStatesDemo />
-                      <ProgressAndBadges />
-                      <Overlays />
-                      <ScopedOverlaysDemo />
-                      <DataDisplay />
-                      <DataTableCandidateDemo />
-                      <PaperSortableDemo />
-                      <GradingTimelineDemo />
-                      <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>
-                      <PageStatesDemo />
-                      <WaveTwoDemos />
-                    </div>
-                  </div>
-                </ToastProvider>
-              </>
-            )}
-          </main>
-        </div>
-      </PortalScope>
-      <div ref={setPortalHost} data-gallery-portal="" />
-    </div>
+    <GalleryShell view={agentGuide ? "agent" : review ? "review" : "components"}
+      theme={theme} density={density} themeSelector={themeSelector}>
+      {review || agentGuide ? <GalleryReview teacherOnly={agentGuide} /> : (
+        <>
+          <div className="gallery-quick-entries">
+            <div><h2>工作台场景</h2><LayoutFixtureLinks /></div>
+            <div><h2>Agent 场景</h2><PackESceneLinks /></div>
+          </div>
+          <ToastProvider>
+            <TeacherTopbarDemo />
+            <Foundations density={density} onDensityChange={changeDensity} />
+            <Controls />
+            <StatusLabelsDemo />
+            <PaginationDemo />
+            <ReminderDemo />
+            <NavigationButtonsDemo />
+            <WorkbenchSearchDemo />
+            <TabsDemo />
+            <SliderDemo />
+            <ToolbarDemo />
+            <InlineAlertDemo />
+            <SearchablePickerDemo />
+            <BreadcrumbDemo />
+            <ChapterTreeDemo />
+            <ExamStepperDemo />
+            <LoadingStatesDemo />
+            <ProgressAndBadges />
+            <Overlays />
+            <ScopedOverlaysDemo />
+            <DataDisplay />
+            <DataTableCandidateDemo />
+            <PaperSortableDemo />
+            <GradingTimelineDemo />
+            <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>
+            <PageStatesDemo />
+            <WaveTwoDemos />
+          </ToastProvider>
+        </>
+      )}
+    </GalleryShell>
   );
 }

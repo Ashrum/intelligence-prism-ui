@@ -33,7 +33,7 @@ const SelectionContext = createContext<SelectionControls | null>(null);
 function PageCheckbox() {
   const { selectPage, pending, selectable, selected, select } = useContext(SelectionContext)!;
   const checked = selectable.filter(({ id }) => selected.includes(id)).length;
-  return <Checkbox ref={selectPage} aria-label="选择本页作业" disabled={!selectable.length || pending}
+  return <Checkbox ref={selectPage} className="gallery-checkbox-hit" aria-label="选择本页作业" disabled={!selectable.length || pending}
     checked={!!selectable.length && checked === selectable.length} indeterminate={checked > 0 && checked < selectable.length}
     onCheckedChange={(next) => select(selectable.map(({ id }) => id), next)} />;
 }
@@ -41,7 +41,7 @@ function PageCheckbox() {
 function RowCheckbox({ item }: { item: Assignment }) {
   const { pending, selected, submitted, select } = useContext(SelectionContext)!;
   const batch = submitted.get(item.id);
-  return <Checkbox aria-label={`选择 ${item.title}`} checked={selected.includes(item.id)} disabled={pending || !!batch}
+  return <Checkbox className="gallery-checkbox-hit" aria-label={`选择 ${item.title}`} checked={selected.includes(item.id)} disabled={pending || !!batch}
     onCheckedChange={(next) => select([item.id], next)} />;
 }
 
