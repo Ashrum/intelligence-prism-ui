@@ -79,7 +79,8 @@ import { SearchablePickerDemo, SliderDemo } from "./control-demos";
 import { DraftConfirmation } from "./draft-confirmation";
 import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
 import { GallerySelect } from "./gallery-select";
-import { ComponentDirectory, GalleryReview } from "./gallery-index";
+import { ComponentDirectory, GalleryReview, ReferenceLinks, componentDirectorySearchId } from "./gallery-index";
+import { releaseReferences } from "./gallery-pack-e-catalog";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
@@ -160,9 +161,10 @@ function SubjectSelect({ label }: { label: string }) {
 }
 
 function Controls() {
+  const buttons = new URLSearchParams(window.location.search).get("controls") === "buttons";
   return (
     <DemoSection id="controls" title="Controls">
-      <Tabs defaultValue="states">
+      <Tabs defaultValue={buttons ? "buttons" : "states"}>
         <TabsList aria-label="Control examples">
           <TabsTab value="states">Control states</TabsTab>
           <TabsTab value="buttons">Buttons</TabsTab>
@@ -422,6 +424,7 @@ export function App() {
     if (fixture || agentScene || review || agentGuide || !window.location.hash) return;
     const section = document.getElementById(window.location.hash.slice(1));
     section?.scrollIntoView();
+    if (section?.id === componentDirectorySearchId) section.focus({ preventScroll: true });
   }, [fixture, agentScene, review, agentGuide]);
   function changeTheme(next: Theme) {
     setTheme(next);
@@ -459,15 +462,20 @@ export function App() {
 
           <main id="gallery-main" tabIndex={-1}>
             <header className="gallery-heading">
-              <h1>{agentGuide ? "OLE Agent 操作样例" : review ? "验收清单" : "组件 Gallery"}</h1>
-              {!agentGuide && <p className="text-muted-foreground">{review ? "按组件、变体和工作台场景打开真实样例。" : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>}
+              <h1 className="text-read-title">{agentGuide ? "OLE Agent 操作样例" : review ? "验收清单" : "组件 Gallery"}</h1>
+              {!agentGuide && <p className="text-muted-foreground">{review
+                ? <>按组件、动作或场景查找。可加上变体或尺寸，例如 <code>Button ghost</code> 或 <code>Button icon-xs</code>。</>
+                : "面向 OLE 工作台的公开组件、交互变体与页面范式。"}</p>}
               <div className="gallery-provenance text-ui-meta">
-                <code>@ole/ui {sceneSource.uiVersion} · 复合组件候选</code>
-                {sceneSource.revision && <code data-gallery-revision={sceneSource.revision} title={sceneSource.revision}>{sceneSource.revision.slice(0, 8)}</code>}
+                <span>Gallery 构建解析 <code>@ole/ui@{sceneSource.uiVersion}</code></span>
+                {sceneSource.revision
+                  ? <span>组件仓源码 <code data-gallery-revision={sceneSource.revision} title={sceneSource.revision}>{sceneSource.revision.slice(0, 8)}</code></span>
+                  : <span>{sceneSource.unbound}</span>}
                 <a href="https://coss.com/ui/docs">COSS</a>
                 <a href="https://ui.shadcn.com/docs/components">shadcn/ui</a>
                 <a href="https://vercel.com/geist/">Geist</a>
               </div>
+              <ReferenceLinks label="发布与业务准入依据" references={releaseReferences} />
             </header>
 
             {review || agentGuide ? <GalleryReview teacherOnly={agentGuide} /> : (

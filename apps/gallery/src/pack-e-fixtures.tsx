@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type ReactNode } from "react";
-import { Button, DrawerChannelProvider, LeaveGuardProvider, PortalScope, type OleContext, type OleDensity } from "@ole/ui";
+import { Button, DrawerChannelProvider, Input, LeaveGuardProvider, PortalScope, type OleContext, type OleDensity } from "@ole/ui";
 import {
   Composer, Message, MessageScroller, clearAcceptedComposerDraft,
   type ComposerDraft, type ComposerReference, type ComposerSubmitIntent,
@@ -348,8 +348,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
       </div>
       {clipboardMessage && <p role="status" className="text-sm text-muted-foreground">{clipboardMessage}</p>}
       <label className="grid gap-1 text-sm">剪贴板检查框
-        <input aria-label="剪贴板检查框" className="h-9 rounded-md border border-input bg-background px-2"
-          onPaste={inspectClipboard} placeholder="在此粘贴，查看 text/plain 与受控引用类型" />
+        <Input onPaste={inspectClipboard} placeholder="在此粘贴，查看 text/plain 与受控引用类型" />
       </label>
       <pre aria-label="剪贴板粘贴回执" className="max-h-40 overflow-auto rounded bg-muted p-2 text-xs">{clipboardAudit
         ? JSON.stringify(clipboardAudit, null, 2)

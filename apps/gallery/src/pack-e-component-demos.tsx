@@ -1,7 +1,7 @@
 import { Avatar, AvatarFallback, Badge, Button, SplitReviewPane, ToggleGroup, ToggleGroupItem, type SplitReviewPaneMode } from "@ole/ui";
 import { AiStateChip, InlineCitation, Message, MessageScroller, Tool, Trace, type AiStateTone, type MessageScrollerHandle } from "@ole/ui/ai";
-import { BookOpen } from "lucide-react";
-import { useRef, useState } from "react";
+import { BookOpen, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { GallerySelect } from "./gallery-select";
 
 const conversations = { a: "单元复习", b: "课堂导入" };
@@ -152,10 +152,46 @@ export function ToolExample() {
 
 const toneOptions = { neutral: "neutral · 等待教师", ai: "ai · 模型建议", info: "info · 正在读取", success: "success · 登记完成", warning: "warning · 需要核对", error: "error · 读取失败" };
 
+const verificationVersions = { V1: "V1", V2: "V2" };
+type VerificationVersion = keyof typeof verificationVersions;
+const verificationObject = "课堂练习 Q-01";
+const verificationSamples = {
+  V1: { excerpt: "在 y = 2x + 3 中，令 x = 0，得到纵截距 3。", basis: "作答写出了代入条件与纵截距。", suggestedScore: 8, maxScore: 10 },
+  V2: { excerpt: "在 y = 2x + 5 中，令 x = 0，得到纵截距 5。", basis: "作答按修订后的题目写出了代入条件与纵截距。", suggestedScore: 9, maxScore: 10 },
+};
+const verificationKinds = [
+  { kind: "ai-suggested", label: "AI 建议通过", icon: Sparkles, action: "生成合成 AI 建议" },
+  { kind: "rule-verified", label: "规则校验通过", icon: ShieldCheck, action: "运行样例规则校验" },
+  { kind: "human-verified", label: "人工已核验", icon: UserCheck, action: "确认样例人工核验" },
+] as const;
+type VerificationKind = typeof verificationKinds[number]["kind"];
+type VerificationRecord = { object: string; version: VerificationVersion; basis: string; recordedAt: string; actor?: string };
+type VerificationLog = Partial<Record<VerificationKind, VerificationRecord>>;
+
 export function StateChipExample() {
   const [tone, setTone] = useState<AiStateTone>("neutral");
   const [allowed, setAllowed] = useState(true);
-  const [checked, setChecked] = useState(false);
+  const [registeredTone, setRegisteredTone] = useState<AiStateTone>();
+  const [version, setVersion] = useState<VerificationVersion>("V1");
+  const [records, setRecords] = useState<Partial<Record<VerificationVersion, VerificationLog>>>({});
+  const [ruleError, setRuleError] = useState<VerificationVersion>();
+  const sample = verificationSamples[version];
+  const currentRecords = records[version];
+
+  function record(kind: VerificationKind) {
+    const { basis, suggestedScore, maxScore } = sample;
+    const scoreInRange = Number.isFinite(suggestedScore) && suggestedScore >= 0 && suggestedScore <= maxScore;
+    if (kind === "rule-verified" && !scoreInRange) {
+      setRuleError(version);
+      return;
+    }
+    const receipt: VerificationRecord = { object: verificationObject, version, recordedAt: new Date().toISOString(), basis };
+    if (kind === "ai-suggested") receipt.basis = `合成模型建议 ${suggestedScore} / ${maxScore} 分。${basis}`;
+    if (kind === "rule-verified") receipt.basis = `样例规则仅核对建议分值，${suggestedScore} 分在 0–${maxScore} 分范围内。`;
+    if (kind === "human-verified") receipt.actor = "示例教师（合成）";
+    setRecords((current) => ({ ...current, [version]: { ...current[version], [kind]: receipt } }));
+  }
+
   return <div className="agent-fixture-stack">
     <div className="agent-controls">
       <GallerySelect label="状态 tone" options={toneOptions} value={tone} onValueChange={setTone} />
@@ -164,14 +200,35 @@ export function StateChipExample() {
     <section className="agent-fixture-surface grid gap-3">
       <div className="agent-controls">
         <AiStateChip tone={tone}>{toneOptions[tone].split(" · ")[1]}</AiStateChip>
-        <Button size="sm" disabled={!allowed} onClick={() => setChecked(true)}>登记状态</Button>
+        <Button size="sm" disabled={!allowed} onClick={() => setRegisteredTone(tone)}>登记状态</Button>
       </div>
-      <div className="agent-controls" aria-label="核验依据">
-        <Badge variant="ai-suggested">模型建议</Badge>
-        <Badge variant="rule-verified">规则校验</Badge>
-        <Badge variant="human-verified">人工核验</Badge>
+      {registeredTone === tone && <p role="status">已登记所选状态。</p>}
+    </section>
+    <section className="agent-fixture-surface grid gap-3" aria-label="核验依据">
+      <div className="agent-controls">
+        <h2 className="text-block-title">核验依据</h2>
+        <GallerySelect label="核验对象版本" options={verificationVersions} value={version} onValueChange={setVersion} />
       </div>
-      {checked && <p role="status">已登记所选状态。</p>}
+      <p className="text-ui-meta text-muted-foreground">合成样例 · {verificationObject} · {version}</p>
+      <p className="agent-reading">{sample.excerpt}</p>
+      <div className="agent-controls">
+        {verificationKinds.map(({ kind, action }) =>
+          <Button key={kind} size="sm" variant="outline" onClick={() => record(kind)}>{action}</Button>)}
+      </div>
+      {ruleError === version && <p role="status">样例规则校验失败，建议分值超出范围。</p>}
+      <div aria-live="polite">
+        {currentRecords ? <ul className="grid gap-2">
+          {verificationKinds.map(({ kind, label, icon: Icon }) => {
+            const evidence = currentRecords[kind];
+            if (!evidence) return null;
+            return <li key={kind} className="grid justify-items-start gap-1">
+              <Badge variant={kind}><Icon aria-hidden="true" />{label}</Badge>
+              <p className="text-ui-meta text-muted-foreground tabular-nums">{evidence.object} · {evidence.version}{evidence.actor && ` · ${evidence.actor}`} · <time dateTime={evidence.recordedAt}>{new Date(evidence.recordedAt).toLocaleString("zh-CN")}</time></p>
+              <p className="text-sm tabular-nums">{evidence.basis}</p>
+            </li>;
+          })}
+        </ul> : <p className="text-sm text-muted-foreground">当前版本尚无样例核验记录。</p>}
+      </div>
     </section>
   </div>;
 }
@@ -206,6 +263,21 @@ export function InlineCitationExample({ portalReady }: { portalReady: boolean })
 export function SplitReviewPaneExample() {
   const [mode, setMode] = useState<SplitReviewPaneMode>("split");
   const [proportion, setProportion] = useState(55);
+  const openSecondary = useRef<HTMLButtonElement>(null);
+  const secondaryHeading = useRef<HTMLHeadingElement>(null);
+  const focusDestination = useRef<"primary" | "secondary" | null>(null);
+
+  useLayoutEffect(() => {
+    if (focusDestination.current !== mode) return;
+    focusDestination.current = null;
+    (mode === "primary" ? openSecondary : secondaryHeading).current?.focus({ preventScroll: true });
+  }, [mode]);
+
+  function switchPane(next: "primary" | "secondary") {
+    focusDestination.current = next;
+    setMode(next);
+  }
+
   return <div className="agent-fixture-stack">
     <div className="agent-controls">
       <ToggleGroup aria-label="分栏模式" variant="default" size="sm" multiple={false} value={[mode]}
@@ -220,8 +292,8 @@ export function SplitReviewPaneExample() {
     <div className="agent-scroll-stage">
       <SplitReviewPane mode={mode} secondaryPercentage={proportion} onSecondaryPercentageChange={setProportion}
         primaryMinSize={112} secondaryMinSize={124}
-        primary={<section className="agent-pane"><h2 className="text-block-title">主对话</h2><Button size="xs" variant="outline" className="w-fit" onClick={() => setMode("secondary")}>看右侧</Button></section>}
-        secondary={<section className="agent-pane"><h2 className="text-block-title">右侧工作面</h2><Button size="xs" variant="outline" className="w-fit" onClick={() => setMode("primary")}>回对话</Button></section>} />
+        primary={<section className="agent-pane"><h2 className="text-block-title">主对话</h2><Button ref={openSecondary} size="xs" variant="outline" className="w-fit" onClick={() => switchPane("secondary")}>看右侧</Button></section>}
+        secondary={<section className="agent-pane"><h2 ref={secondaryHeading} tabIndex={-1} className="text-block-title focus-visible:outline-2 focus-visible:outline-ring">右侧工作面</h2><Button size="xs" variant="outline" className="w-fit" onClick={() => switchPane("primary")}>回对话</Button></section>} />
     </div>
   </div>;
 }

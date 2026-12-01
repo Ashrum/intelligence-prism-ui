@@ -147,7 +147,7 @@ function DataTextureDemo() {
               <MeterLabel>AI 批阅进度</MeterLabel><MeterValue />
             </div>
             <MeterTrack pattern={hatched ? "hatch" : "solid"} className="foundation-grading-track">
-              <MeterIndicator className="bg-info-border" />
+              <MeterIndicator />
             </MeterTrack>
           </Meter>
           <p className="text-ui-hint text-muted-foreground">已批阅 {marked} 份 · 待批阅 {total - marked} 份</p>

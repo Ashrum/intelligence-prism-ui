@@ -105,7 +105,7 @@ export function SearchablePickerDemo() {
   const [filters, setFilters] = useState(["数学"]);
   return (
     <DemoSection id="searchable-picker" title="可搜索选择器 · Combobox" lang="zh">
-      <div className="grid gap-6 min-[1000px]:grid-cols-2">
+      <div className="grid gap-6 min-[1024px]:grid-cols-2">
         <Field className="grid min-w-0 content-start gap-(--ole-inline-gap)">
           <FieldLabel htmlFor="gallery-student-search">答卷对应的学生</FieldLabel>
           <Combobox items={students} value={student} onValueChange={(value, event) => {

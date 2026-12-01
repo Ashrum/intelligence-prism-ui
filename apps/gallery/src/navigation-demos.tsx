@@ -7,6 +7,7 @@ import {
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DemoSection } from "./demo-section";
+import { componentDirectorySearchId } from "./gallery-index";
 import { GallerySelect } from "./gallery-select";
 import { GradingReminderDot } from "./teacher-topbar-demo";
 
@@ -55,7 +56,7 @@ export function NavigationButtonsDemo() {
       </div>
       <div className="flex flex-wrap gap-(--ole-inline-gap)">
         <Button size="icon-sm" variant="outline" aria-label="返回组件目录"
-          render={<a href="#controls" />}><ArrowLeft aria-hidden="true" /></Button>
+          render={<a href={`#${componentDirectorySearchId}`} />}><ArrowLeft aria-hidden="true" /></Button>
         <Button size="sm" variant="outline" render={<a href={resourcesActive ? "?fixture=list" : "?fixture=grading"} />}>
           {resourcesActive ? "打开清单样例" : "打开批阅样例"}
         </Button>

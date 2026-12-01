@@ -1,5 +1,5 @@
 import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type Ref } from "react";
 import {
   AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldDescription, FieldError, FieldLabel,
   FilterChipShell, FilterSummaryList, Input, InspectorSlot,
@@ -10,6 +10,7 @@ import {
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
 import { GallerySelect } from "./gallery-select";
+import { componentDirectorySearchId } from "./gallery-index";
 import { FixtureSelection } from "./fixture-selection";
 
 const fixtures = {
@@ -58,18 +59,19 @@ function NavigationRails() {
 }
 
 function FixtureShell({
-  switcher, actions, children, overlays, ...props
+  switcher, actions, children, navigation, overlays, ...props
 }: {
   switcher: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
+  navigation?: ReactNode;
   overlays?: ReactNode;
   oleContext?: OleContext;
   surface?: AppShellProps["surface"];
 }) {
   const channel = useDrawerChannel();
   return (
-    <AppShell {...props} scroll="page" l1={<NavigationRails />} l2={<div className="p-4">工作台布局</div>}
+    <AppShell {...props} scroll="page" l1={<NavigationRails />} l2={navigation ?? <div className="p-4">工作台布局</div>}
       navigationEntry={<Action onClick={() => channel.openRoot(drawer("nav", "导航", "navigation"))}>导航</Action>}
       topBar={{ context: switcher, actions }}
       overlays={overlays ?? <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={() => <NavigationRails />} />}>
@@ -274,6 +276,35 @@ function SplitFixture({ switcher }: { switcher: ReactNode }) {
   );
 }
 
+const maximumScore = 10;
+
+function checkScore(rawScore: string): { score: number } | { error: string } {
+  const text = rawScore.trim().replace(/^−/, "-");
+  if (!text) return { error: "请输入分数。" };
+  const score = Number(text);
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) || !Number.isFinite(score)) {
+    return { error: "请输入有效的数字。" };
+  }
+  if (score < 0 || score > maximumScore) return { error: `分数须在 0 至 ${maximumScore} 分之间。` };
+  return { score };
+}
+
+function ReviewScoreField({ label, value, error, onChange, inputRef }: {
+  label: string;
+  value: string;
+  error: string | undefined;
+  onChange: (score: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
+}) {
+  return <Field invalid={!!error} className="w-full">
+    <FieldLabel>{label}</FieldLabel>
+    <Input ref={inputRef} inputMode="decimal" required className="tabular-nums" data-review-score=""
+      value={value} onChange={(event) => onChange(event.target.value)} />
+    <FieldDescription className="tabular-nums">请输入 0 至 {maximumScore} 分。</FieldDescription>
+    {error && <FieldError match role="alert" className="tabular-nums">{error}</FieldError>}
+  </Field>;
+}
+
 function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeSelector: ReactNode }) {
   const channel = useDrawerChannel();
   const [pane, setPane] = useState<"inspector" | "agent">("inspector");
@@ -286,8 +317,9 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
   const [paneSize, setPaneSize] = useState<"sm" | "md">("md");
   const [shown, setShown] = useState(true);
   const [score, setScore] = useState("");
+  const [scoreError, setScoreError] = useState<string>();
   const [draft, setDraft] = useState("");
-  const [saved, setSaved] = useState("");
+  const [saved, setSaved] = useState<number>();
   const [edge, setEdge] = useState(false);
   const auxiliary = drawer("review-aux", "复核辅助", "auxiliary");
   const preview = drawer("review-preview", "原卷预览", "business", "xl");
@@ -307,28 +339,47 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
       </Fragment>
     ))}
   </ToggleGroup>;
-  const content = (kind: typeof pane, inDrawer: boolean) => (
-    <InspectorSlot label={kind === "inspector" ? "评分检查器" : "复核 Agent"} controls={tabs}>
+  function saveScore(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = checkScore(score);
+    if ("error" in result) {
+      setScoreError(result.error);
+      event.currentTarget.querySelector<HTMLInputElement>("[data-review-score]")?.focus();
+      return;
+    }
+    setScoreError(undefined);
+    setSaved(result.score);
+  }
+  const content = (kind: typeof pane, inDrawer: boolean) => {
+    const auxiliaryActions = <>
+      <Action onClick={inDrawer ? previewInDrawer : () => channel.openRoot(preview)}>原卷预览</Action>
+      {!inDrawer && <Action onClick={() => setPaneSize(paneSize === "md" ? "sm" : "md")}>
+        {paneSize === "md" ? "切换到 SM" : "切换到 MD"}
+      </Action>}
+    </>;
+    return <InspectorSlot label={kind === "inspector" ? "评分检查器" : "复核 Agent"} controls={tabs}>
       {kind === "inspector" ? (
-        <Field><FieldLabel>当前答案评分</FieldLabel>
-          <Input type="number" min={0} max={10} data-review-score=""
-            value={score} onChange={(event) => setScore(event.target.value)} />
-        </Field>
+        <form className="grid gap-2" onSubmit={saveScore} noValidate>
+          <ReviewScoreField label="当前答案评分" value={score} error={scoreError} onChange={(next) => {
+            setScore(next);
+            setScoreError(undefined);
+          }} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" size="sm" variant="outline">保存评分</Button>
+            {auxiliaryActions}
+          </div>
+          {saved !== undefined && <output className="tabular-nums">已保存 {saved} 分</output>}
+        </form>
       ) : (
-        <Field><FieldLabel>Agent 草稿</FieldLabel>
-          <Textarea value={draft} onChange={(event) => setDraft(event.target.value)} />
-        </Field>
+        <>
+          <Field><FieldLabel>Agent 草稿</FieldLabel>
+            <Textarea value={draft} onChange={(event) => setDraft(event.target.value)} />
+          </Field>
+          <div className="flex flex-wrap items-center gap-2">{auxiliaryActions}</div>
+        </>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Action onClick={() => setSaved(score)}>保存评分</Action>
-        <Action onClick={inDrawer ? previewInDrawer : () => channel.openRoot(preview)}>原卷预览</Action>
-        {!inDrawer && <Action onClick={() => setPaneSize(paneSize === "md" ? "sm" : "md")}>
-          {paneSize === "md" ? "切换到 SM" : "切换到 MD"}
-        </Action>}
-      </div>
-      {saved && <output>已保存 {saved} 分</output>}
-    </InspectorSlot>
-  );
+    </InspectorSlot>;
+  };
   const overlays = (
     <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={(view) =>
       view.id === auxiliary.id ? content(pane, true)
@@ -392,7 +443,7 @@ function FocusStage({ restoreInline, onRestore, edge, toolbar }: {
   useEffect(() => { if (restoreInline) onRestore(); }, [restoreInline, onRestore]);
   return (
     <PaperStage edgeToEdge={edge} toolbarHeight={40} toolbar={toolbar}>
-      <PrismRulerShell className="fixture-focus-sheet" appearance="paper" maxWidth="none"
+      <PrismRulerShell className="fixture-focus-sheet" data-fixture-edge={edge} appearance="paper" maxWidth="none"
         readout={`第 ${paperQuestionNumber} 题 · ${activeColumn}`}>
         <article className="fixture-paper fixture-indexed-paper" data-ole-context="paperForcedLight" aria-label={paperTitle}>
           {paperColumns.map((column) => (
@@ -433,70 +484,258 @@ function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?:
   );
 }
 
-type GradingDraft = { score: string; reason: string };
+const gradingObject = { id: "answer-01", version: "v1", label: `第 ${paperQuestionNumber} 题 · 答案 01` };
+const suggestedScore = 8;
+const sampleReviewer = "演示教师";
+const gradingTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "medium" });
+const gradingHistoryKey = `ole-gallery-grading:${gradingObject.id}:${gradingObject.version}`;
 
-function GradingFixture({ switcher }: { switcher: ReactNode }) {
+type GradingDraft = { session: number; originalScore: number; score: string; reason: string };
+type GradingChange =
+  | { kind: "saved"; score: number; originalScore: number; reason: string }
+  | { kind: "withdrawn"; score: number; previousId: number };
+type GradingEvent = GradingChange & { id: number; object: typeof gradingObject; actor: string; recordedAt: string };
+type GradingState = { draft?: GradingDraft; history: GradingEvent[] };
+
+function dirtyGradingDraft(draft: GradingDraft | undefined) {
+  return !!draft && (draft.score !== String(draft.originalScore) || draft.reason !== "");
+}
+
+function isGradingEvent(value: unknown): value is GradingEvent {
+  if (typeof value !== "object" || value === null) return false;
+  const entry = value as Partial<GradingEvent>;
+  if (entry.object?.id !== gradingObject.id || entry.object.version !== gradingObject.version ||
+    entry.object.label !== gradingObject.label || entry.actor !== sampleReviewer || typeof entry.recordedAt !== "string" ||
+    !Number.isFinite(Date.parse(entry.recordedAt)) || typeof entry.score !== "number" ||
+    !Number.isFinite(entry.score) || entry.score < 0 || entry.score > maximumScore) return false;
+  if (entry.kind === "saved") return typeof entry.reason === "string" && !!entry.reason.trim();
+  return entry.kind === "withdrawn";
+}
+
+function readGradingState(): GradingState {
+  try {
+    const history: unknown = JSON.parse(sessionStorage.getItem(gradingHistoryKey) ?? "[]");
+    if (Array.isArray(history) && history.every(isGradingEvent) && history.every((entry, index) => {
+      if (entry.id !== index + 1) return false;
+      const previous = history[index - 1];
+      if (entry.kind === "saved") return previous?.kind !== "saved" && entry.originalScore === (previous?.score ?? suggestedScore);
+      return previous?.kind === "saved" && entry.previousId === previous.id && entry.score === previous.originalScore;
+    })) return { history };
+  } catch {
+    // The scene can still be used when tab storage is unavailable.
+  }
+  return { history: [] };
+}
+
+function GradingFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixture) => void }) {
+  const guard = useLeaveGuard();
+  const channel = useDrawerChannel();
   const [view, setView] = useState<"selection" | "detail">("detail");
-  const [draft, setDraft] = useState<GradingDraft>();
-  const [receipt, setReceipt] = useState<GradingDraft>();
+  const [grading, setGrading] = useState(readGradingState);
+  const live = useRef(grading);
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [scoreError, setScoreError] = useState<string>();
+  const [reasonError, setReasonError] = useState(false);
+  const scoreRef = useRef<HTMLInputElement>(null);
+  const reasonRef = useRef<HTMLInputElement>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
+  const switcherRef = useRef<HTMLButtonElement>(null);
+  const leaveTrigger = useRef<HTMLElement | null>(null);
+  const draftSequence = useRef(0);
+  const leaveSequence = useRef(0);
+  const { draft, history } = grading;
+  const draftSession = draft?.session;
+  const lastEvent = history.at(-1);
+  const previousEvent = useRef(lastEvent);
+  const activeReceipt = lastEvent?.kind === "saved" ? lastEvent : undefined;
+  const currentScore = lastEvent?.score ?? suggestedScore;
+  const dirty = dirtyGradingDraft(draft);
+  const navigationOpen = channel.state.views.at(-1)?.kind === "navigation";
 
+  useLayoutEffect(() => {
+    if (draftSession !== undefined && view === "detail") scoreRef.current?.focus();
+  }, [draftSession, view]);
+  useLayoutEffect(() => {
+    if (lastEvent && lastEvent !== previousEvent.current) receiptRef.current?.focus();
+    previousEvent.current = lastEvent;
+  }, [lastEvent]);
   useEffect(() => {
-    if (receipt) receiptRef.current?.focus();
-  }, [receipt]);
+    if (!dirty) return;
+    function warnBeforeUnload(event: BeforeUnloadEvent) {
+      if (!dirtyGradingDraft(live.current.draft)) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [dirty]);
+  useEffect(() => {
+    function restorePage(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      const restored = readGradingState();
+      live.current = restored;
+      previousEvent.current = restored.history.at(-1);
+      guard.invalidate();
+      setGrading(restored);
+    }
+    window.addEventListener("pageshow", restorePage);
+    return () => window.removeEventListener("pageshow", restorePage);
+  }, [guard]);
+
+  function update(next: GradingState) {
+    live.current = next;
+    setGrading(next);
+  }
+  function updateDraft(changes: Partial<Pick<GradingDraft, "score" | "reason">>) {
+    const current = live.current;
+    if (current.draft) update({ ...current, draft: { ...current.draft, ...changes } });
+  }
+  function takeOver() {
+    if (live.current.draft) return;
+    setView("detail");
+    setSimulateFailure(false);
+    setFailed(false);
+    setScoreError(undefined);
+    setReasonError(false);
+    update({ ...live.current, draft: { session: ++draftSequence.current, originalScore: currentScore, score: String(currentScore), reason: "" } });
+  }
+  function record(event: GradingChange) {
+    const entries = live.current.history;
+    const history = [...entries, { ...event, id: entries.length + 1, object: gradingObject,
+      actor: sampleReviewer, recordedAt: new Date().toISOString() }];
+    update({ history });
+    try {
+      sessionStorage.setItem(gradingHistoryKey, JSON.stringify(history));
+    } catch {
+      // The confirmed history is still available while this scene is open.
+    }
+  }
+  function withdraw(receiptId: number) {
+    const receipt = live.current.history.at(-1);
+    if (receipt?.kind !== "saved" || receipt.id !== receiptId || receipt.object.version !== gradingObject.version) return;
+    record({ kind: "withdrawn", score: receipt.originalScore, previousId: receipt.id });
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft) return;
+    const current = live.current.draft;
+    if (!current) return;
+    const result = checkScore(current.score);
+    const reason = current.reason.trim();
+    setReasonError(!reason);
+    setScoreError("error" in result ? result.error : undefined);
+    setFailed(false);
+    if ("error" in result || !reason) {
+      ("error" in result ? scoreRef : reasonRef).current?.focus();
+      return;
+    }
     if (simulateFailure) {
       setFailed(true);
       return;
     }
-    setFailed(false);
-    setReceipt({ ...draft, reason: draft.reason.trim() });
-    setDraft(undefined);
+    record({ kind: "saved", score: result.score, originalScore: current.originalScore, reason });
   }
 
+  function requestLeave(target: string, navigate: () => void, trigger: HTMLElement | null) {
+    const id = `grading-fixture:${++leaveSequence.current}`;
+    const from = window.location.href;
+    guard.request({ id, target, navigate, read: () => {
+      const current = live.current.draft;
+      return { intentId: id, target, valid: window.location.href === from, hosts: current ? [{
+        id: "grading-draft", objectId: gradingObject.id, revision: `${gradingObject.version}:${current.session}`,
+        dirty: dirtyGradingDraft(current),
+        discard: () => update({ history: live.current.history }),
+        returnToEdit: () => { setView("detail"); scoreRef.current?.focus(); },
+      }] : [] };
+    } });
+    const state = guard.getState();
+    if (state.status === "confirming" && state.pending.intent.id === id) leaveTrigger.current = trigger;
+  }
+  function leaveFromLink(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+      !dirtyGradingDraft(live.current.draft)) return;
+    const { href } = event.currentTarget;
+    event.preventDefault();
+    requestLeave(href, () => window.location.assign(href), event.currentTarget);
+  }
+
+  const navigation = <nav aria-label="工作台布局" className="grid justify-items-start gap-1 p-3">
+    <Button variant="ghost" size="sm" render={<a href="?fixture=list" onClick={leaveFromLink} />}>清单</Button>
+    <Button variant="ghost" size="sm" render={<a href={`./#${componentDirectorySearchId}`} onClick={leaveFromLink} />}>组件目录</Button>
+  </nav>;
+  const leaveDialog = <LeaveConfirmDialog hostLabel={() => `第 ${paperQuestionNumber} 题改判草稿`} finalFocus={() => {
+    const target = leaveTrigger.current;
+    leaveTrigger.current = null;
+    return target?.isConnected ? target : true;
+  }} />;
+  const takeOverButton = <Button variant="magenta" className="justify-self-start" onClick={takeOver}>接管并改判</Button>;
+
   return (
-    <FixtureShell switcher={switcher}>
+    <FixtureShell switcher={<FixtureSwitcher fixture="grading" triggerRef={switcherRef} onChange={(next) => {
+      if (next !== "grading") requestLeave(next, () => onFixtureChange(next), switcherRef.current);
+    }} />} navigation={navigation} overlays={<>
+      <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={() => navigation} overlay={navigationOpen ? leaveDialog : undefined} />
+      {!navigationOpen && leaveDialog}
+    </>}>
       <LayoutSplit header={{ title: "AI 批阅" }} singleView={view} onSingleViewChange={setView}
-        list={<ul className="p-3"><li><Button variant="outline" onClick={() => setView("detail")}>第 6 题</Button></li></ul>}>
+        list={<ul className="p-3"><li><Button variant="outline" onClick={() => setView("detail")}>第 {paperQuestionNumber} 题</Button></li></ul>}>
         <div className="grid min-w-0 gap-4 p-3">
           <PaperSample readOnly heading="h2" />
           <section className="grid justify-items-start gap-3 p-2" aria-label="批阅依据">
             <div className="flex flex-wrap gap-2">
               <Badge variant="ai-suggested"><Sparkles aria-hidden="true" /> AI 建议通过</Badge>
               <Badge variant="rule-verified"><ShieldCheck aria-hidden="true" /> 规则校验通过</Badge>
+              {activeReceipt && <Badge variant="human-verified"><UserCheck aria-hidden="true" /> 人工已核验</Badge>}
             </div>
-            <p>AI 建议 8 分。规则校验范围为得分区间。</p>
+            <p className="tabular-nums">AI 建议 {suggestedScore} 分。规则校验范围为得分区间。</p>
+            <p className="tabular-nums">当前得分 {currentScore} / {maximumScore} 分。</p>
             {draft ? (
-              <form className="grid w-full max-w-sm gap-3" onSubmit={submit}>
-                <Field><FieldLabel>改判得分</FieldLabel>
-                  <Input type="number" min={0} max={10} step="any" required
-                    value={draft.score} onChange={(event) => setDraft({ ...draft, score: event.target.value })} />
-                  <FieldDescription>请输入 0 至 10 分。</FieldDescription>
-                </Field>
-                <Field><FieldLabel>改判理由</FieldLabel>
-                  <Input required value={draft.reason}
-                    onChange={(event) => setDraft({ ...draft, reason: event.target.value })} />
+              <form className="grid w-full max-w-sm gap-3" onSubmit={submit} noValidate>
+                <ReviewScoreField label="改判得分" inputRef={scoreRef} value={draft.score} error={scoreError} onChange={(score) => {
+                  setScoreError(undefined);
+                  updateDraft({ score });
+                }} />
+                <Field invalid={reasonError}><FieldLabel>改判理由</FieldLabel>
+                  <Input ref={reasonRef} required value={draft.reason} onChange={(event) => {
+                    setReasonError(false);
+                    updateDraft({ reason: event.target.value });
+                  }} />
+                  {reasonError && <FieldError match role="alert">请输入改判理由。</FieldError>}
                 </Field>
                 <Field><FieldLabel>
                   <Checkbox checked={simulateFailure} onCheckedChange={setSimulateFailure} />
                   演示保存失败
                 </FieldLabel></Field>
                 {failed && <p role="alert">本次改判未保存，已保留草稿。</p>}
-                <Button type="submit" className="justify-self-start" disabled={!draft.reason.trim()}>保存改判</Button>
+                <Button type="submit" className="justify-self-start">保存改判</Button>
               </form>
-            ) : receipt ? (
-              <div className="grid gap-2" ref={receiptRef} tabIndex={-1} role="group" aria-label="人工核验回执">
-                <div><Badge variant="human-verified"><UserCheck aria-hidden="true" /> 人工已核验</Badge></div>
-                <output>第 6 题 · v1 · {receipt.score} 分。{receipt.reason}</output>
-              </div>
-            ) : (
-              <Button variant="magenta" onClick={() => setDraft({ score: "8", reason: "" })}>接管并改判</Button>
-            )}
+            ) : !lastEvent && takeOverButton}
+            {lastEvent && <div className="grid w-full gap-2" ref={receiptRef} tabIndex={-1} role="group" aria-label="人工核验回执">
+              <p role="status">{lastEvent.kind === "saved" ? "已保存改判。" : "已撤回改判，原记录仍可查阅。"}</p>
+              {!draft && (activeReceipt
+                ? <Button variant="destructive-outline" className="justify-self-start" onClick={() => withdraw(activeReceipt.id)}>撤回改判</Button>
+                : takeOverButton)}
+              <ol reversed className="grid gap-3" aria-label="改判历史">
+                {[...history].reverse().map((entry) => <li key={entry.id} className="grid min-w-0 gap-1 border-t border-border pt-2">
+                  <h3 className="tabular-nums font-medium">{entry.kind === "saved" ? "改判记录" : "撤回记录"} {entry.id}</h3>
+                  <p className="tabular-nums">{entry.object.label} · {entry.object.version}</p>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 wrap-anywhere">
+                    <dt>{entry.kind === "saved" ? "核验人" : "撤回人"}</dt><dd>{entry.actor}</dd>
+                    <dt>{entry.kind === "saved" ? "核验时间" : "撤回时间"}</dt>
+                    <dd><time className="tabular-nums" dateTime={entry.recordedAt}>{gradingTime.format(new Date(entry.recordedAt))}</time></dd>
+                    {entry.kind === "saved" ? <>
+                      <dt>原得分</dt><dd className="tabular-nums">{entry.originalScore} 分</dd>
+                      <dt>改判得分</dt><dd className="tabular-nums">{entry.score} 分</dd>
+                      <dt>改判理由</dt><dd>{entry.reason}</dd>
+                    </> : <>
+                      <dt>恢复得分</dt><dd className="tabular-nums">{entry.score} 分</dd>
+                      <dt>原记录</dt><dd className="tabular-nums">改判记录 {entry.previousId}</dd>
+                    </>}
+                  </dl>
+                </li>)}
+              </ol>
+            </div>}
           </section>
         </div>
       </LayoutSplit>
@@ -777,7 +1016,7 @@ function StatesFixture({ switcher }: { switcher: ReactNode }) {
 
 const components = {
   list: ListFixture, split: SplitFixture, focus: FocusFixture,
-  grading: GradingFixture, overlays: OverlaysFixture, states: StatesFixture,
+  overlays: OverlaysFixture, states: StatesFixture,
 };
 
 function FixtureSwitcher({ fixture, onChange, triggerRef }: {
@@ -798,7 +1037,7 @@ export function LayoutFixtures({ initialFixture, theme, density, themeSelector }
   themeSelector: ReactNode;
 }) {
   const [fixture, setFixture] = useState(initialFixture);
-  const Component = fixture === "form" ? null : components[fixture];
+  const Component = fixture === "form" || fixture === "grading" ? null : components[fixture];
   function changeFixture(next: Fixture) {
     const url = new URL(window.location.href);
     url.searchParams.set("fixture", next);
@@ -813,7 +1052,8 @@ export function LayoutFixtures({ initialFixture, theme, density, themeSelector }
           <DrawerChannelProvider>
             {Component
               ? <Component switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />} themeSelector={themeSelector} />
-              : <FormFixture onFixtureChange={changeFixture} />}
+              : fixture === "grading" ? <GradingFixture onFixtureChange={changeFixture} />
+                : <FormFixture onFixtureChange={changeFixture} />}
           </DrawerChannelProvider>
         </LeaveGuardProvider>
       </PortalScope>

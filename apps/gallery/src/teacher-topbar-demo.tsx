@@ -162,7 +162,7 @@ function TeacherTopbar({ active, unread, onReadAll }: {
           }
           context={<AreaLinks active={active} />}
           actions={
-            <>
+            <div className="teacher-topbar-actions">
               <WorkbenchSearchTrigger />
               <Popover>
                 <PopoverTrigger aria-label={noticeLabel}
@@ -193,7 +193,7 @@ function TeacherTopbar({ active, unread, onReadAll }: {
                   </ul>
                 </PopoverPopup>
               </Popover>
-            </>
+            </div>
           }
         />
     </div>

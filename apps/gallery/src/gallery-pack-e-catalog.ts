@@ -1,11 +1,31 @@
 import type { GalleryExample } from "./gallery-catalog.ts";
+import { controlOptions } from "./gallery-control-options.ts";
 
-const hostBase = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/0a2335add97a38883596ec85a4327e0332347328/src/features/teacher";
+const hostRevision = "0a2335add97a38883596ec85a4327e0332347328";
+const hostBase = `https://gitlab.wj985.cc/ole/ole-workbench/-/blob/${hostRevision}/src/features/teacher`;
 const candidate = "agent-workspace-candidate";
 const workSurface = `${candidate}/work-surface`;
 const agent = "agent-workspace-page";
 
-const host = (label: string, path: string) => ({ label, href: `${hostBase}/${path}` });
+const host = (label: string, path: string) => ({
+  label: `${label} · 包 E 工作台候选快照 ${hostRevision.slice(0, 8)}`,
+  href: `${hostBase}/${path}`,
+});
+
+export const releaseReferences = [
+  {
+    label: "已发布制品 @ole/ui@0.6.0 · GitLab 发布记录",
+    href: "https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/7597be8ba1a5efc3d2c87ca565278a7b370f608a/docs/governance/handoffs/FRONTEND_COMPONENT_SYSTEM_HANDOFF.md#L104",
+  },
+  {
+    label: "工作台主干锁快照 · 2026-12-01 · 4faca9f3",
+    href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/4faca9f3a5096fea5a357c6607514ca008693ba8/package-lock.json#L2148",
+  },
+  {
+    label: "教师业务准入与标杆签收规则",
+    href: "https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/7597be8ba1a5efc3d2c87ca565278a7b370f608a/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册_v2.2.md#L142",
+  },
+];
 const related = (label: string, href: string) => ({ label, href });
 const demo = (name: string) => `apps/gallery/src/${name}.tsx`;
 const shared = (name: string) => `packages/ui/src/${name}.tsx`;
@@ -23,20 +43,20 @@ const confirmation = aiRecipe("confirmation", "Confirmation");
 const citation = aiRecipe("inline-citation", "Inline Citation");
 const code = aiRecipe("code-block", "Code Block");
 const scroller = aiRecipe("message-scroller", "Message Scroller");
-const panels = { label: "react-resizable-panels 4.24.2", href: "https://github.com/bvaughn/react-resizable-panels" };
-const query = { label: "宿主 TanStack Query 5.108.4 · 数据与命令", href: "https://tanstack.com/query/latest" };
+const panels = { label: "上游项目 · react-resizable-panels（组件包依赖 4.24.2）", href: "https://github.com/bvaughn/react-resizable-panels" };
+const query = { label: "上游文档 · TanStack Query（候选宿主数据与命令适配）", href: "https://tanstack.com/query/latest" };
 const stream = [
-  { label: "宿主 Streamdown 2.8.1 · Markdown", href: "https://github.com/vercel/streamdown" },
-  { label: "宿主 @streamdown/code 2.0.1 · 按需解析", href: "https://github.com/vercel/streamdown/tree/main/packages/code" },
-  { label: "宿主 Shiki 4.6.0 · 受限 Worker 高亮", href: "https://shiki.style/" },
+  { label: "上游项目 · Streamdown（Markdown）", href: "https://github.com/vercel/streamdown" },
+  { label: "上游源码 · @streamdown/code（按需解析）", href: "https://github.com/vercel/streamdown/tree/main/packages/code" },
+  { label: "上游文档 · Shiki（受限正文高亮）", href: "https://shiki.style/" },
 ];
 const previewDrivers = [
-  { label: "宿主 PDF.js 4.10.38", href: "https://github.com/mozilla/pdf.js/releases/tag/v4.10.38" },
-  { label: "宿主 docx-preview 0.4.1", href: "https://github.com/VolodymyrBaydalka/docxjs" },
+  { label: "工作台预览依赖 · PDF.js 4.10.38 上游发行", href: "https://github.com/mozilla/pdf.js/releases/tag/v4.10.38" },
+  { label: "工作台预览依赖 · docx-preview 0.4.1 上游项目", href: "https://github.com/VolodymyrBaydalka/docxjs" },
 ];
 const directoryHost = host("既有 ConversationDirectory", "agent-home/ConversationDirectory.tsx#L37");
-const entry = host("候选教师入口", `${candidate}/AgentWorkspaceCandidateEntry.tsx`);
-const draft = host("候选草稿与附件适配", `${candidate}/candidate-draft.ts#L25`);
+const entry = host("教师入口", `${candidate}/AgentWorkspaceCandidateEntry.tsx`);
+const draft = host("草稿与附件适配", `${candidate}/candidate-draft.ts#L25`);
 const response = host("工作台流式正文", `${agent}/AgentStreamMarkdown.tsx#L109`);
 const output = host("工作台代码高亮与导出许可", `${agent}/AgentCodeOutput.tsx#L83`);
 const generation = host("工作台生成阶段及控制", `${candidate}/CandidateGenerationControls.tsx#L14`);
@@ -55,8 +75,8 @@ const draftExports = ["Button", "Field", "FieldLabel", "PortalScope", ...selectE
 const approvalExports = ["Button", "PortalScope", ...selectExports];
 const reviewExports = ["Button", "Field", "FieldLabel", "Input", "LeaveConfirmDialog", "LeaveGuardProvider", "PortalScope", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem", "useLeaveGuard"];
 const surfaceExports = [...reviewExports, "BasketTrigger", "DrawerChannelHost", "DrawerChannelProvider", "useBasketDrawer"];
-const simulated = "Gallery 合成端口 · UI 0.6.0 候选。教师工作台的正式锁仍为 0.5.4。";
-const componentCandidate = "UI 0.6.0 候选公有 API · 展示使用合成数据。";
+const simulated = "Gallery 使用合成数据与端口。教师工作台业务准入以目标宿主验收和标杆签收为准。";
+const componentFidelity = "Gallery 单件示例使用合成数据。教师工作台业务准入以目标宿主验收和标杆签收为准。";
 
 type PackEExample = GalleryExample & {
   fidelity: string;
@@ -71,17 +91,18 @@ const originalAttachmentExample = {
   aiExports: ["Attachment", "Message", "AiStateChip"], action: "从两条教师原消息打开同名附件，核对版本、翻页缩放、重试和撤销读取，关闭后回到该附件",
   states: "PDF、中文 TXT、DOCX、图片、视频、旧 DOC、逐项读取与导出、延时加载、失败、空列表、单项撤权、纸面固定浅色",
   implementation: [shared("ai/attachment"), ...splitSource, "apps/gallery/PACK-E.md"], recipes: [coss("button"), aiSourcePin], drivers: previewDrivers,
-  hosts: [original, { label: "工作台 Attachment 文件与版本查看意图", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/src/components/prism-next/attachment.tsx#L17" }, host("工作台按格式预览", `${agent}/AttachmentDocumentView.tsx#L15`)],
+  hosts: [original, { label: "Attachment 文件与版本查看意图 · 工作台历史快照 fce37fae", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/src/components/prism-next/attachment.tsx#L17" }, host("工作台按格式预览", `${agent}/AttachmentDocumentView.tsx#L15`)],
   fidelity: simulated, extension: "PDF 和 DOCX 使用预先构造的纸面投影，文件引擎留在工作台。图片、视频和文本使用本地合成内容。",
   related: [longConversation, related("文件选择", "./#file-upload"), related("纸面标尺", "?fixture=focus"), documentDemo],
 } satisfies PackEExample;
 
 export const legacyPackEExamples = [
   {
-    id: "ai-input-recovery", label: "输入与恢复", sample: demo("pack-e-fixtures"), exports: draftExports,
+    id: "ai-input-recovery", label: "输入与恢复", sample: demo("pack-e-fixtures"), exports: [...draftExports, "Input"],
     aiExports: ["Composer", "MessageScroller", "Message", "clearAcceptedComposerDraft"],
     action: "输入文字和固定版引用、切换会话、恢复草稿、核对异步回执",
     states: "@ 与 / 建议、中文输入法、提交失败、迟到回执、查看撤权、引用导出权限",
+    options: [controlOptions("Input", { variant: ["default"], size: ["default"] })],
     implementation: [...composerSource, shared("ai/message-scroller"), shared("ai/presentation")],
     recipes: [cossComposer, coss("scroll-area"), scroller, aiSourcePin], drivers: [query], hosts: [entry, draft],
     fidelity: simulated, related: [related("教学输入与草稿恢复", interactive("ai-teaching-input"))],
@@ -95,7 +116,7 @@ export const legacyPackEExamples = [
     implementation: [...aiSource, demo("pack-e-answer")], recipes: [trace, tool, confirmation, code, aiSourcePin, coss("collapsible"), coss("badge")],
     hosts: [entry, generation, output], drivers: stream, fidelity: simulated,
     related: [related("生成进度与审批", interactive("ai-generation-approval"))],
-    extension: "工具与审批共用一个决定状态。Gallery 的 onCopy 处理合成示例文本，工作台当前受限正文须核对真实导出端口。",
+    extension: "工具与审批共用一个决定状态。Gallery 的 onCopy 处理合成示例文本。宿主接入时按目标版本核对受限正文导出端口。",
   },
   {
     id: "ai-document-basket", label: "文档与题篮", sample: demo("pack-e-work-surface"), exports: surfaceExports,
@@ -119,14 +140,20 @@ const conversationExamples = [
     related: [related("导航按钮", "./#navigation-buttons"), related("页面状态", "?fixture=states"), related("浮层组合", "?fixture=overlays")],
   },
   {
-    id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("pack-e-teaching-input"), exports: draftExports,
+    id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("pack-e-teaching-input"), exports: [...draftExports, "ToggleGroup", "ToggleGroupItem"],
     aiExports: ["Composer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
-    action: "写消息、添加附件或引用、继续原问题或另起话题、刷新恢复草稿、未送达续发、只补登记",
-    states: "纯文、纯附件、@、斜杠命令 /、中文 IME、长名称、上传失败、撤权待核对、可调用模型与资源登记",
+    action: "继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发、只补登记",
+    states: "会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败、撤权待核对",
+    options: [
+      controlOptions("ToggleGroup", { variant: ["default"], size: ["sm"] }),
+      controlOptions("Composer", { submitVariant: ["ai", "default"] }),
+      controlOptions("AiStateChip", { tone: ["ai", "neutral"] }),
+      controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] }),
+    ],
     implementation: [...composerSource, shared("particles/file-upload"), shared("coss/scroll-area")],
     recipes: [cossComposer, coss("input#file", "File Input"), coss("scroll-area")], hosts: [draft, entry], drivers: [query],
     fidelity: simulated, related: [inputDemo, related("文件选择", "./#file-upload")],
-    extension: "onCommand、资源核对、请求回执由 Gallery 注入。保存在本标签页的只有合成草稿和附件引用。",
+    extension: "Gallery 注入 onCommand、资源核对和请求回执。各草稿按投递目标保存到当前标签页，迟到回执匹配原提交。",
   },
   {
     id: "ai-streamed-answer", label: "长回答、Markdown 与代码", sample: demo("pack-e-answer"), exports: ["Button", "PortalScope"],
@@ -134,7 +161,7 @@ const conversationExamples = [
     states: "首段、未闭合围栏、已闭合、失败、读取撤销、有导出端口和仅可读、长行局部滚动",
     implementation: [...aiSource, shared("ai/message-scroller")], recipes: [message, scroller, code, aiSourcePin],
     hosts: [response, output], drivers: stream, fidelity: simulated,
-    extension: "Markdown 段落、围栏事件和高亮节点来自合成端口。当前候选工作台消息为受限正文。",
+    extension: "Markdown 段落、围栏事件和高亮节点来自合成端口，工作台候选快照展示了受限正文和导出适配。",
     practice: longConversation, related: [inputDemo, toolDemo],
   },
 ] satisfies PackEExample[];
@@ -144,6 +171,7 @@ const messageExamples = [
     id: "ai-external-link", label: "消息内站外链接确认", sample: demo("pack-e-conversation"), exports: ["Button", "Field", "FieldLabel", "Input", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPopup", "DialogTitle", "DialogTrigger", "LeaveGuardProvider", "PortalScope", "useLeaveGuard"],
     aiExports: ["Message"], action: "查看站外链接地址，确认打开、取消或按 Escape，权限改变后取消旧意图",
     states: "默认取消获焦、回焦原消息链接、保留草稿、撤销权限、不执行失效意图",
+    options: [controlOptions("Button", { variant: ["link"], size: ["xs"] })],
     recipes: [coss("button"), coss("dialog")], hosts: [host("工作台站外链接确认与权限检查", `${agent}/AgentExternalLink.tsx#L15`)],
     fidelity: simulated, extension: "打开端口只记录本次目标和次数，保留原对话与草稿。工作台提供独立浏览上下文。",
     related: [related("嵌套浮层", "./#scoped-overlays")],
@@ -200,6 +228,11 @@ export const packEComponentExamples = [
   {
     id: "ai-composer", label: "Composer", sample: demo("pack-e-teaching-input"), exports: ["Button", "PortalScope", ...selectExports], aiExports: ["Composer", "AiStateChip", "clearAcceptedComposerDraft"],
     action: "录入消息、键盘选择引用和命令、比较模型发送与普通登记", states: "可编辑、只读、禁用、引用失效、上传中／失败／就绪、待提交、附件回焦",
+    options: [
+      controlOptions("Composer", { submitVariant: ["ai", "default"] }),
+      controlOptions("AiStateChip", { tone: ["ai", "neutral"] }),
+      controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] }),
+    ],
     implementation: composerSource, recipes: [cossComposer, coss("scroll-area")], hosts: [draft, entry], drivers: [query],
     extension: "宿主可用 captureComposerSubmission 固定草稿身份并由 clearAcceptedComposerDraft 按回执匹配清稿。样例提交直接消费公开 Composer 的意图。",
     related: [inputDemo, related("教学输入与长文件", interactive("ai-teaching-input")), related("文件选择", "./#file-upload")],
@@ -207,6 +240,7 @@ export const packEComponentExamples = [
   {
     id: "ai-message-scroller", label: "MessageScroller", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["MessageScroller", "Message"],
     action: "在 Teacher Agent 长对话中上翻、载入历史、接收新消息并返回最新消息", states: "会话切换、首见行锚定、选中文字、前插历史、追加新回复、末行流式增长、键盘回到底部",
+    options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
     implementation: [shared("ai/message-scroller"), ...aiSource.slice(1)], recipes: [scroller, aiSourcePin],
     hosts: [host("OLE 原视口首行锚定", "agent-workspace-page/TeacherHistoryWindow.tsx"), entry],
     related: [inputDemo, related("长回答", interactive("ai-streamed-answer")), related("原消息附件预览", interactive("ai-original-attachment"))],
@@ -214,12 +248,18 @@ export const packEComponentExamples = [
   {
     id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", ...selectExports], aiExports: ["Message", "InlineCitation"],
     action: "比较教师和 Agent 对齐、作者头像和页脚、打开消息引用", states: "教师 end／Agent start、长中英文、附件、固定版、阅读字号",
+    options: [controlOptions("Message", { align: ["start", "end"] })],
     implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],
     related: [related("长回答", interactive("ai-streamed-answer")), documentDemo],
   },
   {
     id: "ai-trace", label: "Trace", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Trace", "AiStateChip"],
     action: "折叠或键盘展开处理过程，运行独立附属操作", states: "仅状态、可折叠、宿主受控、附属动作、减弱动态",
+    options: [
+      controlOptions("Button", { variant: ["outline"], size: ["sm"] }),
+      controlOptions("Button", { variant: ["ghost"], size: ["xs"] }),
+      controlOptions("AiStateChip", { tone: ["info"] }),
+    ],
     implementation: aiSource, recipes: [trace, coss("collapsible"), aiSourcePin], hosts: [generation], related: [toolDemo],
   },
   {
@@ -230,17 +270,25 @@ export const packEComponentExamples = [
   {
     id: "ai-confirmation", label: "Confirmation", sample: demo("pack-e-approval"), exports: approvalExports, aiExports: ["Confirmation"],
     action: "批准或拒绝、失败重试、仅查询原决定", states: "pending、submitting、approved、denied、failed、unavailable",
+    options: [controlOptions("Confirmation", { state: ["pending", "submitting", "approved", "denied", "failed", "unavailable"] })],
     implementation: aiSource, recipes: [confirmation, coss("button")], hosts: [entry, paper], related: [toolDemo],
   },
   {
     id: "ai-state-chip", label: "AiStateChip", sample: demo("pack-e-component-demos"), exports: ["Badge", "Button", ...selectExports], aiExports: ["AiStateChip"],
-    action: "选择状态 tone、比较事实来源、试验禁用动作", states: "neutral、ai、info、success、warning、error；模型建议、规则核验、人工核验",
+    action: "选择状态 tone、切换核验对象版本、生成 AI 建议、运行规则校验或确认人工核验",
+    states: "禁用登记、按版本保留依据回执、AI 建议通过、规则校验通过、人工已核验",
+    options: [
+      controlOptions("AiStateChip", { tone: ["neutral", "ai", "info", "success", "warning", "error"] }),
+      controlOptions("Badge", { variant: ["ai-suggested", "rule-verified", "human-verified"], size: ["default"] }),
+      controlOptions("Button", { variant: ["outline", "default"], size: ["sm"] }),
+    ],
     implementation: [shared("coss/badge"), ...aiSource], recipes: [coss("badge")], hosts: [entry, generation],
     related: [toolDemo, related("状态标签", "./#status-labels")],
   },
   {
     id: "ai-inline-citation", label: "InlineCitation", sample: demo("pack-e-component-demos"), exports: ["Button", "PortalScope", ...selectExports], aiExports: ["InlineCitation"],
     action: "直接打开、先预览再打开、仅预览、关闭回到原触发器", states: "outline/xs、Portal 未就绪、禁用、无授权、预览无打开端口",
+    options: [controlOptions("Button", { variant: ["outline"], size: ["xs", "sm"] })],
     implementation: aiSource, recipes: [citation, coss("popover"), coss("button")], hosts: [layout, original], related: [documentDemo],
   },
   {
@@ -252,7 +300,12 @@ export const packEComponentExamples = [
   {
     id: "split-review-pane", label: "SplitReviewPane", sample: demo("pack-e-component-demos"), exports: ["SplitReviewPane", "ResizablePanelGroup", "ResizablePanel", "ResizableHandle", "Button", "ToggleGroup", "ToggleGroupItem"],
     action: "比较主区、并排、右侧单页，拖动或键盘调整比例并试验上下限", states: "primary、split、secondary、比例偏好、单面 inert、1 px 视觉线与 24／44 px 命中区域",
+    options: [
+      controlOptions("SplitReviewPane", { mode: ["primary", "split", "secondary"] }),
+      controlOptions("ToggleGroup", { variant: ["default"], size: ["sm"] }),
+      controlOptions("Button", { variant: ["outline"], size: ["sm", "xs"] }),
+    ],
     implementation: splitSource, recipes: [coss("toggle-group")], hosts: [layout], drivers: [panels],
     related: [related("可调整分栏", "./#resizable-panels"), related("工作面三层返回", interactive("ai-work-surface"))],
   },
-].map((item) => ({ ...item, fidelity: componentCandidate, standalone: true })) satisfies PackEExample[];
+].map((item) => ({ ...item, fidelity: componentFidelity, standalone: true })) satisfies PackEExample[];

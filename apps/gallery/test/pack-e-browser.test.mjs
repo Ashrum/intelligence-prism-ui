@@ -118,7 +118,7 @@ test("directory retry, switching, archived read-only and Escape restore focus at
 test("teaching input restores long attachments on reload and recovers original registration", () => scenario("teaching input", async (page) => {
   await at(page, "?fixture=ai-teaching-input");
   await click(page, "另起话题");
-  await seen(page, "已选另起话题。请写下新的教学问题，原草稿仍在。");
+  await seen(page, "当前消息将发起新话题。");
   await click(page, "导入长文件示例");
   await click(page, "撤销资源权限");
   assert.equal(await page.getByRole("button", { name: "完成上传" }).isEnabled(), false);
@@ -139,6 +139,113 @@ test("teaching input restores long attachments on reload and recovers original r
   await seen(page, "原附件已绑定，仅补登记完成。");
   await seen(page, "模型请求 0 次 · 资源登记 1 次");
 }, 320));
+
+test("teaching clarification restores isolated drafts and resolves receipts against the submitted question revision", () => scenario("clarification scope", async (page) => {
+  await at(page, "?fixture=ai-teaching-input");
+  const editor = page.getByRole("textbox", { name: "消息", exact: true });
+  const original = page.getByRole("button", { name: "继续原问题", exact: true });
+  const newTopic = page.getByRole("button", { name: "另起话题", exact: true });
+  const context = page.getByRole("region", { name: "本地提交与回执" });
+  const request = (target, version) => context.getByRole("listitem").filter({ hasText: `${target} · 单元复习 · 单元复习提纲 · ${version}` });
+  const expectDraft = async (value) => assert.equal(await editor.innerText(), value);
+
+  await editor.fill("复习原题的回复");
+  await newTopic.press("Space");
+  await expectDraft("");
+  await editor.fill("另起话题的草稿");
+  await choose(page, "会话", "课堂导入");
+  await seen(page, "你要继续讨论课堂导入的观察问题吗？");
+  assert.equal(await original.getAttribute("aria-pressed"), "true");
+  assert.equal(await newTopic.getAttribute("aria-pressed"), "false");
+  await expectDraft("");
+  await editor.fill("课堂导入的回复");
+  await choose(page, "会话", "单元复习");
+  await expectDraft("另起话题的草稿");
+  await page.reload();
+  await seen(page, "当前消息将发起新话题。");
+  assert.equal(await newTopic.getAttribute("aria-pressed"), "true");
+  await expectDraft("另起话题的草稿");
+
+  await original.click();
+  await expectDraft("复习原题的回复");
+  await choose(page, "提交回执条件", "待回执");
+  await click(page, "发送");
+  await newTopic.click();
+  await click(page, "发送");
+  await editor.fill("在途回执之后的新话题草稿");
+  await page.reload();
+  await shown(request("回复原问题", "V3").getByText("等待原提交的回执。", { exact: true }));
+  await request("另起话题", "V3").getByRole("button", { name: "确认收到回执" }).click();
+  await shown(request("另起话题", "V3").getByText("已收到原提交回执。", { exact: true }));
+  await shown(request("另起话题", "V3").getByText("提交后的草稿改动已保留。", { exact: true }));
+  await expectDraft("在途回执之后的新话题草稿");
+  await seen(page, "模型请求 1 次 · 资源登记 0 次");
+  await shown(request("回复原问题", "V3").getByText("等待原提交的回执。", { exact: true }));
+
+  await click(page, "模拟更新澄清问题");
+  await seen(page, "单元复习提纲 · V4 · 澄清第 2 版");
+  assert.equal(await original.getAttribute("aria-pressed"), "true");
+  await expectDraft("");
+  await editor.fill("新澄清问题的回复");
+  await request("回复原问题", "V3").getByRole("button", { name: "核对旧请求" }).click();
+  await shown(request("回复原问题", "V3").getByText("原问题已更新，这份旧请求已结束。", { exact: true }));
+  await expectDraft("新澄清问题的回复");
+  await click(page, "发送");
+  await shown(request("回复原问题", "V4").getByText("模型请求已接收。", { exact: true }));
+  await seen(page, "原问题已收到回复，可另起话题。");
+  await seen(page, "模型请求 2 次 · 资源登记 0 次");
+  await choose(page, "会话", "课堂导入");
+  await expectDraft("课堂导入的回复");
+  await hidden(context);
+}, 390));
+
+test("legacy teaching drafts and receipts restore without inventing a clarification target", () => scenario("legacy teaching draft", async (page) => {
+  await page.addInitScript(() => {
+    const oldDraft = (sessionId, parts = []) => ({ schemaVersion: 1, revision: parts.length, parts, attachments: [],
+      address: { scopeKey: "gallery-teaching-input", sessionId, branchId: "main", draftId: `teaching-${sessionId}` } });
+    const intro = oldDraft("intro", [{ type: "text", text: "旧版会话草稿" }]);
+    sessionStorage.setItem("ole-gallery-pack-e-teaching-input-v1", JSON.stringify({
+      session: "intro", drafts: { review: oldDraft("review"), intro }, permission: true, totals: { ai: 0, default: 0 },
+      recovery: { intro: { kind: "pending", action: "ai", intent: { parts: intro.parts, attachmentIds: [],
+        identity: { address: intro.address, revision: intro.revision, submissionId: "legacy-intent" } } } },
+    }));
+  });
+  await at(page, "?fixture=ai-teaching-input");
+  const editor = page.getByRole("textbox", { name: "消息", exact: true });
+  await seen(page, "当前消息将回复上面的原问题。");
+  assert.equal(await editor.innerText(), "");
+  await seen(page, "另起话题中有草稿。");
+  await seen(page, "课堂导入 · 旧版提交的回复目标未记录");
+  await click(page, "另起话题");
+  assert.equal(await editor.innerText(), "旧版会话草稿");
+  await click(page, "确认收到回执");
+  await seen(page, "已收到原提交回执。");
+  assert.equal(await editor.innerText(), "");
+  await click(page, "继续原问题");
+  await editor.fill("当前澄清的回复");
+  assert.equal(await page.getByRole("button", { name: "发送", exact: true }).isEnabled(), true);
+}, 390));
+
+test("clipboard inspection uses the public Input and reports both MIME values", () => scenario("clipboard inspection", async (page) => {
+  await at(page, "?fixture=ai-input-recovery");
+  const input = page.getByRole("textbox", { name: "剪贴板检查框", exact: true });
+  const customType = "application/x-ole-composer-v1";
+  const text = "剪贴板测试内容";
+  const custom = JSON.stringify({ version: 1, parts: [{ type: "text", text }] });
+  assert.equal(await input.getAttribute("data-slot"), "input");
+  await input.evaluate((field, { customType, text, custom }) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    clipboardData.setData(customType, custom);
+    field.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+  }, { customType, text, custom });
+  const receipt = page.getByLabel("剪贴板粘贴回执");
+  await shown(receipt.filter({ hasText: text }));
+  const result = JSON.parse(await receipt.innerText());
+  assert.deepEqual(result.types, ["text/plain", customType]);
+  assert.equal(result.plain, text);
+  assert.equal(result.custom, custom);
+}, 390));
 
 test("streamed answer recovers a partial fence and hides protected content on revocation", () => scenario("answer", async (page) => {
   await at(page, "?fixture=ai-streamed-answer");
@@ -323,6 +430,14 @@ test("component comparisons exercise code language and export, citation ports, a
   assert.equal(await page.locator('[data-slot="split-review-primary"]').getAttribute("inert"), "");
   await click(page, "主区");
   assert.equal(await page.locator('[data-slot="split-review-secondary"]').getAttribute("inert"), "");
+  const openSecondary = page.getByRole("button", { name: "看右侧", exact: true });
+  await openSecondary.press("Enter");
+  const secondaryHeading = heading(page, "右侧工作面");
+  assert.equal(await secondaryHeading.evaluate((el) => document.activeElement === el && el.matches(":focus-visible")), true);
+  await page.keyboard.press("Tab");
+  await focussed(page, "回对话");
+  await page.keyboard.press("Enter");
+  await focussed(page, "看右侧");
 }, 320));
 
 test("remaining component controls compare editable, anchored, aligned, disclosure and trust states", () => scenario("component state matrix", async (page) => {
@@ -374,10 +489,72 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   await hidden(page.getByRole("button", { name: "批准", exact: true }));
   await at(page, "?component=ai-state-chip");
   await choose(page, "状态 tone", "error · 读取失败");
+  await click(page, "登记状态");
+  await seen(page, "已登记所选状态。");
   await click(page, "禁用登记动作");
   assert.equal(await page.getByRole("button", { name: "登记状态", exact: true }).isEnabled(), false);
-  for (const source of ["模型建议", "规则校验", "人工核验"]) await seen(page, source);
+  await seen(page, "当前版本尚无样例核验记录。");
 }, 320));
+
+test("verification badges require separate evidence and follow the selected object version", () => scenario("verification facts", async (page) => {
+  await at(page, "?component=ai-state-chip");
+  const evidence = page.getByRole("region", { name: "核验依据", exact: true });
+  const fact = (name) => evidence.getByRole("listitem").filter({ hasText: name });
+  await seen(page, "当前版本尚无样例核验记录。");
+  await click(page, "生成合成 AI 建议");
+  await shown(fact("AI 建议通过").locator("svg.lucide-sparkles"));
+  await hidden(fact("规则校验通过"));
+  await hidden(fact("人工已核验"));
+  await click(page, "运行样例规则校验");
+  await shown(fact("规则校验通过").locator("svg.lucide-shield-check"));
+  await shown(fact("规则校验通过").getByText("样例规则仅核对建议分值，8 分在 0–10 分范围内。", { exact: true }));
+  await hidden(fact("人工已核验"));
+  await click(page, "确认样例人工核验");
+  const human = fact("人工已核验");
+  await shown(human.locator("svg.lucide-user-check"));
+  assert.match(await human.innerText(), /课堂练习 Q-01 · V1 · 示例教师（合成）/);
+  const humanTime = await human.locator("time").getAttribute("datetime");
+  assert.ok(Number.isFinite(Date.parse(humanTime)));
+
+  await choose(page, "核验对象版本", "V2");
+  await seen(page, "当前版本尚无样例核验记录。");
+  await click(page, "运行样例规则校验");
+  assert.match(await fact("规则校验通过").innerText(), /课堂练习 Q-01 · V2/);
+  await hidden(fact("AI 建议通过"));
+  await hidden(human);
+  await choose(page, "核验对象版本", "V1");
+  assert.equal(await human.locator("time").getAttribute("datetime"), humanTime);
+}, 320));
+
+test("paper sortable modes keep a visible keyboard-selected mark and render tabular scores", () => scenario("paper sortable controls", async (page) => {
+  await at(page, "#paper-sortable");
+  const demo = page.locator("#paper-sortable");
+  const action = (name) => demo.getByRole("button", { name, exact: true });
+  const list = demo.getByRole("list", { name: "试卷题序" });
+  const names = ["网格视图", "只读试卷", "锁定相似证明题"];
+  for (const name of names) {
+    const toggle = action(name);
+    assert.equal(await toggle.getAttribute("data-slot"), "toggle");
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    await hidden(toggle.locator("svg.lucide-check"));
+    await toggle.press("Space");
+    await action("恢复初始题序").focus();
+    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+    await shown(toggle.locator("svg.lucide-check"));
+  }
+  assert.equal(await list.getAttribute("data-layout"), "grid");
+  assert.equal(await action("拖动排序：证明三角形相似").isDisabled(), true);
+  const scoreStyles = () => list.getByText(/^\d+ 分(?: · 已锁定)?$/).evaluateAll((values) => values.map((value) => getComputedStyle(value).fontVariantNumeric));
+  assert.deepEqual(await scoreStyles(), Array(4).fill("tabular-nums"));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.deepEqual(await scoreStyles(), Array(4).fill("tabular-nums"));
+  for (const name of names) {
+    const toggle = action(name);
+    await toggle.press("Enter");
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    await hidden(toggle.locator("svg.lucide-check"));
+  }
+}, 390));
 
 // The rails clip spare labels. Measure the painted row/column instead of counting DOM nodes.
 function paperMarks(rail) {
