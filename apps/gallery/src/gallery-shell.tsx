@@ -159,7 +159,7 @@ export function GalleryShell({ view, theme, density, themeSelector, children }: 
     });
   }
 
-  const directory = <ComponentDirectory query={directoryQuery} onQueryChange={setDirectoryQuery} searchRef={search}
+  const directory = <ComponentDirectory query={directoryQuery} onQueryChange={setDirectoryQuery} searchRef={search} shortLabels={inlineDirectory}
     onNavigate={inlineDirectory ? undefined : openDirectoryResult} />;
 
   return (

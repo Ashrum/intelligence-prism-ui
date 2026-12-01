@@ -2,7 +2,9 @@ import { Button, FilterBar, Input } from "@ole/ui";
 import { ArrowUpRight, Search } from "lucide-react";
 import { useState, type MouseEventHandler, type Ref } from "react";
 import { exampleHref, findGalleryExamples, galleryGroups, type GalleryExample } from "./gallery-catalog";
+import { directoryShortLabels } from "./gallery-directory-labels";
 import { releaseReferences } from "./gallery-pack-e-catalog";
+import { GalleryTooltip } from "./gallery-tooltip";
 import source from "./layout-fixtures.tsx?scene-source";
 
 export const componentDirectorySearchId = "component-directory-search";
@@ -23,11 +25,12 @@ function DirectorySearch({ id, inputRef, compact, value, onChange }: {
   );
 }
 
-export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate }: {
+export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate, shortLabels }: {
   query: string;
   onQueryChange: (query: string) => void;
   searchRef: Ref<HTMLInputElement>;
   onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+  shortLabels: boolean;
 }) {
   const visible = findGalleryExamples(query);
   const matches = visible.reduce((total, group) => total + group.examples.length, 0);
@@ -40,9 +43,17 @@ export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate
       <div className="directory-groups">
         {visible.map(({ label, examples, fixture }) => <div className="directory-group" key={label}>
           <h2>{label}<span>{examples.length}</span></h2>
-          <ul>{examples.map((example) => <li key={example.id}>
-            <a href={exampleHref(example, fixture, query)} onClick={onNavigate}>{example.label}</a>
-          </li>)}</ul>
+          <ul>{examples.map((example) => {
+            const shortLabel = shortLabels ? directoryShortLabels[example.id] : undefined;
+            const href = exampleHref(example, fixture, query);
+            return <li key={example.id}>
+              {shortLabel ? (
+                <GalleryTooltip trigger={<a href={href} onClick={onNavigate} />} description={example.label}>
+                  {shortLabel}
+                </GalleryTooltip>
+              ) : <a href={href} onClick={onNavigate}>{example.label}</a>}
+            </li>;
+          })}</ul>
         </div>)}
         {visible.length === 0 && <p className="text-ui-meta text-muted-foreground">没有匹配的样例。</p>}
       </div>

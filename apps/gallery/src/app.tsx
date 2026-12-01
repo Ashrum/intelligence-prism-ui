@@ -83,6 +83,8 @@ import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
 import { LoadingStatesDemo } from "./loading-states-demo";
+import { InlineSubmissionDemo } from "./inline-submission-demo";
+import { AgentLoadingDemo } from "./agent-loading-demo";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
 import { PackEFixtures, PackESceneLinks, readPackEExample } from "./pack-e-fixtures";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
@@ -459,7 +461,9 @@ export function App() {
             <BreadcrumbDemo />
             <ChapterTreeDemo />
             <ExamStepperDemo />
+            <DemoSection id="inline-submission" title="保存与提交 · 按钮忙碌" lang="zh"><InlineSubmissionDemo /></DemoSection>
             <LoadingStatesDemo />
+            <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>
             <ProgressAndBadges />
             <Overlays />
             <ScopedOverlaysDemo />

@@ -65,7 +65,7 @@ for (const width of [390, 1440]) {
         assert.equal(await page.locator(".guide-sources[open]").count(), 1);
         await checkTargets(page);
       }
-      if (href === "?view=review") assert.equal(await page.locator(".review-example").count(), 63);
+      if (href === "?view=review") assert.equal(await page.locator(".review-example").count(), 65);
     }
   }));
 
@@ -121,6 +121,13 @@ for (const [width, height] of [
         assert.equal((await rail.boundingBox()).width, 208);
         assert.equal(await rail.getAttribute("hidden"), null);
         assert.equal(await trigger.count(), 0);
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const wrapped = await rail.locator(".directory-group li > a").evaluateAll((links) => links.filter((link) => {
+          const range = document.createRange();
+          range.selectNodeContents(link);
+          return new Set(Array.from(range.getClientRects(), ({ top }) => top)).size > 1;
+        }).map((link) => link.textContent));
+        assert.deepEqual(wrapped, []);
       } else {
         assert.equal(await rail.count(), 0);
         assert.equal(await trigger.count(), href === "./" ? 1 : 0);
@@ -140,6 +147,39 @@ for (const [width, height] of [
     }
   }, height));
 }
+
+test("the directory searches both names and keeps the full title available", () => scenario(directoryBreakpoint, async (page) => {
+  await open(page, "./");
+  const rail = page.getByRole("navigation", { name: "组件目录" });
+  const search = rail.getByRole("searchbox");
+  const shortLabel = "生成进度与审批";
+  const fullLabel = "生成进度、停止与审批结果";
+  for (const name of [shortLabel, fullLabel]) {
+    await search.fill(name);
+    assert.deepEqual(await rail.getByRole("link").allTextContents(), [shortLabel]);
+  }
+  const link = rail.getByRole("link", { name: shortLabel, exact: true });
+  await search.focus();
+  await page.keyboard.press("Tab");
+  assert.ok(await link.evaluate((element) => document.activeElement === element));
+  await page.getByRole("tooltip").filter({ hasText: fullLabel }).waitFor();
+  const description = await link.evaluate((element) =>
+    document.getElementById(element.getAttribute("aria-describedby"))?.textContent);
+  assert.equal(description, fullLabel);
+  const selectedHref = await link.getAttribute("href");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(new URL(selectedHref, base).href);
+}));
+
+test("the mobile drawer keeps the full title when using the short search term", () => scenario(390, async (page) => {
+  await open(page, "./");
+  await page.getByRole("button", { name: "组件目录", exact: true }).press("Enter");
+  const drawer = page.getByRole("dialog", { name: "组件目录" });
+  await drawer.getByRole("searchbox").fill("生成进度与审批");
+  const link = drawer.getByRole("link", { name: "生成进度、停止与审批结果", exact: true });
+  await link.waitFor();
+  assert.equal(await drawer.getByRole("link").count(), 1);
+}));
 
 test("wrapped source text and its surrounding visual area are inside one clickable link", () => scenario(320, async (page) => {
   await open(page, "?view=review&query=Agent+组件");

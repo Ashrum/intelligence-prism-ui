@@ -78,3 +78,58 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
     } finally { await browser.close(); }
   });
 }
+
+test("cancelling waits for a receipt and resumes without replaying a completed row", async () => {
+  const browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    const start = Date.UTC(2030, 1, 1);
+    await page.clock.install({ time: new Date(start) });
+    await page.goto(url.href);
+    const demo = page.locator("#loading-states");
+    const button = (name) => demo.getByRole("button", { name, exact: true });
+    const status = demo.getByRole("status");
+    const progress = demo.getByRole("progressbar");
+    await button("读取批阅队列").waitFor();
+    await page.clock.pauseAt(new Date(start + 60000));
+
+    await button("读取批阅队列").press("Enter");
+    await button("取消批阅").press("Enter");
+    assert.match(await status.innerText(), /等待取消回执/);
+    await page.clock.runFor(600);
+    assert.equal(await progress.count(), 0);
+    const restart = button("重新读取队列");
+    assert.ok(await restart.evaluate((element) => document.activeElement === element));
+
+    await restart.press("Enter");
+    await page.clock.runFor(2500);
+    await button("正在批阅").waitFor();
+    await page.clock.runFor(1800);
+    assert.equal(await progress.getAttribute("aria-valuenow"), "1");
+    await button("取消批阅").press("Enter");
+    const cancelling = button("正在取消");
+    assert.equal(await cancelling.getAttribute("aria-busy"), "true");
+    assert.ok(await cancelling.evaluate((element) => document.activeElement === element));
+    await page.clock.runFor(600);
+    assert.match(await status.innerText(), /已取消批阅，保留已完成的 1 份/);
+    const resume = button("继续未完成项");
+    assert.ok(await resume.evaluate((element) => document.activeElement === element));
+    await page.clock.runFor(5400);
+    assert.equal(await progress.getAttribute("aria-valuenow"), "1");
+    await resume.press("Enter");
+    for (const done of [1, 2, 3]) {
+      await page.clock.runFor(1800);
+      assert.equal(await progress.getAttribute("aria-valuenow"), String(done));
+    }
+    assert.match(await status.innerText(), /3 份已完成，1 份失败/);
+    const firstRow = demo.getByRole("listitem").filter({ hasText: "读图" });
+    assert.match(await firstRow.innerText(), /第 1 次/);
+
+    await button("只重试失败项").press("Enter");
+    await page.clock.runFor(1800);
+    assert.equal(await progress.getAttribute("aria-valuenow"), "4");
+    assert.match(await status.innerText(), /全部完成/);
+  } finally {
+    await browser.close();
+  }
+});
