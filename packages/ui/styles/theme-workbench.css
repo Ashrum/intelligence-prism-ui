@@ -136,6 +136,12 @@
   --animate-toast-error-odd: prism-toast-shake-alt var(--ole-motion-duration-normal) var(--ole-motion-easing-standard);
 }
 
+/* Waiting feedback has a sustained cycle independent of transition durations. */
+@utility animate-waiting {
+  --spinner-cycle: 1400ms;
+  animation: ole-waiting var(--spinner-cycle) var(--ole-motion-easing-standard) infinite;
+}
+
 @layer components {
   .prism-hatch-ink {
     display: block;
@@ -191,6 +197,8 @@
 }
 
 @keyframes ole-spin { to { transform: rotate(360deg); } }
+
+@keyframes ole-waiting { 50% { opacity: 0.75; } }
 
 @keyframes prism-shimmer {
   from { background-position-x: calc(-1 * var(--wb-skeleton-width, 12rem)); }
