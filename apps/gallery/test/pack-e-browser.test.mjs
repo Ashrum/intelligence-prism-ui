@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { dirname, extname, resolve, sep } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { packEComponentExamples, teacherActionExamples } from "../src/gallery-pack-e-catalog.ts";
 
-const { chromium } = await import(process.env.GALLERY_PLAYWRIGHT_MODULE ?? "playwright-core");
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright-core");
 const dist = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
 const formats = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".png": "image/png", ".webm": "video/webm", ".txt": "text/plain" };
 let url;

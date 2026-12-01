@@ -22,12 +22,12 @@
 
 ## 本地回归
 
-仓库的 `npm run check` 检查类型、公开包边界和 Gallery 生产构建。`npm test` 核对动作检索、单件和场景直达地址、公开导出及来源登记。浏览器回放使用既有 Playwright 与 Chrome，运行时可提供本机模块和浏览器的绝对路径。
+仓库的 `npm run check` 检查类型、公开包边界和 Gallery 生产构建。`npm test` 核对动作检索、单件和场景直达地址、公开导出及来源登记。浏览器回放使用既有 `playwright-core` 与 Chrome。外部测试工具目录可以通过 Node 的 `NODE_PATH` 提供。
 
 ```sh
 npm run check
 npm test
-GALLERY_PLAYWRIGHT_MODULE=/absolute/path/to/playwright-core/index.mjs \
+NODE_PATH=/absolute/path/to/existing/node_modules \
 GALLERY_CHROME_BIN=/absolute/path/to/chromium \
 node --test apps/gallery/test/pack-e-browser.test.mjs
 ```
