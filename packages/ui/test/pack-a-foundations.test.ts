@@ -32,7 +32,7 @@ function slotTag(html: string, slot: string) {
 }
 
 function classes(tag: string) {
-  return tag.match(/ class="([^"]*)"/)?.[1].split(" ") ?? [];
+  return tag.match(/ class="([^"]*)"/)?.[1].replaceAll("&amp;", "&").split(" ") ?? [];
 }
 
 test("ruler mobile, top-only and full tiers have mutually exclusive query paths", () => {
@@ -275,6 +275,12 @@ test("Buttons expose role fills, foregrounds and inset focus without an outer of
       assert.ok(button.includes(name), `${variant} requires ${name}`);
     }
   }
+
+  const selectedDanger = slotTag(renderToStaticMarkup(createElement(Button, { variant: "destructive", "aria-pressed": true })), "button");
+  assert.match(selectedDanger, /aria-pressed="true"/);
+  for (const name of ["bg-destructive", "text-danger-ink", "not-aria-disabled:[&:where([aria-pressed=true])]:bg-danger-selected",
+    "not-aria-disabled:hover:bg-danger-hover", "not-aria-disabled:active:bg-danger-pressed", "not-aria-disabled:data-pressed:bg-danger-pressed",
+  ]) assert.ok(classes(selectedDanger).includes(name), `destructive requires ${name}`);
 });
 
 test("disabled Buttons neutralize while loading Buttons retain the role and show the label and spinner", () => {

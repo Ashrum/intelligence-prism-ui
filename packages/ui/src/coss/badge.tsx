@@ -26,7 +26,7 @@ export const badgeVariants = cva(
         destructive:
           "bg-destructive text-danger-ink [button&,a&]:hover:bg-danger-hover",
         error:
-          "bg-error-surface text-destructive-foreground",
+          "bg-error-surface text-error-foreground",
         info: "bg-info text-info-foreground",
         outline:
           "border-border bg-card text-foreground [button&,a&]:hover:bg-accent",

@@ -61,7 +61,7 @@ export function ProgressIndicator({
 }: ProgressPrimitive.Indicator.Props): React.ReactElement {
   return (
     <ProgressPrimitive.Indicator
-      className={cn("bg-info-border transition-[width] duration-[var(--ole-motion-duration-normal)] data-indeterminate:h-full data-indeterminate:border-b-2 data-indeterminate:border-dashed data-indeterminate:border-primary data-indeterminate:bg-transparent", className)}
+      className={cn("bg-[color:var(--ole-accent-blue-ui)] transition-[width] duration-[var(--ole-motion-duration-normal)] data-indeterminate:h-full data-indeterminate:border-b-2 data-indeterminate:border-dashed data-indeterminate:border-primary data-indeterminate:bg-transparent", className)}
       data-slot="progress-indicator"
       {...props}
     />

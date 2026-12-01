@@ -58,22 +58,27 @@
   --color-focus-inset-magenta: var(--ole-focus-inset-on-magenta);
   --color-disabled-foreground: var(--ole-text-disabled);
   --color-placeholder-foreground: var(--ole-text-placeholder);
-  --color-destructive: var(--ole-action-danger-bg);
-  --color-destructive-foreground: var(--ole-status-issue-blocking-error-fg);
-  --color-danger-ink: var(--ole-action-danger-fg);
-  --color-danger-hover: var(--ole-action-danger-bg-hover);
-  --color-danger-pressed: var(--ole-action-danger-bg-pressed);
-  --color-error-surface: var(--ole-status-issue-blocking-error-bg);
-  --color-error-border: var(--ole-status-issue-blocking-error-border);
-  --color-info: var(--ole-accent-blue-subtle-bg);
-  --color-info-foreground: var(--ole-accent-blue-subtle-fg);
-  --color-info-border: var(--ole-accent-blue-ui);
-  --color-success: var(--ole-status-positive-rule-verified-bg);
-  --color-success-foreground: var(--ole-status-positive-rule-verified-fg);
-  --color-success-border: var(--ole-status-positive-rule-verified-border);
-  --color-warning: var(--ole-status-issue-review-recommended-bg);
-  --color-warning-foreground: var(--ole-status-issue-review-recommended-fg);
-  --color-warning-border: var(--ole-status-issue-review-recommended-border);
+  --color-destructive: var(--ole-feedback-danger-solid-bg);
+  --color-destructive-foreground: var(--ole-feedback-danger-text);
+  --color-danger-ink: var(--ole-feedback-danger-solid-fg);
+  --color-danger-hover: var(--ole-feedback-danger-solid-bg-hover);
+  --color-danger-pressed: var(--ole-feedback-danger-solid-bg-pressed);
+  --color-danger-selected: var(--ole-feedback-danger-solid-bg-selected);
+  --color-error-surface: var(--ole-feedback-danger-subtle-bg);
+  --color-error-foreground: var(--ole-feedback-danger-subtle-fg);
+  --color-error-border: var(--ole-feedback-danger-ui);
+  --color-info: var(--ole-feedback-info-subtle-bg);
+  --color-info-foreground: var(--ole-feedback-info-subtle-fg);
+  --color-info-border: var(--ole-feedback-info-ui);
+  --color-info-text: var(--ole-feedback-info-text);
+  --color-success: var(--ole-feedback-success-subtle-bg);
+  --color-success-foreground: var(--ole-feedback-success-subtle-fg);
+  --color-success-border: var(--ole-feedback-success-ui);
+  --color-success-text: var(--ole-feedback-success-text);
+  --color-warning: var(--ole-feedback-warning-subtle-bg);
+  --color-warning-foreground: var(--ole-feedback-warning-subtle-fg);
+  --color-warning-border: var(--ole-feedback-warning-ui);
+  --color-warning-text: var(--ole-feedback-warning-text);
   --color-sidebar: var(--ole-surface-layer-1);
   --color-sidebar-foreground: var(--ole-text-primary);
   --color-sidebar-primary: var(--ole-action-primary-bg);
@@ -777,7 +782,7 @@
 }
 
 [data-slot="workbench-leave-hosts"] > li { justify-content: space-between; }
-[data-slot="workbench-dialog-error"] { color: var(--ole-status-issue-blocking-error-fg); }
+[data-slot="workbench-dialog-error"] { color: var(--ole-feedback-danger-text); }
 
 /* States and pilot composition. */
 [data-slot="workbench-page-state"] {
@@ -806,11 +811,11 @@
 }
 
 [data-state="error"] > [role="alert"] > [data-slot="workbench-page-state-title"] > svg {
-  color: var(--ole-status-issue-blocking-error-fg);
+  color: var(--ole-feedback-danger-ui);
 }
 
 [data-state="partial-success"] > [role="status"] > [data-slot="workbench-page-state-title"] > svg {
-  color: var(--ole-status-issue-review-recommended-fg);
+  color: var(--ole-feedback-warning-ui);
 }
 
 [data-slot="workbench-page-state-description"] {

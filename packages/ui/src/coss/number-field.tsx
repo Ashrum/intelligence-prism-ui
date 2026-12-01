@@ -4,6 +4,7 @@ import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field
 import { MinusIcon, PlusIcon } from "lucide-react";
 import * as React from "react";
 import { cn } from "../cn.js";
+import { useOlePortalAttributes } from "../portal-scope.js";
 import { Label } from "./label.js";
 
 export const NumberFieldContext: React.Context<{
@@ -112,6 +113,7 @@ export function NumberFieldScrubArea({
   label: string;
 }): React.ReactElement {
   const context = React.useContext(NumberFieldContext);
+  const portalAttributes = useOlePortalAttributes();
 
   if (!context) {
     throw new Error(
@@ -128,7 +130,7 @@ export function NumberFieldScrubArea({
       <Label className="cursor-ew-resize" htmlFor={context.fieldId}>
         {label}
       </Label>
-      <NumberFieldPrimitive.ScrubAreaCursor className="drop-shadow-[0_1px_1px_#0008] filter">
+      <NumberFieldPrimitive.ScrubAreaCursor {...portalAttributes}>
         <CursorGrowIcon />
       </NumberFieldPrimitive.ScrubAreaCursor>
     </NumberFieldPrimitive.ScrubArea>
@@ -141,9 +143,9 @@ export function CursorGrowIcon(
   return (
     <svg
       aria-hidden="true"
-      fill="black"
+      fill="var(--ole-text-primary)"
       height="14"
-      stroke="white"
+      stroke="var(--ole-surface-layer-1)"
       viewBox="0 0 24 14"
       width="26"
       xmlns="http://www.w3.org/2000/svg"

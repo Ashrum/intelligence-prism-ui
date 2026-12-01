@@ -1,0 +1,18 @@
+stages:
+  - validate
+
+ui-color-tokens:
+  stage: validate
+  image: node:24.22.3
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - |
+      set -eu
+      if [ "$(npm --version)" != "11.9.0" ]; then
+        npm install --global npm@11.9.0
+      fi
+      npm ci --legacy-peer-deps=false --strict-peer-deps --engine-strict
+      (cd scripts/vendor/m4-color && sha256sum -c SHA256SUMS)
+      npm run check:color-tokens
+      node --test scripts/vendor/m4-color/check-color-tokens.test.mjs
