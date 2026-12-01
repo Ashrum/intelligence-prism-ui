@@ -291,10 +291,12 @@
   --prism-paper-caption: light-dark(color-mix(in srgb, var(--ole-ruler-label) 50%, var(--ole-surface-layer-1)), var(--ole-ruler-label));
   margin-block-start: var(--prism-paper-top-height);
   margin-inline-start: var(--prism-paper-left-width);
-  border-radius: 0;
+  border-radius: var(--ole-radius-lg);
 }
 
-.prism-paper-frame[data-coordinate-grid] > .prism-paper-surface { border-radius: 0; }
+.prism-paper-frame[data-coordinate-grid] > .prism-paper-surface {
+  border-radius: calc(var(--ole-radius-lg) - var(--ole-ruler-border-width));
+}
 
 .prism-paper-frame[data-coordinate-grid] > :is(.prism-paper-top, .prism-paper-left) {
   display: grid;
