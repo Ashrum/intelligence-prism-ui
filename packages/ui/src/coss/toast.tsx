@@ -5,7 +5,6 @@ import {
   CircleAlertIcon,
   CircleCheckIcon,
   InfoIcon,
-  LoaderCircleIcon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
@@ -14,11 +13,12 @@ import { createContext, useContext } from "react";
 import { cn } from "../cn.js";
 import { usePortalProps } from "../portal-scope.js";
 import { Button, buttonVariants } from "./button.js";
+import { Spinner } from "./spinner.js";
 
 const TOAST_ICONS = {
   error: CircleAlertIcon,
   info: InfoIcon,
-  loading: LoaderCircleIcon,
+  loading: Spinner,
   success: CircleCheckIcon,
   warning: TriangleAlertIcon,
 } as const;
@@ -177,7 +177,7 @@ function Toasts({
                       className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                       data-slot="toast-icon"
                     >
-                      <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-error-border in-data-[type=info]:text-info-border in-data-[type=success]:text-success-border in-data-[type=warning]:text-warning-border" />
+                      <Icon aria-hidden="true" className="in-data-[type=error]:text-error-border in-data-[type=info]:text-info-border in-data-[type=success]:text-success-border in-data-[type=warning]:text-warning-border" />
                     </div>
                   )}
 
@@ -270,7 +270,7 @@ function AnchoredToasts({
                           className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                           data-slot="toast-icon"
                         >
-                          <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-error-border in-data-[type=info]:text-info-border in-data-[type=success]:text-success-border in-data-[type=warning]:text-warning-border" />
+                          <Icon aria-hidden="true" className="in-data-[type=error]:text-error-border in-data-[type=info]:text-info-border in-data-[type=success]:text-success-border in-data-[type=warning]:text-warning-border" />
                         </div>
                       )}
 

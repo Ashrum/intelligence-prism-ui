@@ -24,9 +24,10 @@ test("chapter navigation uses one tab stop, separates focus and selection, retri
       await page.getByRole("option", { name: option, exact: true }).click();
     };
     await row("一次函数").waitFor();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const headingTop = await demo.getByRole("heading").evaluate((heading) => heading.getBoundingClientRect().top);
-    const navigationBottom = await page.locator(".site-header").evaluate((header) => header.getBoundingClientRect().bottom);
-    assert.ok(headingTop >= navigationBottom, "the direct link must leave the heading below both navigation rows");
+    const navigationBottom = await page.getByRole("banner").evaluate((header) => header.getBoundingClientRect().bottom);
+    assert.ok(headingTop >= navigationBottom, "the direct link must leave the heading below the top bar");
     assert.equal(await tree.locator('[role="treeitem"][tabindex="0"]').count(), 1);
     await demo.getByRole("combobox", { name: "章节读取" }).focus();
     await press("Tab"); await focusIs("单元导读");

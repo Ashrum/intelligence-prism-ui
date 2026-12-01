@@ -4,13 +4,15 @@ import { after, before, test } from "node:test";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5188/";
+const directoryBreakpoint = 1280;
 let browser;
 
 before(async () => { browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN }); });
 after(async () => { await browser?.close(); });
 
-async function scenario(width, run) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+async function scenario(width, run, height = 900) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(6000);
   try {
     await run(page);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
@@ -24,10 +26,10 @@ async function open(page, href) {
   await page.getByRole("heading", { level: 1 }).first().waitFor();
 }
 
-const sourceTargets = ".gallery-provenance a, .review-references a, .review-practice, .guide-sources > summary";
+const sourceTargets = ".review-references a, .review-practice, .guide-sources > summary";
 
-async function checkTargets(page) {
-  const sizes = await page.locator(sourceTargets).evaluateAll((elements) => elements
+async function checkTargets(scope) {
+  const sizes = await scope.locator(sourceTargets).evaluateAll((elements) => elements
     .filter((element) => element.checkVisibility())
     .map((element) => {
       const { width, height } = element.getBoundingClientRect();
@@ -48,14 +50,22 @@ for (const width of [390, 1440]) {
         return [fontSize, lineHeight, fontWeight];
       });
       assert.deepEqual(typography, ["26px", "36px", "600"]);
-      await checkTargets(page);
+      const provenance = page.getByRole("button", { name: "版本与依据" });
+      await provenance.press("Enter");
+      const metadata = page.getByRole("dialog", { name: "版本与依据" });
+      await metadata.getByRole("list", { name: "发布与业务准入依据" }).waitFor();
+      await metadata.and(page.locator(":not([data-starting-style])")).waitFor();
+      await checkTargets(metadata);
+      await page.keyboard.press("Escape");
+      await metadata.waitFor({ state: "hidden" });
+      if (href !== "./") await checkTargets(page);
       if (href === "?view=agent") {
         assert.equal(await page.locator(".guide-sources > summary").count(), 9);
         await page.locator(".guide-sources > summary").first().click({ position: { x: 12, y: 22 } });
         assert.equal(await page.locator(".guide-sources[open]").count(), 1);
         await checkTargets(page);
       }
-      if (href === "?view=review") assert.equal(await page.locator(".review-example").count(), 63);
+      if (href === "?view=review") assert.equal(await page.locator(".review-example").count(), 65);
     }
   }));
 
@@ -63,18 +73,113 @@ for (const width of [390, 1440]) {
     await open(page, "./#navigation-buttons");
     const back = page.getByRole("link", { name: "返回组件目录" });
     const search = page.getByRole("searchbox", { name: "查找组件、动作或场景" });
+    const directoryTrigger = page.getByRole("button", { name: "组件目录", exact: true });
     for (let attempt = 0; attempt < 2; attempt++) {
       await back.focus();
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => document.activeElement?.id === "component-directory-search");
       assert.equal(new URL(page.url()).hash, "#component-directory-search");
+      if (width < directoryBreakpoint && attempt === 0) {
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "组件目录");
+      }
     }
     await page.keyboard.type("Badge ai-suggested");
     assert.equal(await search.inputValue(), "Badge ai-suggested");
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), "状态标签");
+    if (width < directoryBreakpoint) {
+      await page.keyboard.press("Enter");
+      await page.getByRole("dialog", { name: "组件目录" }).waitFor({ state: "hidden" });
+      assert.equal(new URL(page.url()).hash, "#status-labels");
+      await page.waitForFunction(() => document.activeElement?.id === "status-labels");
+      await directoryTrigger.press("Enter");
+      await page.waitForFunction(() => document.activeElement?.id === "component-directory-search");
+      assert.equal(await search.inputValue(), "Badge ai-suggested");
+    }
   }));
 }
+
+for (const [width, height] of [
+  [1920, 1080], [1440, 900], [directoryBreakpoint, 900], [directoryBreakpoint - 1, 900],
+  [760, 900], [480, 844], [390, 844], [320, 844],
+]) {
+  test(`Gallery shell and main canvas reflow at ${width}×${height}`, () => scenario(width, async (page) => {
+    for (const href of ["./", "?view=agent", "?view=review"]) {
+      await open(page, href);
+      const main = page.getByRole("main");
+      const topBar = page.getByRole("banner");
+      const current = topBar.locator('[aria-current="page"]');
+      assert.equal(await current.getAttribute("href"), href);
+      assert.equal((await topBar.boundingBox()).height, 48);
+      assert.equal(await main.evaluate((element) => element.scrollWidth === element.clientWidth), true);
+      assert.ok((await main.locator(".gallery-canvas").boundingBox()).width <= 1680);
+      const rail = page.getByRole("navigation", { name: "组件目录", exact: true });
+      const trigger = topBar.getByRole("button", { name: "组件目录", exact: true });
+      if (href === "./" && width >= directoryBreakpoint) {
+        await rail.getByRole("searchbox").waitFor();
+        assert.equal((await rail.boundingBox()).width, 208);
+        assert.equal(await rail.getAttribute("hidden"), null);
+        assert.equal(await trigger.count(), 0);
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const wrapped = await rail.locator(".directory-group li > a").evaluateAll((links) => links.filter((link) => {
+          const range = document.createRange();
+          range.selectNodeContents(link);
+          return new Set(Array.from(range.getClientRects(), ({ top }) => top)).size > 1;
+        }).map((link) => link.textContent));
+        assert.deepEqual(wrapped, []);
+      } else {
+        assert.equal(await rail.count(), 0);
+        assert.equal(await trigger.count(), href === "./" ? 1 : 0);
+      }
+      if (href === "./" && width === directoryBreakpoint - 1) {
+        const hiddenRail = page.locator('nav[aria-label="组件目录"][hidden]');
+        assert.equal(await hiddenRail.count(), 1);
+        assert.equal(await hiddenRail.isVisible(), false);
+        await trigger.press("Enter");
+        const drawer = page.getByRole("dialog", { name: "组件目录", exact: true });
+        await drawer.getByRole("searchbox").waitFor();
+        await page.waitForFunction(() => document.activeElement?.id === "component-directory-search");
+        await page.keyboard.press("Escape");
+        await drawer.waitFor({ state: "hidden" });
+        await trigger.and(page.locator(":focus")).waitFor();
+      }
+    }
+  }, height));
+}
+
+test("the directory searches both names and keeps the full title available", () => scenario(directoryBreakpoint, async (page) => {
+  await open(page, "./");
+  const rail = page.getByRole("navigation", { name: "组件目录" });
+  const search = rail.getByRole("searchbox");
+  const shortLabel = "生成进度与审批";
+  const fullLabel = "生成进度、停止与审批结果";
+  for (const name of [shortLabel, fullLabel]) {
+    await search.fill(name);
+    assert.deepEqual(await rail.getByRole("link").allTextContents(), [shortLabel]);
+  }
+  const link = rail.getByRole("link", { name: shortLabel, exact: true });
+  await search.focus();
+  await page.keyboard.press("Tab");
+  assert.ok(await link.evaluate((element) => document.activeElement === element));
+  await page.getByRole("tooltip").filter({ hasText: fullLabel }).waitFor();
+  const description = await link.evaluate((element) =>
+    document.getElementById(element.getAttribute("aria-describedby"))?.textContent);
+  assert.equal(description, fullLabel);
+  const selectedHref = await link.getAttribute("href");
+  await page.keyboard.press("Enter");
+  await page.waitForURL(new URL(selectedHref, base).href);
+}));
+
+test("the mobile drawer keeps the full title when using the short search term", () => scenario(390, async (page) => {
+  await open(page, "./");
+  await page.getByRole("button", { name: "组件目录", exact: true }).press("Enter");
+  const drawer = page.getByRole("dialog", { name: "组件目录" });
+  await drawer.getByRole("searchbox").fill("生成进度与审批");
+  const link = drawer.getByRole("link", { name: "生成进度、停止与审批结果", exact: true });
+  await link.waitFor();
+  assert.equal(await drawer.getByRole("link").count(), 1);
+}));
 
 test("wrapped source text and its surrounding visual area are inside one clickable link", () => scenario(320, async (page) => {
   await open(page, "?view=review&query=Agent+组件");

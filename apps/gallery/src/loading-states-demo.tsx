@@ -10,10 +10,10 @@ const sample = [
 ];
 const rowLabels = { queued: "待批阅", running: "批阅中", done: "已完成", failed: "失败" } as const;
 type Row = (typeof sample)[number] & { status: keyof typeof rowLabels; attempts: number };
-type Phase = "idle" | "reading" | "processing" | "retrying" | "partial" | "complete";
+type Phase = "idle" | "reading" | "processing" | "retrying" | "stopping" | "stopped" | "partial" | "complete";
 type Queue = { phase: Phase; rows: Row[]; paused: boolean };
 const initial: Queue = { phase: "idle", rows: [], paused: false };
-type Action = { type: "start" } | { type: "pause" } | { type: "receipt"; from: Queue };
+type Action = { type: "start" } | { type: "pause" } | { type: "stop" } | { type: "receipt"; from: Queue };
 
 function receiving(phase: Phase) {
   return phase === "reading" || phase === "processing" || phase === "retrying";
@@ -31,10 +31,21 @@ function reduceQueue(queue: Queue, action: Action): Queue {
     if (queue.phase === "partial") {
       return nextRow(queue.rows.map((row) => row.status === "failed" ? { ...row, status: "queued" } : row), "retrying");
     }
+    if (queue.phase === "stopped") {
+      return queue.rows.length ? nextRow(queue.rows, "processing") : { ...initial, phase: "reading" };
+    }
     return queue.phase === "idle" || queue.phase === "complete" ? { ...initial, phase: "reading" } : queue;
   }
   if (action.type === "pause") return receiving(queue.phase) ? { ...queue, paused: !queue.paused } : queue;
+  if (action.type === "stop") return receiving(queue.phase) ? { ...queue, phase: "stopping", paused: false } : queue;
   if (action.from !== queue || queue.paused) return queue;
+  if (queue.phase === "stopping") {
+    return {
+      ...queue,
+      phase: "stopped",
+      rows: queue.rows.map((row) => row.status === "running" ? { ...row, status: "queued", attempts: row.attempts - 1 } : row),
+    };
+  }
   if (queue.phase === "reading") {
     return nextRow(sample.map((item) => ({ ...item, status: "queued", attempts: 0 })), "processing");
   }
@@ -46,50 +57,61 @@ function reduceQueue(queue: Queue, action: Action): Queue {
 
 const actionLabel: Record<Phase, string> = {
   idle: "读取批阅队列", reading: "正在读取队列", processing: "正在批阅", retrying: "正在重试",
+  stopping: "正在取消批阅", stopped: "继续未完成项",
   partial: "只重试失败项", complete: "重新演练",
 };
 
 export function LoadingStatesDemo() {
   const [queue, dispatch] = useReducer(reduceQueue, initial);
   const primary = useRef<HTMLButtonElement>(null);
-  const pauseFocused = useRef(false);
+  const auxiliaryFocused = useRef(false);
   const { phase, rows, paused } = queue;
-  const busy = receiving(phase);
+  const active = receiving(phase);
+  const stopping = phase === "stopping";
+  const busy = active || stopping;
   useLayoutEffect(() => {
-    if (!busy && pauseFocused.current && document.activeElement === document.body) {
+    if (!busy && auxiliaryFocused.current && document.activeElement === document.body) {
       primary.current?.focus({ preventScroll: true });
-      pauseFocused.current = false;
+      auxiliaryFocused.current = false;
     }
   }, [busy]);
   useEffect(() => {
     if (!busy || paused) return;
-    const timer = window.setTimeout(() => dispatch({ type: "receipt", from: queue }), phase === "reading" ? 2400 : 1800);
+    const delay = stopping ? 600 : phase === "reading" ? 2400 : 1800;
+    const timer = window.setTimeout(() => dispatch({ type: "receipt", from: queue }), delay);
     return () => window.clearTimeout(timer);
-  }, [queue, phase, paused, busy]);
+  }, [queue, phase, paused, busy, stopping]);
 
   const done = rows.filter((row) => row.status === "done").length;
   const failed = rows.filter((row) => row.status === "failed").length;
+  const primaryLabel = phase === "stopped" && rows.length === 0 ? "重新读取队列" : actionLabel[phase];
   const summary: Record<Phase, string> = {
     idle: "读取清单后开始批阅本组示例答卷。",
     reading: "正在读取答卷清单，份数待确认。",
     processing: `清单已返回，共 ${rows.length} 份答卷，正在逐份批阅。`,
     retrying: `正在重试失败的答卷，保留已完成的 ${done} 份。`,
+    stopping: "已请求取消，等待取消回执。",
+    stopped: rows.length ? `已取消批阅，保留已完成的 ${done} 份。可以继续未完成项。` : "已取消读取队列。可以重新读取清单。",
     partial: `${done} 份已完成，${failed} 份失败。失败项可重新批阅。`,
     complete: `${done} 份答卷已全部完成。`,
   };
   return <DemoSection id="loading-states" title="加载与进行中 · 批阅队列" lang="zh">
     <div className="grid max-w-xl gap-3">
       <div className="flex flex-wrap gap-2">
-        <Button ref={primary} loading={busy} onClick={() => dispatch({ type: "start" })}>{actionLabel[phase]}</Button>
-        {busy && <Button variant="outline" aria-pressed={paused} onFocus={() => { pauseFocused.current = true; }}
-          onBlur={(event) => { if (event.relatedTarget) pauseFocused.current = false; }} onClick={() => dispatch({ type: "pause" })}>
+        <Button ref={primary} loading={active} disabled={stopping} onClick={() => dispatch({ type: "start" })}>{primaryLabel}</Button>
+        {active && <Button key="pause" variant="outline" aria-pressed={paused} onFocus={() => { auxiliaryFocused.current = true; }}
+          onBlur={(event) => { if (event.relatedTarget) auxiliaryFocused.current = false; }} onClick={() => dispatch({ type: "pause" })}>
           {paused ? "继续演练" : "暂停演练"}
+        </Button>}
+        {busy && <Button key="stop" variant="outline" loading={stopping} onFocus={() => { auxiliaryFocused.current = true; }}
+          onBlur={(event) => { if (event.relatedTarget) auxiliaryFocused.current = false; }} onClick={() => dispatch({ type: "stop" })}>
+          {stopping ? "正在取消" : "取消批阅"}
         </Button>}
       </div>
       <p role="status" aria-atomic="true" className="text-ui-body">
         {paused ? "演练已暂停，继续后接收下一条回执。" : summary[phase]}
       </p>
-      {phase !== "idle" && <Progress value={phase === "reading" ? null : done} max={rows.length || undefined}>
+      {(rows.length > 0 || phase === "reading" || stopping) && <Progress value={rows.length ? done : null} max={rows.length || undefined}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <ProgressLabel>批阅完成进度</ProgressLabel>
           {rows.length > 0 && <span className="text-ui-meta tabular-nums">{done} / {rows.length} 份</span>}

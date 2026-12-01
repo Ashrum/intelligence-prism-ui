@@ -1,15 +1,15 @@
-import { Loader2Icon } from "lucide-react";
+import { EllipsisIcon } from "lucide-react";
 import type React from "react";
 import { cn } from "../cn.js";
 
 export function Spinner({
   className,
   ...props
-}: React.ComponentProps<typeof Loader2Icon>): React.ReactElement {
+}: React.ComponentProps<typeof EllipsisIcon>): React.ReactElement {
   return (
-    <Loader2Icon
+    <EllipsisIcon
       aria-label="Loading"
-      className={cn("animate-spin motion-reduce:animate-none", className)}
+      className={cn("animate-waiting motion-reduce:animate-none", className)}
       role="status"
       {...props}
     />

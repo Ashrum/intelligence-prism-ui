@@ -1,5 +1,6 @@
 import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
+import { directoryShortLabels } from "./gallery-directory-labels.ts";
 
 type Reference = { label: string; href: string };
 
@@ -179,14 +180,25 @@ export const componentGroups: GalleryGroup[] = [
     { id: "scoped-overlays", label: "嵌套浮层", sample: demo("pack-b-demos"), exports: ["Dialog", "Popover", "Menu", "Sheet", "Drawer", "ToastProvider", "PortalScope", "DatePicker"],
       action: "在对话框内选日期、切换主题密度、逐层关闭", states: "主题和密度继承、菜单禁用、抽屉、关闭顺序及回焦",
       recipes: coss("dialog", "popover", "menu", "sheet", "drawer", "toast"), extension: "PortalScope 提供 OLE 主题、密度和挂载宿主。" },
+    { id: "inline-submission", label: "保存与提交 · 按钮忙碌", sample: demo("inline-submission-demo"), exports: ["Button", "Field", "FieldLabel", "Input"],
+      action: "编辑作业标题、原位保存草稿", states: "待保存、按钮忙碌、保存回执、保存期间继续编辑",
+      options: [controlOptions("Button", { variant: ["default"], size: ["default"] })],
+      implementation: [shared("coss/button"), shared("coss/spinner")], recipes: coss("button", "field", "input"),
+      related: [{ label: "长任务取消与恢复", href: "./#loading-states" }] },
     { id: "loading-states", label: "加载与进行中 · 批阅队列", sample: demo("loading-states-demo"), exports: ["Badge", "Button", "Skeleton", "Progress", "ProgressLabel", "ProgressTrack", "ProgressIndicator"],
-      action: "读取批阅清单、查看逐份进度、只重试失败项", states: "加载按钮、首次读取骨架、总量未知、完成数、部分失败与重试完成",
+      action: "读取批阅清单、查看逐份进度、取消后继续、只重试失败项",
+      states: "首次读取骨架、总量未知、实收计数、取消回执、恢复未完成项、部分失败与重试完成",
       options: [
         controlOptions("Button", { variant: ["default", "outline"], size: ["default"] }),
         controlOptions("Badge", { variant: ["success", "error", "info", "outline"], size: ["default"] }),
       ],
       implementation: [shared("coss/button"), shared("coss/spinner"), shared("coss/skeleton"), shared("coss/progress")],
-      recipes: coss("button", "skeleton", "progress"), related: [{ label: "图表加载与刷新", href: "./#data-textures" }] },
+      recipes: coss("button", "skeleton", "progress"),
+      related: [{ label: "原位保存", href: "./#inline-submission" }, { label: "Agent 等待与审批", href: "./#agent-loading" },
+        { label: "图表加载与刷新", href: "./#data-textures" }] },
+    { id: "agent-loading", label: "Agent 等待、输出与审批", sample: demo("agent-loading-demo"), exports: ["Button", "Spinner"], aiExports: ["Message", "Confirmation"],
+      action: "等待 Agent 响应、阅读流式草案、批准或拒绝", states: "等待首字、逐段输出、静态审批、批准与拒绝回执",
+      implementation: [shared("coss/spinner")], related: [{ label: "批阅队列进度", href: "./#loading-states" }] },
     { id: "page-states", label: "页面反馈", sample: demo("pack-b-demos"), exports: ["PageStatePanel", "Button", "Spinner"],
       action: "恢复失败、清空筛选、重试失败项", states: "加载、空、错误、部分成功、无结果、无权限",
       implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "OLE 面板规定状态、图标和恢复回调。Button 和 Spinner 是内部使用的基础件。" },
@@ -316,7 +328,7 @@ const searchIndex = galleryGroups.map((group) => ({
       names: (family ? [component, family] : [component]).map(searchText),
       values: values.map(searchText),
     }));
-    const text = searchText([group.collection, group.label, id, label, ...apiNames, example.practice?.label, action, states, extension,
+    const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, example.practice?.label, action, states, extension,
       ...controls.flatMap(({ values }) => values),
       ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" "));
     return { example, apiNames, text, controls };
