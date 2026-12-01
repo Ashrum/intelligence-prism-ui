@@ -1,6 +1,4 @@
-"use client";
-
-import { FileIcon, FilePlus, X } from "lucide-react";
+import { Eye, FileIcon, FilePlus, X } from "lucide-react";
 import { useId, useRef, useState, type ReactElement } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
@@ -55,9 +53,14 @@ export interface FileUploadProps {
   onValueChange?: (files: File[]) => void;
   onReject?: (rejected: FileRejection[]) => void;
   label?: string;
+  /** Enables a file drop area alongside the keyboard-accessible picker. */
+  dropLabel?: string;
   queueLabel?: string;
   hint?: string;
   removeLabel?: (file: File) => string;
+  /** The host controls the preview and can return focus to its row trigger. */
+  onPreview?: (file: File, trigger: HTMLButtonElement) => void;
+  previewLabel?: (file: File) => string;
   rejectionLabel?: (rejection: FileRejection) => string;
   disabled?: boolean;
   className?: string;
@@ -65,13 +68,15 @@ export interface FileUploadProps {
 
 export function FileUpload({
   accept, maxSize, multiple = true, value: controlledValue, defaultValue = [], onValueChange, onReject,
-  label = multiple ? "Choose files" : "Choose file", queueLabel = "Selected files", hint,
+  label = multiple ? "Choose files" : "Choose file", dropLabel, queueLabel = "Selected files", hint,
   removeLabel = (file) => `Remove ${file.name}`,
+  onPreview, previewLabel = (file) => `Preview ${file.name}`,
   rejectionLabel = ({ file, reason }) => `${file.name}: ${reason === "size" ? "File is too large" : "File type is not accepted"}`,
   disabled, className,
 }: FileUploadProps): ReactElement {
   const [value, setValue] = useState(defaultValue);
   const [rejected, setRejected] = useState<FileRejection[]>([]);
+  const [dragging, setDragging] = useState(false);
   const current = controlledValue ?? value;
   const files = multiple ? current : current.slice(0, 1);
   const input = useRef<HTMLInputElement>(null);
@@ -85,6 +90,20 @@ export function FileUpload({
     if (controlledValue === undefined) setValue(next);
     onValueChange?.(next);
   }
+
+  function selectFiles(selected: readonly File[]) {
+    if (disabled) return;
+    const { accepted, rejected: invalid } = filterSelectedFiles(selected, accept, maxSize);
+    setRejected(invalid);
+    if (invalid.length) onReject?.(invalid);
+    if (accepted.length) update(multiple ? [...files, ...accepted] : accepted.slice(0, 1));
+  }
+
+  const picker = (
+    <Button ref={trigger} variant="outline" disabled={disabled} aria-describedby={description || undefined} onClick={() => input.current?.click()}>
+      <FilePlus aria-hidden="true" /> {label}
+    </Button>
+  );
 
   return (
     <Field disabled={disabled} className={cn("min-w-0", className)} data-slot="file-upload">
@@ -100,16 +119,34 @@ export function FileUpload({
         aria-label={label}
         hidden
         onChange={(event) => {
-          const { accepted, rejected: invalid } = filterSelectedFiles(Array.from(event.currentTarget.files ?? []), accept, maxSize);
+          const selected = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
-          setRejected(invalid);
-          if (invalid.length) onReject?.(invalid);
-          if (accepted.length) update(multiple ? [...files, ...accepted] : accepted.slice(0, 1));
+          selectFiles(selected);
         }}
       />
-      <Button ref={trigger} variant="outline" disabled={disabled} aria-describedby={description || undefined} onClick={() => input.current?.click()}>
-        <FilePlus aria-hidden="true" /> {label}
-      </Button>
+      {dropLabel ? (
+        <div role="group" aria-label={dropLabel} data-slot="file-upload-dropzone" data-dragging={(!disabled && dragging) || undefined}
+          className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-input bg-card p-4 data-dragging:border-ring data-dragging:bg-accent"
+          onDragOver={(event) => {
+            if (!event.dataTransfer.types.includes("Files")) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = disabled ? "none" : "copy";
+            setDragging(!disabled);
+          }}
+          onDragLeave={(event) => {
+            if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setDragging(false);
+          }}
+          onDrop={(event) => {
+            if (!event.dataTransfer.types.includes("Files")) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setDragging(false);
+            selectFiles(Array.from(event.dataTransfer.files));
+          }}>
+          <span className="text-sm text-muted-foreground">{dropLabel}</span>
+          {picker}
+        </div>
+      ) : picker}
       {fileHint && <FieldDescription id={hintId} className="tabular-nums">{fileHint}</FieldDescription>}
       {files.length > 0 && (
         <ul aria-label={queueLabel} role="list" className="grid w-full gap-1">
@@ -123,8 +160,13 @@ export function FileUpload({
                 <span data-slot="attachment-title" className="block wrap-anywhere font-medium">{file.name}</span>
                 <span data-slot="attachment-description" className="block text-xs text-muted-foreground tabular-nums">{formatFileSize(file.size)}</span>
               </div>
-              <div data-slot="attachment-actions" className="flex shrink-0 items-center justify-center pointer-coarse:size-11">
+              <div data-slot="attachment-actions" className="flex shrink-0 items-center justify-center gap-1">
+                {onPreview && <Button data-slot="attachment-preview" variant="ghost" size="icon-xs" aria-label={previewLabel(file)}
+                  className="pointer-coarse:size-11" disabled={disabled} onClick={(event) => onPreview(file, event.currentTarget)}>
+                  <Eye aria-hidden="true" />
+                </Button>}
                 <Button data-slot="attachment-action" variant="ghost" size="icon-xs" aria-label={removeLabel(file)} disabled={disabled}
+                  className="pointer-coarse:size-11"
                   onClick={() => { update(files.filter((_, position) => position !== index)); trigger.current?.focus(); }}>
                   <X aria-hidden="true" />
                 </Button>

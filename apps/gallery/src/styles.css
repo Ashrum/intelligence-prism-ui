@@ -45,7 +45,7 @@
 }
 
 .site-navigation, .site-settings { display: flex; gap: var(--ole-spacing-4); align-items: center; }
-@media (max-width: 560px) {
+@media (width < 768px) {
   .site-header { grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--ole-spacing-8); }
   .site-navigation { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
   .site-settings { grid-column: 2; grid-row: 1; }

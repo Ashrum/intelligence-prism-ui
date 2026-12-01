@@ -58,6 +58,8 @@ export * from "./date-picker.js";
 export * from "./particles/editable.js";
 export * from "./particles/file-upload.js";
 export * from "./particles/filter-bar.js";
+export * from "./particles/query-filters.js";
+export * from "./particles/bulk-action-bar.js";
 export * from "./particles/tags-input.js";
 export * from "./layout/contracts.js";
 export * from "./layout/drawer-channel.js";
