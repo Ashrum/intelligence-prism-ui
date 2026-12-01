@@ -177,7 +177,7 @@ function Toasts({
                       className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                       data-slot="toast-icon"
                     >
-                      <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive-foreground in-data-[type=info]:text-info-foreground in-data-[type=success]:text-success-foreground in-data-[type=warning]:text-warning-foreground" />
+                      <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-error-border in-data-[type=info]:text-info-border in-data-[type=success]:text-success-border in-data-[type=warning]:text-warning-border" />
                     </div>
                   )}
 
@@ -270,7 +270,7 @@ function AnchoredToasts({
                           className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
                           data-slot="toast-icon"
                         >
-                          <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive-foreground in-data-[type=info]:text-info-foreground in-data-[type=success]:text-success-foreground in-data-[type=warning]:text-warning-foreground" />
+                          <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-error-border in-data-[type=info]:text-info-border in-data-[type=success]:text-success-border in-data-[type=warning]:text-warning-border" />
                         </div>
                       )}
 

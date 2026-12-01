@@ -13,10 +13,10 @@ const alertVariants = cva(
         default:
           "bg-card [&>svg]:text-muted-foreground",
         error:
-          "border-error-border bg-error-surface [&>svg]:text-destructive-foreground",
-        info: "border-info-border bg-info [&>svg]:text-info-foreground",
-        success: "border-success-border bg-success [&>svg]:text-success-foreground",
-        warning: "border-warning-border bg-warning [&>svg]:text-warning-foreground",
+          "border-error-border bg-error-surface [&>svg]:text-error-border",
+        info: "border-info-border bg-info [&>svg]:text-info-border",
+        success: "border-success-border bg-success [&>svg]:text-success-border",
+        warning: "border-warning-border bg-warning [&>svg]:text-warning-border",
       },
     },
   },

@@ -40,11 +40,11 @@ export const buttonVariants = cva(
         ai:
           "border-transparent bg-ai text-ai-foreground hover:bg-ai-hover active:bg-ai-pressed data-pressed:bg-ai-pressed",
         destructive:
-          "border-destructive bg-destructive text-danger-ink hover:bg-danger-hover active:bg-danger-pressed data-pressed:bg-danger-pressed",
+          "border-destructive bg-destructive text-danger-ink not-aria-disabled:[&:where([aria-pressed=true])]:bg-danger-selected not-aria-disabled:hover:bg-danger-hover not-aria-disabled:active:bg-danger-pressed not-aria-disabled:data-pressed:bg-danger-pressed",
         magenta:
           "border-transparent bg-magenta-solid text-magenta-solid-foreground hover:bg-magenta-solid-hover active:bg-magenta-solid-hover data-pressed:bg-magenta-solid-hover",
         "destructive-outline":
-          "border-border bg-card text-destructive-foreground hover:border-error-border hover:bg-error-surface data-pressed:border-error-border data-pressed:bg-error-surface",
+          "border-border bg-card text-destructive-foreground not-aria-disabled:hover:border-error-border not-aria-disabled:hover:bg-error-surface not-aria-disabled:hover:text-error-foreground not-aria-disabled:data-pressed:border-error-border not-aria-disabled:data-pressed:bg-error-surface not-aria-disabled:data-pressed:text-error-foreground",
         ghost:
           "border-transparent text-foreground hover:bg-accent data-pressed:bg-accent",
         link: "border-transparent text-foreground underline-offset-4 hover:underline data-pressed:underline",

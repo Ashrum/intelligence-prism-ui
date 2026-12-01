@@ -6,6 +6,7 @@ import { test } from "node:test";
 const styles = new URL("../styles/", import.meta.url);
 const coss = new URL("../src/coss/", import.meta.url);
 const tokens = readFileSync(new URL("tokens.css", styles));
+const hash = (value: Buffer | string) => createHash("sha256").update(value).digest("hex");
 const registeredTokens = new Set(
   Array.from(tokens.toString().matchAll(/(^|\s)(--ole-[\w-]+)\s*:/g), ([, , name]) => name),
 );
@@ -17,13 +18,38 @@ function assertRegisteredTokens(source: string, filename: string) {
   }
 }
 
-test("tokens.css matches the generated Geist candidate artifact across LF and CRLF checkouts", () => {
-  // open-learning-engine 6b42c2e generated/tokens.css
+test("tokens.css matches the generated v1.2.2-m2 artifact across LF and CRLF checkouts", () => {
   const expected = [
-    "33fcf474f59954e78f42861ebeaf84e89713a4cb3aee64c90d870dc2554ff1a8", // Git blob (LF)
-    "b8c0761d3400787f5615afde8d2275f051e90ae5c0aff66d37fdf11b39f46883", // Windows checkout (CRLF)
+    "71643d51da61b404af7fdde9ac788e34d15a9e58abedf3c32475d8383d6dc003", // Git blob (LF)
+    "adc2178412773fc6f4036653be0a97df79cce87b028f507dc9caefb53d53b175", // Windows checkout (CRLF)
   ];
-  assert.ok(expected.includes(createHash("sha256").update(tokens).digest("hex")));
+  assert.ok(expected.includes(hash(tokens)));
+  const baseline = tokens.toString().replaceAll("\r\n", "\n").replace(/^  --ole-feedback-[\w-]+:[^\n]+\n/gm, "");
+  assert.equal(hash(baseline), "33fcf474f59954e78f42861ebeaf84e89713a4cb3aee64c90d870dc2554ff1a8");
+});
+
+test("public feedback utilities resolve to their intended semantic roles", () => {
+  const workbench = readFileSync(new URL("theme-workbench.css", styles), "utf8");
+  const colors = Object.fromEntries([...workbench.matchAll(/--color-([\w-]+): var\(--ole-([\w-]+)\);/g)].map(([, utility, token]) => [utility, token]));
+  for (const role of ["info", "success", "warning"]) {
+    assert.equal(colors[role], `feedback-${role}-subtle-bg`);
+    assert.equal(colors[`${role}-foreground`], `feedback-${role}-subtle-fg`);
+    assert.equal(colors[`${role}-border`], `feedback-${role}-ui`);
+    assert.equal(colors[`${role}-text`], `feedback-${role}-text`);
+  }
+  for (const [utility, token] of Object.entries({
+    destructive: "solid-bg",
+    "destructive-foreground": "text",
+    "danger-ink": "solid-fg",
+    "danger-hover": "solid-bg-hover",
+    "danger-pressed": "solid-bg-pressed",
+    "danger-selected": "solid-bg-selected",
+    "error-surface": "subtle-bg",
+    "error-foreground": "subtle-fg",
+    "error-border": "ui",
+  })) assert.equal(colors[utility], `feedback-danger-${token}`);
+  assert.equal(colors.ai, "action-ai-bg");
+  assert.equal(colors["focus-inset-danger"], "focus-inset-on-danger");
 });
 
 test("the workbench and ruler styles consume the default palettes directly", () => {

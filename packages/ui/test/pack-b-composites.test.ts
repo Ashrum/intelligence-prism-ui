@@ -57,7 +57,7 @@ test("badge, tab and pagination render their default geometry and readable state
     assert.ok(classList(link).includes("tabular-nums"));
     if (!render) {
       assert.ok(classList(link).includes("rounded-md"));
-      assert.ok(classList(link).includes("bg-info"));
+      assert.ok(classList(link).includes("bg-[color:var(--ole-accent-blue-subtle-bg)]"));
     }
   }
 });
@@ -68,7 +68,7 @@ test("progress has a visible indeterminate treatment and numeric readings stay t
   ));
   assert.doesNotMatch(html, /aria-valuenow/);
   assert.ok(classList(slot(html, "progress-track")).includes("rounded-xs"));
-  assert.ok(classList(slot(html, "progress-indicator")).includes("bg-info-border"));
+  assert.ok(classList(slot(html, "progress-indicator")).includes("bg-[color:var(--ole-accent-blue-ui)]"));
   assert.ok(classList(slot(html, "progress-indicator")).includes("data-indeterminate:border-dashed"));
   assert.match(slot(html, "progress-indicator"), /data-indeterminate=""/);
 

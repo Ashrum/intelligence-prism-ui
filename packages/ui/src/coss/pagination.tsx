@@ -60,7 +60,7 @@ export function PaginationLink({
     "aria-current": isActive ? ("page" as const) : undefined,
     className: cn(
       !render && buttonVariants({ size, variant: isActive ? "outline" : "ghost" }),
-      !render && isActive && "border-info-border bg-info text-info-foreground hover:bg-accent hover:text-accent-foreground data-pressed:bg-accent",
+      !render && isActive && "border-[color:var(--ole-accent-blue-ui)] bg-[color:var(--ole-accent-blue-subtle-bg)] text-[color:var(--ole-accent-blue-subtle-fg)] hover:bg-accent hover:text-accent-foreground data-pressed:bg-accent",
       "tabular-nums",
       className,
     ),
