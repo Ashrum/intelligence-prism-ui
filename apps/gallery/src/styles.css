@@ -46,6 +46,7 @@
 
 .site-navigation, .site-settings { display: flex; gap: var(--ole-spacing-4); align-items: center; }
 @media (width < 768px) {
+  .gallery { --gallery-section-scroll-margin: calc(2 * var(--ole-spacing-48)); }
   .site-header { grid-template-columns: minmax(0, 1fr) auto; padding-block: var(--ole-spacing-8); }
   .site-navigation { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
   .site-settings { grid-column: 2; grid-row: 1; }
@@ -162,7 +163,7 @@
   gap: var(--ole-spacing-12);
   min-inline-size: 0;
   padding-block: var(--ole-spacing-12) var(--ole-spacing-32);
-  scroll-margin-top: 72px;
+  scroll-margin-top: var(--gallery-section-scroll-margin, 72px);
 }
 
 .demo-canvas {
