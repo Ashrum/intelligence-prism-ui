@@ -379,38 +379,80 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   for (const source of ["模型建议", "规则校验", "人工核验"]) await seen(page, source);
 }, 320));
 
-// The left rail clips spare letters in overflow columns; DOM text alone includes them.
-function visiblePaperLetters(rail) {
+// The rails clip spare labels. Measure the painted row/column instead of counting DOM nodes.
+function paperMarks(rail) {
   return rail.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
-    const letters = [];
+    const marks = [];
     for (const mark of element.querySelectorAll("span")) {
       const range = document.createRange();
       range.selectNodeContents(mark);
       const glyph = range.getBoundingClientRect();
       if (!glyph.width || glyph.right <= bounds.left || glyph.left >= bounds.right ||
           glyph.bottom <= bounds.top || glyph.top >= bounds.bottom) continue;
-      letters.push({ label: mark.textContent, complete: glyph.top >= bounds.top - 1 && glyph.bottom <= bounds.bottom + 1 });
+      marks.push({ label: mark.textContent, x: glyph.x - bounds.x, y: glyph.y - bounds.y,
+        complete: glyph.left >= bounds.left - 1 && glyph.right <= bounds.right + 1 &&
+          glyph.top >= bounds.top - 1 && glyph.bottom <= bounds.bottom + 1 });
     }
-    return letters;
+    return marks;
   });
 }
 
+async function ticksBelowLastLetter(page, rail, stage) {
+  // Z starts at 1600px. Inspect pixels in the next unlabeled major division.
+  await stage.evaluate((el) => { el.scrollTop = 1500; });
+  const box = await rail.boundingBox();
+  const image = await page.screenshot({ clip: { x: box.x + box.width - 5, y: box.y + 1664, width: 4, height: 24 }, scale: "css" });
+  const [major, majorBlank, minor, minorBlank] = await page.evaluate(async (base64) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + base64;
+    await img.decode();
+    const context = new OffscreenCanvas(img.width, img.height).getContext("2d");
+    context.drawImage(img, 0, 0);
+    const pixel = (x, y) => [...context.getImageData(x, y, 1, 1).data].join();
+    return [pixel(0, 0), pixel(0, 8), pixel(3, 16), pixel(3, 8)];
+  }, image.toString("base64"));
+  assert.notEqual(major, majorBlank, "major tick continues below Z");
+  assert.notEqual(minor, minorBlank, "minor tick continues below Z");
+}
+
 for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
-  test(`paper ruler shows 00–07 and adaptive A–Z outside the sheet at ${width}px`, () => scenario("paper ruler", async (page) => {
+  test(`paper ruler fits complete coordinates at fixed pitches outside the sheet at ${width}px`, () => scenario("paper ruler", async (page) => {
     await page.emulateMedia({ colorScheme: theme });
     await at(page, "?fixture=focus");
     const sheet = page.locator(".fixture-focus-sheet");
     const paper = sheet.getByRole("article", { name: "原卷 · 数学第 6 题" });
+    const top = sheet.locator(".prism-paper-top");
     const left = sheet.locator(".prism-paper-left");
-    await shown(sheet.locator(".prism-paper-top"));
+    const stage = page.locator('[data-slot="workbench-focus-stage"]');
+    await shown(top);
     await shown(left);
-    assert.deepEqual(await sheet.locator(".prism-paper-top span:visible").allTextContents(),
-      ["00", "01", "02", "03", "04", "05", "06", "07"]);
+    const checkColumns = async () => {
+      const columns = await paperMarks(top);
+      const room = await top.evaluate((el) => el.clientWidth);
+      assert.ok(columns.length > 0 && columns.length <= 8 && columns.every((mark) => mark.complete), JSON.stringify(columns));
+      assert.ok(columns.length === 8 || room < (columns.length * 160) + 18, "use available width");
+      columns.forEach((mark, i) => {
+        assert.equal(mark.label, String(i).padStart(2, "0"));
+        assert.ok(Math.abs(mark.x - columns[0].x - i * 160) <= 1);
+      });
+      return columns.length;
+    };
+    const initialColumns = await checkColumns();
+    const resize = async (nextWidth) => {
+      await page.setViewportSize({ width: nextWidth, height: 900 });
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    };
+    await resize(width === 390 ? 1920 : 390);
+    const resizedColumns = await checkColumns();
+    assert.ok(width === 390 ? resizedColumns > initialColumns : resizedColumns < initialColumns);
+    await resize(width);
+    assert.equal(await checkColumns(), initialColumns);
     const checkLetters = async () => {
-      const rows = await visiblePaperLetters(left);
+      const rows = await paperMarks(left);
       assert.ok(rows.length > 0 && rows.length <= 26 && rows.every((row) => row.complete));
       assert.equal(rows.map((row) => row.label).join(""), "ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0, rows.length));
+      rows.forEach((mark, i) => assert.ok(Math.abs(mark.y - rows[0].y - i * 64) <= 1));
       return rows.length;
     };
     const initial = await checkLetters();
@@ -422,13 +464,22 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
 
     await paper.evaluate((el) => { el.style.minHeight = "2671px"; });
     assert.equal(await checkLetters(), 26);
+    await ticksBelowLastLetter(page, left, stage);
+    await stage.evaluate((el) => { el.scrollTop = 0; });
     await paper.evaluate((el) => { el.style.minHeight = "1173px"; });
     const shortened = await checkLetters();
     assert.ok(shortened > initial && shortened < 26);
     await paper.evaluate((el) => el.style.removeProperty("min-height"));
     assert.equal(await checkLetters(), initial);
-    const stage = page.locator('[data-slot="workbench-focus-stage"]');
     assert.ok(await stage.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    await page.emulateMedia({ forcedColors: "active" });
+    const systemColors = await top.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { foreground: style.color, background: style.backgroundColor, ticks: style.backgroundImage };
+    });
+    assert.notEqual(systemColors.foreground, systemColors.background);
+    assert.match(systemColors.ticks, /repeating-linear-gradient/);
+    await page.emulateMedia({ forcedColors: "none" });
 
     await at(page, "./#foundations");
     const structural = page.locator("#foundations .prism-paper-frame");

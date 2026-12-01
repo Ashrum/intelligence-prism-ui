@@ -6,7 +6,7 @@ const paperRows = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
 export interface PrismRulerShellProps extends ComponentProps<"div"> {
   maxWidth?: number | string;
-  /** Paper prints 00–07 and height-dependent A–Z coordinates by default. Indexed frames the supplied labels. */
+  /** Paper prints the coordinates that fit, up to 07 and Z. Indexed frames the supplied labels. */
   appearance?: "paper" | "indexed";
   /** Allocate visible rails inside the assigned canvas width. */
   inset?: boolean;

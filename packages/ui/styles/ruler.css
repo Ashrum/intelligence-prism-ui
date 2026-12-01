@@ -283,8 +283,12 @@
 /* Printed coordinates stay attached to the paper, including when an inspector
    narrows the canvas. Structural labels use the responsive rails below. */
 .prism-paper-frame[data-coordinate-grid] {
-  --prism-paper-base-row: var(--prism-ruler-major-step);
+  --prism-paper-column-step: calc(10 * var(--ole-spacing-16));
   --prism-paper-left-width: var(--ole-spacing-16);
+  --prism-paper-line: light-dark(color-mix(in srgb, var(--ole-border-subtle) 96%, var(--ole-ruler-label)), var(--ole-border-subtle));
+  --prism-ruler-major-ink: light-dark(color-mix(in srgb, var(--ole-ruler-label) 30%, var(--ole-surface-layer-1)), var(--ole-ruler-tick-major));
+  --prism-ruler-minor-ink: var(--prism-paper-line);
+  --prism-paper-caption: light-dark(color-mix(in srgb, var(--ole-ruler-label) 50%, var(--ole-surface-layer-1)), var(--ole-ruler-label));
   margin-block-start: var(--prism-paper-top-height);
   margin-inline-start: var(--prism-paper-left-width);
   border-radius: 0;
@@ -292,32 +296,49 @@
 
 .prism-paper-frame[data-coordinate-grid] > .prism-paper-surface { border-radius: 0; }
 
+.prism-paper-frame[data-coordinate-grid] > :is(.prism-paper-top, .prism-paper-left) {
+  display: grid;
+  align-content: start;
+  overflow: clip;
+  color: var(--prism-paper-caption);
+}
+
 .prism-paper-frame[data-coordinate-grid] > .prism-paper-top {
-  display: grid;
-  padding-inline: 0;
-}
-
-.prism-paper-frame[data-coordinate-grid] > .prism-paper-top > span {
+  /* Fit whole two-digit labels; the rest flow into clipped overflow rows. */
+  grid-template-columns: repeat(auto-fill, 2ch);
+  grid-auto-rows: 100%;
+  row-gap: 1em;
+  column-gap: calc(var(--prism-paper-column-step) - 2ch);
+  padding-block-start: var(--ole-ruler-border-width);
   padding-inline-start: var(--ole-spacing-6);
+  padding-inline-end: 0;
 }
 
-/* Fit whole letter labels in the first column. Spare letters flow into
-   clipped columns. Tall sheets spread A–Z and their graduations together. */
+/* Fixed type and tick pitches keep their origin when the sheet changes size.
+   Overflow columns hide spare letters. Graduations continue below Z. */
 .prism-paper-frame[data-coordinate-grid] > .prism-paper-left {
-  --prism-ruler-major-step: max(var(--prism-paper-base-row), calc(100% / 26));
-  --prism-ruler-minor-step: calc(var(--prism-ruler-major-step) / 4);
-  display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 100%;
   grid-template-rows: repeat(auto-fill, 1em);
   row-gap: calc(var(--prism-ruler-major-step) - 1em);
-  align-content: start;
-  overflow: clip;
 }
 
 .prism-paper-frame[data-coordinate-grid] > .prism-paper-left > span {
   padding-inline-end: var(--prism-ruler-major-length);
   text-align: center;
+}
+
+@media (forced-colors: active) {
+  .prism-paper-frame[data-coordinate-grid] {
+    --prism-paper-line: CanvasText;
+    --prism-ruler-major-ink: CanvasText;
+    --prism-ruler-minor-ink: CanvasText;
+    --prism-paper-caption: CanvasText;
+  }
+  .prism-paper-frame[data-coordinate-grid] > :is(.prism-paper-top, .prism-paper-left) {
+    forced-color-adjust: none;
+    background-color: Canvas;
+  }
 }
 
 @supports (container-type: inline-size) {

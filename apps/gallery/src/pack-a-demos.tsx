@@ -8,6 +8,7 @@ import {
   Switch, Textarea, Toggle, ToastPrimitive, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
+import { ChartLoadingDemo } from "./chart-loading-demo";
 import { DraftConfirmation } from "./draft-confirmation";
 import { GallerySelect } from "./gallery-select";
 
@@ -122,11 +123,6 @@ function StructuralRulerDemo() {
   );
 }
 
-const retestCounts = [
-  { label: "已补回", count: 24, series: 1 },
-  { label: "未补回", count: 6, series: 2 },
-] as const;
-const retestTotal = retestCounts.reduce((total, entry) => total + entry.count, 0);
 const textureScenarios = { standard: "常规", nearlyDone: "接近完成", thin: "细轨道", compact: "紧凑" };
 
 function DataTextureDemo() {
@@ -156,27 +152,7 @@ function DataTextureDemo() {
           </Meter>
           <p className="text-ui-hint text-muted-foreground">已批阅 {marked} 份 · 待批阅 {total - marked} 份</p>
         </div>
-        <figure className="grid gap-2">
-          <figcaption className="text-ui-action">再考结果 · {retestTotal} 项次</figcaption>
-          <ul className="foundation-retest-bars">
-            {retestCounts.map(({ label, count, series }) => {
-              const patterned = hatched && series === 2;
-              return (
-                <li key={label}>
-                  <div className="foundation-retest-plot" aria-hidden="true">
-                    {count > 0 && (
-                      <span data-series={series} className={patterned ? "prism-data-hatch" : undefined}
-                        style={{ height: `${100 * count / retestTotal}%` }}>
-                        {patterned && <span className="prism-hatch-ink" />}
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-ui-hint">{label} <b className="tabular-nums">{count}</b></span>
-                </li>
-              );
-            })}
-          </ul>
-        </figure>
+        <ChartLoadingDemo hatched={hatched} />
       </div>
     </section>
   );

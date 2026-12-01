@@ -41,7 +41,7 @@ test("ruler mobile, top-only and full tiers have mutually exclusive query paths"
   assert.doesNotMatch(containerSupport, /@media/);
   assert.doesNotMatch(fallback, /@container/);
   assert.equal(ruler.match(/@container /g)?.length, containerSupport.match(/@container /g)?.length);
-  assert.equal(ruler.match(/@media /g)?.length, fallback.match(/@media /g)?.length);
+  assert.equal(ruler.match(/@media \(min-width:/g)?.length, fallback.match(/@media \(min-width:/g)?.length);
 
   const shell = block(ruler, ".prism-ruler-shell");
   assert.match(shell, /container: prism-ruler-shell \/ inline-size;/);
@@ -163,7 +163,7 @@ test("paper marks highlight the selected label and a graduation facing the sheet
   assert.match(left, /block-size: var\(--ole-ruler-cursor-thickness\);/);
 });
 
-test("paper without structural labels prints eight zero-based columns and the Swiss row alphabet", () => {
+test("plain paper supplies a bounded coordinate alphabet and fits its labels at fixed pitches", () => {
   const bare = renderToStaticMarkup(createElement(PrismRulerShell, null, "Paper"));
   assert.match(bare, /data-appearance="paper"/);
   const top = bare.match(/<div class="prism-paper-top" aria-hidden="true">(.+?)<\/div>/)?.[1];
@@ -171,6 +171,14 @@ test("paper without structural labels prints eight zero-based columns and the Sw
   assert.match(bare, /data-coordinate-grid="true"/);
   const left = bare.match(/<div class="prism-paper-left" aria-hidden="true">(.+?)<\/div>/)?.[1];
   assert.equal(left, Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", label => `<span>${label}</span>`).join(""));
+  const frame = block(ruler, ".prism-paper-frame[data-coordinate-grid]");
+  assert.match(frame, /--prism-paper-column-step: calc\(10 \* var\(--ole-spacing-16\)\)/);
+  const horizontal = block(ruler, ".prism-paper-frame[data-coordinate-grid] > .prism-paper-top");
+  assert.match(horizontal, /repeat\(auto-fill, 2ch\)/);
+  assert.match(horizontal, /column-gap: calc\(var\(--prism-paper-column-step\) - 2ch\)/);
+  const vertical = block(ruler, ".prism-paper-frame[data-coordinate-grid] > .prism-paper-left");
+  assert.match(vertical, /row-gap: calc\(var\(--prism-ruler-major-step\) - 1em\)/);
+  assert.doesNotMatch(vertical, /--prism-ruler-major-step:/);
   assert.doesNotMatch(bare, /prism-ruler-origin|prism-ruler-mark|data-active/);
   const plain = renderToStaticMarkup(createElement(PrismRulerShell, { appearance: "indexed" }, "Plain canvas"));
   assert.doesNotMatch(plain, /prism-ruler-marks|prism-paper-top|prism-paper-left/);

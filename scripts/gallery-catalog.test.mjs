@@ -10,7 +10,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 31);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 33);
   for (const example of examples) {
     for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
     for (const name of example.aiExports ?? []) {
@@ -103,5 +103,7 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
   assert.ok(ids("工作台场景 焦点").includes("split"));
   assert.ok(ids("ｔａｎｓｔａｃｋ virtual").includes("virtual-list"));
   assert.deepEqual(ids("Dice UI"), ["tags-input", "editable", "file-upload"]);
+  assert.ok(ids("加载 只重试失败项").includes("loading-states"));
+  assert.ok(ids("图表 刷新 零值").includes("data-textures"));
   assert.deepEqual(ids("xq89--no-match"), []);
 });

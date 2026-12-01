@@ -83,6 +83,7 @@ import { ComponentDirectory, GalleryReview } from "./gallery-index";
 import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
+import { LoadingStatesDemo } from "./loading-states-demo";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
 import { PackEFixtures, PackESceneLinks, readPackEExample } from "./pack-e-fixtures";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
@@ -492,6 +493,7 @@ export function App() {
                       <BreadcrumbDemo />
                       <ChapterTreeDemo />
                       <ExamStepperDemo />
+                      <LoadingStatesDemo />
                       <ProgressAndBadges />
                       <Overlays />
                       <ScopedOverlaysDemo />

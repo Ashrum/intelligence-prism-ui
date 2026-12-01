@@ -592,7 +592,7 @@
 .layout-fixture [data-slot="workbench-focus-stage"] {
   padding-block: var(--wb-stage-padding);
   /* Match the original analytics paper surround in light mode. */
-  background-color: var(--ole-surface-layer-0);
+  background-color: light-dark(var(--ole-surface-layer-1), var(--ole-surface-layer-0));
 }
 
 .fixture-focus-sheet { min-block-size: 100%; }
