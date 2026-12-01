@@ -1,6 +1,6 @@
 import type { GalleryExample } from "./gallery-catalog.ts";
 
-const hostBase = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/4ae2f579507577c669aec25466707b03bb958d95/src/features/teacher";
+const hostBase = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fd6a5d3090eafc42cb20bbea5d9cdb950b4beb66/src/features/teacher";
 const candidate = "agent-workspace-candidate";
 const workSurface = `${candidate}/work-surface`;
 const agent = "agent-workspace-page";
@@ -36,14 +36,14 @@ const previewDrivers = [
 ];
 const directoryHost = host("既有 ConversationDirectory", "agent-home/ConversationDirectory.tsx#L37");
 const entry = host("候选教师入口", `${candidate}/AgentWorkspaceCandidateEntry.tsx`);
-const draft = host("候选草稿与附件适配", `${candidate}/candidate-draft.ts#L195`);
-const response = host("工作台流式正文", `${agent}/AgentStreamMarkdown.tsx#L72`);
-const output = host("工作台代码高亮与导出许可", `${agent}/AgentCodeOutput.tsx#L61`);
-const generation = host("工作台生成阶段及控制", `${candidate}/CandidateGenerationControls.tsx#L24`);
-const original = host("工作台原消息附件绑定", `${workSurface}/OriginalAttachmentWorkSurface.tsx#L48`);
-const basket = host("工作台共享题篮入口", `${workSurface}/WorkSurfaceBasket.tsx#L22`);
-const paper = host("工作台固定版与编排", `${workSurface}/PaperWorkSurface.tsx#L117`);
-const layout = host("工作台分栏、活动对象和返回", `${workSurface}/use-agent-work-surface.ts#L38`);
+const draft = host("候选草稿与附件适配", `${candidate}/candidate-draft.ts#L25`);
+const response = host("工作台流式正文", `${agent}/AgentStreamMarkdown.tsx#L109`);
+const output = host("工作台代码高亮与导出许可", `${agent}/AgentCodeOutput.tsx#L83`);
+const generation = host("工作台生成阶段及控制", `${candidate}/CandidateGenerationControls.tsx#L14`);
+const original = host("工作台原消息附件绑定", `${workSurface}/OriginalAttachmentWorkSurface.tsx#L67`);
+const basket = host("工作台共享题篮入口", `${workSurface}/WorkSurfaceBasket.tsx#L19`);
+const paper = host("工作台固定版与编排", `${workSurface}/PaperWorkSurface.tsx#L41`);
+const layout = host("工作台分栏、活动对象和返回", `${workSurface}/use-agent-work-surface.ts#L22`);
 
 const interactive = (id: string) => `?fixture=${id}`;
 const inputDemo = related("输入与恢复 · 授权、IME 与剪贴板诊断", interactive("ai-input-recovery"));
@@ -129,7 +129,7 @@ export const teacherActionExamples = [
     id: "ai-external-link", label: "消息中的站外链接确认", sample: demo("pack-e-conversation"), exports: ["Button", "Field", "FieldLabel", "Input", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPopup", "DialogTitle", "DialogTrigger", "LeaveGuardProvider", "PortalScope", "useLeaveGuard"],
     aiExports: ["Message"], action: "查看站外链接地址，确认打开、取消或按 Escape，权限改变后取消旧意图",
     states: "默认取消获焦、回焦原消息链接、保留草稿、撤销权限、不执行失效意图",
-    recipes: [coss("button"), coss("dialog")], hosts: [host("工作台站外链接确认与权限检查", `${agent}/AgentExternalLink.tsx#L45`)],
+    recipes: [coss("button"), coss("dialog")], hosts: [host("工作台站外链接确认与权限检查", `${agent}/AgentExternalLink.tsx#L15`)],
     fidelity: simulated, extension: "打开端口只记录本次目标和次数，保留原对话与草稿。工作台提供独立浏览上下文。",
     related: [related("嵌套浮层", "./#scoped-overlays")],
   },
@@ -146,7 +146,7 @@ export const teacherActionExamples = [
     aiExports: ["Message", "AiStateChip"], action: "从原消息打开附件，翻页缩放、重试列举或预览、区分读取与导出、关闭回同一条消息",
     states: "PDF、中文 TXT、DOCX、图片、视频、旧 DOC、加载、失败、空列表、撤权、纸面固定浅色",
     implementation: [...splitSource, "apps/gallery/PACK-E.md"], recipes: [coss("button")], drivers: previewDrivers,
-    hosts: [original, host("工作台按格式预览", `${agent}/AttachmentDocumentView.tsx#L158`)],
+    hosts: [original, host("工作台按格式预览", `${agent}/AttachmentDocumentView.tsx#L15`)],
     fidelity: simulated, extension: "PDF 和 DOCX 使用预先构造的纸面投影，文件引擎留在工作台。图片、视频和文本使用本地合成内容。",
     related: [related("文件选择", "./#file-upload"), related("纸面标尺", "?fixture=focus"), documentDemo],
   },
@@ -155,7 +155,7 @@ export const teacherActionExamples = [
     aiExports: ["Message", "InlineCitation", "AiStateChip"], action: "打开完整题目、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
     states: "空篮、全选、部分选择、题版失效、分值和分类统计一致、详情返回保留选集并回焦",
     implementation: [shared("layout/drawer-channel"), shared("layout/pilot-assets"), ...aiSource],
-    recipes: [citation, coss("checkbox"), coss("select")], hosts: [basket, host("工作台篮体与难度图例", "papers/PapersBasketBody.tsx#L37")],
+    recipes: [citation, coss("checkbox"), coss("select")], hosts: [basket, host("工作台篮体与难度图例", "papers/PapersBasketBody.tsx#L24")],
     fidelity: simulated, extension: "样例两个原消息和篮体共享一个合成题篮端口。正式工作台由现有 WorkspaceBasketSheet 和唯一全局题篮负责。",
     related: [documentDemo, related("固定版与编排", interactive("ai-paper-versions"))],
   },
@@ -163,7 +163,7 @@ export const teacherActionExamples = [
     id: "ai-paper-versions", label: "编排、固定版与相邻题导航", sample: demo("pack-e-paper"), exports: ["Button", "PortalScope", "SplitReviewPane"],
     aiExports: ["Confirmation", "InlineCitation", "Message"], action: "调序、确认保存 V1 或 V2、仅重试关联、从原消息重开原版、查看相邻题",
     states: "上下移边界、快照保存与会话关联分别回执、关联失败、同层切题",
-    implementation: [...aiSource, ...splitSource], recipes: [confirmation, citation, coss("button")], hosts: [paper, host("工作台固定题单", `${agent}/FixedPaperQuestions.tsx#L8`)],
+    implementation: [...aiSource, ...splitSource], recipes: [confirmation, citation, coss("button")], hosts: [paper, host("工作台固定题单", `${agent}/FixedPaperQuestions.tsx#L5`)],
     fidelity: simulated, extension: "版本和关联在合成端口内独立计数，工作台负责正式试卷与会话记录。",
     related: [related("表单与离开守卫", "?fixture=form"), documentDemo],
   },
