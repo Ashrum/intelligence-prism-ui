@@ -62,7 +62,7 @@ test("ruler mobile, top-only and full tiers have mutually exclusive query paths"
   const full = block(containerSupport, "@container prism-ruler-shell (min-width: 1024px)");
   assert.equal(block(full, ".prism-ruler-origin, .prism-ruler-left"), "display: grid;");
   assert.equal(block(full, ".prism-ruler-top"), "height: var(--prism-ruler-top-height);");
-  assert.equal(block(full, ".prism-paper-frame"), "margin-inline-start: var(--prism-paper-left-width);");
+  assert.equal(block(full, ".prism-paper-frame"), "margin-inline: var(--prism-paper-left-width);");
   assert.equal(block(full, ".prism-paper-left"), "display: grid;");
   assert.equal(block(fallback, "@media (min-width: 768px)"), topOnly);
   assert.equal(block(fallback, "@media (min-width: 1024px)"), full);
@@ -174,6 +174,7 @@ test("plain paper supplies a bounded coordinate alphabet and fits its labels at 
   assert.equal(left, Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", label => `<span>${label}</span>`).join(""));
   const frame = block(ruler, ".prism-paper-frame[data-coordinate-grid]");
   assert.match(frame, /--prism-paper-label-step: calc\(10 \* var\(--ole-spacing-16\)\)/);
+  assert.match(frame, /margin-inline: var\(--prism-paper-left-width\);/);
   assert.match(frame, /border-radius: var\(--ole-radius-lg\);/);
   assert.match(
     block(ruler, ".prism-paper-frame[data-coordinate-grid] > .prism-paper-surface"),

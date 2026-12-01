@@ -589,6 +589,10 @@
 
 .fixture-focus-sheet { min-block-size: 100%; }
 
+.layout-fixture [data-slot="workbench-focus-stage"]:has(> .fixture-focus-sheet) {
+  scrollbar-gutter: stable both-edges;
+}
+
 .fixture-focus-sheet[data-fixture-edge="false"] {
   min-block-size: calc(100% - 2 * var(--ole-spacing-16));
   margin-block: var(--ole-spacing-16);

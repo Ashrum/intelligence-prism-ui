@@ -193,8 +193,8 @@
   white-space: nowrap;
 }
 
-/* The original paper ruler is printed on the surrounding surface. Only the
-   paper itself has a border. The exterior marks align with its padding edge. */
+/* The ruler is printed outside the paper border. Matching inline margins
+   keep the paper centered when the left ruler is visible. */
 .prism-ruler-shell[data-appearance="paper"] {
   display: grid;
   border: 0;
@@ -290,7 +290,7 @@
   --prism-ruler-minor-ink: var(--prism-paper-line);
   --prism-paper-caption: light-dark(color-mix(in srgb, var(--ole-ruler-label) 50%, var(--ole-surface-layer-1)), var(--ole-ruler-label));
   margin-block-start: var(--prism-paper-top-height);
-  margin-inline-start: var(--prism-paper-left-width);
+  margin-inline: var(--prism-paper-left-width);
   border-radius: var(--ole-radius-lg);
 }
 
@@ -355,7 +355,7 @@
   @container prism-ruler-shell (min-width: 1024px) {
     .prism-ruler-origin, .prism-ruler-left { display: grid; }
     .prism-ruler-top { height: var(--prism-ruler-top-height); }
-    .prism-paper-frame { margin-inline-start: var(--prism-paper-left-width); }
+    .prism-paper-frame { margin-inline: var(--prism-paper-left-width); }
     .prism-paper-left { display: grid; }
   }
 }
@@ -371,7 +371,7 @@
   @media (min-width: 1024px) {
     .prism-ruler-origin, .prism-ruler-left { display: grid; }
     .prism-ruler-top { height: var(--prism-ruler-top-height); }
-    .prism-paper-frame { margin-inline-start: var(--prism-paper-left-width); }
+    .prism-paper-frame { margin-inline: var(--prism-paper-left-width); }
     .prism-paper-left { display: grid; }
   }
 }
