@@ -16,7 +16,7 @@ export type ComposerPart =
 export interface ComposerAttachment {
   id: string;
   name: string;
-  status: "uploading" | "ready" | "failed";
+  status: "checking" | "uploading" | "ready" | "failed";
 }
 
 export interface ComposerDraftAddress {

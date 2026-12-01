@@ -31,6 +31,7 @@ const defaultLabels = {
   send: "发送",
   addFiles: "添加附件",
   attachments: "待发送附件",
+  checking: "待核对",
   uploading: "上传中",
   ready: "已就绪",
   failed: "上传失败",
@@ -59,6 +60,7 @@ export interface ComposerProps {
   disabled?: boolean;
   readOnly?: boolean;
   submitDisabled?: boolean;
+  submitVariant?: "ai" | "default";
   submitOnEnter?: "desktop" | "always" | "never";
   portalReady?: boolean;
   labels?: Partial<typeof defaultLabels>;
@@ -70,7 +72,7 @@ export function Composer({
   draft, onPartsChange, onSubmit, createSubmissionId, references = [], commands = [],
   resolveReference, canCopyReference, onCommand, onAddFiles, onRejectFiles, onRemoveAttachment,
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
-  submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
+  submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
 }: ComposerProps) {
   const copy = { ...defaultLabels, ...labels };
   const statusId = useId();
@@ -185,7 +187,7 @@ export function Composer({
         </ComposerList>
       </ComposerPopup>}
       {draft.attachments.length > 0 && (
-        <ul aria-label={copy.attachments} className="grid gap-1 px-2" role="list">
+        <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 gap-1 overflow-y-auto overscroll-contain px-2" role="list">
           {draft.attachments.map(({ id, name, status }) => (
             <li key={id} data-slot="attachment" className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-card px-2 py-1">
               <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -194,7 +196,14 @@ export function Composer({
                 {copy[status]}
               </AiStateChip>
               {onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
-                aria-label={copy.removeAttachment(name)} disabled={disabled || readOnly} onClick={() => onRemoveAttachment(id)}>
+                aria-label={copy.removeAttachment(name)} disabled={disabled || readOnly} onClick={(event) => {
+                  const row = event.currentTarget.closest("li");
+                  const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
+                  const nextFocus = neighbor?.querySelector<HTMLButtonElement>("button")
+                    ?? event.currentTarget.form?.querySelector<HTMLElement>('[data-slot="composer-input"]');
+                  nextFocus?.focus();
+                  onRemoveAttachment(id);
+                }}>
                 <X aria-hidden="true" />
               </Button>}
             </li>
@@ -207,7 +216,7 @@ export function Composer({
         {onAddFiles && <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
           label={copy.addFiles} disabled={disabled || readOnly} onValueChange={onAddFiles}
           onReject={onRejectFiles} />}
-        <ComposerSubmit render={<Button variant="default" size="sm" className="ms-auto" />}>{copy.send}</ComposerSubmit>
+        <ComposerSubmit render={<Button variant={submitVariant} size="sm" className="ms-auto" />}>{copy.send}</ComposerSubmit>
       </ComposerActions>
     </CossComposer>
   );

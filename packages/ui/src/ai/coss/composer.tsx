@@ -84,7 +84,10 @@ function ComposerFrame({
       </>
     ),
     className: cn(
-      "relative flex min-h-0 min-w-0 cursor-text flex-col data-disabled:cursor-default rounded-(--composer-radius) border border-input bg-background not-dark:bg-clip-padding pb-[calc(var(--composer-padding)-1px)] text-foreground shadow-xs/5 ring-ring/24 transition-shadow [--composer-radius:var(--radius-xl)] [--composer-max-rows:4] [--composer-padding:--spacing(2)] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--composer-radius)-1px)] not-data-disabled:not-has-[[data-slot=composer-input]:focus-visible]:not-has-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] has-[[data-slot=composer-input]:focus-visible]:has-aria-invalid:border-destructive/64 has-[[data-slot=composer-input]:focus-visible]:has-aria-invalid:ring-destructive/16 has-[[data-slot=composer-input]:focus-visible]:border-ring has-aria-invalid:border-destructive/36 has-[[data-slot=composer-input]:focus-visible]:shadow-none has-aria-invalid:shadow-none has-[[data-slot=composer-input]:focus-visible]:ring-[3px] aria-invalid:border-destructive/36 aria-invalid:shadow-none data-disabled:opacity-64 data-disabled:shadow-none dark:bg-input/32 dark:aria-invalid:ring-destructive/24 dark:has-aria-invalid:ring-destructive/24 dark:not-data-disabled:not-has-[[data-slot=composer-input]:focus-visible]:not-has-aria-invalid:before:shadow-[0_-1px_--theme(--color-white/6%)] md:[--composer-max-rows:8]",
+      "relative flex min-h-0 min-w-0 cursor-text flex-col rounded-(--composer-radius) border border-input bg-background pb-[calc(var(--composer-padding)-1px)] text-foreground",
+      "[--composer-radius:var(--ole-radius-lg)] [--composer-max-rows:4] [--composer-padding:--spacing(2)] md:[--composer-max-rows:8]",
+      "has-[[data-slot=composer-input]:focus-visible]:border-ring has-[[data-slot=composer-input]:focus-visible]:outline-[length:var(--ole-border-focus-ring-width)] has-[[data-slot=composer-input]:focus-visible]:outline-ring has-[[data-slot=composer-input]:focus-visible]:outline-offset-(--ole-border-focus-ring-offset)",
+      "aria-invalid:border-destructive has-aria-invalid:border-destructive data-disabled:cursor-default data-disabled:bg-muted data-disabled:text-(--ole-text-disabled)",
       "data-[layout=adaptive]:data-multiline:grid-rows-[minmax(0,1fr)_auto] data-[layout=adaptive]:grid data-[layout=adaptive]:grid-cols-[auto_minmax(0,1fr)_auto] data-[layout=adaptive]:items-center data-[layout=adaptive]:not-data-multiline:px-[calc(--spacing(2)-1px)] data-[layout=adaptive]:not-data-multiline:pt-[calc(var(--composer-padding)-1px)]",
       className,
     ),
@@ -263,7 +266,7 @@ export function ComposerToken({
       {variant === "chip" && icon && (
         <span
           aria-hidden="true"
-          className="inline whitespace-nowrap opacity-80 after:content-['\2060\00a0'] [&>svg]:inline-block [&>svg]:align-[-0.125em]"
+          className="inline whitespace-nowrap text-muted-foreground after:content-['\2060\00a0'] [&>svg]:inline-block [&>svg]:align-[-0.125em]"
           data-slot="composer-token-icon"
         >
           {icon}
@@ -304,7 +307,7 @@ export function ComposerPopup({
       >
         <PopoverPrimitive.Popup
           className={cn(
-            "relative flex max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) flex-col rounded-lg border bg-popover not-dark:bg-clip-padding text-popover-foreground shadow-lg/5 outline-none transition-opacity before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:invisible data-starting-style:opacity-0 dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
+            "relative flex max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) flex-col rounded-(--ole-radius-lg) border border-border bg-popover text-popover-foreground shadow-(--ole-shadow-menu) outline-none data-ending-style:invisible",
             className,
           )}
           data-slot="composer-popup"
@@ -389,7 +392,7 @@ export function ComposerItem({
     "data-slot": "composer-item",
     disabled,
     className: cn(
-      "flex min-h-8 w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-start text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm",
+      "flex min-h-8 w-full cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-start text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:text-(--ole-text-disabled) sm:min-h-7 sm:text-sm",
       className,
     ),
   };

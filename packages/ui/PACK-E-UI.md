@@ -18,7 +18,7 @@
 | `@ole/ui` · `SplitReviewPane` | 接 `primary`、`secondary`、`mode`、`secondaryPercentage`、`onSecondaryPercentageChange`。尺寸默认 360/480px，右栏默认 560px。宿主管理净宽迟滞、偏好持久化、栈、离开守卫与业务回焦。 |
 | `@ole/ui` · `ResizablePanelGroup`、`ResizablePanel`、`ResizableHandle`、`FileUpload`、`Badge` | 沿用当前公开控件。 |
 
-`ComposerDraft` 带 `schemaVersion: 1`、`address`、`revision`、`parts` 与 `attachments`。地址含 `scopeKey`、`sessionId`、`branchId`、`draftId`。提交身份另含 `submissionId`，内容是提交时的快照。宿主每次变更推进修订，重建草稿使用新的实例标识。引用部分携带 `id` 与 `version`，粘贴、撤销和恢复时按宿主提供的当前解析器核对。剪贴板的结构化数据只在宿主允许时带标识，显示标签及业务元数据留在宿主。附件状态由宿主提供，未完成与失败的附件会阻止发送。可发送纯附件。宿主准备好主题容器后传 `portalReady`，建议菜单接逻辑 PortalScope。
+`ComposerDraft` 带 `schemaVersion: 1`、`address`、`revision`、`parts` 与 `attachments`。地址含 `scopeKey`、`sessionId`、`branchId`、`draftId`。提交身份另含 `submissionId`，内容是提交时的快照。宿主每次变更推进修订，重建草稿使用新的实例标识。引用部分携带 `id` 与 `version`，粘贴、撤销和恢复时按宿主提供的当前解析器核对。剪贴板的结构化数据只在宿主允许时带标识，显示标签及业务元数据留在宿主。附件由宿主提供状态。恢复时使用匿名的 `checking` 占位，宿主重新核对成功后转 `ready`；核对中、上传中及失败均阻止发送。模型提问由宿主传 `submitVariant="ai"`，资源登记沿用 `default`。多附件队列在自身范围滚动，键盘移除时焦点移至相邻附件或输入框。可发送纯附件。宿主准备好主题容器后传 `portalReady`，建议菜单接逻辑 PortalScope。
 
 `MessageScroller` 的初始位置可为 `start`、`end` 或 `{ rowId, offset }`，首次非空应用。固定行 ID 可在 typing 和正式内容间保留。会话键改变时重建视口状态，恢复点由宿主决定。滚动候选接入需复跑底部 Home/PageUp 加延时增高、同数量 typing 替换、历史前插、会话切换和显式回底。既有裁决登记在 OLE 2026-11 组件准入表第 11 条，候选证据及最终归属由 A2/A3 补充。[既有裁决](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_FRONTEND_COMPONENT_ADMISSION_REVIEW_2026-11.md#三准入评估)
 
