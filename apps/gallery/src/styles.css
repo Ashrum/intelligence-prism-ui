@@ -597,8 +597,6 @@
 
 .fixture-focus-sheet { min-block-size: 100%; }
 
-.fixture-focus-sheet .prism-paper-top > span:not(.prism-paper-mark) { display: none; }
-
 .fixture-indexed-paper {
   display: grid;
   flex: 1 0 auto;

@@ -1,11 +1,12 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./cn.js";
 
-const paperDivisions = ["01", "02", "03", "04", "05", "06", "07", "08"];
+const paperDivisions = ["00", "01", "02", "03", "04", "05", "06", "07"];
+const paperRows = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
 export interface PrismRulerShellProps extends ComponentProps<"div"> {
   maxWidth?: number | string;
-  /** Paper draws the original sheet graduations with optional labels. Indexed displays labels on framed tracks. */
+  /** Paper prints 00–07 and height-dependent A–Z coordinates by default. Indexed frames the supplied labels. */
   appearance?: "paper" | "indexed";
   /** Allocate visible rails inside the assigned canvas width. */
   inset?: boolean;
@@ -61,9 +62,10 @@ export function PrismRulerShell({
   );
 
   if (!indexed) {
+    const coordinateGrid = !hasColumns && !hasRows;
     return (
       <div {...props} className={cn("prism-ruler-shell", className)} style={{ maxWidth, ...style }} data-appearance="paper">
-        <div className="prism-paper-frame" data-has-rows={hasRows || undefined}>
+        <div className="prism-paper-frame" data-coordinate-grid={coordinateGrid || undefined} data-has-rows={hasRows || undefined}>
           <div
             className="prism-paper-top"
             aria-hidden="true"
@@ -80,7 +82,7 @@ export function PrismRulerShell({
             aria-hidden="true"
             style={hasRows ? { gridTemplateRows: `repeat(${rows.length}, minmax(0, 1fr))` } : undefined}
           >
-            {rows.map((label) => (
+            {coordinateGrid ? paperRows.map((letter) => <span key={letter}>{letter}</span>) : rows.map((label) => (
               <span className="prism-paper-mark" key={label} data-active={label === row || undefined}>{label}</span>
             ))}
           </div>

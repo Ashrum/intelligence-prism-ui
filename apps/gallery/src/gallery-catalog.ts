@@ -170,7 +170,7 @@ export const fixtureExamples: GalleryExample[] = [
     action: "保存评分规则、提交、继续编辑、放弃修改或保存后离开", states: "必填失败和回焦、未保存切换保护、确认、取消及继续编辑",
     implementation: [shared("layout/process-host"), shared("layout/leave-guard-context"), shared("layout/overlays")], recipes: coss("field", "alert-dialog"), extension: "ProcessHost 收拢动作，LeaveGuard 管理编辑和切换意图。Gallery 保存为本地示例状态。" },
   { id: "focus", label: "纸面标尺", sample: demo("layout-fixtures"), exports: ["AppShell", "PaperStage", "PrismRulerShell", "InspectorSlot", "ToggleGroup", "Field", "Button"],
-    action: "读原卷标尺、打开检查器，在检查器和 Agent 间切换", states: "纸面浅色、贴边、窄屏抽屉、预览返回及焦点", implementation: [shared("ruler-shell"), shared("layout/app-shell")],
+    action: "读原卷标尺、打开检查器，在检查器和 Agent 间切换", states: "纸面浅色、顶部 00–07、左侧 A–Z 随纸面高度排列、贴边与窄屏预览返回", implementation: ["packages/ui/styles/ruler.css", shared("ruler-shell"), shared("layout/app-shell")],
     recipes: coss("toggle-group", "button"), extension: "OLE 纸面、标尺和复核辅助通道。" },
   { id: "grading", label: "AI 批阅", sample: demo("layout-fixtures"), exports: ["LayoutSplit", "Badge", "Button", "Field", "FieldDescription", "Input", "Checkbox"],
     action: "教师接管、改判，保存失败后保留并复核", states: "模型建议／规则校验／人工核验、校验、失败、回执焦点",

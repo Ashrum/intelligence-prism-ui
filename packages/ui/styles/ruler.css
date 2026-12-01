@@ -280,6 +280,46 @@
   block-size: var(--ole-ruler-cursor-thickness);
 }
 
+/* Printed coordinates stay attached to the paper, including when an inspector
+   narrows the canvas. Structural labels use the responsive rails below. */
+.prism-paper-frame[data-coordinate-grid] {
+  --prism-paper-base-row: var(--prism-ruler-major-step);
+  --prism-paper-left-width: var(--ole-spacing-16);
+  margin-block-start: var(--prism-paper-top-height);
+  margin-inline-start: var(--prism-paper-left-width);
+  border-radius: 0;
+}
+
+.prism-paper-frame[data-coordinate-grid] > .prism-paper-surface { border-radius: 0; }
+
+.prism-paper-frame[data-coordinate-grid] > .prism-paper-top {
+  display: grid;
+  padding-inline: 0;
+}
+
+.prism-paper-frame[data-coordinate-grid] > .prism-paper-top > span {
+  padding-inline-start: var(--ole-spacing-6);
+}
+
+/* Fit whole letter labels in the first column. Spare letters flow into
+   clipped columns. Tall sheets spread A–Z and their graduations together. */
+.prism-paper-frame[data-coordinate-grid] > .prism-paper-left {
+  --prism-ruler-major-step: max(var(--prism-paper-base-row), calc(100% / 26));
+  --prism-ruler-minor-step: calc(var(--prism-ruler-major-step) / 4);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  grid-template-rows: repeat(auto-fill, 1em);
+  row-gap: calc(var(--prism-ruler-major-step) - 1em);
+  align-content: start;
+  overflow: clip;
+}
+
+.prism-paper-frame[data-coordinate-grid] > .prism-paper-left > span {
+  padding-inline-end: var(--prism-ruler-major-length);
+  text-align: center;
+}
+
 @supports (container-type: inline-size) {
   @container prism-ruler-shell (min-width: 768px) {
     .prism-ruler-top { display: grid; }

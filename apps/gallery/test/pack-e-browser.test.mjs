@@ -379,20 +379,70 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   for (const source of ["模型建议", "规则校验", "人工核验"]) await seen(page, source);
 }, 320));
 
-test("paper ruler keeps its graduations without decorative numbers and structural labels remain visible", () => scenario("paper ruler", async (page) => {
-  await at(page, "?fixture=focus");
-  const sheet = page.locator(".fixture-focus-sheet");
-  const top = sheet.locator(".prism-paper-top");
-  await shown(top);
-  assert.equal((await top.innerText()).trim(), "");
-  for (const rail of [top, sheet.locator(".prism-paper-left")]) {
-    await shown(rail);
-    assert.match(await rail.evaluate((element) => getComputedStyle(element).backgroundImage), /repeating-linear-gradient/);
-  }
-  assert.ok(await sheet.locator(".prism-paper-frame").evaluate((element) => parseFloat(getComputedStyle(element).borderTopWidth) > 0));
+// The left rail clips spare letters in overflow columns; DOM text alone includes them.
+function visiblePaperLetters(rail) {
+  return rail.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const letters = [];
+    for (const mark of element.querySelectorAll("span")) {
+      const range = document.createRange();
+      range.selectNodeContents(mark);
+      const glyph = range.getBoundingClientRect();
+      if (!glyph.width || glyph.right <= bounds.left || glyph.left >= bounds.right ||
+          glyph.bottom <= bounds.top || glyph.top >= bounds.bottom) continue;
+      letters.push({ label: mark.textContent, complete: glyph.top >= bounds.top - 1 && glyph.bottom <= bounds.bottom + 1 });
+    }
+    return letters;
+  });
+}
 
-  await at(page, "./#foundations");
-  const columns = page.locator("#foundations .prism-paper-top");
-  await shown(columns.getByText("Stem", { exact: true }));
-  await shown(columns.getByText("Rubric", { exact: true }));
-}, 1920));
+for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
+  test(`paper ruler shows 00–07 and adaptive A–Z outside the sheet at ${width}px`, () => scenario("paper ruler", async (page) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await at(page, "?fixture=focus");
+    const sheet = page.locator(".fixture-focus-sheet");
+    const paper = sheet.getByRole("article", { name: "原卷 · 数学第 6 题" });
+    const left = sheet.locator(".prism-paper-left");
+    await shown(sheet.locator(".prism-paper-top"));
+    await shown(left);
+    assert.deepEqual(await sheet.locator(".prism-paper-top span:visible").allTextContents(),
+      ["00", "01", "02", "03", "04", "05", "06", "07"]);
+    const checkLetters = async () => {
+      const rows = await visiblePaperLetters(left);
+      assert.ok(rows.length > 0 && rows.length <= 26 && rows.every((row) => row.complete));
+      assert.equal(rows.map((row) => row.label).join(""), "ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0, rows.length));
+      return rows.length;
+    };
+    const initial = await checkLetters();
+    assert.ok(initial < 26);
+    await paper.getByRole("region", { name: "作答记录" }).focus();
+    const readout = sheet.getByText("第 6 题 · 作答记录", { exact: true });
+    assert.equal(await readout.count(), 1);
+    if (width === 390) await shown(readout);
+
+    await paper.evaluate((el) => { el.style.minHeight = "2671px"; });
+    assert.equal(await checkLetters(), 26);
+    await paper.evaluate((el) => { el.style.minHeight = "1173px"; });
+    const shortened = await checkLetters();
+    assert.ok(shortened > initial && shortened < 26);
+    await paper.evaluate((el) => el.style.removeProperty("min-height"));
+    assert.equal(await checkLetters(), initial);
+    const stage = page.locator('[data-slot="workbench-focus-stage"]');
+    assert.ok(await stage.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+
+    await at(page, "./#foundations");
+    const structural = page.locator("#foundations .prism-paper-frame");
+    const columns = structural.locator(".prism-paper-top");
+    const rows = structural.locator(".prism-paper-left");
+    if (width === 390) {
+      await hidden(columns);
+      await hidden(rows);
+      await shown(structural.getByRole("group", { name: "Canvas ruler readout" }));
+    } else {
+      assert.deepEqual(await columns.locator("span:visible").allTextContents(), ["Stem", "Rubric"]);
+      assert.deepEqual(await rows.locator("span:visible").allTextContents(), ["Q1", "Q2"]);
+    }
+    await structural.getByRole("button", { name: /Q2 · Rubric/ }).focus();
+    assert.equal(await structural.locator('[aria-live="polite"]').textContent(), "Row Q2, Column Rubric");
+  }, width));
+}

@@ -163,12 +163,14 @@ test("paper marks highlight the selected label and a graduation facing the sheet
   assert.match(left, /block-size: var\(--ole-ruler-cursor-thickness\);/);
 });
 
-test("unlabelled paper keeps its eight decorative divisions", () => {
+test("paper without structural labels prints eight zero-based columns and the Swiss row alphabet", () => {
   const bare = renderToStaticMarkup(createElement(PrismRulerShell, null, "Paper"));
   assert.match(bare, /data-appearance="paper"/);
   const top = bare.match(/<div class="prism-paper-top" aria-hidden="true">(.+?)<\/div>/)?.[1];
-  assert.equal(top, ["01", "02", "03", "04", "05", "06", "07", "08"].map(label => `<span>${label}</span>`).join(""));
-  assert.match(bare, /<div class="prism-paper-left" aria-hidden="true"><\/div>/);
+  assert.equal(top, ["00", "01", "02", "03", "04", "05", "06", "07"].map(label => `<span>${label}</span>`).join(""));
+  assert.match(bare, /data-coordinate-grid="true"/);
+  const left = bare.match(/<div class="prism-paper-left" aria-hidden="true">(.+?)<\/div>/)?.[1];
+  assert.equal(left, Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", label => `<span>${label}</span>`).join(""));
   assert.doesNotMatch(bare, /prism-ruler-origin|prism-ruler-mark|data-active/);
   const plain = renderToStaticMarkup(createElement(PrismRulerShell, { appearance: "indexed" }, "Plain canvas"));
   assert.doesNotMatch(plain, /prism-ruler-marks|prism-paper-top|prism-paper-left/);
