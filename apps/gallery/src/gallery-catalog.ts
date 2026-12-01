@@ -32,6 +32,8 @@ const shadcn = (name: string, label: string): Reference[] => [
   { label: `shadcn/ui Base ${label}`, href: `https://ui.shadcn.com/docs/components/base/${name}` },
   { label: `Base ${label} 源码`, href: `https://github.com/shadcn-ui/ui/blob/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/${name}.tsx` },
 ];
+const workbenchSource = (path: string) => `https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/${path}`;
+const reuiBase = (name: string) => `https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/reui/${name}.tsx`;
 const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/${name}.tsx` }];
 
 export const componentGroups: GalleryGroup[] = [
@@ -56,6 +58,13 @@ export const componentGroups: GalleryGroup[] = [
     { id: "workbench-search", label: "工作台搜索", sample: demo("teacher-topbar-demo"), exports: ["Command", "CommandDialog", "CommandDialogTrigger", "CommandDialogPopup", "Kbd"],
       action: "用 Ctrl+K 或 ⌘K 搜索功能并跳转", states: "键盘打开、过滤、空结果、选择、关闭回焦",
       recipes: coss("command", "kbd"), extension: "路由、数据和快捷键由示例绑定。" },
+    { id: "chapter-tree", label: "章节树导航", sample: demo("chapter-tree-demo"), exports: ["Tree"],
+      action: "用方向键浏览教材、展开章节、选择小节、重试加载或切换教材版本", states: "焦点与当前章节、按需加载、空分支、失败重试、旧版本回执",
+      implementation: [shared("particles/tree"), "packages/ui/src/particles/SOURCE.md", "packages/ui/src/particles/LICENSE"],
+      recipes: [{ label: "COSS Origin Tree", href: "https://github.com/cosscom/ui/blob/e937becd2d5ffb5c621eed6f8b1f223cbb6051e7/apps/origin/registry/default/ui/tree.tsx" }, { label: "ReUI Base Tree · 交互参考", href: reuiBase("tree") }],
+      hosts: [{ label: "工作台教材目录", href: workbenchSource("src/components/prism-next/textbook-directory-outline.tsx") }],
+      drivers: [{ label: "Headless Tree 1.8.1", href: "https://github.com/lukasbach/headless-tree/tree/800f3a95b816af41dfa906d06e40e477da8e0345" }],
+      extension: "宿主持有教材版本、当前章节和展开状态，并按章节提供子目录。" },
     { id: "breadcrumbs", label: "面包屑", sample: demo("navigation-demos"), exports: ["Breadcrumb", "BreadcrumbList", "BreadcrumbLink", "BreadcrumbPage"],
       action: "查看层级并返回上级", states: "祖先可导航、当前页、长标题换行", recipes: coss("breadcrumb") },
     { id: "tabs", label: "标签页", sample: demo("navigation-demos"), exports: ["Tabs", "TabsList", "TabsTab", "TabsPanel"],
@@ -117,6 +126,13 @@ export const componentGroups: GalleryGroup[] = [
       action: "组合条件、保存筛选、本页全选、批量复核、仅重试失败项", states: "全部满足／任一满足、无匹配、处理中、逐项回执与查询待确认项",
       implementation: [shared("particles/query-filters"), shared("particles/bulk-action-bar"), demo("batch-assignment-list")],
       recipes: [{ label: "ReUI Base Filters · 交互参考", href: "https://reui.io/docs/components/base/filters" }] },
+    { id: "paper-sortable", label: "试卷调序", sample: demo("paper-sortable-demo"), exports: ["Sortable"],
+      action: "在列表或网格中拖动题目，用键盘拿起和放下，或按按钮逐题调整", states: "视图切换保留题序、首尾边界、锁题、只读、Esc 取消、草稿换版",
+      implementation: [shared("particles/sortable"), "packages/ui/src/particles/SOURCE.md", "packages/ui/src/particles/LICENSE"],
+      recipes: [{ label: "ReUI Base Sortable · 交互参考", href: reuiBase("sortable") }],
+      hosts: [{ label: "工作台试卷编排", href: workbenchSource("src/features/teacher/papers/ComposePaperFace.tsx") }, { label: "题组位置换算", href: workbenchSource("src/features/teacher/papers/compose-reorder.ts") }],
+      drivers: [{ label: "dnd-kit Sortable", href: "https://docs.dndkit.com/presets/sortable" }],
+      extension: "宿主按稳定题目 ID 接收新顺序并保存试卷版本。" },
     { id: "virtual-list", label: "虚拟列表", sample: demo("wave-two-demos"), exports: ["VirtualList", "Input", "Button", "Toggle"],
       action: "搜索长列表、追加记录、到底部并恢复滚动", states: "可变行高、底部锚定、重新挂载、空结果",
       implementation: [shared("virtual-list")], drivers: [{ label: "TanStack Virtual", href: "https://tanstack.com/virtual/latest" }],

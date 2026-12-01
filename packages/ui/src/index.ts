@@ -61,6 +61,8 @@ export * from "./particles/filter-bar.js";
 export * from "./particles/query-filters.js";
 export * from "./particles/bulk-action-bar.js";
 export * from "./particles/tags-input.js";
+export * from "./particles/tree.js";
+export * from "./particles/sortable.js";
 export * from "./layout/contracts.js";
 export * from "./layout/drawer-channel.js";
 export * from "./layout/leave-guard.js";

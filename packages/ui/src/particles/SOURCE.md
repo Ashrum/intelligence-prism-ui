@@ -1,4 +1,6 @@
-# FilterBar source and attribution
+# Component sources and attribution
+
+## FilterBar
 
 The FilterBar single-piece adapts COSS Particles from [cosscom/ui](https://github.com/cosscom/ui) at commit `11f4620946e5fb0e2c12a815388ccdf5b3120dd0`. The upstream [MIT license](https://github.com/cosscom/ui/blob/11f4620946e5fb0e2c12a815388ccdf5b3120dd0/LICENSE) is reproduced in [LICENSE](LICENSE).
 
@@ -27,3 +29,11 @@ Net new npm dependencies for the three particles: **0**.
 The FileUpload candidate uses the interaction described by [ReUI Base File Upload](https://reui.io/docs/components/base/file-upload) for opt-in multi-file drop and a host-controlled file preview. The OLE implementation uses native file drag events, the existing picker validation, the semantic queue above and COSS Button. The Gallery host owns its preview Dialog and releases its local image URL on close or replacement. The candidate adds zero npm dependencies.
 
 QueryFilters follows the field, operator and value editing flow in [ReUI Base Filters](https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/reui/filters/filters.tsx). OLE composes FilterBar, Popover, Select, Input and DatePicker. The host owns the query and persistence. [Base file upload reference](https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/hooks/use-file-upload.ts) documents the native interaction used by the FileUpload candidate. BulkActionBar follows OLE’s filter-list-bulk contract and uses the existing COSS Button. OLE authored these additions with no copied ReUI source.
+
+## Chapter Tree and Sortable
+
+Tree adopts the [OLE textbook directory](https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/src/components/prism-next/textbook-directory-outline.tsx) and the [COSS Origin Tree adaptation](https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/src/vendor/coss-origin-tree.md). Its Headless Tree features manage visible items, keyboard navigation and roving focus. The host controls selection, expanded IDs and asynchronous chapter loading. Source and license for the 1.8.1 core and React packages are available at [Headless Tree’s pinned revision](https://github.com/lukasbach/headless-tree/blob/800f3a95b816af41dfa906d06e40e477da8e0345/LICENSE).
+
+Sortable adapts the [OLE paper sorting handle](https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/src/features/teacher/papers/compose-paper-sortable.tsx) and its revision-aware commit flow for controlled lists and grids. Section mapping and saving are owned by the paper editor. The workbench pins dnd kit [core 6.3.1](https://github.com/clauderic/dnd-kit/tree/e9215e820798459ae036896fce7fd9a6fe855772), [sortable 10.0.0](https://github.com/clauderic/dnd-kit/tree/2d862922975e5fa73e1a11845f8c781296f21d4b), [utilities 3.2.2](https://github.com/clauderic/dnd-kit/tree/694dcc2f62e5269541fc941fa6c9af46ccd682ad) and the transitive [accessibility 3.1.1](https://github.com/clauderic/dnd-kit/tree/2ed036393f80066423545acfe1b394ca0822c1fe).
+
+The packaged [MIT notices](LICENSE) cover the COSS and Origin UI adaptation, Headless Tree and dnd kit. OLE used the public ReUI Base [Tree](https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/reui/tree.tsx) and [Sortable](https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/reui/sortable.tsx) as interaction references.
