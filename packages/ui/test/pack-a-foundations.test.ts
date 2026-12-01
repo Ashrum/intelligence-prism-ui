@@ -167,7 +167,8 @@ test("plain paper supplies a bounded coordinate alphabet and fits its labels at 
   const bare = renderToStaticMarkup(createElement(PrismRulerShell, null, "Paper"));
   assert.match(bare, /data-appearance="paper"/);
   const top = bare.match(/<div class="prism-paper-top" aria-hidden="true">(.+?)<\/div>/)?.[1];
-  assert.equal(top, ["00", "01", "02", "03", "04", "05", "06", "07"].map(label => `<span>${label}</span>`).join(""));
+  const expectedColumns = Array.from({ length: 21 }, (_, index) => String(index).padStart(2, "0"));
+  assert.equal(top, expectedColumns.map(label => `<span>${label}</span>`).join(""));
   assert.match(bare, /data-coordinate-grid="true"/);
   const left = bare.match(/<div class="prism-paper-left" aria-hidden="true">(.+?)<\/div>/)?.[1];
   assert.equal(left, Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ", label => `<span>${label}</span>`).join(""));
@@ -182,6 +183,13 @@ test("plain paper supplies a bounded coordinate alphabet and fits its labels at 
   assert.doesNotMatch(bare, /prism-ruler-origin|prism-ruler-mark|data-active/);
   const plain = renderToStaticMarkup(createElement(PrismRulerShell, { appearance: "indexed" }, "Plain canvas"));
   assert.doesNotMatch(plain, /prism-ruler-marks|prism-paper-top|prism-paper-left/);
+});
+
+test("paper with only structural rows retains its eight top divisions", () => {
+  const html = renderToStaticMarkup(createElement(PrismRulerShell, { appearance: "paper", rows: ["Q1"] }));
+  const rail = html.match(/<div class="prism-paper-top" aria-hidden="true">(.+?)<\/div>/)?.[1];
+  const labels = Array.from(rail?.matchAll(/<span>(\d+)<\/span>/g) ?? [], ([, label]) => label);
+  assert.deepEqual(labels, ["00", "01", "02", "03", "04", "05", "06", "07"]);
 });
 
 test("paper ruler uses supplied structural labels and reports the selected coordinate", () => {

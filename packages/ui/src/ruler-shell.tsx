@@ -1,12 +1,13 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "./cn.js";
 
-const paperDivisions = ["00", "01", "02", "03", "04", "05", "06", "07"];
+const paperColumns = Array.from({ length: 21 }, (_, index) => String(index).padStart(2, "0"));
+const structuralPaperDivisions = paperColumns.slice(0, 8);
 const paperRows = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
 export interface PrismRulerShellProps extends ComponentProps<"div"> {
   maxWidth?: number | string;
-  /** Paper prints the coordinates that fit, up to 07 and Z. Indexed frames the supplied labels. */
+  /** Paper prints the coordinates that fit, up to 20 and Z. Indexed frames the supplied labels. */
   appearance?: "paper" | "indexed";
   /** Allocate visible rails inside the assigned canvas width. */
   inset?: boolean;
@@ -63,6 +64,7 @@ export function PrismRulerShell({
 
   if (!indexed) {
     const coordinateGrid = !hasColumns && !hasRows;
+    const numberedColumns = coordinateGrid ? paperColumns : structuralPaperDivisions;
     return (
       <div {...props} className={cn("prism-ruler-shell", className)} style={{ maxWidth, ...style }} data-appearance="paper">
         <div className="prism-paper-frame" data-coordinate-grid={coordinateGrid || undefined} data-has-rows={hasRows || undefined}>
@@ -75,7 +77,7 @@ export function PrismRulerShell({
               ? columns.map((label) => (
                 <span className="prism-paper-mark" key={label} data-active={label === column || undefined}>{label}</span>
               ))
-              : paperDivisions.map((number) => <span key={number}>{number}</span>)}
+              : numberedColumns.map((number) => <span key={number}>{number}</span>)}
           </div>
           <div
             className="prism-paper-left"

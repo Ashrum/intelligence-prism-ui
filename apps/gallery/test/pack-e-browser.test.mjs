@@ -398,22 +398,26 @@ function paperMarks(rail) {
   });
 }
 
-async function ticksBelowLastLetter(page, rail, stage) {
-  // Z starts at 4000px. Inspect an unlabeled major division below it.
-  await stage.evaluate((el) => { el.scrollTop = 3900; });
+async function ticksPastLastLabel(page, rail, axis) {
   const box = await rail.boundingBox();
-  const image = await page.screenshot({ clip: { x: box.x + box.width - 5, y: box.y + 4096, width: 4, height: 24 }, scale: "css" });
+  const clip = axis === "x" ? { x: box.x + 3264, y: box.y + box.height - 5, width: 24, height: 4 }
+    : { x: box.x + box.width - 5, y: box.y + 4096, width: 4, height: 24 };
+  const image = await page.screenshot({ clip, scale: "css" });
   const [major, majorBlank, minor, minorBlank] = await page.evaluate(async (base64) => {
     const img = new Image();
     img.src = "data:image/png;base64," + base64;
     await img.decode();
     const context = new OffscreenCanvas(img.width, img.height).getContext("2d");
     context.drawImage(img, 0, 0);
-    const pixel = (x, y) => [...context.getImageData(x, y, 1, 1).data].join();
+    const pixel = (across, along) => {
+      const x = img.width > img.height ? along : across;
+      const y = img.width > img.height ? across : along;
+      return [...context.getImageData(x, y, 1, 1).data].join();
+    };
     return [pixel(0, 0), pixel(0, 8), pixel(3, 16), pixel(3, 8)];
   }, image.toString("base64"));
-  assert.notEqual(major, majorBlank, "major tick continues below Z");
-  assert.notEqual(minor, minorBlank, "minor tick continues below Z");
+  assert.notEqual(major, majorBlank, "major tick continues beyond the last label");
+  assert.notEqual(minor, minorBlank, "minor tick continues beyond the last label");
 }
 
 for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
@@ -430,8 +434,8 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
     const checkColumns = async () => {
       const columns = await paperMarks(top);
       const room = await top.evaluate((el) => el.clientWidth);
-      assert.ok(columns.length > 0 && columns.length <= 8 && columns.every((mark) => mark.complete), JSON.stringify(columns));
-      assert.ok(columns.length === 8 || room < (columns.length * 160) + 18, "use available width");
+      assert.ok(columns.length > 0 && columns.length <= 21 && columns.every((mark) => mark.complete), JSON.stringify(columns));
+      assert.ok(columns.length === 21 || room < (columns.length * 160) + 18, "use available width");
       assert.ok(Math.abs(columns[0].x - 6) <= 1);
       columns.forEach((mark, i) => {
         assert.equal(mark.label, String(i).padStart(2, "0"));
@@ -444,6 +448,20 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
       await page.setViewportSize({ width: nextWidth, height: 900 });
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     };
+    if (width === 1920) {
+      const shellChrome = width - await top.evaluate((el) => el.clientWidth);
+      // The next label starts after a 6px inset and needs another two full digits.
+      // Resize the actual Gallery window with its inspector and navigation present.
+      for (const next of [8, 20]) {
+        await resize(shellChrome + next * 160 + 14);
+        assert.equal(await checkColumns(), next);
+        await resize(shellChrome + next * 160 + 20);
+        assert.equal(await checkColumns(), next + 1);
+      }
+      await resize(shellChrome + 23 * 160);
+      assert.equal(await checkColumns(), 21);
+      await ticksPastLastLabel(page, top, "x");
+    }
     await resize(width === 390 ? 1920 : 390);
     const resizedColumns = await checkColumns();
     assert.ok(width === 390 ? resizedColumns > initialColumns : resizedColumns < initialColumns);
@@ -476,7 +494,8 @@ for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
     await frame.evaluate((el) => { el.style.removeProperty("inline-size"); el.style.removeProperty("block-size"); });
     await paper.evaluate((el) => { el.style.minHeight = "4608px"; });
     assert.equal(await checkLetters(), 26);
-    await ticksBelowLastLetter(page, left, stage);
+    await stage.evaluate((el) => { el.scrollTop = 3900; });
+    await ticksPastLastLabel(page, left, "y");
     await stage.evaluate((el) => { el.scrollTop = 0; });
     await paper.evaluate((el) => { el.style.minHeight = "1173px"; });
     const shortened = await checkLetters();
