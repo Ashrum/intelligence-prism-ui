@@ -6,13 +6,41 @@ import { GallerySelect } from "./gallery-select";
 
 const conversations = { a: "单元复习", b: "课堂导入" };
 type Conversation = keyof typeof conversations;
-type Row = { id: string; content: string };
+type Row = { id: string; author: "教师" | "Agent"; content: string };
 const starts = { start: "首条记录", end: "跟随最新", anchor: "第 8 条锚点" };
+const discussion = {
+  a: [
+    "本次复习先看一次函数的哪项能力？", "先看读图。学生会计算斜率，但容易看错截距。",
+    "可以把两条平行直线放在同一坐标系里。", "我想先问图像经过纵轴的哪个位置。",
+    "再追问如果纵轴刻度变化，这个结论还成立吗？", "有两位学生把格数直接当成了坐标。",
+    "请他们标出一个刻度，再用坐标读出交点。", "接下来可以比较斜率吗？",
+    "可以。选两组横坐标相同的点，让学生写出纵坐标变化。", "我会让每组都留下判断依据。",
+    "把斜率相等、截距不同的两组结果放在一起讨论。", "讨论要不要先收集个人判断？",
+    "建议先写一句理由，再交换检查，这样能看到原先的想法。", "我还需要一道能检查迁移的课堂练习。",
+    "可让学生根据新刻度描述另一条直线如何平移。", "这道题适合作为离堂练习。",
+    "反馈时可以分别记录读刻度、找交点和解释平移。", "请把这三点整理成反馈提示。",
+  ],
+  b: [
+    "新课导入希望学生先观察什么？", "观察两条边相同但形状不同的三角形。",
+    "可以让学生用两根纸条拼一拼，再比较第三条边。", "我准备给每组两根定长纸条。",
+    "先让一个端点重合，向内转动两根纸条。", "这时哪些量会变？",
+    "请记录两根纸条的夹角和另两个端点间的距离。", "要不要在开始时就给出定义？",
+    "可以先用学生自己的语言描述，再统一称呼。", "有学生会把转动当成长度改变。",
+    "让他们把纸条移回刻度尺旁重新比一比。", "小组观察怎样汇总比较好？",
+    "每组保留两次测量值，选一组说说操作中哪些量固定。", "我希望导入控制在五分钟。",
+    "第一分钟独立观察，中间两分钟操作，最后两分钟交流。", "最后用什么问题承接例题？",
+    "可以请学生预测两边长度相同时，第三边一定相同吗？", "请整理成课堂投影用的一句提示。",
+  ],
+};
+const feedback = {
+  a: "先读刻度，再圈出纵轴交点，最后用一句话解释直线如何平移。",
+  b: "保持两根纸条长度不变，改变夹角，并描述第三条边的变化。",
+};
 const rowsFor = (session: Conversation): Row[] => [
-  ...Array.from({ length: 18 }, (_, index) => ({
-    id: `${session}-${index + 1}`, content: `${conversations[session]} · 课堂记录 ${index + 1}。请记录判断的依据，再对照同组数据。`,
+  ...discussion[session].map((content, index): Row => ({
+    id: `${session}-${index + 1}`, author: index % 2 ? "教师" : "Agent", content,
   })),
-  { id: `${session}-reply`, content: "正在输入…" },
+  { id: `${session}-reply`, author: "Agent", content: "正在输入…" },
 ];
 
 export function MessageScrollerExample() {
@@ -22,6 +50,7 @@ export function MessageScrollerExample() {
   const [position, setPosition] = useState("");
   const scroller = useRef<MessageScrollerHandle>(null);
   const insertion = useRef(0);
+  const received = useRef(0);
   function change(update: (current: Row[]) => Row[]) {
     setRows((current) => ({ ...current, [session]: update(current[session]) }));
     setPosition("");
@@ -32,12 +61,16 @@ export function MessageScrollerExample() {
       <GallerySelect label="初始位置" options={starts} value={start} onValueChange={(next) => { setStart(next); setPosition(""); }} />
       <Button size="sm" variant="outline" onClick={() => {
         const id = ++insertion.current;
-        change((current) => [{ id: `before-${id}`, content: `更早的课堂记录 ${id}` }, ...current]);
+        change((current) => [{ id: `before-${id}`, author: "教师", content: `更早的课堂记录 ${id} · 请保留本组讨论的判断依据。` }, ...current]);
       }}>前插历史</Button>
       <Button size="sm" variant="outline" onClick={() => change((current) => current.map((row) => row.id === `${session}-reply`
-        ? { ...row, content: "回复已完成，保持同一行标识。" } : row))}>替换输入中</Button>
-      <Button size="sm" variant="outline" onClick={() => change((current) => current.map((row) => row.id === `${session}-reply`
-        ? { ...row, content: row.content + "\n" + "可回看图像，记录在讨论时容易忽略的条件。\n".repeat(10) } : row))}>增长末行</Button>
+        ? { ...row, content: feedback[session] } : row))}>替换输入中</Button>
+      <Button size="sm" variant="outline" onClick={() => change((current) => current.map((row, index) => index === current.length - 1
+        ? { ...row, content: row.content + "\n" + feedback[session] + "\n请让每组写下一条依据。\n全班交流时先读观察结果，再讨论理由。" } : row))}>增长末行</Button>
+      <Button size="sm" variant="outline" onClick={() => {
+        const id = ++received.current;
+        change((current) => [...current, { id: `${session}-new-${id}`, author: "Agent", content: `补充建议 ${id} · ${feedback[session]}` }]);
+      }}>收到新消息</Button>
       <Button size="sm" variant="outline" onClick={() => scroller.current?.scrollToEnd()}>主动回底</Button>
       <Button size="sm" variant="ghost" onClick={() => {
         const current = scroller.current?.getPosition();
@@ -48,7 +81,7 @@ export function MessageScrollerExample() {
     <div className="agent-scroll-stage">
       <MessageScroller ref={scroller} conversationKey={`${session}-${start}`} rows={rows[session]}
         initialPosition={start === "anchor" ? { rowId: `${session}-8`, offset: 0 } : start}
-        renderRow={(row) => <Message author="Agent"><p className="whitespace-pre-wrap">{row.content}</p></Message>} />
+        renderRow={(row) => <Message author={row.author} align={row.author === "教师" ? "end" : "start"}><p className="whitespace-pre-wrap">{row.content}</p></Message>} />
     </div>
   </div>;
 }

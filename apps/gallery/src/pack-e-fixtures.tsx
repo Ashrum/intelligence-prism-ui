@@ -390,6 +390,7 @@ const examples: Record<string, (portalReady: boolean) => ReactNode> = {
   "ai-question-basket": () => <QuestionBasketExample />,
   "ai-paper-versions": () => <PaperVersionsExample />,
   "ai-work-surface": (portalReady) => <DocumentBasket portalReady={portalReady} showcase />,
+  "ai-attachment": () => <OriginalAttachmentExample />,
   "ai-composer": (portalReady) => <TeachingInputExample portalReady={portalReady} standalone />,
   "ai-message-scroller": () => <MessageScrollerExample />,
   "ai-message": () => <MessageExample />,

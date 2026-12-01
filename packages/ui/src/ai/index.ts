@@ -1,3 +1,4 @@
+export { Attachment, type AttachmentProps, type AttachmentIdentity } from "./attachment.js";
 export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerProps } from "./composer.js";
 export {
   captureComposerSubmission, clearAcceptedComposerDraft,

@@ -94,6 +94,7 @@ export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }
               {example.label}<ArrowUpRight size={14} aria-hidden="true" />
             </a>
             <p className="text-ui-body">{example.action}</p>
+            {example.practice && <a className="text-sm underline underline-offset-2" href={example.practice.href}>{example.practice.label}</a>}
             {teacherOnly ? (
               <details className="guide-sources">
                 <summary>组件与来源</summary>

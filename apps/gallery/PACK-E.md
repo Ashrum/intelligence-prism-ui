@@ -11,10 +11,12 @@
 | 读流式正文、代码和导出状态 | [长回答](http://127.0.0.1:5188/?fixture=ai-streamed-answer) | Message、MessageScroller、CodeBlock 消费合成段落、围栏和高亮节点。展示只读、获准导出与撤销读取。Streamdown、按需高亮和 Worker 由标注的工作台驱动提供。 |
 | 确认站外跳转或取消 | [站外链接](http://127.0.0.1:5188/?fixture=ai-external-link) | Button link/xs、Dialog、PortalScope 和 LeaveGuard 管理焦点、草稿和旧意图。端口记录传入的规范地址和打开次数。 |
 | 停收、停生成、查进度和审批 | [生成与审批](http://127.0.0.1:5188/?fixture=ai-generation-approval) | Trace、Tool 和 Confirmation 同读一个审批状态。传输失败可重试，已提交但缺回执时只查原决定。 |
-| 从原消息查看附件 | [附件预览](http://127.0.0.1:5188/?fixture=ai-original-attachment) | PageStatePanel 区分目录失败、空及无权。SplitReviewPane 管理预览返回。合成 PDF 与 DOCX 页投影展示导航、缩放和浅色纸面，原生图片及视频使用本地素材。实际文件解码和导出权限由宿主提供。 |
+| 从原消息查看附件 | [附件预览](http://127.0.0.1:5188/?fixture=ai-original-attachment) | Attachment 对应发送消息、文件与版本。可对照两条原消息中的同名文件、逐项撤权并返回原按钮。PageStatePanel 区分目录失败、空及无权。SplitReviewPane 管理面板切换。合成 PDF 与 DOCX 页投影展示导航、缩放和浅色纸面，原生图片及视频使用本地素材。实际文件解码和导出权限由宿主提供。 |
 | 读选项、入篮、勾选和交接 | [题目与题篮](http://127.0.0.1:5188/?fixture=ai-question-basket) | InlineCitation、Checkbox、BasketTrigger 和单一 DrawerChannel 共享合成题篮状态。逐题勾选控制概览、分类读数、底栏和编排入口。真实全局题篮由工作台宿主持有。 |
 | 调序、保存固定版和打开相邻题 | [编排与固定版](http://127.0.0.1:5188/?fixture=ai-paper-versions) | 公共 Button 与 Confirmation 对接合成版本端口。试卷保存和关联原消息分别出回执，只重试关联。固定版原题顺序及相邻题层级可以回查。 |
 | 打开、调宽、返回和回焦 | [工作面](http://127.0.0.1:5188/?fixture=ai-work-surface) | SplitReviewPane、单选 ToggleGroup、LeaveConfirmDialog 和 InlineCitation 展示主区独占、布局迟滞、三层返回及备注保护。 |
+
+在[长对话阅读](http://127.0.0.1:5188/?component=ai-message-scroller)中，上翻到较早的师生讨论，载入历史、接收一条新回复或增长末行，再通过键盘回到最新消息并继续跟随。
 
 原有三个直达入口 `ai-input-recovery`、`ai-tool-approval` 和 `ai-document-basket` 继续可用。单件对照从 `?view=review&query=Agent+组件` 进入。
 

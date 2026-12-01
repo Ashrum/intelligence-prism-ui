@@ -52,6 +52,7 @@ test("teachers can look up each action and open its independent fixture", () => 
 
 test("each public Pack E component has an independent deep link and pinned selection evidence", () => {
   const focusedApis = {
+    "ai-attachment": "Attachment",
     "ai-composer": "Composer",
     "ai-message-scroller": "MessageScroller",
     "ai-message": "Message",
@@ -75,6 +76,11 @@ test("each public Pack E component has an independent deep link and pinned selec
     assert.ok(example.recipes?.length);
     assert.ok(example.related.length);
     assert.ok(example.hosts.every(({ href }) => /\/-\/blob\/[0-9a-f]{40}\//.test(href)), example.id);
+  }
+  const teacherAnswer = teacherActionExamples.find(({ id }) => id === "ai-streamed-answer");
+  assert.equal(teacherAnswer.practice.href, "?component=ai-message-scroller");
+  for (const [query, id] of [["长对话 返回最新消息", "ai-message-scroller"], ["同名附件 版本", "ai-original-attachment"]]) {
+    assert.ok(findGalleryExamples(query).flatMap(({ examples }) => examples).some((item) => item.id === id), query);
   }
   const input = legacyPackEExamples.find(({ id }) => id === "ai-input-recovery");
   assert.match(input.extension, /onCommand/);

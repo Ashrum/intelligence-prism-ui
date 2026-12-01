@@ -1,5 +1,3 @@
-"use client";
-
 import { ArrowDown } from "lucide-react";
 import {
   useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref,
@@ -55,11 +53,10 @@ function MessageViewport<Row extends MessageScrollerRow>({
   const initialized = useRef(false);
   const following = useRef(initialPosition === "end");
   const [showEnd, setShowEnd] = useState(false);
-  const anchor = useRef<VisibleRow>(undefined);
+  const anchor = useRef<(VisibleRow & { scrollTop: number }) | undefined>(undefined);
   const direction = useRef<"away" | "toward">(undefined);
   const lastTop = useRef(0);
   const touch = useRef<number>(undefined);
-  const activelyScrollingUntil = useRef(0);
 
   function distance(element: HTMLDivElement) {
     return element.scrollHeight - element.clientHeight - element.scrollTop;
@@ -84,6 +81,11 @@ function MessageViewport<Row extends MessageScrollerRow>({
       : undefined;
   }
 
+  function rememberReadingPosition() {
+    const row = capture();
+    anchor.current = row && viewport.current ? { ...row, scrollTop: viewport.current.scrollTop } : undefined;
+  }
+
   function move(top: number) {
     const element = viewport.current;
     if (!element) return;
@@ -102,7 +104,6 @@ function MessageViewport<Row extends MessageScrollerRow>({
   function scrollToEnd() {
     following.current = true;
     direction.current = undefined;
-    activelyScrollingUntil.current = 0;
     anchor.current = undefined;
     move(viewport.current?.scrollHeight ?? 0);
     setShowEnd(false);
@@ -112,8 +113,8 @@ function MessageViewport<Row extends MessageScrollerRow>({
     if (!restore({ rowId, offset: 0 })) return false;
     following.current = false;
     direction.current = undefined;
-    anchor.current = capture();
-    setShowEnd(true);
+    rememberReadingPosition();
+    setShowEnd(distance(viewport.current!) > bottomThreshold);
     return true;
   }
 
@@ -126,13 +127,24 @@ function MessageViewport<Row extends MessageScrollerRow>({
       else {
         if (typeof initial.current === "string") move(0);
         else if (!restore(initial.current)) move(0);
-        anchor.current = capture();
+        rememberReadingPosition();
         setShowEnd(distance(element) > bottomThreshold);
       }
       return;
     }
-    if (following.current) move(element.scrollHeight);
-    else if (anchor.current && performance.now() >= activelyScrollingUntil.current) restore(anchor.current);
+    if (following.current) {
+      move(element.scrollHeight);
+    } else {
+      const previous = anchor.current;
+      if (previous) {
+        // A wheel, touch or keyboard scroll may have moved before its scroll event.
+        // Compensate only for layout changes and keep the reader's movement.
+        const readerDelta = element.scrollTop - previous.scrollTop;
+        restore({ rowId: previous.rowId, offset: previous.offset - readerDelta });
+      }
+      rememberReadingPosition();
+      setShowEnd(distance(element) > bottomThreshold);
+    }
   }
 
   useImperativeHandle(ref, () => ({
@@ -154,7 +166,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
       const selection = owner.getSelection();
       if (selection && !selection.isCollapsed && element.contains(selection.anchorNode)) {
         following.current = false;
-        anchor.current = capture();
+        rememberReadingPosition();
         setShowEnd(distance(element) > bottomThreshold);
       }
     };
@@ -167,10 +179,9 @@ function MessageViewport<Row extends MessageScrollerRow>({
 
   function readerIntent(next: "away" | "toward") {
     direction.current = next;
-    activelyScrollingUntil.current = performance.now() + 110;
     if (next === "away") {
       following.current = false;
-      anchor.current = capture();
+      rememberReadingPosition();
     }
   }
 
@@ -182,7 +193,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
     lastTop.current = top;
     if (delta < -0.5) following.current = false;
     if (delta > 0.5 && direction.current !== "away" && distance(element) <= bottomThreshold) following.current = true;
-    if (!following.current) anchor.current = capture();
+    if (!following.current) rememberReadingPosition();
     setShowEnd(!following.current && distance(element) > bottomThreshold);
   }
 

@@ -9,6 +9,7 @@ export type GalleryExample = {
   exports: string[];
   aiExports?: string[];
   action: string;
+  practice?: Reference;
   states: string;
   implementation?: string[];
   recipes?: Reference[];
@@ -203,7 +204,7 @@ export function findGalleryExamples(query: string) {
     ...group,
     examples: group.examples.filter((example) => {
       const { id, label, exports, action, states, extension, aiExports = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
-      const text = [group.collection, group.label, id, label, ...exports, ...aiExports, action, states, extension,
+      const text = [group.collection, group.label, id, label, ...exports, ...aiExports, example.practice?.label, action, states, extension,
         ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" ").normalize("NFKC").toLowerCase();
       return terms.every((term) => text.includes(term));
     }),

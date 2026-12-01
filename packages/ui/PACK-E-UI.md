@@ -9,6 +9,7 @@
 | `@ole/ui/ai` · `Composer` | 受控 `draft: ComposerDraft`、`onPartsChange(parts, reason)`、`onSubmit(intent)`。传 `references`、`commands` 提供 @ 和 / 选项，`resolveReference(key)` 按当前权限查只读的固定版投影，`onCommand(command)` 接选择意图，`onAddFiles(files)`、`onRemoveAttachment(id)` 接附件意图。可用 `createSubmissionId(draft)` 绑定宿主的幂等操作。 |
 | `@ole/ui/ai` · `clearAcceptedComposerDraft` | 接当前草稿、待处理的原提交身份和成功回执，匹配才返回清空且升修订的草稿。宿主按原地址寻找草稿并管理请求、失败与重试。 |
 | `@ole/ui/ai` · `MessageScroller` | 单视口，接 `conversationKey`、稳定 `rows`、`renderRow`、`initialPosition`、`header`、`busy`。`ref` 暴露 `scrollToEnd()`、`scrollToRow(id)`、`getPosition()`。 |
+| `@ole/ui/ai` · `Attachment` | 在已发消息内展示指定版本的附件。宿主传入可见文件名、版本及当前状态；可预览时，`onPreview(identity, trigger)` 交付会话、原消息、文件、版本和实际按钮。不可读时仅展示通用占位。 |
 | `@ole/ui/ai` · `Message` | 行内容、作者、头像、页脚动作与 start/end 对齐。 |
 | `@ole/ui/ai` · `Trace`、`Tool` | 标题、展示状态、图标、操作、折叠内容，可受控展开。 |
 | `@ole/ui/ai` · `Confirmation` | 宿主传状态与操作者可见的描述，回调输出 approve 或 deny。审批对象版本、请求键、资格、幂等和未知态恢复由宿主管理。 |
@@ -21,6 +22,11 @@
 `ComposerDraft` 带 `schemaVersion: 1`、`address`、`revision`、`parts` 与 `attachments`。地址含 `scopeKey`、`sessionId`、`branchId`、`draftId`。提交身份另含 `submissionId`，内容是提交时的快照。宿主每次变更推进修订，重建草稿使用新的实例标识。引用部分携带 `id` 与 `version`，粘贴、撤销和恢复时按宿主提供的当前解析器核对。剪贴板的结构化数据只在宿主允许时带标识，显示标签及业务元数据留在宿主。附件由宿主提供状态。恢复时使用匿名的 `checking` 占位，宿主重新核对成功后转 `ready`；核对中、上传中及失败均阻止发送。模型提问由宿主传 `submitVariant="ai"`，资源登记沿用 `default`。多附件队列在自身范围滚动，键盘移除时焦点移至相邻附件或输入框。可发送纯附件。宿主准备好主题容器后传 `portalReady`，建议菜单接逻辑 PortalScope。
 
 `MessageScroller` 的初始位置可为 `start`、`end` 或 `{ rowId, offset }`，首次非空应用。固定行 ID 可在 typing 和正式内容间保留。会话键改变时重建视口状态，恢复点由宿主决定。滚动候选接入需复跑底部 Home/PageUp 加延时增高、同数量 typing 替换、历史前插、会话切换和显式回底。既有裁决登记在 OLE 2026-11 组件准入表第 11 条，候选证据及最终归属由 A2/A3 补充。[既有裁决](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_FRONTEND_COMPONENT_ADMISSION_REVIEW_2026-11.md#三准入评估)
+
+在 Teacher Agent 长对话中，读者上翻或选中文字后，追加新消息和同一回复增高均保留当前阅读位置。前插历史时保留原消息及其视口偏移。激活「回到最新消息」后，焦点回到消息视口，后续消息继续跟随。
+
+已发消息中的 `Attachment` 使用 OLE 的 COSS Button 与宿主提供的版本化展示数据。宿主负责在读取及回执时核对权限、执行格式预览和导出，并在关闭时恢复焦点。工作台现有查看意图包含文件 ID 与可选版本；接入本候选时，需按原消息登记解析具体版本。[工作台文件查看意图](https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/src/components/prism-next/attachment.tsx#L17)
+
 
 公开入口按 NodeNext ESM 直出，相对模块路径使用 `.js`。根入口与 AI 入口可直接引共享原语模块。主题入口扫描打包后的 AI 样式类，保留 CSS 副作用。工作台在受控适配模块接 Streamdown、语法高亮、公式和业务查询。
 

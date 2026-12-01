@@ -137,7 +137,7 @@
       "origin": "ole-workbench@edfc6b66714cb3593fcbe6d0dbde6c286db9abb7/src/features/teacher/agent-workspace-page/TeacherHistoryWindow.tsx",
       "target": "packages/ui/src/ai/message-scroller.tsx",
       "sourceSha256": "4a54e5b6b7bdc2681a1822ab40100f93ec1c664a6253390e54947d171cab9826",
-      "targetSha256": "38f7f9262a2c95413faea14a4078b830a104eb5a4e4358b79d61bfd4a33b3e66"
+      "targetSha256": "403d507a0a87cc1a6b9e57b6e3715cd7f543a26abca47e9dd4558dd470adce11"
     },
     {
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/message.tsx",
@@ -161,7 +161,7 @@
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/message-scroller.tsx",
       "target": "packages/ui/src/ai/message-scroller.tsx",
       "sourceSha256": "385d9b66036e6fcf4b21997914791121c55749223d4f28f95d72862c4bd724c0",
-      "targetSha256": "38f7f9262a2c95413faea14a4078b830a104eb5a4e4358b79d61bfd4a33b3e66"
+      "targetSha256": "403d507a0a87cc1a6b9e57b6e3715cd7f543a26abca47e9dd4558dd470adce11"
     },
     {
       "origin": "https://ui.shadcn.com/docs/ai-elements/base/tool.md",

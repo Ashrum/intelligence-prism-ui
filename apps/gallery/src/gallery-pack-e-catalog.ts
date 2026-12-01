@@ -64,6 +64,18 @@ type PackEExample = GalleryExample & {
   related: NonNullable<GalleryExample["related"]>;
 };
 
+const longConversation = related("长对话滚动与返回最新消息", "?component=ai-message-scroller");
+
+const originalAttachmentExample = {
+  id: "ai-original-attachment", label: "原消息附件链接与受控预览", sample: demo("pack-e-attachments"), exports: ["Button", "PageStatePanel", "PortalScope", "SplitReviewPane", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
+  aiExports: ["Attachment", "Message", "AiStateChip"], action: "从两条教师原消息打开同名附件，核对版本、翻页缩放、重试和撤销读取，关闭后回到该附件",
+  states: "PDF、中文 TXT、DOCX、图片、视频、旧 DOC、逐项读取与导出、延时加载、失败、空列表、单项撤权、纸面固定浅色",
+  implementation: [shared("ai/attachment"), ...splitSource, "apps/gallery/PACK-E.md"], recipes: [coss("button"), aiSourcePin], drivers: previewDrivers,
+  hosts: [original, { label: "工作台 Attachment 文件与版本查看意图", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/fce37fae19b90f567e509f237fd381a3253e4227/src/components/prism-next/attachment.tsx#L17" }, host("工作台按格式预览", `${agent}/AttachmentDocumentView.tsx#L15`)],
+  fidelity: simulated, extension: "PDF 和 DOCX 使用预先构造的纸面投影，文件引擎留在工作台。图片、视频和文本使用本地合成内容。",
+  related: [longConversation, related("文件选择", "./#file-upload"), related("纸面标尺", "?fixture=focus"), documentDemo],
+} satisfies PackEExample;
+
 export const legacyPackEExamples = [
   {
     id: "ai-input-recovery", label: "输入与恢复", sample: demo("pack-e-fixtures"), exports: draftExports,
@@ -123,7 +135,7 @@ const conversationExamples = [
     implementation: [...aiSource, shared("ai/message-scroller")], recipes: [message, scroller, code, aiSourcePin],
     hosts: [response, output], drivers: stream, fidelity: simulated,
     extension: "Markdown 段落、围栏事件和高亮节点来自合成端口。当前候选工作台消息为受限正文。",
-    related: [inputDemo, toolDemo],
+    practice: longConversation, related: [inputDemo, toolDemo],
   },
 ] satisfies PackEExample[];
 
@@ -144,15 +156,7 @@ const messageExamples = [
     related: [toolDemo], fidelity: simulated,
     extension: "生成控制、审批计数和原回执读取使用可重复的合成端口。",
   },
-  {
-    id: "ai-original-attachment", label: "原消息附件链接与受控预览", sample: demo("pack-e-attachments"), exports: ["Button", "PageStatePanel", "PortalScope", "SplitReviewPane", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
-    aiExports: ["Message", "AiStateChip"], action: "从原消息打开附件，翻页缩放、重试列举或预览、区分读取与导出、关闭回同一条消息",
-    states: "PDF、中文 TXT、DOCX、图片、视频、旧 DOC、加载、失败、空列表、撤权、纸面固定浅色",
-    implementation: [...splitSource, "apps/gallery/PACK-E.md"], recipes: [coss("button")], drivers: previewDrivers,
-    hosts: [original, host("工作台按格式预览", `${agent}/AttachmentDocumentView.tsx#L15`)],
-    fidelity: simulated, extension: "PDF 和 DOCX 使用预先构造的纸面投影，文件引擎留在工作台。图片、视频和文本使用本地合成内容。",
-    related: [related("文件选择", "./#file-upload"), related("纸面标尺", "?fixture=focus"), documentDemo],
-  },
+  originalAttachmentExample,
 ] satisfies PackEExample[];
 
 const workSurfaceExamples = [
@@ -192,6 +196,7 @@ export const teacherActionGroups = [
 export const teacherActionExamples = teacherActionGroups.flatMap<PackEExample>(({ examples }) => examples);
 
 export const packEComponentExamples = [
+  { ...originalAttachmentExample, id: "ai-attachment", label: "Attachment" },
   {
     id: "ai-composer", label: "Composer", sample: demo("pack-e-teaching-input"), exports: ["Button", "PortalScope", ...selectExports], aiExports: ["Composer", "AiStateChip", "clearAcceptedComposerDraft"],
     action: "录入消息、键盘选择引用和命令、比较模型发送与普通登记", states: "可编辑、只读、禁用、引用失效、上传中／失败／就绪、待提交、附件回焦",
@@ -201,10 +206,10 @@ export const packEComponentExamples = [
   },
   {
     id: "ai-message-scroller", label: "MessageScroller", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["MessageScroller", "Message"],
-    action: "读历史、前插旧消息、替换输入中提示、切换会话或回底", states: "start、end、行锚点、跟随、主动上翻、同行数替换、最后一行延长",
+    action: "在 Teacher Agent 长对话中上翻、载入历史、接收新消息并返回最新消息", states: "会话切换、首见行锚定、选中文字、前插历史、追加新回复、末行流式增长、键盘回到底部",
     implementation: [shared("ai/message-scroller"), ...aiSource.slice(1)], recipes: [scroller, aiSourcePin],
-    hosts: [host("OLE 原视口首行锚定", "agent-workspace-page/TeacherHistoryWindow.tsx")],
-    related: [inputDemo, related("长回答", interactive("ai-streamed-answer"))],
+    hosts: [host("OLE 原视口首行锚定", "agent-workspace-page/TeacherHistoryWindow.tsx"), entry],
+    related: [inputDemo, related("长回答", interactive("ai-streamed-answer")), related("原消息附件预览", interactive("ai-original-attachment"))],
   },
   {
     id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", ...selectExports], aiExports: ["Message", "InlineCitation"],
