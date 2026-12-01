@@ -1,6 +1,6 @@
 import type { GalleryExample } from "./gallery-catalog.ts";
 
-const hostBase = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/668844d7bb59b3adfccad84728ac7a33d90de0b0/src/features/teacher";
+const hostBase = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/0a2335add97a38883596ec85a4327e0332347328/src/features/teacher";
 const candidate = "agent-workspace-candidate";
 const workSurface = `${candidate}/work-surface`;
 const agent = "agent-workspace-page";
