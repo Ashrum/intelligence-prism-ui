@@ -13,7 +13,10 @@ for (const width of [1280, 390, 320]) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      const theme = width === 390 ? "dark" : "light";
+      await page.addInitScript((mode) => localStorage.setItem("ole-gallery-theme", mode), theme);
       await page.goto(url.href);
+      await page.locator(`.gallery[data-ole-context="${theme}"]`).waitFor();
       const demo = page.locator("#data-textures");
       const figure = demo.getByRole("figure", { name: "再考结果" });
       const table = figure.getByRole("table", { name: "再考结果明细" });
@@ -26,6 +29,8 @@ for (const width of [1280, 390, 320]) {
         await page.clock.runFor(100);
       };
       const numbers = () => table.getByRole("cell").allTextContents();
+      const bars = () => figure.locator(".foundation-retest-plot > span").evaluateAll((elements) =>
+        elements.map((el) => ({ height: el.getBoundingClientRect().height, color: getComputedStyle(el).color })));
       const settle = async () => {
         await page.clock.runFor(1600);
         await figure.and(page.locator('[aria-busy="false"]')).waitFor();
@@ -34,6 +39,9 @@ for (const width of [1280, 390, 320]) {
       await see("再考结果 · 30 项次");
       await figure.getByText("查看数据", { exact: true }).press("Enter");
       assert.deepEqual(await numbers(), ["24", "6"]);
+      const before = await bars();
+      assert.ok(before[0].height > before[1].height && before[1].height > 0);
+      assert.equal(await figure.locator(".prism-data-hatch").count(), 1);
       const start = new Date("2026-12-01T08:00:00Z");
       await page.clock.install({ time: start });
       await page.clock.pauseAt(new Date(start.getTime() + 1000));
@@ -48,6 +56,9 @@ for (const width of [1280, 390, 320]) {
       assert.deepEqual(await numbers(), ["24", "6"]);
       await settle();
       assert.deepEqual(await numbers(), ["26", "4"]);
+      const after = await bars();
+      assert.deepEqual(after.map((bar) => bar.color), before.map((bar) => bar.color));
+      assert.ok(after[0].height > before[0].height && after[1].height < before[1].height);
 
       await choose("首次失败，重试成功");
       await button("刷新结果").press("Enter");
