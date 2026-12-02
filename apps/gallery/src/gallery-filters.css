@@ -36,8 +36,10 @@
   line-height: var(--ole-typography-scale-metadata-line-height);
 }
 
-.gallery-capsule-count {
+.gallery-capsule-count,
+[data-gallery-group-count] {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .directory-group .directory-group-caption {
@@ -53,12 +55,22 @@
 }
 
 .gallery-filter-empty {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ole-spacing-8);
   padding-block: var(--ole-spacing-8);
   color: var(--ole-text-secondary);
+}
+
+.gallery-directory-drawer:has(.gallery-drawer-clear) {
+  scroll-padding-block-end: calc(var(--ole-interaction-min-hit-target) + 2 * var(--ole-spacing-8));
+}
+
+.gallery-drawer-clear {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  justify-content: end;
+  padding: var(--ole-spacing-8) var(--ole-spacing-12);
+  background: var(--ole-surface-overlay);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
 }
 
 .gallery-main [data-showcase-current],

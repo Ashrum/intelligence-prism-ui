@@ -10,7 +10,7 @@ import {
 } from "./gallery-filters";
 import { hasOpenModal, isSearchShortcut } from "./gallery-keyboard";
 import { releaseReferences } from "./gallery-pack-e-catalog";
-import { galleryAnchor, galleryHref, galleryReferenceHref, type GalleryView } from "./gallery-routes";
+import { galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
 
@@ -183,6 +183,7 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
   const pendingSearchFocus = useRef(false);
   const pendingAnchor = useRef<typeof focusRequest>(null);
   const presentedHash = useRef<{ key: string; anchor: string | undefined } | null>(null);
+  const stageFocusHash = useRef<string | null>(null);
 
   const focusInlineSearch = useCallback(() => {
     if (search.current) search.current.focus();
@@ -222,24 +223,40 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
   }, [inlineDirectory]);
 
   useLayoutEffect(() => {
-    const restore = () => setRestoration((previous) => previous + 1);
+    function noteFocusOwner(event: Event) {
+      if (event instanceof CustomEvent && event.detail?.focusOwner === "stage") stageFocusHash.current = window.location.hash;
+    }
+    function clearFocusOwner() { stageFocusHash.current = null; }
+    function restore() {
+      clearFocusOwner();
+      setRestoration((previous) => previous + 1);
+    }
+    // Record focus ownership before the location subscribers schedule a render.
+    window.addEventListener(galleryLocationChange, noteFocusOwner, true);
+    window.addEventListener("hashchange", clearFocusOwner, true);
     window.addEventListener("popstate", restore);
-    return () => window.removeEventListener("popstate", restore);
+    return () => {
+      window.removeEventListener(galleryLocationChange, noteFocusOwner, true);
+      window.removeEventListener("hashchange", clearFocusOwner, true);
+      window.removeEventListener("popstate", restore);
+    };
   }, []);
 
   useLayoutEffect(() => {
     const { anchor, url } = navigation;
+    const stageOwnsFocus = stageFocusHash.current === url.hash;
+    stageFocusHash.current = null;
     const key = `${view}|${url.hash}|${restoration}`;
     const previous = presentedHash.current;
     if (previous?.key === key) return;
     presentedHash.current = { key, anchor };
-    if (anchor) presentAnchor(anchor, !previous);
+    if (anchor && !stageOwnsFocus) presentAnchor(anchor, !previous);
     else {
       pendingAnchor.current = null;
       setFocusRequest(null);
-      if (previous?.anchor === componentDirectorySearchId) setDirectoryOpen(false);
+      if (!anchor && previous?.anchor === componentDirectorySearchId) setDirectoryOpen(false);
     }
-  }, [navigation.anchor, navigation.url.hash, presentAnchor, restoration, view]);
+  }, [navigation.anchor, navigation.url.href, presentAnchor, restoration, view]);
 
   useEffect(() => {
     if (!focusRequest) return;
@@ -383,9 +400,9 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
           <main ref={main} id="gallery-main" className="gallery-main" tabIndex={-1} onClick={navigateInCanvas}>
             <div className="gallery-canvas">
               <h1 className="gallery-page-title">{views[view].title}</h1>
-              {components && <GalleryScenarioFilters announceCount={!inlineDirectory || !railExpanded} />}
-              {components && !navigation.matchedCanonicalIds.size && <EmptyGalleryResults
-                onClear={() => main.current?.focus({ preventScroll: true })} />}
+              {components && <GalleryScenarioFilters announceCount={!inlineDirectory || !railExpanded}
+                onClear={() => (search.current ?? main.current)?.focus({ preventScroll: true })} />}
+              {components && !navigation.matchedCanonicalIds.size && <EmptyGalleryResults />}
               {children}
             </div>
           </main>

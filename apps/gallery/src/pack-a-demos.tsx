@@ -2,7 +2,7 @@ import { createElement, Fragment, useEffect, useLayoutEffect, useId, useRef, use
 import { Plus } from "lucide-react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
-  Field, FieldDescription, FieldError, FieldLabel, Input, Label, PaperStage, Popover, PopoverClose, PopoverDescription,
+  Field, FieldDescription, FieldError, FieldItem, FieldLabel, Input, PaperStage, Popover, PopoverClose, PopoverDescription,
   PopoverPopup, PopoverTitle, PopoverTrigger,
   PortalScope, PrismRulerShell, Radio, RadioGroup, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Switch, Textarea, Toggle, ToastPrimitive,
@@ -300,8 +300,8 @@ function ControlStatePanel({ state }: { state: (typeof controlStates)[number] })
     <Field key="mode" className="control-sample" {...fieldState}>
       <FieldLabel id={`${prefix}-mode`} render={<span />} nativeLabel={false}>Submission mode</FieldLabel>
       <RadioGroup aria-labelledby={`${prefix}-mode`} defaultValue={invalid ? null : "draft"}>
-        <Label><Radio value="draft" /> Draft</Label>
-        <Label><Radio value="ready" /> Ready to review</Label>
+        <FieldItem><FieldLabel><Radio value="draft" /> Draft</FieldLabel></FieldItem>
+        <FieldItem><FieldLabel><Radio value="ready" /> Ready to review</FieldLabel></FieldItem>
       </RadioGroup>
       {invalid && <FieldError match>Choose a submission mode.</FieldError>}
     </Field>,

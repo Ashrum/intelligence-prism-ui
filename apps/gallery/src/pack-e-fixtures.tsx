@@ -355,7 +355,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
       <label className="grid gap-1 text-sm">剪贴板检查框
         <Input onPaste={inspectClipboard} placeholder="在此粘贴，查看 text/plain 与受控引用类型" />
       </label>
-      <pre aria-label="剪贴板粘贴回执" className="max-h-40 overflow-auto rounded bg-muted p-2 text-xs">{clipboardAudit
+      <pre aria-label="剪贴板粘贴回执" className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2 text-xs">{clipboardAudit
         ? JSON.stringify(clipboardAudit, null, 2)
         : "等待复制后粘贴。教师诊断备注始终可见，但不允许导出引用标识。"}</pre>
       {copyEventAudit && <p role="status" className="text-xs text-muted-foreground">Copy 事件：{JSON.stringify(copyEventAudit)}</p>}

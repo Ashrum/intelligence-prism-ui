@@ -158,7 +158,8 @@ export function useGalleryFilters(view: GalleryView) {
     const scenarioIds = scenarioOptions.get(scenario)?.hits;
     const matchedCanonicalIds = scenarioIds ? new Set([...visibleIds].filter((id) => scenarioIds.has(id))) : visibleIds;
     return {
-      groups: groups.map((group) => ({ ...group, entries: group.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId)) })),
+      groups: groups.map((group) => ({ ...group, total: group.entries.length,
+        entries: group.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId)) })),
       scenarios: [...scenarioOptions].map(([value, { labels, hits }]) => ({
         value, labels: [...labels], count: [...hits].filter((id) => visibleIds.has(id)).length,
       })),

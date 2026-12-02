@@ -15,21 +15,24 @@ test("chapter navigation uses one tab stop, separates focus and selection, retri
     page.on("pageerror", (e) => failures.push(e.message));
     await page.goto(url.href);
     const demo = page.locator("#chapter-tree");
-    const tree = demo.getByRole("tree", { name: "教材章节" });
+    const stage = demo.locator('[data-slot="stage"]');
+    const controls = demo.locator('[data-slot="sandbox-controls"]');
+    const tree = stage.getByRole("tree", { name: "教材章节" });
     const row = (name) => tree.getByRole("treeitem", { name, exact: true });
     const press = (key) => page.keyboard.press(key);
     const focusIs = (name) => page.waitForFunction((name) => document.activeElement?.getAttribute("role") === "treeitem" && document.activeElement.getAttribute("aria-label") === name, name);
     const choose = async (label, option) => {
-      await demo.getByRole("combobox", { name: label }).click();
+      const scope = label === "教材单元" ? stage : controls;
+      await scope.getByRole("combobox", { name: label, exact: true }).click();
       await page.getByRole("option", { name: option, exact: true }).click();
     };
     await row("一次函数").waitFor();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const headingTop = await demo.getByRole("heading").evaluate((heading) => heading.getBoundingClientRect().top);
+    const headingTop = await demo.getByRole("heading", { name: "章节树导航", exact: true }).evaluate((heading) => heading.getBoundingClientRect().top);
     const navigationBottom = await page.getByRole("banner").evaluate((header) => header.getBoundingClientRect().bottom);
     assert.ok(headingTop >= navigationBottom, "the direct link must leave the heading below the top bar");
     assert.equal(await tree.locator('[role="treeitem"][tabindex="0"]').count(), 1);
-    await demo.getByRole("combobox", { name: "章节读取" }).focus();
+    await stage.getByRole("combobox", { name: "教材单元", exact: true }).focus();
     await press("Tab"); await focusIs("单元导读");
     await press("Space"); assert.equal(await row("单元导读").getAttribute("aria-selected"), "true");
     await press("End"); await focusIs("拓展阅读");
@@ -56,9 +59,9 @@ test("chapter navigation uses one tab stop, separates focus and selection, retri
     await press("ArrowRight"); await row("认识函数图像").waitFor();
     assert.equal(await tree.locator('[role="treeitem"][tabindex="0"]').count(), 1);
 
-    const collapse = demo.getByRole("button", { name: "收起所有章节" });
-    const sync = demo.getByRole("button", { name: "同步目录更新" });
-    const undo = demo.getByRole("button", { name: "还原目录" });
+    const collapse = stage.getByRole("button", { name: "收起所有章节" });
+    const sync = controls.getByRole("button", { name: "同步目录更新" });
+    const undo = controls.getByRole("button", { name: "还原目录" });
     async function openSubsection() {
       if (await row("一次函数").getAttribute("aria-expanded") !== "true") await tree.getByRole("button", { name: "展开一次函数" }).click();
       await row("从图像到解析式").waitFor();

@@ -357,15 +357,24 @@ test("G4 scoped Ctrl/Meta+K, modal priority, keyboard selection, return focus an
       await trigger.and(page.locator(":focus")).waitFor();
     }
   }
-  const trigger = frame(page, "top-bar").locator("[data-teacher-topbar-search]");
-  await trigger.press("Control+k");
-  const dialog = page.getByRole("dialog", { name: "搜索工作台页面" });
-  await dialog.getByRole("combobox").fill("教学资源");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  await page.waitForURL((url) => url.searchParams.get("teacher-area") === "resources");
-  await frame(page, "top-bar").locator('[aria-current="page"] [data-teacher-area-icon="resources"]').waitFor();
-  await trigger.and(page.locator(":focus")).waitFor();
+  for (const [id, label, area] of [["top-bar", "教学资源", "resources"], ["workbench-search", "学情分析", "analytics"]]) {
+    await page.locator("#gallery-main").focus();
+    await page.keyboard.press("Control+k");
+    await page.locator("#component-directory-search:focus").waitFor();
+    const trigger = frame(page, id).locator("[data-teacher-topbar-search]");
+    await trigger.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "搜索工作台页面" });
+    await dialog.getByRole("combobox").fill(label);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await page.waitForURL((url) => url.hash === "#teacher-topbar" && url.searchParams.get("teacher-area") === area);
+    await frame(page, "top-bar").locator(`[aria-current="page"] [data-teacher-area-icon="${area}"]`).waitFor();
+    await trigger.and(page.locator(":focus")).waitFor();
+  }
+  await page.goBack();
+  await page.locator("#component-directory-search:focus").waitFor();
+  await page.goForward();
+  await page.locator("#teacher-topbar:focus").waitFor();
   const bell = frame(page, "top-bar").getByRole("button", { name: /通知/ });
   await bell.click();
   await page.getByText("最近通知", { exact: true }).waitFor();
@@ -401,7 +410,10 @@ test("G3 resetting teacher navigation restores the initial status and unread not
   const stage = top.locator('[data-slot="stage"]');
   const draft = page.locator("#inline-submission input").first();
   await draft.fill("邻卡草稿 · Phase 1");
+  await top.scrollIntoViewIfNeeded();
+  await stage.getByRole("button", { name: "通知，有未读" }).waitFor();
   const initial = await stage.innerText();
+  assert.match(initial, /教师工作台/);
   for (let iteration = 0; iteration < 2; iteration++) {
     await stage.locator('[aria-label="待我处理"]').click();
     await stage.getByRole("button", { name: "通知，有未读" }).click();

@@ -38,12 +38,13 @@ function directoryResultHref(url: URL, entry: GalleryEntry, query: string) {
   return galleryLinkHref(next);
 }
 
-export function EmptyGalleryResults({ onClear }: { onClear?: () => void }) {
+export function EmptyGalleryResults() {
+  return <p className="gallery-filter-empty">没有匹配的样例。</p>;
+}
+
+function ClearGalleryFilters({ onClear }: { onClear: () => void }) {
   const { clearFilters } = useGalleryNavigation();
-  return <div className="gallery-filter-empty">
-    <p>没有匹配的样例。</p>
-    <Button size="xs" variant="outline" onClick={() => { clearFilters(); onClear?.(); }}>清除筛选</Button>
-  </div>;
+  return <Button type="button" size="xs" variant="outline" onClick={() => { clearFilters(); onClear(); }}>清除筛选</Button>;
 }
 
 export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear }: {
@@ -63,21 +64,22 @@ export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear
         <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>
       </div>
       <div className="directory-groups">
-        {groups.map(({ id, label, entries }) => {
+        {groups.map(({ id, label, entries, total }) => {
           const groupId = `${directoryId}-${id}`;
           const open = entries.length > 0 && (filtered || !closed.has(id));
+          const count = filtered ? `${entries.length} / ${total}` : String(entries.length);
           return <div className="directory-group" key={id} data-gallery-directory-group={id} data-empty={!entries.length || undefined}>
             <h2>{filtered && open ? <span className="directory-group-caption">
-              <span>{label}</span><span className="gallery-capsule-count">{entries.length}</span>
+              <span>{label}</span><span className="gallery-capsule-count" data-gallery-group-count="">{count}</span>
             </span> : <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={groupId}
-              aria-description={`${entries.length} 个样例`} disabled={!entries.length}
+              aria-description={`${count} 个样例`} disabled={!entries.length}
               aria-label={label} className="directory-group-toggle" onClick={() => setClosed((before) => {
                 const next = new Set(before);
                 if (next.has(id)) next.delete(id);
                 else next.add(id);
                 return next;
               })}>
-              <ChevronDown aria-hidden="true" /><span>{label}</span><span aria-hidden="true">{entries.length}</span>
+              <ChevronDown aria-hidden="true" /><span>{label}</span><span aria-hidden="true" data-gallery-group-count="">{count}</span>
             </Button>}</h2>
             <ul id={groupId} hidden={!open}>{entries.map((entry) => {
               const { example, canonicalId } = entry;
@@ -91,8 +93,9 @@ export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear
             })}</ul>
           </div>;
         })}
-        {matchedCanonicalIds.size === 0 && <EmptyGalleryResults onClear={onClear} />}
+        {!shortLabels && matchedCanonicalIds.size === 0 && <EmptyGalleryResults />}
       </div>
+      {!shortLabels && filtered && <div className="gallery-drawer-clear"><ClearGalleryFilters onClear={onClear} /></div>}
     </div>
   );
 }
@@ -124,8 +127,8 @@ function ScenarioSelect({ options, more = false }: { options: ScenarioChoice[]; 
   </Select>;
 }
 
-export function GalleryScenarioFilters({ announceCount = false }: { announceCount?: boolean }) {
-  const { scenario, scenarios, queryCount, matchedCanonicalIds, changeScenario } = useGalleryNavigation();
+export function GalleryScenarioFilters({ announceCount = false, onClear }: { announceCount?: boolean; onClear: () => void }) {
+  const { query, scenario, scenarios, queryCount, matchedCanonicalIds, changeScenario } = useGalleryNavigation();
   const common = scenarios.filter(({ value }) => commonScenarioValues.has(value));
   return <div className="gallery-scenario-filters">
     <div className="gallery-scenario-capsules" role="group" aria-label="场景筛选">
@@ -140,6 +143,7 @@ export function GalleryScenarioFilters({ announceCount = false }: { announceCoun
     </div>
     <div className="gallery-scenario-compact"><ScenarioSelect options={scenarios} /></div>
     {announceCount && <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>}
+    {(query || scenario) && <ClearGalleryFilters onClear={onClear} />}
   </div>;
 }
 
@@ -185,7 +189,7 @@ export function ExampleDetails({ example, fixture }: { example: GalleryExample; 
 }
 
 export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }) {
-  const { query, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
+  const { query, scenario, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
   const search = useId();
   return (
     <div className="review-index">
@@ -195,16 +199,19 @@ export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }
           <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>
           {!teacherOnly && <p className="review-filter-help">支持按变体或尺寸查找，如 <code>Button ghost</code>、<code>Button icon-xs</code>。</p>}
         </div>
-        <GalleryScenarioFilters />
+        <GalleryScenarioFilters onClear={() => document.getElementById(search)?.focus()} />
         <nav className="review-category-links" aria-label="跳转到类别">
-          {groups.map(({ label, anchor, entries }) => <Button key={anchor} variant="ghost" size="xs"
-            data-gallery-group-capsule={anchor} aria-label={label} aria-description={`${entries.length} 个样例`}
-            disabled={!entries.length} render={entries.length ? <a href={`#${anchor}`} /> : undefined}>
-            <span>{label}</span><span className="gallery-capsule-count" aria-hidden="true">{entries.length}</span>
-          </Button>)}
+          {groups.map(({ label, anchor, entries, total }) => {
+            const count = query || scenario ? `${entries.length} / ${total}` : String(entries.length);
+            return <Button key={anchor} variant="ghost" size="xs"
+              data-gallery-group-capsule={anchor} aria-label={label} aria-description={`${count} 个样例`}
+              disabled={!entries.length} render={entries.length ? <a href={`#${anchor}`} /> : undefined}>
+              <span>{label}</span><span className="gallery-capsule-count" aria-hidden="true">{count}</span>
+            </Button>;
+          })}
         </nav>
       </FilterBar>
-      {matchedCanonicalIds.size === 0 && <EmptyGalleryResults onClear={() => document.getElementById(search)?.focus()} />}
+      {matchedCanonicalIds.size === 0 && <EmptyGalleryResults />}
       {groups.filter(({ entries }) => entries.length > 0).map(({ label, entries, anchor }) => <section key={anchor} aria-labelledby={anchor}>
         <h2 id={anchor} className="text-block-title" tabIndex={-1}>{label}</h2>
         <ul className="review-grid">

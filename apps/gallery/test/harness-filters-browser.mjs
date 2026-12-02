@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { after, before, test } from "node:test";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5288/";
+const evidence = process.env.GALLERY_EVIDENCE_DIR;
 const lock = JSON.parse(readFileSync(new URL("../../../docs/legacy-anchors.lock.json", import.meta.url), "utf8"));
 const scenarios = [...new Set(lock.scenario.map(({ value }) => value))].map((value) => {
   const matching = lock.scenario.filter((option) => option.value === value);
@@ -16,7 +18,7 @@ before(async () => { browser = await chromium.launch({ executablePath: process.e
 after(async () => { await browser?.close(); });
 
 async function inGallery(width, run) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport: { width, height: width <= 390 ? 844 : 900 }, reducedMotion: "reduce" });
   page.setDefaultTimeout(8000);
   try {
     await page.addInitScript(() => {
@@ -42,6 +44,13 @@ async function open(page, href) {
   await page.getByRole("heading", { level: 1 }).first().waitFor();
 }
 
+async function capture(page, name) {
+  if (!evidence) return;
+  mkdirSync(evidence, { recursive: true });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.screenshot({ path: join(evidence, `g5-${name}.png`), animations: "disabled" });
+}
+
 function location(page) { return new URL(page.url()); }
 function reportHistory(page) { return page.evaluate(() => window.galleryHistoryCalls); }
 function directory(page) { return page.getByRole("navigation", { name: "组件目录", exact: true }); }
@@ -60,6 +69,9 @@ test("locked query variants drive the same ordered directory and rendered result
   const rail = directory(page);
   const groups = rail.locator("[data-gallery-directory-group]");
   const search = rail.getByRole("searchbox");
+  const links = await resultIds(rail.locator("[data-gallery-directory-result]"), "data-gallery-directory-result");
+  assert.deepEqual(links.sort(), lock.assets.map(({ canonicalId }) => canonicalId).sort());
+  assert.deepEqual(await groups.locator("[data-gallery-group-count]").allTextContents(), lock.groups.map(({ count }) => String(count)));
   const cases = [...lock.searches, { query: "fixture-overlays", hits: ["fixture-overlays"] }];
   for (const { query, hits } of cases) {
     await search.fill(query);
@@ -70,9 +82,10 @@ test("locked query variants drive the same ordered directory and rendered result
     const hitGroups = new Set(lock.assets.filter(({ canonicalId }) => hits.includes(canonicalId)).map(({ group }) => group));
     for (const [index, group] of lock.groups.entries()) {
       const row = groups.nth(index);
+      const hitsInGroup = lock.assets.filter(({ canonicalId, group: key }) => key === group.id && hits.includes(canonicalId)).length;
       assert.equal(await row.locator("button:disabled").count(), hitGroups.has(group.id) ? 0 : 1, group.id);
-      assert.equal(await row.locator("li").count(), lock.assets.filter(({ canonicalId, group: key }) =>
-        key === group.id && hits.includes(canonicalId)).length);
+      assert.equal(await row.locator("li").count(), hitsInGroup);
+      assert.equal(await row.locator("[data-gallery-group-count]").textContent(), `${hitsInGroup} / ${group.count}`);
     }
   }
   await search.fill("Button icon-xs");
@@ -97,7 +110,9 @@ test("desktop scenario capsules intersect with query and only remove filter keys
   assert.equal(location(page).searchParams.get("query"), "FileUpload");
   assert.equal(location(page).searchParams.get("scenario"), "focus");
   await main.getByText("没有匹配的样例。", { exact: true }).waitFor();
+  assert.equal(await page.getByText("没有匹配的样例。", { exact: true }).count(), 1);
   assert.equal(await mountedCards(page).count(), 0);
+  await capture(page, "1440-scenario-query-empty");
   await main.getByRole("button", { name: "清除筛选" }).click();
   assert.equal(location(page).hash, "#gallery-main");
   assert.deepEqual([...location(page).searchParams], [["client", "one"], ["client", "two"]]);
@@ -110,6 +125,18 @@ test("desktop scenario capsules intersect with query and only remove filter keys
   assert.deepEqual(await resultIds(mountedCards(page), "data-showcase-id"), ["fixture-overlays"]);
   await chip("").click();
   assert.equal(location(page).searchParams.has("scenario"), false);
+
+  await directory(page).getByRole("searchbox").fill("PaperStage");
+  await chip("focus").click();
+  assert.equal(location(page).searchParams.get("query"), "PaperStage");
+  assert.equal(location(page).searchParams.get("scenario"), "focus");
+  assert.deepEqual(await resultIds(mountedCards(page), "data-showcase-id"), ["focus"]);
+  await capture(page, "1440-scenario-query-hit");
+  const before = (await reportHistory(page)).length;
+  await main.getByRole("button", { name: "清除筛选" }).click();
+  assert.deepEqual([...location(page).searchParams], [["client", "one"], ["client", "two"]]);
+  assert.deepEqual((await reportHistory(page)).slice(before).map(({ name }) => name), ["pushState"]);
+  assert.equal(await main.getByRole("button", { name: "清除筛选" }).count(), 0);
 }));
 
 test("mobile scenario picker retains every locked value, alias and canonical hit", () => inGallery(390, async (page) => {
@@ -199,9 +226,11 @@ test("cold and live hash navigation keeps the target, clears only conflicting di
 }));
 
 test("390px directory hash keeps filters, Escape returns to the trigger, and keyboard selection focuses the sample", () => inGallery(390, async (page) => {
-  await open(page, "/components?query=Badge+ai-suggested&scenario=overlays&client=keep#component-directory-search");
+  const href = "/components?query=Badge+ai-suggested&scenario=overlays&client=keep#component-directory-search";
+  await page.goto(new URL(href, base).href);
   const trigger = page.getByRole("button", { name: "组件目录", exact: true });
   const drawer = page.getByRole("dialog", { name: "组件目录", exact: true });
+  await drawer.getByRole("searchbox").waitFor();
   await expectFocus(page, "component-directory-search");
   assert.equal(location(page).searchParams.get("scenario"), "overlays");
   await page.keyboard.press("Escape");
@@ -219,6 +248,8 @@ test("390px directory hash keeps filters, Escape returns to the trigger, and key
   assert.equal(location(page).hash, "#component-directory-search");
   const search = drawer.getByRole("searchbox");
   await search.fill("Badge ai-suggested");
+  await drawer.getByRole("link", { name: "状态标签", exact: true }).waitFor();
+  await capture(page, "390-directory-query");
   await search.press("Tab");
   await drawer.getByRole("link", { name: "状态标签", exact: true }).and(page.locator(":focus")).waitFor();
   await page.keyboard.press("Enter");

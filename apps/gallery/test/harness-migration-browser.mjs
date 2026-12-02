@@ -184,13 +184,12 @@ test("G1 all frozen and canonical routes render the intended host, execute its a
           if (entry.expected.targetMarker) await area.locator(entry.expected.targetMarker).first().waitFor();
           const sample = entry.source.sample.path;
           const sourceUrl = "/sources/" + revision + "/" + sample + ".txt";
-          if (!await page.locator('a[href="' + sourceUrl + '"]').count() && await page.locator(".layout-fixture").count()) {
+          const sourceLink = 'a[href="' + sourceUrl + '"]';
+          if (await page.locator(".layout-fixture").count()) {
             await page.getByRole("button", { name: /组件选型$/ }).first().click();
-            await page.locator('a[href="' + sourceUrl + '"]').first().waitFor();
+            await page.locator(sourceLink).first().waitFor();
             await page.keyboard.press("Escape");
-          }
-          assert.ok((await page.locator("a[href]").evaluateAll((links) => links.map((link) => new URL(link.href).pathname))).includes(sourceUrl),
-            "rendered source link for " + entry.canonicalId + " must point at " + sourceUrl);
+          } else assert.ok(await area.locator(sourceLink).count(), "missing specimen source link " + sourceUrl);
           if (!responseHashes.has(sample)) {
             const resource = await page.request.get(new URL(sourceUrl, base).href);
             assert.equal(resource.status(), 200);
@@ -213,19 +212,60 @@ test("G1 all frozen and canonical routes render the intended host, execute its a
   assert.deepEqual(failures, []);
 });
 
+test("G1 all 30 on-demand hosts execute the locked action inside their own stream card", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(5000);
+  const receipts = [];
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    await page.goto(new URL("/components", base).href);
+    for (const entry of lock.assets.filter((entry) => entry.kind !== "home")) {
+      const card = page.locator('[data-showcase-id="' + entry.canonicalId + '"]');
+      const controls = card.locator('[data-slot="sandbox-controls"]');
+      try {
+        if (await button(controls, "加载演示").count()) await button(controls, "加载演示").click();
+        await button(controls, "进入演示").click();
+        const node = await card.locator("iframe").elementHandle();
+        const frame = await node.contentFrame();
+        assert.equal(await frame.evaluate(() => document.activeElement?.dataset.galleryEmbedded), entry.canonicalId);
+        const own = frame.locator(entry.expected.selector);
+        assert.equal(await own.count(), 1);
+        await actions[entry.canonicalId](frame, own);
+        assert.equal(await card.locator('[data-slot="stage"] [data-role="sandbox-control"]').count(), 0);
+        assert.equal(await frame.locator('[data-slot="stage"] [data-role="sandbox-control"]').count(), 0);
+        receipts.push({ id: entry.canonicalId, host: entry.host, result: "passed" });
+      } catch (error) {
+        receipts.push({ id: entry.canonicalId, result: "failed", error: error.message });
+      } finally {
+        const unload = button(controls, "卸载演示");
+        if (await unload.count()) await unload.click();
+        await card.locator("iframe").waitFor({ state: "detached" });
+      }
+    }
+    assert.equal(receipts.length, 30);
+    assert.deepEqual(receipts.filter((row) => row.result !== "passed"), []);
+    assert.deepEqual(errors, []);
+  } finally { record("embedded-actions.json", receipts); await page.close(); }
+});
+
 test("G2 all standalone viewports reflow within the frozen specimen-specific allowances", async () => {
   const failures = [];
   const measured = [];
-  for (const width of [390, 320]) {
-    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+  async function measure(page, width, zoom = 1) {
     try {
       for (const entry of lock.assets) {
         await page.goto(new URL("/preview/" + entry.canonicalId, base).href);
         const target = page.locator(entry.expected.selector);
         await target.waitFor();
         await page.evaluate(() => document.fonts.ready);
+        for (const permit of entry.overflow ?? []) {
+          for (const action of permit.setup ?? []) await button(page, action).click();
+          await page.locator(permit.selector).first().waitFor({ state: "attached" });
+        }
         const result = await target.evaluate((area, selectors) => {
           const reported = [];
+          const permitted = [];
           const main = document.querySelector("main") ?? area;
           const outers = new Set([document.documentElement, main, area, ...area.querySelectorAll('[data-slot="stage"]')]);
           for (const element of new Set([...outers, ...area.querySelectorAll("*")])) {
@@ -235,18 +275,52 @@ test("G2 all standalone viewports reflow within the frozen specimen-specific all
               !["scroll", "auto"].includes(getComputedStyle(element).overflowX))) continue;
             const rect = element.getBoundingClientRect();
             const parent = area.getBoundingClientRect();
-            if (!outer && selectors.some((selector) => element.matches(selector)) &&
-                rect.left >= parent.left - 1 && rect.right <= parent.right + 1) continue;
+            const selector = selectors.find((selector) => element.matches(selector));
+            if (!outer && selector && rect.left >= parent.left - 1 && rect.right <= parent.right + 1) {
+              element.scrollLeft = element.scrollWidth;
+              permitted.push({ selector, end: element.scrollLeft });
+              element.scrollLeft = 0;
+              continue;
+            }
             reported.push({ tag: element.tagName, id: element.id, slot: element.dataset.slot, classes: element.getAttribute("class")?.slice(0, 120),
               client: element.clientWidth, scroll: element.scrollWidth });
           }
-          return { root: [document.documentElement.clientWidth, document.documentElement.scrollWidth], overflow: reported };
+          return { root: [document.documentElement.clientWidth, document.documentElement.scrollWidth], overflow: reported,
+            devicePixelRatio, innerWidth, permitted };
         }, (entry.overflow || []).map((item) => item.selector));
-        measured.push({ id: entry.canonicalId, width, ...result });
+        measured.push({ id: entry.canonicalId, width, zoom, ...result });
+        assert.equal(result.innerWidth, width);
+        assert.equal(result.devicePixelRatio, zoom);
+        assert.ok(result.permitted.every((permit) => permit.end > 0), "locked scroller must reach its end");
         if (result.overflow.length) failures.push([entry.canonicalId, width, result.overflow]);
       }
-    } finally { await page.close(); }
+    } finally { record("standalone-widths.json", measured); }
   }
+  for (const width of [390, 320]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    try { await measure(page, width); } finally { await page.close(); }
+  }
+  const ctx = await chromium.launchPersistentContext("", {
+    executablePath: process.env.GALLERY_CHROME_BIN, headless: false, viewport: null, reducedMotion: "reduce",
+    args: ["--window-size=1280,900", "--window-position=-2000,0", "--force-device-scale-factor=1",
+      "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion"],
+  });
+  try {
+    const page = ctx.pages()[0];
+    const settings = await ctx.newPage();
+    await settings.goto("chrome://settings/appearance");
+    const control = settings.locator("select#zoomLevel");
+    const original = await control.inputValue();
+    try {
+      await page.goto(base.href);
+      await control.selectOption("1");
+      await page.waitForFunction(() => innerWidth === 1280 && devicePixelRatio === 1);
+      await control.selectOption("4");
+      await page.bringToFront();
+      await page.waitForFunction(() => innerWidth === 320 && devicePixelRatio === 4);
+      await measure(page, 320, 4);
+    } finally { await control.selectOption(original); }
+  } finally { await ctx.close(); }
   record("standalone-widths.json", measured);
   assert.deepEqual(failures, []);
 });
@@ -373,8 +447,9 @@ test("G3/G4/G6 65-item walkthrough, explicit host lifetimes, environment ownersh
     const ids = await cards.evaluateAll((elements) => elements.map((element) => element.dataset.showcaseId));
     assert.deepEqual([...ids].sort(), lock.assets.map((a) => a.canonicalId).sort());
     samples.push({ point: "cold", coldMs, ...await census(page) });
-    const mediaRequests = requests.filter((url) => /\/preview\/|[?&](?:fixture|component)=/.test(url));
+    const mediaRequests = requests.filter((url) => /\/(?:preview|embedded)\/|[?&](?:fixture|component)=/.test(url));
     assert.deepEqual(mediaRequests, [], "unactivated embedded hosts must not load");
+    assert.ok(!samples[0].timeoutDelays.includes(1500), "offscreen chart started its mock read");
     const checkedOffscreen = new Set();
     const checkOffscreen = async () => {
       const verified = await cards.evaluateAll((elements) => elements.filter((el) => {

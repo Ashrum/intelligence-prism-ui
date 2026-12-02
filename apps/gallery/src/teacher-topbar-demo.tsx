@@ -72,7 +72,7 @@ function selectTeacherArea(area: Area["id"], anchor?: string) {
   const href = areaHref(area, anchor);
   if (new URL(href, window.location.href).href === window.location.href) return;
   window.history.pushState(null, "", href);
-  window.dispatchEvent(new Event(galleryLocationChange));
+  window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "stage" } }));
 }
 
 function restoreTeacherArea(area: string | null) {

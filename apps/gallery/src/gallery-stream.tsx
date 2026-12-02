@@ -6,14 +6,15 @@ import { ShowcaseStreamStatus } from "./showcase-frame";
 import "./gallery-stream.css";
 
 export function GalleryStream({ theme, density, renderSample }: GalleryDisplay & { renderSample: (entry: GalleryEntry) => ReactNode }) {
-  const { matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
+  const { matchedCanonicalIds, activeCanonicalId, query, scenario } = useGalleryNavigation();
+  const filtered = Boolean(query || scenario);
 
   return <div className="gallery-stream">
     {galleryRouteGroups.map(({ id, label, anchor, entries }) => {
       const matches = entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId));
       return matches.length > 0 && <section key={id} className="gallery-stream-group" data-gallery-stream-group={id} aria-labelledby={anchor}>
         <h2 className="gallery-stream-heading" id={anchor} tabIndex={-1}>
-          {label} <span className="gallery-stream-count">{matches.length} / {entries.length}</span>
+          {label} <span className="gallery-stream-count">{filtered ? `${matches.length} / ${entries.length}` : matches.length}</span>
         </h2>
         {matches.map((entry) => {
           const current = activeCanonicalId === entry.canonicalId;

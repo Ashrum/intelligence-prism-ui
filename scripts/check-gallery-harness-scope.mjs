@@ -39,7 +39,7 @@ const migrationPaths = new Set([
     "gallery-index.tsx", "gallery-catalog.ts", "gallery-harness.css", "gallery-filters.ts",
     "gallery-filters.css", "layout-fixtures.tsx", "pack-e-fixtures.tsx", "gallery-stream.css", "gallery-stream.tsx",
     "gallery-embedded.tsx", "gallery-sandbox.tsx", "chapter-tree-demo.tsx", "chart-loading-demo.tsx",
-    "control-demos.tsx", "data-texture-demo.tsx", "exam-stepper-demo.tsx", "feedback-demos.tsx",
+    "control-demos.tsx", "data-texture-demo.tsx", "exam-stepper-demo.tsx", "feedback-demos.tsx", "pack-a-demos.tsx",
     "file-upload-demo.tsx", "grading-timeline-demo.tsx", "navigation-demos.tsx", "pack-b-demos.tsx",
     "pack-e-answer.tsx", "pack-e-approval.tsx", "pack-e-attachments.tsx", "pack-e-component-demos.tsx",
     "pack-e-conversation.tsx", "pack-e-paper.tsx", "pack-e-teaching-input.tsx", "pack-e-work-surface.tsx",
@@ -47,7 +47,7 @@ const migrationPaths = new Set([
   ].map((name) => "apps/gallery/src/" + name),
   ...[
     "harness-migration-browser.mjs", "harness-filters-browser.mjs", "harness-isolation-browser.mjs",
-    "gallery-index-browser.mjs", "message-attachment-browser.mjs",
+    "gallery-index-browser.mjs", "message-attachment-browser.mjs", "chapter-tree-browser.mjs", "harness-pilots-browser.mjs",
   ].map((name) => "apps/gallery/test/" + name),
 ]);
 
