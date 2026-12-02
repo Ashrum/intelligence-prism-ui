@@ -6,6 +6,7 @@ import {
 } from "@ole/ui/ai";
 import { CodeOutput } from "./pack-e-answer";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls } from "./gallery-sandbox";
 
 const outcomes = {
   normal: "正常回执",
@@ -84,12 +85,12 @@ export function ToolsApproval({ generation = false, standalone = false }: { gene
   const { label, tone, state } = approvalPresentation[receipt.phase];
   return <div className="agent-fixture-stack">
     {generation && <GenerationExample />}
-    <div className="agent-controls">
+    <SandboxControls>
       <GallerySelect label="审批回执条件" options={outcomes} value={outcome} onValueChange={reset} />
       <Button size="sm" variant="outline" disabled={outcome === "lost"} onClick={() => reset("lost")}>模拟回执丢失</Button>
       <Button size="sm" variant="outline" disabled={outcome === "failed"} onClick={() => reset("failed")}>模拟提交失败</Button>
       <Button size="sm" variant="ghost" onClick={() => reset("normal")}>重置审批</Button>
-    </div>
+    </SandboxControls>
     {!standalone && <>
       <Message author="Agent">已汇总本单元的练习分布。请确认能否生成课堂练习草案。</Message>
       <Trace title="查看处理过程" status={<AiStateChip tone="success">读取完成</AiStateChip>}>

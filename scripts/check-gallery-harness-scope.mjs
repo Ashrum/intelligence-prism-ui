@@ -13,6 +13,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const postcss = createRequire(import.meta.resolve("vite/package.json"))("postcss");
 const startingPoint = "4a040886c5e43c3812552b0f8d4aa1f577352d0e";
 const phase0 = "45e81fd3422ffc7d594d64bf73d07be378b144a1";
+const phase1 = "68f4d8e7b1bf0c1b7bcf0518c9e085a993b76b4e";
 const approvedLock = "c773cc45ea1df206fef3243ac5dfa884ea6e2dfc8b2d17e1d53a6475ea826e43";
 const frozen = ["scripts/audit-gallery-harness.mjs", "docs/gallery-audit-v2.json", "docs/legacy-anchors.lock.json"];
 const admitted = new Set([
@@ -29,6 +30,25 @@ const admitted = new Set([
     "harness-chart-queue-browser.mjs", "chart-loading-browser.mjs", "loading-states-browser.mjs",
     "loading-interactions-browser.mjs", "chapter-tree-browser.mjs",
   ].map((file) => "apps/gallery/test/" + file),
+]);
+
+const migrationPaths = new Set([
+  "scripts/check-gallery-harness-scope.mjs", "apps/gallery/vite.config.ts",
+  ...[
+    "app.tsx", "demo-section.tsx", "showcase-frame.tsx", "gallery-routes.ts", "gallery-shell.tsx",
+    "gallery-index.tsx", "gallery-catalog.ts", "gallery-harness.css", "gallery-filters.ts",
+    "gallery-filters.css", "layout-fixtures.tsx", "pack-e-fixtures.tsx", "gallery-stream.css", "gallery-stream.tsx",
+    "gallery-embedded.tsx", "gallery-sandbox.tsx", "chapter-tree-demo.tsx", "chart-loading-demo.tsx",
+    "control-demos.tsx", "data-texture-demo.tsx", "exam-stepper-demo.tsx", "feedback-demos.tsx",
+    "file-upload-demo.tsx", "grading-timeline-demo.tsx", "navigation-demos.tsx", "pack-b-demos.tsx",
+    "pack-e-answer.tsx", "pack-e-approval.tsx", "pack-e-attachments.tsx", "pack-e-component-demos.tsx",
+    "pack-e-conversation.tsx", "pack-e-paper.tsx", "pack-e-teaching-input.tsx", "pack-e-work-surface.tsx",
+    "paper-sortable-demo.tsx", "reui-data-table-demo.tsx", "teacher-topbar-demo.tsx", "wave-two-demos.tsx",
+  ].map((name) => "apps/gallery/src/" + name),
+  ...[
+    "harness-migration-browser.mjs", "harness-filters-browser.mjs", "harness-isolation-browser.mjs",
+    "gallery-index-browser.mjs", "message-attachment-browser.mjs",
+  ].map((name) => "apps/gallery/test/" + name),
 ]);
 
 function gitIn(repo) {
@@ -51,13 +71,13 @@ function checkFiles(files, allowed, layer) {
   assert.deepEqual(rejected, [], layer + " contains paths outside the approved scope");
 }
 
-function validateWorktree(git, candidate) {
+function validateWorktree(git, candidate, allowed) {
   const staged = diff(git, "--cached", "HEAD", "--");
   const unstaged = diff(git, "--");
   const untracked = paths(git("ls-files", "--others", "--exclude-standard", "-z"));
-  checkFiles(staged, admitted, "Staged change");
-  checkFiles(unstaged, admitted, "Unstaged change");
-  checkFiles(untracked, admitted, "Untracked files");
+  checkFiles(staged, allowed, "Staged change");
+  checkFiles(unstaged, allowed, "Unstaged change");
+  checkFiles(untracked, allowed, "Untracked files");
   assert.deepEqual(paths(git("ls-files", "-v", "-z")).filter((record) => /^[a-zS] /.test(record)), [],
     "Worktree validation cannot use an index with hidden tracked changes");
   assert.equal(git("rev-parse", "HEAD").toString().trim(), candidate, "Worktree HEAD differs from --candidate");
@@ -161,24 +181,29 @@ function sha256(bytes) {
 }
 
 function validate(git, values, approved) {
-  assert.equal(values.phase, "1", "Only Phase 1 has an approved scope");
+  assert.ok(["1", "2"].includes(values.phase), "Only Phases 1 and 2 have an approved scope");
+  const migration = values.phase === "2";
+  const stageBase = migration ? approved.phase1 : approved.phase0;
+  const allowed = migration ? migrationPaths : admitted;
   for (const name of ["base", "candidate"]) {
     assert.match(values[name] ?? "", /^[a-f0-9]{7,40}$/i, "Provide a Git commit for --" + name);
   }
   const resolve = (revision) => git("rev-parse", "--verify", "--end-of-options", revision + "^{commit}").toString().trim();
   const base = resolve(values.base);
   const candidate = resolve(values.candidate);
-  assert.ok([approved.startingPoint, approved.phase0].includes(base),
+  if (migration) assert.equal(base, stageBase, "Phase 2 requires the approved Phase 1 commit");
+  else assert.ok([approved.startingPoint, stageBase].includes(base),
     "Expected the approved Phase 0 commit or the original starting point");
-  const ancestor = git("merge-base", approved.phase0, candidate).toString().trim();
-  assert.equal(ancestor, approved.phase0, "Candidate must descend from approved Phase 0");
+  const ancestor = git("merge-base", stageBase, candidate).toString().trim();
+  assert.equal(ancestor, stageBase, "Candidate must descend from approved Phase " + (migration ? 1 : 0));
 
-  checkFiles(diff(git, approved.startingPoint + "..." + candidate, "--"), new Set([...admitted, ...frozen]), "Cumulative change");
-  const changed = diff(git, approved.phase0 + "..." + candidate, "--");
-  checkFiles(changed, admitted, "Phase 1 change");
+  checkFiles(diff(git, approved.startingPoint + "..." + candidate, "--"), new Set([...admitted, ...frozen, ...allowed]), "Cumulative change");
+  const changed = diff(git, stageBase + "..." + candidate, "--");
+  checkFiles(changed, allowed, "Phase " + values.phase + " change");
+  if (migration) assert.deepEqual(diff(git, approved.phase0 + "..." + candidate, "--", ...frozen), [], "Frozen Phase 0 inputs changed");
   assert.equal(sha256(git("show", candidate + ":" + frozen[2])), approved.approvedLock, "Frozen legacy lock digest differs");
-  validateWorktree(git, candidate);
-  validateStyleChanges(git, approved.phase0, candidate, changed);
+  validateWorktree(git, candidate, allowed);
+  validateStyleChanges(git, stageBase, candidate, changed);
   return changed;
 }
 
@@ -228,7 +253,7 @@ function selfTest() {
     const phase = commit();
     write(css, inherited + validStyle);
     const clean = commit();
-    const approved = { startingPoint: start, phase0: phase, approvedLock: sha256("frozen\n") };
+    const approved = { startingPoint: start, phase0: phase, phase1: clean, approvedLock: sha256("frozen\n") };
     const check = (candidate = clean, base = phase) => validate(git, { phase: "1", base, candidate }, approved);
 
     write("dist/index.html", "Ignored build output\n");
@@ -238,7 +263,14 @@ function selfTest() {
     assert.throws(() => check(clean, "HEAD"), /Provide a Git commit for --base/);
     assert.throws(() => check(start, start), /Candidate must descend from approved Phase 0/);
     assert.throws(() => check(phase), /Worktree HEAD differs from --candidate/);
-    assert.throws(() => validate(git, { phase: "2", base: phase, candidate: clean }, approved), /Only Phase 1/);
+    assert.throws(() => validate(git, { phase: "3", base: phase, candidate: clean }, approved), /Only Phases/);
+    assert.throws(() => validate(git, { phase: "2", base: phase, candidate: clean }, approved), /requires the approved Phase 1/);
+    const checkMigration = (candidate) => validate(git, { phase: "2", base: clean, candidate }, approved);
+    write("apps/gallery/test/harness-migration-browser.mjs", "export {};\n");
+    assert.deepEqual(checkMigration(commit()), ["apps/gallery/test/harness-migration-browser.mjs"]);
+    write(frozen[0], "other audit\n");
+    assert.throws(() => checkMigration(commit()), /Phase 2 change.*approved scope/);
+    git("checkout", "--quiet", "--detach", clean);
     assert.throws(() => validate(git, { phase: "1", base: phase, candidate: clean }, { ...approved, approvedLock: "bad" }),
       /Frozen legacy lock digest differs/);
 
@@ -297,7 +329,7 @@ if (values["self-test"]) {
   assert.equal(Object.keys(values).length, 1, "Use --self-test by itself");
   selfTest();
 } else {
-  const changed = validate(gitIn(root), values, { startingPoint, phase0, approvedLock });
-  console.log("G0 PASS. Frozen inputs match. Candidate worktree is clean. Phase 1 paths:", changed.length);
+  const changed = validate(gitIn(root), values, { startingPoint, phase0, phase1, approvedLock });
+  console.log("G0 PASS. Frozen inputs match. Candidate worktree is clean. Phase " + values.phase + " paths:", changed.length);
   for (const path of changed) console.log(path);
 }

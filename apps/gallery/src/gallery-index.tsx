@@ -1,80 +1,146 @@
-import { Button, FilterBar, Input } from "@ole/ui";
+import { Button, FilterBar, Input, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@ole/ui";
 import { ArrowUpRight, ChevronDown, Search } from "lucide-react";
 import { useId, useState, type MouseEventHandler, type Ref } from "react";
-import { exampleHref, findGalleryExamples, galleryGroups, type GalleryExample } from "./gallery-catalog";
+import { exampleHref, type GalleryExample } from "./gallery-catalog";
 import { directoryShortLabels } from "./gallery-directory-labels";
+import { componentDirectorySearchId, galleryLinkHref, useGalleryNavigation } from "./gallery-filters";
 import { releaseReferences } from "./gallery-pack-e-catalog";
 import { GalleryTooltip } from "./gallery-tooltip";
-import { galleryReferenceHref } from "./gallery-routes";
+import { galleryReferenceHref, type GalleryEntry } from "./gallery-routes";
 import source from "./layout-fixtures.tsx?scene-source";
+import "./gallery-filters.css";
 
-export const componentDirectorySearchId = "component-directory-search";
+export { componentDirectorySearchId } from "./gallery-filters";
 
-function DirectorySearch({ id, inputRef, compact, value, onChange }: {
+function DirectorySearch({ id, inputRef, compact }: {
   id?: string;
   inputRef?: Ref<HTMLInputElement>;
   compact?: boolean;
-  value: string;
-  onChange: (value: string) => void;
 }) {
+  const { query, changeQuery, finishQuery } = useGalleryNavigation();
   return (
-    <div className="directory-search">
+    <form className="directory-search" onSubmit={(event) => { event.preventDefault(); finishQuery(); }}>
       <Search size={14} aria-hidden="true" />
       <Input id={id} ref={inputRef} type="search" variant="subtle" size="sm" aria-label="查找组件、动作或场景"
-        placeholder={compact ? "查找组件" : "查找组件、动作或场景"} value={value} onChange={(event) => onChange(event.target.value)} />
-    </div>
+        placeholder={compact ? "查找组件" : "查找组件、动作或场景"} value={query}
+        onBlur={finishQuery} onChange={(event) => changeQuery(event.target.value)} />
+    </form>
   );
 }
 
-export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate, shortLabels, currentAnchor }: {
-  query: string;
-  onQueryChange: (query: string) => void;
+function directoryResultHref(url: URL, entry: GalleryEntry, query: string) {
+  const next = new URL(url);
+  next.hash = entry.flowAnchor;
+  if (entry.kind === "sample") {
+    const result = new URL(exampleHref(entry.example, false, query), url);
+    for (const [key, value] of result.searchParams) next.searchParams.set(key, value);
+  }
+  return galleryLinkHref(next);
+}
+
+export function EmptyGalleryResults({ onClear }: { onClear?: () => void }) {
+  const { clearFilters } = useGalleryNavigation();
+  return <div className="gallery-filter-empty">
+    <p>没有匹配的样例。</p>
+    <Button size="xs" variant="outline" onClick={() => { clearFilters(); onClear?.(); }}>清除筛选</Button>
+  </div>;
+}
+
+export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear }: {
   searchRef: Ref<HTMLInputElement>;
-  onNavigate?: MouseEventHandler<HTMLAnchorElement>;
+  onNavigate: MouseEventHandler<HTMLAnchorElement>;
   shortLabels: boolean;
-  currentAnchor: string;
+  onClear: () => void;
 }) {
-  const visible = findGalleryExamples(query);
-  const matches = visible.reduce((total, group) => total + group.examples.length, 0);
+  const { url, query, scenario, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
   const directoryId = useId();
-  const filtered = !!query.trim();
+  const filtered = Boolean(query || scenario);
   return (
     <div className="component-directory">
       <div className="directory-toolbar">
-        <DirectorySearch id={componentDirectorySearchId} inputRef={searchRef} compact value={query} onChange={onQueryChange} />
-        <p className="directory-count" role="status">{matches} 个样例</p>
+        <DirectorySearch id={componentDirectorySearchId} inputRef={searchRef} compact />
+        <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>
       </div>
       <div className="directory-groups">
-        {visible.map(({ label, examples, fixture }) => {
-          const groupId = `${directoryId}-${galleryGroups.findIndex((group) => group.label === label)}`;
-          const open = filtered || !closed.has(label);
-          return <div className="directory-group" key={label}>
-            <h2>{filtered ? <span className="directory-group-caption">{label}</span> : <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={groupId}
+        {groups.map(({ id, label, entries }) => {
+          const groupId = `${directoryId}-${id}`;
+          const open = entries.length > 0 && (filtered || !closed.has(id));
+          return <div className="directory-group" key={id} data-gallery-directory-group={id} data-empty={!entries.length || undefined}>
+            <h2>{filtered && open ? <span className="directory-group-caption">
+              <span>{label}</span><span className="gallery-capsule-count">{entries.length}</span>
+            </span> : <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={groupId}
+              aria-description={`${entries.length} 个样例`} disabled={!entries.length}
               aria-label={label} className="directory-group-toggle" onClick={() => setClosed((before) => {
                 const next = new Set(before);
-                if (next.has(label)) next.delete(label);
-                else next.add(label);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
                 return next;
               })}>
-              <ChevronDown aria-hidden="true" /><span>{label}</span><span aria-hidden="true">{examples.length}</span>
+              <ChevronDown aria-hidden="true" /><span>{label}</span><span aria-hidden="true">{entries.length}</span>
             </Button>}</h2>
-            <ul id={groupId} hidden={!open}>{examples.map((example) => {
+            <ul id={groupId} hidden={!open}>{entries.map((entry) => {
+              const { example, canonicalId } = entry;
               const shortLabel = shortLabels ? directoryShortLabels[example.id] : undefined;
-              const legacyHref = exampleHref(example, fixture, query);
-              const href = legacyHref.startsWith("./#") ? legacyHref.slice(2) : legacyHref;
-              const current = !fixture && !example.standalone && currentAnchor === example.id ? "location" : undefined;
-              const link = <a href={href} aria-current={current} onClick={onNavigate}>{shortLabel ?? example.label}</a>;
-              return <li key={example.id}>{shortLabel ? (
+              const current = activeCanonicalId === canonicalId ? "location" : undefined;
+              const link = <a href={directoryResultHref(url, entry, query)} aria-current={current}
+                data-gallery-directory-result={canonicalId} onClick={onNavigate}>{shortLabel ?? example.label}</a>;
+              return <li key={canonicalId}>{shortLabel ? (
                 <GalleryTooltip trigger={link} description={example.label}>{shortLabel}</GalleryTooltip>
               ) : link}</li>;
             })}</ul>
           </div>;
         })}
-        {visible.length === 0 && <p className="text-ui-meta text-muted-foreground">没有匹配的样例。</p>}
+        {matchedCanonicalIds.size === 0 && <EmptyGalleryResults onClear={onClear} />}
       </div>
     </div>
   );
+}
+
+const commonScenarioValues = new Set(["list", "split", "form", "focus", "grading"]);
+type ScenarioChoice = ReturnType<typeof useGalleryNavigation>["scenarios"][number];
+
+function ScenarioSelect({ options, more = false }: { options: ScenarioChoice[]; more?: boolean }) {
+  const { scenario, queryCount, changeScenario } = useGalleryNavigation();
+  const placeholder = more ? "更多场景" : "全部场景";
+  const count = more ? options.filter((option) => option.count > 0).length : queryCount;
+  const items = Object.fromEntries([["", `${placeholder} · ${count}`], ...options.map(({ value, labels, count }) => (
+    [value, `${labels[0]} · ${count}`]
+  ))]);
+  const value = Object.hasOwn(items, scenario) ? scenario : "";
+  return <Select<string> items={items} value={value} onValueChange={(next) => {
+    if (next !== null) changeScenario(next);
+  }}>
+    <SelectTrigger size="sm" aria-label={more ? "更多场景" : "场景"} className="w-fit min-w-0 max-w-full">
+      <SelectValue />
+    </SelectTrigger>
+    <SelectPopup alignItemWithTrigger={false} className="gallery-scenario-options">
+      <SelectItem value="">{more ? "全部场景" : items[""]}</SelectItem>
+      {options.map(({ value, labels }) => <SelectItem key={value} value={value} label={items[value]} data-gallery-scenario-option={value}>
+        <span>{items[value]}</span>
+        {labels.length > 1 && <span className="gallery-scenario-aliases">{labels.slice(1).join("、")}</span>}
+      </SelectItem>)}
+    </SelectPopup>
+  </Select>;
+}
+
+export function GalleryScenarioFilters({ announceCount = false }: { announceCount?: boolean }) {
+  const { scenario, scenarios, queryCount, matchedCanonicalIds, changeScenario } = useGalleryNavigation();
+  const common = scenarios.filter(({ value }) => commonScenarioValues.has(value));
+  return <div className="gallery-scenario-filters">
+    <div className="gallery-scenario-capsules" role="group" aria-label="场景筛选">
+      {[{ value: "", labels: ["全部"], count: queryCount }, ...common].map(({ value, labels, count }) => (
+        <Button key={value} size="xs" variant={scenario === value ? "secondary" : "outline"}
+          className="rounded-(--ole-radius-pill)" aria-pressed={scenario === value} aria-label={labels[0]}
+          aria-description={`${count} 个样例`} data-gallery-scenario={value} onClick={() => changeScenario(value)}>
+          <span>{labels[0]}</span><span className="gallery-capsule-count" aria-hidden="true">{count}</span>
+        </Button>
+      ))}
+      <ScenarioSelect options={scenarios.filter(({ value }) => !commonScenarioValues.has(value))} more />
+    </div>
+    <div className="gallery-scenario-compact"><ScenarioSelect options={scenarios} /></div>
+    {announceCount && <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>}
+  </div>;
 }
 
 export function ReferenceLinks({ label, references }: { label?: string; references: NonNullable<GalleryExample["recipes"]> }) {
@@ -119,30 +185,32 @@ export function ExampleDetails({ example, fixture }: { example: GalleryExample; 
 }
 
 export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }) {
-  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get("query") ?? "");
-  const groups = findGalleryExamples(query).filter((group) => !teacherOnly || group.collection === "教师动作")
-    .map((group) => ({ ...group, headingId: `review-category-${galleryGroups.findIndex(({ label }) => label === group.label)}` }));
-  const matches = groups.reduce((total, group) => total + group.examples.length, 0);
+  const { query, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
+  const search = useId();
   return (
     <div className="review-index">
       <FilterBar aria-label="样例筛选" className="review-filter">
         <div className="review-filter-search">
-          <DirectorySearch value={query} onChange={setQuery} />
-          <p className="directory-count" role="status">{matches} 个样例</p>
+          <DirectorySearch id={search} />
+          <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>
           {!teacherOnly && <p className="review-filter-help">支持按变体或尺寸查找，如 <code>Button ghost</code>、<code>Button icon-xs</code>。</p>}
         </div>
-        {groups.length > 0 && <nav className="review-category-links" aria-label="跳转到类别">
-          {groups.map(({ label, headingId }) => <Button key={headingId} variant="ghost" size="xs" render={<a href={`#${headingId}`} />}>
-            {label}
+        <GalleryScenarioFilters />
+        <nav className="review-category-links" aria-label="跳转到类别">
+          {groups.map(({ label, anchor, entries }) => <Button key={anchor} variant="ghost" size="xs"
+            data-gallery-group-capsule={anchor} aria-label={label} aria-description={`${entries.length} 个样例`}
+            disabled={!entries.length} render={entries.length ? <a href={`#${anchor}`} /> : undefined}>
+            <span>{label}</span><span className="gallery-capsule-count" aria-hidden="true">{entries.length}</span>
           </Button>)}
-        </nav>}
+        </nav>
       </FilterBar>
-      {groups.length === 0 && <p>没有匹配的样例。</p>}
-      {groups.map(({ label, examples, fixture, headingId }) => <section key={label} aria-labelledby={headingId}>
-        <h2 id={headingId} className="text-block-title" tabIndex={-1}>{label}</h2>
+      {matchedCanonicalIds.size === 0 && <EmptyGalleryResults onClear={() => document.getElementById(search)?.focus()} />}
+      {groups.filter(({ entries }) => entries.length > 0).map(({ label, entries, anchor }) => <section key={anchor} aria-labelledby={anchor}>
+        <h2 id={anchor} className="text-block-title" tabIndex={-1}>{label}</h2>
         <ul className="review-grid">
-          {examples.map((example) => <li key={example.id}>
-            <a className="review-example" href={exampleHref(example, fixture, query)}>
+          {entries.map(({ canonicalId, flowAnchor, example, kind }) => <li key={canonicalId}>
+            <a id={flowAnchor} className="review-example" aria-current={activeCanonicalId === canonicalId ? "location" : undefined}
+              href={exampleHref(example, kind === "fixture", query)}>
               {example.label}<ArrowUpRight size={14} aria-hidden="true" />
             </a>
             <p className="text-ui-body">{example.action}</p>
@@ -150,9 +218,9 @@ export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }
             {teacherOnly ? (
               <details className="guide-sources">
                 <summary>组件与来源</summary>
-                <ExampleDetails example={example} fixture={fixture} />
+                <ExampleDetails example={example} fixture={kind === "fixture"} />
               </details>
-            ) : <ExampleDetails example={example} fixture={fixture} />}
+            ) : <ExampleDetails example={example} fixture={kind === "fixture"} />}
           </li>)}
         </ul>
       </section>)}

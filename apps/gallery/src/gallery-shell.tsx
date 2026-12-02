@@ -4,17 +4,22 @@ import {
 } from "@ole/ui";
 import { ArrowLeft, ClipboardList, Info, LayoutGrid, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Workflow } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { ComponentDirectory, ReferenceLinks, componentDirectorySearchId } from "./gallery-index";
+import { ComponentDirectory, EmptyGalleryResults, GalleryScenarioFilters, ReferenceLinks } from "./gallery-index";
+import {
+  GalleryNavigationContext, componentDirectorySearchId, galleryLinkHref, linkToGalleryView, useGalleryFilters,
+} from "./gallery-filters";
 import { hasOpenModal, isSearchShortcut } from "./gallery-keyboard";
 import { releaseReferences } from "./gallery-pack-e-catalog";
-import { galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView } from "./gallery-routes";
+import { galleryAnchor, galleryHref, galleryReferenceHref, type GalleryView } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
 
+export { useGalleryNavigation } from "./gallery-filters";
+
 const views = {
-  components: { href: "components", label: "组件", short: "组件", icon: LayoutGrid, title: "组件 Gallery" },
-  agent: { href: "?view=agent", label: "Agent 操作样例", short: "Agent", icon: Workflow, title: "OLE Agent 操作样例" },
-  review: { href: "?view=review", label: "验收清单", short: "验收", icon: ClipboardList, title: "验收清单" },
+  components: { label: "组件", short: "组件", icon: LayoutGrid, title: "组件 Gallery" },
+  agent: { label: "Agent 操作样例", short: "Agent", icon: Workflow, title: "OLE Agent 操作样例" },
+  review: { label: "验收清单", short: "验收", icon: ClipboardList, title: "验收清单" },
 } as const;
 
 const directoryHash = `#${componentDirectorySearchId}`;
@@ -33,16 +38,26 @@ function isPlainLinkClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-function GalleryViewNavigation({ view }: { view: GalleryView }) {
+function GalleryViewNavigation({ view, location, navigate }: {
+  view: GalleryView;
+  location: URL;
+  navigate: (url: URL, view: GalleryView) => void;
+}) {
   return <nav className="gallery-view-navigation" aria-label="Gallery 页面">
-    {Object.entries(views).map(([key, { href, label, short, icon: Icon }]) => (
-      <Button key={key} variant={view === key ? "secondary" : "ghost"} size="xs" aria-label={label} title={label}
-        aria-current={view === key ? "page" : undefined} render={<a href={galleryHref(href)} />}>
+    {(Object.keys(views) as GalleryView[]).map((key) => {
+      const { label, short, icon: Icon } = views[key];
+      const href = linkToGalleryView(location, key);
+      return <Button key={key} variant={view === key ? "secondary" : "ghost"} size="xs" aria-label={label} title={label}
+        aria-current={view === key ? "page" : undefined} render={<a href={galleryLinkHref(href)} onClick={(event) => {
+          if (!isPlainLinkClick(event)) return;
+          event.preventDefault();
+          navigate(href, key);
+        }} />}>
         <span className="gallery-nav-label">{label}</span>
         <span className="gallery-nav-short" aria-hidden="true">{short}</span>
         <Icon className="gallery-nav-icon" aria-hidden="true" />
-      </Button>
-    ))}
+      </Button>;
+    })}
   </nav>;
 }
 
@@ -104,11 +119,13 @@ function GalleryProvenance() {
 
 type GallerySurfaceProps = { theme: "light" | "dark"; density: OleDensity; children: ReactNode };
 
-function GallerySurface({ theme, density, children }: GallerySurfaceProps) {
+function GallerySurface({ theme, density, children, onSkipToContent }: GallerySurfaceProps & {
+  onSkipToContent?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const portals = useRef<HTMLDivElement>(null);
   return <div className="gallery gallery-shell" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
     <PortalScope container={portals} oleContext={theme} oleDensity={density}>
-      <a className="skip-link" href="#gallery-main">跳转到内容</a>
+      <a className="skip-link" href="#gallery-main" onClick={onSkipToContent}>跳转到内容</a>
       {children}
     </PortalScope>
     <div ref={portals} data-gallery-portals="" />
@@ -154,15 +171,19 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
 }) {
   const components = view === "components";
   const inlineDirectory = useMediaQuery(directoryRailQuery);
-  const [directoryQuery, setDirectoryQuery] = useState(() => new URLSearchParams(window.location.search).get("query") ?? "");
+  const navigation = useGalleryFilters(view);
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [railExpanded, setRailExpanded] = useState(true);
-  const [currentAnchor, setCurrentAnchor] = useState(() => galleryAnchor(window.location.hash));
+  const [restoration, setRestoration] = useState(0);
+  const [focusRequest, setFocusRequest] = useState<{ anchor: string; cold?: boolean } | null>(null);
+  const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const directoryTrigger = useRef<HTMLButtonElement>(null);
   const searchOrigin = useRef<HTMLElement | null>(null);
   const pendingSearchFocus = useRef(false);
-  const pendingAnchor = useRef<string | null>(null);
+  const pendingAnchor = useRef<typeof focusRequest>(null);
+  const presentedHash = useRef<{ key: string; anchor: string | undefined } | null>(null);
+
   const focusInlineSearch = useCallback(() => {
     if (search.current) search.current.focus();
     else pendingSearchFocus.current = true;
@@ -176,48 +197,88 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
     }
   }, [inlineDirectory]);
 
-  useEffect(() => {
-    if (inlineDirectory) setDirectoryOpen(false);
-    let active = true;
-    let frame = 0;
-    function followHash() {
-      const anchor = galleryAnchor(window.location.hash);
-      setCurrentAnchor(anchor);
-      if (components && anchor === componentDirectorySearchId) {
-        if (inlineDirectory) focusInlineSearch();
-        else setDirectoryOpen(true);
-      } else if (anchor) document.getElementById(anchor)?.scrollIntoView();
-    }
-    followHash();
-    const updateCurrentAnchor = () => setCurrentAnchor(galleryAnchor(window.location.hash));
-    const initialHash = window.location.hash;
-    if (initialHash && initialHash !== directoryHash) {
-      // Wait for local fonts before restoring the position of a cold deep link.
-      void document.fonts.ready.then(() => {
-        if (!active) return;
-        frame = requestAnimationFrame(() => {
-          if (window.location.hash === initialHash) followHash();
-        });
-      });
-    }
-    window.addEventListener("hashchange", followHash);
-    window.addEventListener("popstate", followHash);
-    window.addEventListener(galleryLocationChange, updateCurrentAnchor);
-    return () => {
-      active = false;
-      cancelAnimationFrame(frame);
-      window.removeEventListener("hashchange", followHash);
-      window.removeEventListener("popstate", followHash);
-      window.removeEventListener(galleryLocationChange, updateCurrentAnchor);
-    };
-  }, [components, focusInlineSearch, inlineDirectory]);
-
   const showSearch = useCallback((rememberOrigin: boolean) => {
     const current = document.activeElement;
     if (rememberOrigin && current instanceof HTMLElement && current !== document.body && current !== search.current) searchOrigin.current = current;
     if (inlineDirectory) focusInlineSearch();
     else setDirectoryOpen(true);
   }, [focusInlineSearch, inlineDirectory]);
+
+  const presentAnchor = useCallback((anchor: string, cold = false) => {
+    if (anchor === componentDirectorySearchId) {
+      pendingAnchor.current = null;
+      setFocusRequest(null);
+      showSearch(false);
+    } else if (directoryOpen && !inlineDirectory) {
+      pendingAnchor.current = { anchor, cold };
+      setDirectoryOpen(false);
+    } else {
+      setFocusRequest({ anchor, cold });
+    }
+  }, [directoryOpen, inlineDirectory, showSearch]);
+
+  useEffect(() => {
+    if (inlineDirectory) setDirectoryOpen(false);
+  }, [inlineDirectory]);
+
+  useLayoutEffect(() => {
+    const restore = () => setRestoration((previous) => previous + 1);
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
+  useLayoutEffect(() => {
+    const { anchor, url } = navigation;
+    const key = `${view}|${url.hash}|${restoration}`;
+    const previous = presentedHash.current;
+    if (previous?.key === key) return;
+    presentedHash.current = { key, anchor };
+    if (anchor) presentAnchor(anchor, !previous);
+    else {
+      pendingAnchor.current = null;
+      setFocusRequest(null);
+      if (previous?.anchor === componentDirectorySearchId) setDirectoryOpen(false);
+    }
+  }, [navigation.anchor, navigation.url.hash, presentAnchor, restoration, view]);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const { anchor, cold } = focusRequest;
+    let active = true;
+    let observer: MutationObserver | undefined;
+    function focusTarget() {
+      const target = document.getElementById(anchor);
+      if (!target || !main.current?.contains(target)) return false;
+      // The historic color link targets a heading inside the Foundations Stage.
+      if (anchor === "prism-colors") target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: cold || reducedMotion ? "instant" : "smooth" });
+      if (cold && document.fonts.status === "loading") void document.fonts.ready.then(() => {
+        if (active && document.activeElement === target) target.scrollIntoView({ behavior: "instant" });
+      });
+      return true;
+    }
+    const frame = requestAnimationFrame(() => {
+      if (focusTarget() || !main.current) return;
+      observer = new MutationObserver(() => { if (focusTarget()) observer?.disconnect(); });
+      observer.observe(main.current, { childList: true, subtree: true });
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [focusRequest]);
+
+  const openSearch = useCallback(() => {
+    const current = new URL(window.location.href);
+    if (components) {
+      showSearch(true);
+      current.hash = directoryHash;
+      navigation.navigate(current);
+    } else navigation.navigate(linkToGalleryView(current, "components", directoryHash), "components");
+  }, [components, navigation.navigate, showSearch]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -229,63 +290,64 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
         searchOrigin.current = null;
       } else if (isSearchShortcut(event) && !target?.closest('[data-slot="stage"], [data-gallery-stage-portals]')) {
         event.preventDefault();
-        if (!components) window.location.assign(galleryHref(`components${directoryHash}`));
-        else showSearch(true);
+        openSearch();
       }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [components, inlineDirectory, showSearch]);
-
-  function returnToDirectory(event: MouseEvent<HTMLElement>) {
-    if (!(event.target instanceof Element) || !event.target.closest(`a[href="${directoryHash}"]`) || !isPlainLinkClick(event)) return;
-    event.preventDefault();
-    if (window.location.hash !== directoryHash) window.history.pushState(null, "", directoryHash);
-    searchOrigin.current = null;
-    showSearch(false);
-  }
+  }, [inlineDirectory, openSearch]);
 
   function openDirectoryResult(event: MouseEvent<HTMLAnchorElement>) {
     if (!isPlainLinkClick(event)) return;
     const target = new URL(event.currentTarget.href);
-    if (target.pathname !== window.location.pathname || target.search !== window.location.search || !target.hash) {
-      setDirectoryOpen(false);
-      return;
-    }
-    const anchor = galleryAnchor(target.hash);
-    if (!document.getElementById(anchor)) return;
     event.preventDefault();
-    setCurrentAnchor(anchor);
-    if (window.location.hash !== target.hash) window.history.pushState(null, "", target.hash);
-    if (inlineDirectory) focusAnchor(anchor);
-    else {
-      pendingAnchor.current = anchor;
-      setDirectoryOpen(false);
-    }
+    const sameAnchor = target.hash === window.location.hash;
+    navigation.navigate(target);
+    if (sameAnchor) presentAnchor(galleryAnchor(target.hash));
   }
 
-  function focusAnchor(anchor: string) {
-    const section = document.getElementById(anchor);
-    section?.focus({ preventScroll: true });
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    section?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
+  function navigateInCanvas(event: MouseEvent<HTMLElement>) {
+    if (!isPlainLinkClick(event) || !(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>("a[href]");
+    const href = link?.getAttribute("href");
+    if (!link || !href || link.target || link.hasAttribute("download")) return;
+    const target = new URL(link.href);
+    let current = new URL(window.location.href);
+    let nextView = view;
+    if (!target.hash || target.origin !== current.origin) return;
+    if (!href.startsWith("#")) {
+      const galleryPath = [galleryHref(), galleryHref("components"), galleryHref("components/")].includes(target.pathname);
+      if (!galleryPath || target.searchParams.has("fixture") ||
+        target.searchParams.has("component") || target.searchParams.has("view")) return;
+      if (!components) {
+        nextView = "components";
+        current = linkToGalleryView(current, nextView);
+      }
+      for (const [key, value] of target.searchParams) current.searchParams.set(key, value);
+    }
+    event.preventDefault();
+    const sameAnchor = target.hash === current.hash;
+    current.hash = target.hash;
+    if (target.hash === directoryHash) searchOrigin.current = null;
+    navigation.navigate(current, nextView);
+    if (sameAnchor && navigation.anchor) presentAnchor(navigation.anchor);
   }
 
   function finishDirectoryClose(open: boolean) {
     if (open) return;
     searchOrigin.current = null;
-    const anchor = pendingAnchor.current;
-    if (!anchor) return;
+    const request = pendingAnchor.current;
+    if (!request) return;
     pendingAnchor.current = null;
-    // Wait for the Sheet to release its modal focus boundary.
-    requestAnimationFrame(() => focusAnchor(anchor));
+    setFocusRequest(request);
   }
 
-  const directory = <ComponentDirectory query={directoryQuery} onQueryChange={setDirectoryQuery} searchRef={attachSearch}
-    shortLabels={inlineDirectory} currentAnchor={currentAnchor} onNavigate={openDirectoryResult} />;
+  const directory = <ComponentDirectory searchRef={attachSearch} shortLabels={inlineDirectory}
+    onNavigate={openDirectoryResult} onClear={() => search.current?.focus()} />;
 
   return (
-    <GallerySurface theme={theme} density={density}>
+    <GalleryNavigationContext.Provider value={navigation}>
+    <GallerySurface theme={theme} density={density} onSkipToContent={navigateInCanvas}>
       <Sheet open={directoryOpen && !inlineDirectory} onOpenChange={setDirectoryOpen} onOpenChangeComplete={finishDirectoryClose}>
         <header className="gallery-topbar" data-slot="gallery-topbar">
           <div className="gallery-brand">
@@ -302,11 +364,15 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
             ))}
             <Wordmark />
           </div>
-          <GalleryViewNavigation view={view} />
+          <GalleryViewNavigation view={view} location={navigation.url} navigate={navigation.navigate} />
           <div className="gallery-topbar-actions">
             <Button size="icon-sm" variant="ghost" aria-label="搜索组件" title="搜索组件" aria-keyshortcuts="Control+K Meta+K"
-              render={components ? undefined : <a href={galleryHref(`components${directoryHash}`)} />}
-              onClick={components ? () => showSearch(true) : undefined}><Search aria-hidden="true" /></Button>
+              render={components ? undefined : <a href={galleryLinkHref(linkToGalleryView(navigation.url, "components", directoryHash))} />}
+              onClick={(event) => {
+                if (!isPlainLinkClick(event)) return;
+                event.preventDefault();
+                openSearch();
+              }}><Search aria-hidden="true" /></Button>
             <GalleryPreferences>{preferences}</GalleryPreferences>
             <GalleryProvenance />
           </div>
@@ -314,16 +380,19 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
         <div className="gallery-content" data-directory={components && inlineDirectory && railExpanded ? "expanded" : undefined}>
           {components && <nav id="gallery-directory-rail" className="gallery-directory-rail" aria-label="组件目录"
             hidden={!inlineDirectory || !railExpanded}>{inlineDirectory && railExpanded && directory}</nav>}
-          <main id="gallery-main" className="gallery-main" tabIndex={-1} onClick={components ? returnToDirectory : undefined}>
+          <main ref={main} id="gallery-main" className="gallery-main" tabIndex={-1} onClick={navigateInCanvas}>
             <div className="gallery-canvas">
               <h1 className="gallery-page-title">{views[view].title}</h1>
+              {components && <GalleryScenarioFilters announceCount={!inlineDirectory || !railExpanded} />}
+              {components && !navigation.matchedCanonicalIds.size && <EmptyGalleryResults
+                onClear={() => main.current?.focus({ preventScroll: true })} />}
               {children}
             </div>
           </main>
         </div>
         {components && !inlineDirectory && (
           <SheetPopup side="left" className="max-w-[20rem]" initialFocus={search}
-            finalFocus={() => pendingAnchor.current ? false : searchOrigin.current ?? directoryTrigger.current ?? true}
+            finalFocus={() => pendingAnchor.current ? false : directoryTrigger.current ?? true}
             closeProps={{ "aria-label": "关闭组件目录" }}>
             <SheetHeader><SheetTitle>组件目录</SheetTitle></SheetHeader>
             <div className="gallery-directory-drawer">{directory}</div>
@@ -331,5 +400,6 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
         )}
       </Sheet>
     </GallerySurface>
+    </GalleryNavigationContext.Provider>
   );
 }

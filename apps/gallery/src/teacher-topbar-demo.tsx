@@ -129,7 +129,7 @@ function GradingL2Preview({ selected, onSelect }: { selected: GradingStatus; onS
   const fieldId = useId();
 
   return (
-    <section id="teacher-l2-counts" aria-labelledby={`${fieldId}-title`}
+    <section aria-labelledby={`${fieldId}-title`}
       className="w-[212px] max-w-full scroll-mt-4 rounded-lg border border-border bg-card p-(--ole-inline-gap)">
       <h3 id={`${fieldId}-title`} className="px-2 pb-1 text-ui-meta font-medium text-muted-foreground">
         L2 · 批阅状态

@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { DemoSection } from "./demo-section";
 import { componentDirectorySearchId } from "./gallery-index";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls } from "./gallery-sandbox";
+import { galleryHref } from "./gallery-routes";
 import { GradingReminderDot } from "./teacher-topbar-demo";
 
 function navigationHref(destination: "question-bank" | "papers" | "review") {
@@ -56,8 +58,8 @@ export function NavigationButtonsDemo() {
       </div>
       <div className="flex flex-wrap gap-(--ole-inline-gap)">
         <Button size="icon-sm" variant="outline" aria-label="返回组件目录"
-          render={<a href={`#${componentDirectorySearchId}`} />}><ArrowLeft aria-hidden="true" /></Button>
-        <Button size="sm" variant="outline" render={<a href={resourcesActive ? "?fixture=list" : "?fixture=grading"} />}>
+          render={<a href={galleryHref(`#${componentDirectorySearchId}`)} />}><ArrowLeft aria-hidden="true" /></Button>
+        <Button size="sm" variant="outline" render={<a href={galleryHref(resourcesActive ? "?fixture=list" : "?fixture=grading")} />}>
           {resourcesActive ? "打开清单样例" : "打开批阅样例"}
         </Button>
       </div>
@@ -70,9 +72,9 @@ export function BreadcrumbDemo() {
     <DemoSection id="breadcrumbs" title="面包屑 · Breadcrumb" lang="zh">
       <Breadcrumb aria-label="试卷所在位置">
         <BreadcrumbList>
-          <BreadcrumbItem><BreadcrumbLink href={navigationHref("papers")}>教学资源</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href={galleryHref(navigationHref("papers"))}>教学资源</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbLink href="?fixture=list">试卷库</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href={galleryHref("?fixture=list")}>试卷库</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem className="min-w-0">
             <BreadcrumbPage className="wrap-anywhere">八年级数学上册阶段复习试卷</BreadcrumbPage>
@@ -108,7 +110,7 @@ export function TabsDemo() {
         <TabsPanel value="today"><span className="text-ui-body">今天已复核 8 份。</span></TabsPanel>
         <TabsPanel value="term"><span className="text-ui-body">本学期已复核 92 份。</span></TabsPanel>
       </Tabs>
-      <Button size="sm" variant="outline" className="justify-self-start" render={<a href="?fixture=list" />}>
+      <Button size="sm" variant="outline" className="justify-self-start" render={<a href={galleryHref("?fixture=list")} />}>
         打开窄屏切换示例
       </Button>
     </DemoSection>
@@ -134,6 +136,10 @@ function visiblePages(page: number, pageCount: number) {
 }
 
 export function PaginationDemo() {
+  return <DemoSection id="pagination" title="列表翻页 · Pagination" lang="zh"><PaginationStage /></DemoSection>;
+}
+
+function PaginationStage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>("4");
   const [pendingPage, setPendingPage] = useState<number | null>(null);
@@ -180,7 +186,7 @@ export function PaginationDemo() {
   );
 
   return (
-    <DemoSection id="pagination" title="列表翻页 · Pagination" lang="zh">
+    <>
       <div className="flex flex-wrap items-center justify-between gap-(--ole-inline-gap)">
         <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground tabular-nums">
           第 {page} / {pageCount} 页 · 第 {first}–{last} 条，共 {paperCount} 条
@@ -220,9 +226,11 @@ export function PaginationDemo() {
             </PaginationItem>
           </PaginationContent>
         </Pagination>
+      </div>
+      <SandboxControls>
         <Toggle size="sm" pressed={failNext} disabled={pendingPage !== null}
           onPressedChange={setFailNext}>模拟下一次翻页失败</Toggle>
-      </div>
+      </SandboxControls>
       {failedPage !== null && (
         <Alert variant="error">
           <CircleAlert aria-hidden="true" />
@@ -235,18 +243,22 @@ export function PaginationDemo() {
           </AlertAction>
         </Alert>
       )}
-    </DemoSection>
+    </>
   );
 }
 
 const previewPages = ["试卷封面", "选择题答卷", "解答题答卷"];
 
 export function ToolbarDemo() {
+  return <DemoSection id="toolbar" title="文档工具栏 · Toolbar、ToggleGroup" lang="zh"><ToolbarStage /></DemoSection>;
+}
+
+function ToolbarStage() {
   const [page, setPage] = useState(1);
   const [fit, setFit] = useState("width");
 
   return (
-    <DemoSection id="toolbar" title="文档工具栏 · Toolbar、ToggleGroup" lang="zh">
+    <>
       <Toolbar aria-label="答卷预览工具栏" className="w-fit max-w-full flex-wrap">
         <ToolbarGroup aria-label="答卷翻页">
           <ToolbarButton render={<Button variant="ghost" size="icon-sm" />} aria-label="上一张答卷"
@@ -278,6 +290,6 @@ export function ToolbarDemo() {
           <Badge variant="outline" size="sm" className="ms-2">{fit === "width" ? "适宽" : "整页"}</Badge>
         </div>
       </div>
-    </DemoSection>
+    </>
   );
 }

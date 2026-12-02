@@ -25,11 +25,12 @@ function initialLoad(): LoadState {
   return { request: { outcome: "normal", retry: false }, status: "pending", snapshot: null };
 }
 
-export function useChartLoading() {
+export function useChartLoading(active: boolean) {
   const [load, setLoad] = useState(initialLoad);
   const { request } = load;
 
   useEffect(() => {
+    if (!active) return;
     const timer = window.setTimeout(() => {
       setLoad((current) => {
         if (current.request !== request) return current;
@@ -38,7 +39,7 @@ export function useChartLoading() {
       });
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [request]);
+  }, [active, request]);
 
   function read(outcome: Outcome, keep: boolean, retry = false) {
     setLoad((current) => ({

@@ -2,6 +2,7 @@ import { Button, PageStatePanel, SplitReviewPane } from "@ole/ui";
 import { AiStateChip, Attachment, Message, type AttachmentIdentity } from "@ole/ui/ai";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls } from "./gallery-sandbox";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import coordinateVideo from "./fixtures/coordinate-example.webm";
 
@@ -128,7 +129,7 @@ export function OriginalAttachmentExample() {
   }
 
   return <div className="agent-fixture-stack">
-    <header className="agent-controls">
+    <SandboxControls>
       <GallerySelect label="附件读取条件" options={scenarios} value={scenario} onValueChange={(next) => {
         returning.current = false;
         failedPreviews.current.clear();
@@ -144,8 +145,9 @@ export function OriginalAttachmentExample() {
         {exportAccess ? "撤销导出许可" : "授予导出许可"}
       </Button>
       {access && revoked.size > 0 && <Button size="sm" variant="ghost" onClick={() => setRevoked(new Set())}>恢复单项读取</Button>}
-      <AiStateChip>{!access ? "不可读取" : exportAccess ? "可读取和导出" : "仅可读取"}</AiStateChip>
-    </header>
+      {active && <Button size="sm" variant="ghost" onClick={revokeActive}>撤销此附件读取权限</Button>}
+    </SandboxControls>
+    <div><AiStateChip>{!access ? "不可读取" : exportAccess ? "可读取和导出" : "仅可读取"}</AiStateChip></div>
     <div className="agent-scroll-stage">
       <SplitReviewPane mode={active ? "secondary" : "primary"}
         primary={<div className="agent-pane">
@@ -176,7 +178,6 @@ export function OriginalAttachmentExample() {
             <span className="text-sm text-muted-foreground">{active.owner.label} · {active.file.version}</span>
             <Button size="sm" variant="outline" disabled={position <= 0} onClick={() => changeFile(-1)}>上一份附件</Button>
             <Button size="sm" variant="outline" disabled={position === neighbors.length - 1} onClick={() => changeFile(1)}>下一份附件</Button>
-            <Button size="sm" variant="ghost" onClick={revokeActive}>撤销此附件读取权限</Button>
           </div>
           {preview === "error" && <PageStatePanel state="error" title="预览加载失败"
             onRetry={() => setRequest({ identity: request.identity, result: "ready" })} />}

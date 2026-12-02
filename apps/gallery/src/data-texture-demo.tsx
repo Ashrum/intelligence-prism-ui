@@ -1,5 +1,5 @@
 import { Button, Field, FieldLabel, Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, Switch } from "@ole/ui";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ChartLoadingDemo, chartOutcomes, useChartLoading } from "./chart-loading-demo";
 import { GallerySelect } from "./gallery-select";
 import { ShowcaseFrame } from "./showcase-frame";
@@ -8,10 +8,12 @@ import "./data-texture-demo.css";
 const textureScenarios = { standard: "常规", nearlyDone: "接近完成", thin: "细轨道", compact: "紧凑" };
 
 export function DataTextureDemo() {
+  const [active, setActive] = useState(false);
+  const activate = useCallback(() => setActive(true), []);
   const [hatched, setHatched] = useState(true);
   const [scenario, setScenario] = useState<keyof typeof textureScenarios>("standard");
   const [outcome, setOutcome] = useState<keyof typeof chartOutcomes>("normal");
-  const { load, read, reset } = useChartLoading();
+  const { load, read, reset } = useChartLoading(active);
   const figure = useRef<HTMLElement>(null);
   const marked = scenario === "nearlyDone" ? 99 : 72;
   const total = 100;
@@ -54,7 +56,7 @@ export function DataTextureDemo() {
 
   return (
     <ShowcaseFrame id="data-textures" headingId="texture-title" title="进度与柱状图" lang="zh-CN"
-      sandboxControls={controls} onReset={resetDemo}>
+      sandboxControls={controls} onReset={resetDemo} onActivate={activate}>
       <div className="foundation-data-examples" data-scenario={scenario}>
         <div className="grid min-w-0 content-start gap-2">
           <Meter value={marked} max={total} role="progressbar"

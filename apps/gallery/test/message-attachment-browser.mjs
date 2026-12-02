@@ -73,7 +73,7 @@ for (const [width, colorScheme] of [[1440, "light"], [390, "dark"]]) {
       await focused(revised);
 
       await revised.click();
-      await named(pane, "撤销此附件读取权限").click();
+      await named(page.locator('[data-slot="sandbox-controls"]'), "撤销此附件读取权限").click();
       await pane.waitFor({ state: "hidden" });
       await focused(afterClass);
       assert.equal(await named(afterClass, sharedName).count(), 0);
@@ -118,7 +118,7 @@ test("过期的读取结果在切换、撤权和关闭后失效", async () => {
     await dispatch(named(pane, "上一份附件"));
     await loading.waitFor();
     await page.clock.runFor(210);
-    await dispatch(named(pane, "撤销此附件读取权限"));
+    await dispatch(named(page.locator('[data-slot="sandbox-controls"]'), "撤销此附件读取权限"));
     await dispatch(named(original, sharedName));
     await page.clock.runFor(130);
     assert.equal(await loading.isVisible(), true);

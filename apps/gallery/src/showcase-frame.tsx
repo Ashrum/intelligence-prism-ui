@@ -1,12 +1,34 @@
 import { Button, PortalScope } from "@ole/ui";
 import { Copy, ExternalLink, RotateCcw } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEventHandler, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEventHandler, type ReactNode } from "react";
 import { ExampleDetails } from "./gallery-index";
-import { entryForSample, previewHref } from "./gallery-routes";
+import { entryForSample, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
+import { GallerySandbox } from "./gallery-sandbox";
 import source from "./layout-fixtures.tsx?scene-source";
+
+export const ShowcaseStreamStatus = createContext<"in-stream" | "current" | null>(null);
+
+const visibleCallbacks = new WeakMap<Element, () => void>();
+let viewportObserver: IntersectionObserver | undefined;
+
+function observeShowcase(section: HTMLElement, onActivate?: () => void) {
+  viewportObserver ??= new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      target.toggleAttribute("data-showcase-near", isIntersecting);
+      if (isIntersecting) visibleCallbacks.get(target)?.();
+    }
+  });
+  if (onActivate) visibleCallbacks.set(section, onActivate);
+  viewportObserver.observe(section);
+  return () => {
+    viewportObserver?.unobserve(section);
+    visibleCallbacks.delete(section);
+  };
+}
 
 interface ShowcaseFrameProps {
   id: string;
+  entry?: GalleryEntry;
   title?: string;
   headingId?: string;
   lang?: string;
@@ -14,20 +36,49 @@ interface ShowcaseFrameProps {
   children: ReactNode;
   sandboxControls?: ReactNode;
   onReset?: () => void;
+  resettable?: boolean;
+  onActivate?: () => void;
   onStageKeyDown?: KeyboardEventHandler<HTMLDivElement>;
 }
 
 export function ShowcaseFrame({
-  id, title, headingId = `${id}-title`, lang = "zh", token = "--ole-surface-layer-1", children, sandboxControls, onReset, onStageKeyDown,
+  id, entry = entryForSample(id), title, headingId = `${id}-title`, lang = "zh", token = "--ole-surface-layer-1",
+  children, sandboxControls, onReset, resettable = false, onActivate, onStageKeyDown,
 }: ShowcaseFrameProps) {
-  const entry = entryForSample(id);
   const canonicalId = entry?.canonicalId ?? id;
   const example = entry?.example;
   const href = previewHref(canonicalId);
+  const streamStatus = useContext(ShowcaseStreamStatus);
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const portalHost = useRef<HTMLDivElement>(null);
+  const controlsHost = useRef<HTMLDivElement>(null);
   const copyRequest = useRef(0);
   const sandboxHeadingId = useId();
+  const [generation, setGeneration] = useState(0);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const inStream = streamStatus !== null;
+  const current = streamStatus === "current";
+  const showReset = onReset || resettable;
+  const Heading = inStream ? "h3" : "h2";
+
+  useLayoutEffect(() => {
+    if (generation) stage.current?.focus({ preventScroll: true });
+  }, [generation]);
+
+  useLayoutEffect(() => {
+    if (!inStream || typeof IntersectionObserver === "undefined") {
+      onActivate?.();
+      return;
+    }
+    if (section.current) return observeShowcase(section.current, onActivate);
+  }, [inStream, onActivate]);
+
+  useLayoutEffect(() => {
+    if (current) onActivate?.();
+  }, [current, onActivate]);
+
+  useEffect(() => () => { copyRequest.current++; }, []);
 
   async function copyPreview() {
     const request = ++copyRequest.current;
@@ -42,14 +93,17 @@ export function ShowcaseFrame({
   function reset() {
     copyRequest.current++;
     setCopyStatus("idle");
-    onReset?.();
+    if (onReset) onReset();
+    else setGeneration((previous) => previous + 1);
   }
 
   return (
-    <section id={id} className="showcase-frame" data-showcase-id={canonicalId} aria-labelledby={headingId} lang={lang} tabIndex={-1}>
+    <section ref={section} id={id} className="showcase-frame" data-showcase-id={canonicalId}
+      data-showcase-in-stream={inStream ? "" : undefined} data-showcase-current={current ? "" : undefined}
+      aria-labelledby={headingId} lang={lang} tabIndex={-1} onFocusCapture={onActivate}>
       <header className="showcase-header" data-slot="showcase-header">
         <div className="showcase-identity">
-          <h2 id={headingId}>{title ?? example?.label ?? id}</h2>
+          <Heading id={headingId}>{title ?? example?.label ?? id}</Heading>
           <div className="showcase-identifiers"><span>{entry?.group}</span><code>{canonicalId}</code><code>{token}</code></div>
           {example && <p>{example.action}</p>}
         </div>
@@ -62,15 +116,18 @@ export function ShowcaseFrame({
         {copyStatus === "manual" && <a className="showcase-copy-fallback" href={href}>{new URL(href, window.location.origin).href}</a>}
       </header>
       <PortalScope container={portalHost}>
-        <div className="demo-canvas showcase-stage" data-slot="stage" tabIndex={-1} onKeyDown={onStageKeyDown}>{children}</div>
-        {(sandboxControls || onReset) && <section className="showcase-sandbox" data-slot="sandbox-controls" aria-labelledby={sandboxHeadingId}>
+        <GallerySandbox key={generation} storage="memory" controlsHost={controlsHost}>
+          <div ref={stage} className="demo-canvas showcase-stage" data-slot="stage" tabIndex={-1} onKeyDown={onStageKeyDown}>{children}</div>
+        </GallerySandbox>
+        {(sandboxControls || showReset) && <section className="showcase-sandbox" data-slot="sandbox-controls" aria-labelledby={sandboxHeadingId}>
           <div className="showcase-sandbox-heading">
             <h3 id={sandboxHeadingId}>演示设置</h3>
-            {onReset && <Button data-role="sandbox-control" variant="ghost" size="sm" onClick={reset}>
+            {showReset && <Button data-role="sandbox-control" variant="ghost" size="sm" onClick={reset}>
               <RotateCcw aria-hidden="true" />重置演示
             </Button>}
           </div>
           {sandboxControls}
+          <div className="showcase-control-host" ref={controlsHost} />
         </section>}
       </PortalScope>
       <details className="showcase-meta guide-sources" data-slot="meta">
@@ -79,9 +136,10 @@ export function ShowcaseFrame({
           <div><dt>制品</dt><dd><code>@ole/ui@{source.uiVersion}</code>{source.revision && <> · <code>{source.revision}</code></>}</dd></div>
           <div><dt>成熟度</dt><dd>未登记</dd></div>
           <div><dt>验收证据</dt><dd>未验证</dd></div>
+          {entry && <div><dt>原入口</dt><dd><a href={legacyHrefForEntry(entry)}>打开原样例</a></dd></div>}
           {source.unbound && <div><dt>源码依据</dt><dd>{source.unbound}</dd></div>}
         </dl>
-        {example && <ExampleDetails example={example} />}
+        {example && <ExampleDetails example={example} fixture={entry?.kind === "fixture"} />}
       </details>
       <div ref={portalHost} data-gallery-stage-portals={canonicalId} />
     </section>

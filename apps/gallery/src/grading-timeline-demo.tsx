@@ -53,6 +53,10 @@ function EventEvidence({ event }: { event: AuditEvent }) {
 }
 
 export function GradingTimelineDemo() {
+  return <DemoSection id="grading-timeline" title="AI 批阅流转与教师复核记录" lang="zh-CN"><GradingTimelineStage /></DemoSection>;
+}
+
+function GradingTimelineStage() {
   const [state, dispatch] = useReducer(advance, initial);
   const [orientation, setOrientation] = useState<keyof typeof orientations>("vertical");
   const [source, setSource] = useState<keyof typeof sources>("all");
@@ -62,7 +66,7 @@ export function GradingTimelineDemo() {
   const verified = state.awards.at(-1);
   const numericScore = score.trim() ? Number(score) : NaN;
   const ready = state.phase === "checked";
-  return <DemoSection id="grading-timeline" title="AI 批阅流转与教师复核记录" lang="zh-CN">
+  return <>
     <div className="grid min-w-0 max-w-3xl gap-4">
       <p className="text-ui-hint text-muted-foreground">合成答卷 A-12 · 第 6 题 · 评分标准 V2 · 满分 6 分</p>
       <span className="sr-only" role="status" aria-atomic="true">{state.events.length > 1 && `${latest.timeLabel}，${latest.title}，${latest.after}。`}</span>
@@ -95,5 +99,5 @@ export function GradingTimelineDemo() {
       <Timeline label="批阅事件" orientation={orientation} events={state.events.filter((event) => source === "all" || event.origin === source)}
         empty="所选来源暂无记录" renderContent={(event) => <EventEvidence event={event} />} />
     </div>
-  </DemoSection>;
+  </>;
 }
