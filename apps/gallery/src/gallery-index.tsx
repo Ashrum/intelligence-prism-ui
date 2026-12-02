@@ -1,10 +1,11 @@
 import { Button, FilterBar, Input } from "@ole/ui";
-import { ArrowUpRight, Search } from "lucide-react";
-import { useState, type MouseEventHandler, type Ref } from "react";
+import { ArrowUpRight, ChevronDown, Search } from "lucide-react";
+import { useId, useState, type MouseEventHandler, type Ref } from "react";
 import { exampleHref, findGalleryExamples, galleryGroups, type GalleryExample } from "./gallery-catalog";
 import { directoryShortLabels } from "./gallery-directory-labels";
 import { releaseReferences } from "./gallery-pack-e-catalog";
 import { GalleryTooltip } from "./gallery-tooltip";
+import { galleryReferenceHref } from "./gallery-routes";
 import source from "./layout-fixtures.tsx?scene-source";
 
 export const componentDirectorySearchId = "component-directory-search";
@@ -25,15 +26,19 @@ function DirectorySearch({ id, inputRef, compact, value, onChange }: {
   );
 }
 
-export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate, shortLabels }: {
+export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate, shortLabels, currentAnchor }: {
   query: string;
   onQueryChange: (query: string) => void;
   searchRef: Ref<HTMLInputElement>;
   onNavigate?: MouseEventHandler<HTMLAnchorElement>;
   shortLabels: boolean;
+  currentAnchor: string;
 }) {
   const visible = findGalleryExamples(query);
   const matches = visible.reduce((total, group) => total + group.examples.length, 0);
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
+  const directoryId = useId();
+  const filtered = !!query.trim();
   return (
     <div className="component-directory">
       <div className="directory-toolbar">
@@ -41,20 +46,31 @@ export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate
         <p className="directory-count" role="status">{matches} 个样例</p>
       </div>
       <div className="directory-groups">
-        {visible.map(({ label, examples, fixture }) => <div className="directory-group" key={label}>
-          <h2>{label}<span>{examples.length}</span></h2>
-          <ul>{examples.map((example) => {
-            const shortLabel = shortLabels ? directoryShortLabels[example.id] : undefined;
-            const href = exampleHref(example, fixture, query);
-            return <li key={example.id}>
-              {shortLabel ? (
-                <GalleryTooltip trigger={<a href={href} onClick={onNavigate} />} description={example.label}>
-                  {shortLabel}
-                </GalleryTooltip>
-              ) : <a href={href} onClick={onNavigate}>{example.label}</a>}
-            </li>;
-          })}</ul>
-        </div>)}
+        {visible.map(({ label, examples, fixture }) => {
+          const groupId = `${directoryId}-${galleryGroups.findIndex((group) => group.label === label)}`;
+          const open = filtered || !closed.has(label);
+          return <div className="directory-group" key={label}>
+            <h2>{filtered ? <span className="directory-group-caption">{label}</span> : <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={groupId}
+              aria-label={label} className="directory-group-toggle" onClick={() => setClosed((before) => {
+                const next = new Set(before);
+                if (next.has(label)) next.delete(label);
+                else next.add(label);
+                return next;
+              })}>
+              <ChevronDown aria-hidden="true" /><span>{label}</span><span aria-hidden="true">{examples.length}</span>
+            </Button>}</h2>
+            <ul id={groupId} hidden={!open}>{examples.map((example) => {
+              const shortLabel = shortLabels ? directoryShortLabels[example.id] : undefined;
+              const legacyHref = exampleHref(example, fixture, query);
+              const href = legacyHref.startsWith("./#") ? legacyHref.slice(2) : legacyHref;
+              const current = !fixture && !example.standalone && currentAnchor === example.id ? "location" : undefined;
+              const link = <a href={href} aria-current={current} onClick={onNavigate}>{shortLabel ?? example.label}</a>;
+              return <li key={example.id}>{shortLabel ? (
+                <GalleryTooltip trigger={link} description={example.label}>{shortLabel}</GalleryTooltip>
+              ) : link}</li>;
+            })}</ul>
+          </div>;
+        })}
         {visible.length === 0 && <p className="text-ui-meta text-muted-foreground">没有匹配的样例。</p>}
       </div>
     </div>
@@ -63,7 +79,7 @@ export function ComponentDirectory({ query, onQueryChange, searchRef, onNavigate
 
 export function ReferenceLinks({ label, references }: { label?: string; references: NonNullable<GalleryExample["recipes"]> }) {
   return <ul className="review-references" aria-label={label}>
-    {references.map(({ label: name, href }) => <li key={href}><a href={href}>{name}</a></li>)}
+    {references.map(({ label: name, href }) => <li key={href}><a href={galleryReferenceHref(href)}>{name}</a></li>)}
   </ul>;
 }
 

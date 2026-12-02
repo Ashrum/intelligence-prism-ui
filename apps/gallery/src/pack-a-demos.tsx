@@ -1,16 +1,17 @@
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Plus } from "lucide-react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
-  Field, FieldDescription, FieldError, FieldLabel, Input, Label, Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PaperStage, Popover, PopoverDescription,
+  Field, FieldDescription, FieldError, FieldLabel, Input, Label, PaperStage, Popover, PopoverClose, PopoverDescription,
   PopoverPopup, PopoverTitle, PopoverTrigger,
   PortalScope, PrismRulerShell, Radio, RadioGroup, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Switch, Textarea, Toggle, ToastPrimitive, type OleDensity,
+  Switch, Textarea, Toggle, ToastPrimitive,
 } from "@ole/ui";
-import { DemoSection } from "./demo-section";
-import { ChartLoadingDemo } from "./chart-loading-demo";
 import { DraftConfirmation } from "./draft-confirmation";
 import { GallerySelect } from "./gallery-select";
+import { galleryHref } from "./gallery-routes";
+import { ShowcaseFrame } from "./showcase-frame";
+import "./forms-paper-pilots.css";
 
 const subjects = ["Mathematics", "Science", "Language arts"];
 const subjectOptions = subjects.map((subject) => ({ label: subject, value: subject }));
@@ -20,10 +21,10 @@ const accents = [
   { role: "lime", label: "Lime", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
 ] as const;
 
-function SubjectSelect({ defaultValue = subjects[0] }: { defaultValue?: string | null }) {
+function SubjectSelect({ defaultValue = subjects[0], label }: { defaultValue?: string | null; label?: string }) {
   return (
     <Select items={subjectOptions} defaultValue={defaultValue}>
-      <SelectTrigger className="min-w-0"><SelectValue placeholder="Choose a subject" /></SelectTrigger>
+      <SelectTrigger aria-label={label} className="min-w-0"><SelectValue placeholder="Choose a subject" /></SelectTrigger>
       <SelectPopup alignItemWithTrigger={false}>
         {subjects.map((subject) => <SelectItem key={subject} value={subject}>{subject}</SelectItem>)}
       </SelectPopup>
@@ -31,7 +32,55 @@ function SubjectSelect({ defaultValue = subjects[0] }: { defaultValue?: string |
   );
 }
 
-function PaperStageDemo() {
+export function PaperPilotFrame({ kind, dark, portals, children }: {
+  kind: "foundations" | "focus"; dark: boolean;
+  portals?: { outside: RefObject<HTMLDivElement | null>; inside: RefObject<HTMLDivElement | null> };
+  children: (paperPortal: RefObject<HTMLDivElement | null>) => ReactNode;
+}) {
+  const localOuterPortal = useRef<HTMLDivElement>(null);
+  const localPaperPortal = useRef<HTMLDivElement>(null);
+  const outerPortal = portals?.outside ?? localOuterPortal;
+  const paperPortal = portals?.inside ?? localPaperPortal;
+  return (
+    <div className={kind === "foundations" ? "pilot-paper-frame foundation-paper" : "pilot-paper-frame focus-paper-pilot"}
+      data-paper-backdrop={kind} data-ole-context={dark ? "dark" : undefined}>
+      <PortalScope container={outerPortal} oleContext={dark ? "dark" : undefined}>
+        {children(paperPortal)}
+      </PortalScope>
+      {!portals && <>
+        <div ref={outerPortal} data-paper-portals="outside" data-paper-owner={kind} />
+        <div ref={paperPortal} data-paper-portals="inside" data-paper-owner={kind} data-ole-context="paperForcedLight" />
+      </>}
+    </div>
+  );
+}
+
+const paperReadingModes = { standard: "常规阅读", step: "逐项阅读" };
+
+export function PaperReadingHelp({ label, title, description, triggerRef }: {
+  label: string; title: string; description: string; triggerRef?: RefObject<HTMLButtonElement | null>;
+}) {
+  const internalTrigger = useRef<HTMLButtonElement>(null);
+  const openButton = triggerRef ?? internalTrigger;
+  const modeButton = useRef<HTMLButtonElement>(null);
+  const [mode, setMode] = useState<keyof typeof paperReadingModes>("standard");
+  return (
+    <Popover>
+      <PopoverTrigger ref={openButton} render={<Button variant="outline" size="sm" className="justify-self-start" />}>{label}</PopoverTrigger>
+      <PopoverPopup initialFocus={modeButton} finalFocus={openButton} className="paper-reading-popover">
+        <div className="paper-reading-options">
+          <PopoverTitle>{title}</PopoverTitle>
+          <PopoverDescription>{description}</PopoverDescription>
+          <GallerySelect label="阅读方式" options={paperReadingModes} value={mode} onValueChange={setMode} triggerRef={modeButton} />
+          {mode === "step" && <p className="text-ui-hint">按标尺顺序定位题干与作答，再查看对应批注。</p>}
+          <PopoverClose render={<Button variant="outline" size="sm" />}>关闭阅读选项</PopoverClose>
+        </div>
+      </PopoverPopup>
+    </Popover>
+  );
+}
+
+function PaperStageDemo({ dark }: { dark: boolean }) {
   const inlineFormula = createElement("math", null,
     createElement("mfrac", null, createElement("mi", null, "a"), createElement("mi", null, "b")),
   );
@@ -59,31 +108,33 @@ function PaperStageDemo() {
   );
 
   return (
-    <div data-ole-context="paperForcedLight" className="foundation-paper">
-      <PortalScope oleContext="paperForcedLight">
-        <PaperStage edgeToEdge>
-          <article className="foundation-paper-content">
-            <h3 className="text-ui-title">PaperStage · Forced-light paper</h3>
-            <p className="text-read-body">
-              A ratio <span className="foundation-math foundation-math-inline">{inlineFormula}</span> can appear in running text.
-            </p>
-            <div className="foundation-math foundation-math-block" role="group" aria-label="Series formula" tabIndex={0}>
-              {blockFormula}
-            </div>
-            <div className="foundation-paper-actions">
-              <SubjectSelect aria-label="Paper subject" />
-              <Popover>
-                <PopoverTrigger render={<Button variant="outline" />}>Paper formula guide</PopoverTrigger>
-                <PopoverPopup className="w-64">
-                  <PopoverTitle>Formula guide</PopoverTitle>
-                  <PopoverDescription>Scroll the series formula horizontally to read the remaining terms.</PopoverDescription>
-                </PopoverPopup>
-              </Popover>
-            </div>
-          </article>
-        </PaperStage>
-      </PortalScope>
-    </div>
+    <PaperPilotFrame kind="foundations" dark={dark}>{(paperPortal) => (
+      <>
+        <div className="pilot-paper-actions">
+          <PaperReadingHelp label="纸外阅读选项" title="纸面工作区"
+            description="在外框查看阅读选项，纸面继续使用固定浅色。" />
+          <Button variant="link" size="sm" render={<a href={galleryHref("?fixture=focus")} />}>纸面标尺夹具</Button>
+        </div>
+        <PortalScope container={paperPortal} oleContext="paperForcedLight">
+          <PaperStage edgeToEdge>
+            <article className="foundation-paper-content" data-ole-context="paperForcedLight" data-paper-body="">
+              <h3 className="text-ui-title">PaperStage · Forced-light paper</h3>
+              <p className="text-read-body">
+                A ratio <span className="foundation-math foundation-math-inline">{inlineFormula}</span> can appear in running text.
+              </p>
+              <div className="foundation-math foundation-math-block" role="group" aria-label="Series formula" tabIndex={0}>
+                {blockFormula}
+              </div>
+              <div className="foundation-paper-actions">
+                <SubjectSelect label="Paper subject" />
+                <PaperReadingHelp label="Paper formula guide" title="Formula guide"
+                  description="Scroll the series formula horizontally to read the remaining terms." />
+              </div>
+            </article>
+          </PaperStage>
+        </PortalScope>
+      </>
+    )}</PaperPilotFrame>
   );
 }
 
@@ -95,85 +146,70 @@ const rulerQuestions = [
 const rulerRows = rulerQuestions.map(({ label }) => label);
 
 function StructuralRulerDemo() {
+  const [shown, setShown] = useState(true);
   const [active, setActive] = useState<{ row: string; column: string }>({
     row: rulerQuestions[0].label, column: rulerSections[0],
   });
-
+  const cells = <div className="foundation-ruler-grid">
+    {rulerQuestions.map((question) => rulerSections.map((column) => {
+      const row = question.label;
+      const selectCell = () => setActive({ row, column });
+      return (
+        <Button variant="ghost" focusMode="inset" key={`${row}-${column}`} className="foundation-ruler-cell min-w-0 whitespace-normal rounded-none border-0"
+          aria-current={(row === active.row && column === active.column) || undefined}
+          onPointerEnter={selectCell} onFocus={selectCell} onClick={selectCell}>
+          <span className="text-ui-action">{row} · {column}</span>
+          <span className="text-ui-body">{question[column]}</span>
+        </Button>
+      );
+    }))}
+  </div>;
   return (
     <section aria-labelledby="foundation-ruler-title">
-      <h3 id="foundation-ruler-title" className="text-ui-title">Structural ruler</h3>
-      <PrismRulerShell appearance="paper" columns={rulerSections} rows={rulerRows}
-        activeRow={active.row} activeColumn={active.column}>
-        <div className="foundation-ruler-grid">
-          {rulerQuestions.map((question) => rulerSections.map((column) => {
-            const row = question.label;
-            const selectCell = () => setActive({ row, column });
-            return (
-              <Button variant="ghost" focusMode="inset" key={`${row}-${column}`} className="foundation-ruler-cell min-w-0 whitespace-normal rounded-none border-0"
-                aria-current={(row === active.row && column === active.column) || undefined}
-                onPointerEnter={selectCell} onFocus={selectCell} onClick={selectCell}>
-                <span className="text-ui-action">{row} · {column}</span>
-                <span className="text-ui-body">{question[column]}</span>
-              </Button>
-            );
-          }))}
-        </div>
-      </PrismRulerShell>
+      <div className="foundation-density structural-ruler-heading">
+        <h3 id="foundation-ruler-title" className="text-ui-title">Structural ruler</h3>
+        <Field><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
+          <Switch checked={shown} onCheckedChange={setShown} /> 显示结构标尺
+        </FieldLabel></Field>
+      </div>
+      {shown ? (
+        <PrismRulerShell appearance="paper" columns={rulerSections} rows={rulerRows}
+          activeRow={active.row} activeColumn={active.column}>{cells}</PrismRulerShell>
+      ) : <div className="structural-ruler-unframed">{cells}</div>}
+      <p className="text-ui-meta" data-structural-reading="">Row {active.row}, Column {active.column}</p>
     </section>
   );
 }
 
-const textureScenarios = { standard: "常规", nearlyDone: "接近完成", thin: "细轨道", compact: "紧凑" };
+export function Foundations() {
+  const [darkPaper, setDarkPaper] = useState(false);
+  const [generation, setGeneration] = useState(0);
+  const backdropSwitch = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (generation) backdropSwitch.current?.focus();
+  }, [generation]);
 
-function DataTextureDemo() {
-  const [hatched, setHatched] = useState(true);
-  const [scenario, setScenario] = useState<keyof typeof textureScenarios>("standard");
-  const marked = scenario === "nearlyDone" ? 99 : 72;
-  const total = 100;
   return (
-    <section id="data-textures" className="grid gap-4" aria-labelledby="texture-title" lang="zh-CN">
-      <div className="foundation-density">
-        <h3 id="texture-title" className="text-ui-title">进度与柱状图</h3>
-        <div className="flex flex-wrap items-center gap-2">
-          <GallerySelect label="样例场景" showLabel options={textureScenarios} value={scenario} onValueChange={setScenario} />
-          <Field><FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Switch checked={hatched} onCheckedChange={setHatched} /> 显示斜纹</FieldLabel></Field>
+    <ShowcaseFrame id="foundations" title="Foundations" lang="en" token="surface.layer0 / paperForcedLight"
+      onReset={() => {
+        setDarkPaper(false);
+        setGeneration((value) => value + 1);
+      }}
+      sandboxControls={
+        <Field data-role="sandbox-control" lang="zh"><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
+          <Switch ref={backdropSwitch} checked={darkPaper} onCheckedChange={setDarkPaper} /> 暗色纸面背板
+        </FieldLabel></Field>
+      }>
+      <PaperStageDemo key={generation} dark={darkPaper} />
+      <StructuralRulerDemo key={generation} />
+      <h3 className="text-ui-title">Surfaces</h3>
+      <div className="pilot-surfaces">
+        <div data-surface-layer="0"><code>surface.layer0</code> <span>Application shell</span>
+          <div data-surface-layer="1"><code>surface.layer1</code> <span>Primary content</span>
+            <div data-surface-layer="2"><code>surface.layer2</code> <span>Headers and summaries</span></div>
+          </div>
         </div>
       </div>
-      <div className="foundation-data-examples" data-scenario={scenario}>
-        <div className="grid content-start gap-2">
-          <Meter value={marked} max={total} role="progressbar"
-            getAriaValueText={() => `已批阅 ${marked} 份，共 ${total} 份`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <MeterLabel>AI 批阅进度</MeterLabel><MeterValue />
-            </div>
-            <MeterTrack pattern={hatched ? "hatch" : "solid"} className="foundation-grading-track">
-              <MeterIndicator />
-            </MeterTrack>
-          </Meter>
-          <p className="text-ui-hint text-muted-foreground">已批阅 {marked} 份 · 待批阅 {total - marked} 份</p>
-        </div>
-        <ChartLoadingDemo hatched={hatched} />
-      </div>
-    </section>
-  );
-}
-
-export function Foundations({ density, onDensityChange }: {
-  density: OleDensity;
-  onDensityChange: (value: OleDensity) => void;
-}) {
-  return (
-    <DemoSection id="foundations" title="Foundations">
-      <div className="foundation-density">
-        <h3 className="text-ui-title">Surfaces</h3>
-        <GallerySelect label="Density" showLabel options={{ default: "Default", compact: "Compact" }}
-          value={density} onValueChange={onDensityChange} />
-      </div>
-      <ul className="foundation-surfaces">
-        <li className="bg-background"><code>surface.layer0</code><span>Application shell</span></li>
-        <li className="bg-card"><code>surface.layer1</code><span>Primary content</span></li>
-        <li className="bg-secondary"><code>surface.layer2</code><span>Headers and summaries</span></li>
-      </ul>
       <h3 id="prism-colors" className="text-ui-title">Smart Prism accents</h3>
       <ul className="foundation-accents" aria-labelledby="prism-colors">
         {accents.map(({ role, label, swatch, token, solid }) => (
@@ -190,82 +226,99 @@ export function Foundations({ density, onDensityChange }: {
           </li>
         ))}
       </ul>
-      <DataTextureDemo />
-      <StructuralRulerDemo />
-      <PaperStageDemo />
-    </DemoSection>
+      <Button variant="link" size="sm" className="justify-self-start" render={<a href={galleryHref("#data-textures")} />}>进度与柱状图</Button>
+    </ShowcaseFrame>
   );
 }
 
 const controlStates = ["Default", "Disabled", "Invalid"] as const;
 
-export function BasicControlStates() {
-  return (
-    <div className="control-states">
-      {controlStates.map((state) => {
-        const disabled = state === "Disabled";
-        const invalid = state === "Invalid" || undefined;
-        const prefix = `controls-${state.toLowerCase()}`;
-        const fieldState = { disabled, invalid };
+function ControlStatePanel({ state }: { state: (typeof controlStates)[number] }) {
+  const prefix = useId();
+  const titleInput = useRef<HTMLInputElement>(null);
+  const [titleMissing, setTitleMissing] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const disabled = state === "Disabled";
+  const invalid = state === "Invalid";
+  const fieldState = { disabled, invalid };
 
-        return (
-          <section className="control-state" aria-labelledby={`${prefix}-title`} key={state}>
-            <h3 id={`${prefix}-title`} className="text-ui-title">{state}</h3>
-            <div className="control-sample">
-              <span className="text-ui-action">Button</span>
-              <Button disabled={disabled}>Save assignment</Button>
-            </div>
-            <Field className="control-sample" {...fieldState}>
-              <FieldLabel>Assignment title</FieldLabel>
-              <Input id={`${prefix}-title-input`} placeholder="Assignment title" defaultValue={invalid ? "" : "Linear equations"} />
-              <FieldDescription>Shown on the assignment page.</FieldDescription>
-              {invalid && <FieldError match>Enter a title.</FieldError>}
-            </Field>
-            <Field className="control-sample" {...fieldState}>
-              <FieldLabel>Select subject</FieldLabel>
-              <SubjectSelect defaultValue={state === "Default" ? null : undefined} />
-              {invalid && <FieldError match>This subject is unavailable for the class.</FieldError>}
-            </Field>
-            <Field className="control-sample" {...fieldState}>
-              <FieldLabel htmlFor={`${prefix}-search`}>Search subjects</FieldLabel>
-              <Combobox items={subjects} disabled={disabled} defaultInputValue={invalid ? "History" : ""}>
-                <ComboboxInput id={`${prefix}-search`} placeholder="Find a subject" />
-                <ComboboxPopup>
-                  <ComboboxList>{(subject: string) => <ComboboxItem key={subject} value={subject}>{subject}</ComboboxItem>}</ComboboxList>
-                </ComboboxPopup>
-              </Combobox>
-              {invalid && <FieldError match>Choose a subject from the list.</FieldError>}
-            </Field>
-            <Field className="control-sample" {...fieldState}>
-              <FieldLabel>Assignment notes</FieldLabel>
-              <Textarea id={`${prefix}-notes`} placeholder="Assignment notes" />
-              {invalid && <FieldError match>Enter review instructions.</FieldError>}
-            </Field>
-            <div className="control-sample">
-              <span className="text-ui-action">Toggle</span>
-              <Toggle disabled={disabled} variant="outline" defaultPressed={state === "Default"}>Show hints</Toggle>
-            </div>
-            <Field className="control-sample" {...fieldState}>
-              <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Checkbox defaultChecked={state === "Default"} /> Include practice</FieldLabel>
-              {invalid && <FieldError match>Include at least one practice activity.</FieldError>}
-            </Field>
-            <Field className="control-sample" {...fieldState}>
-              <FieldLabel render={<span />} nativeLabel={false}>Submission mode</FieldLabel>
-              <RadioGroup defaultValue={invalid ? null : "draft"}>
-                <Label><Radio value="draft" /> Draft</Label>
-                <Label><Radio value="ready" /> Ready to review</Label>
-              </RadioGroup>
-              {invalid && <FieldError match>Choose a submission mode.</FieldError>}
-            </Field>
-            <Field className="control-sample" {...fieldState}>
-              <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Switch /> Allow revisions</FieldLabel>
-              {invalid && <FieldError match>Enable revisions for peer review.</FieldError>}
-            </Field>
-          </section>
-        );
-      })}
-      <section className="control-state control-readonly" aria-labelledby="controls-readonly-title">
-        <h3 id="controls-readonly-title" className="text-ui-title">只读</h3>
+  function saveAssignment() {
+    const title = titleInput.current?.value.trim();
+    if (invalid || !title) {
+      setTitleMissing(!title);
+      setFeedback("Review the highlighted fields before saving.");
+      titleInput.current?.focus();
+      return;
+    }
+    setFeedback(`Saved ${title}.`);
+  }
+
+  return (
+    <section className="control-state" data-control-state={state.toLowerCase()} aria-labelledby={`${prefix}-title`}>
+      <h3 id={`${prefix}-title`} className="text-ui-title">{state}</h3>
+      <div className="control-sample">
+        <span className="text-ui-action">Button</span>
+        <Button disabled={disabled} onClick={saveAssignment}>Save assignment</Button>
+        <p className="control-save-feedback text-ui-meta" aria-live="polite" aria-atomic="true">{feedback}</p>
+      </div>
+      <Field className="control-sample" {...fieldState} invalid={invalid || titleMissing}>
+        <FieldLabel>Assignment title</FieldLabel>
+        <Input ref={titleInput} placeholder="Assignment title" defaultValue={invalid ? "" : "Linear equations"}
+          onChange={() => { setTitleMissing(false); setFeedback(""); }} />
+        <FieldDescription>Shown on the assignment page.</FieldDescription>
+        {(invalid || titleMissing) && <FieldError match>Enter a title.</FieldError>}
+      </Field>
+      <Field className="control-sample" {...fieldState}>
+        <FieldLabel>Select subject</FieldLabel>
+        <SubjectSelect defaultValue={state === "Default" ? null : undefined} />
+        {invalid && <FieldError match>This subject is unavailable for the class.</FieldError>}
+      </Field>
+      <Field className="control-sample" {...fieldState}>
+        <FieldLabel htmlFor={`${prefix}-search`}>Search subjects</FieldLabel>
+        <Combobox items={subjects} disabled={disabled} defaultInputValue={invalid ? "History" : ""}>
+          <ComboboxInput id={`${prefix}-search`} placeholder="Find a subject" />
+          <ComboboxPopup>
+            <ComboboxList>{(subject: string) => <ComboboxItem key={subject} value={subject}>{subject}</ComboboxItem>}</ComboboxList>
+          </ComboboxPopup>
+        </Combobox>
+        {invalid && <FieldError match>Choose a subject from the list.</FieldError>}
+      </Field>
+      <Field className="control-sample" {...fieldState}>
+        <FieldLabel>Assignment notes</FieldLabel>
+        <Textarea placeholder="Assignment notes" />
+        {invalid && <FieldError match>Enter review instructions.</FieldError>}
+      </Field>
+      <div className="control-sample">
+        <span className="text-ui-action">Toggle</span>
+        <Toggle disabled={disabled} variant="outline" defaultPressed={state === "Default"}>Show hints</Toggle>
+      </div>
+      <Field className="control-sample" {...fieldState}>
+        <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Checkbox defaultChecked={state === "Default"} /> Include practice</FieldLabel>
+        {invalid && <FieldError match>Include at least one practice activity.</FieldError>}
+      </Field>
+      <Field className="control-sample" {...fieldState}>
+        <FieldLabel id={`${prefix}-mode`} render={<span />} nativeLabel={false}>Submission mode</FieldLabel>
+        <RadioGroup aria-labelledby={`${prefix}-mode`} defaultValue={invalid ? null : "draft"}>
+          <Label><Radio value="draft" /> Draft</Label>
+          <Label><Radio value="ready" /> Ready to review</Label>
+        </RadioGroup>
+        {invalid && <FieldError match>Choose a submission mode.</FieldError>}
+      </Field>
+      <Field className="control-sample" {...fieldState}>
+        <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Switch /> Allow revisions</FieldLabel>
+        {invalid && <FieldError match>Enable revisions for peer review.</FieldError>}
+      </Field>
+    </section>
+  );
+}
+
+export function BasicControlStates() {
+  const readonlyHeading = useId();
+  return (
+    <div className="control-states controls-comparison">
+      {controlStates.map((state) => <ControlStatePanel key={state} state={state} />)}
+      <section className="control-state control-readonly" aria-labelledby={readonlyHeading}>
+        <h3 id={readonlyHeading} className="text-ui-title">只读</h3>
         <Field className="control-sample"><FieldLabel>试卷名称</FieldLabel><Input readOnly value="Linear equations" /></Field>
         <Field className="control-sample"><FieldLabel>已保存批注</FieldLabel><Textarea readOnly value="Reviewed by the mathematics team." /></Field>
       </section>
@@ -282,15 +335,20 @@ export function ButtonExamples() {
   const pending = useRef<number | null>(null);
 
   useEffect(() => () => {
-    if (pending.current !== null) window.clearTimeout(pending.current);
+    if (pending.current !== null) {
+      window.clearTimeout(pending.current);
+      pending.current = null;
+    }
   }, []);
 
   function runAi(mode: "outer" | "inset") {
     if (pending.current !== null) return;
-    pending.current = window.setTimeout(() => {
+    const attempt = window.setTimeout(() => {
+      if (pending.current !== attempt) return;
       pending.current = null;
       setLoading(null);
     }, 850);
+    pending.current = attempt;
     setLoading(mode);
     setSubmissions((count) => count + 1);
   }
@@ -311,8 +369,8 @@ export function ButtonExamples() {
         <Button variant="magenta" onClick={() => showResult("Review taken over")}>Take over review</Button>
         <Button variant="outline" onClick={() => toast.add({ title: "Share link generated", type: "info" })}>Generate link</Button>
         <Button variant="secondary" disabled={!hasDraft} onClick={() => showResult("Draft duplicated")}>Duplicate draft</Button>
-        <Button variant="ghost" render={<a href="#overlays" />}>View confirmation examples</Button>
-        <Button variant="link" render={<a href="#foundations" />}>View foundations</Button>
+        <Button variant="ghost" render={<a href={galleryHref("#overlays")} />}>View confirmation examples</Button>
+        <Button variant="link" render={<a href={galleryHref("#foundations")} />}>View foundations</Button>
         <Button variant="ai" loading>Analyzing</Button>
         <Button variant="magenta" disabled>Takeover unavailable</Button>
         <Button variant="link" disabled render={<a href="#data" />}>Review report unavailable</Button>

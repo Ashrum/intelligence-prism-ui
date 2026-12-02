@@ -4,6 +4,6 @@ import { defineConfig } from "vite";
 import { gallerySceneSource } from "./scene-source.mjs";
 
 export default defineConfig({
-  base: "./",
+  base: "/",
   plugins: [gallerySceneSource(), react(), tailwindcss()],
 });

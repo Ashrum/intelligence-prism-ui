@@ -1,40 +1,27 @@
 import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode, type Ref } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode, type Ref } from "react";
 import {
   AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldDescription, FieldError, FieldLabel,
   FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
   Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Tabs, TabsList, TabsTab, Textarea, ToastProvider, ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, WorkbenchDialog, toastManager,
-  useBasketDrawer, useDrawerChannel, useLeaveGuard, useProcessHost,
+  useBasketDrawer, useDrawerChannel, useLeaveGuard,
   type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
 import { GallerySelect } from "./gallery-select";
 import { componentDirectorySearchId } from "./gallery-index";
+import { galleryHref, layoutFixtureHref, layoutFixtureLabels as fixtures, type LayoutFixtureId as Fixture } from "./gallery-routes";
 import { FixtureSelection } from "./fixture-selection";
-
-const fixtures = {
-  list: "清单",
-  split: "分屏审阅",
-  form: "表单",
-  focus: "纸面标尺",
-  grading: "AI 批阅",
-  overlays: "浮层",
-  states: "页面状态",
-} as const;
-type Fixture = keyof typeof fixtures;
-
-export function readLayoutFixture(): Fixture | undefined {
-  const value = new URLSearchParams(window.location.search).get("fixture");
-  return value && Object.hasOwn(fixtures, value) ? value as Fixture : undefined;
-}
+import { SubmissionTitleField, useTitleSubmission } from "./inline-submission-demo";
+import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
 
 export function LayoutFixtureLinks() {
   return (
     <nav className="flex flex-wrap gap-2" aria-label="工作台场景" lang="zh">
-      {Object.entries(fixtures).map(([id, label]) => (
-        <Button key={id} variant="outline" size="sm" render={<a href={`?fixture=${id}`} />}>
-          {label}
+      {(Object.keys(fixtures) as Fixture[]).map((id) => (
+        <Button key={id} variant="outline" size="sm" render={<a href={layoutFixtureHref(id, false)} />}>
+          {fixtures[id]}
         </Button>
       ))}
     </nav>
@@ -307,6 +294,8 @@ function ReviewScoreField({ label, value, error, onChange, inputRef }: {
 
 function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeSelector: ReactNode }) {
   const channel = useDrawerChannel();
+  const outsidePortal = useRef<HTMLDivElement>(null);
+  const insidePortal = useRef<HTMLDivElement>(null);
   const [pane, setPane] = useState<"inspector" | "agent">("inspector");
   const inlineTabsRef = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -321,10 +310,25 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
   const [draft, setDraft] = useState("");
   const [saved, setSaved] = useState<number>();
   const [edge, setEdge] = useState(false);
+  const [paperGeneration, setPaperGeneration] = useState(0);
   const auxiliary = drawer("review-aux", "复核辅助", "auxiliary");
   const preview = drawer("review-preview", "原卷预览", "business", "xl");
   const activeView = channel.state.views.at(-1);
   const previewInDrawer = () => channel.pushChild(auxiliary.id, preview);
+  function resetReview() {
+    const root = channel.state.views[0];
+    if (root) channel.invalidateView(root.id);
+    inlineTabsRef.current = null;
+    setPane("inspector");
+    setPaneSize("md");
+    setShown(true);
+    setScore("");
+    setScoreError(undefined);
+    setDraft("");
+    setSaved(undefined);
+    setEdge(false);
+    setPaperGeneration((value) => value + 1);
+  }
   const tabs = <ToggleGroup aria-label="辅助视图" size="sm" variant="outline" multiple={false} value={[pane]} onValueChange={([next]) => {
     if (next !== "inspector" && next !== "agent") return;
     inlineTabsRef.current = document.activeElement?.closest<HTMLElement>('[data-slot="workbench-auxiliary"]') ?? null;
@@ -393,7 +397,7 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
   const config: AppShellProps = {
     mode: "immersive",
     focusTopBar: {
-      back: <Button variant="outline" data-slot="workbench-action" render={<a href="./" />}>返回</Button>,
+      back: <Button variant="outline" data-slot="workbench-action" render={<a href={galleryHref()} />}>返回</Button>,
       identity: <div className="flex min-w-0 items-center gap-x-2">
         {switcher}<span className="min-w-0 truncate" title="人工复核 · 答案 01">人工复核 · 答案 01</span>
       </div>,
@@ -413,6 +417,9 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
         restoreInline={shown && activeView?.id === auxiliary.id && layout.auxiliaryPane?.kind === "inline"}
         onRestore={() => channel.requestExit("system")}
         edge={edge}
+        generation={paperGeneration}
+        onReset={resetReview}
+        portals={{ outside: outsidePortal, inside: insidePortal }}
         toolbar={<>
           <Action onClick={() => setEdge(!edge)}>{edge ? "标准留白" : "贴边"}</Action>
           <Action onClick={() => channel.openRoot(preview)}>预览</Action>
@@ -423,7 +430,11 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
       />
     ),
   };
-  return <AppShell {...config} />;
+  return <>
+    <AppShell {...config} />
+    <div ref={outsidePortal} data-paper-portals="outside" data-paper-owner="focus" data-ole-context="dark" />
+    <div ref={insidePortal} data-paper-portals="inside" data-paper-owner="focus" data-ole-context="paperForcedLight" />
+  </>;
 }
 
 const paperQuestionNumber = 6;
@@ -436,37 +447,63 @@ const paperAnswer = [
   "对称轴为 x = 2。",
 ];
 
-function FocusStage({ restoreInline, onRestore, edge, toolbar }: {
-  restoreInline: boolean; onRestore: () => void; edge: boolean; toolbar: ReactNode;
+type FocusPaperProps = {
+  edge: boolean; toolbar: ReactNode; onReset: () => void; portals: ComponentProps<typeof PaperPilotFrame>["portals"];
+};
+
+function FocusStage({ restoreInline, onRestore, generation, ...paper }: FocusPaperProps & {
+  restoreInline: boolean; onRestore: () => void; generation: number;
 }) {
-  const [activeColumn, setActiveColumn] = useState<(typeof paperColumns)[number]>(paperColumns[0]);
   useEffect(() => { if (restoreInline) onRestore(); }, [restoreInline, onRestore]);
+  return <FocusPaper {...paper} key={generation} resetFocus={generation > 0} />;
+}
+
+function FocusPaper({ edge, toolbar, onReset, resetFocus, portals }: FocusPaperProps & { resetFocus: boolean }) {
+  const [activeColumn, setActiveColumn] = useState<(typeof paperColumns)[number]>(paperColumns[0]);
+  const outsideHelp = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (resetFocus) outsideHelp.current?.focus();
+  }, [resetFocus]);
   return (
-    <PaperStage edgeToEdge={edge} toolbarHeight={40} toolbar={toolbar}>
-      <PrismRulerShell className="fixture-focus-sheet" data-fixture-edge={edge} appearance="paper" maxWidth="none"
-        readout={`第 ${paperQuestionNumber} 题 · ${activeColumn}`}>
-        <article className="fixture-paper fixture-indexed-paper" data-ole-context="paperForcedLight" aria-label={paperTitle}>
-          {paperColumns.map((column) => (
-            <section key={column} aria-label={column} tabIndex={0} aria-current={column === activeColumn || undefined}
-              onPointerEnter={() => setActiveColumn(column)} onFocus={() => setActiveColumn(column)}
-              onClick={() => setActiveColumn(column)}>
-              {column === "题干" ? (
-                <>
-                  <h1 className="text-ui-title">{paperTitle}</h1>
-                  <p className="text-read-body">{paperPrompt}</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-ui-title">{column}</h2>
-                  {paperAnswer.map((line) => <p key={line} className="text-read-body">{line}</p>)}
-                  <Field><FieldLabel>原卷批注</FieldLabel><Input /></Field>
-                </>
-              )}
-            </section>
-          ))}
-        </article>
-      </PrismRulerShell>
-    </PaperStage>
+    <PaperPilotFrame dark kind="focus" portals={portals}>{(paperPortal) => (
+      <div className="focus-paper-pilot-stage" data-slot="stage">
+        <div className="pilot-paper-actions">
+          <PaperReadingHelp label="纸外阅读选项" title="复核工作区" triggerRef={outsideHelp}
+            description="在外框切换阅读方式，辅助栏继续保留当前草稿。" />
+          <Action onClick={onReset}>重置演示</Action>
+        </div>
+        <PaperStage edgeToEdge={edge} toolbarHeight={40} toolbar={toolbar}>
+          <PrismRulerShell className="fixture-focus-sheet" data-fixture-edge={edge} appearance="paper" maxWidth="none"
+            readout={`第 ${paperQuestionNumber} 题 · ${activeColumn}`}>
+            <PortalScope container={paperPortal} oleContext="paperForcedLight">
+              <article className="fixture-paper fixture-indexed-paper" data-ole-context="paperForcedLight"
+                data-paper-body="" aria-label={paperTitle}>
+                {paperColumns.map((column) => (
+                  <section key={column} aria-label={column} tabIndex={0} aria-current={column === activeColumn || undefined}
+                    onPointerEnter={() => setActiveColumn(column)} onFocus={() => setActiveColumn(column)}
+                    onClick={() => setActiveColumn(column)}>
+                    {column === "题干" ? (
+                      <>
+                        <h1 className="text-ui-title">{paperTitle}</h1>
+                        <p className="text-read-body">{paperPrompt}</p>
+                        <PaperReadingHelp label="纸内阅读选项" title="原卷阅读"
+                          description="沿顶部数字和左侧字母定位原卷。" />
+                      </>
+                    ) : (
+                      <>
+                        <h2 className="text-ui-title">{column}</h2>
+                        {paperAnswer.map((line) => <p key={line} className="text-read-body">{line}</p>)}
+                        <Field><FieldLabel>原卷批注</FieldLabel><Input /></Field>
+                      </>
+                    )}
+                  </section>
+                ))}
+              </article>
+            </PortalScope>
+          </PrismRulerShell>
+        </PaperStage>
+      </div>
+    )}</PaperPilotFrame>
   );
 }
 
@@ -661,8 +698,8 @@ function GradingFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixtur
   }
 
   const navigation = <nav aria-label="工作台布局" className="grid justify-items-start gap-1 p-3">
-    <Button variant="ghost" size="sm" render={<a href="?fixture=list" onClick={leaveFromLink} />}>清单</Button>
-    <Button variant="ghost" size="sm" render={<a href={`./#${componentDirectorySearchId}`} onClick={leaveFromLink} />}>组件目录</Button>
+    <Button variant="ghost" size="sm" render={<a href={layoutFixtureHref("list", false)} onClick={leaveFromLink} />}>清单</Button>
+    <Button variant="ghost" size="sm" render={<a href={galleryHref(`#${componentDirectorySearchId}`)} onClick={leaveFromLink} />}>组件目录</Button>
   </nav>;
   const leaveDialog = <LeaveConfirmDialog hostLabel={() => `第 ${paperQuestionNumber} 题改判草稿`} finalFocus={() => {
     const target = leaveTrigger.current;
@@ -743,44 +780,23 @@ function GradingFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixtur
   );
 }
 
-function FormSubmit() {
-  const process = useProcessHost();
-  return <Action primary disabled={process?.actions.submit?.disabled}
-    onClick={() => process?.run("submit")}>校验并提交</Action>;
-}
-
 const initialFormDraft = { title: "", parameters: Array.from({ length: 12 }, (_, index) => String(index + 1)) };
+const formReceipts = { next: "已进入下一步", save: "已保存", submit: "已提交" } satisfies Record<ProcessAction, string>;
 
 function FormFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixture) => void }) {
   const guard = useLeaveGuard();
-  const [draft, setDraft] = useState(initialFormDraft);
-  const [invalidCount, setInvalidCount] = useState(0);
-  const invalid = invalidCount > 0;
-  const [status, setStatus] = useState("");
-  const live = useRef(draft);
-  const saved = useRef(initialFormDraft);
-  const field = useRef<HTMLInputElement>(null);
+  const submission = useTitleSubmission(initialFormDraft);
+  const { draft, invalid, pendingAction, receipt, titleInput, updateDraft, submit, reset, live, saved, saveForLeave, discard } = submission;
+  const actions = {
+    save: { pending: pendingAction === "save" },
+    submit: { pending: pendingAction === "submit" },
+    next: { pending: pendingAction === "next" },
+  };
+  const status = pendingAction ? "正在处理评分规则。"
+    : receipt ? formReceipts[receipt.action] : "";
   const switcherRef = useRef<HTMLButtonElement>(null);
   const returnToField = useRef(false);
   const sequence = useRef(0);
-  useLayoutEffect(() => {
-    if (!invalidCount) return;
-    field.current?.focus({ preventScroll: true });
-    field.current?.closest("[data-form-name]")?.scrollIntoView({ block: "nearest" });
-  }, [invalidCount]);
-  function updateDraft(next: typeof initialFormDraft) {
-    live.current = next;
-    setDraft(next);
-  }
-  function submit(action: ProcessAction) {
-    if (live.current.title.trim()) {
-      saved.current = live.current;
-      setInvalidCount(0);
-      setStatus(action === "next" ? "已进入下一步" : action === "save" ? "已保存" : "已提交");
-      return;
-    }
-    setInvalidCount((count) => count + 1);
-  }
   function leave(next: Fixture) {
     if (next === "form") return;
     const id = `form-fixture:${++sequence.current}`;
@@ -791,11 +807,8 @@ function FormFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixture) 
         hosts: [{
           id: "scoring-rules", objectId: "draft-rules",
           dirty: live.current.title !== saved.current.title || live.current.parameters.some((value, index) => value !== saved.current.parameters[index]),
-          save: async () => {
-            if (!live.current.title.trim()) throw new Error("请输入规则名称后再保存。");
-            submit("save");
-          },
-          discard: () => updateDraft(saved.current),
+          save: async () => saveForLeave(),
+          discard,
           returnToEdit: () => { returnToField.current = true; },
         }],
       }),
@@ -804,37 +817,45 @@ function FormFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixture) 
   return (
     <FixtureShell switcher={<FixtureSwitcher fixture="form" onChange={leave} triggerRef={switcherRef} />}>
       <ProcessHost ownsHeader title="评分配置" steps={<span>当前步骤 · 设置评分规则</span>}
-        actions={{ save: {}, submit: {}, next: {} }} onAction={submit}
+        actions={actions} onAction={submit}
         save={(state, run) => <Action disabled={state.disabled} onClick={run}>保存</Action>}
         submit={(state, run) => <Action disabled={state.disabled} onClick={run}>提交</Action>}
         next={(state, run) => <Action primary disabled={state.disabled} onClick={run}>下一步</Action>}>
-        <LayoutForm columns={2} anchor={<ul className="space-y-2">
-          <li><a href="#fixture-form-basics">基础参数</a></li>
-          <li><a href="#fixture-form-name">规则名称</a></li>
-        </ul>}
-          header={{ title: "规则设置" }}
-          bottomBar={<><FormSubmit /><output aria-live="polite">{status}</output></>}>
-          {draft.parameters.map((value, index) => (
-            <Field key={index} id={index === 0 ? "fixture-form-basics" : undefined}>
-              <FieldLabel>评分参数 {index + 1}</FieldLabel>
-              <Input type="number" value={value} onChange={(event) => {
-                const parameters = [...live.current.parameters];
-                parameters[index] = event.target.value;
-                updateDraft({ ...live.current, parameters });
-              }} />
-            </Field>
-          ))}
-          <Field invalid={invalid} data-form-name="">
-            <FieldLabel>规则名称</FieldLabel>
-            <Input ref={field} id="fixture-form-name" required
-              value={draft.title} onChange={(event) => { updateDraft({ ...live.current, title: event.target.value }); setInvalidCount(0); }} />
-            <FieldDescription>保存或提交评分规则前必填。</FieldDescription>
-            {invalid && <FieldError match role="alert">请输入规则名称。</FieldError>}
-          </Field>
-        </LayoutForm>
+        <form className="pilot-assignment-form" data-slot="stage" noValidate onSubmit={(event) => {
+          event.preventDefault();
+          submit("submit");
+        }}>
+          <LayoutForm columns={2} anchor={<ul className="space-y-2">
+            <li><a href="#fixture-form-basics">基础参数</a></li>
+            <li><a href="#fixture-form-name">规则名称</a></li>
+          </ul>}
+            header={{ title: "规则设置" }}
+            bottomBar={<>
+              <Button variant="default" size="sm" type="submit"
+                loading={pendingAction === "submit"}
+                disabled={pendingAction !== undefined && pendingAction !== "submit"}>校验并提交</Button>
+              <Action onClick={reset}>重置演示</Action>
+              <output aria-live="polite" aria-atomic="true" data-submission-receipts={receipt?.count ?? 0}>{status}</output>
+            </>}>
+            {draft.parameters.map((value, index) => (
+              <Field key={index} id={index === 0 ? "fixture-form-basics" : undefined}>
+                <FieldLabel>评分参数 {index + 1}</FieldLabel>
+                <Input type="number" value={value} onChange={(event) => {
+                  const parameters = [...live.current.parameters];
+                  parameters[index] = event.target.value;
+                  updateDraft({ ...live.current, parameters });
+                }} />
+              </Field>
+            ))}
+            <SubmissionTitleField id="fixture-form-name" label="规则名称" value={draft.title} inputRef={titleInput}
+              description="保存或提交评分规则前必填。"
+              error={invalid ? "请输入规则名称。" : undefined}
+              onChange={(title) => updateDraft({ ...live.current, title })} />
+          </LayoutForm>
+        </form>
       </ProcessHost>
       <LeaveConfirmDialog hostLabel={() => "当前评分规则"} finalFocus={() => {
-        const target = returnToField.current ? field.current : switcherRef.current;
+        const target = returnToField.current ? titleInput.current : switcherRef.current;
         returnToField.current = false;
         return target ?? true;
       }} />
@@ -1030,8 +1051,9 @@ function FixtureSwitcher({ fixture, onChange, triggerRef }: {
   );
 }
 
-export function LayoutFixtures({ initialFixture, theme, density, themeSelector }: {
+export function LayoutFixtures({ initialFixture, preview = false, theme, density, themeSelector }: {
   initialFixture: Fixture;
+  preview?: boolean;
   theme: "light" | "dark";
   density: OleDensity;
   themeSelector: ReactNode;
@@ -1039,10 +1061,7 @@ export function LayoutFixtures({ initialFixture, theme, density, themeSelector }
   const [fixture, setFixture] = useState(initialFixture);
   const Component = fixture === "form" || fixture === "grading" ? null : components[fixture];
   function changeFixture(next: Fixture) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("fixture", next);
-    url.hash = "";
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(null, "", layoutFixtureHref(next, preview, window.location.search));
     setFixture(next);
   }
   return (

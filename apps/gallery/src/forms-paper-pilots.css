@@ -1,0 +1,111 @@
+.controls-pilot-content {
+  display: grid;
+  gap: var(--ole-section-gap);
+  min-inline-size: 0;
+}
+
+.control-states.controls-comparison {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width >= 761px) {
+  .control-states.controls-comparison {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .controls-comparison > [data-control-state] {
+    grid-row: span 9;
+    grid-template-rows: subgrid;
+  }
+}
+
+.control-save-feedback {
+  overflow-wrap: anywhere;
+}
+
+.control-save-feedback:empty {
+  display: none;
+}
+
+.pilot-form-links,
+.pilot-paper-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ole-inline-gap);
+}
+
+.pilot-assignment-form,
+.focus-paper-pilot,
+.focus-paper-pilot-stage {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.focus-paper-pilot {
+  block-size: 100%;
+}
+
+.pilot-paper-frame,
+.pilot-paper-frame.foundation-paper {
+  background-color: var(--ole-surface-layer-0);
+  color: var(--ole-text-primary);
+}
+
+.pilot-paper-frame > .pilot-paper-actions,
+.focus-paper-pilot-stage > .pilot-paper-actions {
+  flex: none;
+  padding: var(--ole-spacing-8) var(--ole-panel-padding);
+}
+
+.pilot-paper-frame [data-paper-body] {
+  background-color: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.paper-reading-popover {
+  inline-size: min(18rem, var(--available-width));
+}
+
+.paper-reading-options {
+  display: grid;
+  justify-items: start;
+  gap: var(--ole-inline-gap);
+  min-inline-size: 0;
+}
+
+.pilot-surfaces [data-surface-layer] {
+  padding: var(--ole-panel-padding);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  color: var(--ole-text-primary);
+}
+
+.pilot-surfaces [data-surface-layer] > [data-surface-layer] {
+  margin-block-start: var(--ole-inline-gap);
+}
+
+.pilot-surfaces [data-surface-layer="0"] { background-color: var(--ole-surface-layer-0); }
+.pilot-surfaces [data-surface-layer="1"] { background-color: var(--ole-surface-layer-1); }
+.pilot-surfaces [data-surface-layer="2"] { background-color: var(--ole-surface-layer-2); }
+
+.pilot-surfaces code {
+  font-family: var(--ole-typography-font-family-mono);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+
+.structural-ruler-heading {
+  margin-block-end: var(--ole-inline-gap);
+}
+
+.structural-ruler-unframed {
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+}
+
+[data-structural-reading] {
+  margin-block-start: var(--ole-inline-gap);
+}

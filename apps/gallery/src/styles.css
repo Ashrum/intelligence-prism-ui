@@ -31,26 +31,6 @@
   padding: 0 clamp(1rem, 4vw, 3rem) 4rem;
 }
 
-.gallery-shell .skip-link { z-index: calc(var(--ole-z-index-shell) + 1); }
-
-.gallery-shell [data-slot="workbench-main"] {
-  scroll-padding-block: var(--ole-spacing-8);
-  overscroll-behavior: contain;
-}
-
-.gallery-canvas {
-  box-sizing: border-box;
-  inline-size: 100%;
-  max-inline-size: 1680px;
-  margin-inline: auto;
-  padding: 0 var(--ole-spacing-24) var(--ole-spacing-48);
-}
-
-.gallery-page-heading {
-  --wb-page-padding: 0px;
-  line-height: var(--ole-typography-scale-page-title-line-height);
-}
-
 .gallery-view-navigation,
 .gallery-topbar-actions {
   display: flex;
@@ -109,27 +89,6 @@
   min-block-size: calc(var(--ole-interaction-min-hit-target) + var(--ole-spacing-4));
 }
 
-@media (width < 760px) {
-  .gallery-shell [data-slot="workbench-top-bar"] { gap: var(--ole-spacing-6); padding-inline: var(--ole-spacing-8); }
-  .gallery-shell [data-slot="workbench-top-bar-navigation"] { gap: var(--ole-spacing-4); }
-  .gallery-canvas { padding-inline: var(--ole-spacing-16); }
-  .gallery-short-revision,
-  .gallery-provenance-label { display: none; }
-}
-
-@media (width < 540px) {
-  .wordmark-mark,
-  .gallery-nav-label { display: none; }
-  .gallery-nav-short { display: inline; }
-}
-
-@media (width < 360px) {
-  .gallery-view-navigation { gap: var(--ole-spacing-2); }
-  .gallery-nav-short { display: none; }
-  .gallery-nav-icon { display: block; }
-  .gallery-view-navigation a { padding-inline: var(--ole-spacing-4); }
-}
-
 .gallery-directory-drawer {
   min-block-size: 0;
   overflow-y: auto;
@@ -163,24 +122,12 @@
   line-height: var(--ole-typography-scale-metadata-line-height);
   color: var(--ole-text-secondary);
 }
-.directory-count,
-.directory-group h2 > span { font-variant-numeric: tabular-nums; }
+.directory-count { font-variant-numeric: tabular-nums; }
 
 .directory-groups {
   display: grid;
   gap: var(--ole-spacing-12);
   padding: var(--ole-spacing-12);
-}
-.directory-group h2 {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--ole-spacing-4);
-  margin-block-end: var(--ole-spacing-4);
-  padding-inline: var(--ole-spacing-8);
-  color: var(--ole-text-secondary);
-  font-size: var(--ole-typography-scale-metadata-font-size);
-  line-height: var(--ole-typography-scale-metadata-line-height);
-  font-weight: 600;
 }
 .directory-group a {
   display: block;

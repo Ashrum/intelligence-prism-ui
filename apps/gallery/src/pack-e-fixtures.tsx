@@ -6,7 +6,8 @@ import {
 } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
 import { ExampleDetails } from "./gallery-index";
-import { legacyPackEExamples, packEComponentExamples, teacherActionExamples } from "./gallery-pack-e-catalog";
+import { legacyPackEExamples } from "./gallery-pack-e-catalog";
+import { galleryHref } from "./gallery-routes";
 import type { GalleryExample } from "./gallery-catalog";
 import { ToolsApproval } from "./pack-e-approval";
 import { OriginalAttachmentExample } from "./pack-e-attachments";
@@ -19,22 +20,10 @@ import { DocumentBasket } from "./pack-e-work-surface";
 
 type PackEPage = { example: GalleryExample; fixture: boolean };
 
-export function readPackEExample(): PackEPage | undefined {
-  const query = new URLSearchParams(window.location.search);
-  const fixture = query.get("fixture");
-  const component = query.get("component");
-  if (fixture) {
-    const example = [...legacyPackEExamples, ...teacherActionExamples].find(({ id }) => id === fixture);
-    return example ? { example, fixture: true } : undefined;
-  }
-  const example = packEComponentExamples.find(({ id }) => id === component);
-  return example ? { example, fixture: false } : undefined;
-}
-
 export function PackESceneLinks() {
   return <nav className="flex flex-wrap gap-2" aria-label="Agent 场景">
     {legacyPackEExamples.map(({ id, label }) => <Button key={id} variant="ghost" size="sm"
-      render={<a href={`?fixture=${id}`} />}>{label}</Button>)}
+      render={<a href={galleryHref(`?fixture=${id}`)} />}>{label}</Button>)}
   </nav>;
 }
 
@@ -416,10 +405,10 @@ export function PackEFixtures({ page, theme, density, themeSelector }: {
         <DrawerChannelProvider>
           <div className="gallery-layout">
             <header className="agent-fixture-header">
-              <Button size="sm" variant="ghost" render={<a href="./" />}>OLE UI Gallery</Button>
+              <Button size="sm" variant="ghost" render={<a href={galleryHref()} />}>OLE UI Gallery</Button>
               <nav className="agent-controls" aria-label="样例目录">
-                <Button size="sm" variant="ghost" render={<a href="?view=agent" />}>Agent 操作样例</Button>
-                <Button size="sm" variant="ghost" render={<a href="?view=review&query=Agent+组件" />}>Agent 组件</Button>
+                <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=agent")} />}>Agent 操作样例</Button>
+                <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=review&query=Agent+组件")} />}>Agent 组件</Button>
               </nav>
               {themeSelector}
             </header>
