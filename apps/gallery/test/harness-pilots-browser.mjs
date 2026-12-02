@@ -412,7 +412,14 @@ test("G3 resetting teacher navigation restores the initial status and unread not
   await draft.fill("邻卡草稿 · Phase 1");
   await top.scrollIntoViewIfNeeded();
   await stage.getByRole("button", { name: "通知，有未读" }).waitFor();
-  const initial = await stage.innerText();
+  // A streamed Stage can have a layout box before the browser renders its text.
+  const rendered = await page.waitForFunction((element) => {
+    if (!element.checkVisibility({ contentVisibilityAuto: true })) return false;
+    const text = element.innerText;
+    return text.includes("教师工作台") ? text : false;
+  }, await stage.elementHandle(), { timeout: 6500 });
+  const initial = await rendered.jsonValue();
+  await rendered.dispose();
   assert.match(initial, /教师工作台/);
   for (let iteration = 0; iteration < 2; iteration++) {
     await stage.locator('[aria-label="待我处理"]').click();
