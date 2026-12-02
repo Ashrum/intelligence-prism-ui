@@ -285,6 +285,11 @@
   .gallery-nav-short { display: inline; }
 }
 
+@media (360px <= width < 390px) {
+  .gallery-topbar { padding-inline: var(--ole-spacing-8); }
+  .gallery-view-navigation a { padding-inline: var(--ole-spacing-6); }
+}
+
 @media (width < 360px) {
   .gallery-view-navigation { gap: var(--ole-spacing-2); }
   .gallery-nav-short { display: none; }

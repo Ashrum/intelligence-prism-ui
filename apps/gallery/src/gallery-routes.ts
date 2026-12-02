@@ -65,14 +65,15 @@ export function previewHref(canonicalId: string, currentSearch = window.location
   return galleryHref(`preview/${canonicalId}${params.size ? `?${params}` : ""}`);
 }
 
-export function layoutFixtureHref(fixtureId: LayoutFixtureId, preview: boolean, currentSearch = "") {
+export function layoutFixtureHref(fixtureId: LayoutFixtureId, preview: boolean, currentSearch = "", fromPathname?: string) {
   const params = new URLSearchParams(currentSearch);
   if (preview && previewFixtures.has(fixtureId)) {
     params.delete("fixture");
     return galleryHref(`preview/${fixtureId}${params.size ? `?${params}` : ""}`);
   }
   params.set("fixture", fixtureId);
-  return galleryHref(`?${params}`);
+  const query = `?${params}`;
+  return fromPathname === base ? query : galleryHref(query);
 }
 
 export function galleryAnchor(hash: string) {

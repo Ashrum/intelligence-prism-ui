@@ -52,6 +52,12 @@ async function focused(page, element) {
   await element.and(page.locator(":focus")).waitFor();
 }
 
+async function capture(locator, name) {
+  if (!evidenceDirectory) return;
+  mkdirSync(evidenceDirectory, { recursive: true });
+  await locator.screenshot({ path: join(evidenceDirectory, name + ".png"), animations: "disabled" });
+}
+
 async function frameStage(frame, sandboxCount = 1) {
   for (const slot of ["showcase-header", "stage", "meta"]) {
     assert.equal(await frame.locator(`:scope > [data-slot="${slot}"]`).count(), 1, slot);
@@ -103,6 +109,7 @@ for (const width of [1440, 760, 480, 390]) {
     if (width > 760) {
       assert.ok(rows[0].x < rows[1].x && rows[1].x < rows[2].x);
       assert.deepEqual(rows.map((panel) => panel.rows), Array(3).fill(rows[0].rows));
+      await capture(stage.locator(".controls-comparison"), `controls-comparison-${width}`);
     } else {
       assert.equal(new Set(rows.map((panel) => panel.x)).size, 1);
       assert.ok(rows[0].y < rows[1].y && rows[1].y < rows[2].y);
@@ -510,6 +517,7 @@ for (const width of [1440, 390]) {
     await dark.press("Space");
     assert.equal(await dark.getAttribute("aria-checked"), "true");
     await paperColors(page, backdrop, "foundations", "light root, dark local backdrop");
+    await capture(backdrop, `foundations-dark-backdrop-${width}`);
     await paperPortal(page, backdrop, "outside", "纸外阅读选项", "default");
     await paperPortal(page, backdrop, "inside", "Paper formula guide", "default");
     assert.deepEqual(await appearance(page.locator("html")), initialRoot);

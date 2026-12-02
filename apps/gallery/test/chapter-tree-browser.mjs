@@ -108,8 +108,17 @@ test("chapter navigation uses one tab stop, separates focus and selection, retri
     await row("三边关系").click();
     await demo.getByText("当前章节：三边关系", { exact: true }).waitFor();
     assert.ok(await demo.evaluate((element) => element.scrollWidth <= element.clientWidth + 1));
-    await page.getByRole("combobox", { name: "Theme", exact: true }).click();
+    const theme = page.getByRole("combobox", { name: "Theme", exact: true });
+    const settings = page.getByRole("button", { name: "主题与密度", exact: true });
+    const openedSettings = !(await theme.isVisible());
+    if (openedSettings) await settings.press("Enter");
+    await theme.click();
     await page.getByRole("option", { name: "Dark", exact: true }).click();
+    if (openedSettings) {
+      if (await settings.getAttribute("aria-expanded") === "true") await press("Escape");
+      await page.getByRole("dialog", { name: "主题与密度", exact: true }).waitFor({ state: "hidden" });
+      await settings.and(page.locator(":focus")).waitFor();
+    }
     assert.equal(await tree.evaluate((element) => element.closest("[data-ole-context]")?.getAttribute("data-ole-context")), "dark");
     assert.deepEqual(failures, []);
   } finally { await browser.close(); }

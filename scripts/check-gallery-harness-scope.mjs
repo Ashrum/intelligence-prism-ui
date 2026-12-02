@@ -27,7 +27,7 @@ const admitted = new Set([
   ...[
     "gallery-index-browser.mjs", "harness-pilots-browser.mjs", "harness-forms-paper-browser.mjs",
     "harness-chart-queue-browser.mjs", "chart-loading-browser.mjs", "loading-states-browser.mjs",
-    "loading-interactions-browser.mjs",
+    "loading-interactions-browser.mjs", "chapter-tree-browser.mjs",
   ].map((file) => "apps/gallery/test/" + file),
 ]);
 

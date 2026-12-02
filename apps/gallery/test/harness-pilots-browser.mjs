@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, join } from "node:path";
 import { after, before, test } from "node:test";
@@ -43,10 +43,32 @@ async function open(page, path, selector) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-async function capture(page, name) {
+async function capture(page, name, { nativeViewport = false } = {}) {
   if (!evidence) return;
   mkdirSync(evidence, { recursive: true });
-  await page.screenshot({ path: join(evidence, name + ".png"), animations: "disabled" });
+  let png;
+  if (nativeViewport) {
+    const session = await page.context().newCDPSession(page);
+    try {
+      const result = await session.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      png = Buffer.from(result.data, "base64");
+      assert.equal(png.readUInt32BE(16), 1280, "native compositor viewport in device pixels");
+    } finally { await session.detach(); }
+  } else {
+    png = await page.screenshot({ animations: "disabled" });
+  }
+  const content = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(80, 60);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bitmap, 0, 0, 80, 60);
+    bitmap.close();
+    const pixels = new Uint32Array(ctx.getImageData(0, 0, 80, 60).data.buffer);
+    return new Set(pixels).size;
+  }, png.toString("base64"));
+  assert.ok(content > 4, `${name} lacks rendered content (${content} sampled colors)`);
+  writeFileSync(join(evidence, name + ".png"), png);
 }
 
 function frame(page, id) {
@@ -131,6 +153,7 @@ test("G1 frozen routes resolve to live targets and every pilot preview has a sin
     assert.equal(await page.locator("#component-directory-search").count(), 0, id);
     await page.reload();
     await frame(page, id).locator('[data-slot="stage"]').waitFor();
+    if (id === "data-textures") await frame(page, id).getByText("再考结果 · 30 项次", { exact: true }).waitFor();
     await capture(page, "preview-" + id);
   }
 }));
@@ -283,7 +306,7 @@ test("G2 actual canvas budget, desktop collapse, group state and narrow reflow",
 test("G2 native Chrome 400% zoom at 1280px and focus return with the narrow layout", async () => {
   const context = await chromium.launchPersistentContext("", {
     ...launch, headless: false, viewport: null, reducedMotion: "reduce",
-    args: ["--window-size=1280,900", "--window-position=-2000,0", "--force-device-scale-factor=1"],
+    args: ["--window-size=1280,900", "--window-position=-2000,0", "--force-device-scale-factor=1", "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion"],
   });
   try {
     const page = context.pages()[0];
@@ -296,13 +319,15 @@ test("G2 native Chrome 400% zoom at 1280px and focus return with the narrow layo
       await zoom.selectOption("1");
       await page.waitForFunction(() => devicePixelRatio === 1 && innerWidth === 1280);
       await zoom.selectOption("4");
+      await page.bringToFront();
       await page.waitForFunction(() => devicePixelRatio === 4 && innerWidth === 320);
       await page.getByRole("button", { name: "组件目录", exact: true }).waitFor();
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const geometry = await checkWidths(page);
       console.log(JSON.stringify({ gate: "G2-native", outerWidth: 1280, zoom: await zoom.inputValue(), innerWidth: geometry.viewport, main: geometry.main }));
       await mobileActions(page);
-      await capture(page, "native-Chrome-1280-400");
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await capture(page, "native-Chrome-1280-400", { nativeViewport: true });
       await reflowedActions(page);
     } finally {
       await zoom.selectOption(original);

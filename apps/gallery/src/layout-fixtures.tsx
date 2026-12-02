@@ -707,8 +707,9 @@ function GradingFixture({ onFixtureChange }: { onFixtureChange: (fixture: Fixtur
     requestLeave(href, () => window.location.assign(href), event.currentTarget);
   }
 
+  const listHref = layoutFixtureHref("list", false, "", window.location.pathname);
   const navigation = <nav aria-label="工作台布局" className="grid justify-items-start gap-1 p-3">
-    <Button variant="ghost" size="sm" render={<a href={layoutFixtureHref("list", false)} onClick={leaveFromLink} />}>清单</Button>
+    <Button variant="ghost" size="sm" render={<a href={listHref} onClick={leaveFromLink} />}>清单</Button>
     <Button variant="ghost" size="sm" render={<a href={galleryHref(`#${componentDirectorySearchId}`)} onClick={leaveFromLink} />}>组件目录</Button>
   </nav>;
   const leaveDialog = <LeaveConfirmDialog hostLabel={() => `第 ${paperQuestionNumber} 题改判草稿`} finalFocus={() => {
