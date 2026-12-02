@@ -23,10 +23,6 @@
   overflow-wrap: anywhere;
 }
 
-.control-save-feedback:empty {
-  display: none;
-}
-
 .pilot-form-links,
 .pilot-paper-actions {
   display: flex;
@@ -35,6 +31,7 @@
   gap: var(--ole-inline-gap);
 }
 
+.pilot-form-fixture,
 .pilot-assignment-form,
 .focus-paper-pilot,
 .focus-paper-pilot-stage {
@@ -45,8 +42,17 @@
   min-inline-size: 0;
 }
 
+.pilot-form-fixture,
 .focus-paper-pilot {
   block-size: 100%;
+}
+
+.pilot-fixture-reset {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: var(--ole-spacing-4) var(--ole-panel-padding);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
 }
 
 .pilot-paper-frame,

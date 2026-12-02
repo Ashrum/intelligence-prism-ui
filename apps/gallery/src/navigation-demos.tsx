@@ -87,8 +87,8 @@ export function TabsDemo() {
   return (
     <DemoSection id="tabs" title="标签页 · Tabs" lang="zh">
       <Tabs defaultValue="all" className="min-w-0">
-        <div className="min-w-0 overflow-x-auto p-1">
-          <TabsList variant="underline" activateOnFocus aria-label="批阅工作记录" className="w-max min-w-full justify-start">
+        <div className="min-w-0 p-1">
+          <TabsList variant="underline" activateOnFocus aria-label="批阅工作记录" className="w-full flex-wrap justify-start">
             <TabsTab value="all">全部记录</TabsTab>
             <TabsTab value="pending">待我处理</TabsTab>
             <TabsTab value="completed">本学期已完成</TabsTab>

@@ -35,6 +35,8 @@ async function scenario(run, width = 1440, height = 900) {
 
 async function open(page, path, selector) {
   const url = new URL(path, base);
+  // Same-document hash navigation has no HTTP response. Cold-load every tested URL.
+  if (page.url() !== "about:blank") await page.goto("about:blank");
   const response = await page.goto(url.href);
   assert.equal(response.status(), 200, url.href);
   await page.locator(selector).first().waitFor();
@@ -202,6 +204,30 @@ async function mobileActions(page) {
   await page.keyboard.press("Escape");
 }
 
+async function reflowedActions(page) {
+  const tabs = page.locator("#tabs");
+  await tabs.getByRole("tab", { name: "全部记录", exact: true }).press("ArrowRight");
+  const pending = tabs.getByRole("tab", { name: "待我处理", exact: true, selected: true });
+  await pending.and(page.locator(":focus")).waitFor();
+  await tabs.getByRole("tabpanel").getByText("有 3 份答卷待复核。", { exact: true }).waitFor();
+  await pending.press("ArrowRight");
+  await tabs.getByRole("tab", { name: "本学期已完成", exact: true, selected: true }).and(page.locator(":focus")).waitFor();
+  await tabs.getByRole("tabpanel").getByText("本学期已完成 12 次批阅。", { exact: true }).waitFor();
+
+  const data = page.locator("#data");
+  await data.getByRole("button", { name: "Expand filters", exact: true }).press("Enter");
+  await data.getByRole("button", { name: "In review 1", exact: true }).press("Enter");
+  await data.getByRole("table").getByRole("row", { name: /States of matter/ }).waitFor();
+  const chip = data.getByRole("button", { name: "Remove status filter: In review", exact: true });
+  await chip.waitFor();
+  await checkWidths(page);
+  await chip.press("Enter");
+  await chip.waitFor({ state: "hidden" });
+  const collapse = data.getByRole("button", { name: "Collapse filters", exact: true });
+  await collapse.and(page.locator(":focus")).waitFor();
+  await collapse.press("Enter");
+}
+
 test("G2 actual canvas budget, desktop collapse, group state and narrow reflow", async () => {
   for (const [width, height] of [[1440, 900], [1920, 1080], [390, 844], [320, 820]]) {
     await scenario(async (page) => {
@@ -234,6 +260,7 @@ test("G2 actual canvas budget, desktop collapse, group state and narrow reflow",
         await mobileActions(page);
       }
       await capture(page, "gallery-" + width + "-light");
+      if (width < 1440) await reflowedActions(page);
       if (width >= 1440) {
         if (width === 1920) {
           await page.getByRole("combobox", { name: /主题|Theme/i }).first().click();
@@ -270,10 +297,13 @@ test("G2 native Chrome 400% zoom at 1280px and focus return with the narrow layo
       await page.waitForFunction(() => devicePixelRatio === 1 && innerWidth === 1280);
       await zoom.selectOption("4");
       await page.waitForFunction(() => devicePixelRatio === 4 && innerWidth === 320);
+      await page.getByRole("button", { name: "组件目录", exact: true }).waitFor();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const geometry = await checkWidths(page);
       console.log(JSON.stringify({ gate: "G2-native", outerWidth: 1280, zoom: await zoom.inputValue(), innerWidth: geometry.viewport, main: geometry.main }));
       await mobileActions(page);
       await capture(page, "native-Chrome-1280-400");
+      await reflowedActions(page);
     } finally {
       await zoom.selectOption(original);
       await page.waitForFunction(() => window.innerWidth === 1280 && devicePixelRatio === 1);

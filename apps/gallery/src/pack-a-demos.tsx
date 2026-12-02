@@ -1,4 +1,4 @@
-import { createElement, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createElement, Fragment, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Plus } from "lucide-react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
@@ -153,11 +153,11 @@ function StructuralRulerDemo() {
   const cells = <div className="foundation-ruler-grid">
     {rulerQuestions.map((question) => rulerSections.map((column) => {
       const row = question.label;
-      const selectCell = () => setActive({ row, column });
+      const selectCell = () => setActive((current) => current.row === row && current.column === column ? current : { row, column });
       return (
         <Button variant="ghost" focusMode="inset" key={`${row}-${column}`} className="foundation-ruler-cell min-w-0 whitespace-normal rounded-none border-0"
           aria-current={(row === active.row && column === active.column) || undefined}
-          onPointerEnter={selectCell} onFocus={selectCell} onClick={selectCell}>
+          onPointerMove={selectCell} onFocus={selectCell} onClick={selectCell}>
           <span className="text-ui-action">{row} · {column}</span>
           <span className="text-ui-body">{question[column]}</span>
         </Button>
@@ -200,8 +200,10 @@ export function Foundations() {
           <Switch ref={backdropSwitch} checked={darkPaper} onCheckedChange={setDarkPaper} /> 暗色纸面背板
         </FieldLabel></Field>
       }>
-      <PaperStageDemo key={generation} dark={darkPaper} />
-      <StructuralRulerDemo key={generation} />
+      <Fragment key={generation}>
+        <PaperStageDemo dark={darkPaper} />
+        <StructuralRulerDemo />
+      </Fragment>
       <h3 className="text-ui-title">Surfaces</h3>
       <div className="pilot-surfaces">
         <div data-surface-layer="0"><code>surface.layer0</code> <span>Application shell</span>

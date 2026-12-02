@@ -22,7 +22,7 @@ const admitted = new Set([
     "styles.css", "pack-a-demos.tsx", "chart-loading-demo.tsx", "loading-states-demo.tsx",
     "layout-fixtures.tsx", "inline-submission-demo.tsx", "fixture-selection.tsx",
     "forms-paper-pilots.css", "data-texture-demo.tsx", "data-texture-demo.css", "gallery-keyboard.ts", "gallery-routes.ts",
-    "gallery-harness.css", "main.tsx", "pack-e-fixtures.tsx", "gallery-catalog.ts",
+    "gallery-harness.css", "main.tsx", "navigation-demos.tsx", "pack-e-fixtures.tsx", "gallery-catalog.ts",
   ].map((file) => "apps/gallery/src/" + file),
   ...[
     "gallery-index-browser.mjs", "harness-pilots-browser.mjs", "harness-forms-paper-browser.mjs",

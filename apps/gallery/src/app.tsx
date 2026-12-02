@@ -362,10 +362,10 @@ function DataDisplay() {
   return (
     <DemoSection id="data" title="Data display">
       <FilterBar aria-label="Assignment filters">
-        <FilterBarHeader expanded={expanded}>
+        <FilterBarHeader expanded={expanded} className="max-sm:flex-col max-sm:items-start max-sm:py-2">
           <span className="text-ui-action">Filters</span>
           {status && (
-            <FilterBarChips aria-label="Applied assignment filters">
+            <FilterBarChips aria-label="Applied assignment filters" className="max-sm:w-full max-sm:flex-wrap max-sm:overflow-x-visible">
               <FilterChipShell label="Status" removeLabel={`Remove status filter: ${status}`} onRemove={() => {
                 filterBy("");
                 expandButton.current?.focus();
@@ -375,7 +375,7 @@ function DataDisplay() {
               </FilterChipShell>
             </FilterBarChips>
           )}
-          <FilterBarActions
+          <FilterBarActions className="max-sm:max-w-full max-sm:flex-wrap"
             reset={{ children: "Reset", disabled: !status, onClick: () => filterBy("") }}
             toggle={{
               ref: expandButton, "aria-expanded": expanded, "aria-controls": "assignment-filter-options",

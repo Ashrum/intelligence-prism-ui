@@ -1,5 +1,5 @@
 import { Button, Field, FieldDescription, FieldError, FieldLabel, Input, type ProcessAction } from "@ole/ui";
-import { useId, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type Ref } from "react";
 import { ShowcaseFrame } from "./showcase-frame";
 import "./forms-paper-pilots.css";
 
@@ -17,7 +17,7 @@ export function useTitleSubmission<Draft extends { title: string }>(initialDraft
 
   function focusTitle() {
     titleInput.current?.focus({ preventScroll: true });
-    titleInput.current?.scrollIntoView({ block: "nearest" });
+    titleInput.current?.closest("[data-form-name]")?.scrollIntoView({ block: "nearest" });
   }
 
   useLayoutEffect(() => {
@@ -72,9 +72,10 @@ export function useTitleSubmission<Draft extends { title: string }>(initialDraft
   }
 
   function saveForLeave() {
-    if (!live.current.title.trim()) throw new Error("请输入规则名称后再保存。");
+    if (!live.current.title.trim()) return false;
     cancelRequest();
     accept("save", live.current);
+    return true;
   }
 
   function discard() {
@@ -88,6 +89,17 @@ export function useTitleSubmission<Draft extends { title: string }>(initialDraft
     draft, pendingAction, receipt, invalid: invalidAttempts > 0, titleInput,
     live, saved, updateDraft, submit, reset, saveForLeave, discard,
   };
+}
+
+export function SubmissionForm({ onSubmit, ...props }: Omit<ComponentProps<"form">, "onSubmit" | "noValidate"> & {
+  onSubmit: () => void;
+}) {
+  return (
+    <form {...props} noValidate onSubmit={(event) => {
+      event.preventDefault();
+      onSubmit();
+    }} />
+  );
 }
 
 export function SubmissionTitleField({ id, label, value, error, description, inputRef, onChange }: {
@@ -117,10 +129,7 @@ export function InlineSubmissionDemo() {
 
   return (
     <ShowcaseFrame id="inline-submission" title="保存与提交 · 按钮忙碌" token="Button / Field" onReset={reset}>
-      <form className="grid min-w-0 max-w-md gap-3" noValidate onSubmit={(event) => {
-        event.preventDefault();
-        submit("save");
-      }}>
+      <SubmissionForm className="grid min-w-0 max-w-md gap-3" onSubmit={() => submit("save")}>
         <SubmissionTitleField label="作业标题" value={draft.title} inputRef={titleInput}
           error={invalid ? "请输入作业标题。" : undefined} onChange={(title) => updateDraft({ title })} />
         <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +139,7 @@ export function InlineSubmissionDemo() {
           <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground"
             data-submission-receipts={receipt?.count ?? 0}>{status}</p>
         </div>
-      </form>
+      </SubmissionForm>
     </ShowcaseFrame>
   );
 }

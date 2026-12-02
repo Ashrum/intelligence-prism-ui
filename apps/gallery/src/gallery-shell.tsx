@@ -267,7 +267,8 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
   function focusAnchor(anchor: string) {
     const section = document.getElementById(anchor);
     section?.focus({ preventScroll: true });
-    section?.scrollIntoView();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    section?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
   }
 
   function finishDirectoryClose(open: boolean) {
