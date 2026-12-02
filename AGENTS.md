@@ -9,3 +9,18 @@
 - Gallery supports statically hidden form bridges. For visible native exceptions, register the file, usage ID (`data-ole-native-select`), technical reason and verification in `scripts/check-gallery-select.mjs`. In the change description record the needed capability, public API gap, affected host and how to exercise it. Verify keyboard, focus, semantics and theme there.
 - Use `light` and `dark` from `packages/ui/styles/tokens.css`. Set `data-ole-context` and the logical `PortalScope` to the effective context, with `paperForcedLight` local to authored paper. Keep portal hosts inside the theme boundary and outside clipped or transformed surfaces. Preserve Base UI keyboard behavior, focus return and reduced-motion support.
 - At the root, use Node from `.nvmrc` and npm from `package.json` `packageManager`. Install from the lockfile with `npm ci --legacy-peer-deps=false --strict-peer-deps --engine-strict`. Run `npm run check` (dependency/dist guards including `--verify-dist`, type checks and production builds) and `npm test` after building `@ole/ui` (public ESM exports and primitive helpers). Use `npm run dev` or `npm run preview` on strict loopback port 5188.
+
+## 按任务读取
+
+以下规范路径相对于已核定提交的 open-learning-engine。公共组件外观与变体按上面的 DESIGN.md / GR-01 路由执行。其余任务从本文件进入，再按表读取至多两份文档。
+
+| 任务 | 必读文档（除本文件外） | 门禁 |
+| --- | --- | --- |
+| 修改现有组件 | 协同手册 §0、对应组件 Spec | `npm run check`，随后 `npm test` |
+| 组件选型或新增 | 协同手册 §0、`docs/governance/ole-design-spec/02-components/selection-guide.md` | `npm run check`，随后 `npm test` |
+| 修改 Gallery 页面 | 协同手册 §0、`docs/governance/OLE_工作台前端布局契约_v1.0.md` | `npm run check`，随后 `npm test` |
+| 修改 Agent 组件 | 协同手册 §0、`docs/agent/OLE_AGENT_FRONTEND_ARCHITECTURE_v1.1.md` | `npm run check`，随后 `npm test` |
+| Agent 1B 准入 | 协同手册 §0、`docs/agent/plans/OLE_AGENT_ADMISSION_EVIDENCE.md` | `npm run check`、`npm test` 与专项验收 |
+| 跨机接管或验收闭环 | `docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md`、对应轨道账本 | 按协议核验检查点与队列 |
+
+禁止顺链级联泛读。除非门禁报错直接指向或本轮任务显式指定，否则不得自动打开必读文档引用的其他规范、ADR 或账本。全局 `rg` 默认排除 `docs/agent-interaction/evidence/` 与 `stages/`。历史档案、规则 JSON、组件 specs 与活跃账本不作默认扫描。组件规格按单组件点读，账本仅在跨机交接或验收闭环时按轨道点读。门禁按自身契约读取机器规则。
