@@ -14,7 +14,7 @@
   }
 
   .controls-comparison > [data-control-state] {
-    grid-row: span 9;
+    grid-row: span var(--controls-comparison-rows);
     grid-template-rows: subgrid;
   }
 }

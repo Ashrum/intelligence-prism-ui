@@ -1,4 +1,4 @@
-import { createElement, Fragment, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createElement, Fragment, useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Plus } from "lucide-react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
@@ -255,61 +255,66 @@ function ControlStatePanel({ state }: { state: (typeof controlStates)[number] })
     setFeedback(`Saved ${title}.`);
   }
 
+  const rows = [
+    <h3 key="heading" id={`${prefix}-title`} className="text-ui-title">{state}</h3>,
+    <div key="button" className="control-sample">
+      <span className="text-ui-action">Button</span>
+      <Button disabled={disabled} onClick={saveAssignment}>Save assignment</Button>
+      <p className="control-save-feedback text-ui-meta" aria-live="polite" aria-atomic="true">{feedback}</p>
+    </div>,
+    <Field key="title" className="control-sample" {...fieldState} invalid={invalid || titleMissing}>
+      <FieldLabel>Assignment title</FieldLabel>
+      <Input ref={titleInput} placeholder="Assignment title" defaultValue={invalid ? "" : "Linear equations"}
+        onChange={() => { setTitleMissing(false); setFeedback(""); }} />
+      <FieldDescription>Shown on the assignment page.</FieldDescription>
+      {(invalid || titleMissing) && <FieldError match>Enter a title.</FieldError>}
+    </Field>,
+    <Field key="subject" className="control-sample" {...fieldState}>
+      <FieldLabel>Select subject</FieldLabel>
+      <SubjectSelect defaultValue={state === "Default" ? null : undefined} />
+      {invalid && <FieldError match>This subject is unavailable for the class.</FieldError>}
+    </Field>,
+    <Field key="search" className="control-sample" {...fieldState}>
+      <FieldLabel htmlFor={`${prefix}-search`}>Search subjects</FieldLabel>
+      <Combobox items={subjects} disabled={disabled} defaultInputValue={invalid ? "History" : ""}>
+        <ComboboxInput id={`${prefix}-search`} placeholder="Find a subject" />
+        <ComboboxPopup>
+          <ComboboxList>{(subject: string) => <ComboboxItem key={subject} value={subject}>{subject}</ComboboxItem>}</ComboboxList>
+        </ComboboxPopup>
+      </Combobox>
+      {invalid && <FieldError match>Choose a subject from the list.</FieldError>}
+    </Field>,
+    <Field key="notes" className="control-sample" {...fieldState}>
+      <FieldLabel>Assignment notes</FieldLabel>
+      <Textarea placeholder="Assignment notes" />
+      {invalid && <FieldError match>Enter review instructions.</FieldError>}
+    </Field>,
+    <div key="toggle" className="control-sample">
+      <span className="text-ui-action">Toggle</span>
+      <Toggle disabled={disabled} variant="outline" defaultPressed={state === "Default"}>Show hints</Toggle>
+    </div>,
+    <Field key="practice" className="control-sample" {...fieldState}>
+      <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Checkbox defaultChecked={state === "Default"} /> Include practice</FieldLabel>
+      {invalid && <FieldError match>Include at least one practice activity.</FieldError>}
+    </Field>,
+    <Field key="mode" className="control-sample" {...fieldState}>
+      <FieldLabel id={`${prefix}-mode`} render={<span />} nativeLabel={false}>Submission mode</FieldLabel>
+      <RadioGroup aria-labelledby={`${prefix}-mode`} defaultValue={invalid ? null : "draft"}>
+        <Label><Radio value="draft" /> Draft</Label>
+        <Label><Radio value="ready" /> Ready to review</Label>
+      </RadioGroup>
+      {invalid && <FieldError match>Choose a submission mode.</FieldError>}
+    </Field>,
+    <Field key="revisions" className="control-sample" {...fieldState}>
+      <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Switch /> Allow revisions</FieldLabel>
+      {invalid && <FieldError match>Enable revisions for peer review.</FieldError>}
+    </Field>,
+  ];
+
   return (
-    <section className="control-state" data-control-state={state.toLowerCase()} aria-labelledby={`${prefix}-title`}>
-      <h3 id={`${prefix}-title`} className="text-ui-title">{state}</h3>
-      <div className="control-sample">
-        <span className="text-ui-action">Button</span>
-        <Button disabled={disabled} onClick={saveAssignment}>Save assignment</Button>
-        <p className="control-save-feedback text-ui-meta" aria-live="polite" aria-atomic="true">{feedback}</p>
-      </div>
-      <Field className="control-sample" {...fieldState} invalid={invalid || titleMissing}>
-        <FieldLabel>Assignment title</FieldLabel>
-        <Input ref={titleInput} placeholder="Assignment title" defaultValue={invalid ? "" : "Linear equations"}
-          onChange={() => { setTitleMissing(false); setFeedback(""); }} />
-        <FieldDescription>Shown on the assignment page.</FieldDescription>
-        {(invalid || titleMissing) && <FieldError match>Enter a title.</FieldError>}
-      </Field>
-      <Field className="control-sample" {...fieldState}>
-        <FieldLabel>Select subject</FieldLabel>
-        <SubjectSelect defaultValue={state === "Default" ? null : undefined} />
-        {invalid && <FieldError match>This subject is unavailable for the class.</FieldError>}
-      </Field>
-      <Field className="control-sample" {...fieldState}>
-        <FieldLabel htmlFor={`${prefix}-search`}>Search subjects</FieldLabel>
-        <Combobox items={subjects} disabled={disabled} defaultInputValue={invalid ? "History" : ""}>
-          <ComboboxInput id={`${prefix}-search`} placeholder="Find a subject" />
-          <ComboboxPopup>
-            <ComboboxList>{(subject: string) => <ComboboxItem key={subject} value={subject}>{subject}</ComboboxItem>}</ComboboxList>
-          </ComboboxPopup>
-        </Combobox>
-        {invalid && <FieldError match>Choose a subject from the list.</FieldError>}
-      </Field>
-      <Field className="control-sample" {...fieldState}>
-        <FieldLabel>Assignment notes</FieldLabel>
-        <Textarea placeholder="Assignment notes" />
-        {invalid && <FieldError match>Enter review instructions.</FieldError>}
-      </Field>
-      <div className="control-sample">
-        <span className="text-ui-action">Toggle</span>
-        <Toggle disabled={disabled} variant="outline" defaultPressed={state === "Default"}>Show hints</Toggle>
-      </div>
-      <Field className="control-sample" {...fieldState}>
-        <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Checkbox defaultChecked={state === "Default"} /> Include practice</FieldLabel>
-        {invalid && <FieldError match>Include at least one practice activity.</FieldError>}
-      </Field>
-      <Field className="control-sample" {...fieldState}>
-        <FieldLabel id={`${prefix}-mode`} render={<span />} nativeLabel={false}>Submission mode</FieldLabel>
-        <RadioGroup aria-labelledby={`${prefix}-mode`} defaultValue={invalid ? null : "draft"}>
-          <Label><Radio value="draft" /> Draft</Label>
-          <Label><Radio value="ready" /> Ready to review</Label>
-        </RadioGroup>
-        {invalid && <FieldError match>Choose a submission mode.</FieldError>}
-      </Field>
-      <Field className="control-sample" {...fieldState}>
-        <FieldLabel className="min-h-(--ole-interaction-min-hit-target)"><Switch /> Allow revisions</FieldLabel>
-        {invalid && <FieldError match>Enable revisions for peer review.</FieldError>}
-      </Field>
+    <section className="control-state" data-control-state={state.toLowerCase()} aria-labelledby={`${prefix}-title`}
+      style={{ "--controls-comparison-rows": rows.length } as CSSProperties}>
+      {rows}
     </section>
   );
 }

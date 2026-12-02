@@ -58,6 +58,25 @@ async function capture(locator, name) {
   await locator.screenshot({ path: join(evidenceDirectory, name + ".png"), animations: "disabled" });
 }
 
+async function captureControlComparison(page, comparison) {
+  if (!evidenceDirectory) return;
+  const originalViewport = page.viewportSize();
+  const topbar = page.locator('[data-slot="gallery-topbar"]');
+  const naturalHeight = (await comparison.boundingBox()).height;
+  const topbarHeight = (await topbar.boundingBox()).height;
+  const height = Math.max(1700, Math.ceil(naturalHeight + 2 * topbarHeight));
+  await page.setViewportSize({ width: originalViewport.width, height });
+  try {
+    await comparison.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    await fitsViewport(page, comparison);
+    const [header, bounds] = await Promise.all([topbar.boundingBox(), comparison.boundingBox()]);
+    assert.ok(bounds.y >= header.y + header.height, "the full comparison is below the sticky top bar");
+    await capture(comparison, "controls-comparison-1440");
+  } finally {
+    await page.setViewportSize(originalViewport);
+  }
+}
+
 async function frameStage(frame, sandboxCount = 1) {
   for (const slot of ["showcase-header", "stage", "meta"]) {
     assert.equal(await frame.locator(`:scope > [data-slot="${slot}"]`).count(), 1, slot);
@@ -91,6 +110,71 @@ async function noOverflow(locator, description) {
   assert.ok(geometry.scroll <= geometry.client + 1, `${description}: ${JSON.stringify(geometry)}`);
 }
 
+function assertVerticalReadingOrder(parent, boxes, label) {
+  const subpixel = 1 / 64;
+  let previous = parent;
+  let nextTop = parent.top;
+  for (const box of boxes) {
+    assert.ok(box.top + subpixel >= nextTop, `${label}: ${box.name} starts at ${box.top}, before ${previous.name} ends at ${nextTop}`);
+    assert.ok(box.bottom <= parent.bottom + subpixel, `${label}: ${box.name} extends past ${parent.name}`);
+    nextTop = box.bottom;
+    previous = box;
+  }
+}
+
+async function checkControlsLayout(comparison, width) {
+  const { outline, panels } = await comparison.evaluate((matrix) => {
+    function box(element) {
+      const { left, top, bottom, width, height } = element.getBoundingClientRect();
+      return { name: element.textContent.trim() || element.getAttribute("data-slot") || element.localName, left, top, bottom, width, height };
+    }
+    function visibleBoxes(elements) {
+      return [...elements].filter((element) =>
+        !element.matches('[hidden], [aria-hidden="true"], input[type="hidden"]') && getComputedStyle(element).visibility === "visible")
+        .map(box).filter((part) => part.width > 0 && part.height > 0);
+    }
+    return {
+      outline: box(matrix),
+      panels: [...matrix.querySelectorAll(":scope > [data-control-state]")].map((panel) => ({
+        ...box(panel),
+        name: panel.dataset.controlState,
+        heading: box(panel.querySelector("h3")),
+        cells: [...panel.querySelectorAll(":scope > .control-sample")].map((cell) => {
+          const radioGroup = cell.querySelector('[data-slot="radio-group"]');
+          return {
+            ...box(cell),
+            parts: visibleBoxes(cell.children),
+            radio: radioGroup ? { box: box(radioGroup), options: visibleBoxes(radioGroup.querySelectorAll(":scope > label")) } : null,
+            errors: visibleBoxes(cell.querySelectorAll('[data-slot="field-error"]')).length,
+          };
+        }),
+      })),
+    };
+  });
+  assert.deepEqual(panels.map((panel) => panel.name), ["default", "disabled", "invalid"]);
+  for (const panel of panels) {
+    assert.equal(panel.cells.length, 9, panel.name);
+    assertVerticalReadingOrder(panel, [panel.heading, ...panel.cells], panel.name);
+    assert.equal(panel.cells.reduce((errors, cell) => errors + cell.errors, 0), panel.name === "invalid" ? 7 : 0);
+    for (const cell of panel.cells) {
+      assert.ok(cell.parts.length > 0, cell.name);
+      assertVerticalReadingOrder(cell, cell.parts, panel.name);
+      if (cell.radio) {
+        assert.equal(cell.radio.options.length, 2);
+        assertVerticalReadingOrder(cell.radio.box, cell.radio.options, panel.name);
+      }
+    }
+  }
+  if (width > 760) {
+    assert.ok(panels[0].left < panels[1].left && panels[1].left < panels[2].left);
+    const rows = panels.map(({ heading, cells }) => [heading, ...cells].map(({ top, bottom }) => [top, bottom]));
+    assert.deepEqual(rows, Array(3).fill(rows[0]), "the start and end edges of every field row align across states");
+  } else {
+    assert.equal(new Set(panels.map((panel) => panel.left)).size, 1);
+    assertVerticalReadingOrder(outline, panels, "stacked states");
+  }
+}
+
 for (const width of [1440, 760, 480, 390]) {
   test(`G3 Controls field comparison, actionable Invalid and readonly at ${width}px`, () => scenario(width, async (page) => {
     await open(page, legacy("controls"), "#controls");
@@ -101,19 +185,8 @@ for (const width of [1440, 760, 480, 390]) {
     const invalid = stage.getByRole("region", { name: "Invalid", exact: true });
     const readOnly = stage.getByRole("region", { name: "只读", exact: true });
 
-    const rows = await stage.locator("[data-control-state]").evaluateAll((panels) => panels.map((panel) => ({
-      x: panel.getBoundingClientRect().x,
-      y: panel.getBoundingClientRect().y,
-      rows: [...panel.querySelectorAll(":scope > .control-sample")].map((cell) => cell.getBoundingClientRect().y),
-    })));
-    if (width > 760) {
-      assert.ok(rows[0].x < rows[1].x && rows[1].x < rows[2].x);
-      assert.deepEqual(rows.map((panel) => panel.rows), Array(3).fill(rows[0].rows));
-      await capture(stage.locator(".controls-comparison"), `controls-comparison-${width}`);
-    } else {
-      assert.equal(new Set(rows.map((panel) => panel.x)).size, 1);
-      assert.ok(rows[0].y < rows[1].y && rows[1].y < rows[2].y);
-    }
+    const comparison = stage.locator(".controls-comparison");
+    await checkControlsLayout(comparison, width);
 
     const disabledControls = disabled.locator(':is(button, input:not([type="hidden"]), textarea, [role="checkbox"], [role="radio"], [role="switch"]):visible');
     assert.ok(await disabledControls.count() >= 9);
@@ -142,6 +215,7 @@ for (const width of [1440, 760, 480, 390]) {
     await normalTitle.fill("A new assignment");
     await normal.getByRole("button", { name: "Save assignment", exact: true }).click();
     await normal.getByText("Saved A new assignment.", { exact: true }).waitFor();
+    await checkControlsLayout(comparison, width);
     assert.equal(await normal.getByRole("button", { name: "Show hints", exact: true }).getAttribute("aria-pressed"), "true");
     await normal.getByRole("button", { name: "Show hints", exact: true }).press("Space");
     assert.equal(await normal.getByRole("button", { name: "Show hints", exact: true }).getAttribute("aria-pressed"), "false");
@@ -152,6 +226,14 @@ for (const width of [1440, 760, 480, 390]) {
     assert.equal(await normal.getByText("Saved A new assignment.", { exact: true }).count(), 0);
     await noOverflow(frame, "Controls frame");
     await noOverflow(stage, "Controls stage");
+    if (width === 1440 || width === 390) {
+      await open(page, "/preview/controls", "#controls");
+      const previewStage = await frameStage(page.locator("#controls"));
+      const previewComparison = previewStage.locator(".controls-comparison");
+      await checkControlsLayout(previewComparison, width);
+      await noOverflow(previewStage, "Controls preview stage");
+      if (width === 1440) await captureControlComparison(page, previewComparison);
+    }
   }));
 }
 
