@@ -1,7 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import legacyLock from "../../docs/legacy-anchors.lock.json";
+import legacyLock from "../../docs/legacy-anchors.lock.json" with { type: "json" };
 import { gallerySceneSource } from "./scene-source.mjs";
 
 const galleryManifest = {

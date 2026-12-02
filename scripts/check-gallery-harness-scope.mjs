@@ -48,6 +48,7 @@ const migrationPaths = new Set([
   ...[
     "harness-migration-browser.mjs", "harness-filters-browser.mjs", "harness-isolation-browser.mjs",
     "gallery-index-browser.mjs", "message-attachment-browser.mjs", "chapter-tree-browser.mjs", "harness-pilots-browser.mjs",
+    "harness-forms-paper-browser.mjs",
   ].map((name) => "apps/gallery/test/" + name),
 ]);
 

@@ -91,7 +91,7 @@ function FixtureShell({
       navigationEntry={<Action onClick={() => channel.openRoot(drawer("nav", "导航", "navigation"))}>导航</Action>}
       topBar={{ context: switcher, actions }}
       overlays={overlays ?? <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={() => <NavigationRails />} />}>
-      {sandbox ? <div className="grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto]">
+      {sandbox ? <div className="grid h-full min-w-0 grid-rows-[minmax(10rem,1fr)_auto] overflow-y-auto">
         <div className="min-h-0 min-w-0" ref={sandbox.stage} tabIndex={-1} data-slot="stage">{children}</div>
         <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">
           <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={sandbox.onReset}>重置演示</Button>
@@ -550,7 +550,7 @@ function FocusPaper({ edge, toolbar, onReset, resetFocus, portals }: FocusPaperP
 
 function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?: boolean; heading?: "h1" | "h2" }) {
   return (
-    <article data-ole-context="paperForcedLight" className="fixture-paper m-2 min-w-72 space-y-5 border p-5">
+    <article data-ole-context="paperForcedLight" className="fixture-paper m-2 min-w-0 space-y-5 border p-5">
       <Heading className="text-ui-title">{paperTitle}</Heading>
       <p className="text-read-body">{paperPrompt}</p>
       <p className="text-ui-title">作答记录</p>

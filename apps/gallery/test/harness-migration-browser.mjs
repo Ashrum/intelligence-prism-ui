@@ -252,6 +252,37 @@ test("G1 all 30 on-demand hosts execute the locked action inside their own strea
 test("G2 all standalone viewports reflow within the frozen specimen-specific allowances", async () => {
   const failures = [];
   const measured = [];
+  const gradingInteractions = [];
+
+  async function verifyGradingPointer(page) {
+    const takeover = button(page, "接管并改判");
+    await takeover.scrollIntoViewIfNeeded();
+    const geometry = await takeover.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const point = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const detail = node.closest('section[aria-label="详情"]');
+      return { viewport: [innerWidth, innerHeight, devicePixelRatio], buttonHeight: rect.height,
+        detailHeight: detail.clientHeight, detailWidth: [detail.clientWidth, detail.scrollWidth], hitsButton: node.contains(point) };
+    });
+    assert.ok(geometry.hitsButton, "pointer hits the grading takeover action after scrolling");
+    assert.ok(geometry.detailHeight >= geometry.buttonHeight, "the detail pane can expose the entire action");
+    assert.equal(geometry.detailWidth[0], geometry.detailWidth[1], "the detail pane has no horizontal scroll");
+
+    const reason = "缩放指针复验";
+    await takeover.click();
+    await page.getByLabel("改判得分", { exact: true }).fill("6");
+    await page.getByLabel("改判理由", { exact: true }).fill(reason);
+    await button(page, "保存改判").click();
+    const receipt = page.getByRole("group", { name: "人工核验回执" });
+    await receipt.getByText(reason, { exact: true }).waitFor();
+    await button(receipt, "撤回改判").click();
+    await receipt.getByText("已撤回改判，原记录仍可查阅。", { exact: true }).waitFor();
+    await button(page, "重置演示").click();
+    await takeover.waitFor();
+    assert.equal(await receipt.count(), 0);
+    gradingInteractions.push(geometry);
+  }
+
   async function measure(page, width, zoom = 1) {
     try {
       for (const entry of lock.assets) {
@@ -259,7 +290,9 @@ test("G2 all standalone viewports reflow within the frozen specimen-specific all
         const target = page.locator(entry.expected.selector);
         await target.waitFor();
         await page.evaluate(() => document.fonts.ready);
-        for (const permit of entry.overflow ?? []) {
+        if (entry.canonicalId === "grading" && width === 320 && zoom === 4) await verifyGradingPointer(page);
+        const permits = entry.overflow || [];
+        for (const permit of permits) {
           for (const action of permit.setup ?? []) await button(page, action).click();
           await page.locator(permit.selector).first().waitFor({ state: "attached" });
         }
@@ -287,7 +320,7 @@ test("G2 all standalone viewports reflow within the frozen specimen-specific all
           }
           return { root: [document.documentElement.clientWidth, document.documentElement.scrollWidth], overflow: reported,
             devicePixelRatio, innerWidth, permitted };
-        }, (entry.overflow || []).map((item) => item.selector));
+        }, permits.map((item) => item.selector));
         measured.push({ id: entry.canonicalId, width, zoom, ...result });
         assert.equal(result.innerWidth, width);
         assert.equal(result.devicePixelRatio, zoom);
@@ -319,9 +352,19 @@ test("G2 all standalone viewports reflow within the frozen specimen-specific all
       await page.bringToFront();
       await page.waitForFunction(() => innerWidth === 320 && devicePixelRatio === 4);
       await measure(page, 320, 4);
+      const height = await page.evaluate(() => innerHeight);
+      await control.selectOption("1");
+      await page.waitForFunction(() => innerWidth === 1280 && devicePixelRatio === 1);
+      await page.setViewportSize({ width: 320, height });
+      await page.goto(new URL("/preview/grading", base).href);
+      await page.waitForFunction((height) => innerWidth === 320 && innerHeight === height && devicePixelRatio === 1, height);
+      await page.evaluate(() => document.fonts.ready);
+      await verifyGradingPointer(page);
     } finally { await control.selectOption(original); }
   } finally { await ctx.close(); }
   record("standalone-widths.json", measured);
+  record("grading-pointer-reachability.json", gradingInteractions);
+  assert.equal(gradingInteractions.length, 2);
   assert.deepEqual(failures, []);
 });
 

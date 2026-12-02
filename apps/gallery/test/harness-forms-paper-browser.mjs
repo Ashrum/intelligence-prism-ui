@@ -133,6 +133,14 @@ async function checkControlsLayout(comparison, width) {
         !element.matches('[hidden], [aria-hidden="true"], input[type="hidden"]') && getComputedStyle(element).visibility === "visible")
         .map(box).filter((part) => part.width > 0 && part.height > 0);
     }
+    function radioLayout(group) {
+      const radios = [...group.querySelectorAll('[role="radio"]')];
+      const labels = radios.flatMap((radio) => (radio.getAttribute("aria-labelledby") ?? "").split(/\s+/)
+        .map((id) => document.getElementById(id))
+        .filter((label) => label instanceof HTMLLabelElement && group.contains(label) &&
+          label.control instanceof HTMLInputElement && label.control.type === "radio" && group.contains(label.control)));
+      return { box: box(group), controls: visibleBoxes(radios), options: visibleBoxes(labels) };
+    }
     return {
       outline: box(matrix),
       panels: [...matrix.querySelectorAll(":scope > [data-control-state]")].map((panel) => ({
@@ -140,11 +148,11 @@ async function checkControlsLayout(comparison, width) {
         name: panel.dataset.controlState,
         heading: box(panel.querySelector("h3")),
         cells: [...panel.querySelectorAll(":scope > .control-sample")].map((cell) => {
-          const radioGroup = cell.querySelector('[data-slot="radio-group"]');
+          const radioGroup = cell.querySelector('[role="radiogroup"]');
           return {
             ...box(cell),
             parts: visibleBoxes(cell.children),
-            radio: radioGroup ? { box: box(radioGroup), options: visibleBoxes(radioGroup.querySelectorAll(":scope > label")) } : null,
+            radio: radioGroup ? radioLayout(radioGroup) : null,
             errors: visibleBoxes(cell.querySelectorAll('[data-slot="field-error"]')).length,
           };
         }),
@@ -154,13 +162,16 @@ async function checkControlsLayout(comparison, width) {
   assert.deepEqual(panels.map((panel) => panel.name), ["default", "disabled", "invalid"]);
   for (const panel of panels) {
     assert.equal(panel.cells.length, 9, panel.name);
+    assert.equal(panel.cells.filter((cell) => cell.radio).length, 1, panel.name);
     assertVerticalReadingOrder(panel, [panel.heading, ...panel.cells], panel.name);
     assert.equal(panel.cells.reduce((errors, cell) => errors + cell.errors, 0), panel.name === "invalid" ? 7 : 0);
     for (const cell of panel.cells) {
       assert.ok(cell.parts.length > 0, cell.name);
       assertVerticalReadingOrder(cell, cell.parts, panel.name);
       if (cell.radio) {
-        assert.equal(cell.radio.options.length, 2);
+        assert.equal(cell.radio.controls.length, 2, panel.name);
+        assert.deepEqual(cell.radio.options.map(({ name }) => name), ["Draft", "Ready to review"], panel.name);
+        assertVerticalReadingOrder(cell.radio.box, cell.radio.controls, panel.name);
         assertVerticalReadingOrder(cell.radio.box, cell.radio.options, panel.name);
       }
     }
@@ -203,6 +214,32 @@ for (const width of [1440, 760, 480, 390]) {
       ['[role="switch"]', "Enable revisions for peer review."],
     ]) await checkFieldError(invalid.locator(selector), message);
 
+    const [normalMode, disabledMode, invalidMode] = [normal, disabled, invalid].map((panel) =>
+      panel.getByRole("radiogroup", { name: "Submission mode", exact: true }));
+    const draft = normalMode.getByRole("radio", { name: "Draft", exact: true });
+    const ready = normalMode.getByRole("radio", { name: "Ready to review", exact: true });
+    assert.equal(await draft.getAttribute("aria-checked"), "true");
+    assert.equal(await ready.getAttribute("aria-checked"), "false");
+    for (const name of ["Draft", "Ready to review"]) {
+      assert.equal(await disabledMode.getByRole("radio", { name, exact: true }).isDisabled(), true);
+      const option = invalidMode.getByRole("radio", { name, exact: true });
+      assert.equal(await option.isEnabled(), true);
+      assert.equal(await option.getAttribute("aria-checked"), "false");
+    }
+    assert.equal(await readOnly.getByRole("radiogroup").count(), 0);
+    assert.equal(await readOnly.getByRole("textbox").count(), 2);
+
+    await normalMode.getByText("Ready to review", { exact: true }).click();
+    assert.equal(await ready.getAttribute("aria-checked"), "true");
+    assert.equal(await draft.getAttribute("aria-checked"), "false");
+    await ready.press("ArrowUp");
+    await focused(page, draft);
+    assert.equal(await draft.getAttribute("aria-checked"), "true");
+    await draft.press("ArrowDown");
+    await focused(page, ready);
+    assert.equal(await ready.getAttribute("aria-checked"), "true");
+    assert.equal(await draft.getAttribute("aria-checked"), "false");
+
     const invalidSave = invalid.getByRole("button", { name: "Save assignment", exact: true });
     assert.equal(await invalidSave.isEnabled(), true);
     await invalidSave.click();
@@ -221,6 +258,8 @@ for (const width of [1440, 760, 480, 390]) {
     assert.equal(await normal.getByRole("button", { name: "Show hints", exact: true }).getAttribute("aria-pressed"), "false");
     await frame.getByRole("button", { name: "重置演示", exact: true }).click();
     await focused(page, stage.getByRole("tab", { name: "Control states", selected: true }));
+    assert.equal(await draft.getAttribute("aria-checked"), "true");
+    assert.equal(await ready.getAttribute("aria-checked"), "false");
     assert.equal(await normalTitle.inputValue(), "Linear equations");
     assert.equal(await normal.getByRole("button", { name: "Show hints", exact: true }).getAttribute("aria-pressed"), "true");
     assert.equal(await normal.getByText("Saved A new assignment.", { exact: true }).count(), 0);
