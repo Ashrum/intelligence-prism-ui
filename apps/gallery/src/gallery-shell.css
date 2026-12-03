@@ -13,6 +13,7 @@
   background-color: var(--gallery-document-background);
 }
 
+.gallery-document-topbar .gallery-brand { gap: var(--ole-spacing-12); }
 .gallery-document-topbar .wordmark-mark { display: inline-flex; }
 .gallery-document-topbar .wordmark-mark > span { background: var(--ole-action-primary-bg); }
 
