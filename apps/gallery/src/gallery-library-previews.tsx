@@ -123,10 +123,7 @@ export function ApprovalPreview() {
 export function AnswerPreview() {
   return <div className="gallery-library-preview-surface">
     <Message author="Agent">
-      <div className="gallery-library-preview-stack">
-        <p className="text-ui-body">把横坐标代入函数即可求出纵坐标。</p>
-        <CodeBlock code={"const y = (x) => 2 * x + 1;\ny(0); // 1"} language="JavaScript" />
-      </div>
+      <CodeBlock code={"const y = (x) => 2 * x + 1;\ny(0); // 1"} language="JavaScript" />
     </Message>
   </div>;
 }

@@ -129,10 +129,6 @@
   background: var(--ole-surface-layer-1);
 }
 
-.gallery-library-teaching-preview {
-  padding-block: var(--ole-spacing-12);
-}
-
 iframe.gallery-library-reused {
   block-size: 100%;
   padding: 0;
@@ -160,6 +156,25 @@ iframe.gallery-library-reused {
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-lg);
   background: var(--ole-surface-layer-1);
+}
+
+.gallery-library-teaching-preview {
+  padding-block: var(--ole-spacing-12);
+}
+
+@media (width >= 80rem) {
+  .gallery-library-stage {
+    min-block-size: 9.25rem;
+    padding-block: var(--ole-spacing-8);
+  }
+
+  .gallery-library-card[data-library-wide] .gallery-library-stage {
+    min-block-size: 8.75rem;
+  }
+
+  .gallery-library-caption {
+    padding-block: var(--ole-spacing-6);
+  }
 }
 
 .gallery-library-preview-actions {
