@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
+import { specimenProfiles } from "../src/specimen-profiles.ts";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -61,35 +62,102 @@ async function choose(page, label, option) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
+async function checkOverviewPopupBounds(popup) {
+  const geometry = await popup.evaluate(async (node) => {
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const bounds = (rect) => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom });
+    const close = node.querySelector("button");
+    const closeRect = close.getBoundingClientRect();
+    const center = document.elementFromPoint(closeRect.x + closeRect.width / 2, closeRect.y + closeRect.height / 2);
+    return { popup: bounds(node.getBoundingClientRect()), close: bounds(closeRect), viewport: [innerWidth, innerHeight],
+      closeHit: close.contains(center), overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  for (const rect of [geometry.popup, geometry.close]) {
+    assert.ok(rect.left >= 0 && rect.top >= 0 && rect.right <= geometry.viewport[0] && rect.bottom <= geometry.viewport[1], JSON.stringify(geometry));
+  }
+  assert.ok(geometry.closeHit, JSON.stringify(geometry));
+  assert.equal(geometry.overflow, 0);
+}
+
+async function checkCompactOverview(page, rows) {
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const density = await rows.evaluateAll((nodes) => {
+    const top = document.querySelector('[data-slot="gallery-topbar"]').getBoundingClientRect().bottom;
+    const bottom = document.querySelector("[data-gallery-status]").getBoundingClientRect().top;
+    const boxes = nodes.map((node) => node.getBoundingClientRect());
+    return { completeRows: boxes.filter((box) => box.top >= top && box.bottom <= bottom).length,
+      tallestRowPx: Math.ceil(Math.max(...boxes.map((box) => box.height))) };
+  });
+  assert.ok(density.completeRows >= 5, JSON.stringify(density));
+  assert.ok(density.tallestRowPx <= 112, JSON.stringify(density));
+  assert.equal(await page.getByRole("region", { name: "样例索引表格区域" }).evaluate((node) => node.scrollWidth - node.clientWidth), 0);
+
+  const first = rows.first();
+  const firstId = await first.getAttribute("data-specimen-id");
+  const metadata = first.locator(".gallery-overview-row-metadata");
+  assert.deepEqual(await metadata.locator("dt").allTextContents(), ["类别", "调试", "Gate"]);
+  assert.deepEqual(await metadata.locator("dd").allTextContents(), ["会话与输入", "无", "待审"]);
+  await first.getByRole("link").getByText(firstId, { exact: true }).waitFor();
+
+  const popup = page.getByRole("dialog", { name: "关联组件" });
+  const names = popup.getByRole("list", { name: "关联组件名单" });
+  const trigger = first.getByRole("button", { name: /个关联组件$/ });
+  await trigger.press("Enter");
+  await names.waitFor();
+  await checkOverviewPopupBounds(popup);
+  assert.deepEqual(await names.locator("code").allTextContents(), specimenProfiles[firstId].components);
+  assert.deepEqual(await names.locator("code").evaluateAll((nodes) => nodes.filter((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getClientRects().length > 1;
+  }).map((node) => node.textContent)), []);
+  await page.keyboard.press("Escape");
+  await popup.waitFor({ state: "hidden" });
+  await trigger.and(page.locator(":focus")).waitFor();
+
+  const controls = rows.filter({ has: page.getByRole("link").getByText("controls", { exact: true }) });
+  await controls.getByRole("button", { name: /个关联组件$/ }).tap();
+  await names.waitFor();
+  await checkOverviewPopupBounds(popup);
+  assert.deepEqual(await names.locator("code").allTextContents(), specimenProfiles.controls.components);
+  assert.ok(await names.evaluate((node) => node.scrollHeight > node.clientHeight));
+  await names.press("End");
+  const nameList = await names.elementHandle();
+  await page.waitForFunction((node) => node.scrollTop + node.clientHeight >= node.scrollHeight - 1, nameList);
+  await popup.getByRole("button", { name: "关闭组件名单" }).tap();
+  await popup.waitFor({ state: "hidden" });
+  return density;
+}
+
 function getFrame(page) {
   return page.locator("iframe[data-gallery-embedded-stage]").contentFrame();
 }
 
 async function actualFonts(page) {
-  await page.evaluate(() => {
-    const sample = document.createElement("span");
-    sample.id = "font-evidence";
-    sample.style.cssText = "position:fixed;left:-1000px;top:0;font:400 16px var(--ole-typography-font-family-sans)";
-    sample.textContent = "Gallery 教学";
-    document.body.append(sample);
-  });
   const session = await page.context().newCDPSession(page);
   try {
     await session.send("DOM.enable");
     await session.send("CSS.enable");
+    // Inspect painted text actually present in Chinese, in the Latin brand and
+    // in the build ID. Offscreen text can be culled before Chrome resolves it.
+    await page.screenshot({ animations: "disabled" });
     const { root } = await session.send("DOM.getDocument");
-    const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#font-evidence" });
-    const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
-    return fonts.map((font) => font.postScriptName).sort();
+    const families = new Set();
+    for (const selector of ["#specimen-title", ".wordmark-label", ".gallery-status .gallery-version"]) {
+      const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
+      assert.ok(fonts.some((font) => font.glyphCount > 0), "No painted glyphs in " + selector);
+      for (const font of fonts) if (font.glyphCount) families.add(font.postScriptName);
+    }
+    return [...families].sort();
   } finally {
     await session.detach();
-    await page.locator("#font-evidence").evaluate((node) => node.remove());
   }
 }
 
 for (const [width, height] of sizes) for (const theme of themes) {
   test(`Phase 1A views, actions, provenance and keyboard at ${width}×${height} ${theme}`, async () => {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: theme,
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: theme, hasTouch: width < 768,
       reducedMotion: "reduce", locale: "zh-CN", timezoneId: "Asia/Taipei", permissions: ["clipboard-read", "clipboard-write"] });
     try {
       await context.addInitScript((scheme) => {
@@ -189,6 +257,7 @@ for (const [width, height] of sizes) for (const theme of themes) {
       const overviewOverflow = await overflow(page);
       assert.equal(overviewOverflow, 0);
       assert.equal(await footer.evaluate((node) => Math.round(node.getBoundingClientRect().bottom)), height);
+      const overviewDensity = width < 768 ? await checkCompactOverview(page, rows) : undefined;
       if ((width === 1440 && theme === "light") || (width === 390 && theme === "dark")) {
         await page.reload();
         await rows.first().waitFor();
@@ -206,7 +275,7 @@ for (const [width, height] of sizes) for (const theme of themes) {
       assert.equal(await footer.evaluate((node) => Math.round(node.getBoundingClientRect().bottom)), height);
       assert.deepEqual(errors, []);
       results.push({ width, height, theme, fonts, headingSizes, outerOverflowPx: outer, iframeRootOverflowPx: inner,
-        overviewOverflowPx: overviewOverflow, auditOverflowPx: auditOverflow, consoleErrors: errors, http: response.status(), screenshots });
+        overviewOverflowPx: overviewOverflow, overviewDensity, auditOverflowPx: auditOverflow, consoleErrors: errors, http: response.status(), screenshots });
     } finally {
       await context.close();
     }
@@ -225,6 +294,17 @@ test("directory switches at 768px and search selects the same Specimen on both s
       const trigger = page.getByRole("button", { name: "组件目录", exact: true });
       assert.equal(await rail.isVisible(), width === 768);
       assert.equal(await trigger.isVisible(), width < 768);
+      const index = page.getByRole("region", { name: "样例索引表格区域" });
+      const first = index.locator("tbody tr").first();
+      await first.waitFor();
+      await settle(page);
+      assert.equal(await index.evaluate((node) => node.scrollWidth - node.clientWidth), 0);
+      if (width === 768) {
+        await first.getByRole("button", { name: /个关联组件$/ }).waitFor();
+        assert.ok((await first.boundingBox()).height <= 112);
+      } else {
+        await first.getByText("DrawerChannelHost", { exact: true }).waitFor();
+      }
       await page.getByRole("button", { name: "搜索组件" }).click();
       const search = page.getByRole("searchbox", { name: "查找组件、动作或场景" });
       await search.fill("原消息附件");

@@ -369,10 +369,15 @@
 }
 
 .gallery-overview {
+  container: gallery-overview / inline-size;
   display: grid;
   gap: var(--ole-spacing-8);
   min-inline-size: 0;
 }
+
+.gallery-overview-table { min-inline-size: 31rem; }
+
+.gallery-overview-compact { display: none; }
 
 .gallery-overview-link {
   display: grid;
@@ -386,7 +391,7 @@
 
 .gallery-overview-link:hover > span { text-decoration: underline; }
 .gallery-overview-link code { grid-column: 1 / -1; }
-.gallery-overview :is(.gallery-overview-link code, .gallery-overview-component) {
+:is(.gallery-overview-link code, .gallery-overview-component) {
   color: var(--ole-text-secondary);
   font-size: var(--ole-typography-scale-metadata-font-size);
   overflow-wrap: anywhere;
@@ -394,8 +399,41 @@
 
 .gallery-overview-link code { font-weight: 400; }
 
-:is(.gallery-overview-link, .gallery-overview-region):focus-visible {
+:is(.gallery-overview-link, .gallery-overview-region, .gallery-overview-component-list):focus-visible {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+}
+
+.gallery-overview-component-list {
+  display: grid;
+  gap: var(--ole-spacing-2);
+  max-block-size: min(18rem, max(5rem, calc(var(--available-height, 50dvh) - 4rem)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-block-start: var(--ole-spacing-4);
+}
+
+@container gallery-overview (width < 38rem) {
+  .gallery-overview-table { min-inline-size: 0; }
+  .gallery-overview-desktop { display: none; }
+  .gallery-overview-compact { display: block; }
+
+  .gallery-overview-row-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ole-spacing-2) var(--ole-spacing-8);
+    margin-block-start: var(--ole-spacing-4);
+    color: var(--ole-text-secondary);
+    font-size: var(--ole-typography-scale-metadata-font-size);
+    line-height: var(--ole-typography-scale-metadata-line-height);
+  }
+
+  .gallery-overview-row-metadata > div { display: flex; gap: var(--ole-spacing-4); }
+
+  .gallery-overview-components-cell {
+    inline-size: 1%;
+    text-align: end;
+    white-space: nowrap;
+  }
 }
 
 @media (width >= 768px) {
