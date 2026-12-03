@@ -13,9 +13,12 @@ import { GallerySelect } from "./gallery-select";
 import { componentDirectorySearchId } from "./gallery-index";
 import { galleryHref, galleryLocationChange, layoutFixtureHref, layoutFixtureLabels as fixtures, type LayoutFixtureId as Fixture } from "./gallery-routes";
 import { FixtureSelection } from "./fixture-selection";
+import { FixtureDrawerViewport } from "./fixture-viewport";
+import { EmbeddedPresets } from "./gallery-presets";
 import { GallerySandbox, SandboxControls, useFixtureDelay, useSessionStorageEnabled } from "./gallery-sandbox";
 import { SubmissionForm, SubmissionTitleField, useTitleSubmission } from "./inline-submission-demo";
 import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
+import "./embedded-fixtures.css";
 
 export function LayoutFixtureLinks() {
   return (
@@ -38,10 +41,14 @@ function Action({ children, onClick, primary, disabled, label }: {
   );
 }
 
+function FixtureResetButton({ onReset }: { onReset: () => void }) {
+  return <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={onReset}>重置演示</Button>;
+}
+
 function FixtureReset({ onReset }: { onReset: () => void }) {
   return (
     <section className="pilot-fixture-reset" data-slot="sandbox-controls" aria-label="演示设置">
-      <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={onReset}>重置演示</Button>
+      <FixtureResetButton onReset={onReset} />
     </section>
   );
 }
@@ -71,10 +78,11 @@ type FixtureSandbox = {
   controlsHost: RefObject<HTMLDivElement | null>;
   stage: RefObject<HTMLDivElement | null>;
   onReset: () => void;
+  embedded: boolean;
 };
 
 function FixtureShell({
-  switcher, actions, children, navigation, overlays, sandbox, ...props
+  switcher, actions, children, navigation, overlays, sandbox, embedded = sandbox?.embedded ?? false, ...props
 }: {
   switcher: ReactNode;
   actions?: ReactNode;
@@ -82,19 +90,29 @@ function FixtureShell({
   navigation?: ReactNode;
   overlays?: ReactNode;
   sandbox?: FixtureSandbox;
+  embedded?: boolean;
   oleContext?: OleContext;
   surface?: AppShellProps["surface"];
 }) {
   const channel = useDrawerChannel();
+  const overlayHost = overlays ?? <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={() => <NavigationRails />} />;
+  if (embedded) return <>
+    {switcher}
+    {actions && <div className="fixture-embedded-actions">{actions}</div>}
+    {navigation}
+    <div className="fixture-embedded-template">{children}</div>
+    {overlayHost}
+  </>;
+
   return (
     <AppShell {...props} scroll="page" l1={<NavigationRails />} l2={navigation ?? <div className="p-4">工作台布局</div>}
       navigationEntry={<Action onClick={() => channel.openRoot(drawer("nav", "导航", "navigation"))}>导航</Action>}
       topBar={{ context: switcher, actions }}
-      overlays={overlays ?? <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={() => <NavigationRails />} />}>
+      overlays={overlayHost}>
       {sandbox ? <div className="grid h-full min-w-0 grid-rows-[minmax(10rem,1fr)_auto] overflow-y-auto">
         <div className="min-h-0 min-w-0" ref={sandbox.stage} tabIndex={-1} data-slot="stage">{children}</div>
         <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">
-          <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={sandbox.onReset}>重置演示</Button>
+          <FixtureResetButton onReset={sandbox.onReset} />
           <div ref={sandbox.controlsHost} />
         </section>
       </div> : children}
@@ -330,7 +348,7 @@ function ReviewScoreField({ label, value, error, onChange, inputRef }: {
   </Field>;
 }
 
-function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeSelector: ReactNode }) {
+function FocusFixture({ switcher, themeSelector, sandbox }: { switcher: ReactNode; themeSelector: ReactNode; sandbox: FixtureSandbox }) {
   const channel = useDrawerChannel();
   const scope = useRef<HTMLDivElement>(null);
   const outsidePortal = useRef<HTMLDivElement>(null);
@@ -456,6 +474,7 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
         restoreInline={shown && activeView?.id === auxiliary.id && layout.auxiliaryPane?.kind === "inline"}
         onRestore={() => channel.requestExit("system")}
         edge={edge}
+        embedded={sandbox.embedded}
         generation={paperGeneration}
         onReset={resetReview}
         portals={{ outside: outsidePortal, inside: insidePortal }}
@@ -470,7 +489,7 @@ function FocusFixture({ switcher, themeSelector }: { switcher: ReactNode; themeS
     ),
   };
   return <div ref={scope} className="contents">
-    <AppShell {...config} />
+    {sandbox.embedded ? <div className="fixture-focus-viewport"><AppShell {...config} /></div> : <AppShell {...config} />}
     <div ref={outsidePortal} data-paper-portals="outside" data-paper-owner="focus" data-ole-context="dark" />
     <div ref={insidePortal} data-paper-portals="inside" data-paper-owner="focus" data-ole-context="paperForcedLight" />
   </div>;
@@ -487,7 +506,7 @@ const paperAnswer = [
 ];
 
 type FocusPaperProps = {
-  edge: boolean; toolbar: ReactNode; onReset: () => void; portals: ComponentProps<typeof PaperPilotFrame>["portals"];
+  edge: boolean; embedded: boolean; toolbar: ReactNode; onReset: () => void; portals: ComponentProps<typeof PaperPilotFrame>["portals"];
 };
 
 function FocusStage({ restoreInline, onRestore, generation, ...paper }: FocusPaperProps & {
@@ -497,7 +516,7 @@ function FocusStage({ restoreInline, onRestore, generation, ...paper }: FocusPap
   return <FocusPaper {...paper} key={generation} resetFocus={generation > 0} />;
 }
 
-function FocusPaper({ edge, toolbar, onReset, resetFocus, portals }: FocusPaperProps & { resetFocus: boolean }) {
+function FocusPaper({ edge, embedded, toolbar, onReset, resetFocus, portals }: FocusPaperProps & { resetFocus: boolean }) {
   const [activeColumn, setActiveColumn] = useState<(typeof paperColumns)[number]>(paperColumns[0]);
   const outsideHelp = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -506,7 +525,7 @@ function FocusPaper({ edge, toolbar, onReset, resetFocus, portals }: FocusPaperP
   return (
     <PaperPilotFrame dark kind="focus" portals={portals}>{(paperPortal) => (
       <>
-        <div className="focus-paper-pilot-stage" data-slot="stage">
+        <div className="focus-paper-pilot-stage" data-slot={embedded ? undefined : "stage"}>
           <div className="pilot-paper-actions">
             <PaperReadingHelp label="纸外阅读选项" title="复核工作区" triggerRef={outsideHelp}
               description="在外框切换阅读方式，辅助栏继续保留当前草稿。" />
@@ -542,7 +561,7 @@ function FocusPaper({ edge, toolbar, onReset, resetFocus, portals }: FocusPaperP
             </PrismRulerShell>
           </PaperStage>
         </div>
-        <FixtureReset onReset={onReset} />
+        {!embedded && <FixtureReset onReset={onReset} />}
       </>
     )}</PaperPilotFrame>
   );
@@ -759,16 +778,18 @@ function GradingFixture({ onFixtureChange, sandbox, embedded, routeLink }: {
     return target?.isConnected ? target : true;
   }} />;
   const takeOverButton = <Button variant="magenta" className="justify-self-start" onClick={takeOver}>接管并改判</Button>;
+  const switcher = <FixtureSwitcher fixture="grading" showSelection={!embedded} triggerRef={switcherRef} onChange={(next) => {
+    if (next !== "grading") requestLeave(next, () => onFixtureChange(next), switcherRef.current);
+  }} />;
 
   return (
-    <FixtureShell sandbox={sandbox} switcher={<FixtureIdentity routeLink={routeLink} onRouteClick={leaveFromLink}
-      switcher={<FixtureSwitcher fixture="grading" triggerRef={switcherRef} onChange={(next) => {
-        if (next !== "grading") requestLeave(next, () => onFixtureChange(next), switcherRef.current);
-      }} />} />} navigation={navigation} overlays={<>
+    <FixtureShell sandbox={sandbox} switcher={embedded ? <SandboxControls>{switcher}</SandboxControls>
+      : <FixtureIdentity routeLink={routeLink} onRouteClick={leaveFromLink} switcher={switcher} />}
+      navigation={navigation} overlays={<>
       <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={() => navigation} overlay={navigationOpen ? leaveDialog : undefined} />
       {!navigationOpen && leaveDialog}
     </>}>
-      <LayoutSplit header={{ title: "AI 批阅" }} singleView={view} onSingleViewChange={setView}
+      <LayoutSplit header={embedded ? undefined : { title: "AI 批阅" }} singleView={view} onSingleViewChange={setView}
         list={<ul className="p-3"><li><Button variant="outline" onClick={() => setView("detail")}>第 {paperQuestionNumber} 题</Button></li></ul>}>
         <div className="grid min-w-0 gap-4 p-3">
           <PaperSample readOnly heading="h2" />
@@ -836,7 +857,9 @@ function GradingFixture({ onFixtureChange, sandbox, embedded, routeLink }: {
 const initialFormDraft = { title: "", parameters: Array.from({ length: 12 }, (_, index) => String(index + 1)) };
 const formReceipts = { next: "已进入下一步", save: "已保存", submit: "已提交" } satisfies Record<ProcessAction, string>;
 
-function FormFixture({ onFixtureChange, routeLink }: { onFixtureChange: (fixture: Fixture) => void; routeLink?: ReactNode }) {
+function FormFixture({ onFixtureChange, embedded, routeLink }: {
+  onFixtureChange: (fixture: Fixture) => void; embedded: boolean; routeLink?: ReactNode;
+}) {
   const guard = useLeaveGuard();
   const submission = useTitleSubmission(initialFormDraft);
   const { draft, invalid, pendingAction, receipt, titleInput, updateDraft, submit, reset, live, saved, saveForLeave, discard } = submission;
@@ -879,14 +902,14 @@ function FormFixture({ onFixtureChange, routeLink }: { onFixtureChange: (fixture
     event.preventDefault();
     leave(link.href, () => window.location.assign(link.href), link);
   }
+  const switcher = <FixtureSwitcher fixture="form" showSelection={!embedded} triggerRef={switcherRef} onChange={(next) => {
+    if (next !== "form") leave(next, () => onFixtureChange(next), switcherRef.current);
+  }} />;
   return (
-    <FixtureShell switcher={<FixtureIdentity routeLink={routeLink} onRouteClick={leaveFromLink} switcher={
-      <FixtureSwitcher fixture="form" triggerRef={switcherRef} onChange={(next) => {
-        if (next !== "form") leave(next, () => onFixtureChange(next), switcherRef.current);
-      }} />
-    } />}>
+    <FixtureShell embedded={embedded} switcher={embedded ? <SandboxControls>{switcher}</SandboxControls>
+      : <FixtureIdentity routeLink={routeLink} onRouteClick={leaveFromLink} switcher={switcher} />}>
       <div className="pilot-form-fixture">
-        <SubmissionForm className="pilot-assignment-form" data-slot="stage" onSubmit={() => submit("submit")}>
+        <SubmissionForm className="pilot-assignment-form" data-slot={embedded ? undefined : "stage"} onSubmit={() => submit("submit")}>
           <ProcessHost ownsHeader title="评分配置" steps={<span>当前步骤 · 设置评分规则</span>}
             actions={actions} onAction={submit}
             save={(state, run) => <Action disabled={state.disabled} onClick={run}>保存</Action>}
@@ -920,7 +943,7 @@ function FormFixture({ onFixtureChange, routeLink }: { onFixtureChange: (fixture
             </LayoutForm>
           </ProcessHost>
         </SubmissionForm>
-        <FixtureReset onReset={() => { guard.invalidate(); reset(); }} />
+        {!embedded && <FixtureReset onReset={() => { guard.invalidate(); reset(); }} />}
       </div>
       <LeaveConfirmDialog hostLabel={() => "当前评分规则"} finalFocus={() => {
         const target = returnToField.current ? titleInput.current : leaveTrigger.current;
@@ -1096,7 +1119,7 @@ function StatesFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: Fi
   const [action, setAction] = useState("");
   return (
     <FixtureShell switcher={switcher} sandbox={sandbox}>
-      <LayoutList header={{ title: "页面状态" }} bottomBar={<output aria-live="polite">{action}</output>}>
+      <LayoutList header={sandbox.embedded ? undefined : { title: "页面状态" }} bottomBar={<output aria-live="polite">{action}</output>}>
         <div className="grid gap-3 py-3">
           <PageStatePanel state="loading" description="正在读取当前资源。" />
           <PageStatePanel state="error" description="读取资源时连接中断。" onRetry={() => setAction("正在重试加载")} />
@@ -1115,13 +1138,13 @@ const components = {
   overlays: OverlaysFixture, states: StatesFixture,
 };
 
-function FixtureSwitcher({ fixture, onChange, triggerRef }: {
-  fixture: Fixture; onChange: (next: Fixture) => void; triggerRef?: Ref<HTMLButtonElement>;
+function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }: {
+  fixture: Fixture; onChange: (next: Fixture) => void; triggerRef?: Ref<HTMLButtonElement>; showSelection?: boolean;
 }) {
   return (
     <div className="flex min-w-0 items-center gap-1">
       <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={onChange} triggerRef={triggerRef} />
-      <FixtureSelection fixture={fixture} label={fixtures[fixture]} />
+      {showSelection && <FixtureSelection fixture={fixture} label={fixtures[fixture]} />}
     </div>
   );
 }
@@ -1137,6 +1160,7 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
 }) {
   const [fixture, setFixture] = useState(initialFixture);
   const [generation, setGeneration] = useState(0);
+  const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const controlsHost = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const standaloneLink = embedded ? undefined : routeLink;
@@ -1148,7 +1172,7 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
     if (generation > 0) stage.current?.focus({ preventScroll: true });
   }, [generation]);
 
-  const sandbox: FixtureSandbox = { controlsHost, stage, onReset: () => {
+  const sandbox: FixtureSandbox = { controlsHost, stage, embedded, onReset: () => {
     if (fixture === "grading" && !embedded) {
       try { sessionStorage.removeItem(gradingHistoryKey); }
       catch { /* Reset is still available when tab storage is disabled. */ }
@@ -1165,21 +1189,33 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
     setFixture(next);
     window.dispatchEvent(new Event(galleryLocationChange));
   }
+
+  const content = Component
+    ? <Component switcher={embedded ? null : <FixtureIdentity switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />}
+        routeLink={standaloneLink} />} themeSelector={themeSelector} sandbox={sandbox} />
+    : fixture === "grading" ? <GradingFixture onFixtureChange={changeFixture} sandbox={sandbox} embedded={embedded} routeLink={standaloneLink} />
+      : <FormFixture onFixtureChange={changeFixture} embedded={embedded} routeLink={standaloneLink} />;
+
   return (
-    <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} data-fixture={fixture} className="layout-fixture" lang="zh">
-      <PortalScope oleContext={theme} oleDensity={density}>
+    <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} data-fixture={fixture}
+      data-embedded-fixture={embedded ? "" : undefined} className="layout-fixture" lang="zh">
+      <PortalScope container={embedded ? portalHost : undefined} oleContext={theme} oleDensity={density}>
         <GallerySandbox key={`${fixture}-${generation}`} storage={embedded ? "memory" : "session"} controlsHost={controlsHost}>
           <LeaveGuardProvider>
             <DrawerChannelProvider>
-              {Component
-                ? <Component switcher={<FixtureIdentity switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />}
-                    routeLink={standaloneLink} />} themeSelector={themeSelector} sandbox={sandbox} />
-                : fixture === "grading" ? <GradingFixture onFixtureChange={changeFixture} sandbox={sandbox} embedded={embedded} routeLink={standaloneLink} />
-                  : <FormFixture onFixtureChange={changeFixture} routeLink={standaloneLink} />}
+              {embedded ? <>
+                <FixtureDrawerViewport />
+                <div ref={stage} tabIndex={-1} data-slot="stage">{content}</div>
+                <EmbeddedPresets>
+                  <FixtureResetButton onReset={sandbox.onReset} />
+                  <div ref={controlsHost} />
+                </EmbeddedPresets>
+              </> : content}
             </DrawerChannelProvider>
           </LeaveGuardProvider>
         </GallerySandbox>
       </PortalScope>
+      {embedded && <div ref={setPortalHost} data-gallery-portal="" />}
     </div>
   );
 }

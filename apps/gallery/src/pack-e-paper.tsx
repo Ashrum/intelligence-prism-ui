@@ -87,7 +87,7 @@ export function QuestionBasketExample() {
         setExpired(!expired);
       }}>{expired ? "恢复第一题版本" : "模拟第一题题版失效"}</Button>
     </SandboxControls>
-    <div className="agent-scroll-stage">
+    <div className="agent-scroll-stage agent-question-stage" data-question-open={detail ? "" : undefined}>
       <SplitReviewPane mode={detail ? "secondary" : "primary"}
         primary={<div className="agent-pane">
           {questions.map((question) => <Message key={question.id} author="Agent" footer={<InlineCitation

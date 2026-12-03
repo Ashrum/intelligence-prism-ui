@@ -273,7 +273,7 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
       }} />}
       <GallerySelect label="提交回执条件" options={submissionModes} value={submission} onValueChange={setSubmission} />
     </SandboxControls>
-    {!standalone && <section className="agent-fixture-surface grid gap-3" aria-label="澄清对话">
+    {!standalone && <section className="agent-fixture-section grid gap-3" aria-label="澄清对话">
       <Message author="Agent" footer={<ToggleGroup aria-label="澄清回复目标" size="sm" multiple={false} value={[choice]}
         onValueChange={([next]) => selectChoice(next)}>
         <ToggleGroupItem value="original">继续原问题</ToggleGroupItem>
@@ -338,7 +338,7 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
       {attachmentNotice?.draftId === draftId && <p role="status" className="text-sm text-muted-foreground">{attachmentNotice.message}</p>}
       {storageUnavailable && <p role="status" className="text-sm text-muted-foreground">本浏览器未开放标签页存储。仍可操作当前草稿。</p>}
     </section>
-    {sessionSubmissions.length > 0 && <section className="agent-fixture-surface grid gap-2" aria-label="本地提交与回执">
+    {sessionSubmissions.length > 0 && <section className="agent-fixture-section grid gap-2" aria-label="本地提交与回执">
       <h2 className="text-block-title">本地提交与回执</h2>
       <ul className="grid gap-3">
         {sessionSubmissions.map((item) => {

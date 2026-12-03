@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -84,6 +85,7 @@ async function frameStage(frame, sandboxCount = 1) {
   const stage = frame.locator(':scope > [data-slot="stage"]');
   assert.equal(await stage.locator('[data-role="sandbox-control"]').count(), 0);
   const sandbox = frame.locator(':scope > [data-slot="sandbox-controls"]');
+  await openPresetControls(frame);
   assert.equal(await sandbox.count(), 1);
   assert.equal(await sandbox.locator('[data-role="sandbox-control"]').count(), sandboxCount);
   assert.equal(await frame.getByRole("button", { name: "重置演示", exact: true }).count(), 1);

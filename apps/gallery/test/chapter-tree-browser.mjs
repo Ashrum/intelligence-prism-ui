@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
@@ -15,6 +16,7 @@ test("chapter navigation uses one tab stop, separates focus and selection, retri
     page.on("pageerror", (e) => failures.push(e.message));
     await page.goto(url.href);
     const demo = page.locator("#chapter-tree");
+    await openPresetControls(demo);
     const stage = demo.locator('[data-slot="stage"]');
     const controls = demo.locator('[data-slot="sandbox-controls"]');
     const tree = stage.getByRole("tree", { name: "教材章节" });

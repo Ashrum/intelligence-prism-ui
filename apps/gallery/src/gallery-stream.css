@@ -24,17 +24,18 @@
 }
 
 .showcase-frame[data-showcase-in-stream] { contain-intrinsic-size: auto 24rem; }
-.showcase-frame[data-showcase-in-stream]:has(.gallery-embedded-stage) { contain-intrinsic-size: auto 14rem; }
-.showcase-frame[data-showcase-in-stream]:has(.gallery-embedded-frame) { contain-intrinsic-size: auto 42rem; }
+.showcase-frame[data-showcase-in-stream]:has(.gallery-embedded-stage[hidden]) { contain-intrinsic-size: auto 8rem; }
+.showcase-frame[data-showcase-in-stream]:has(.gallery-embedded-frame) { contain-intrinsic-size: auto 32rem; }
 
-.showcase-frame[data-showcase-in-stream]:not(:is([data-showcase-near], [data-showcase-current], :target, :focus-within, :has(> [data-gallery-stage-portals] [data-open]))) {
+.showcase-frame[data-showcase-in-stream]:not(:is([data-showcase-near], [data-showcase-current], :target, :focus-within,
+  :has(> [data-gallery-stage-portals] [data-open], .gallery-embedded-frame[data-gallery-embedded-viewport-mode]))) {
   content-visibility: auto;
 }
 
 .gallery-stream .showcase-identity h3 {
   justify-self: start;
-  font-size: 1.125rem;
-  line-height: 1.5rem;
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
   font-weight: 600;
 }
 
@@ -48,30 +49,3 @@
 }
 
 .showcase-control-host:empty { display: none; }
-
-.gallery-embedded-stage { min-inline-size: 0; }
-
-.gallery-embedded-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ole-spacing-8);
-  min-inline-size: 0;
-}
-
-:is(.gallery-embedded-stage, .gallery-embedded-actions) > p {
-  color: var(--ole-text-secondary);
-  font-size: var(--ole-typography-scale-metadata-font-size);
-}
-
-.gallery-embedded-frame {
-  display: block;
-  inline-size: 100%;
-  min-inline-size: 0;
-  block-size: clamp(22rem, 70dvh, 48rem);
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-md);
-  background: var(--ole-surface-layer-0);
-}
-
-.gallery-embedded-document { min-inline-size: 0; }

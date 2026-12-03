@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
@@ -17,6 +18,7 @@ for (const scenario of [{ width: 1280, theme: "light", retry: false }, { width: 
       page.setDefaultTimeout(6000);
       await page.goto(url.href);
       const demo = page.locator("#exam-stepper");
+      await openPresetControls(demo);
       const nav = demo.getByRole("navigation", { name: "考试创建步骤" });
       const name = demo.getByRole("textbox", { name: "考试名称" });
       const button = (label) => demo.getByRole("button", { name: label, exact: true });

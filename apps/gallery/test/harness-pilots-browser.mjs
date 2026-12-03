@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -222,9 +223,11 @@ async function mobileActions(page) {
   await top.getByRole("button", { name: /通知/ }).click();
   await page.getByText("最近通知", { exact: true }).waitFor();
   await page.keyboard.press("Escape");
-  await top.locator("[data-teacher-topbar-search]").press("Control+k");
+  const search = top.locator("[data-teacher-topbar-search]");
+  await search.press("Control+k");
   await page.getByRole("dialog", { name: "搜索工作台页面" }).waitFor();
   await page.keyboard.press("Escape");
+  await search.and(page.locator(":focus")).waitFor();
 }
 
 async function reflowedActions(page) {
@@ -270,7 +273,9 @@ test("G2 actual canvas budget, desktop collapse, group state and narrow reflow",
           const range = document.createRange(); range.selectNodeContents(item);
           return [item.textContent, new Set([...range.getClientRects()].filter((r) => r.width).map((r) => Math.round(r.top))).size];
         }));
-        assert.equal(rows.length, lock.assets.length);
+        const firstGroup = lock.groups.find(({ id }) => id === "conversation-and-input");
+        assert.equal(rows.length, firstGroup.count);
+        assert.equal(await rail.locator("li a").count(), lock.assets.length);
         assert.deepEqual(rows.filter(([, lines]) => lines !== 1), []);
         const nav = stage.getByRole("navigation", { name: "教师工作台一级导航" });
         const positions = await nav.getByRole("link").evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().top)));
@@ -409,6 +414,7 @@ test("G3 resetting teacher navigation restores the initial status and unread not
   const top = frame(page, "top-bar");
   const stage = top.locator('[data-slot="stage"]');
   const draft = page.locator("#inline-submission input").first();
+  await openPresetControls(top);
   await draft.fill("邻卡草稿 · Phase 1");
   await top.scrollIntoViewIfNeeded();
   await stage.getByRole("button", { name: "通知，有未读" }).waitFor();

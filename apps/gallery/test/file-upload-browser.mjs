@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 
@@ -35,6 +36,7 @@ test("picker and multi-file drop validate files, preview and release local data,
   });
   await page.goto(url.href);
   const fixture = page.locator("#file-upload");
+  await openPresetControls(fixture);
   const button = (name) => fixture.getByRole("button", { name, exact: true });
   const zone = fixture.getByRole("group", { name: "将文件拖到这里" });
   const titles = fixture.locator('[data-slot="attachment-title"]');

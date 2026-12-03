@@ -148,7 +148,7 @@ export function OriginalAttachmentExample() {
       {active && <Button size="sm" variant="ghost" onClick={revokeActive}>撤销此附件读取权限</Button>}
     </SandboxControls>
     <div><AiStateChip>{!access ? "不可读取" : exportAccess ? "可读取和导出" : "仅可读取"}</AiStateChip></div>
-    <div className="agent-scroll-stage">
+    <div className="agent-scroll-stage agent-attachment-stage" data-preview-open={active ? "" : undefined}>
       <SplitReviewPane mode={active ? "secondary" : "primary"}
         primary={<div className="agent-pane">
           {!access && <PageStatePanel state="forbidden" title="无权读取原消息附件" />}

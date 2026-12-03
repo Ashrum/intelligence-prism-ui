@@ -151,7 +151,9 @@ export function DocumentBasket({ portalReady, showcase = false }: { portalReady:
     <p className="text-sm text-muted-foreground tabular-nums" role="status">
       净宽 {width} px · {mode === "split" ? "并排审阅" : mode === "secondary" ? "工作面全幅" : "主对话独占"}{current && ` · 第 ${stack.length} 层`}
     </p>
-    <div ref={host} data-review-width="" className="agent-scroll-stage" style={{ maxWidth: preset ? `calc(${preset}px + var(--ole-border-width) + var(--ole-border-width))` : undefined }}>
+    <div ref={host} data-review-width="" data-review-open={current ? "" : undefined}
+      className="agent-scroll-stage agent-work-surface-stage"
+      style={{ maxWidth: preset ? `calc(${preset}px + var(--fixture-scroll-frame-edges, 2 * var(--ole-border-width)))` : undefined }}>
       <SplitReviewPane mode={mode} secondaryPercentage={percentage} onSecondaryPercentageChange={commit}
         primary={<div className="agent-pane">
           <Message author="Agent">请先核对难度与知识点，再决定是否加入题篮。</Message>

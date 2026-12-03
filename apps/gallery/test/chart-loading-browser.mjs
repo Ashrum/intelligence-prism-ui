@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
@@ -18,6 +19,7 @@ for (const width of [1280, 390, 320]) {
       await page.goto(url.href);
       await page.locator(`.gallery[data-ole-context="${theme}"]`).waitFor();
       const demo = page.locator("#data-textures");
+      await openPresetControls(demo);
       const stage = demo.locator('[data-slot="stage"]');
       const controls = demo.locator('[data-slot="sandbox-controls"]');
       const figure = stage.getByRole("figure", { name: "再考结果" });

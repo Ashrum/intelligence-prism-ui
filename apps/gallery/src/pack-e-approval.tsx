@@ -123,7 +123,7 @@ const runStatuses: Record<Run, string> = {
 function GenerationExample() {
   const [run, setRun] = useState<Run>("idle");
   const [checks, setChecks] = useState(0);
-  return <section className="agent-fixture-surface grid gap-3" aria-label="生成控制">
+  return <section className="agent-fixture-section grid gap-3" aria-label="生成控制">
     <h2 className="text-block-title">生成课堂练习</h2>
     <p role="status">{runStatuses[run]}{checks > 0 && ` · 已查进度 ${checks} 次`}</p>
     <div className="agent-controls">

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
 
@@ -38,6 +39,7 @@ async function choose(container, document, label, name) {
 
 async function slots(scope) {
   await stageOf(scope).waitFor();
+  await openPresetControls(scope);
   await reset(scope).waitFor();
   assert.equal(await stageOf(scope).locator('[data-role="sandbox-control"]').count(), 0);
 }

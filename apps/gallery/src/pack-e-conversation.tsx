@@ -16,7 +16,7 @@ const sessions: Session[] = [
   { id: "c", title: "上周课堂记录", archived: true },
 ];
 
-export function ConversationDirectoryExample({ embedded }: { embedded: boolean }) {
+export function ConversationDirectoryExample() {
   const drawer = useDrawerChannel();
   const [scenario, setScenario] = useState<DirectoryScenario>("ready");
   const [status, setStatus] = useState<DirectoryScenario | "loading">("ready");
@@ -50,7 +50,7 @@ export function ConversationDirectoryExample({ embedded }: { embedded: boolean }
   }
 
   const directorySessions = scenario === "empty" ? created : [...sessions, ...created];
-  return <div className="agent-fixture-stack" data-conversation-directory-open={embedded && drawer.state.views.length ? "" : undefined}>
+  return <div className="agent-fixture-stack">
     <header className="agent-controls">
       <Button ref={openTrigger} size="sm" variant="outline" aria-haspopup="dialog" onClick={openDirectory}>打开会话目录</Button>
     </header>
@@ -64,7 +64,7 @@ export function ConversationDirectoryExample({ embedded }: { embedded: boolean }
         setSession(next === "empty" || next === "forbidden" ? undefined : sessions[0]);
       }} />
     </SandboxControls>
-    <section className={embedded ? "grid min-w-0 gap-(--ole-spacing-8)" : "agent-fixture-surface grid gap-3"} aria-label="当前会话">
+    <section className="agent-fixture-section grid gap-3" aria-label="当前会话">
       <div className="agent-controls">
         <h2 className="text-block-title">{session?.title ?? "尚未打开会话"}</h2>
         {session && <AiStateChip>{session.archived ? "已归档 · 只读" : "当前会话"}</AiStateChip>}
@@ -131,8 +131,15 @@ export function ExternalLinkExample({ portalReady }: { portalReady: boolean }) {
     });
   }
 
+  function returnFocus() {
+    if (access.current.allowed) return trigger.current;
+    const toggle = accessButton.current;
+    const presets = toggle?.closest("details");
+    return presets && !presets.open ? presets.querySelector("summary") : toggle;
+  }
+
   return <div className="agent-fixture-stack">
-    <section className="agent-fixture-surface grid gap-4" aria-label="包含站外资料的消息">
+    <section className="agent-fixture-section grid gap-4" aria-label="包含站外资料的消息">
       <Message author="Agent">
         <p className="agent-reading">这份资料介绍窄屏下如何让普通内容顺序重排。</p>
         <Dialog open={open} onOpenChange={(next) => {
@@ -143,16 +150,13 @@ export function ExternalLinkExample({ portalReady }: { portalReady: boolean }) {
           <DialogTrigger render={<Button ref={trigger} size="xs" variant="link" disabled={!authorised || !portalReady} />}>
             查看站外资料
           </DialogTrigger>
-          <DialogPopup showCloseButton={false} initialFocus={cancel}
-            finalFocus={() => access.current.allowed ? trigger.current : accessButton.current}>
+          <DialogPopup showCloseButton={false} initialFocus={cancel} finalFocus={returnFocus}>
             <DialogHeader>
               <DialogTitle>打开站外链接？</DialogTitle>
               <DialogDescription className="wrap-anywhere"><bdi>{target}</bdi></DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <div role="group" aria-label="演示设置" data-slot="sandbox-controls">
-                <Button variant="ghost" size="sm" data-role="sandbox-control" onClick={() => changeAccess(false)}>模拟权限变更</Button>
-              </div>
+              <Button variant="ghost" size="sm" data-role="sandbox-control" onClick={() => changeAccess(false)}>模拟权限变更</Button>
               <DialogClose render={<Button ref={cancel} variant="outline">取消</Button>} />
               <Button onClick={confirm}>打开链接</Button>
             </DialogFooter>

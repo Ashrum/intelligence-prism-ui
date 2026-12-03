@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
@@ -17,6 +18,7 @@ async function withDemo(config, run) {
     page.setDefaultTimeout(5500);
     await page.goto(gallery.href);
     const demo = page.locator("#paper-sortable");
+    await openPresetControls(demo);
     const list = demo.getByRole("list", { name: "试卷题序" });
     await list.waitFor();
     await list.scrollIntoViewIfNeeded();

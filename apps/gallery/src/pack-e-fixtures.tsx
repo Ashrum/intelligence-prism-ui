@@ -6,6 +6,7 @@ import {
 } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
 import { GallerySandbox, SandboxControls } from "./gallery-sandbox";
+import { EmbeddedPresets } from "./gallery-presets";
 import { ExampleDetails } from "./gallery-index";
 import { legacyPackEExamples } from "./gallery-pack-e-catalog";
 import { galleryHref } from "./gallery-routes";
@@ -18,7 +19,8 @@ import { ConversationDirectoryExample, ExternalLinkExample } from "./pack-e-conv
 import { PaperVersionsExample, QuestionBasketExample } from "./pack-e-paper";
 import { TeachingInputExample, clearTeachingInputStorage } from "./pack-e-teaching-input";
 import { DocumentBasket, clearWorkSurfacePreference } from "./pack-e-work-surface";
-import { conversationDirectoryExampleId } from "./showcase-frame";
+import { FixtureDrawerViewport } from "./fixture-viewport";
+import "./embedded-fixtures.css";
 
 type PackEPage = { example: GalleryExample; fixture: boolean };
 
@@ -300,7 +302,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
         <Button size="sm" variant="outline" onClick={growLast}>增长末行</Button>
       </SandboxControls>
     </header>
-    <div className="h-[min(52dvh,27rem)] min-h-48 min-w-0 overflow-hidden rounded-lg border border-border bg-card">
+    <div className="agent-input-history min-w-0 overflow-hidden rounded-lg border border-border bg-card">
       <MessageScroller conversationKey={session} rows={rows[session]} renderRow={(row) => (
         <Message align={row.author === "user" ? "end" : "start"} author={row.author === "user" ? "教师" : "Agent"}>
           <span className="whitespace-pre-wrap">{row.content}</span>
@@ -344,7 +346,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
     <p className="text-sm text-muted-foreground" role="status" data-submission-count={count}>
       已发送 {count} 次意图，等待 {pending.length} 份回执{command && ` · 已选命令 ${command}`}
     </p>
-    <section className="grid min-w-0 gap-2 rounded-lg border border-border p-3" aria-label="复制与输入法复核">
+    <section className="agent-fixture-section grid min-w-0 gap-2" aria-label="复制与输入法复核">
       <h2 ref={clipboardHeading} className="text-sm font-semibold">复制与输入法复核</h2>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" onClick={() => void selectComposerRange("whole")}>选择完整引用</Button>
@@ -385,11 +387,11 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
   </div>;
 }
 
-const examples: Record<string, (portalReady: boolean, embedded: boolean) => ReactNode> = {
+const examples: Record<string, (portalReady: boolean) => ReactNode> = {
   "ai-input-recovery": (portalReady) => <InputRecovery portalReady={portalReady} />,
   "ai-tool-approval": () => <ToolsApproval />,
   "ai-document-basket": (portalReady) => <DocumentBasket portalReady={portalReady} />,
-  [conversationDirectoryExampleId]: (_, embedded) => <ConversationDirectoryExample embedded={embedded} />,
+  "ai-conversation-directory": () => <ConversationDirectoryExample />,
   "ai-teaching-input": (portalReady) => <TeachingInputExample portalReady={portalReady} />,
   "ai-streamed-answer": () => <StreamedAnswer />,
   "ai-external-link": (portalReady) => <ExternalLinkExample portalReady={portalReady} />,
@@ -420,7 +422,6 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
   const stage = useRef<HTMLDivElement>(null);
   const { example, fixture } = page;
   const renderExample = examples[example.id];
-  const conversationPilot = embedded && example.id === conversationDirectoryExampleId;
   useLayoutEffect(() => {
     if (generation) stage.current?.focus({ preventScroll: true });
   }, [generation]);
@@ -437,8 +438,9 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
     <div ref={controlsHost} />
   </>;
 
-  return <div className="gallery" data-ole-context={theme} data-ole-density={density} data-prism-theme={theme} lang="zh">
-    {!conversationPilot && <a className="skip-link" href="#gallery-main">跳转到操作样例</a>}
+  return <div className="gallery agent-fixture-page" data-embedded-fixture={embedded ? "" : undefined}
+    data-ole-context={theme} data-ole-density={density} data-prism-theme={theme} lang="zh">
+    {!embedded && <a className="skip-link" href="#gallery-main">跳转到操作样例</a>}
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
     <div className="gallery-layout">
       {!embedded && <header className="agent-fixture-header">
@@ -450,21 +452,21 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
         {themeSelector}
       </header>}
       <main id="gallery-main" data-gallery-example={example.id} tabIndex={-1} className="agent-fixture-main">
-        {!conversationPilot && <header className="grid gap-1.5">
+        {!embedded && <header className="grid gap-1.5">
           <h1 className="text-xl font-semibold">{example.label}</h1>
           <p className="text-sm text-muted-foreground">{example.fidelity}</p>
         </header>}
         <div ref={stage} data-slot="stage" tabIndex={-1} className="min-w-0">
           <GallerySandbox key={generation} storage={embedded ? "memory" : "session"} controlsHost={controlsHost}>
             <LeaveGuardProvider>
-              <DrawerChannelProvider>{renderExample(portalHost !== null, embedded)}</DrawerChannelProvider>
+              <DrawerChannelProvider>
+                {embedded && <FixtureDrawerViewport />}
+                {renderExample(portalHost !== null)}
+              </DrawerChannelProvider>
             </LeaveGuardProvider>
           </GallerySandbox>
         </div>
-        {conversationPilot ? <details className="conversation-directory-presets guide-sources" data-slot="sandbox-controls">
-          <summary>场景预置</summary>
-          <div className="agent-controls">{controls}</div>
-        </details> : <>
+        {embedded ? <EmbeddedPresets>{controls}</EmbeddedPresets> : <>
           <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">{controls}</section>
           <details className="agent-fixture-details">
             <summary>公开 API、来源与相关样例</summary>

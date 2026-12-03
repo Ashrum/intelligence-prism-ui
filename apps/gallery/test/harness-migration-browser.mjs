@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { openPresetControls } from "./preset-controls.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -25,6 +26,7 @@ function record(filename, data) {
 
 const role = (within, type, name) => within.getByRole(type, { name, exact: typeof name === "string" });
 const button = (area, name) => role(area, "button", name);
+const normalizeHeading = (text) => text.normalize("NFKC").replace(/\s+/gu, " ").trim();
 const seeText = (text) => (page) => page.getByText(text, { exact: typeof text === "string" }).first().waitFor();
 const seeRole = (type, name) => (page) => role(page, type, name).first().waitFor();
 const seeSelector = (selector) => (page) => page.locator(selector).first().waitFor();
@@ -131,7 +133,10 @@ const actions = {
   "resizable-panels": pressButton("Collapse first panel", seeRole("button", "Expand first panel")),
   "ai-conversation-directory": pressButton("打开会话目录", seeRole("button", "课堂导入")),
   "ai-teaching-input": pressButton("另起话题", seeText("当前消息将发起新话题。")),
-  "ai-streamed-answer": pressButton("开始流式回答", seeRole("button", "接收代码围栏")),
+  "ai-streamed-answer": pressButton("开始流式回答", async (page, area) => {
+    await openPresetControls(area);
+    await seeRole("button", "接收代码围栏")(page);
+  }),
   "ai-external-link": pressButton("查看站外资料", seeRole("button", "取消")),
   "ai-generation-approval": pressButton("开始生成", seeRole("button", "仅本机停收")),
   "ai-original-attachment": receivePaper,
@@ -147,7 +152,10 @@ const actions = {
   "ai-confirmation": approve,
   "ai-state-chip": pressButton("登记状态", seeText("已登记所选状态。")),
   "ai-inline-citation": pressButton("课堂练习固定版 · V1", seeRole("button", "打开引用")),
-  "ai-code-block": pressButton("显示高亮节点", seeSelector(".agent-code-keyword")),
+  "ai-code-block": async (page, area) => {
+    await openPresetControls(area);
+    await pressButton("显示高亮节点", seeSelector(".agent-code-keyword"))(page, area);
+  },
   "split-review-pane": pressButton("右侧", async (page) => { assert.ok(await page.locator('[data-slot="split-review-primary"]').evaluate((el) => el.inert)); }),
   list: enterText((a) => a.getByPlaceholder("输入试卷名称"), "阶段"),
   split: pressButton("对象 2", seeRole("heading", "对象 2 · 详情")),
@@ -216,6 +224,7 @@ test("G1 all 30 on-demand hosts execute the locked action inside their own strea
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   page.setDefaultTimeout(5000);
   const receipts = [];
+  const checkedSurfaceClasses = new Set();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
@@ -231,7 +240,28 @@ test("G1 all 30 on-demand hosts execute the locked action inside their own strea
         assert.equal(await frame.evaluate(() => document.activeElement?.dataset.galleryEmbedded), entry.canonicalId);
         const own = frame.locator(entry.expected.selector);
         assert.equal(await own.count(), 1);
+        const outerTitle = normalizeHeading(await card.locator(":scope > header h3").innerText());
+        const innerTitles = (await frame.locator("h1").allTextContents()).map(normalizeHeading);
+        assert.ok(!innerTitles.includes(outerTitle), entry.canonicalId + " repeats the stream heading inside the stage");
+        const presets = frame.locator('details[data-slot="sandbox-controls"]');
+        assert.equal(await presets.count(), 1, entry.canonicalId);
+        assert.equal(await presets.getAttribute("open"), null, entry.canonicalId);
+        assert.equal(await frame.locator('details[data-slot="meta"], .agent-fixture-details').count(), 0, entry.canonicalId);
+        assert.equal(await card.locator('details[data-slot="meta"] > summary').innerText(), "公开 API 与来源");
+        const borders = await card.locator('[data-slot="stage"], iframe').evaluateAll((nodes) =>
+          nodes.map((el) => ["Top", "Right", "Bottom", "Left"].map((side) => getComputedStyle(el)[`border${side}Width`])));
+        assert.deepEqual(borders, [Array(4).fill("0px"), Array(4).fill("1px")], entry.canonicalId);
         await actions[entry.canonicalId](frame, own);
+        const innerSurfaces = await frame.locator(".agent-scroll-stage, .agent-input-history").evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const style = getComputedStyle(node);
+            return { classes: [...node.classList], widths: [style.borderTopWidth, style.borderRightWidth,
+              style.borderBottomWidth, style.borderLeftWidth] };
+          }));
+        for (const { classes, widths } of innerSurfaces) {
+          assert.deepEqual(widths, Array(4).fill("0px"), `${entry.canonicalId} ${classes.join(" ")}`);
+          for (const name of classes) checkedSurfaceClasses.add(name);
+        }
         assert.equal(await card.locator('[data-slot="stage"] [data-role="sandbox-control"]').count(), 0);
         assert.equal(await frame.locator('[data-slot="stage"] [data-role="sandbox-control"]').count(), 0);
         receipts.push({ id: entry.canonicalId, host: entry.host, result: "passed" });
@@ -245,8 +275,31 @@ test("G1 all 30 on-demand hosts execute the locked action inside their own strea
     }
     assert.equal(receipts.length, 30);
     assert.deepEqual(receipts.filter((row) => row.result !== "passed"), []);
+    assert.ok(checkedSurfaceClasses.has("agent-scroll-stage"), "covers the embedded scroll surface");
+    assert.ok(checkedSurfaceClasses.has("agent-input-history"), "covers the embedded input history");
     assert.deepEqual(errors, []);
   } finally { record("embedded-actions.json", receipts); await page.close(); }
+});
+
+test("all Gallery modules share the stream heading, divider and source disclosure", async () => {
+  const page = await browser.newPage({ viewport: { width: 2560, height: 1080 } });
+  try {
+    await page.goto(new URL("/components", base).href);
+    const frames = page.locator(".gallery-stream [data-showcase-id]");
+    await frames.first().waitFor();
+    const modules = await frames.evaluateAll((nodes) => nodes.map((module) => {
+      const heading = module.querySelector(':scope > header h3');
+      const meta = module.querySelectorAll(':scope > details[data-slot="meta"]');
+      return { id: module.dataset.showcaseId, fontSize: getComputedStyle(heading).fontSize,
+        weight: getComputedStyle(heading).fontWeight, divider: getComputedStyle(module).borderBottomWidth,
+        disclosures: meta.length, sources: meta[0]?.querySelector("summary")?.textContent, expanded: meta[0]?.open };
+    }));
+    assert.equal(modules.length, lock.assets.length);
+    for (const { id, ...visuals } of modules) {
+      assert.deepEqual(visuals, { fontSize: "14px", weight: "600", divider: "1px", disclosures: 1,
+        sources: "公开 API 与来源", expanded: false }, id);
+    }
+  } finally { await page.close(); }
 });
 
 test("G2 all standalone viewports reflow within the frozen specimen-specific allowances", async () => {

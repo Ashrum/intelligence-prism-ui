@@ -101,7 +101,7 @@ for (const width of [390, 1440]) {
 }
 
 for (const [width, height] of [
-  [1920, 1080], [1440, 900], [directoryBreakpoint, 900], [directoryBreakpoint - 1, 900],
+  [2560, 1080], [1920, 1080], [1440, 900], [directoryBreakpoint, 900], [directoryBreakpoint - 1, 900],
   [760, 900], [480, 844], [390, 844], [320, 844],
 ]) {
   test(`Gallery shell and main canvas reflow at ${width}×${height}`, () => scenario(width, async (page) => {
@@ -117,6 +117,8 @@ for (const [width, height] of [
       const rail = page.getByRole("navigation", { name: "组件目录", exact: true });
       const trigger = topBar.getByRole("button", { name: "组件目录", exact: true });
       if (href === "./" && width >= directoryBreakpoint) {
+        const streamLeft = (await main.locator(".gallery-stream").boundingBox()).x;
+        assert.equal(streamLeft - (await main.boundingBox()).x, 24);
         await rail.getByRole("searchbox").waitFor();
         assert.equal((await rail.boundingBox()).width, 240);
         assert.equal(await rail.getAttribute("hidden"), null);

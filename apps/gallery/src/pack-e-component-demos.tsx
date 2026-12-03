@@ -99,7 +99,7 @@ export function MessageExample() {
     <SandboxControls>
       <GallerySelect label="消息变体" options={messageOptions} value={variant} onValueChange={(next) => { setVariant(next); setOpened(""); }} />
     </SandboxControls>
-    <div className="agent-fixture-surface">
+    <div className="agent-fixture-section">
       <Message align={human ? "end" : "start"} author={variant === "body" ? undefined : human ? "教师" : "Agent"}
         avatar={variant === "body" ? undefined : <Avatar aria-hidden="true"><AvatarFallback>{human ? "师" : "A"}</AvatarFallback></Avatar>}
         footer={variant === "body" ? undefined : <>
@@ -210,14 +210,14 @@ export function StateChipExample() {
       <GallerySelect label="状态 tone" options={toneOptions} value={tone} onValueChange={setTone} />
       <Button size="sm" variant="outline" onClick={() => setAllowed(!allowed)}>{allowed ? "禁用登记动作" : "恢复登记动作"}</Button>
     </SandboxControls>
-    <section className="agent-fixture-surface grid gap-3">
+    <section className="agent-fixture-section grid gap-3">
       <div className="agent-controls">
         <AiStateChip tone={tone}>{toneOptions[tone].split(" · ")[1]}</AiStateChip>
         <Button size="sm" disabled={!allowed} onClick={() => setRegisteredTone(tone)}>登记状态</Button>
       </div>
       {registeredTone === tone && <p role="status">已登记所选状态。</p>}
     </section>
-    <section className="agent-fixture-surface grid gap-3" aria-label="核验依据">
+    <section className="agent-fixture-section grid gap-3" aria-label="核验依据">
       <div className="agent-controls">
         <h2 className="text-block-title">核验依据</h2>
         <GallerySelect label="核验对象版本" options={verificationVersions} value={version} onValueChange={setVersion} />
@@ -258,7 +258,7 @@ export function InlineCitationExample({ portalReady }: { portalReady: boolean })
     <SandboxControls>
       <GallerySelect label="引用变体" options={citationModes} value={variant} onValueChange={(next) => { setVariant(next); setOpen(false); }} />
     </SandboxControls>
-    <div className="agent-fixture-surface grid gap-3">
+    <div className="agent-fixture-section grid gap-3">
       <InlineCitation key={variant} ref={trigger} className="w-fit" label="课堂练习固定版 · V1"
         disabled={variant === "disabled" || variant === "denied"}
         preview={variant === "direct" || variant === "denied" ? undefined : "来源：初二（2）班课堂练习。固定版包含两道题。"}
@@ -305,7 +305,7 @@ export function SplitReviewPaneExample() {
       <Button size="sm" variant="outline" disabled={mode !== "split"} onClick={() => setProportion(55)}>恢复偏好比例</Button>
       <span role="status" className="text-sm text-muted-foreground tabular-nums">右侧偏好 {Math.round(proportion)}%</span>
     </div>
-    <div className="agent-scroll-stage">
+    <div className="agent-scroll-stage agent-resizable-stage">
       <SplitReviewPane mode={mode} secondaryPercentage={proportion} onSecondaryPercentageChange={setProportion}
         primaryMinSize={112} secondaryMinSize={124}
         primary={<section className="agent-pane"><h2 className="text-block-title">主对话</h2><Button ref={openSecondary} size="xs" variant="outline" className="w-fit" onClick={() => switchPane("secondary")}>看右侧</Button></section>}

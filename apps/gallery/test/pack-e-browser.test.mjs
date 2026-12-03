@@ -6,6 +6,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { packEComponentExamples, teacherActionExamples } from "../src/gallery-pack-e-catalog.ts";
+import { openPresetControls } from "./preset-controls.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -566,6 +567,7 @@ test("verification badges require separate evidence and follow the selected obje
 test("paper sortable modes keep a visible keyboard-selected mark and render tabular scores", () => scenario("paper sortable controls", async (page) => {
   await at(page, "#paper-sortable");
   const demo = page.locator("#paper-sortable");
+  await openPresetControls(demo);
   const action = (name) => demo.getByRole("button", { name, exact: true });
   const list = demo.getByRole("list", { name: "试卷题序" });
   const names = ["网格视图", "只读试卷", "锁定相似证明题"];

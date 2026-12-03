@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 
@@ -32,6 +33,7 @@ function specimen(page, id) {
 async function verifySlots(demo, mockCount) {
   const { frame, header, stage, sandbox } = demo;
   await stage.waitFor();
+  await openPresetControls(frame);
   assert.equal(await header.count(), 1);
   assert.equal(await stage.count(), 1);
   assert.equal(await stage.locator('[data-role="sandbox-control"]').count(), 0);

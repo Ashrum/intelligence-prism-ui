@@ -284,7 +284,7 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
       if (!target || !main.current?.contains(target)) return false;
       // The historic color link targets a heading inside the Foundations Stage.
       if (anchor === "prism-colors") target.tabIndex = -1;
-      target.focus({ preventScroll: true });
+      target.focus({ preventScroll: true, focusVisible: cold ? false : undefined });
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: cold || reducedMotion ? "instant" : "smooth" });
       if (cold && document.fonts.status === "loading") void document.fonts.ready.then(() => {

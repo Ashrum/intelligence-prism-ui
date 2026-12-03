@@ -719,7 +719,7 @@
   gap: var(--ole-spacing-6);
 }
 
-.agent-fixture-surface,
+.agent-fixture-page:not([data-embedded-fixture]) .agent-fixture-section,
 .agent-scroll-stage,
 .agent-paper {
   min-inline-size: 0;
@@ -728,7 +728,7 @@
   background: var(--ole-surface-layer-1);
 }
 
-.agent-fixture-surface,
+.agent-fixture-page:not([data-embedded-fixture]) .agent-fixture-section,
 .agent-paper,
 .agent-pane {
   padding: var(--ole-spacing-12);
@@ -738,6 +738,11 @@
   block-size: min(62dvh, 35rem);
   min-block-size: 16rem;
   overflow: hidden;
+}
+
+.agent-input-history {
+  block-size: min(52dvh, 27rem);
+  min-block-size: 12rem;
 }
 
 .agent-paper-stage {

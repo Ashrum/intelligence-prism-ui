@@ -1,0 +1,86 @@
+.agent-fixture-page[data-embedded-fixture] {
+  min-block-size: 0;
+  background: var(--ole-surface-layer-1);
+}
+
+.agent-fixture-page[data-embedded-fixture] > .gallery-layout {
+  max-inline-size: none;
+  padding: 0;
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-fixture-main {
+  gap: var(--ole-spacing-12);
+  padding: var(--ole-spacing-12);
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-fixture-section {
+  min-inline-size: 0;
+}
+
+/* The message and review surfaces own their viewports. Their height must stay
+   independent of the containing iframe, which is sized from this document. */
+.agent-fixture-page[data-embedded-fixture] :is(.agent-input-history, .agent-scroll-stage) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-input-history {
+  block-size: 20rem;
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-scroll-stage {
+  --fixture-scroll-frame-edges: 0px;
+  block-size: var(--fixture-stage-size, 24rem);
+  min-block-size: 0;
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-paper-stage,
+.agent-fixture-page[data-embedded-fixture] .agent-attachment-stage[data-preview-open] {
+  --fixture-stage-size: 30rem;
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-work-surface-stage:not([data-review-open]) {
+  --fixture-stage-size: 10rem;
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-question-stage:not([data-question-open]) {
+  --fixture-stage-size: 15rem;
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-resizable-stage {
+  --fixture-stage-size: 12rem;
+}
+
+.layout-fixture[data-embedded-fixture] {
+  block-size: auto;
+  overflow: visible;
+  padding: var(--ole-spacing-12);
+  background: var(--ole-surface-layer-1);
+}
+
+.layout-fixture[data-embedded-fixture] > .gallery-presets {
+  margin-block-start: var(--ole-spacing-12);
+}
+
+.fixture-embedded-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-end: var(--ole-spacing-8);
+}
+
+/* The list and split templates provide their own scroll regions. */
+.layout-fixture[data-fixture="list"] .fixture-embedded-template {
+  block-size: 32rem;
+}
+
+.layout-fixture[data-fixture="split"] .fixture-embedded-template {
+  block-size: 26rem;
+}
+
+/* Let the coordinate example's shell shrink within the Gallery viewport. */
+.fixture-focus-viewport {
+  display: flex;
+  flex-direction: column;
+  block-size: 31rem;
+}
