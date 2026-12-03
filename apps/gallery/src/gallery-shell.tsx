@@ -10,7 +10,7 @@ import {
 } from "./gallery-filters";
 import { hasOpenModal, isSearchShortcut } from "./gallery-keyboard";
 import { releaseReferences } from "./gallery-pack-e-catalog";
-import { galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView } from "./gallery-routes";
+import { entryForCanonicalId, galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
 
@@ -24,6 +24,7 @@ const views = {
 
 const directoryHash = `#${componentDirectorySearchId}`;
 const directoryRailQuery = "(min-width: 1280px)";
+const initialDirectoryGroupId = "conversation-and-input";
 const compactToolbarQuery = "(width < 760px)";
 
 function useMediaQuery(query: string) {
@@ -172,8 +173,14 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
   const components = view === "components";
   const inlineDirectory = useMediaQuery(directoryRailQuery);
   const navigation = useGalleryFilters(view);
+  const activeDirectoryGroupId = navigation.activeCanonicalId && entryForCanonicalId(navigation.activeCanonicalId)?.asset.group;
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [railExpanded, setRailExpanded] = useState(true);
+  const [directoryGroups, setDirectoryGroups] = useState(() => ({
+    anchor: navigation.anchor,
+    defaultGroupId: activeDirectoryGroupId ?? initialDirectoryGroupId,
+    overrides: new Map<string, boolean>(),
+  }));
   const [restoration, setRestoration] = useState(0);
   const [focusRequest, setFocusRequest] = useState<{ anchor: string; cold?: boolean } | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -184,6 +191,15 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
   const pendingAnchor = useRef<typeof focusRequest>(null);
   const presentedHash = useRef<{ key: string; anchor: string | undefined } | null>(null);
   const stageFocusHash = useRef<string | null>(null);
+
+  if (components && directoryGroups.anchor !== navigation.anchor) {
+    // Opening search or filtering out the current sample can replace its hash before filters are cleared.
+    const searching = navigation.anchor === componentDirectorySearchId || navigation.query || navigation.scenario;
+    const defaultGroupId = activeDirectoryGroupId ?? (searching ? directoryGroups.defaultGroupId : initialDirectoryGroupId);
+    const overrides = new Map(directoryGroups.overrides);
+    if (activeDirectoryGroupId && overrides.get(activeDirectoryGroupId) === false) overrides.delete(activeDirectoryGroupId);
+    setDirectoryGroups({ anchor: navigation.anchor, defaultGroupId, overrides });
+  }
 
   const focusInlineSearch = useCallback(() => {
     if (search.current) search.current.focus();
@@ -359,7 +375,20 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
     setFocusRequest(request);
   }
 
+  function toggleDirectoryGroup(id: string) {
+    setDirectoryGroups((previous) => {
+      const overrides = new Map(previous.overrides);
+      const defaultOpen = previous.defaultGroupId === id;
+      const open = overrides.get(id) ?? defaultOpen;
+      if (open === defaultOpen) overrides.set(id, !open);
+      else overrides.delete(id);
+      return { ...previous, overrides };
+    });
+  }
+
   const directory = <ComponentDirectory searchRef={attachSearch} shortLabels={inlineDirectory}
+    isGroupExpanded={(id) => directoryGroups.overrides.get(id) ?? (directoryGroups.defaultGroupId === id)}
+    onToggleGroup={toggleDirectoryGroup}
     onNavigate={openDirectoryResult} onClear={() => search.current?.focus()} />;
 
   return (

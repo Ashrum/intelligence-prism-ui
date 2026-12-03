@@ -1,0 +1,59 @@
+.showcase-frame[data-showcase-conversation-pilot] > .showcase-header {
+  display: grid;
+  justify-content: stretch;
+}
+
+.showcase-frame[data-showcase-conversation-pilot] .showcase-identity h3 {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+  font-weight: 600;
+}
+
+.showcase-frame[data-showcase-conversation-pilot] > .showcase-stage {
+  padding: 0;
+}
+
+.showcase-frame[data-showcase-conversation-pilot] > .showcase-stage:has(> .gallery-embedded-stage[hidden]) {
+  display: none;
+}
+
+.conversation-showcase-provenance {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  margin-block-end: var(--ole-spacing-8);
+}
+
+.gallery-embedded-frame[data-gallery-embedded-stage="ai-conversation-directory"] {
+  --gallery-embedded-frame-height: calc(var(--gallery-embedded-content-height, 0px) + 2 * var(--ole-border-width));
+  block-size: var(--gallery-embedded-frame-height);
+  scroll-margin-block: calc(var(--gallery-topbar-size, 0px) + var(--ole-spacing-8)) var(--ole-spacing-8);
+  background: var(--ole-surface-layer-1);
+}
+
+.gallery-embedded-frame[data-gallery-embedded-stage="ai-conversation-directory"][tabindex="-1"] {
+  visibility: hidden;
+  block-size: 0;
+  border: 0;
+}
+
+.gallery-embedded-frame[data-gallery-embedded-stage="ai-conversation-directory"][data-gallery-embedded-drawer-open] {
+  block-size: max(var(--gallery-embedded-frame-height), calc(100dvh - var(--gallery-topbar-size, 0px) - var(--ole-spacing-32)));
+}
+
+.gallery-embedded-document[data-gallery-embedded="ai-conversation-directory"] > .gallery {
+  min-block-size: 0;
+  background: var(--ole-surface-layer-1);
+}
+
+.gallery-embedded-document[data-gallery-embedded="ai-conversation-directory"] .gallery-layout {
+  padding: 0;
+}
+
+.gallery-embedded-document[data-gallery-embedded="ai-conversation-directory"] .agent-fixture-main {
+  gap: var(--ole-spacing-8);
+  padding: var(--ole-spacing-12);
+}
+
+.gallery-embedded-document[data-gallery-embedded="ai-conversation-directory"] .agent-fixture-stack {
+  gap: var(--ole-spacing-8);
+}

@@ -32,12 +32,17 @@
 }
 
 .gallery-stream .showcase-identity h3 {
+  justify-self: start;
   font-size: 1.125rem;
   line-height: 1.5rem;
   font-weight: 600;
 }
 
-.showcase-frame[data-showcase-current] {
+.showcase-frame[data-showcase-in-stream]:focus-visible {
+  outline: none;
+}
+
+.showcase-frame[data-showcase-in-stream]:focus-visible > .showcase-header > .showcase-identity > h3 {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);
 }

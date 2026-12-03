@@ -16,13 +16,14 @@ const sessions: Session[] = [
   { id: "c", title: "上周课堂记录", archived: true },
 ];
 
-export function ConversationDirectoryExample() {
+export function ConversationDirectoryExample({ embedded }: { embedded: boolean }) {
   const drawer = useDrawerChannel();
   const [scenario, setScenario] = useState<DirectoryScenario>("ready");
   const [status, setStatus] = useState<DirectoryScenario | "loading">("ready");
   const [session, setSession] = useState<Session | undefined>(sessions[0]);
   const [created, setCreated] = useState<Session[]>([]);
   const timeout = useRef<number>(undefined);
+  const openTrigger = useRef<HTMLButtonElement>(null);
   const sequence = useRef(0);
   const failedFirstRead = useRef(false);
   useEffect(() => () => window.clearTimeout(timeout.current), []);
@@ -34,6 +35,7 @@ export function ConversationDirectoryExample() {
   }
 
   function openDirectory() {
+    openTrigger.current?.focus({ preventScroll: true });
     drawer.openRoot({ id: "conversation-list", host: "conversation-list", kind: "navigation", size: "md", title: "会话目录", mode: "readonly" });
     const initialFailure = scenario === "failed" && !failedFirstRead.current;
     if (initialFailure) failedFirstRead.current = true;
@@ -48,9 +50,9 @@ export function ConversationDirectoryExample() {
   }
 
   const directorySessions = scenario === "empty" ? created : [...sessions, ...created];
-  return <div className="agent-fixture-stack">
+  return <div className="agent-fixture-stack" data-conversation-directory-open={embedded && drawer.state.views.length ? "" : undefined}>
     <header className="agent-controls">
-      <Button size="sm" variant="outline" onClick={openDirectory}>打开会话目录</Button>
+      <Button ref={openTrigger} size="sm" variant="outline" aria-haspopup="dialog" onClick={openDirectory}>打开会话目录</Button>
     </header>
     <SandboxControls>
       <GallerySelect label="目录条件" options={scenarios} value={scenario} onValueChange={(next) => {
@@ -62,7 +64,7 @@ export function ConversationDirectoryExample() {
         setSession(next === "empty" || next === "forbidden" ? undefined : sessions[0]);
       }} />
     </SandboxControls>
-    <section className="agent-fixture-surface grid gap-3" aria-label="当前会话">
+    <section className={embedded ? "grid min-w-0 gap-(--ole-spacing-8)" : "agent-fixture-surface grid gap-3"} aria-label="当前会话">
       <div className="agent-controls">
         <h2 className="text-block-title">{session?.title ?? "尚未打开会话"}</h2>
         {session && <AiStateChip>{session.archived ? "已归档 · 只读" : "当前会话"}</AiStateChip>}

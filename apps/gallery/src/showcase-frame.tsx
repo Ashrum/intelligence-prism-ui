@@ -7,6 +7,7 @@ import { GallerySandbox } from "./gallery-sandbox";
 import source from "./layout-fixtures.tsx?scene-source";
 
 export const ShowcaseStreamStatus = createContext<"in-stream" | "current" | null>(null);
+export const conversationDirectoryExampleId = "ai-conversation-directory";
 
 const visibleCallbacks = new WeakMap<Element, () => void>();
 let viewportObserver: IntersectionObserver | undefined;
@@ -59,6 +60,7 @@ export function ShowcaseFrame({
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
   const inStream = streamStatus !== null;
   const current = streamStatus === "current";
+  const conversationPilot = inStream && example?.id === conversationDirectoryExampleId;
   const showReset = onReset || resettable;
   const Heading = inStream ? "h3" : "h2";
 
@@ -97,29 +99,34 @@ export function ShowcaseFrame({
     else setGeneration((previous) => previous + 1);
   }
 
+  const identifiers = <div className="showcase-identifiers"><span>{entry?.group}</span><code>{canonicalId}</code><code>{token}</code></div>;
+
   return (
     <section ref={section} id={id} className="showcase-frame" data-showcase-id={canonicalId}
       data-showcase-in-stream={inStream ? "" : undefined} data-showcase-current={current ? "" : undefined}
+      data-showcase-conversation-pilot={conversationPilot ? "" : undefined}
       aria-labelledby={headingId} lang={lang} tabIndex={-1} onFocusCapture={onActivate}>
       <header className="showcase-header" data-slot="showcase-header">
         <div className="showcase-identity">
           <Heading id={headingId}>{title ?? example?.label ?? id}</Heading>
-          <div className="showcase-identifiers"><span>{entry?.group}</span><code>{canonicalId}</code><code>{token}</code></div>
-          {example && <p>{example.action}</p>}
+          {!conversationPilot && identifiers}
+          {!conversationPilot && example && <p>{example.action}</p>}
         </div>
         <div className="showcase-actions">
-          <Button variant="outline" size="sm" render={<a href={href} target="_blank" rel="noopener noreferrer" />}><ExternalLink aria-hidden="true" />独立预览</Button>
+          <Button variant={conversationPilot ? "ghost" : "outline"} size="sm" render={<a href={href} target="_blank" rel="noopener noreferrer" />}><ExternalLink aria-hidden="true" />独立预览</Button>
           <Button type="button" variant="ghost" size="icon-sm" aria-label="复制预览 URL" title="复制预览 URL"
             onClick={() => void copyPreview()}><Copy aria-hidden="true" /></Button>
           <span aria-live="polite" aria-atomic="true" className="sr-only">{copyStatus === "copied" ? "已复制预览 URL" : copyStatus === "manual" ? "可手动复制预览 URL" : ""}</span>
+          {conversationPilot && sandboxControls && <div role="group" aria-label="演示控制" data-slot="sandbox-controls">{sandboxControls}</div>}
         </div>
         {copyStatus === "manual" && <a className="showcase-copy-fallback" href={href}>{new URL(href, window.location.origin).href}</a>}
       </header>
       <PortalScope container={portalHost}>
         <GallerySandbox key={generation} storage="memory" controlsHost={controlsHost}>
-          <div ref={stage} className="demo-canvas showcase-stage" data-slot="stage" tabIndex={-1} onKeyDown={onStageKeyDown}>{children}</div>
+          <div ref={stage} className={conversationPilot ? "showcase-stage" : "demo-canvas showcase-stage"}
+            data-slot="stage" tabIndex={-1} onKeyDown={onStageKeyDown}>{children}</div>
         </GallerySandbox>
-        {(sandboxControls || showReset) && <section className="showcase-sandbox" data-slot="sandbox-controls" aria-labelledby={sandboxHeadingId}>
+        {!conversationPilot && (sandboxControls || showReset) && <section className="showcase-sandbox" data-slot="sandbox-controls" aria-labelledby={sandboxHeadingId}>
           <div className="showcase-sandbox-heading">
             <h3 id={sandboxHeadingId}>演示设置</h3>
             {showReset && <Button data-role="sandbox-control" variant="ghost" size="sm" onClick={reset}>
@@ -131,7 +138,8 @@ export function ShowcaseFrame({
         </section>}
       </PortalScope>
       <details className="showcase-meta guide-sources" data-slot="meta">
-        <summary>选型、版本与证据</summary>
+        <summary>{conversationPilot ? "公开 API 与来源" : "选型、版本与证据"}</summary>
+        {conversationPilot && <div className="conversation-showcase-provenance">{identifiers}<p>{example.action}</p></div>}
         <dl className="review-details">
           <div><dt>制品</dt><dd><code>@ole/ui@{source.uiVersion}</code>{source.revision && <> · <code>{source.revision}</code></>}</dd></div>
           <div><dt>成熟度</dt><dd>未登记</dd></div>
