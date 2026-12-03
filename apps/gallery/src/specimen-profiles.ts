@@ -1,0 +1,464 @@
+// Phase 0 inventory for the 65 registered specimens at 26bfeed0. Component names
+// reflect the public JSX used by each specimen, including its own preset controls.
+export interface SpecimenProfile {
+  layout: "reading" | "wide" | "full-stage";
+  stageMode: "auto" | "centered-atom" | "fixed-stage" | "paper";
+  components: string[];
+  inlineDebug: boolean;
+}
+
+export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "ai-conversation-directory": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AiStateChip", "Button", "DrawerChannelHost", "Message", "PageStatePanel", "Select", "SelectItem",
+      "SelectPopup", "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-teaching-input": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AiStateChip", "Button", "Composer", "Message", "Select", "SelectItem", "SelectPopup", "SelectTrigger",
+      "SelectValue", "ToggleGroup", "ToggleGroupItem",
+    ],
+  },
+  "ai-streamed-answer": {
+    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
+    components: [
+      "AiStateChip", "Button", "CodeBlock", "Message", "MessageScroller",
+    ],
+  },
+  "ai-external-link": {
+    layout: "reading", stageMode: "auto", inlineDebug: true,
+    components: [
+      "Button", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPopup",
+      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Message",
+    ],
+  },
+  "ai-generation-approval": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue", "Tool", "Trace",
+    ],
+  },
+  "ai-original-attachment": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AiStateChip", "Attachment", "Button", "Message", "PageStatePanel", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue", "SplitReviewPane",
+    ],
+  },
+  "ai-question-basket": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AiStateChip", "BasketTrigger", "Button", "Checkbox", "DrawerChannelHost", "InlineCitation", "Message",
+      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "SplitReviewPane",
+    ],
+  },
+  "ai-paper-versions": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "Button", "Confirmation", "InlineCitation", "Message", "SplitReviewPane",
+    ],
+  },
+  "ai-work-surface": {
+    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "Button", "Field", "FieldLabel", "InlineCitation", "Input", "LeaveConfirmDialog", "Message",
+      "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
+    ],
+  },
+  "foundations": {
+    layout: "wide", stageMode: "auto", inlineDebug: true,
+    components: [
+      "Button", "Field", "FieldLabel", "PaperStage", "Popover", "PopoverClose", "PopoverDescription",
+      "PopoverPopup", "PopoverTitle", "PopoverTrigger", "PortalScope", "PrismRulerShell", "Select", "SelectItem",
+      "SelectPopup", "SelectTrigger", "SelectValue", "Switch",
+    ],
+  },
+  "controls": {
+    layout: "wide", stageMode: "auto", inlineDebug: true,
+    components: [
+      "Accordion", "AccordionItem", "AccordionPanel", "AccordionTrigger", "AlertDialog", "AlertDialogClose",
+      "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader", "AlertDialogPopup", "AlertDialogTitle",
+      "AlertDialogTrigger", "Button", "Checkbox", "Combobox", "ComboboxInput", "ComboboxItem", "ComboboxList",
+      "ComboboxPopup", "Field", "FieldDescription", "FieldError", "FieldItem", "FieldLabel", "Input", "Radio",
+      "RadioGroup", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Switch", "Tabs",
+      "TabsList", "TabsPanel", "TabsTab", "Textarea", "ToastProvider", "Toggle",
+    ],
+  },
+  "status-labels": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Badge",
+    ],
+  },
+  "top-bar": {
+    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "Badge", "Button", "Command", "CommandDialog", "CommandDialogPopup", "CommandDialogTrigger", "CommandEmpty",
+      "CommandInput", "CommandItem", "CommandList", "CommandPanel", "Kbd", "Popover", "PopoverClose",
+      "PopoverPopup", "PopoverTitle", "PopoverTrigger", "Sheet", "SheetHeader", "SheetPanel", "SheetPopup",
+      "SheetTitle", "SheetTrigger", "ToggleGroup", "ToggleGroupItem", "TopBar",
+    ],
+  },
+  "navigation-buttons": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "Button",
+    ],
+  },
+  "workbench-search": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "Button", "Command", "CommandDialog", "CommandDialogPopup", "CommandDialogTrigger", "CommandEmpty",
+      "CommandInput", "CommandItem", "CommandList", "CommandPanel", "Kbd",
+    ],
+  },
+  "chapter-tree": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "Field", "FieldLabel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "Tree",
+    ],
+  },
+  "exam-stepper": {
+    layout: "reading", stageMode: "auto", inlineDebug: true,
+    components: [
+      "Button", "Checkbox", "Field", "FieldLabel", "Fieldset", "FieldsetLegend", "Input", "Select", "SelectItem",
+      "SelectPopup", "SelectTrigger", "SelectValue", "Stepper",
+    ],
+  },
+  "breadcrumbs": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "Breadcrumb", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbList", "BreadcrumbPage", "BreadcrumbSeparator",
+    ],
+  },
+  "tabs": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "Tabs", "TabsList", "TabsPanel", "TabsTab",
+    ],
+  },
+  "pagination": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Alert", "AlertAction", "AlertDescription", "Button", "Pagination", "PaginationContent", "PaginationEllipsis",
+      "PaginationItem", "PaginationLink", "PaginationNext", "PaginationPrevious", "Select", "SelectItem",
+      "SelectPopup", "SelectTrigger", "SelectValue", "Toggle",
+    ],
+  },
+  "toolbar": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "Badge", "Button", "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "ToggleGroup", "ToggleGroupItem",
+      "Toolbar", "ToolbarButton", "ToolbarGroup",
+    ],
+  },
+  "searchable-picker": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Badge", "Combobox", "ComboboxChip", "ComboboxChips", "ComboboxChipsInput", "ComboboxEmpty", "ComboboxInput",
+      "ComboboxItem", "ComboboxList", "ComboboxPopup", "Field", "FieldDescription", "FieldLabel",
+    ],
+  },
+  "sliders": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Field", "FieldLabel", "NumberField", "NumberFieldDecrement", "NumberFieldGroup", "NumberFieldIncrement",
+      "NumberFieldInput", "Slider", "SliderValue",
+    ],
+  },
+  "date-picker": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "DatePicker",
+    ],
+  },
+  "tags-input": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "TagsInput",
+    ],
+  },
+  "editable": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "Editable",
+    ],
+  },
+  "file-upload": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Alert", "AlertDescription", "Button", "Dialog", "DialogClose", "DialogDescription", "DialogFooter",
+      "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "FileUpload",
+    ],
+  },
+  "reminders": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "Button", "Field", "FieldLabel", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
+      "PopoverTitle", "PopoverTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "ToastProvider", "Toggle", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
+    ],
+  },
+  "inline-alerts": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Alert", "AlertAction", "AlertDescription", "AlertTitle", "Button",
+    ],
+  },
+  "home-overlays": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
+      "AlertDialogPopup", "AlertDialogTitle", "AlertDialogTrigger", "Button", "ContextMenu", "ContextMenuItem",
+      "ContextMenuPopup", "ContextMenuSub", "ContextMenuSubPopup", "ContextMenuSubTrigger", "ContextMenuTrigger",
+      "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup",
+      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Popover", "PopoverClose",
+      "PopoverDescription", "PopoverPopup", "PopoverTitle", "PopoverTrigger", "PreviewCard", "PreviewCardPopup",
+      "PreviewCardTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Sheet",
+      "SheetDescription", "SheetHeader", "SheetPanel", "SheetPopup", "SheetTitle", "SheetTrigger", "ToastProvider",
+    ],
+  },
+  "scoped-overlays": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
+    components: [
+      "Button", "DatePicker", "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup",
+      "DialogTitle", "DialogTrigger", "Drawer", "DrawerDescription", "DrawerHeader", "DrawerPanel", "DrawerPopup",
+      "DrawerTitle", "DrawerTrigger", "Menu", "MenuItem", "MenuPopup", "MenuSub", "MenuSubPopup", "MenuSubTrigger",
+      "MenuTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger", "PortalScope", "Sheet",
+      "SheetDescription", "SheetHeader", "SheetPanel", "SheetPopup", "SheetTitle", "SheetTrigger", "ToastProvider",
+      "Toggle", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
+    ],
+  },
+  "inline-submission": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
+    ],
+  },
+  "loading-states": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Badge", "Button", "Progress", "ProgressIndicator", "ProgressLabel", "ProgressTrack", "Skeleton",
+    ],
+  },
+  "agent-loading": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "Confirmation", "Message", "Spinner",
+    ],
+  },
+  "page-states": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "PageStatePanel",
+    ],
+  },
+  "data-textures": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "Field", "FieldLabel", "Meter", "MeterIndicator", "MeterLabel", "MeterTrack", "MeterValue",
+      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Skeleton", "Switch",
+    ],
+  },
+  "indicators": {
+    layout: "reading", stageMode: "auto", inlineDebug: true,
+    components: [
+      "Badge", "Button", "Meter", "MeterIndicator", "MeterLabel", "MeterTrack", "MeterValue", "Progress",
+      "ProgressIndicator", "ProgressLabel", "ProgressTrack", "ProgressValue", "Toggle",
+    ],
+  },
+  "data": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "DataTable", "FilterBar", "FilterBarActions", "FilterBarBody", "FilterBarChips", "FilterBarHeader",
+      "FilterChipOptions", "FilterChipShell", "Pagination", "PaginationContent", "PaginationItem", "PaginationLink",
+      "PaginationNext", "PaginationPrevious", "ToggleGroup", "ToggleGroupItem",
+    ],
+  },
+  "reui-data-table": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "Button", "DataTable", "Input", "Separator",
+    ],
+  },
+  "filter-list-bulk": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "BulkActionBar", "Button", "Checkbox", "DataTable", "Field", "FieldLabel", "QueryFilters", "Select",
+      "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+    ],
+  },
+  "paper-sortable": {
+    layout: "wide", stageMode: "auto", inlineDebug: true,
+    components: [
+      "Button", "Sortable", "Toggle",
+    ],
+  },
+  "grading-timeline": {
+    layout: "wide", stageMode: "auto", inlineDebug: true,
+    components: [
+      "Badge", "Button", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Field", "FieldLabel", "Input",
+      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Timeline",
+    ],
+  },
+  "virtual-list": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
+    components: [
+      "Button", "Input", "Toggle", "VirtualList",
+    ],
+  },
+  "resizable-panels": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
+    components: [
+      "Button", "Field", "FieldLabel", "NumberField", "NumberFieldDecrement", "NumberFieldGroup",
+      "NumberFieldIncrement", "NumberFieldInput", "ResizableHandle", "ResizablePanel", "ResizablePanelGroup",
+      "ToggleGroup", "ToggleGroupItem", "ToggleGroupSeparator",
+    ],
+  },
+  "ai-attachment": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AiStateChip", "Attachment", "Button", "Message", "PageStatePanel", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue", "SplitReviewPane",
+    ],
+  },
+  "ai-composer": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AiStateChip", "Button", "Composer", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-message-scroller": {
+    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
+    components: [
+      "Button", "Message", "MessageScroller", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-message": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Avatar", "AvatarFallback", "InlineCitation", "Message", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-trace": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AiStateChip", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Trace",
+    ],
+  },
+  "ai-tool": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tool",
+    ],
+  },
+  "ai-confirmation": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Button", "Confirmation", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-state-chip": {
+    layout: "reading", stageMode: "auto", inlineDebug: true,
+    components: [
+      "AiStateChip", "Badge", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-inline-citation": {
+    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    components: [
+      "Button", "InlineCitation", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-code-block": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AiStateChip", "Button", "CodeBlock",
+    ],
+  },
+  "split-review-pane": {
+    layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
+    components: [
+      "Button", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
+    ],
+  },
+  "list": {
+    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AppShell", "BasketTrigger", "Button", "DrawerChannelHost", "Field", "FieldLabel", "FilterChipShell",
+      "FilterSummaryList", "Input", "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger",
+      "SelectValue", "Tabs", "TabsList", "TabsTab",
+    ],
+  },
+  "split": {
+    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AppShell", "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutSplit", "ToggleGroup",
+      "ToggleGroupItem", "ToggleGroupSeparator",
+    ],
+  },
+  "form": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AppShell", "Button", "DrawerChannelHost", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
+      "LayoutForm", "LeaveConfirmDialog", "ProcessHost",
+    ],
+  },
+  "focus": {
+    layout: "full-stage", stageMode: "paper", inlineDebug: false,
+    components: [
+      "AppShell", "Button", "DrawerChannelHost", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
+      "InspectorSlot", "PaperStage", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
+      "PopoverTitle", "PopoverTrigger", "PortalScope", "PrismRulerShell", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue", "Textarea", "ToggleGroup", "ToggleGroupItem", "ToggleGroupSeparator",
+    ],
+  },
+  "grading": {
+    layout: "full-stage", stageMode: "paper", inlineDebug: false,
+    components: [
+      "AppShell", "Badge", "Button", "Checkbox", "DrawerChannelHost", "Field", "FieldDescription", "FieldError",
+      "FieldLabel", "Input", "LayoutSplit", "LeaveConfirmDialog",
+    ],
+  },
+  "fixture-overlays": {
+    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "AppShell", "Button", "Checkbox", "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutList",
+      "LeaveConfirmDialog", "Popover", "PopoverPopup", "PopoverTrigger", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue", "ToastProvider", "WorkbenchDialog",
+    ],
+  },
+  "states": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AppShell", "DrawerChannelHost", "LayoutList", "PageStatePanel",
+    ],
+  },
+  "ai-input-recovery": {
+    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
+    components: [
+      "Button", "Composer", "Input", "Message", "MessageScroller", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue",
+    ],
+  },
+  "ai-tool-approval": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue", "Tool", "Trace",
+    ],
+  },
+  "ai-document-basket": {
+    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
+    components: [
+      "BasketTrigger", "Button", "DrawerChannelHost", "Field", "FieldLabel", "InlineCitation", "Input",
+      "LeaveConfirmDialog", "Message", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
+    ],
+  },
+};

@@ -698,7 +698,7 @@ for (const width of [1440, 390]) {
 
 for (const [route, width] of [[legacy("focus"), 1440], ["/preview/focus", 390]]) {
   test(`G6 Focus backdrop, coordinates, inspector, nested paper portals and resets on ${route}`, () => scenario(width, async (page) => {
-    await open(page, "/", ".gallery-shell");
+    await open(page, "/components", ".gallery-shell");
     await setGalleryPreference(page, "Density", "Compact");
     await open(page, route, '[data-paper-backdrop="focus"]');
     const fixture = page.locator('.layout-fixture[data-fixture="focus"]');

@@ -1,8 +1,8 @@
 import {
-  Button, PortalScope, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Button, Input, PortalScope, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
   Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger, type OleDensity,
 } from "@ole/ui";
-import { ArrowLeft, ClipboardList, Info, LayoutGrid, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Workflow } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, Copy, Info, LayoutGrid, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Workflow } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { ComponentDirectory, EmptyGalleryResults, GalleryScenarioFilters, ReferenceLinks } from "./gallery-index";
 import {
@@ -10,14 +10,14 @@ import {
 } from "./gallery-filters";
 import { hasOpenModal, isSearchShortcut } from "./gallery-keyboard";
 import { releaseReferences } from "./gallery-pack-e-catalog";
-import { entryForCanonicalId, galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView } from "./gallery-routes";
+import { entryForCanonicalId, galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView, type LegacyGalleryView } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
 
 export { useGalleryNavigation } from "./gallery-filters";
 
 const views = {
-  components: { label: "组件", short: "组件", icon: LayoutGrid, title: "组件 Gallery" },
+  components: { label: "组件", short: "组件", icon: LayoutGrid, title: "组件画廊" },
   agent: { label: "Agent 操作样例", short: "Agent", icon: Workflow, title: "OLE Agent 操作样例" },
   review: { label: "验收清单", short: "验收", icon: ClipboardList, title: "验收清单" },
 } as const;
@@ -27,7 +27,7 @@ const directoryRailQuery = "(min-width: 1280px)";
 const initialDirectoryGroupId = "conversation-and-input";
 const compactToolbarQuery = "(width < 760px)";
 
-function useMediaQuery(query: string) {
+export function useMediaQuery(query: string) {
   return useSyncExternalStore((onChange) => {
     const media = window.matchMedia(query);
     media.addEventListener("change", onChange);
@@ -35,17 +35,17 @@ function useMediaQuery(query: string) {
   }, () => window.matchMedia(query).matches);
 }
 
-function isPlainLinkClick(event: MouseEvent) {
+export function isPlainLinkClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
 function GalleryViewNavigation({ view, location, navigate }: {
-  view: GalleryView;
+  view: LegacyGalleryView;
   location: URL;
   navigate: (url: URL, view: GalleryView) => void;
 }) {
-  return <nav className="gallery-view-navigation" aria-label="Gallery 页面">
-    {(Object.keys(views) as GalleryView[]).map((key) => {
+  return <nav className="gallery-view-navigation" aria-label="画廊页面">
+    {(["components", "agent", "review"] as const).map((key) => {
       const { label, short, icon: Icon } = views[key];
       const href = linkToGalleryView(location, key);
       return <Button key={key} variant={view === key ? "secondary" : "ghost"} size="xs" aria-label={label} title={label}
@@ -62,8 +62,8 @@ function GalleryViewNavigation({ view, location, navigate }: {
   </nav>;
 }
 
-function Wordmark() {
-  return <a href={galleryHref()} className="wordmark" aria-label="OLE UI Gallery">
+export function Wordmark({ onClick }: { onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+  return <a href={galleryHref()} className="wordmark" aria-label="OLE UI 画廊" onClick={onClick}>
     <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span><span className="wordmark-label">OLE UI</span>
   </a>;
 }
@@ -98,7 +98,7 @@ function GalleryProvenance() {
         <div className="gallery-provenance">
           <PopoverTitle>版本与依据</PopoverTitle>
           <dl>
-            <div><dt>Gallery 构建解析</dt><dd><code>@ole/ui@{uiVersion}</code></dd></div>
+            <div><dt>画廊构建版本</dt><dd><code>@ole/ui@{uiVersion}</code></dd></div>
             {sha && <div><dt>{revision ? "组件仓源码" : "工作树基准提交"}</dt><dd><code>{sha}</code></dd></div>}
           </dl>
           {unbound && <p className="text-ui-meta text-muted-foreground">{unbound}</p>}
@@ -118,13 +118,49 @@ function GalleryProvenance() {
   );
 }
 
-type GallerySurfaceProps = { theme: "light" | "dark"; density: OleDensity; children: ReactNode };
+export function GalleryStatus() {
+  const { revision, baseRevision, uiVersion } = sceneSource;
+  const sha = revision ?? baseRevision;
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
 
-function GallerySurface({ theme, density, children, onSkipToContent }: GallerySurfaceProps & {
+  async function copyRevision() {
+    if (!sha) return;
+    try {
+      await navigator.clipboard.writeText(sha);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("manual");
+    }
+  }
+
+  return <footer className="gallery-sidebar-version" data-gallery-status="" data-visual-scope="chrome" data-gallery-revision={sha ?? undefined}
+    data-gallery-revision-kind={revision ? "source" : sha ? "worktree-base" : undefined}>
+    <code className="gallery-version" title={revision ? "组件仓源码" : sha ? "工作树基准提交" : "提交不可用"}>
+      {uiVersion}{sha && <> · {sha.slice(0, 8)}</>}
+    </code>
+    {sha && <Button variant="ghost" size="icon-xs" aria-label="复制完整提交 SHA" title="复制完整提交 SHA"
+      onClick={() => void copyRevision()}>{copyStatus === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</Button>}
+    <span role="status">{copyStatus === "copied" ? "已复制" : copyStatus === "manual" ? "请选择并复制" : ""}</span>
+    {copyStatus === "manual" && sha && <Input aria-label="完整提交 SHA" size="sm" readOnly value={sha}
+      className="max-w-96" onFocus={(event) => event.currentTarget.select()} />}
+  </footer>;
+}
+
+export type GalleryTheme = "light" | "dark";
+export type GallerySurfaceProps = { theme: GalleryTheme; density: OleDensity; children: ReactNode };
+
+export function GallerySurface({ theme, density, children, onSkipToContent, documentation }: GallerySurfaceProps & {
   onSkipToContent?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  documentation?: boolean;
 }) {
   const portals = useRef<HTMLDivElement>(null);
-  return <div className="gallery gallery-shell" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
+  const { revision, baseRevision, uiVersion } = sceneSource;
+  const sha = revision ?? baseRevision;
+  return <div className={documentation ? "gallery gallery-shell bg-background" : "gallery gallery-shell"}
+    data-gallery-document={documentation ? "" : undefined} data-gallery-phase-one={documentation ? "" : undefined}
+    data-visual-scope={documentation ? "chrome" : undefined} data-gallery-ui-version={uiVersion}
+    data-gallery-revision={sha ?? undefined} data-gallery-revision-kind={revision ? "source" : sha ? "worktree-base" : undefined}
+    data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
     <PortalScope container={portals} oleContext={theme} oleDensity={density}>
       <a className="skip-link" href="#gallery-main" onClick={onSkipToContent}>跳转到内容</a>
       {children}
@@ -155,7 +191,7 @@ export function GalleryPreview({ theme, density, preferences, title, legacyHref,
       data-slot={missingId ? "gallery-preview-error" : "gallery-preview"}>
       <div className="gallery-canvas">
         <div className="gallery-preview-heading">
-          <Button variant="ghost" size="sm" render={<a href={galleryHref("components")} />}><ArrowLeft aria-hidden="true" />返回组件 Gallery</Button>
+          <Button variant="ghost" size="sm" render={<a href={galleryHref("components")} />}><ArrowLeft aria-hidden="true" />返回组件画廊</Button>
           <h1 ref={heading} className="gallery-page-title" tabIndex={missingId ? -1 : undefined}>{title}</h1>
           {missingId && <p>预览 ID <code>{missingId}</code> 暂无独立页面。</p>}
           {legacyHref && <Button variant="outline" size="sm" render={<a href={galleryReferenceHref(legacyHref)} />}>在原入口打开样例</Button>}
@@ -166,8 +202,8 @@ export function GalleryPreview({ theme, density, preferences, title, legacyHref,
   </GallerySurface>;
 }
 
-export function GalleryShell({ view, theme, density, preferences, children }: GallerySurfaceProps & {
-  view: GalleryView;
+export function LegacyGalleryShell({ view, theme, density, preferences, children }: GallerySurfaceProps & {
+  view: LegacyGalleryView;
   preferences: ReactNode;
 }) {
   const components = view === "components";
@@ -281,7 +317,7 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
     let observer: MutationObserver | undefined;
     function focusTarget() {
       const target = document.getElementById(anchor);
-      if (!target || !main.current?.contains(target)) return false;
+      if (!(target instanceof HTMLElement) || !main.current?.contains(target)) return false;
       // The historic color link targets a heading inside the Foundations Stage.
       if (anchor === "prism-colors") target.tabIndex = -1;
       target.focus({ preventScroll: true, focusVisible: cold ? false : undefined });
@@ -302,7 +338,7 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
       cancelAnimationFrame(frame);
       observer?.disconnect();
     };
-  }, [focusRequest]);
+  }, [focusRequest, view]);
 
   const openSearch = useCallback(() => {
     const current = new URL(window.location.href);
@@ -317,7 +353,7 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented || hasOpenModal()) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (inlineDirectory && event.key === "Escape" && document.activeElement === search.current && searchOrigin.current) {
+      if (inlineDirectory && event.key === "Escape" && document.activeElement === search.current && searchOrigin.current?.isConnected) {
         event.preventDefault();
         searchOrigin.current.focus();
         searchOrigin.current = null;
@@ -335,7 +371,7 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
     const target = new URL(event.currentTarget.href);
     event.preventDefault();
     const sameAnchor = target.hash === window.location.hash;
-    navigation.navigate(target);
+    navigation.navigate(target, view);
     if (sameAnchor) presentAnchor(galleryAnchor(target.hash));
   }
 
@@ -386,10 +422,11 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
     });
   }
 
+  const railVisible = inlineDirectory && railExpanded;
   const directory = <ComponentDirectory searchRef={attachSearch} shortLabels={inlineDirectory}
     isGroupExpanded={(id) => directoryGroups.overrides.get(id) ?? (directoryGroups.defaultGroupId === id)}
-    onToggleGroup={toggleDirectoryGroup}
-    onNavigate={openDirectoryResult} onClear={() => search.current?.focus()} />;
+    onToggleGroup={toggleDirectoryGroup} onNavigate={openDirectoryResult}
+    onClear={() => search.current?.focus({ preventScroll: true })} />;
 
   return (
     <GalleryNavigationContext.Provider value={navigation}>
@@ -397,17 +434,18 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
       <Sheet open={directoryOpen && !inlineDirectory} onOpenChange={setDirectoryOpen} onOpenChangeComplete={finishDirectoryClose}>
         <header className="gallery-topbar" data-slot="gallery-topbar">
           <div className="gallery-brand">
-            {components && (inlineDirectory ? (
+            {components && inlineDirectory && (
               <Button size="icon-sm" variant="ghost" aria-controls="gallery-directory-rail" aria-expanded={railExpanded}
                 aria-label={railExpanded ? "折叠组件目录" : "展开组件目录"} title={railExpanded ? "折叠组件目录" : "展开组件目录"}
                 onClick={() => setRailExpanded((before) => !before)}>
                 {railExpanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
               </Button>
-            ) : (
+            )}
+            {components && !inlineDirectory && (
               <SheetTrigger ref={directoryTrigger} aria-label="组件目录" title="组件目录" render={<Button size="icon-sm" variant="ghost" />}>
                 <PanelLeftOpen aria-hidden="true" />
               </SheetTrigger>
-            ))}
+            )}
             <Wordmark />
           </div>
           <GalleryViewNavigation view={view} location={navigation.url} navigate={navigation.navigate} />
@@ -419,17 +457,16 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
                 event.preventDefault();
                 openSearch();
               }}><Search aria-hidden="true" /></Button>
-            <GalleryPreferences>{preferences}</GalleryPreferences>
-            <GalleryProvenance />
+            <GalleryPreferences>{preferences}</GalleryPreferences><GalleryProvenance />
           </div>
         </header>
-        <div className="gallery-content" data-directory={components && inlineDirectory && railExpanded ? "expanded" : undefined}>
+        <div className="gallery-content" data-directory={components && railVisible ? "expanded" : undefined}>
           {components && <nav id="gallery-directory-rail" className="gallery-directory-rail" aria-label="组件目录"
-            hidden={!inlineDirectory || !railExpanded}>{inlineDirectory && railExpanded && directory}</nav>}
-          <main ref={main} id="gallery-main" className="gallery-main" tabIndex={-1} onClick={navigateInCanvas}>
+            hidden={!railVisible}>{railVisible && directory}</nav>}
+          <main ref={main} id="gallery-main" className="gallery-main" data-gallery-view={view} tabIndex={-1} onClick={navigateInCanvas}>
             <div className="gallery-canvas">
               <h1 className="gallery-page-title">{views[view].title}</h1>
-              {components && <GalleryScenarioFilters announceCount={!inlineDirectory || !railExpanded}
+              {components && <GalleryScenarioFilters announceCount={!railVisible}
                 onClear={() => (search.current ?? main.current)?.focus({ preventScroll: true })} />}
               {components && !navigation.matchedCanonicalIds.size && <EmptyGalleryResults />}
               {children}
@@ -438,7 +475,10 @@ export function GalleryShell({ view, theme, density, preferences, children }: Ga
         </div>
         {components && !inlineDirectory && (
           <SheetPopup side="left" className="max-w-[20rem]" initialFocus={search}
-            finalFocus={() => pendingAnchor.current ? false : directoryTrigger.current ?? true}
+            finalFocus={() => {
+              if (pendingAnchor.current) return false;
+              return directoryTrigger.current || true;
+            }}
             closeProps={{ "aria-label": "关闭组件目录" }}>
             <SheetHeader><SheetTitle>组件目录</SheetTitle></SheetHeader>
             <div className="gallery-directory-drawer">{directory}</div>

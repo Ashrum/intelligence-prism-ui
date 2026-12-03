@@ -101,7 +101,7 @@ async function sourceLink(page, id) {
 
 test("G1 production entry points, reload, module/font/license bytes and deep-linked sources", () => scenario(async (page) => {
   let homeSource;
-  for (const route of ["/", "/components", "/preview/top-bar"]) {
+  for (const route of ["/#teacher-topbar", "/components", "/preview/top-bar"]) {
     const target = route.includes("/preview/") ? '[data-slot="gallery-preview"]' : "#gallery-main";
     await open(page, route, target);
     await page.reload();
@@ -128,13 +128,13 @@ test("G1 production entry points, reload, module/font/license bytes and deep-lin
       const href = await page.getByRole("link", { name: "Geist 字体许可" }).getAttribute("href");
       assert.match((await fetchResource(page, href, /^text\/plain/)).toString(), /SIL OPEN FONT LICENSE/i);
     } else {
-      await page.getByRole("link", { name: "返回组件 Gallery" }).first().click();
+      await page.getByRole("link", { name: "返回组件画廊" }).first().click();
       await page.locator("#gallery-main #teacher-topbar").waitFor();
     }
   }
   await open(page, "/preview/no-such-specimen", '[data-slot="gallery-preview-error"]');
   await page.getByRole("heading", { name: "找不到预览" }).and(page.locator(":focus")).waitFor();
-  await page.getByRole("link", { name: "返回组件 Gallery" }).click();
+  await page.getByRole("link", { name: "返回组件画廊" }).click();
   await page.locator("#gallery-main").waitFor();
 }));
 
@@ -257,7 +257,7 @@ async function reflowedActions(page) {
 test("G2 actual canvas budget, desktop collapse, group state and narrow reflow", async () => {
   for (const [width, height] of [[1440, 900], [1920, 1080], [390, 844], [320, 820]]) {
     await scenario(async (page) => {
-      await open(page, "/", "#gallery-main");
+      await open(page, "/components", "#gallery-main");
       const shell = page.locator('[data-slot="gallery-topbar"]');
       assert.equal(Math.round((await shell.boundingBox()).height), 52);
       const budgets = await checkWidths(page);
@@ -318,7 +318,7 @@ test("G2 native Chrome 400% zoom at 1280px and focus return with the narrow layo
     const settings = await context.newPage();
     await settings.goto("chrome://settings/appearance");
     const zoom = settings.locator("select#zoomLevel");
-    await open(page, "/", "#gallery-main");
+    await open(page, "/components", "#gallery-main");
     const original = await zoom.inputValue();
     try {
       await zoom.selectOption("1");
@@ -344,7 +344,7 @@ test("G2 native Chrome 400% zoom at 1280px and focus return with the narrow layo
 });
 
 test("G4 scoped Ctrl/Meta+K, modal priority, keyboard selection, return focus and independent preview", () => scenario(async (page) => {
-  await open(page, "/", "#gallery-main");
+  await open(page, "/components", "#gallery-main");
   for (const key of ["Control+k", "Meta+k"]) {
     await page.locator("#gallery-main").focus();
     await page.keyboard.press(key);
@@ -396,7 +396,7 @@ test("G4 scoped Ctrl/Meta+K, modal priority, keyboard selection, return focus an
 }));
 
 test("G3 pilot slots, reset controls and actual link destinations", () => scenario(async (page) => {
-  await open(page, "/", "#gallery-main");
+  await open(page, "/components", "#gallery-main");
   for (const id of titles) {
     const item = frame(page, id);
     assert.equal(await item.count(), 1, id);
@@ -410,7 +410,7 @@ test("G3 pilot slots, reset controls and actual link destinations", () => scenar
 
 
 test("G3 resetting teacher navigation restores the initial status and unread notices, preserving an adjacent draft", () => scenario(async (page) => {
-  await open(page, "/", "#teacher-topbar");
+  await open(page, "/components", "#teacher-topbar");
   const top = frame(page, "top-bar");
   const stage = top.locator('[data-slot="stage"]');
   const draft = page.locator("#inline-submission input").first();

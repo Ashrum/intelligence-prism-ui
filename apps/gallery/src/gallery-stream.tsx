@@ -5,11 +5,14 @@ import { galleryRouteGroups, type GalleryEntry } from "./gallery-routes";
 import { ShowcaseStreamStatus } from "./showcase-frame";
 import "./gallery-stream.css";
 
-export function GalleryStream({ theme, density, renderSample }: GalleryDisplay & { renderSample: (entry: GalleryEntry) => ReactNode }) {
+export function GalleryStream({ theme, density, renderSample, audit = false }: GalleryDisplay & {
+  renderSample: (entry: GalleryEntry) => ReactNode;
+  audit?: boolean;
+}) {
   const { matchedCanonicalIds, activeCanonicalId, query, scenario } = useGalleryNavigation();
   const filtered = Boolean(query || scenario);
 
-  return <div className="gallery-stream">
+  return <div className="gallery-stream" data-audit={audit ? "" : undefined}>
     {galleryRouteGroups.map(({ id, label, anchor, entries }) => {
       const matches = entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId));
       return matches.length > 0 && <section key={id} className="gallery-stream-group" data-gallery-stream-group={id} aria-labelledby={anchor}>

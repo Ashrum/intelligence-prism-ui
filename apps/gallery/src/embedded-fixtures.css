@@ -1,6 +1,6 @@
 .agent-fixture-page[data-embedded-fixture] {
   min-block-size: 0;
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-embedded-surface, var(--ole-surface-layer-1));
 }
 
 .agent-fixture-page[data-embedded-fixture] > .gallery-layout {
@@ -16,6 +16,24 @@
 .agent-fixture-page[data-embedded-fixture] .agent-fixture-section {
   min-inline-size: 0;
 }
+
+.teaching-input-receipt-title {
+  color: var(--ole-text-primary);
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
+.agent-fixture-page[data-embedded-fixture] .agent-fixture-main:has([data-teaching-input-scene]) {
+  padding: clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-20));
+}
+
+[data-teaching-input-scene] .teaching-input-receipt-title {
+  font-size: calc((var(--ole-typography-scale-metadata-font-size) + var(--ole-typography-scale-ui-control-font-size)) / 2);
+  font-weight: 500;
+}
+
+[data-teaching-input-scene] .agent-controls:empty { display: none; }
 
 /* The message and review surfaces own their viewports. Their height must stay
    independent of the containing iframe, which is sized from this document. */
@@ -56,7 +74,7 @@
   block-size: auto;
   overflow: visible;
   padding: var(--ole-spacing-12);
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-embedded-surface, var(--ole-surface-layer-1));
 }
 
 .layout-fixture[data-embedded-fixture] > .gallery-presets {

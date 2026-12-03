@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { findGalleryExamples } from "./gallery-catalog";
+import { librarySelectionForAnchor } from "./gallery-library-categories";
 import {
-  entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange,
+  componentDirectorySearchId, entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange, goldenSpecimenId,
   galleryRouteGroups, galleryScenarios, subscribeToGalleryLocation, type GalleryView,
 } from "./gallery-routes";
 
-export const componentDirectorySearchId = "component-directory-search";
+export { componentDirectorySearchId } from "./gallery-routes";
 
 const scenarioOptions = new Map<string, { labels: Set<string>; hits: Set<string> }>();
 for (const { value, label, hits } of galleryScenarios) {
@@ -33,11 +34,17 @@ function matchingQueryIds(query: string) {
 
 function hashTarget(url: URL, view: GalleryView) {
   const anchor = galleryAnchor(url.hash);
-  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view === "components")) return { anchor };
+  if (view === "specimen" && !anchor) return { anchor: undefined, canonicalId: goldenSpecimenId };
+  const flow = view === "components" || view === "audit";
+  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view !== "agent" && view !== "review")) return { anchor };
+  if (view === "library" && anchor) {
+    const selection = librarySelectionForAnchor(anchor);
+    if (selection.anchor) return { anchor, ids: selection.entries.map(({ canonicalId }) => canonicalId) };
+  }
   const groups = groupsForView(view);
   const group = groups.find((candidate) => candidate.anchor === anchor);
   if (group) return { anchor, ids: group.entries.map(({ canonicalId }) => canonicalId) };
-  const colorHeading = anchor === "prism-colors" && view === "components";
+  const colorHeading = anchor === "prism-colors" && flow;
   const entry = colorHeading ? entryForCanonicalId("foundations") : entryForFlowAnchor(anchor);
   if (!entry || !groups.some(({ entries }) => entries.includes(entry))) return undefined;
   return { anchor: colorHeading ? anchor : entry.flowAnchor, ids: [entry.canonicalId], canonicalId: entry.canonicalId };
@@ -73,6 +80,10 @@ function withHashPriority(url: URL, view: GalleryView) {
 }
 
 function withFilterPriority(url: URL, view: GalleryView) {
+  if (view === "specimen") {
+    if (url.searchParams.has("query") || url.searchParams.has("scenario")) url.searchParams.set("view", view);
+    return url;
+  }
   const ids = hashTarget(url, view)?.ids;
   if (!ids) return url;
   const { query, scenario } = filterSelection(url);
@@ -84,19 +95,29 @@ function withFilterPriority(url: URL, view: GalleryView) {
 
 const locationHref = () => window.location.href;
 
-function writeLocation(url: URL, replace = false) {
+function writeLocation(url: URL, replace = false, focusOwner?: "control") {
   if (url.href === locationHref()) return false;
   if (replace) window.history.replaceState(window.history.state, "", url);
   else window.history.pushState(window.history.state, "", url);
-  window.dispatchEvent(new Event(galleryLocationChange));
+  window.dispatchEvent(focusOwner
+    ? new CustomEvent(galleryLocationChange, { detail: { focusOwner } })
+    : new Event(galleryLocationChange));
   return true;
 }
 
 export function linkToGalleryView(current: URL, view: GalleryView, hash = "") {
+  if (view === "library") {
+    const next = new URL(galleryHref(), current);
+    if (hash) {
+      next.searchParams.set("view", view);
+      next.hash = hash;
+    }
+    return next;
+  }
   const next = new URL(current);
   next.pathname = galleryHref(view === "components" ? "components" : "");
   setSearchParameter(next, "view", view === "components" ? "" : view);
-  next.hash = hash;
+  next.hash = hash || (view === "specimen" ? goldenSpecimenId : "");
   return next;
 }
 
@@ -106,7 +127,10 @@ export function galleryLinkHref(url: URL) {
 
 export function useGalleryFilters(view: GalleryView) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, locationHref);
-  const url = useMemo(() => withHashPriority(new URL(href), view), [href, view]);
+  const url = useMemo(() => {
+    const next = new URL(href);
+    return view === "specimen" ? next : withHashPriority(next, view);
+  }, [href, view]);
   const { query, scenario } = filterSelection(url);
   const anchor = hashTarget(url, view);
   const editInHistory = useRef(false);
@@ -145,9 +169,9 @@ export function useGalleryFilters(view: GalleryView) {
     writeLocation(next);
   }
 
-  const navigate = useCallback((next: URL, nextView = view) => {
+  const navigate = useCallback((next: URL, nextView = view, focusOwner?: "control") => {
     finishQuery();
-    writeLocation(withHashPriority(next, nextView));
+    writeLocation(withHashPriority(next, nextView), false, focusOwner);
   }, [finishQuery, view]);
 
   const matches = useMemo(() => {

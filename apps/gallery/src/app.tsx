@@ -81,7 +81,10 @@ import { EmbeddedDocument, readEmbeddedDisplay, subscribeToEmbeddedDisplay } fro
 import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
 import { GalleryReview } from "./gallery-index";
-import { GalleryPreview, GalleryShell } from "./gallery-shell";
+import { GalleryLibrary } from "./gallery-library";
+import { GalleryOverview } from "./gallery-overview";
+import { GalleryDocumentationShell } from "./gallery-documentation-shell";
+import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import {
   galleryHref, galleryLocationHref, legacyHrefForEntry, previewHref, readGalleryRoute, subscribeToGalleryLocation, type GalleryEntry,
@@ -102,6 +105,7 @@ import { PaperSortableDemo } from "./paper-sortable-demo";
 import { DataTableCandidateDemo } from "./reui-data-table-demo";
 import { DatePickerDemo, EditableDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
 import { ShowcaseFrame } from "./showcase-frame";
+import { SpecimenShell } from "./specimen-shell";
 
 const LayoutFixtures = lazy(async () => ({ default: (await import("./layout-fixtures")).LayoutFixtures }));
 const PackEFixtures = lazy(async () => ({ default: (await import("./pack-e-fixtures")).PackEFixtures }));
@@ -565,11 +569,31 @@ export function App() {
     </GalleryPreview>;
   }
 
-  return (
-    <GalleryShell view={route.view} theme={theme} density={density} preferences={preferences}>
-      {route.view !== "components" ? <GalleryReview teacherOnly={route.view === "agent"} /> : (
-        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} />
-      )}
-    </GalleryShell>
-  );
+  let content: ReactNode;
+  switch (route.view) {
+    case "specimen":
+      content = <SpecimenShell key={route.entry.canonicalId} entry={route.entry} theme={theme} density={density} renderHomeSample={renderHomeSample} />;
+      break;
+    case "overview":
+      content = <GalleryOverview />;
+      break;
+    case "library":
+      content = <GalleryLibrary renderHomeSample={renderHomeSample} theme={theme} density={density} />;
+      break;
+    case "components":
+    case "audit":
+      content = <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit={route.view === "audit"} />;
+      break;
+    default:
+      content = <GalleryReview teacherOnly={route.view === "agent"} />;
+  }
+
+  if (route.view === "components" || route.view === "agent" || route.view === "review") {
+    return <LegacyGalleryShell view={route.view} theme={theme} density={density} preferences={preferences}>
+      {content}
+    </LegacyGalleryShell>;
+  }
+  return <GalleryDocumentationShell view={route.view} theme={theme} density={density} onThemeChange={changeTheme}>
+    {content}
+  </GalleryDocumentationShell>;
 }

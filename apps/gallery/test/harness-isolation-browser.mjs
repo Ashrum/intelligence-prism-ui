@@ -228,7 +228,7 @@ async function observeEmbeddedCallback(page, key) {
 
 test("G4 a lazy Stage removes its drawer and old read on unmount, then reopens with local focus and IDs", async (t) => {
   const page = await scenario(t, 390);
-  await page.goto(new URL("/", base).href);
+  await page.goto(new URL("/components", base).href);
   const counts = await observeEmbeddedCallback(page, "directoryReads");
   const card = page.locator('[data-showcase-id="ai-conversation-directory"]');
   const iframe = '[data-gallery-embedded-stage="ai-conversation-directory"]';

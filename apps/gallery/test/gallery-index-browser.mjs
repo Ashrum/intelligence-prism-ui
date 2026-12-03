@@ -4,6 +4,7 @@ import { after, before, test } from "node:test";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5188/";
+const componentsHref = "/components";
 const directoryBreakpoint = 1280;
 let browser;
 
@@ -41,9 +42,56 @@ async function checkTargets(scope) {
   }
 }
 
+test("overview has a closed semantic frame and accessible related components", async () => {
+  for (const width of [1440, 390]) {
+    await scenario(width, async (page) => {
+      await open(page, "?view=overview");
+      const table = page.getByRole("table", { name: "样例索引" });
+      const frame = page.getByRole("region", { name: "样例索引表格区域" });
+      const box = await frame.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = "var(--ole-surface-layer-0)";
+        probe.style.display = "none";
+        node.append(probe);
+        const surface = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return {
+          borders: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
+          radius: style.borderTopLeftRadius, xl: style.getPropertyValue("--ole-radius-lg"),
+          overflow: [style.overflowX, style.overflowY], scrollWidth: node.scrollWidth - node.clientWidth,
+          background: style.backgroundColor, surface,
+        };
+      });
+      assert.deepEqual(box.borders, ["1px", "1px", "1px", "1px"]);
+      assert.equal(box.radius, box.xl.trim());
+      assert.deepEqual(box.overflow, ["hidden", "hidden"]);
+      assert.equal(box.scrollWidth, 0);
+      assert.equal(box.background, box.surface);
+
+      const row = table.locator('tr[data-specimen-id="ai-teaching-input"]');
+      const preview = row.locator(".gallery-overview-component-preview");
+      if (width >= 768) {
+        assert.deepEqual(await preview.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return [style.whiteSpace, style.textOverflow, node.getClientRects().length];
+        }), ["nowrap", "ellipsis", 1]);
+      } else assert.equal(await preview.isVisible(), false);
+
+      const trigger = row.getByRole("button", { name: /个关联组件$/ });
+      await trigger.press("Enter");
+      const popup = page.getByRole("dialog", { name: "关联组件" });
+      await popup.getByText("Composer", { exact: true }).waitFor();
+      await page.keyboard.press("Escape");
+      await popup.waitFor({ state: "hidden" });
+      assert.equal(await trigger.evaluate((node) => document.activeElement === node), true);
+    });
+  }
+});
+
 for (const width of [390, 1440]) {
   test(`Gallery index titles and source targets fit at ${width}px`, () => scenario(width, async (page) => {
-    for (const href of ["./", "?view=agent", "?view=review"]) {
+    for (const href of [componentsHref, "?view=agent", "?view=review"]) {
       await open(page, href);
       const typography = await page.getByRole("heading", { level: 1 }).evaluate((heading) => {
         const { fontSize, lineHeight, fontWeight } = getComputedStyle(heading);
@@ -58,7 +106,7 @@ for (const width of [390, 1440]) {
       await checkTargets(metadata);
       await page.keyboard.press("Escape");
       await metadata.waitFor({ state: "hidden" });
-      if (href !== "./") await checkTargets(page);
+      if (href !== componentsHref) await checkTargets(page);
       if (href === "?view=agent") {
         assert.equal(await page.locator(".guide-sources > summary").count(), 9);
         await page.locator(".guide-sources > summary").first().click({ position: { x: 12, y: 22 } });
@@ -105,18 +153,18 @@ for (const [width, height] of [
   [760, 900], [480, 844], [390, 844], [320, 844],
 ]) {
   test(`Gallery shell and main canvas reflow at ${width}×${height}`, () => scenario(width, async (page) => {
-    for (const href of ["./", "?view=agent", "?view=review"]) {
+    for (const href of [componentsHref, "?view=agent", "?view=review"]) {
       await open(page, href);
       const main = page.getByRole("main");
       const topBar = page.locator('[data-slot="gallery-topbar"]');
       const current = topBar.locator('[aria-current="page"]');
-      assert.equal(await current.getAttribute("href"), href === "./" ? "/components" : `/${href}`);
+      assert.equal(await current.getAttribute("href"), href === componentsHref ? href : `/${href}`);
       assert.equal((await topBar.boundingBox()).height, 52);
       assert.equal(await main.evaluate((element) => element.scrollWidth === element.clientWidth), true);
       assert.ok((await main.locator(".gallery-canvas").boundingBox()).width <= 1680);
       const rail = page.getByRole("navigation", { name: "组件目录", exact: true });
       const trigger = topBar.getByRole("button", { name: "组件目录", exact: true });
-      if (href === "./" && width >= directoryBreakpoint) {
+      if (href === componentsHref && width >= directoryBreakpoint) {
         const streamLeft = (await main.locator(".gallery-stream").boundingBox()).x;
         assert.equal(streamLeft - (await main.boundingBox()).x, 24);
         await rail.getByRole("searchbox").waitFor();
@@ -132,9 +180,9 @@ for (const [width, height] of [
         assert.deepEqual(wrapped, []);
       } else {
         assert.equal(await rail.count(), 0);
-        assert.equal(await trigger.count(), href === "./" ? 1 : 0);
+        assert.equal(await trigger.count(), href === componentsHref ? 1 : 0);
       }
-      if (href === "./" && width === directoryBreakpoint - 1) {
+      if (href === componentsHref && width === directoryBreakpoint - 1) {
         const hiddenRail = page.locator('nav[aria-label="组件目录"][hidden]');
         assert.equal(await hiddenRail.count(), 1);
         assert.equal(await hiddenRail.isVisible(), false);
@@ -151,7 +199,7 @@ for (const [width, height] of [
 }
 
 test("the directory searches both names and keeps the full title available", () => scenario(directoryBreakpoint, async (page) => {
-  await open(page, "./");
+  await open(page, componentsHref);
   const rail = page.getByRole("navigation", { name: "组件目录" });
   const search = rail.getByRole("searchbox");
   const shortLabel = "生成进度与审批";
@@ -219,7 +267,7 @@ test("search restores manually expanded groups without selecting a sample", () =
 }));
 
 test("the mobile drawer keeps the full title when using the short search term", () => scenario(390, async (page) => {
-  await open(page, "./");
+  await open(page, componentsHref);
   await page.getByRole("button", { name: "组件目录", exact: true }).press("Enter");
   const drawer = page.getByRole("dialog", { name: "组件目录" });
   await drawer.getByRole("searchbox").fill("生成进度与审批");

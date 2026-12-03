@@ -532,7 +532,7 @@ test("G3/G4/G6 65-item walkthrough, explicit host lifetimes, environment ownersh
   const noMatch = "phase2-no-such-component-45";
   const settle = () => page.waitForTimeout(450);
   try {
-    await page.goto(new URL("/", base).href);
+    await page.goto(new URL("/components", base).href);
     await page.waitForFunction(() => document.querySelectorAll("#gallery-main [data-showcase-id]").length === 65);
     await page.evaluate(() => document.fonts.ready);
     await search.focus();

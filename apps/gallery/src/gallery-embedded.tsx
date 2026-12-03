@@ -1,7 +1,9 @@
 import { Button, type OleDensity } from "@ole/ui";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
-import { embeddedHref, type GalleryEntry } from "./gallery-routes";
+import { gallerySearchRequest, hasOpenModal, isGallerySearchAvailable } from "./gallery-keyboard";
+import { embeddedHostParameter, embeddedHref, type GalleryEntry } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
+import { specimenProfiles } from "./specimen-profiles";
 import "./gallery-embedded.css";
 
 export type GalleryDisplay = { theme: "light" | "dark"; density: OleDensity };
@@ -9,10 +11,15 @@ export type GalleryDisplay = { theme: "light" | "dark"; density: OleDensity };
 const readyMessage = "ole-gallery-embedded-ready";
 const displayMessage = "ole-gallery-embedded-display";
 const sizeMessage = "ole-gallery-embedded-size";
+const specimenParameter = "specimen";
 const activePopup = ':is([role="alertdialog"], [role="dialog"], [role="listbox"], [role="menu"], [role="tooltip"]):is([data-open], [data-ending-style])';
 
 type ViewportMode = "content" | "floating" | "viewport";
 type EmbeddedSize = { contentHeight: number; viewportMode: ViewportMode };
+
+export function hasEmbeddedSpecimenToolbar() {
+  return window.parent !== window && new URLSearchParams(window.location.search).get(specimenParameter) === "1";
+}
 
 function embeddedViewportMode(host: HTMLElement): ViewportMode {
   // Full-viewport drawers expose their open state. Anchored popups only need room to place their content.
@@ -78,7 +85,15 @@ export function EmbeddedDocument({ entry, theme, density, children }: GalleryDis
     });
     window.parent.postMessage({ type: readyMessage, id }, origin);
     reportSize();
+    function onKey(event: KeyboardEvent) {
+      if (!isGallerySearchAvailable(event)) return;
+      event.preventDefault();
+      window.parent.postMessage({ type: gallerySearchRequest, id }, origin);
+    }
+    const supportsGallerySearch = hasEmbeddedSpecimenToolbar();
+    if (supportsGallerySearch) document.addEventListener("keydown", onKey);
     return () => {
+      if (supportsGallerySearch) document.removeEventListener("keydown", onKey);
       dimensions.disconnect();
       popups.disconnect();
       if (frame !== undefined) window.cancelAnimationFrame(frame);
@@ -97,15 +112,22 @@ export function EmbeddedDocument({ entry, theme, density, children }: GalleryDis
     link.relList.add("noopener", "noreferrer");
   }
 
+  const specimenEmbed = hasEmbeddedSpecimenToolbar();
+  const libraryEmbed = window.parent !== window && !specimenEmbed &&
+    new URLSearchParams(window.location.search).get(embeddedHostParameter) === "library";
   return <div ref={host} className="gallery-embedded-document" data-gallery-embedded={entry.canonicalId} data-ole-context={theme}
-    data-ole-density={density} role="region"
+    data-specimen-embedded={specimenEmbed || undefined} data-gallery-library-preview={libraryEmbed || undefined}
+    data-ole-density={density} role="region" data-visual-scope="stage" data-stage-mode={specimenProfiles[entry.canonicalId]?.stageMode ?? "auto"}
     aria-label={entry.example.label} tabIndex={-1} onClickCapture={openCrossReference}>{children}</div>;
 }
 
-function ActiveEmbeddedStage({ entry, theme, density, frame, ready, onReady }: GalleryDisplay & {
-  entry: GalleryEntry; frame: RefObject<HTMLIFrameElement | null>; ready: boolean; onReady: (ready: boolean) => void;
+function ActiveEmbeddedStage({ entry, theme, density, frame, ready, onReady, externalPresets }: GalleryDisplay & {
+  entry: GalleryEntry; frame: RefObject<HTMLIFrameElement | null>; ready: boolean; onReady: (ready: boolean) => void; externalPresets?: boolean;
 }) {
-  const [src] = useState(() => embeddedHref(entry.canonicalId, theme, density));
+  const [src] = useState(() => {
+    const href = embeddedHref(entry.canonicalId, theme, density);
+    return externalPresets ? `${href}&${specimenParameter}=1` : href;
+  });
   const [size, setSize] = useState<EmbeddedSize>();
   const wasViewportOpen = useRef(false);
   const viewportOpen = size?.viewportMode === "viewport";
@@ -121,6 +143,9 @@ function ActiveEmbeddedStage({ entry, theme, density, frame, ready, onReady }: G
       const { type, id, contentHeight, viewportMode } = event.data ?? {};
       if (id !== entry.canonicalId) return;
       if (type === readyMessage) updateDisplay();
+      if (type === gallerySearchRequest && externalPresets && document.activeElement === stage && !hasOpenModal()) {
+        window.dispatchEvent(new Event(gallerySearchRequest));
+      }
       if (type === sizeMessage && Number.isSafeInteger(contentHeight) && contentHeight > 0
         && (viewportMode === "content" || viewportMode === "floating" || viewportMode === "viewport")) {
         setSize({ contentHeight, viewportMode });
@@ -130,7 +155,7 @@ function ActiveEmbeddedStage({ entry, theme, density, frame, ready, onReady }: G
     window.addEventListener("message", onMessage);
     updateDisplay();
     return () => window.removeEventListener("message", onMessage);
-  }, [density, entry.canonicalId, frame, onReady, theme]);
+  }, [density, entry.canonicalId, externalPresets, frame, onReady, theme]);
 
   useLayoutEffect(() => {
     if (viewportOpen || wasViewportOpen.current) frame.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -174,4 +199,15 @@ export function EmbeddedShowcase({ entry, current, theme, density }: GalleryDisp
       {active && <ActiveEmbeddedStage entry={entry} theme={theme} density={density} frame={frame} ready={ready} onReady={setReady} />}
     </div>
   </ShowcaseFrame>;
+}
+
+export function EmbeddedSpecimenStage({ entry, theme, density, frame }: GalleryDisplay & {
+  entry: GalleryEntry; frame: RefObject<HTMLIFrameElement | null>;
+}) {
+  const [ready, setReady] = useState(false);
+  return <div className="gallery-embedded-stage" aria-busy={!ready}>
+    {!ready && <p className="text-ui-meta" role="status">正在准备演示…</p>}
+    <ActiveEmbeddedStage entry={entry} theme={theme} density={density} frame={frame} ready={ready} onReady={setReady}
+      externalPresets />
+  </div>;
 }

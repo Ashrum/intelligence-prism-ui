@@ -19,6 +19,8 @@ import { GallerySandbox, SandboxControls, useFixtureDelay, useSessionStorageEnab
 import { SubmissionForm, SubmissionTitleField, useTitleSubmission } from "./inline-submission-demo";
 import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
 import "./embedded-fixtures.css";
+import { specimenProfiles } from "./specimen-profiles";
+import { hasEmbeddedSpecimenToolbar } from "./gallery-embedded";
 
 export function LayoutFixtureLinks() {
   return (
@@ -110,7 +112,7 @@ function FixtureShell({
       topBar={{ context: switcher, actions }}
       overlays={overlayHost}>
       {sandbox ? <div className="grid h-full min-w-0 grid-rows-[minmax(10rem,1fr)_auto] overflow-y-auto">
-        <div className="min-h-0 min-w-0" ref={sandbox.stage} tabIndex={-1} data-slot="stage">{children}</div>
+        <div className="min-h-0 min-w-0" ref={sandbox.stage} tabIndex={-1} data-slot="stage" data-visual-scope="component">{children}</div>
         <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">
           <FixtureResetButton onReset={sandbox.onReset} />
           <div ref={sandbox.controlsHost} />
@@ -525,7 +527,7 @@ function FocusPaper({ edge, embedded, toolbar, onReset, resetFocus, portals }: F
   return (
     <PaperPilotFrame dark kind="focus" portals={portals}>{(paperPortal) => (
       <>
-        <div className="focus-paper-pilot-stage" data-slot={embedded ? undefined : "stage"}>
+        <div className="focus-paper-pilot-stage" data-slot={embedded ? undefined : "stage"} data-visual-scope={embedded ? undefined : "component"}>
           <div className="pilot-paper-actions">
             <PaperReadingHelp label="纸外阅读选项" title="复核工作区" triggerRef={outsideHelp}
               description="在外框切换阅读方式，辅助栏继续保留当前草稿。" />
@@ -909,7 +911,8 @@ function FormFixture({ onFixtureChange, embedded, routeLink }: {
     <FixtureShell embedded={embedded} switcher={embedded ? <SandboxControls>{switcher}</SandboxControls>
       : <FixtureIdentity routeLink={routeLink} onRouteClick={leaveFromLink} switcher={switcher} />}>
       <div className="pilot-form-fixture">
-        <SubmissionForm className="pilot-assignment-form" data-slot={embedded ? undefined : "stage"} onSubmit={() => submit("submit")}>
+        <SubmissionForm className="pilot-assignment-form" data-slot={embedded ? undefined : "stage"}
+          data-visual-scope={embedded ? undefined : "component"} onSubmit={() => submit("submit")}>
           <ProcessHost ownsHeader title="评分配置" steps={<span>当前步骤 · 设置评分规则</span>}
             actions={actions} onAction={submit}
             save={(state, run) => <Action disabled={state.disabled} onClick={run}>保存</Action>}
@@ -1165,6 +1168,7 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
   const stage = useRef<HTMLDivElement>(null);
   const standaloneLink = embedded ? undefined : routeLink;
   const Component = fixture === "form" || fixture === "grading" ? null : components[fixture];
+  const stageMode = specimenProfiles[fixture === "overlays" ? "fixture-overlays" : fixture]?.stageMode ?? "auto";
 
   useLayoutEffect(() => setFixture(initialFixture), [initialFixture]);
 
@@ -1198,16 +1202,16 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
 
   return (
     <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} data-fixture={fixture}
-      data-embedded-fixture={embedded ? "" : undefined} className="layout-fixture" lang="zh">
+      data-embedded-fixture={embedded ? "" : undefined} data-visual-scope={embedded ? undefined : "stage"}
+      data-stage-mode={embedded ? undefined : stageMode} className="layout-fixture" lang="zh">
       <PortalScope container={embedded ? portalHost : undefined} oleContext={theme} oleDensity={density}>
         <GallerySandbox key={`${fixture}-${generation}`} storage={embedded ? "memory" : "session"} controlsHost={controlsHost}>
           <LeaveGuardProvider>
             <DrawerChannelProvider>
               {embedded ? <>
                 <FixtureDrawerViewport />
-                <div ref={stage} tabIndex={-1} data-slot="stage">{content}</div>
-                <EmbeddedPresets>
-                  <FixtureResetButton onReset={sandbox.onReset} />
+                <div ref={stage} tabIndex={-1} data-slot="stage" data-visual-scope="component">{content}</div>
+                <EmbeddedPresets external={hasEmbeddedSpecimenToolbar()} reset={<FixtureResetButton onReset={sandbox.onReset} />}>
                   <div ref={controlsHost} />
                 </EmbeddedPresets>
               </> : content}

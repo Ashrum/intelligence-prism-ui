@@ -6,10 +6,11 @@ import {
 } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
 import { GallerySandbox, SandboxControls } from "./gallery-sandbox";
+import { hasEmbeddedSpecimenToolbar } from "./gallery-embedded";
 import { EmbeddedPresets } from "./gallery-presets";
 import { ExampleDetails } from "./gallery-index";
 import { legacyPackEExamples } from "./gallery-pack-e-catalog";
-import { galleryHref } from "./gallery-routes";
+import { galleryHref, goldenSpecimenId } from "./gallery-routes";
 import type { GalleryExample } from "./gallery-catalog";
 import { ToolsApproval } from "./pack-e-approval";
 import { OriginalAttachmentExample } from "./pack-e-attachments";
@@ -20,6 +21,7 @@ import { PaperVersionsExample, QuestionBasketExample } from "./pack-e-paper";
 import { TeachingInputExample, clearTeachingInputStorage } from "./pack-e-teaching-input";
 import { DocumentBasket, clearWorkSurfacePreference } from "./pack-e-work-surface";
 import { FixtureDrawerViewport } from "./fixture-viewport";
+import { specimenProfiles } from "./specimen-profiles";
 import "./embedded-fixtures.css";
 
 type PackEPage = { example: GalleryExample; fixture: boolean };
@@ -387,12 +389,12 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
   </div>;
 }
 
-const examples: Record<string, (portalReady: boolean) => ReactNode> = {
+const examples: Record<string, (portalReady: boolean, externalPresets: boolean) => ReactNode> = {
   "ai-input-recovery": (portalReady) => <InputRecovery portalReady={portalReady} />,
   "ai-tool-approval": () => <ToolsApproval />,
   "ai-document-basket": (portalReady) => <DocumentBasket portalReady={portalReady} />,
   "ai-conversation-directory": () => <ConversationDirectoryExample />,
-  "ai-teaching-input": (portalReady) => <TeachingInputExample portalReady={portalReady} />,
+  "ai-teaching-input": (portalReady, externalPresets) => <TeachingInputExample portalReady={portalReady} externalPresets={externalPresets} />,
   "ai-streamed-answer": () => <StreamedAnswer />,
   "ai-external-link": (portalReady) => <ExternalLinkExample portalReady={portalReady} />,
   "ai-generation-approval": () => <ToolsApproval generation />,
@@ -422,29 +424,31 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
   const stage = useRef<HTMLDivElement>(null);
   const { example, fixture } = page;
   const renderExample = examples[example.id];
+  const specimenToolbar = embedded && hasEmbeddedSpecimenToolbar();
+  const externalPresets = specimenToolbar && example.id === goldenSpecimenId;
   useLayoutEffect(() => {
     if (generation) stage.current?.focus({ preventScroll: true });
   }, [generation]);
 
   function resetExample() {
-    if (!embedded && example.id === "ai-teaching-input") clearTeachingInputStorage();
+    if (!embedded && example.id === goldenSpecimenId) clearTeachingInputStorage();
     if (!embedded && (example.id === "ai-document-basket" || example.id === "ai-work-surface")) clearWorkSurfacePreference();
     setGeneration((value) => value + 1);
   }
 
   if (!renderExample) throw new Error(`Missing interactive Gallery example ${example.id}`);
-  const controls = <>
-    <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={resetExample}>重置演示</Button>
-    <div ref={controlsHost} />
-  </>;
+  const resetControl = <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={resetExample}>重置演示</Button>;
+  const controls = <div ref={controlsHost} />;
 
   return <div className="gallery agent-fixture-page" data-embedded-fixture={embedded ? "" : undefined}
+    data-visual-scope={embedded ? undefined : "stage"}
+    data-stage-mode={embedded ? undefined : specimenProfiles[example.id]?.stageMode ?? "auto"}
     data-ole-context={theme} data-ole-density={density} data-prism-theme={theme} lang="zh">
     {!embedded && <a className="skip-link" href="#gallery-main">跳转到操作样例</a>}
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
     <div className="gallery-layout">
       {!embedded && <header className="agent-fixture-header">
-        <Button size="sm" variant="ghost" render={<a href={galleryHref()} />}>OLE UI Gallery</Button>
+        <Button size="sm" variant="ghost" render={<a href={galleryHref()} />}>OLE UI 画廊</Button>
         <nav className="agent-controls" aria-label="样例目录">
           <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=agent")} />}>Agent 操作样例</Button>
           <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=review&query=Agent+组件")} />}>Agent 组件</Button>
@@ -456,18 +460,20 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
           <h1 className="text-xl font-semibold">{example.label}</h1>
           <p className="text-sm text-muted-foreground">{example.fidelity}</p>
         </header>}
-        <div ref={stage} data-slot="stage" tabIndex={-1} className="min-w-0">
+        <div ref={stage} data-slot="stage" data-visual-scope="component"
+          data-stage-mode={specimenProfiles[example.id]?.stageMode ?? "auto"} tabIndex={-1} className="min-w-0">
           <GallerySandbox key={generation} storage={embedded ? "memory" : "session"} controlsHost={controlsHost}>
             <LeaveGuardProvider>
               <DrawerChannelProvider>
                 {embedded && <FixtureDrawerViewport />}
-                {renderExample(portalHost !== null)}
+                {renderExample(portalHost !== null, externalPresets)}
               </DrawerChannelProvider>
             </LeaveGuardProvider>
           </GallerySandbox>
         </div>
-        {embedded ? <EmbeddedPresets>{controls}</EmbeddedPresets> : <>
-          <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">{controls}</section>
+        {embedded ? (externalPresets ? null :
+          <EmbeddedPresets external={specimenToolbar} reset={resetControl}>{controls}</EmbeddedPresets>) : <>
+          <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">{resetControl}{controls}</section>
           <details className="agent-fixture-details">
             <summary>公开 API、来源与相关样例</summary>
             <ExampleDetails example={example} fixture={fixture} />

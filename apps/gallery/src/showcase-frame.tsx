@@ -1,13 +1,20 @@
 import { Button, PortalScope } from "@ole/ui";
 import { Copy, ExternalLink, RotateCcw } from "lucide-react";
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEventHandler, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEventHandler, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { ExampleDetails } from "./gallery-index";
 import { entryForSample, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
 import { EmbeddedPresets } from "./gallery-presets";
 import { GallerySandbox } from "./gallery-sandbox";
+import { specimenProfiles } from "./specimen-profiles";
 import source from "./layout-fixtures.tsx?scene-source";
 
 export const ShowcaseStreamStatus = createContext<"in-stream" | "current" | null>(null);
+export const SpecimenShowcaseMount = createContext<{
+  controlsHost: RefObject<HTMLDivElement | null>;
+  staticControlsHost: HTMLDivElement | null;
+  reset: RefObject<(() => void) | null>;
+} | null>(null);
 
 const visibleCallbacks = new WeakMap<Element, () => void>();
 let viewportObserver: IntersectionObserver | undefined;
@@ -51,6 +58,7 @@ export function ShowcaseFrame({
   const example = entry?.example;
   const href = previewHref(canonicalId);
   const streamStatus = useContext(ShowcaseStreamStatus);
+  const specimenMount = useContext(SpecimenShowcaseMount);
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const portalHost = useRef<HTMLDivElement>(null);
@@ -92,12 +100,29 @@ export function ShowcaseFrame({
     }
   }
 
-  function reset() {
+  const reset = useCallback(() => {
     copyRequest.current++;
     setCopyStatus("idle");
     if (onReset) onReset();
     else setGeneration((previous) => previous + 1);
-  }
+  }, [onReset]);
+  const specimenReset = specimenMount?.reset;
+  useLayoutEffect(() => {
+    if (!specimenReset) return;
+    specimenReset.current = reset;
+    return () => { specimenReset.current = null; };
+  }, [reset, specimenReset]);
+
+  if (specimenMount) return (
+    <PortalScope container={portalHost}>
+      <GallerySandbox key={generation} storage="memory" controlsHost={specimenMount.controlsHost}>
+        <div ref={stage} className="specimen-inline-component" data-slot="stage" data-visual-scope="component"
+          lang={lang} tabIndex={-1} onKeyDown={onStageKeyDown}>{children}</div>
+      </GallerySandbox>
+      {specimenMount.staticControlsHost && sandboxControls && createPortal(sandboxControls, specimenMount.staticControlsHost)}
+      <div ref={portalHost} data-gallery-stage-portals={canonicalId} />
+    </PortalScope>
+  );
 
   const identifiers = <div className="showcase-identifiers"><span>{entry?.group}</span><code>{canonicalId}</code><code>{token}</code></div>;
   const resetControl = showReset && <Button data-role="sandbox-control" variant="ghost" size="sm" onClick={reset}>
@@ -107,6 +132,7 @@ export function ShowcaseFrame({
 
   return (
     <section ref={section} id={id} className="showcase-frame" data-showcase-id={canonicalId}
+      data-visual-scope="stage" data-stage-mode={specimenProfiles[canonicalId]?.stageMode ?? "auto"}
       data-showcase-in-stream={inStream ? "" : undefined} data-showcase-current={current ? "" : undefined}
       aria-labelledby={headingId} lang={lang} tabIndex={-1} onFocusCapture={onActivate}>
       <header className="showcase-header" data-slot="showcase-header">
@@ -127,7 +153,7 @@ export function ShowcaseFrame({
       <PortalScope container={portalHost}>
         <GallerySandbox key={generation} storage="memory" controlsHost={controlsHost}>
           <div ref={stage} className={inStream ? "showcase-stage" : "demo-canvas showcase-stage"}
-            data-slot="stage" tabIndex={-1} onKeyDown={onStageKeyDown}>{children}</div>
+            data-slot="stage" data-visual-scope={embeddedControls ? undefined : "component"} tabIndex={-1} onKeyDown={onStageKeyDown}>{children}</div>
         </GallerySandbox>
         {(sandboxControls || showReset) && (inStream
           ? <EmbeddedPresets>{resetControl}{sandboxControls}{controlsMount}</EmbeddedPresets>

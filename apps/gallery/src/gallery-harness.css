@@ -334,3 +334,81 @@
   .gallery-view-navigation a { padding-inline: var(--ole-spacing-4); }
   .gallery-topbar-actions .gallery-version { display: none; }
 }
+
+.gallery-shell[data-gallery-phase-one] {
+  --gallery-status-size: 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.gallery-shell[data-gallery-phase-one] .gallery-content { flex: 1 0 auto; }
+
+.gallery-shell[data-gallery-phase-one] .gallery-directory-rail {
+  block-size: calc(100dvh - var(--gallery-topbar-size) - var(--gallery-status-size));
+}
+
+.gallery-shell[data-gallery-phase-one] .gallery-main :focus-visible {
+  scroll-margin-block-end: var(--gallery-status-size);
+}
+
+.gallery-main:is([data-gallery-view="overview"], [data-gallery-view="specimen"]) > .gallery-canvas {
+  --gallery-primary-gutter: var(--ole-spacing-12);
+  max-inline-size: none;
+  padding-inline: var(--gallery-primary-gutter);
+}
+
+.gallery-main[data-gallery-view="overview"] > .gallery-canvas,
+.gallery-main[data-gallery-view="specimen"] > .gallery-canvas:has(> [data-specimen-layout="wide"]) {
+  max-inline-size: calc(1280px + 2 * var(--gallery-primary-gutter));
+}
+
+.gallery-main[data-gallery-view="specimen"] > .gallery-canvas:has(> [data-specimen-layout="reading"]) {
+  max-inline-size: calc(960px + 2 * var(--gallery-primary-gutter));
+}
+
+.gallery-main[data-gallery-view="overview"] .gallery-page-title {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-page-title-font-size);
+  font-weight: var(--ole-typography-scale-page-title-font-weight);
+  line-height: var(--ole-typography-scale-page-title-line-height);
+}
+
+.gallery-status {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: var(--ole-z-index-shell);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-4);
+  min-block-size: var(--gallery-status-size);
+  padding-inline: var(--gallery-content-padding);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+}
+
+@media (width >= 768px) {
+  .gallery-shell[data-gallery-phase-one] .gallery-content[data-directory="expanded"] {
+    grid-template-columns: var(--gallery-rail-size) minmax(0, 1fr);
+  }
+
+  .gallery-shell[data-gallery-phase-one] .gallery-directory-rail:not([hidden]) { display: block; }
+
+  .gallery-shell[data-gallery-phase-one] .gallery-main[data-gallery-view="audit"] > .gallery-canvas {
+    margin-inline: 0;
+    padding-inline-start: var(--ole-spacing-24);
+  }
+
+  .gallery-main:is([data-gallery-view="overview"], [data-gallery-view="specimen"]) > .gallery-canvas {
+    --gallery-primary-gutter: var(--ole-spacing-24);
+    padding-block-start: var(--ole-spacing-24);
+  }
+}
+
+@media (width < 360px) {
+  .gallery-shell[data-gallery-phase-one] .gallery-nav-short { display: inline; }
+  .gallery-shell[data-gallery-phase-one] .gallery-nav-icon { display: none; }
+}
