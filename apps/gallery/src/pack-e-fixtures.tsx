@@ -18,6 +18,7 @@ import { ConversationDirectoryExample, ExternalLinkExample } from "./pack-e-conv
 import { PaperVersionsExample, QuestionBasketExample } from "./pack-e-paper";
 import { TeachingInputExample, clearTeachingInputStorage } from "./pack-e-teaching-input";
 import { DocumentBasket, clearWorkSurfacePreference } from "./pack-e-work-surface";
+import { conversationDirectoryExampleId } from "./showcase-frame";
 
 type PackEPage = { example: GalleryExample; fixture: boolean };
 
@@ -384,11 +385,11 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
   </div>;
 }
 
-const examples: Record<string, (portalReady: boolean) => ReactNode> = {
+const examples: Record<string, (portalReady: boolean, embedded: boolean) => ReactNode> = {
   "ai-input-recovery": (portalReady) => <InputRecovery portalReady={portalReady} />,
   "ai-tool-approval": () => <ToolsApproval />,
   "ai-document-basket": (portalReady) => <DocumentBasket portalReady={portalReady} />,
-  "ai-conversation-directory": () => <ConversationDirectoryExample />,
+  [conversationDirectoryExampleId]: (_, embedded) => <ConversationDirectoryExample embedded={embedded} />,
   "ai-teaching-input": (portalReady) => <TeachingInputExample portalReady={portalReady} />,
   "ai-streamed-answer": () => <StreamedAnswer />,
   "ai-external-link": (portalReady) => <ExternalLinkExample portalReady={portalReady} />,
@@ -419,6 +420,7 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
   const stage = useRef<HTMLDivElement>(null);
   const { example, fixture } = page;
   const renderExample = examples[example.id];
+  const conversationPilot = embedded && example.id === conversationDirectoryExampleId;
   useLayoutEffect(() => {
     if (generation) stage.current?.focus({ preventScroll: true });
   }, [generation]);
@@ -430,8 +432,13 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
   }
 
   if (!renderExample) throw new Error(`Missing interactive Gallery example ${example.id}`);
+  const controls = <>
+    <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={resetExample}>重置演示</Button>
+    <div ref={controlsHost} />
+  </>;
+
   return <div className="gallery" data-ole-context={theme} data-ole-density={density} data-prism-theme={theme} lang="zh">
-    <a className="skip-link" href="#gallery-main">跳转到操作样例</a>
+    {!conversationPilot && <a className="skip-link" href="#gallery-main">跳转到操作样例</a>}
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
     <div className="gallery-layout">
       {!embedded && <header className="agent-fixture-header">
@@ -443,25 +450,27 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
         {themeSelector}
       </header>}
       <main id="gallery-main" data-gallery-example={example.id} tabIndex={-1} className="agent-fixture-main">
-        <header className="grid gap-1.5">
+        {!conversationPilot && <header className="grid gap-1.5">
           <h1 className="text-xl font-semibold">{example.label}</h1>
           <p className="text-sm text-muted-foreground">{example.fidelity}</p>
-        </header>
+        </header>}
         <div ref={stage} data-slot="stage" tabIndex={-1} className="min-w-0">
           <GallerySandbox key={generation} storage={embedded ? "memory" : "session"} controlsHost={controlsHost}>
             <LeaveGuardProvider>
-              <DrawerChannelProvider>{renderExample(portalHost !== null)}</DrawerChannelProvider>
+              <DrawerChannelProvider>{renderExample(portalHost !== null, embedded)}</DrawerChannelProvider>
             </LeaveGuardProvider>
           </GallerySandbox>
         </div>
-        <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">
-          <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={resetExample}>重置演示</Button>
-          <div ref={controlsHost} />
-        </section>
-        <details className="agent-fixture-details">
-          <summary>公开 API、来源与相关样例</summary>
-          <ExampleDetails example={example} fixture={fixture} />
-        </details>
+        {conversationPilot ? <details className="conversation-directory-presets guide-sources" data-slot="sandbox-controls">
+          <summary>场景预置</summary>
+          <div className="agent-controls">{controls}</div>
+        </details> : <>
+          <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">{controls}</section>
+          <details className="agent-fixture-details">
+            <summary>公开 API、来源与相关样例</summary>
+            <ExampleDetails example={example} fixture={fixture} />
+          </details>
+        </>}
       </main>
     </div>
     </PortalScope>

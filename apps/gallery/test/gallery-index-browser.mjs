@@ -177,6 +177,7 @@ test("the expanded desktop directory follows the hash and groups can be disclose
   const active = rail.getByRole("link", { name: "教师工作台顶栏", exact: true });
   const adjacent = rail.getByRole("link", { name: "导航按钮", exact: true });
   const group = rail.getByRole("button", { name: "导航与选择", exact: true });
+  assert.equal(await rail.getByRole("button", { expanded: true }).count(), 1);
   assert.equal(await active.getAttribute("aria-current"), "location");
   assert.notEqual(await active.evaluate((link) => getComputedStyle(link).backgroundColor),
     await adjacent.evaluate((link) => getComputedStyle(link).backgroundColor));
@@ -195,6 +196,24 @@ test("the expanded desktop directory follows the hash and groups can be disclose
   await page.waitForFunction(() => document.activeElement?.id === "navigation-buttons");
   assert.equal(await adjacent.getAttribute("aria-current"), "location");
   assert.equal((await page.locator('[data-slot="gallery-topbar"]').boundingBox()).y, 0);
+}));
+
+test("search restores manually expanded groups without selecting a sample", () => scenario(1440, async (page) => {
+  await open(page, "/components");
+  const rail = page.getByRole("navigation", { name: "组件目录", exact: true });
+  const conversation = rail.getByRole("button", { name: "会话与输入", exact: true });
+  const navigation = rail.getByRole("button", { name: "导航与选择", exact: true });
+  assert.equal(await conversation.getAttribute("aria-expanded"), "true");
+  assert.equal(await rail.getByRole("button", { expanded: true }).count(), 1);
+  await navigation.press("Enter");
+  await conversation.press("Enter");
+  const search = rail.getByRole("searchbox");
+  await search.fill("会话与重试");
+  await rail.getByRole("link", { name: "会话与重试", exact: true }).waitFor();
+  await search.fill("");
+  assert.equal(await conversation.getAttribute("aria-expanded"), "false");
+  assert.equal(await navigation.getAttribute("aria-expanded"), "true");
+  assert.equal(await rail.locator('[aria-current="location"]').count(), 0);
 }));
 
 test("the mobile drawer keeps the full title when using the short search term", () => scenario(390, async (page) => {

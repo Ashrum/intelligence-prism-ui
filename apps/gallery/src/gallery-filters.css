@@ -73,7 +73,6 @@
   border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
 }
 
-.gallery-main [data-showcase-current],
 .review-example[aria-current="location"] {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);

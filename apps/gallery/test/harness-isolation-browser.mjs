@@ -234,7 +234,16 @@ test("G4 a lazy Stage removes its drawer and old read on unmount, then reopens w
   assert.deepEqual(await counts(), { started: 0, returned: 0 });
   await button(card, "加载演示").click();
   const frame = page.frameLocator(iframe);
-  await slots(frame);
+  async function checkEmbeddedPreset() {
+    const summary = controlsOf(frame).locator("summary");
+    await summary.waitFor();
+    assert.equal(await reset(frame).isVisible(), false);
+    assert.equal(await frame.getByRole("heading", { level: 1 }).count(), 0);
+    await summary.press("Enter");
+    await slots(frame);
+    await summary.press("Enter");
+  }
+  await checkEmbeddedPreset();
   await traceEmbeddedCallback(frame, 350, "directoryReads");
   const trigger = button(stageOf(frame), "打开会话目录");
   await trigger.press("Enter");
@@ -250,7 +259,7 @@ test("G4 a lazy Stage removes its drawer and old read on unmount, then reopens w
   assert.deepEqual(await counts(), { started: 1, returned: 0 });
 
   await button(card, "加载演示").click();
-  await slots(frame);
+  await checkEmbeddedPreset();
   await trigger.press("Enter");
   await button(dialog, "课堂导入").waitFor();
   const owner = await dialog.evaluate((node) => {

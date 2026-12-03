@@ -1,6 +1,6 @@
 import { Button, FilterBar, Input, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@ole/ui";
 import { ArrowUpRight, ChevronDown, Search } from "lucide-react";
-import { useId, useState, type MouseEventHandler, type Ref } from "react";
+import { useId, type MouseEventHandler, type Ref } from "react";
 import { exampleHref, type GalleryExample } from "./gallery-catalog";
 import { directoryShortLabels } from "./gallery-directory-labels";
 import { componentDirectorySearchId, galleryLinkHref, useGalleryNavigation } from "./gallery-filters";
@@ -47,14 +47,15 @@ function ClearGalleryFilters({ onClear }: { onClear: () => void }) {
   return <Button type="button" size="xs" variant="outline" onClick={() => { clearFilters(); onClear(); }}>清除筛选</Button>;
 }
 
-export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear }: {
+export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear, isGroupExpanded, onToggleGroup }: {
   searchRef: Ref<HTMLInputElement>;
   onNavigate: MouseEventHandler<HTMLAnchorElement>;
   shortLabels: boolean;
   onClear: () => void;
+  isGroupExpanded: (id: string) => boolean;
+  onToggleGroup: (id: string) => void;
 }) {
   const { url, query, scenario, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
-  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
   const directoryId = useId();
   const filtered = Boolean(query || scenario);
   return (
@@ -66,19 +67,14 @@ export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear
       <div className="directory-groups">
         {groups.map(({ id, label, entries, total }) => {
           const groupId = `${directoryId}-${id}`;
-          const open = entries.length > 0 && (filtered || !closed.has(id));
+          const open = entries.length > 0 && (filtered || isGroupExpanded(id));
           const count = filtered ? `${entries.length} / ${total}` : String(entries.length);
           return <div className="directory-group" key={id} data-gallery-directory-group={id} data-empty={!entries.length || undefined}>
             <h2>{filtered && open ? <span className="directory-group-caption">
               <span>{label}</span><span className="gallery-capsule-count" data-gallery-group-count="">{count}</span>
             </span> : <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={groupId}
               aria-description={`${count} 个样例`} disabled={!entries.length}
-              aria-label={label} className="directory-group-toggle" onClick={() => setClosed((before) => {
-                const next = new Set(before);
-                if (next.has(id)) next.delete(id);
-                else next.add(id);
-                return next;
-              })}>
+              aria-label={label} className="directory-group-toggle" onClick={() => onToggleGroup(id)}>
               <ChevronDown aria-hidden="true" /><span>{label}</span><span aria-hidden="true" data-gallery-group-count="">{count}</span>
             </Button>}</h2>
             <ul id={groupId} hidden={!open}>{entries.map((entry) => {
