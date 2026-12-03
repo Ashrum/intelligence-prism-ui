@@ -42,6 +42,53 @@ async function checkTargets(scope) {
   }
 }
 
+test("overview has a closed semantic frame and accessible related components", async () => {
+  for (const width of [1440, 390]) {
+    await scenario(width, async (page) => {
+      await open(page, "?view=overview");
+      const table = page.getByRole("table", { name: "样例索引" });
+      const frame = page.getByRole("region", { name: "样例索引表格区域" });
+      const box = await frame.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const probe = document.createElement("span");
+        probe.style.backgroundColor = "var(--ole-surface-layer-0)";
+        probe.style.display = "none";
+        node.append(probe);
+        const surface = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return {
+          borders: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
+          radius: style.borderTopLeftRadius, xl: style.getPropertyValue("--ole-radius-lg"),
+          overflow: [style.overflowX, style.overflowY], scrollWidth: node.scrollWidth - node.clientWidth,
+          background: style.backgroundColor, surface,
+        };
+      });
+      assert.deepEqual(box.borders, ["1px", "1px", "1px", "1px"]);
+      assert.equal(box.radius, box.xl.trim());
+      assert.deepEqual(box.overflow, ["hidden", "hidden"]);
+      assert.equal(box.scrollWidth, 0);
+      assert.equal(box.background, box.surface);
+
+      const row = table.locator('tr[data-specimen-id="ai-teaching-input"]');
+      const preview = row.locator(".gallery-overview-component-preview");
+      if (width >= 768) {
+        assert.deepEqual(await preview.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return [style.whiteSpace, style.textOverflow, node.getClientRects().length];
+        }), ["nowrap", "ellipsis", 1]);
+      } else assert.equal(await preview.isVisible(), false);
+
+      const trigger = row.getByRole("button", { name: /个关联组件$/ });
+      await trigger.press("Enter");
+      const popup = page.getByRole("dialog", { name: "关联组件" });
+      await popup.getByText("Composer", { exact: true }).waitFor();
+      await page.keyboard.press("Escape");
+      await popup.waitFor({ state: "hidden" });
+      assert.equal(await trigger.evaluate((node) => document.activeElement === node), true);
+    });
+  }
+});
+
 for (const width of [390, 1440]) {
   test(`Gallery index titles and source targets fit at ${width}px`, () => scenario(width, async (page) => {
     for (const href of [componentsHref, "?view=agent", "?view=review"]) {

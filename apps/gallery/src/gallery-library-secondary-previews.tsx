@@ -24,5 +24,5 @@ export default function SecondaryPreview({ entry, theme, density, renderHomeSamp
   if (entry.kind === "sample") return <HomePreview entry={entry} render={renderHomeSample} />;
 
   return <iframe className="gallery-library-reused" title={`${entry.example.label} · 预览`}
-    src={embeddedHref(entry.canonicalId, theme, density)} sandbox="allow-same-origin allow-scripts" />;
+    src={embeddedHref(entry.canonicalId, theme, density, "library")} sandbox="allow-same-origin allow-scripts" />;
 }

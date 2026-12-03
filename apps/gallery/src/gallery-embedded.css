@@ -44,5 +44,9 @@
 .gallery-embedded-document {
   display: flow-root;
   min-inline-size: 0;
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-embedded-surface, var(--ole-surface-layer-1));
+}
+
+.gallery-embedded-document:is([data-specimen-embedded], [data-gallery-library-preview])[data-ole-context="dark"] {
+  --gallery-embedded-surface: var(--gallery-polish-body);
 }

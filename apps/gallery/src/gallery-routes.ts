@@ -147,10 +147,13 @@ export function legacyHrefForEntry(entry: GalleryEntry, currentSearch = window.l
   return `${target.pathname}${target.search}${target.hash}`;
 }
 
-export function embeddedHref(canonicalId: string, theme: string, density: string) {
+export const embeddedHostParameter = "gallery-host";
+
+export function embeddedHref(canonicalId: string, theme: string, density: string, host?: "library") {
   const params = sampleParameters(canonicalId, window.location.search);
   params.set("theme", theme);
   params.set("density", density);
+  if (host) params.set(embeddedHostParameter, host);
   return galleryHref(`embedded/${canonicalId}?${params}`);
 }
 

@@ -17,7 +17,7 @@ import geistLicense from "./typefaces/OFL.txt?url";
 export { useGalleryNavigation } from "./gallery-filters";
 
 const views = {
-  components: { label: "组件", short: "组件", icon: LayoutGrid, title: "组件 Gallery" },
+  components: { label: "组件", short: "组件", icon: LayoutGrid, title: "组件画廊" },
   agent: { label: "Agent 操作样例", short: "Agent", icon: Workflow, title: "OLE Agent 操作样例" },
   review: { label: "验收清单", short: "验收", icon: ClipboardList, title: "验收清单" },
 } as const;
@@ -44,7 +44,7 @@ function GalleryViewNavigation({ view, location, navigate }: {
   location: URL;
   navigate: (url: URL, view: GalleryView) => void;
 }) {
-  return <nav className="gallery-view-navigation" aria-label="Gallery 页面">
+  return <nav className="gallery-view-navigation" aria-label="画廊页面">
     {(["components", "agent", "review"] as const).map((key) => {
       const { label, short, icon: Icon } = views[key];
       const href = linkToGalleryView(location, key);
@@ -63,7 +63,7 @@ function GalleryViewNavigation({ view, location, navigate }: {
 }
 
 export function Wordmark({ onClick }: { onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
-  return <a href={galleryHref()} className="wordmark" aria-label="OLE UI Gallery" onClick={onClick}>
+  return <a href={galleryHref()} className="wordmark" aria-label="OLE UI 画廊" onClick={onClick}>
     <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span><span className="wordmark-label">OLE UI</span>
   </a>;
 }
@@ -98,7 +98,7 @@ function GalleryProvenance() {
         <div className="gallery-provenance">
           <PopoverTitle>版本与依据</PopoverTitle>
           <dl>
-            <div><dt>Gallery 构建解析</dt><dd><code>@ole/ui@{uiVersion}</code></dd></div>
+            <div><dt>画廊构建版本</dt><dd><code>@ole/ui@{uiVersion}</code></dd></div>
             {sha && <div><dt>{revision ? "组件仓源码" : "工作树基准提交"}</dt><dd><code>{sha}</code></dd></div>}
           </dl>
           {unbound && <p className="text-ui-meta text-muted-foreground">{unbound}</p>}
@@ -191,7 +191,7 @@ export function GalleryPreview({ theme, density, preferences, title, legacyHref,
       data-slot={missingId ? "gallery-preview-error" : "gallery-preview"}>
       <div className="gallery-canvas">
         <div className="gallery-preview-heading">
-          <Button variant="ghost" size="sm" render={<a href={galleryHref("components")} />}><ArrowLeft aria-hidden="true" />返回组件 Gallery</Button>
+          <Button variant="ghost" size="sm" render={<a href={galleryHref("components")} />}><ArrowLeft aria-hidden="true" />返回组件画廊</Button>
           <h1 ref={heading} className="gallery-page-title" tabIndex={missingId ? -1 : undefined}>{title}</h1>
           {missingId && <p>预览 ID <code>{missingId}</code> 暂无独立页面。</p>}
           {legacyHref && <Button variant="outline" size="sm" render={<a href={galleryReferenceHref(legacyHref)} />}>在原入口打开样例</Button>}

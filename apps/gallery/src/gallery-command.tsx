@@ -49,7 +49,7 @@ export function GalleryCommandButton({ buttonRef, focusReturned, onBlur, onClick
     data-gallery-command-focus-returned={focusReturned ? "" : undefined}
     onBlur={onBlur} onClick={onClick}>
     <Search aria-hidden="true" />
-    <span>Search components</span>
+    <span>搜索组件</span>
     <Kbd aria-hidden="true">/</Kbd>
   </Button>;
 }
@@ -67,7 +67,7 @@ export function GalleryCommand({ open, onOpenChange, onClose, onSelect }: {
       bottomStickOnMobile={false} showCloseButton={false} viewportProps={{ className: "gallery-command-viewport" }}
       initialFocus={input} finalFocus={false}>
       <DialogTitle className="sr-only">搜索组件</DialogTitle>
-      <DialogDescription className="sr-only">输入样例名称、ID、类别或关联组件。用方向键浏览匹配项，按 Enter 打开 Specimen。</DialogDescription>
+      <DialogDescription className="sr-only">输入样例名称、ID、分类或关联组件。用方向键浏览匹配项，按回车键打开单品。</DialogDescription>
       <DialogClose aria-label="关闭组件搜索" className="gallery-command-close" render={<Button variant="ghost" size="icon-sm" />}>
         <X aria-hidden="true" />
       </DialogClose>
@@ -80,7 +80,7 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
   const [query, setQuery] = useState("");
   const entries = useMemo(() => searchEntries(query), [query]);
   return <Command items={entries} value={query} onValueChange={setQuery} filter={null} itemToStringValue={(item) => (item as GalleryEntry).example.label}>
-    <CommandInput ref={input} aria-label="搜索名称、ID、类别或关联组件" placeholder="搜索名称、ID、类别或关联组件" className="gallery-command-input" />
+    <CommandInput ref={input} aria-label="搜索名称、ID、分类或关联组件" placeholder="搜索名称、ID、分类或关联组件" className="gallery-command-input" />
     <CommandPanel className="gallery-command-results">
       <CommandEmpty className="gallery-command-empty">未找到匹配的样例。</CommandEmpty>
       <div className="gallery-command-list">

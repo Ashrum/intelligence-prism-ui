@@ -448,7 +448,7 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
     <div className="gallery-layout">
       {!embedded && <header className="agent-fixture-header">
-        <Button size="sm" variant="ghost" render={<a href={galleryHref()} />}>OLE UI Gallery</Button>
+        <Button size="sm" variant="ghost" render={<a href={galleryHref()} />}>OLE UI 画廊</Button>
         <nav className="agent-controls" aria-label="样例目录">
           <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=agent")} />}>Agent 操作样例</Button>
           <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=review&query=Agent+组件")} />}>Agent 组件</Button>

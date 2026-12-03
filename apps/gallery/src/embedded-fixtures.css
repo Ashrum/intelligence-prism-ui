@@ -1,6 +1,6 @@
 .agent-fixture-page[data-embedded-fixture] {
   min-block-size: 0;
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-embedded-surface, var(--ole-surface-layer-1));
 }
 
 .agent-fixture-page[data-embedded-fixture] > .gallery-layout {
@@ -29,7 +29,7 @@
 }
 
 [data-teaching-input-scene] .teaching-input-receipt-title {
-  font-size: .8125rem;
+  font-size: calc((var(--ole-typography-scale-metadata-font-size) + var(--ole-typography-scale-ui-control-font-size)) / 2);
   font-weight: 500;
 }
 
@@ -74,7 +74,7 @@
   block-size: auto;
   overflow: visible;
   padding: var(--ole-spacing-12);
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-embedded-surface, var(--ole-surface-layer-1));
 }
 
 .layout-fixture[data-embedded-fixture] > .gallery-presets {

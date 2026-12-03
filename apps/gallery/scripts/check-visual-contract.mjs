@@ -319,6 +319,10 @@ function boxContains(outer, inner, tolerance = 1) {
     && inner.top >= outer.top - tolerance && inner.bottom <= outer.bottom + tolerance;
 }
 
+function grayLevel(paint) {
+  return paint.split(",").map(Number).reduce((sum, channel) => sum + channel, 0) / 3;
+}
+
 function evaluateRules({ id, asset, outer, stage, component, crossing, focus, chrome, variant, mode, integratedFrame, docs, debugVariants = [] }) {
   const pattern = rules.CHROME.threshold;
   const design = rules.PAPER.threshold;
@@ -370,19 +374,26 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
     if (chrome.viewport.width < contract.profiles.showcase.drawerBreakpointPx && chrome.directory) chromeIssues.push("窄屏首态仍显示固定目录");
     if (chrome.viewport.horizontalOverflowPx > 0) chromeIssues.push("存在页面级横向溢出");
   }
-  if (shellToolbars.length > pattern.maxImmediateToolbars) chromeIssues.push("具名标本工具栏超过一行");
+  if (shellToolbars.length > pattern.maxImmediateToolbars) chromeIssues.push("单品工具栏超过一行");
   if (shellToolbars.some((row) => row.heightPx > pattern.toolbarMaxPx)) chromeIssues.push("标本悬浮工具栏过高");
-  if (shellToolbars.some((row) => row.controls > pattern.maxToolbarActions)) chromeIssues.push("标本工具栏可见操作超过 4 个");
+  if (shellToolbars.some((row) => row.controls > pattern.maxToolbarActions)) chromeIssues.push("单品工具栏操作数超出上限");
   const frameIssues = [];
   if (integratedFrame) {
     const { borders, bounds, backgrounds } = integratedFrame;
     if ([borders.stage, borders.body].some((box) => Object.values(box).some((px) => px !== seam.surfaceBorderPx))
       || Object.values(borders.iframe).some(Boolean)) frameIssues.push("舞台或组件卡片边框不完整，或 iframe 增加了第三层边框");
     if (backgrounds.stage === backgrounds.page || backgrounds.stage === backgrounds.body) frameIssues.push("舞台与页面或组件同色");
+    if (backgrounds.body !== backgrounds.embedded || backgrounds.body !== backgrounds.fixture) frameIssues.push("标本本体和 iframe 实际填色不一致");
+    if (chrome.viewport.theme === "dark") {
+      const levels = [backgrounds.page, backgrounds.sidebar, backgrounds.stage, backgrounds.body, backgrounds.presets].map(grayLevel);
+      if (levels.slice(1).some((level, i) => level - levels[i] < seam.minDarkLayerStep)) frameIssues.push("暗色页面、侧栏、舞台、本体与胶囊未依次提亮");
+    }
     const { stage: outerBox, body, iframe, tools, presets } = bounds;
     const left = body.left - outerBox.left, right = outerBox.right - body.right;
+    const isMobile = chrome.viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+    const minBodyGutter = isMobile ? seam.mobileMinBodyGutterPx : seam.minBodyGutterPx;
     if (!boxContains(outerBox, body) || !boxContains(body, iframe)
-      || Math.min(left, right) < seam.minBodyGutterPx || Math.abs(left - right) > seam.maxBodyMarginDeltaPx) {
+      || Math.min(left, right) < minBodyGutter || Math.abs(left - right) > seam.maxBodyMarginDeltaPx) {
       frameIssues.push("组件卡片留白不足、未居中或嵌入内容超出卡片");
     }
     if (!boxContains(outerBox, tools) || !boxContains(outerBox, presets)
@@ -391,10 +402,14 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
       || Math.abs(presets.left + presets.right - outerBox.left - outerBox.right) / 2 > seam.maxPresetCenterDeltaPx) {
       frameIssues.push("悬浮工具、组件或场景条位置不符合展台布局");
     }
+    if (isMobile && Math.min(body.top - tools.bottom, presets.top - body.bottom, outerBox.bottom - presets.bottom) < seam.mobileMinVerticalGutterPx) {
+      frameIssues.push("窄屏工具、组件与场景条的纵向留白不足");
+    }
   }
   const documentationChecks = docs && [
     [docs.title, typo.captionTitlePx, typo.mediumWeight], [docs.description, typo.docsTextPx, typo.regularWeight],
     [docs.titles, typo.docsTextPx, typo.mediumWeight], [docs.bodies, typo.docsTextPx, typo.regularWeight],
+    [docs.tabs, typo.docsTextPx, typo.mediumWeight], [docs.code, typo.docsCodePx, typo.regularWeight],
   ];
   const docsTypographyOff = documentationChecks?.some(([samples, fontPx, weight]) =>
     !samples.length || samples.some((sample) => sample.fontPx !== fontPx || sample.weight !== weight));
@@ -657,7 +672,7 @@ async function goldenOne(viewport, theme) {
   try {
     const host = page.locator("[data-specimen-id=" + quote(goldenId) + "]");
     const stageLocator = host.locator("[data-specimen-stage]");
-    const { iframe, frame, target } = await getFrame(host, goldenId);
+    const { iframe, frame, frameRoot, target } = await getFrame(host, goldenId);
     if (await target.getAttribute("data-visual-scope") !== "component") throw new Error("Missing declared component scope inside iframe");
     const chrome = await captureChrome(page);
     if (chrome.viewport.theme !== theme) throw new Error("Rendered chrome theme does not match requested theme " + theme + " (" + chrome.viewport.theme + ")");
@@ -665,8 +680,22 @@ async function goldenOne(viewport, theme) {
     const initial = await surface(target, goldenId);
     const stageToolbar = host.locator("[data-specimen-toolbar]");
     const toolbarHit = await viewportHits(stageToolbar, goldenId);
+    const previews = host.locator(`a[href^="/preview/${goldenId}"]`);
+    const toolbarPreview = stageToolbar.getByRole("link", { name: "在新窗口打开独立预览", exact: true });
+    if (await previews.count() !== 1 || await toolbarPreview.getAttribute("target") !== "_blank") {
+      throw new Error("Specimen must expose one standalone preview in the stage toolbar");
+    }
     const presetBar = host.locator("[data-specimen-presets]").first();
     const presetHit = await viewportHits(presetBar, goldenId);
+    const presetButtons = presetBar.getByRole("button");
+    const quickScenes = await presetButtons.evaluateAll((nodes) => ({
+      labels: nodes.map((node) => node.textContent.trim()),
+      rows: new Set(nodes.map((node) => node.getBoundingClientRect().top)).size,
+      icons: nodes.some((node) => node.querySelector("svg")),
+    }));
+    if (quickScenes.labels.join("/") !== "默认态/未送达续发/回执确认" || quickScenes.rows !== 1 || quickScenes.icons) {
+      throw new Error("Specimen scene capsule must offer three text-only choices in one row");
+    }
     const seamProbe = viewport.width === balance.standardViewport.width && theme === "light"
       ? await probeNestedFrame(target, initial.seam.maxClosedDepth) : null;
     const viewportSelect = stageToolbar.getByRole("combobox", { name: "视口预设" });
@@ -693,7 +722,9 @@ async function goldenOne(viewport, theme) {
     const revision = page.locator(footer + ":visible");
     const revisionHit = await viewportHits(revision, "chrome");
     const sidebarRevision = await parentBox(revision);
-    const sidebarBounds = await parentBox(drawer.required ? sheet : page.locator(rail));
+    const sidebar = drawer.required ? sheet : page.locator(rail);
+    const sidebarBounds = await parentBox(sidebar);
+    const sidebarPaint = await sidebar.evaluate(measureSurface, { action: "paint" });
     if (!sidebarRevision || !sidebarBounds) throw new Error("Missing sidebar revision or its open container");
     chrome.sidebar = { bounds: sidebarBounds, revision: sidebarRevision };
     await button(revision, "复制完整提交 SHA").focus();
@@ -715,12 +746,22 @@ async function goldenOne(viewport, theme) {
     }
     const editor = target.getByRole("textbox", { name: "消息", exact: true });
     const message = "请提供一条关于一次函数的课堂建议。";
-    const business = {};
-    await button(presetBar, "场景预置").click();
-    const scenarioPopup = page.getByRole("combobox", { name: "提交回执条件", exact: true });
-    await settle(scenarioPopup);
-    business.controlsOutsideStage = await scenarioPopup.count() === 1 && await target.getByRole("combobox", { name: "提交回执条件" }).count() === 0;
-    await scenarioPopup.click();
+    const business = { quickScenes };
+    await host.getByRole("tab", { name: "验收信息", exact: true }).click();
+    const manualPreset = button(host.getByRole("tabpanel"), "场景预置");
+    const manualHit = await viewportHits(manualPreset, goldenId);
+    const manualPopup = page.getByRole("dialog", { name: "场景预置", exact: true });
+    await manualPreset.press("Enter");
+    await settle(manualPopup);
+    await page.keyboard.press("Escape");
+    await manualPopup.waitFor({ state: "hidden" });
+    await manualPreset.and(page.locator(":focus")).waitFor();
+    const manualReturnFocus = await manualPreset.evaluate(measureSurface, { action: "focus" });
+    await manualPreset.press("Enter");
+    const scenarioSelect = manualPopup.getByRole("combobox", { name: "提交回执条件", exact: true });
+    await settle(scenarioSelect);
+    business.controlsOutsideStage = await scenarioSelect.count() === 1 && await target.getByRole("combobox", { name: "提交回执条件" }).count() === 0;
+    await scenarioSelect.click();
     await page.getByRole("option", { name: "待回执", exact: true }).click();
     await editor.fill(message);
     await button(target, "发送").click();
@@ -737,6 +778,11 @@ async function goldenOne(viewport, theme) {
       surface(host, goldenId), surface(stageLocator, goldenId), surface(target, goldenId, { flagViewportClipping: true }),
       iframe.boundingBox(), stageLocator.evaluate(measureSpecimenSandwich),
     ]);
+    Object.assign(integratedFrame.backgrounds, {
+      sidebar: sidebarPaint,
+      embedded: await frameRoot.evaluate(measureSurface, { action: "paint" }),
+      fixture: await frameRoot.locator(".agent-fixture-page").evaluate(measureSurface, { action: "paint" }),
+    });
     const componentFocus = await focusTabs(page, frame, { iframe, root: target, maxTabs: 28,
       stop: (samples) => samples.filter((sample) => sample.afterTab).length >= 8 && samples.some((sample) => sample.selected && sample.afterTab) });
     const chromeFocus = await focusTabs(page, page, {
@@ -747,6 +793,7 @@ async function goldenOne(viewport, theme) {
     });
     const focus = [...topbarFocus, ...chromeFocus, ...componentFocus];
     const mode = await stageLocator.getAttribute("data-stage-mode");
+    await host.getByRole("tab", { name: "公开 API 与来源", exact: true }).click();
     const docs = await host.evaluate((node) => {
       const measure = (selector) => [...node.querySelectorAll(selector)]
         .filter((item) => item.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
@@ -757,14 +804,19 @@ async function goldenOne(viewport, theme) {
       return {
         title: measure(".specimen-title"), description: measure(".specimen-purpose"),
         titles: measure("[data-specimen-docs] h2, [data-specimen-docs] dt"), bodies: measure("[data-specimen-docs] dd"),
+        tabs: measure("[data-specimen-docs] [role=tab]"), code: measure(".specimen-code-text, .specimen-metadata code"),
       };
     });
-    const docsTabs = await viewportHits(host.getByRole("tablist", { name: "标本资料" }), goldenId);
+    const docsTabs = await viewportHits(host.getByRole("tablist", { name: "单品资料" }), goldenId);
     const docsCopy = await viewportHits(button(host, "复制代码"), goldenId);
     const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, crossing: frameSeam(stage, accepted, frameBox), focus, chrome, variant: "pilot-receipt", mode, integratedFrame, docs });
+    if (!business.controlsOutsideStage) {
+      value.rules[rules.DEBUG.id].status = "warn";
+      value.rules[rules.DEBUG.id].findings.push("验收信息的手动回执条件出现在组件内部");
+    }
     const hitResult = value.rules[rules.HIT.id];
     const hitScopes = { ...chrome.hits, directoryRevision: revisionHit, specimenToolbar: toolbarHit, sceneBar: presetHit,
-      docsTabs, docsCopy, componentPending: pending.hit, componentAccepted: accepted.hit };
+      docsTabs, docsCopy, manualPresets: manualHit, componentPending: pending.hit, componentAccepted: accepted.hit };
     hitResult.value = { thresholdsPx: [hit.minWidthPx, hit.minHeightPx], scopes: hitScopes };
     for (const [scope, measurement] of Object.entries(hitScopes)) {
       if (measurement?.warningCount || measurement?.overlapPairs) {
@@ -772,7 +824,7 @@ async function goldenOne(viewport, theme) {
         hitResult.findings.push({ scope, warningCount: measurement.warningCount, overlapPairs: measurement.overlapPairs });
       }
     }
-    const unprobed = ["topbar", "directoryRevision", "specimenToolbar", "sceneBar", "docsTabs", "docsCopy", "componentPending", "componentAccepted"]
+    const unprobed = ["topbar", "directoryRevision", "specimenToolbar", "sceneBar", "docsTabs", "docsCopy", "manualPresets", "componentPending", "componentAccepted"]
       .filter((scope) => !hitScopes[scope]?.viewportProbed);
     if (unprobed.length) {
       value.missing.push("黄金样例缺少视口内热区探测 " + unprobed.join(", "));
@@ -784,6 +836,11 @@ async function goldenOne(viewport, theme) {
       sourceFindingCount: sourceScan.findings.length, legacyBlueFindingCount: sourceScan.findings.filter(({ legacyBlue }) => legacyBlue).length,
     };
     const focusRule = value.rules[rules.FOCUS.id];
+    focusRule.value.manualPresets = manualReturnFocus;
+    if (!manualReturnFocus.actual || !manualReturnFocus.targetHit || !manualReturnFocus.focusVisible) {
+      focusRule.status = "warn";
+      focusRule.findings.push("手动场景预置关闭后没有可见回焦");
+    }
     focusRule.value.command = { bounds: commandBox, inputFocused: commandInputFocused, returnFocus: commandFocus };
     const centeredCommand = commandBox && boxContains({ left: 0, top: 0, right: viewport.width, bottom: viewport.height }, commandBox)
       && Math.abs(commandBox.left + commandBox.right - viewport.width) <= 2

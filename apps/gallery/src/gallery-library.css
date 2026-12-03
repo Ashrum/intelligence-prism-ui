@@ -1,4 +1,6 @@
 .gallery-library {
+  --gallery-library-stage-min-size: 12rem;
+  --gallery-library-stage-padding: clamp(var(--ole-spacing-16), 2vw, var(--ole-spacing-24));
   display: grid;
   gap: var(--ole-spacing-16);
   inline-size: 100%;
@@ -7,27 +9,23 @@
   margin-inline: auto;
 }
 
-.gallery-library-filter {
-  min-inline-size: 0;
-  overflow-x: auto;
-  padding-block: var(--ole-spacing-2);
-}
-
 .gallery-library-categories {
   align-items: center;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
   padding: var(--ole-spacing-4);
-  border-radius: var(--ole-radius-lg);
-  background: var(--ole-surface-layer-2);
+  border-radius: var(--ole-radius-floating);
+  background: var(--gallery-polish-stage, var(--ole-surface-layer-2));
 }
 
 .gallery-library-categories [data-slot="toggle"] {
-  padding-inline: var(--ole-spacing-12);
+  padding-inline: clamp(var(--ole-spacing-8), 2vw, var(--ole-spacing-16));
   white-space: nowrap;
 }
 
 .gallery-library-categories [data-pressed]:not(:disabled) {
   border-color: var(--ole-border-subtle);
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-polish-floating, var(--ole-surface-layer-1));
   color: var(--ole-text-primary);
 }
 
@@ -61,6 +59,8 @@
 .gallery-library-card {
   min-inline-size: 0;
   border-radius: var(--ole-radius-floating);
+  border-color: var(--ole-border-subtle);
+  background: var(--gallery-polish-frame, var(--ole-surface-layer-1));
 }
 
 .gallery-library-stage {
@@ -68,32 +68,33 @@
   align-items: center;
   justify-items: center;
   min-inline-size: 0;
-  min-block-size: 9.75rem;
-  padding: var(--ole-spacing-12);
-  border-start-start-radius: calc(var(--ole-radius-floating) - var(--ole-border-width));
-  border-start-end-radius: calc(var(--ole-radius-floating) - var(--ole-border-width));
-  background: var(--ole-surface-layer-2);
-}
-
-.gallery-library-card[data-library-wide] .gallery-library-stage {
-  min-block-size: 9.5rem;
+  min-block-size: var(--gallery-library-stage-min-size);
+  margin: var(--ole-spacing-4);
+  padding: var(--gallery-library-stage-padding);
+  border-radius: var(--ole-radius-lg);
+  background: var(--gallery-polish-stage, var(--ole-surface-layer-2));
 }
 
 .gallery-library-caption {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+  align-items: center;
   flex: 1;
   gap: var(--ole-spacing-12);
-  padding: var(--ole-spacing-8) var(--ole-spacing-16);
-  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding: var(--ole-spacing-8) var(--ole-spacing-16) var(--ole-spacing-12);
 }
 
 .gallery-library-caption > div {
-  align-self: start;
+  min-inline-size: 0;
   display: grid;
   gap: var(--ole-spacing-4);
   overflow-wrap: anywhere;
+}
+
+.gallery-library-caption [data-slot="card-title"] {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+  font-weight: 500;
 }
 
 .gallery-library-expand {
@@ -113,29 +114,24 @@
   place-items: center;
 }
 
-.gallery-library-stage[data-library-stage-reused] {
-  block-size: 15rem;
-}
-
 .gallery-library-reused {
   inline-size: 100%;
-  max-block-size: 100%;
+  max-block-size: 15rem;
   min-inline-size: 0;
   min-block-size: 0;
   padding: var(--ole-spacing-12);
   overflow: auto;
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-lg);
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-polish-body, var(--ole-surface-layer-1));
 }
 
 iframe.gallery-library-reused {
-  block-size: 100%;
+  block-size: var(--gallery-library-stage-min-size);
   padding: 0;
 }
 
 .gallery-library-stage[data-library-stage-reused] .gallery-library-deferred {
-  block-size: 100%;
   max-inline-size: none;
   min-block-size: 0;
 }
@@ -155,26 +151,14 @@ iframe.gallery-library-reused {
   padding: var(--ole-spacing-16);
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-lg);
-  background: var(--ole-surface-layer-1);
+}
+
+:is(.gallery-library-preview-surface, .gallery-library-approval) {
+  background: var(--gallery-polish-body, var(--ole-surface-layer-1));
 }
 
 .gallery-library-teaching-preview {
   padding-block: var(--ole-spacing-12);
-}
-
-@media (width >= 80rem) {
-  .gallery-library-stage {
-    min-block-size: 9.25rem;
-    padding-block: var(--ole-spacing-8);
-  }
-
-  .gallery-library-card[data-library-wide] .gallery-library-stage {
-    min-block-size: 8.75rem;
-  }
-
-  .gallery-library-caption {
-    padding-block: var(--ole-spacing-6);
-  }
 }
 
 .gallery-library-preview-actions {

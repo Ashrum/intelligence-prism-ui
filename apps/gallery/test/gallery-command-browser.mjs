@@ -24,9 +24,9 @@ async function scenario(settings, run) {
 }
 
 const dialogFor = (page) => page.getByRole("dialog", { name: "搜索组件", exact: true });
-const triggerFor = (page) => page.getByRole("button", { name: "Search components", exact: true });
+const triggerFor = (page) => page.getByRole("button", { name: "搜索组件", exact: true });
 const directoryFor = (page) => page.getByRole("dialog", { name: "组件目录", exact: true });
-const searchFor = (dialog) => dialog.getByRole("combobox", { name: "搜索名称、ID、类别或关联组件", exact: true });
+const searchFor = (dialog) => dialog.getByRole("combobox", { name: "搜索名称、ID、分类或关联组件", exact: true });
 const resultFor = (dialog, id) => dialog.getByRole("option").and(dialog.locator(`[data-gallery-command-result="${id}"]`));
 
 async function checkCentered(page, dialog, theme) {
@@ -72,19 +72,28 @@ test("Deep links and category navigation focus the stage, with one active specim
     await page.goto(new URL("?view=specimen#ai-teaching-input", base).href);
     await stageAtEntry(page);
     const category = page.locator('[data-gallery-category="conversation-and-input"]');
-    const disclosure = category.getByRole("button", { name: "会话与输入", exact: true });
+    const disclosure = category.locator("button[aria-expanded]");
     const teachingInput = category.locator('[data-gallery-directory-result="ai-teaching-input"]');
     await disclosure.and(page.locator('[aria-expanded="true"]')).waitFor();
     await teachingInput.and(page.locator('[aria-current="location"]')).waitFor();
     assert.deepEqual(await teachingInput.evaluate((link) => {
       const list = link.closest("ul");
-      return [getComputedStyle(list).borderInlineStartWidth, getComputedStyle(link, "::after").inlineSize];
-    }), ["1px", "2px"]);
+      const marker = getComputedStyle(link, "::after");
+      const railStart = list.getBoundingClientRect().left;
+      return [getComputedStyle(list).borderInlineStartWidth, marker.inlineSize,
+        link.getBoundingClientRect().left + parseFloat(getComputedStyle(link).borderInlineStartWidth) + parseFloat(marker.left) - railStart];
+    }), ["1px", "2px", 0]);
+    assert.equal(await teachingInput.innerText(), "教学输入与草稿");
+    await category.locator('[data-gallery-directory-result="ai-conversation-directory"]').press("Tab");
+    await teachingInput.and(page.locator(":focus-visible")).waitFor();
+    const full = "教学输入、澄清与附件草稿恢复";
+    assert.equal(await teachingInput.getAttribute("title"), full);
+    await page.getByRole("tooltip").filter({ hasText: full }).waitFor();
     await disclosure.press("Enter");
     await teachingInput.waitFor({ state: "hidden" });
     await disclosure.press("Enter");
     await teachingInput.waitFor();
-    const next = category.locator('a:not([aria-current])').first();
+    const next = category.locator("a[data-gallery-directory-result]:not([aria-current])").first();
     const id = await next.getAttribute("data-gallery-directory-result");
     await next.press("Enter");
     await isSpecimen(page, id);
@@ -96,12 +105,82 @@ test("The Library category chip keeps keyboard focus while its URL and card grid
   scenario({ viewport: { width: 1440, height: 900 } }, async (page) => {
     await page.goto(base);
     const chips = page.locator(".gallery-library-categories");
-    const chip = chips.getByRole("button", { name: "会话与输入", exact: true });
+    const chip = chips.getByRole("button", { name: "Agent 与工作台", exact: true });
     await chip.press("Enter");
-    await page.waitForURL((url) => url.searchParams.get("view") === "library" && url.hash === "#review-category-0");
+    await page.waitForURL((url) => url.searchParams.get("view") === "library" && url.hash === "#library-agent-workbench");
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await chip.getAttribute("aria-pressed"), "true");
     assert.equal(await chip.evaluate((node) => document.activeElement === node), true);
+  }));
+
+test("The dark sidebar keeps long specimen labels on one line and separates hover from selection", () =>
+  scenario({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" }, async (page) => {
+    await page.goto(new URL("?view=specimen#data-textures", base).href);
+    const rail = page.getByRole("complementary", { name: "组件目录", exact: true });
+    const item = rail.locator('[data-gallery-directory-result="data-textures"][aria-current="location"]');
+    await stageAtEntry(page);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await item.getAttribute("title"), "图表加载与刷新 · 再考结果");
+    const selected = await item.evaluate((link) => {
+      const label = link.firstElementChild;
+      const style = getComputedStyle(label);
+      return { oneLine: style.whiteSpace === "nowrap", ellipsis: style.textOverflow, fill: getComputedStyle(link).backgroundColor };
+    });
+    assert.equal(selected.oneLine, true);
+    assert.equal(selected.ellipsis, "ellipsis");
+    assert.equal(await item.evaluate((link) => {
+      const label = link.firstElementChild;
+      const scrollPane = link.closest(".gallery-sidebar-scroll");
+      label.style.fontSize = "125%";
+      const clipped = label.scrollWidth > label.clientWidth && label.getClientRects().length === 1 &&
+        scrollPane.scrollWidth === scrollPane.clientWidth;
+      label.style.removeProperty("font-size");
+      return clipped;
+    }), true);
+    assert.notEqual(selected.fill, await rail.evaluate((node) => getComputedStyle(node).backgroundColor));
+    await item.hover();
+    await page.getByRole("tooltip").filter({ hasText: "图表加载与刷新 · 再考结果" }).waitFor();
+    assert.notEqual(await item.evaluate((node) => getComputedStyle(node).backgroundColor), selected.fill);
+  }));
+
+test("The mobile drawer visits each fine category and opens its specimens with separate tap targets", () =>
+  scenario({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, async (page) => {
+    await page.goto(base);
+    const directoryTrigger = page.getByRole("button", { name: "组件目录", exact: true });
+    const drawer = directoryFor(page);
+    await directoryTrigger.tap();
+    const categories = drawer.getByRole("navigation", { name: "分类", exact: true });
+    const links = categories.locator("a.gallery-sidebar-category");
+    await links.first().waitFor();
+    const hashes = await links.evaluateAll((items) => items.map((link) => new URL(link.href).hash));
+    assert.equal(hashes.length, 10);
+    assert.equal(new Set(hashes).size, 10);
+    for (const hash of hashes) {
+      const target = categories.locator(`a.gallery-sidebar-category[href$="${hash}"]`);
+      const row = target.locator("..");
+      const toggle = row.locator("button[aria-expanded]");
+      await target.scrollIntoViewIfNeeded();
+      const resolved = await row.evaluate((node) => [...node.children].map((control) => {
+        const { left, right, top, bottom } = control.getBoundingClientRect();
+        const y = (top + bottom) / 2;
+        return [(left + right) / 2, left + 2, right - 2].every((x) => control.contains(document.elementFromPoint(x, y)));
+      }));
+      assert.deepEqual(resolved, [true, true], hash);
+      if (hash === "#library-basic-controls") {
+        await toggle.tap();
+        await toggle.and(page.locator('[aria-expanded="true"]')).waitFor();
+        await row.locator("..").locator('a[data-gallery-directory-result="controls"]').waitFor();
+      }
+      await target.tap();
+      await page.waitForURL((url) => url.searchParams.get("view") === "library" && url.hash === hash);
+      await drawer.waitFor({ state: "hidden" });
+      await page.locator(`main [id="${hash.slice(1)}"]:focus`).waitFor();
+      await directoryTrigger.tap();
+      await drawer.waitFor();
+    }
+    await page.keyboard.press("Escape");
+    await drawer.waitFor({ state: "hidden" });
+    await directoryTrigger.and(page.locator(":focus-visible")).waitFor();
   }));
 
 test("L1 pointer opens a centered light Command, matches CJK and restores visible focus after navigation", () =>
@@ -112,7 +191,7 @@ test("L1 pointer opens a centered light Command, matches CJK and restores visibl
     const trigger = triggerFor(page);
     assert.equal(await rail.getByRole("searchbox").count(), 0);
     assert.equal(await rail.locator('[aria-keyshortcuts="/ Control+K Meta+K"]').count(), 1);
-    assert.equal(await page.locator('[data-slot="gallery-topbar"]').getByRole("button", { name: "Search components" }).count(), 0);
+    assert.equal(await page.locator('[data-slot="gallery-topbar"]').getByRole("button", { name: "搜索组件", exact: true }).count(), 0);
     await trigger.click();
     const dialog = dialogFor(page);
     const search = searchFor(dialog);

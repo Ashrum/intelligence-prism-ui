@@ -157,6 +157,7 @@ export function measureSurface(root, options) {
     };
   }
   if (action === "focus") return focus();
+  if (action === "paint") return surface(root).slice(0, 3).map((channel) => Math.round(channel * 255)).join(",");
 
   const structuralSelector = [
     "section", "article", "header", "footer", "main", "aside", "nav", "iframe", "form", "fieldset",
@@ -444,7 +445,7 @@ export function measureSpecimenSandwich(group) {
   };
   return {
     borders: { stage: border(group), body: border(body), iframe: border(iframe) },
-    backgrounds: { page: background(group.parentElement), stage: background(group), body: background(body) },
+    backgrounds: { page: background(group.parentElement), stage: background(group), body: background(body), presets: background(presets) },
     bounds: { stage: bounds(group), body: bounds(body), iframe: bounds(iframe), tools: toolUnion, presets: bounds(presets) },
   };
 }

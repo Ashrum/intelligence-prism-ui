@@ -2,6 +2,14 @@
 @import "@ole/ui/styles/theme.css";
 @import "@ole/ui/styles/ruler.css";
 
+/* Shared by the document and its independently themed preview frames. */
+[data-ole-context="dark"] {
+  --gallery-polish-frame: var(--ole-surface-layer-1);
+  --gallery-polish-stage: var(--ole-surface-layer-2);
+  --gallery-polish-body: color-mix(in srgb, var(--ole-surface-hover) 97%, var(--ole-text-primary));
+  --gallery-polish-floating: color-mix(in srgb, var(--ole-surface-hover) 91%, var(--ole-text-primary));
+}
+
 @font-face {
   font-family: Geist;
   src: url("./typefaces/Geist-Sans.woff2") format("woff2");

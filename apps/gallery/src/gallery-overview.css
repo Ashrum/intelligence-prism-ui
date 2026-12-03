@@ -27,25 +27,21 @@
 .gallery-overview-debug-filter {
   padding: var(--ole-spacing-2);
   border-radius: var(--ole-radius-lg);
-  background: var(--ole-surface-layer-2);
+  background: var(--gallery-polish-stage, var(--ole-surface-layer-2));
 }
 
 .gallery-overview-debug-filter [data-pressed]:not(:disabled) {
   border-color: var(--ole-border-subtle);
-  background: var(--ole-surface-layer-1);
+  background: var(--gallery-polish-floating, var(--ole-surface-layer-1));
   color: var(--ole-text-primary);
 }
 
 .gallery-overview-region {
   overflow: hidden;
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-floating);
-  background: var(--ole-surface-layer-0);
 }
 
 .gallery-overview-table {
   table-layout: fixed;
-  background: var(--ole-surface-layer-1);
 }
 
 .gallery-overview-category-col { inline-size: min(14cqi, 9rem); }

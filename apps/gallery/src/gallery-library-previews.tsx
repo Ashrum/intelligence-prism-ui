@@ -107,7 +107,7 @@ export function ApprovalPreview() {
   const [state, setState] = useState<ConfirmationState>("pending");
   const label = state === "pending" ? "待审批" : state === "approved" ? "已批准" : "已拒绝";
   return <div className="gallery-library-preview-stack">
-    <Confirmation title="生成随堂练习" state={state} statusLabel={label}
+    <Confirmation title="生成随堂练习" state={state} statusLabel={label} className="gallery-library-approval"
       onDecision={(decision) => setState(decision === "approve" ? "approved" : "denied")}>
       将根据课堂目标生成两道一次函数读图题。
     </Confirmation>

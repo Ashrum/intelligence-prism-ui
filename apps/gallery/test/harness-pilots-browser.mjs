@@ -128,13 +128,13 @@ test("G1 production entry points, reload, module/font/license bytes and deep-lin
       const href = await page.getByRole("link", { name: "Geist 字体许可" }).getAttribute("href");
       assert.match((await fetchResource(page, href, /^text\/plain/)).toString(), /SIL OPEN FONT LICENSE/i);
     } else {
-      await page.getByRole("link", { name: "返回组件 Gallery" }).first().click();
+      await page.getByRole("link", { name: "返回组件画廊" }).first().click();
       await page.locator("#gallery-main #teacher-topbar").waitFor();
     }
   }
   await open(page, "/preview/no-such-specimen", '[data-slot="gallery-preview-error"]');
   await page.getByRole("heading", { name: "找不到预览" }).and(page.locator(":focus")).waitFor();
-  await page.getByRole("link", { name: "返回组件 Gallery" }).click();
+  await page.getByRole("link", { name: "返回组件画廊" }).click();
   await page.locator("#gallery-main").waitFor();
 }));
 

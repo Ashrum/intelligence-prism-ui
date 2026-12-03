@@ -1,4 +1,6 @@
 .specimen-shell {
+  --specimen-docs-font-size: calc((var(--ole-typography-scale-metadata-font-size) + var(--ole-typography-scale-ui-control-font-size)) / 2);
+  --specimen-caption-font-size: calc((var(--ole-typography-scale-ui-control-font-size) + var(--ole-typography-scale-reading-body-font-size)) / 2);
   display: grid;
   align-content: start;
   gap: var(--ole-spacing-16);
@@ -18,9 +20,14 @@
   align-items: center;
   justify-content: flex-end;
   justify-self: end;
-  gap: var(--ole-spacing-4);
+  gap: var(--ole-spacing-6);
   min-inline-size: 0;
   white-space: nowrap;
+}
+
+.specimen-tool {
+  min-block-size: var(--ole-control-height-sm);
+  min-inline-size: var(--ole-control-height-sm);
 }
 
 .specimen-stage {
@@ -41,6 +48,9 @@
 .specimen-shell[data-specimen-id="ai-teaching-input"] { --specimen-component-width: 43rem; }
 .specimen-stage-group[data-specimen-viewport="tablet"] { --specimen-viewport-limit: 768px; }
 .specimen-stage-group[data-specimen-viewport="mobile"] { --specimen-viewport-limit: 390px; }
+
+[data-ole-context="dark"] .specimen-stage-group { background: var(--gallery-polish-stage); }
+[data-ole-context="dark"] .specimen-viewport { background: var(--gallery-polish-body); }
 
 .specimen-viewport:has(> .specimen-inline-component) {
   padding: var(--ole-spacing-12);
@@ -69,19 +79,23 @@
 
 .specimen-preset-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   justify-self: center;
-  gap: var(--ole-spacing-2);
   min-inline-size: 0;
   padding: var(--ole-spacing-2);
 }
+
+[data-ole-context="dark"] .specimen-preset-bar { background: var(--gallery-polish-floating); }
 
 .specimen-preset-choice[aria-pressed="true"]:not(:disabled, [data-disabled]) {
   border-color: transparent;
   background: var(--ole-surface-layer-2);
   color: var(--ole-text-primary);
+}
+
+[data-ole-context="dark"] .specimen-preset-choice[aria-pressed="true"]:not(:disabled, [data-disabled]) {
+  background: var(--gallery-polish-stage);
 }
 
 .specimen-preset-popup {
@@ -121,7 +135,7 @@
 
 .specimen-title {
   color: var(--ole-text-primary);
-  font-size: .9375rem;
+  font-size: var(--specimen-caption-font-size);
   font-weight: 500;
   line-height: var(--ole-typography-scale-ui-control-line-height);
   overflow-wrap: anywhere;
@@ -129,7 +143,7 @@
 
 .specimen-purpose {
   color: var(--ole-text-muted);
-  font-size: .8125rem;
+  font-size: var(--specimen-docs-font-size);
   max-inline-size: 68ch;
   line-height: var(--ole-typography-scale-ui-control-line-height);
 }
@@ -152,20 +166,20 @@
 
 .specimen-docs-panel {
   display: grid;
-  gap: var(--ole-spacing-20);
+  gap: var(--ole-spacing-24);
   min-inline-size: 0;
 }
 
 .specimen-imports {
   display: grid;
-  gap: var(--ole-spacing-6);
+  gap: var(--ole-spacing-8);
   max-inline-size: 47rem;
   min-inline-size: 0;
 }
 
 .specimen-imports h2 {
   color: var(--ole-text-primary);
-  font-size: .8125rem;
+  font-size: var(--specimen-docs-font-size);
   font-weight: 500;
   line-height: var(--ole-typography-scale-ui-control-line-height);
 }
@@ -181,25 +195,28 @@
   gap: var(--ole-spacing-8);
   padding: var(--ole-spacing-4) var(--ole-spacing-12);
   border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  background: var(--ole-surface-layer-2);
   color: var(--ole-text-muted);
   font-size: var(--ole-typography-scale-metadata-font-size);
 }
 
+.specimen-code-text { font-size: var(--ole-typography-scale-metadata-font-size); }
+
 .specimen-copy-status {
   color: var(--ole-text-muted);
-  font-size: .8125rem;
+  font-size: var(--specimen-docs-font-size);
 }
 
 .specimen-metadata {
   display: grid;
-  gap: var(--ole-spacing-16);
-  font-size: .8125rem;
+  gap: var(--ole-spacing-20);
+  font-size: var(--specimen-docs-font-size);
   line-height: var(--ole-typography-scale-ui-control-line-height);
 }
 
 .specimen-metadata > div {
   display: grid;
-  gap: var(--ole-spacing-2);
+  gap: var(--ole-spacing-4);
   min-inline-size: 0;
 }
 
@@ -249,7 +266,6 @@
 }
 
 @media (width < 640px) {
-  .specimen-stage-group { padding: var(--ole-spacing-8); }
-  .specimen-stage { padding-block: var(--ole-spacing-12) var(--ole-spacing-16); }
+  .specimen-stage { padding-block: var(--ole-spacing-16) var(--ole-spacing-20); }
   .specimen-caption-actions { margin-inline-start: 0; }
 }

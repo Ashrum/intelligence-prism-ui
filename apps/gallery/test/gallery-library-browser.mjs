@@ -7,12 +7,24 @@ const { chromium } = createRequire(import.meta.url)("playwright-core");
 const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5190";
 const manifest = JSON.parse(await readFile(new URL("../../../docs/legacy-anchors.lock.json", import.meta.url), "utf8"));
 const allIds = manifest.assets.map(({ canonicalId }) => canonicalId).sort();
+const cardSelector = "[data-library-card]";
 let browser;
 
 before(async () => {
   browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
 });
 after(async () => { await browser?.close(); });
+
+async function renderCatalog(page, count) {
+  const cards = page.locator(cardSelector);
+  while (await cards.count() < count) {
+    const currentCount = await cards.count();
+    await cards.nth(currentCount - 1).scrollIntoViewIfNeeded();
+    await page.waitForFunction(([selector, previous]) => document.querySelectorAll(selector).length > previous,
+      [cardSelector, currentCount]);
+  }
+  return (await cards.evaluateAll((nodes) => nodes.map((node) => node.dataset.libraryCard))).sort();
+}
 
 test("Library keeps eight ready previews and activates the remaining catalog near the viewport", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -24,18 +36,67 @@ test("Library keeps eight ready previews and activates the remaining catalog nea
     assert.ok(await cards.count() < allIds.length);
     assert.equal(await page.locator("[data-library-stage-reused] .gallery-library-reused").count(), 0);
 
-    while (await cards.count() < allIds.length) {
-      const currentCount = await cards.count();
-      await cards.nth(currentCount - 1).scrollIntoViewIfNeeded();
-      await page.waitForFunction((count) => document.querySelectorAll("[data-library-card]").length > count, currentCount);
-    }
-
-    assert.deepEqual((await cards.evaluateAll((nodes) => nodes.map((node) => node.dataset.libraryCard))).sort(), allIds);
+    assert.deepEqual(await renderCatalog(page, allIds.length), allIds);
     await cards.last().locator(".gallery-library-reused").waitFor();
     const mounted = await page.locator("[data-library-stage-reused] .gallery-library-reused").count();
     assert.ok(mounted > 0 && mounted < allIds.length - 8);
     await cards.first().scrollIntoViewIfNeeded();
     await cards.last().locator(".gallery-library-reused").waitFor({ state: "detached" });
+  } finally {
+    await page.close();
+  }
+});
+
+test("the two Library groups contain the locked catalog exactly once", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(base);
+    const categories = page.getByRole("group", { name: "组件类别" });
+    assert.deepEqual(await categories.getByRole("button").allTextContents(), ["全部", "Agent 与工作台", "基础与视觉"]);
+
+    const agentGroupIds = new Set([
+      "conversation-and-input", "messages-and-approval", "questions-and-work-surface", "agent-components", "workbench-fixtures",
+    ]);
+    const agentIds = manifest.assets.filter(({ group }) => agentGroupIds.has(group)).map(({ canonicalId }) => canonicalId).sort();
+    const foundationIds = allIds.filter((id) => !agentIds.includes(id));
+
+    await categories.getByRole("button", { name: "Agent 与工作台" }).press("Enter");
+    await page.waitForURL(/view=library#library-agent-workbench$/);
+    assert.deepEqual(await renderCatalog(page, agentIds.length), agentIds);
+    await categories.getByRole("button", { name: "基础与视觉" }).press("Enter");
+    await page.waitForURL(/view=library#library-foundations-visual$/);
+    assert.deepEqual(await renderCatalog(page, foundationIds.length), foundationIds);
+  } finally {
+    await page.close();
+  }
+});
+
+test("a cold Library frame paints the dark preview body and retains its controls", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
+  try {
+    await page.goto(new URL("?view=library#review-category-0", base).href);
+    const card = page.locator('[data-library-card="ai-conversation-directory"]');
+    await card.scrollIntoViewIfNeeded();
+    const host = card.locator("iframe");
+    const frame = host.contentFrame();
+    const documentSurface = frame.locator('[data-gallery-library-preview][data-ole-context="dark"]');
+    const fixture = documentSurface.locator("[data-embedded-fixture]");
+    await fixture.waitFor();
+    assert.equal(new URL(await host.getAttribute("src"), base).searchParams.get("gallery-host"), "library");
+    assert.equal(await documentSurface.getAttribute("data-specimen-embedded"), null);
+    const background = (node) => getComputedStyle(node).backgroundColor;
+    const hostColor = await host.evaluate(background);
+    assert.equal(await documentSurface.evaluate(background), hostColor);
+    assert.equal(await fixture.evaluate(background), hostColor);
+    assert.notEqual(await card.locator("[data-library-stage]").evaluate(background), hostColor);
+    const overflow = (element) => element.scrollWidth - element.clientWidth;
+    assert.equal(await page.locator("html").evaluate(overflow), 0);
+    assert.equal(await frame.locator("html").evaluate(overflow), 0);
+
+    await frame.getByRole("button", { name: "打开会话目录" }).click();
+    await frame.getByRole("dialog", { name: "会话目录", exact: true }).waitFor();
+    await frame.getByRole("button", { name: "关闭会话目录" }).click();
+    await frame.getByRole("dialog", { name: "会话目录", exact: true }).waitFor({ state: "hidden" });
   } finally {
     await page.close();
   }
@@ -53,6 +114,10 @@ test("Library teaching, PaperStage and navigation use real controls at desktop a
       await teaching.waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
       assert.equal(await grid.evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(" ").length), width > 390 ? 2 : 1);
+      const chipPositions = await categories.getByRole("button").evaluateAll((buttons) =>
+        buttons.map((button) => Math.round(button.getBoundingClientRect().top)));
+      assert.equal(chipPositions.length, 3);
+      assert.equal(new Set(chipPositions).size, 1);
       const sheet = paper.locator('[data-ole-context="paperForcedLight"] .gallery-library-paper-sheet');
       assert.ok(await sheet.count());
       assert.equal(await page.locator("html").getAttribute("data-ole-context"), "dark");
@@ -93,19 +158,31 @@ test("Library teaching, PaperStage and navigation use real controls at desktop a
       await specimen.getByRole("tabpanel").getByText("Composer", { exact: true }).first().waitFor();
       await page.goBack();
       await page.locator('main[data-gallery-view="library"]:focus').waitFor();
-      await categories.getByRole("button", { name: "消息与审批", exact: true }).press("Enter");
-      await page.waitForURL(/view=library#review-category-1$/);
+      const agent = categories.getByRole("button", { name: "Agent 与工作台" });
+      await agent.press("Enter");
+      await page.waitForURL(/view=library#library-agent-workbench$/);
+      assert.equal(await agent.getAttribute("aria-pressed"), "true");
+      await page.waitForFunction(() => document.activeElement?.matches('[data-slot="toggle"][aria-pressed="true"]') &&
+        document.activeElement.textContent?.trim() === "Agent 与工作台");
+
+      await page.goto(new URL("?view=library#review-category-1", base).href);
+      await page.locator("#review-category-1:focus").waitFor();
       await page.locator('[data-library-card="ai-external-link"]').waitFor();
       assert.equal(await grid.locator("[data-library-card]").count(), 3);
-      assert.equal(await categories.getByRole("button", { name: "消息与审批" }).getAttribute("aria-pressed"), "true");
-      await page.waitForFunction(() => document.activeElement?.matches('[data-slot="toggle"][aria-pressed="true"]') &&
-        document.activeElement.textContent?.trim() === "消息与审批");
-
+      assert.equal(await agent.getAttribute("aria-pressed"), "true");
       await page.locator('[data-library-card="ai-external-link"]').getByRole("link").click();
       await page.waitForURL(/view=specimen#ai-external-link$/);
       await page.goBack();
       await page.waitForURL(/view=library#review-category-1$/);
       assert.equal(await grid.locator("[data-library-card]").count(), 3);
+
+      await page.goto(new URL("?view=library#library-basic-controls", base).href);
+      await page.locator("#library-basic-controls:focus").waitFor();
+      const foundations = categories.getByRole("button", { name: "基础与视觉" });
+      assert.equal(await foundations.getAttribute("aria-pressed"), "true");
+      assert.equal(await grid.locator("[data-library-card]").count(), 8);
+      await foundations.press("Enter");
+      await page.waitForURL(/view=library#library-foundations-visual$/);
     } finally {
       await page.close();
     }

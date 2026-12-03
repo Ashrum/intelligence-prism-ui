@@ -4,11 +4,12 @@ import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, ty
 import type { GalleryDisplay } from "./gallery-embedded";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
+import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
 import {
   AnswerPreview, ApprovalPreview, AttachmentPreview, ExternalLinkPreview, FieldsPreview, PaperPreview,
   StatusPreview, TeachingInputPreview,
 } from "./gallery-library-previews";
-import { galleryAnchor, galleryRouteGroups, specimenHref, type GalleryEntry } from "./gallery-routes";
+import { galleryAnchor, specimenHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
 
 const ColdPreview = lazy(() => import("./gallery-library-secondary-previews"));
@@ -40,22 +41,7 @@ const featuredCopy: Readonly<Partial<Record<string, { title?: string; descriptio
   "ai-original-attachment": { title: "消息附件与预览", description: "从对话中核对附件名称和原件版本。" },
   "status-labels": { title: "状态标签", description: "用标签区分待核验、已通过和需重试等状态。" },
 };
-const rankedEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
 const featureRank = (id: string) => featured.includes(id) ? featured.indexOf(id) : featured.length;
-rankedEntries.sort((a, b) => featureRank(a.canonicalId) - featureRank(b.canonicalId));
-
-type LibraryCategory = { anchor: string; label: string; groupId?: string; ids?: ReadonlySet<string> };
-const allCategory: LibraryCategory = { anchor: "", label: "全部" };
-const controlsCategory: LibraryCategory = { anchor: "library-basic-controls", label: "基础控件", ids: new Set([
-  "controls", "navigation-buttons", "searchable-picker", "sliders", "date-picker", "tags-input", "editable", "file-upload",
-]) };
-const libraryCategories: LibraryCategory[] = [
-  allCategory,
-  ...galleryRouteGroups.flatMap(({ anchor, id, label }) => {
-    const category = { anchor, label, groupId: id };
-    return id === "foundations" ? [category, controlsCategory] : [category];
-  }),
-];
 
 function useNearStage() {
   const ref = useRef<HTMLDivElement>(null);
@@ -159,44 +145,35 @@ function LibraryResults({ entries, ...display }: LibraryDisplay & { entries: Gal
 
 export function GalleryLibrary(display: LibraryDisplay) {
   const { url, matchedCanonicalIds, navigate, query, scenario } = useGalleryNavigation();
-  const anchor = galleryAnchor(url.hash);
-  const category = libraryCategories.find((candidate) => candidate.anchor === anchor) ?? allCategory;
-  const entries = rankedEntries.filter(({ canonicalId, asset }) => matchedCanonicalIds.has(canonicalId) &&
-    (!category.groupId || asset.group === category.groupId) && (!category.ids || category.ids.has(canonicalId)));
-  const value = category.anchor || "all";
-  const filter = useRef<HTMLDivElement>(null);
+  const selection = librarySelectionForAnchor(galleryAnchor(url.hash));
+  const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId))
+    .sort((left, right) => featureRank(left.canonicalId) - featureRank(right.canonicalId));
+  const heading = useId();
 
-  useLayoutEffect(() => {
-    const scroller = filter.current;
-    const active = scroller?.querySelector("[data-pressed]");
-    if (!scroller || !active) return;
-    const { left, right } = active.getBoundingClientRect();
-    const viewport = scroller.getBoundingClientRect();
-    if (left < viewport.left) scroller.scrollLeft += left - viewport.left;
-    else if (right > viewport.right) scroller.scrollLeft += right - viewport.right;
-  }, [value]);
-
-  function changeCategory(nextAnchor: string) {
+  function changeCategory(groupId: string) {
+    const group = galleryLibraryGroups.find(({ id }) => id === groupId);
+    if (!group) return;
     const next = new URL(url);
-    next.hash = nextAnchor === "all" ? "" : nextAnchor;
+    next.hash = group.anchor;
     if (next.hash) next.searchParams.set("view", "library");
     navigate(next, "library", "control");
   }
 
   return <section className="gallery-library" data-gallery-library="" aria-labelledby="gallery-library-heading">
     <h1 id="gallery-library-heading" className="sr-only">组件库</h1>
-    <div ref={filter} className="gallery-library-filter">
-      <ToggleGroup size="sm" aria-label="组件类别" className="gallery-library-categories" value={[value]}
-        onValueChange={([next]) => { if (next) changeCategory(next); }}>
-        {libraryCategories.map(({ anchor, label }) => (
-          <ToggleGroupItem key={anchor} value={anchor || "all"}>{label}</ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </div>
-    <div className="gallery-library-results">
-      <h2 id={category.anchor || undefined} tabIndex={-1} className="sr-only">{category.label}样例</h2>
+    <ToggleGroup size="sm" aria-label="组件类别" className="gallery-library-categories" value={[selection.group.id]}
+      onValueChange={([next]) => { if (next) changeCategory(next); }}>
+      {galleryLibraryGroups.map(({ id, label }) => (
+        <ToggleGroupItem key={id} value={id}
+          onClick={selection.anchor && selection.group.id === id && selection.anchor !== selection.group.anchor
+            ? () => changeCategory(id) : undefined}>{label}</ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+    <div className="gallery-library-results" id={selection.anchor || undefined} aria-labelledby={heading}
+      role="region" tabIndex={selection.anchor ? -1 : undefined}>
+      <h2 id={heading} className="sr-only">{selection.label}样例</h2>
       {(query || scenario) && <p className="directory-count" role="status">{entries.length} 个样例</p>}
-      <LibraryResults key={`${value}:${query}:${scenario}`} entries={entries} {...display} />
+      <LibraryResults key={`${selection.anchor}:${query}:${scenario}`} entries={entries} {...display} />
     </div>
   </section>;
 }

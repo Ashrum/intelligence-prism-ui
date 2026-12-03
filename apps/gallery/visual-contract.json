@@ -63,12 +63,15 @@
         "sandwichDepth": 2,
         "surfaceBorderPx": 1,
         "minBodyGutterPx": 8,
+        "mobileMinBodyGutterPx": 12,
+        "mobileMinVerticalGutterPx": 12,
+        "minDarkLayerStep": 4,
         "maxBodyMarginDeltaPx": 2,
         "maxToolInsetPx": 32,
         "maxPresetCenterDeltaPx": 1.5
       },
       "origin": "DESIGN.md §2 single semantic seam and §5 A; @ole/ui --ole-border-width and --ole-border-subtle",
-      "measure": "Count visible four-sided structural frames and near-coincident CSS borders. Sample the golden specimen stage, iframe and component in the same accepted receipt state. Compare composited background colors, side clearance, card centering and iframe containment. Measure the visible tool union against the upper-right inset and require a centered, contained preset bar below the component.",
+      "measure": "Count four-sided structural frames and near-coincident CSS borders. In the accepted golden specimen state, sample the stage, iframe and component together. Check card centering, iframe containment, tool position and mobile clearances. Compare rendered fills across the page, sidebar, stage, body and capsule in dark mode, and confirm the embedded document matches the component card in both themes.",
       "exceptions": [
         "Borders intrinsic to discrete controls, SVG artwork, table cells and decorative paper ticks are outside the structural seam population. Measured deliberate borders at paper and scroll containers remain recorded."
       ],
@@ -152,11 +155,12 @@
         "pageTitleSizeToken": "--ole-typography-scale-page-title-font-size",
         "captionTitlePx": 15,
         "docsTextPx": 13,
+        "docsCodePx": 12,
         "mediumWeight": 500,
         "regularWeight": 400
       },
       "origin": "DESIGN.md §2 title hierarchy; @ole/ui --ole-typography-scale-page-title-font-size, --ole-typography-scale-section-title-font-size and --ole-typography-scale-metadata-font-size",
-      "measure": "Measure rendered titles, embedded business headings and exposed metadata roles. Check the golden specimen caption and default documentation panel for the specified title, description and section type sizes and weights. Compare outer and inner title size unless the specimen demonstrates an independent page title.",
+      "measure": "Measure rendered titles, embedded business headings and exposed metadata roles. Check the golden specimen caption, tabs, documentation sections and code for their specified type sizes and weights. Compare outer and inner title size unless the specimen demonstrates an independent page title.",
       "exceptions": [
         "The title within an independent page-template specimen can be larger than the specimen directory label. Headings absent from a default state are recorded as absent."
       ],
@@ -178,10 +182,10 @@
         "cellPaddingBlockPx": 8,
         "revisionLocation": "directory",
         "toolbarMaxPx": 40,
-        "maxToolbarActions": 4
+        "maxToolbarActions": 3
       },
       "origin": "DESIGN.md §2 GR-01 dimensions; Gallery showcase profile defaults and §4 navigation ownership",
-      "measure": "Measure effective row count, CSS heights, first top bar, directory rail/breakpoint, sidebar revision control and archive-cell padding where applicable. Enter embedded specimens via Playwright locator.contentFrame() and report semantic nested toolbars independently.",
+      "measure": "Measure effective row count, CSS heights, first top bar, directory rail/breakpoint, sidebar revision control and archive-cell padding. Check one standalone preview in the stage toolbar and three text-only scene buttons on one row. Enter embedded specimens via Playwright locator.contentFrame() to sample nested toolbars independently.",
       "exceptions": [
         "The specimen tools form a compact floating cluster of up to 40px. Public component/toolbars and named authored paper tools have separate layout ownership and their size is recorded independently. Drawer presentation replaces the rail below 768px."
       ],
@@ -218,7 +222,7 @@
         "maxOverlapPx": 0
       },
       "origin": "DESIGN.md §2 Actual hit areas; @ole/ui public control selectors and variants",
-      "measure": "Read control bounds and ancestor overflow clips. Probe centers and inset edges with elementFromPoint and compare overlapping control rectangles. Bring golden specimen tools, presets, revision, documentation tabs and Copy into view. Record viewport-probed counts and fully clipped targets whose uncut boxes intersect the viewport. Use Chromium touch emulation for the 390px golden specimen.",
+      "measure": "Read control bounds and ancestor overflow clips. Probe centers and inset edges with elementFromPoint and compare overlapping control rectangles. Bring golden specimen tools, presets, revision, documentation tabs, Copy and the manual preset trigger into view. Record viewport-probed counts and clip failures. Use Chromium touch emulation at 390px.",
       "exceptions": [
         "Disabled, hidden, inert and non-interactive elements are excluded. Scroll and resize handles retain their own drag affordances. The legacy Audit samples its original surfaces. Probes do not exhaustively map irregular hit regions or activate every action."
       ],
@@ -240,7 +244,7 @@
         "maxLegacyBlue": 0
       },
       "origin": "DESIGN.md §3 colors, §4 visible focus; @ole/ui --ole-focus-ring, --ole-border-focus-ring-width and --ole-border-focus-ring-offset; 3:1 Draft v0.1 indicator threshold",
-      "measure": "Open the sidebar Command and check viewport containment, centering and input focus. Dismiss with Escape and require a distinguishable visible ring on the original search trigger. Use real Tab in Light and Dark, recording active element, focus-visible, outline or box-shadow, contrast and ring placement. Compare the same node after Tab advances. Scan Gallery-authored source for hard-coded CSS hex and legacy blue.",
+      "measure": "Check viewport-contained Command centering and input focus. Dismiss Command and manual scene presets with Escape and check visible return to their own triggers. Compare the same node before and after Tab advances, including focus geometry and contrast. Scan Gallery source for CSS hex and legacy blue.",
       "exceptions": [
         "Public semantic color tokens apply to selected, alert, disabled and focus states. Gallery source scans exclude binary/static media, reports/tests/checkers and non-color hash anchors. Tokens or state names used as semantic mappings are recorded by the token reference, with no literal color exemption."
       ],

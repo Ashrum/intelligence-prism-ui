@@ -2,9 +2,11 @@ import { Button, Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger } from
 import { BookOpen, ChevronRight, FlaskConical, LayoutList, Moon, PanelLeftOpen, Sun } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { GalleryCommand, GalleryCommandButton } from "./gallery-command";
+import { directoryShortLabels } from "./gallery-directory-labels";
 import { GalleryNavigationContext, galleryLinkHref, linkToGalleryView, useGalleryFilters } from "./gallery-filters";
 import { EmptyGalleryResults, GalleryScenarioFilters } from "./gallery-index";
 import { gallerySearchRequest, isGallerySearchAvailable } from "./gallery-keyboard";
+import { galleryLibraryFineCategories, galleryLibraryGroups, libraryFineCategoryForAnchor } from "./gallery-library-categories";
 import {
   componentDirectorySearchId, entryForCanonicalId, galleryHref, galleryLocationChange, galleryRouteGroups, goldenSpecimenId,
   readGalleryRoute, specimenHref, type DocumentationGalleryView, type GalleryEntry,
@@ -13,59 +15,72 @@ import {
   GalleryStatus, GallerySurface, Wordmark, isPlainLinkClick, useMediaQuery,
   type GallerySurfaceProps, type GalleryTheme,
 } from "./gallery-shell";
+import { GalleryTooltip } from "./gallery-tooltip";
 
 const primaryLinks = [
-  { view: "library", label: "Library", icon: BookOpen },
-  { view: "overview", label: "Overview", icon: LayoutList },
-  { view: "specimen", label: "Specimen", icon: FlaskConical },
+  { view: "library", label: "画廊", icon: BookOpen },
+  { view: "overview", label: "总览", icon: LayoutList },
+  { view: "specimen", label: "单品", icon: FlaskConical },
 ] as const;
+
+const sidebarGroups = galleryLibraryGroups.filter(({ id }) => id !== "all").map((group) => ({
+  ...group, categories: galleryLibraryFineCategories.filter(({ libraryGroup }) => libraryGroup === group.id),
+}));
 
 type FocusRequest = { anchor: string; cold?: boolean };
 
-function GallerySidebarCategories({ location, activeGroup, activeSpecimen, onNavigate }: {
+function GallerySidebarCategories({ location, activeGroup, activeSpecimen, selectedCategory, overrides, onToggle, onNavigate }: {
   location: URL;
   activeGroup: string | undefined;
   activeSpecimen: string | undefined;
+  selectedCategory: string | undefined;
+  overrides: ReadonlyMap<string, boolean>;
+  onToggle: (id: string, expanded: boolean) => void;
   onNavigate: (event: MouseEvent<HTMLAnchorElement>, target: URL, view: DocumentationGalleryView) => void;
 }) {
   const idPrefix = useId();
-  const [disclosure, setDisclosure] = useState(() => ({ activeGroup, overrides: new Map<string, boolean>() }));
-  if (activeGroup !== disclosure.activeGroup) {
-    const overrides = new Map(disclosure.overrides);
-    if (activeGroup) overrides.delete(activeGroup);
-    setDisclosure({ activeGroup, overrides });
-  }
-
-  return <nav className="gallery-sidebar-categories" aria-label="Categories">
-    <h2>Categories</h2>
-    {galleryRouteGroups.map(({ id, label, entries }) => {
-      const expanded = disclosure.overrides.get(id) ?? activeGroup === id;
-      const controls = `${idPrefix}-${id}`;
-      return <div key={id} data-gallery-category={id}>
-        <Button size="sm" variant="ghost" className="gallery-sidebar-link gallery-sidebar-category"
-          aria-expanded={expanded} aria-controls={controls} aria-description={`${entries.length} 个样例`}
-          onClick={() => {
-            const overrides = new Map(disclosure.overrides).set(id, !expanded);
-            setDisclosure({ activeGroup, overrides });
-          }}>
-          <ChevronRight aria-hidden="true" />
-          <span className="gallery-sidebar-category-label">{label}</span>
-          <span className="gallery-sidebar-category-count" aria-hidden="true" data-gallery-group-count="">{entries.length}</span>
-        </Button>
-        <ul className="gallery-sidebar-category-items" id={controls} hidden={!expanded}>
-          {entries.map(({ canonicalId, example }) => {
-            const target = new URL(specimenHref(canonicalId, location.search), location);
-            return <li key={canonicalId}>
-              <Button size="sm" variant="ghost" className="gallery-sidebar-link gallery-sidebar-specimen"
-                aria-current={canonicalId === activeSpecimen ? "location" : undefined} data-gallery-directory-result={canonicalId}
-                render={<a href={galleryLinkHref(target)} onClick={(event) => onNavigate(event, target, "specimen")} />}>
-                {example.label}
-              </Button>
-            </li>;
-          })}
-        </ul>
-      </div>;
-    })}
+  return <nav className="gallery-sidebar-categories" aria-labelledby={`${idPrefix}-heading`}>
+    <h2 id={`${idPrefix}-heading`}>分类</h2>
+    {sidebarGroups.map((group) => <div key={group.id} className="gallery-sidebar-category-group">
+      <h3>{group.label}</h3>
+      {group.categories.map(({ id, label, anchor, entries }) => {
+        const expanded = overrides.get(id) ?? activeGroup === id;
+        const controls = `${idPrefix}-${id}`;
+        const categoryHref = linkToGalleryView(location, "library", anchor);
+        return <div key={id} data-gallery-category={id}>
+          <div className="gallery-sidebar-category-row">
+            <Button size="sm" variant="ghost" className="gallery-sidebar-link gallery-sidebar-category-toggle"
+              aria-label={`${expanded ? "收起" : "展开"}${label}的单品`} aria-expanded={expanded} aria-controls={controls}
+              onClick={() => onToggle(id, !expanded)}>
+              <ChevronRight aria-hidden="true" />
+            </Button>
+            <Button size="sm" variant="ghost" className="gallery-sidebar-link gallery-sidebar-category"
+              aria-current={selectedCategory === id ? "location" : undefined} aria-description={`${entries.length} 个样例`}
+              render={<a href={galleryLinkHref(categoryHref)} title={label}
+                onClick={(event) => onNavigate(event, categoryHref, "library")} />}>
+              <span className="gallery-sidebar-truncate">{label}</span>
+              <span className="gallery-sidebar-category-count" aria-hidden="true" data-gallery-group-count="">{entries.length}</span>
+            </Button>
+          </div>
+          <ul className="gallery-sidebar-category-items" id={controls} hidden={!expanded}>
+            {expanded && entries.map(({ canonicalId, example }) => {
+              const target = new URL(specimenHref(canonicalId, location.search), location);
+              const label = directoryShortLabels[example.id] ?? example.label;
+              const link = <Button size="sm" variant="ghost" className="gallery-sidebar-link gallery-sidebar-specimen"
+                aria-current={id === activeGroup && canonicalId === activeSpecimen ? "location" : undefined}
+                data-gallery-directory-result={canonicalId}
+                render={<a href={galleryLinkHref(target)} title={example.label}
+                  onClick={(event) => onNavigate(event, target, "specimen")} />} />;
+              return <li key={canonicalId}>
+                <GalleryTooltip trigger={link} description={example.label}>
+                  <span className="gallery-sidebar-truncate">{label}</span>
+                </GalleryTooltip>
+              </li>;
+            })}
+          </ul>
+        </div>;
+      })}
+    </div>)}
   </nav>;
 }
 
@@ -80,10 +95,23 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const [searchFocusReturned, setSearchFocusReturned] = useState(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [restoration, setRestoration] = useState(0);
+  const previousSpecimen = useRef(goldenSpecimenId);
+  const specimen = view === "specimen" ? navigation.activeCanonicalId ?? goldenSpecimenId : previousSpecimen.current;
+  const activeSpecimen = view === "specimen" ? specimen : undefined;
+  const selectedCategory = view === "library" && navigation.anchor ? libraryFineCategoryForAnchor(navigation.anchor)?.id : undefined;
+  const routedEntry = activeSpecimen ?? navigation.activeCanonicalId;
+  const entryGroup = routedEntry ? entryForCanonicalId(routedEntry)?.asset.group : undefined;
+  const activeGroup = selectedCategory ?? entryGroup ?? galleryRouteGroups.find(({ anchor }) => navigation.anchor === anchor)?.id;
+  const [disclosure, setDisclosure] = useState(() => ({ activeGroup, overrides: new Map<string, boolean>() }));
+  if (activeGroup !== disclosure.activeGroup) {
+    const overrides = new Map(disclosure.overrides);
+    if (activeGroup) overrides.delete(activeGroup);
+    setDisclosure({ activeGroup, overrides });
+  }
   const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLButtonElement>(null);
+  const sidebarScroll = useRef<HTMLDivElement>(null);
   const directoryTrigger = useRef<HTMLButtonElement>(null);
-  const previousSpecimen = useRef(goldenSpecimenId);
   const commandAfterDrawer = useRef(false);
   const navigatingFromDrawer = useRef(false);
   const suppressDrawerReturn = useRef(false);
@@ -115,8 +143,22 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     setDirectoryOpen(open);
   }
 
+  const revealCurrentSidebarLink = useCallback(() => {
+    const pane = sidebarScroll.current;
+    const current = pane?.querySelector('[aria-current="location"]');
+    if (!pane || !current) return;
+    const visible = pane.getBoundingClientRect();
+    const target = current.getBoundingClientRect();
+    const inset = parseFloat(getComputedStyle(pane).scrollPaddingBlockStart) || 0;
+    if (target.top < visible.top + inset) pane.scrollTop += target.top - visible.top - inset;
+    else if (target.bottom > visible.bottom - inset) pane.scrollTop += target.bottom - visible.bottom + inset;
+  }, []);
+
   function directoryTransitionComplete(open: boolean) {
-    if (open) return;
+    if (open) {
+      revealCurrentSidebarLink();
+      return;
+    }
     if (commandAfterDrawer.current) {
       commandAfterDrawer.current = false;
       setCommandOpen(true);
@@ -131,6 +173,8 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   useLayoutEffect(() => {
     if (view === "specimen" && navigation.activeCanonicalId) previousSpecimen.current = navigation.activeCanonicalId;
   }, [navigation.activeCanonicalId, view]);
+
+  useLayoutEffect(revealCurrentSidebarLink, [activeSpecimen, desktop, selectedCategory, revealCurrentSidebarLink]);
 
   useEffect(() => {
     if (desktop) setDirectoryOpen(false);
@@ -187,7 +231,11 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     const previous = presentedRoute.current;
     if (key === previous) return;
     presentedRoute.current = key;
-    if (retainFocus || commandOwnsFocus) return;
+    if (retainFocus || commandOwnsFocus) {
+      setFocusRequest(null);
+      focusAfterDrawer.current = null;
+      return;
+    }
     if (anchor === componentDirectorySearchId) openCommand();
     else if (anchor || previous) requestFocus({ anchor: anchor ?? "gallery-main", cold: !previous });
   }, [navigation.anchor, navigation.url, openCommand, requestFocus, restoration, view]);
@@ -265,10 +313,6 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   }
 
   const library = linkToGalleryView(navigation.url, "library");
-  const specimen = navigation.activeCanonicalId && view === "specimen" ? navigation.activeCanonicalId : previousSpecimen.current;
-  const activeSpecimen = view === "specimen" ? specimen : undefined;
-  const activeGroup = (navigation.activeCanonicalId ? entryForCanonicalId(navigation.activeCanonicalId)?.asset.group : undefined) ??
-    galleryRouteGroups.find(({ anchor }) => navigation.anchor === anchor)?.id;
   const ThemeIcon = theme === "light" ? Moon : Sun;
   const nextTheme = theme === "light" ? "dark" : "light";
 
@@ -277,8 +321,8 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
       <GalleryCommandButton buttonRef={search} focusReturned={searchFocusReturned}
         onBlur={() => setSearchFocusReturned(false)} onClick={openCommand} />
     </div>
-    <div className="gallery-sidebar-scroll">
-      <nav className="gallery-sidebar-primary" aria-label="Gallery">
+    <div ref={sidebarScroll} className="gallery-sidebar-scroll">
+      <nav className="gallery-sidebar-primary" aria-label="主导航">
         {primaryLinks.map(({ view: linkView, label, icon: Icon }) => {
           const target = linkView === "specimen" ? new URL(specimenHref(specimen, navigation.url.search), navigation.url)
             : linkView === "library" ? library : new URL(galleryHref("?view=overview"), navigation.url);
@@ -289,7 +333,11 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           </Button>;
         })}
       </nav>
-      <GallerySidebarCategories location={navigation.url} activeGroup={activeGroup} activeSpecimen={activeSpecimen} onNavigate={followLink} />
+      <GallerySidebarCategories location={navigation.url} activeGroup={activeGroup} activeSpecimen={activeSpecimen}
+        selectedCategory={selectedCategory} overrides={disclosure.overrides} onNavigate={followLink}
+        onToggle={(id, expanded) => setDisclosure((current) => ({
+          ...current, overrides: new Map(current.overrides).set(id, expanded),
+        }))} />
     </div>
     <GalleryStatus />
   </div>;
@@ -313,7 +361,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           <main ref={main} id="gallery-main" className="gallery-main" data-gallery-view={view} tabIndex={-1} onClick={navigateInCanvas}>
             <div className="gallery-canvas">
               {view === "audit" && <>
-                <h1 className="gallery-page-title">Audit</h1>
+                <h1 className="gallery-page-title">验收</h1>
                 <GalleryScenarioFilters announceCount onClear={() => main.current?.focus({ preventScroll: true })} />
                 {!navigation.matchedCanonicalIds.size && <EmptyGalleryResults />}
               </>}

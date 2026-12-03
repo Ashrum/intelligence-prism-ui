@@ -37,7 +37,7 @@ function OverviewComponents({ title, components }: { title: string; components: 
   </div>;
 }
 
-function OverviewGate() {
+function OverviewReviewStatus() {
   return <Badge variant="secondary" size="sm" data-gate-status="pending">待审</Badge>;
 }
 
@@ -71,7 +71,8 @@ export function GalleryOverview() {
     </div>
     {entries.length === 0 ? <EmptyGalleryResults /> : (
       <Table data-specimen-index="" aria-label="样例索引" className="gallery-overview-table tabular-nums"
-        render={<div className="gallery-overview-region" role="region" aria-label="样例索引表格区域" tabIndex={0} />}>
+        render={<div className="gallery-overview-region rounded-xl border border-border bg-background overflow-hidden"
+          role="region" aria-label="样例索引表格区域" tabIndex={0} />}>
         <colgroup>
           <col />
           <col className="gallery-overview-desktop gallery-overview-category-col" />
@@ -85,7 +86,7 @@ export function GalleryOverview() {
             <TableHead scope="col" className="gallery-overview-desktop">类别</TableHead>
             <TableHead scope="col" className="gallery-overview-components-cell">关联组件</TableHead>
             <TableHead scope="col" className="gallery-overview-desktop">内联调试</TableHead>
-            <TableHead scope="col" className="gallery-overview-desktop">Gate</TableHead>
+            <TableHead scope="col" className="gallery-overview-desktop">验收</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -102,7 +103,7 @@ export function GalleryOverview() {
                 <dl className="gallery-overview-compact gallery-overview-row-metadata">
                   <div><dt className="sr-only">类别</dt><dd>{group}</dd></div>
                   <div><dt>调试</dt><dd>{debugging}</dd></div>
-                  <div><dt>Gate</dt><dd><OverviewGate /></dd></div>
+                  <div><dt>验收</dt><dd><OverviewReviewStatus /></dd></div>
                 </dl>
               </TableCell>
               <TableCell className="gallery-overview-desktop gallery-overview-secondary">{group}</TableCell>
@@ -110,7 +111,7 @@ export function GalleryOverview() {
                 <OverviewComponents title={example.label} components={profile.components} />
               </TableCell>
               <TableCell className="gallery-overview-desktop gallery-overview-secondary">{debugging}</TableCell>
-              <TableCell className="gallery-overview-desktop"><OverviewGate /></TableCell>
+              <TableCell className="gallery-overview-desktop"><OverviewReviewStatus /></TableCell>
             </TableRow>;
           })}
         </TableBody>

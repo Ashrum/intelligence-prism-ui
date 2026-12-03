@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { findGalleryExamples } from "./gallery-catalog";
+import { librarySelectionForAnchor } from "./gallery-library-categories";
 import {
   componentDirectorySearchId, entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange, goldenSpecimenId,
   galleryRouteGroups, galleryScenarios, subscribeToGalleryLocation, type GalleryView,
@@ -36,6 +37,10 @@ function hashTarget(url: URL, view: GalleryView) {
   if (view === "specimen" && !anchor) return { anchor: undefined, canonicalId: goldenSpecimenId };
   const flow = view === "components" || view === "audit";
   if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view !== "agent" && view !== "review")) return { anchor };
+  if (view === "library" && anchor) {
+    const selection = librarySelectionForAnchor(anchor);
+    if (selection.anchor) return { anchor, ids: selection.entries.map(({ canonicalId }) => canonicalId) };
+  }
   const groups = groupsForView(view);
   const group = groups.find((candidate) => candidate.anchor === anchor);
   if (group) return { anchor, ids: group.entries.map(({ canonicalId }) => canonicalId) };

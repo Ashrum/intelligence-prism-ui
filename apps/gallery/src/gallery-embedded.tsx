@@ -1,7 +1,7 @@
 import { Button, type OleDensity } from "@ole/ui";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { gallerySearchRequest, hasOpenModal, isGallerySearchAvailable } from "./gallery-keyboard";
-import { embeddedHref, type GalleryEntry } from "./gallery-routes";
+import { embeddedHostParameter, embeddedHref, type GalleryEntry } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
 import { specimenProfiles } from "./specimen-profiles";
 import "./gallery-embedded.css";
@@ -112,7 +112,11 @@ export function EmbeddedDocument({ entry, theme, density, children }: GalleryDis
     link.relList.add("noopener", "noreferrer");
   }
 
+  const specimenEmbed = hasEmbeddedSpecimenToolbar();
+  const libraryEmbed = window.parent !== window && !specimenEmbed &&
+    new URLSearchParams(window.location.search).get(embeddedHostParameter) === "library";
   return <div ref={host} className="gallery-embedded-document" data-gallery-embedded={entry.canonicalId} data-ole-context={theme}
+    data-specimen-embedded={specimenEmbed || undefined} data-gallery-library-preview={libraryEmbed || undefined}
     data-ole-density={density} role="region" data-visual-scope="stage" data-stage-mode={specimenProfiles[entry.canonicalId]?.stageMode ?? "auto"}
     aria-label={entry.example.label} tabIndex={-1} onClickCapture={openCrossReference}>{children}</div>;
 }
