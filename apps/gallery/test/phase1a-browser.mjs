@@ -25,15 +25,20 @@ before(async () => {
 
 async function settle(root) {
   await root.locator("body").evaluate(async () => {
-    await Promise.all(["Geist", "Geist Mono"].map((family) => document.fonts.load('400 14px "' + family + '"', "Gallery 0123")));
-    await document.fonts.ready;
-    for (const family of ["Geist", "Geist Mono"]) {
-      if (![...document.fonts].some((face) => face.family.replaceAll('"', "") === family && face.status === "loaded")) {
-        throw Error("Required local typeface missing: " + family + " " +
-          JSON.stringify([...document.fonts].map((face) => [face.family, face.status])));
-      }
+    const nextPaint = () => new Promise((done) => requestAnimationFrame(done));
+    // Chrome can replace a stylesheet's FontFace entries while applying a theme
+    // or viewport change. Load the actual faces in the current document set.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const families = ["Geist", "Geist Mono"];
+      const faceFor = (family) => [...document.fonts].find((face) => face.family.replaceAll('"', "") === family);
+      const faces = families.map(faceFor);
+      if (faces.every(Boolean)) await Promise.all(faces.map((face) => face.load()));
+      await document.fonts.ready;
+      await nextPaint();
+      await nextPaint();
+      if (families.every((family) => faceFor(family)?.status === "loaded")) return;
     }
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    throw Error("Local Geist faces did not stabilize: " + JSON.stringify([...document.fonts].map((face) => [face.family, face.status])));
   });
 }
 
@@ -185,6 +190,9 @@ for (const [width, height] of sizes) for (const theme of themes) {
       assert.equal(overviewOverflow, 0);
       assert.equal(await footer.evaluate((node) => Math.round(node.getBoundingClientRect().bottom)), height);
       if ((width === 1440 && theme === "light") || (width === 390 && theme === "dark")) {
+        await page.reload();
+        await rows.first().waitFor();
+        await settle(page);
         screenshots.push(await snapshot(page, `overview-${width}x${height}-${theme}.png`));
       }
       await rows.filter({ hasText: "ai-generation-approval" }).getByRole("link").click();
