@@ -3,8 +3,8 @@
 - `packages/ui` exports `@ole/ui` for React 19. Check `packages/ui/package.json` for the version and `packages/ui/src/index.ts` for the public entry point. COSS modules in `src/coss/` use Base UI. `apps/gallery` is a static Vite/React/Tailwind CSS v4 gallery consuming public exports.
 - Start at [Frontend Handbook §0](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册_v2.2.md#0-任务总路由) (`open-learning-engine: docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册_v2.2.md#0-任务总路由`). In isolation run `git -C <open-learning-engine> show <已核SHA>:docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册_v2.2.md`.
 - For a public component gap, check [COSS](https://coss.com/ui/docs), then [shadcn/ui Base UI recipes](https://ui.shadcn.com/docs/components). Use [Geist](https://vercel.com/geist/) as the visual reference and apply its roles in `@ole/ui`. Follow OLE admission rules for shared primitives and third-party dependencies. Keep `SOURCE.md` and `LICENSE` with ports.
-- For public component visuals and variants, read [open-learning-engine/docs/governance/ole-design-spec/DESIGN.md](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md) and its GR-01 examples. This route grants no authority to change tokens, release `@ole/ui` or turn the `@ole/gallery` shell into a product workbench.
-- Keep `@ole/ui` and its lockfile dependency tree free of `@radix-ui/*`, `radix-ui`, `@mui/*`, `@emotion/*`, `vaul`, and `sonner`. Keep ESM exports with TypeScript 5.9-compatible declarations. Keep generated files and package caches out of Git.
+- For public component visuals and variants or Gallery visual work, follow the [design task router](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/AGENTS.md) (`open-learning-engine: docs/governance/ole-design-spec/AGENTS.md`, §§4.5–5), then [DESIGN.md](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md) and its GR-01 examples. This route grants no authority to change tokens, release `@ole/ui` or turn the `@ole/gallery` shell into a product workbench.
+- Keep `@ole/ui` and its lockfile dependency tree free of `@radix-ui/*`, `radix-ui`, `@mui/*`, `@emotion/*`, `vaul`, and `sonner`. The retired `@assistant-ui/*` family is permanently forbidden in first-party source, direct and transitive dependencies, and build artifacts. Keep ESM exports with TypeScript 5.9-compatible declarations. Keep generated files and package caches out of Git.
 - Gallery examples, settings, fixture toolbars and compact layouts use matching public controls and supported slots. Use public `Select` for finite visible choices. Run `npm run check:gallery-select` to catch duplicate controls from direct JSX native selects in `apps/gallery/src`. Review other control choices as rendered.
 - Gallery supports statically hidden form bridges. For visible native exceptions, register the file, usage ID (`data-ole-native-select`), technical reason and verification in `scripts/check-gallery-select.mjs`. In the change description record the needed capability, public API gap, affected host and how to exercise it. Verify keyboard, focus, semantics and theme there.
 - Use `light` and `dark` from `packages/ui/styles/tokens.css`. Set `data-ole-context` and the logical `PortalScope` to the effective context, with `paperForcedLight` local to authored paper. Keep portal hosts inside the theme boundary and outside clipped or transformed surfaces. Preserve Base UI keyboard behavior, focus return and reduced-motion support.
@@ -12,7 +12,7 @@
 
 ## 按任务读取
 
-以下规范路径相对于已核定提交的 open-learning-engine。公共组件外观与变体按上面的 DESIGN.md / GR-01 路由执行。其余任务从本文件进入，再按表读取至多两份文档。
+以下规范路径相对于已核定提交的 open-learning-engine。公共组件与 Gallery 的视觉任务走上方设计任务路由。其余任务从本文件进入，再按表读取至多两份文档。
 
 | 任务 | 必读文档（除本文件外） | 门禁 |
 | --- | --- | --- |
