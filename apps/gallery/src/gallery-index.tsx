@@ -54,7 +54,7 @@ function ClearGalleryFilters({ onClear }: { onClear: () => void }) {
 }
 
 export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear, isGroupExpanded, onToggleGroup, selectSpecimen = false }: {
-  searchRef: Ref<HTMLInputElement>;
+  searchRef?: Ref<HTMLInputElement>;
   onNavigate: MouseEventHandler<HTMLAnchorElement>;
   shortLabels: boolean;
   onClear: () => void;
@@ -68,8 +68,8 @@ export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear
   const showDirectoryFeedback = selectSpecimen || !shortLabels;
   return (
     <div className="component-directory">
-      <div className="directory-toolbar">
-        <DirectorySearch id={componentDirectorySearchId} inputRef={searchRef} compact />
+      <div className={searchRef ? "directory-toolbar" : "directory-toolbar gallery-directory-count"}>
+        {searchRef && <DirectorySearch id={componentDirectorySearchId} inputRef={searchRef} compact />}
         <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>
       </div>
       <div className="directory-groups">
@@ -165,22 +165,29 @@ function References({ label, references }: { label: string; references?: Gallery
   </div>;
 }
 
-function SourceLinks({ paths }: { paths: readonly string[] }) {
+function SourceLinks({ paths, qualifyNames }: { paths: readonly string[]; qualifyNames?: boolean }) {
+  const filenames = paths.map((path) => path.split("/").at(-1));
   return <ul className="review-references">
-    {paths.map((path) => <li key={path}>
-      {source.paths[path] ? <a href={source.paths[path]} title={path}>{path.split("/").at(-1)}</a> : <code>{path}</code>}
-    </li>)}
+    {paths.map((path, index) => {
+      const filename = filenames[index];
+      const label = qualifyNames && filenames.some((name, other) => name === filename && other !== index)
+        ? path.replace(/^(?:packages\/ui|apps\/gallery)\/src\//, "")
+        : filename;
+      return <li key={path}>
+        {source.paths[path] ? <a href={source.paths[path]} title={path}>{label}</a> : <code>{path}</code>}
+      </li>;
+    })}
   </ul>;
 }
 
-export function ExampleDetails({ example, fixture }: { example: GalleryExample; fixture?: boolean }) {
+export function ExampleDetails({ example, fixture, specimen }: { example: GalleryExample; fixture?: boolean; specimen?: boolean }) {
   const { exports, aiExports, states, sample, implementation, recipes, drivers, hosts, history, extension, fidelity, related } = example;
-  return <dl className="review-details">
+  return <dl className={specimen ? "specimen-metadata" : "review-details"}>
     <div><dt>状态</dt><dd>{states}</dd></div>
     {!!exports.length && <div><dt>公开 API · @ole/ui</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
     {!!aiExports?.length && <div><dt>公开 API · @ole/ui/ai</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{aiExports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
     <div><dt>{fixture ? "Gallery 场景源码" : "示例源码"}</dt><dd><SourceLinks paths={[sample]} /></dd></div>
-    {implementation?.length && <div><dt>实现与来源记录</dt><dd><SourceLinks paths={implementation} /></dd></div>}
+    {!!implementation?.length && <div><dt>实现与来源记录</dt><dd><SourceLinks paths={implementation} qualifyNames={specimen} /></dd></div>}
     <References label="上游配方" references={recipes} />
     <References label="底层与宿主驱动" references={drivers} />
     <References label="工作台接线" references={hosts} />

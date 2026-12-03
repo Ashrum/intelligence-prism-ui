@@ -365,3 +365,57 @@ export function measureSurface(root, options) {
     scroll: { x: root.scrollWidth - root.clientWidth, y: root.scrollHeight - root.clientHeight },
   };
 }
+
+export function measureLayoutBalance(main, { railSelector, primarySelector, contentSelector }) {
+  const document = main.ownerDocument;
+  const rail = document.querySelector(railSelector);
+  const primary = main.querySelector(primarySelector);
+  const content = primary?.querySelector(contentSelector);
+  const bounds = (element) => {
+    if (!element?.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return null;
+    const { left, right, width, height } = element.getBoundingClientRect();
+    return { left, right, width, height };
+  };
+  const outer = bounds(main);
+  const left = outer.left + main.clientLeft;
+  const right = left + main.clientWidth;
+  const root = document.documentElement;
+  return {
+    main: { left, right, width: main.clientWidth },
+    rail: bounds(rail),
+    primary: bounds(primary),
+    content: bounds(content),
+    viewport: { width: root.clientWidth, overflow: root.scrollWidth - root.clientWidth },
+  };
+}
+
+export function measureIntegratedSpecimenFrame(group) {
+  const toolbar = group.querySelector("[data-specimen-toolbar]");
+  const stage = group.querySelector("[data-specimen-stage]");
+  const iframe = stage?.querySelector("iframe[data-gallery-embedded-stage]");
+  if (!toolbar || !stage || !iframe) throw new Error("Missing integrated toolbar, stage or embedded iframe");
+  const document = group.ownerDocument;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext("2d");
+  const border = (element) => {
+    const css = document.defaultView.getComputedStyle(element);
+    return Object.fromEntries(["Top", "Right", "Bottom", "Left"].map((edge) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = css["border" + edge + "Color"];
+      context.fillRect(0, 0, 1, 1);
+      const visible = context.getImageData(0, 0, 1, 1).data[3] > 0;
+      return [edge.toLowerCase(), visible ? parseFloat(css["border" + edge + "Width"]) : 0];
+    }));
+  };
+  const top = toolbar.getBoundingClientRect();
+  const bottom = stage.getBoundingClientRect();
+  return {
+    borders: { frame: border(group), toolbar: border(toolbar), stage: border(stage), iframe: border(iframe) },
+    toolbarBackground: getComputedStyle(toolbar).backgroundColor,
+    stageBackground: getComputedStyle(stage).backgroundColor,
+    gapPx: bottom.top - top.bottom,
+    leftOffsetPx: bottom.left - top.left,
+    rightOffsetPx: bottom.right - top.right,
+  };
+}

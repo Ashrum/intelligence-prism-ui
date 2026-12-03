@@ -59,10 +59,11 @@
         "maxLayers": 1,
         "maxAdjacentDistancePx": 3,
         "minSharedRunPx": 24,
-        "maxClosedBorderDepth": 1
+        "maxClosedBorderDepth": 1,
+        "integratedSpecimenSeparatorPx": 1
       },
       "origin": "DESIGN.md §2 single semantic seam and §5 A; @ole/ui --ole-border-width and --ole-border-subtle",
-      "measure": "Count visible four-sided structural frames along an ancestor chain, including spaced nested cards. Separately record near-coincident CSS borders. Resolve embedded structural edges via Playwright locator.contentFrame() and compare the iframe viewport against the parent stage.",
+      "measure": "Count visible four-sided structural frames along an ancestor chain, including spaced nested cards. Separately record near-coincident CSS borders. Resolve embedded structural edges via Playwright locator.contentFrame() and compare the iframe viewport against the parent stage. In the integrated Specimen frame measure the shared toolbar/stage join and require one visible separator, with no second frame on the stage or iframe.",
       "exceptions": [
         "Borders intrinsic to discrete controls, SVG artwork, table cells and decorative paper ticks are outside the structural seam population. Measured deliberate borders at paper and scroll containers remain recorded."
       ],
@@ -102,6 +103,30 @@
       "measure": "Use rendered stage and relevant internal scroller/pane geometry, text/layout content bounds, explicit bottom padding, last visible content and viewport clipping. Inspect inside embedded specimens via Playwright locator.contentFrame(); report stage fill, internal fill and bottom free space.",
       "exceptions": [
         "A declared centered atom may intentionally have symmetric clearance. Declared paper surfaces may reserve authored sheet area and comparison workspace. Fixed stages retain numeric results and are evaluated, including long-answer, paper arrangement and split-review initial states."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-BALANCE-01",
+      "scope": [
+        "chrome",
+        "stage"
+      ],
+      "metric": "horizontal-margin-balance",
+      "threshold": {
+        "minViewportWidthPx": 1440,
+        "standardViewport": { "width": 1920, "height": 1080 },
+        "maxMarginDeltaPx": 4,
+        "widthTolerancePx": 2,
+        "minGutterPx": 24,
+        "overviewMaxWidthPx": 1280
+      },
+      "origin": "DESIGN.md §1 and §6 GR-01-A; Workbench Layout Contract v1.0 §2 remaining main viewport and centered capped content. Gallery-specific gutters and tolerances are Draft v0.1 pilot values.",
+      "measure": "At 1920×1080 in Light and Dark, measure the actual desktop main client viewport to the right of the expanded directory rail. In the same browser coordinates measure the primary Overview index and the registered reading, wide and full-stage specimen hosts with their visible table or stage. Record left and right clearances, absolute difference, rendered width, and the available width after both gutters, capped by the matching layout profile where applicable. Compare at 1440×900 and 2560×1440. Shift the Overview index in the browser, require a balance warning, then restore and remeasure.",
+      "exceptions": [
+        "The Audit view is a legacy stream without a centered primary Overview or Specimen host. Its result is not applicable.",
+        "The wide-screen rule applies to the expanded desktop rail and the default follow-width specimen view. Drawer layouts and emulated tablet or phone stage widths are covered separately.",
+        "The registered full-stage host fills the remaining budget after both gutters without a max-width cap. An authored canvas or table may scroll inside its own measured host."
       ],
       "severity": "warn"
     },

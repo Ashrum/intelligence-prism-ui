@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { findGalleryExamples } from "./gallery-catalog";
 import {
-  entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange, goldenSpecimenId,
+  componentDirectorySearchId, entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange, goldenSpecimenId,
   galleryRouteGroups, galleryScenarios, subscribeToGalleryLocation, type GalleryView,
 } from "./gallery-routes";
 
-export const componentDirectorySearchId = "component-directory-search";
+export { componentDirectorySearchId } from "./gallery-routes";
 
 const scenarioOptions = new Map<string, { labels: Set<string>; hits: Set<string> }>();
 for (const { value, label, hits } of galleryScenarios) {
@@ -35,7 +35,7 @@ function hashTarget(url: URL, view: GalleryView) {
   const anchor = galleryAnchor(url.hash);
   if (view === "specimen" && !anchor) return { anchor: undefined, canonicalId: goldenSpecimenId };
   const flow = view === "components" || view === "audit";
-  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && flow)) return { anchor };
+  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && (flow || view === "overview" || view === "specimen"))) return { anchor };
   const groups = groupsForView(view);
   const group = groups.find((candidate) => candidate.anchor === anchor);
   if (group) return { anchor, ids: group.entries.map(({ canonicalId }) => canonicalId) };

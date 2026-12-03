@@ -69,7 +69,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
       </div>
     </header>
 
-    <div className="specimen-stage-group">
+    <div className="specimen-stage-group" data-specimen-framed-stage="">
       <div className="specimen-toolbar" data-visual-scope="chrome" data-specimen-toolbar="" role="group" aria-label="标本工具栏">
         <GallerySelect label="视口预设" size="sm" options={viewportPresets} value={viewport} onValueChange={setViewport} />
         {(golden || inlinePresetAvailable) && <Popover open={presetsOpen} onOpenChange={setPresetsOpen}>
@@ -109,11 +109,11 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
           <TabsTab value="sources">公开 API 与来源</TabsTab>
           <TabsTab value="acceptance">验收信息</TabsTab>
         </TabsList>
-        <TabsPanel value="sources" className="specimen-footer-panel">
-          <ExampleDetails example={example} fixture={entry.kind === "fixture"} />
+        <TabsPanel value="sources">
+          <ExampleDetails example={example} fixture={entry.kind === "fixture"} specimen />
         </TabsPanel>
-        <TabsPanel value="acceptance" className="specimen-footer-panel">
-          <dl className="review-details">
+        <TabsPanel value="acceptance">
+          <dl className="specimen-metadata">
             <div><dt>成熟度</dt><dd>未登记</dd></div>
             <div><dt>业务验收</dt><dd>未验证</dd></div>
             {source.revision && <div><dt>组件仓源码</dt><dd><code>{source.revision}</code></dd></div>}

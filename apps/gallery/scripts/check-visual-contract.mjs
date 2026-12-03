@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { measureSurface } from "./measure-visual-contract.mjs";
+import { measureIntegratedSpecimenFrame, measureLayoutBalance, measureSurface } from "./measure-visual-contract.mjs";
 
 const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
@@ -24,6 +24,7 @@ const rules = Object.fromEntries(contract.rules.map((rule) => [rule.id.split("-"
 const { threshold: seam } = rules.SEAM;
 const { threshold: hit } = rules.HIT;
 const { threshold: typo } = rules.TYPO;
+const { threshold: balance } = rules.BALANCE;
 const hash = (body) => createHash("sha256").update(body).digest("hex");
 const git = (...args) => execFileSync("git", args, { cwd: repoDir, encoding: "utf8" }).trim();
 const quote = (value) => JSON.stringify(value);
@@ -37,7 +38,15 @@ const goldenId = "ai-teaching-input";
 const goldenRoute = new URL("?view=specimen#" + goldenId, base).href;
 const overviewRoute = new URL("?view=overview", base).href;
 const expectedSha = process.env.GALLERY_EXPECTED_SHA;
-const viewports = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 390, height: 844 }];
+const referenceViewport = { width: 1440, height: 900 };
+const viewports = [referenceViewport, balance.standardViewport, { width: 1280, height: 800 }, { width: 390, height: 844 }];
+const balanceViewports = [referenceViewport, balance.standardViewport, { width: 2560, height: 1440 }];
+const balanceTargets = [
+  { view: "overview" },
+  { view: "specimen", layout: "reading", id: goldenId },
+  { view: "specimen", layout: "wide", id: "reui-data-table" },
+  { view: "specimen", layout: "full-stage", id: "ai-work-surface" },
+];
 const debugLabels = {
   "ai-streamed-answer": ["恢复可读并重新开始"],
   "ai-external-link": ["模拟权限变更"],
@@ -117,7 +126,8 @@ const browser = await chromium.launch(launch);
 
 const baseBinding = {
   repoHead: git("rev-parse", "HEAD"),
-  repoDirty: git("status", "--porcelain", "--", "apps/gallery") !== "",
+  repoDirty: git("status", "--porcelain") !== "",
+  expectedSourceRevision: expectedSha ?? null,
   gallerySourceSha256: sourceScan.sourceSha256,
   contractSha256: hash(await readFile(path.join(galleryDir, "visual-contract.json"))),
   checkerSha256: hash(await readFile(fileURLToPath(import.meta.url))),
@@ -168,10 +178,18 @@ async function parentBox(locator) {
   });
 }
 
+async function captureStatus(page) {
+  const status = await parentBox(page.locator(footer));
+  if (expectedSha && (status?.revision !== expectedSha || status?.revisionKind !== "source")) {
+    throw new Error("Served Gallery status revision mismatch: " + JSON.stringify(status));
+  }
+  return status;
+}
+
 async function captureChrome(page) {
   const [bar, status, directory, main, viewport] = await Promise.all([
     parentBox(page.locator(topbar)),
-    parentBox(page.locator(footer)),
+    captureStatus(page),
     parentBox(page.locator(rail)),
     parentBox(page.locator("#gallery-main")),
     page.evaluate(() => ({
@@ -180,9 +198,6 @@ async function captureChrome(page) {
     })),
   ]);
   if (!bar || !main) throw new Error("Missing Gallery chrome top bar or main");
-  if (expectedSha && status && (status.revision !== expectedSha || status.revisionKind !== "source")) {
-    throw new Error("Served Gallery status revision mismatch: " + JSON.stringify(status));
-  }
   const chromeSurfaces = await Promise.all([
     surface(page.locator(topbar), "chrome"),
     status ? surface(page.locator(footer), "chrome") : null,
@@ -285,11 +300,16 @@ function outcome(rule, findings, value, reason) {
   return { status: reason ? "not-applicable" : findings.length ? "warn" : "pass", ...reason && { reason }, value, findings, severity: rule.severity };
 }
 
-function evaluateRules({ id, asset, outer, stage, component, crossing, focus, chrome, variant, mode, debugVariants = [] }) {
+function auditBalanceResult() {
+  return outcome(rules.BALANCE, [], null, "Audit 旧流没有具名居中主内容宿主");
+}
+
+function evaluateRules({ id, asset, outer, stage, component, crossing, focus, chrome, variant, mode, integratedFrame, debugVariants = [] }) {
   const pattern = rules.CHROME.threshold;
   const design = rules.PAPER.threshold;
   const audit = variant === "audit";
   const surfaces = [...new Set([outer, stage, component].filter(Boolean))];
+  const structuralSurfaces = audit ? surfaces : [...surfaces, ...chrome.measuredSurfaces];
   const headingBaseline = outer?.specimenTitles[0] || outer?.headings[0];
   const titleCandidates = component.headings.filter((heading) => !headingBaseline || heading.label !== headingBaseline.label);
   const maxInnerTitle = titleCandidates.reduce((max, h) => Math.max(max, h.fontPx), 0);
@@ -314,19 +334,20 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   const outerDepth = outer?.seam.maxClosedDepth ?? 0;
   const frameChain = outer?.seam.frameChains.find((frame) => frame.id === id)?.chain ?? [];
   const alignedDepth = frameChain.length + componentSeamDepth;
-  const maxDepth = Math.max(outerDepth, alignedDepth);
-  const maxSeams = Math.max(...surfaces.map((item) => item.seam.maxLayers), crossing?.maxLayers ?? 0);
+  const maxDepth = Math.max(outerDepth, alignedDepth, ...structuralSurfaces.map((item) => item.seam.maxClosedDepth));
+  const maxSeams = Math.max(...structuralSurfaces.map((item) => item.seam.maxLayers), crossing?.maxLayers ?? 0);
   const selectedFill = component.fillAreas.filter((area) => area.type === "root" || area.contentFragments > 0);
   const branchFill = debugVariants.flatMap((state) => state.fill ?? []);
   const fillMinimum = selectedFill.length ? Math.min(...selectedFill.map((area) => area.ratioPct)) : null;
   const roleTokens = component.typographyTokens;
   const spaceExceptions = mode === "centered-atom" || (mode === "paper" && !["ai-paper-versions"].includes(id));
-  const shadowWarnings = surfaces.flatMap((area) => area.shadows.filter(({ overlay, layers }) =>
+  const shadowWarnings = structuralSurfaces.flatMap((area) => area.shadows.filter(({ overlay, layers }) =>
     layers.length > (overlay ? rules.SHADOW.threshold.maxOverlayLayers : rules.SHADOW.threshold.maxStaticStructuralLayers)));
   const chromeIssues = [];
   if (!audit) {
     if (Math.abs(chrome.bar.height - pattern.topBarPx) > pattern.heightTolerancePx) chromeIssues.push("顶栏高度偏离 showcase 档");
     if (shellToolbars.length !== 1) chromeIssues.push("标本视图应有一条独立工具栏");
+    if (shellToolbars.some((row) => Math.abs(row.heightPx - pattern.toolbarPx) > pattern.heightTolerancePx)) chromeIssues.push("标本工具栏高度偏离 showcase 档");
     if (!chrome.status || chrome.status.top < 0 || chrome.status.bottom > chrome.viewport.height + 1) chromeIssues.push("状态栏缺失或超出活动视口");
     if (chrome.viewport.width >= contract.profiles.showcase.drawerBreakpointPx && (!chrome.directory || Math.abs(chrome.directory.width - pattern.railPx) > pattern.heightTolerancePx)) chromeIssues.push("桌面目录栏缺失或宽度偏离 showcase 档");
     if (chrome.viewport.width < contract.profiles.showcase.drawerBreakpointPx && chrome.directory) chromeIssues.push("窄屏首态仍显示固定目录");
@@ -335,15 +356,24 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   if (shellToolbars.length > pattern.maxImmediateToolbars) chromeIssues.push("具名标本工具栏超过一行");
   if (shellToolbars.some((row) => row.heightPx > pattern.toolbarMaxPx)) chromeIssues.push("标本工具栏高于 44px");
   if (shellToolbars.some((row) => row.controls > pattern.maxToolbarActions)) chromeIssues.push("标本工具栏可见操作超过 4 个");
+  const frameIssues = [];
+  if (integratedFrame) {
+    const { borders, gapPx, leftOffsetPx, rightOffsetPx } = integratedFrame;
+    if (borders.toolbar.bottom !== seam.integratedSpecimenSeparatorPx || borders.stage.top > 0) frameIssues.push("工具栏与标本舞台应共享一道可见分隔");
+    if ([gapPx, leftOffsetPx, rightOffsetPx].some((distance) => Math.abs(distance) > seam.integratedSpecimenSeparatorPx)) frameIssues.push("工具栏与标本舞台边缘未对齐");
+    if ([borders.stage, borders.iframe].some((box) => Object.values(box).every((width) => width > 0))) frameIssues.push("标本舞台或 iframe 内存在额外闭合边框");
+  }
   return {
     rules: {
       [rules.SEAM.id]: outcome(rules.SEAM, [
         ...(maxDepth > seam.maxClosedBorderDepth ? ["祖先链闭合结构边框重叠"] : []),
         ...(maxSeams > seam.maxLayers ? ["同一接缝有叠线"] : []),
-      ], { maxDepth, maxAdjacentSeamLayers: maxSeams, frameChain, componentSeamDepth, crossing, surfaces: surfaces.map((area) => area.seam) }),
-      [rules.SHADOW.id]: outcome(rules.SHADOW, shadowWarnings, { surfaces: surfaces.map((area) => area.shadows), beyondThreshold: shadowWarnings.length }),
+        ...frameIssues,
+      ], { maxDepth, maxAdjacentSeamLayers: maxSeams, frameChain, componentSeamDepth, crossing, integratedFrame: integratedFrame ?? null, surfaces: structuralSurfaces.map((area) => area.seam) }),
+      [rules.SHADOW.id]: outcome(rules.SHADOW, shadowWarnings, { surfaces: structuralSurfaces.map((area) => area.shadows), beyondThreshold: shadowWarnings.length }),
       [rules.SPACE.id]: outcome(rules.SPACE, !spaceExceptions && [...selectedFill, ...branchFill].some((area) => area.ratioPct < rules.SPACE.threshold.minInitialVerticalFillPct) ? ["内容末缘占用比例过低"] : [],
         { initialMinPct: fillMinimum, mode, exception: spaceExceptions ? "已声明的居中原子或卷面" : null, regions: selectedFill, interactionRegions: branchFill, stageRegions: stage?.fillAreas ?? [], variant }),
+      ...audit && { [rules.BALANCE.id]: auditBalanceResult() },
       [rules.TYPO.id]: outcome(rules.TYPO, [
         ...(headingBaseline && maxInnerTitle > headingBaseline.fontPx / typo.minOuterToInnerHeadingRatio && asset?.host !== "LayoutFixtures" ? ["显示标题层级倒置"] : []),
         ...(metadataMaxToken && maxMetadata > metadataMaxToken ? ["元数据字号超过公开 token"] : []),
@@ -530,15 +560,17 @@ async function recordAudit() {
       } catch (error) {
         const message = error.message.split("\n")[0];
         infrastructureFailures.push({ id, phase: "measurement", cause: message });
+        const missingRules = Object.fromEntries(contract.rules.map((rule) => [rule.id, { status: "infra-failed", severity: rule.severity, value: null }]));
+        missingRules[rules.BALANCE.id] = auditBalanceResult();
         records.push({ id, route: auditRoute, mounting: asset.kind === "home" ? "synchronous-inline" : "on-demand-contentFrame",
-          infrastructureError: message, rules: Object.fromEntries(contract.rules.map((rule) => [rule.id, { status: "infra-failed", severity: rule.severity, value: null }])) });
+          infrastructureError: message, rules: missingRules });
       }
     }
     return {
       title: "Gallery Phase 1A M5 65 样例分布",
       binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.status?.revision ?? null },
       route: auditRoute, viewport: viewports[0], theme: "light", sampling: "默认密度。先启用全部按需 iframe，逐卡等真实 frame stage 渲染后进入 contentFrame()。少数已知条件态另记录，分位数仅用初态。",
-      limits: "Audit 旧流的初态分布，每条样例问卷保留 9 项。键盘按最初数个实际焦点抽样；未展开的旧样例分支和未滚入当前视口的点击位置没有被实点。重复接缝和标题角色仍需人工判断。",
+      limits: "Audit 旧流采样原有 9 项；M5-BALANCE-01 不适用，另测 Overview 与 Specimen。键盘按最初数个实际焦点抽样；未展开的旧样例分支和未滚入当前视口的点击位置没有被实点。重复接缝和标题角色仍需人工判断。",
       samples: {
         expected: expected.length, measured: records.filter((record) => !record.infrastructureError).length,
         synchronous: records.filter((record) => !record.infrastructureError && record.mounting === "synchronous-inline").length,
@@ -550,6 +582,36 @@ async function recordAudit() {
   } finally {
     await context.close();
   }
+}
+
+async function probeNestedFrame(target, originalDepth) {
+  const insertedDepth = Math.max(originalDepth, seam.maxClosedBorderDepth) + 1;
+  await target.evaluate((node, depth) => {
+    const makeProbe = () => {
+      const box = node.ownerDocument.createElement("div");
+      box.className = "m5-probe-card";
+      box.style.cssText = "display:block; inline-size:max-content; min-inline-size:64px; min-block-size:64px; padding:4px; border:1px solid currentColor";
+      return box;
+    };
+    const outer = makeProbe();
+    outer.dataset.m5SeamProbe = "";
+    let parent = outer;
+    for (let index = 1; index < depth; index++) {
+      const child = makeProbe();
+      parent.append(child);
+      parent = child;
+    }
+    node.append(outer);
+  }, insertedDepth);
+  let measuredDepth;
+  try {
+    measuredDepth = (await surface(target, goldenId)).seam.maxClosedDepth;
+  } finally {
+    await target.locator("[data-m5-seam-probe]").evaluate((node) => node.remove());
+  }
+  const restoredDepth = (await surface(target, goldenId)).seam.maxClosedDepth;
+  return { originalDepth, insertedDepth, measuredDepth, restoredDepth,
+    passed: measuredDepth >= insertedDepth && restoredDepth === originalDepth };
 }
 
 async function goldenOne(viewport, theme) {
@@ -567,22 +629,9 @@ async function goldenOne(viewport, theme) {
     const initial = await surface(target, goldenId);
     const stageToolbar = host.locator("[data-specimen-toolbar]");
     const toolbarHit = (await surface(stageToolbar, goldenId)).hit;
-    let seamProbe = null;
-    if (viewport.width === 1440 && theme === "light") {
-      const frameDepth = outer.seam.frameChains.find((chain) => chain.id === goldenId)?.chain.length ?? 0;
-      const originalDepth = initial.seam.maxClosedDepth + frameDepth;
-      await target.evaluate((node) => {
-        const probe = node.ownerDocument.createElement("div");
-        probe.dataset.m5SeamProbe = "";
-        probe.className = "m5-probe-card";
-        probe.style.cssText = "display:block; inline-size:64px; block-size:64px; margin:12px; border: 1px solid currentColor";
-        node.append(probe);
-      });
-      const probe = target.locator("[data-m5-seam-probe]");
-      const withInnerFrame = (await surface(target, goldenId)).seam.maxClosedDepth + frameDepth;
-      await probe.evaluate((node) => node.remove());
-      seamProbe = { originalDepth, withInnerFrame, passed: originalDepth === 1 && withInnerFrame === 2 };
-    }
+    const integratedFrame = await host.locator("[data-specimen-framed-stage]").evaluate(measureIntegratedSpecimenFrame);
+    const seamProbe = viewport.width === balance.standardViewport.width && theme === "light"
+      ? await probeNestedFrame(target, initial.seam.maxClosedDepth) : null;
     const frameBox = await iframe.boundingBox();
     const viewportSelect = stageToolbar.getByRole("combobox", { name: "视口预设" });
     const adaptive = {};
@@ -637,7 +686,7 @@ async function goldenOne(viewport, theme) {
     });
     const focus = [...topbarFocus, ...chromeFocus, ...componentFocus];
     const mode = await stageLocator.getAttribute("data-stage-mode");
-    const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, crossing: frameSeam(stage, accepted, frameBox), focus, chrome, variant: "golden-receipt", mode });
+    const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, crossing: frameSeam(stage, accepted, frameBox), focus, chrome, variant: "pilot-receipt", mode, integratedFrame });
     const hitResult = value.rules[rules.HIT.id];
     const hitScopes = { ...chrome.hits, specimenToolbar: toolbarHit, component: accepted.hit };
     hitResult.value = { thresholdsPx: [hit.minWidthPx, hit.minHeightPx], scopes: hitScopes };
@@ -723,17 +772,131 @@ async function overviewDensity() {
   }
 }
 
+function evaluateBalance(geometry, layout) {
+  const { main, rail: directory, primary, content, viewport } = geometry;
+  if (![main, directory, primary, content].every((box) => box && Number.isFinite(box.width) && box.width > 0)) {
+    throw new Error("Missing visible main, expanded directory, primary host or primary content geometry");
+  }
+  const capPx = layout ? contract.specimenLayouts[layout].maxWidthPx : balance.overviewMaxWidthPx;
+  const availableWidthPx = main.width - 2 * balance.minGutterPx;
+  const expectedWidthPx = capPx === null ? availableWidthPx : Math.min(availableWidthPx, capPx);
+  const leftMargin = primary.left - main.left;
+  const rightMargin = main.right - primary.right;
+  const difference = Math.abs(leftMargin - rightMargin);
+  const widthError = Math.abs(primary.width - expectedWidthPx);
+  const tolerance = balance.widthTolerancePx;
+  const findings = [];
+  if (Math.abs(main.left - directory.right) > tolerance || Math.abs(main.right - viewport.width) > tolerance) {
+    findings.push("主视口没有贴合目录右边缘及页面可用右边缘");
+  }
+  if (difference > balance.maxMarginDeltaPx) findings.push("左右留白差超出阈值");
+  if (Math.min(leftMargin, rightMargin) < balance.minGutterPx - tolerance) findings.push("内容侵入主视口最小留白");
+  if (widthError > tolerance) findings.push("主内容宽度偏离该布局档位");
+  if (Math.abs(content.left - primary.left) > tolerance || Math.abs(content.right - primary.right) > tolerance) {
+    findings.push("实际内容边缘与主布局宿主偏离");
+  }
+  if (viewport.overflow > tolerance) findings.push("页面出现横向溢出");
+  return outcome(rules.BALANCE, findings, {
+    ...geometry, capPx, availableWidthPx, expectedWidthPx,
+    leftMarginPx: round(leftMargin), rightMarginPx: round(rightMargin), marginDeltaPx: round(difference),
+    widthErrorPx: round(widthError),
+  });
+}
+
+async function probeBalance(primary, measure, baseline) {
+  const offsetPx = Math.ceil(balance.maxMarginDeltaPx / 2) + 8;
+  const previousStyle = await primary.getAttribute("style");
+  await primary.evaluate((node, shift) => node.style.setProperty("translate", shift + "px", "important"), offsetPx);
+  let perturbed;
+  try {
+    perturbed = await measure();
+  } finally {
+    await primary.evaluate((node, attribute) => {
+      if (attribute === null) node.removeAttribute("style");
+      else node.setAttribute("style", attribute);
+    }, previousStyle);
+  }
+  const restored = await measure();
+  const detected = perturbed.status === "warn" && perturbed.value.marginDeltaPx > balance.maxMarginDeltaPx;
+  return { offsetPx, detected, restored: JSON.stringify(baseline) === JSON.stringify(restored), perturbed, afterRestore: restored };
+}
+
+async function balanceOne(viewport, theme, target) {
+  const { view, layout, id } = target;
+  const route = view === "overview" ? overviewRoute : new URL("?view=specimen#" + id, base).href;
+  const scenario = await createScenario(viewport, theme, route);
+  const { page, context, runtimeErrors } = scenario;
+  try {
+    const main = page.locator('main[data-gallery-view=' + quote(view) + ']');
+    const primarySelector = id ? '[data-specimen-id=' + quote(id) + '][data-specimen-layout=' + quote(layout) + ']' : ".gallery-overview";
+    const contentSelector = id ? '[data-specimen-stage][data-specimen-viewport="auto"]' : "[data-specimen-index]";
+    const primary = main.locator(primarySelector);
+    const content = primary.locator(contentSelector);
+    await settle(content);
+    if (id) {
+      const asset = expected.find((entry) => runtimeId(entry) === id);
+      if (!asset) throw new Error("Specimen is missing from the Gallery inventory: " + id);
+      if (asset.kind === "home") await settle(content.locator(stageSelector).first());
+      else await getFrame(primary, id);
+    } else if (await content.locator("[data-specimen-id]").count() !== expected.length) {
+      throw new Error("Overview index does not contain all registered specimens");
+    }
+    const rendered = await page.evaluate(() => ({ width: innerWidth, height: innerHeight,
+      theme: document.querySelector(".gallery-shell")?.getAttribute("data-ole-context") }));
+    if (rendered.theme !== theme || rendered.width !== viewport.width || rendered.height !== viewport.height) {
+      throw new Error("Unexpected rendered theme or viewport: " + JSON.stringify(rendered));
+    }
+    const status = await captureStatus(page);
+    const measure = async () => evaluateBalance(await main.evaluate(measureLayoutBalance, { railSelector: rail, primarySelector, contentSelector }), layout);
+    const result = await measure();
+    const regressionProbe = viewport.width === balance.standardViewport.width && theme === "light" && view === "overview"
+      ? await probeBalance(primary, measure, result) : null;
+    const failures = [...runtimeErrors];
+    if (regressionProbe && (!regressionProbe.detected || !regressionProbe.restored)) failures.push("横向位移自检未检出偏移或还原后的几何不一致");
+    if (failures.length) result.status = "infra-failed";
+    return { viewport, theme, ...target, route, binding: { ...scenario.binding, statusRevision: status?.revision ?? null,
+      statusRevisionKind: status?.revisionKind ?? null }, regressionProbe, rules: { [rules.BALANCE.id]: result }, infrastructureFailures: failures };
+  } finally {
+    await context.close();
+  }
+}
+
+async function recordBalance() {
+  const runs = [];
+  for (const viewport of balanceViewports) for (const theme of ["light", "dark"]) for (const target of balanceTargets) {
+    try {
+      runs.push(await balanceOne(viewport, theme, target));
+    } catch (error) {
+      const cause = error.message.split("\n")[0];
+      runs.push({ viewport, theme, ...target, rules: { [rules.BALANCE.id]: { status: "infra-failed", severity: rules.BALANCE.severity, value: null } }, infrastructureFailures: [cause] });
+    }
+  }
+  return {
+    thresholds: balance,
+    statusByRule: { [rules.BALANCE.id]: counts(runs)[rules.BALANCE.id] },
+    runs,
+  };
+}
+
 async function recordGolden() {
   const runs = [];
-  const infrastructureFailures = [];
+  const wideScreenBalance = await recordBalance();
+  const infrastructureFailures = wideScreenBalance.runs.flatMap(({ viewport, theme, view, layout, infrastructureFailures: failures }) =>
+    failures.map((cause) => ({ control: rules.BALANCE.id, viewport, theme, view, layout, cause })));
   for (const viewport of viewports) for (const theme of ["light", "dark"]) {
+    const layoutResult = viewport.width >= balance.minViewportWidthPx
+      ? wideScreenBalance.runs.find((entry) => entry.viewport === viewport && entry.theme === theme && entry.id === goldenId).rules[rules.BALANCE.id]
+      : outcome(rules.BALANCE, [], null, "视口未达到宽屏评估下限");
     try {
       const row = await goldenOne(viewport, theme);
+      row.rules[rules.BALANCE.id] = layoutResult;
       runs.push(row);
       infrastructureFailures.push(...row.infrastructureFailures.map((cause) => ({ viewport, theme, cause })));
     } catch (error) {
       const cause = error.message.split("\n").filter((line) => line.trim()).slice(0, 4).join(" ");
-      runs.push({ viewport, theme, route: goldenRoute, infrastructureError: cause, rules: Object.fromEntries(contract.rules.map((rule) => [rule.id, { status: "infra-failed", value: null, severity: rule.severity }])) });
+      const missingRules = Object.fromEntries(contract.rules.map((rule) => [rule.id, { status: "infra-failed", value: null, severity: rule.severity }]));
+      missingRules[rules.BALANCE.id] = layoutResult;
+      runs.push({ viewport, theme, route: goldenRoute, infrastructureError: cause, rules: missingRules });
       infrastructureFailures.push({ viewport, theme, cause });
     }
   }
@@ -749,10 +912,10 @@ async function recordGolden() {
   } catch (error) {
     infrastructureFailures.push({ control: "dark paper", cause: error.message.split("\n")[0] });
   }
-  return { title: "Gallery Phase 1A Teaching Input 黄金样例 M5", binding: baseBinding, route: goldenRoute, sourceScan,
-    sampling: "三种窗口尺寸、两主题；每次打开本地待回执场景，发出样例消息并确认接收，通过真实 Tab 在外壳和 iframe 采样，另在暗色 Audit 测量指定亮纸标尺对照。",
-    limits: "所用回执由本地样例状态机产生。对比度与热区基于浏览器计算样式、轴向探针和实际焦点；无需真实模型。未覆盖所有证据弹层与后续业务分支。",
-    runs, statusByRule: counts(runs), darkPaperControl, overviewCellPadding, infrastructureFailures };
+  return { title: "Gallery Phase 1A-R Teaching Input M5 试点回执", binding: baseBinding, route: goldenRoute, sourceScan,
+    sampling: "四种窗口尺寸、两主题实跑本地待回执场景和外壳／iframe Tab 焦点。宽屏几何另覆盖两主题的 Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。",
+    limits: "Draft v" + contract.version + " 提示级审计。回执取自本地样例状态机。对比度与热区以浏览器计算样式、轴向探针和实际焦点为据。仅覆盖报告列出的样例状态。",
+    runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, infrastructureFailures };
 }
 
 async function save(relative, report) {
@@ -760,7 +923,8 @@ async function save(relative, report) {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, JSON.stringify({ measuredAt: new Date().toISOString(), ...report }, null, 2) + "\n");
   const warnings = Object.values(report.statusByRule).reduce((total, group) => total + group.warn, 0);
-  console.log(JSON.stringify({ file, samples: report.samples ?? report.runs.length, warnings, infrastructureFailures: report.infrastructureFailures }));
+  console.log(JSON.stringify({ file, samples: report.samples ?? report.runs.length, warnings,
+    wideScreenBalance: report.wideScreenBalance?.statusByRule, infrastructureFailures: report.infrastructureFailures }));
   if (report.infrastructureFailures.length) process.exitCode = 2;
 }
 
@@ -770,7 +934,7 @@ try {
   }
   if (cli["audit-only"] && cli["golden-only"]) throw new Error("Choose at most one report filter");
   if (!cli["golden-only"]) await save("m5-65-distribution.json", await recordAudit());
-  if (!cli["audit-only"]) await save("golden-teaching-input/m5-report.json", await recordGolden());
+  if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
 } finally {
   await browser.close();
 }

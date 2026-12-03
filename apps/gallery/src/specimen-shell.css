@@ -1,21 +1,18 @@
 .specimen-shell {
   display: grid;
   align-content: start;
-  gap: var(--ole-spacing-16);
+  gap: var(--ole-spacing-12);
   inline-size: 100%;
   min-inline-size: 0;
 }
 
-.specimen-shell[data-specimen-layout="reading"] { max-inline-size: 960px; }
-.specimen-shell[data-specimen-layout="wide"] { max-inline-size: 1280px; }
-
 .specimen-header {
   display: grid;
-  gap: var(--ole-spacing-8);
+  gap: var(--ole-spacing-4);
 }
 
 .specimen-title {
-  color: var(--ole-text-primary);
+  color: var(--ole-text-secondary);
   font-size: var(--ole-typography-scale-page-title-font-size);
   font-weight: var(--ole-typography-scale-page-title-font-weight);
   line-height: var(--ole-typography-scale-page-title-line-height);
@@ -33,20 +30,30 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--ole-spacing-8);
+  margin-block-start: var(--ole-spacing-4);
 }
 
 .specimen-stage-group {
   min-inline-size: 0;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-1);
 }
 
 .specimen-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--ole-spacing-4);
   block-size: 40px;
+  padding-inline: var(--ole-spacing-8);
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-start-start-radius: calc(var(--ole-radius-md) - var(--ole-border-width));
+  border-start-end-radius: calc(var(--ole-radius-md) - var(--ole-border-width));
+  background: var(--ole-surface-layer-2);
   white-space: nowrap;
 }
+
+.specimen-toolbar > :first-child { margin-inline-end: auto; }
 
 .specimen-stage {
   min-inline-size: 0;
@@ -63,9 +70,12 @@
 
 .specimen-viewport:has(> .specimen-inline-component) {
   padding: var(--ole-spacing-12);
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-lg);
-  background: var(--ole-surface-layer-1);
+}
+
+.specimen-stage-group .gallery-embedded-frame {
+  --gallery-embedded-frame-height: var(--gallery-embedded-content-height, 1px);
+  border: 0;
+  border-radius: 0 0 calc(var(--ole-radius-md) - var(--ole-border-width)) calc(var(--ole-radius-md) - var(--ole-border-width));
 }
 
 .specimen-inline-component { min-inline-size: 0; }
@@ -102,12 +112,82 @@
   min-inline-size: 0;
 }
 
-.specimen-footer-panel {
-  padding-block-start: var(--ole-spacing-4);
+.specimen-metadata {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
+.specimen-metadata > div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ole-spacing-12);
+  padding: var(--ole-spacing-8) 0;
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.specimen-metadata dt {
+  color: var(--ole-text-secondary);
+  font-weight: 500;
+}
+
+.specimen-metadata dd {
+  min-inline-size: 0;
+  color: var(--ole-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.specimen-metadata code {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding-inline: var(--ole-spacing-4);
+  border-radius: var(--ole-radius-sm);
+  background: var(--ole-surface-layer-2);
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+
+.specimen-metadata .review-references {
+  gap: 0 var(--ole-spacing-12);
+}
+
+.specimen-footer .specimen-metadata a {
+  display: inline-block;
+  align-content: center;
+  min-block-size: var(--ole-interaction-min-hit-target);
+  min-inline-size: var(--ole-interaction-min-hit-target);
+  color: var(--ole-text-primary);
+  font-weight: 500;
+  text-decoration: none;
+  text-underline-offset: .18em;
+}
+
+.specimen-footer .specimen-metadata a:is(:hover, :focus-visible) {
+  color: var(--ole-accent-blue-text);
+  text-decoration: underline;
+}
+
+@media (width < 640px) {
+  .specimen-title {
+    font-size: var(--ole-typography-scale-section-title-font-size);
+    line-height: var(--ole-typography-scale-section-title-line-height);
+  }
+}
+
+@media (width < 768px) {
+  .specimen-metadata > div {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--ole-spacing-8);
+  }
+
+  .specimen-metadata dt {
+    font-size: var(--ole-typography-scale-metadata-font-size);
+  }
 }
 
 @media (width < 420px) {
   .specimen-toolbar {
     gap: 0;
+    padding-inline: var(--ole-spacing-4);
   }
 }

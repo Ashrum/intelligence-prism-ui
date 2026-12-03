@@ -1,5 +1,6 @@
 import { Button, type OleDensity } from "@ole/ui";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { gallerySearchRequest, hasOpenModal, isGallerySearchAvailable } from "./gallery-keyboard";
 import { embeddedHref, type GalleryEntry } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
 import { specimenProfiles } from "./specimen-profiles";
@@ -84,7 +85,15 @@ export function EmbeddedDocument({ entry, theme, density, children }: GalleryDis
     });
     window.parent.postMessage({ type: readyMessage, id }, origin);
     reportSize();
+    function onKey(event: KeyboardEvent) {
+      if (!isGallerySearchAvailable(event)) return;
+      event.preventDefault();
+      window.parent.postMessage({ type: gallerySearchRequest, id }, origin);
+    }
+    const supportsGallerySearch = hasEmbeddedSpecimenToolbar();
+    if (supportsGallerySearch) document.addEventListener("keydown", onKey);
     return () => {
+      if (supportsGallerySearch) document.removeEventListener("keydown", onKey);
       dimensions.disconnect();
       popups.disconnect();
       if (frame !== undefined) window.cancelAnimationFrame(frame);
@@ -130,6 +139,9 @@ function ActiveEmbeddedStage({ entry, theme, density, frame, ready, onReady, ext
       const { type, id, contentHeight, viewportMode } = event.data ?? {};
       if (id !== entry.canonicalId) return;
       if (type === readyMessage) updateDisplay();
+      if (type === gallerySearchRequest && externalPresets && document.activeElement === stage && !hasOpenModal()) {
+        window.dispatchEvent(new Event(gallerySearchRequest));
+      }
       if (type === sizeMessage && Number.isSafeInteger(contentHeight) && contentHeight > 0
         && (viewportMode === "content" || viewportMode === "floating" || viewportMode === "viewport")) {
         setSize({ contentHeight, viewportMode });
@@ -139,7 +151,7 @@ function ActiveEmbeddedStage({ entry, theme, density, frame, ready, onReady, ext
     window.addEventListener("message", onMessage);
     updateDisplay();
     return () => window.removeEventListener("message", onMessage);
-  }, [density, entry.canonicalId, frame, onReady, theme]);
+  }, [density, entry.canonicalId, externalPresets, frame, onReady, theme]);
 
   useLayoutEffect(() => {
     if (viewportOpen || wasViewportOpen.current) frame.current?.scrollIntoView({ block: "nearest", inline: "nearest" });

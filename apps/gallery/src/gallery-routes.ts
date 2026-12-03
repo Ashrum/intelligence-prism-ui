@@ -33,6 +33,7 @@ const legacyParameters = new Set(["fixture", "component", "query", "scenario",
   ...manifest.compatibility.flatMap(({ parameter }) => parameter.split(","))]);
 const base = import.meta.env.BASE_URL;
 export const galleryLocationChange = "gallery-location-change";
+export const componentDirectorySearchId = "component-directory-search";
 export const galleryScenarios = manifest.scenarios;
 
 export function subscribeToGalleryLocation(onChange: () => void) {
@@ -219,7 +220,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (view !== "specimen" && legacyLink) return { kind: "gallery", view: "components" };
 
   const rawId = url.hash.slice(1);
-  const id = rawId ? decodeId(rawId) : goldenSpecimenId;
+  const decoded = decodeId(rawId);
+  const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : decoded;
   const selected = entryForCanonicalId(id) ?? entryForFlowAnchor(galleryAnchor(url.hash));
   return selected ? { kind: "gallery", view: "specimen", entry: selected } : { kind: "missing", id: id || rawId };
 }

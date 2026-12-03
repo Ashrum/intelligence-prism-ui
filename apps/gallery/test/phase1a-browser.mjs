@@ -88,7 +88,7 @@ async function checkCompactOverview(page, rows) {
     return { completeRows: boxes.filter((box) => box.top >= top && box.bottom <= bottom).length,
       tallestRowPx: Math.ceil(Math.max(...boxes.map((box) => box.height))) };
   });
-  assert.ok(density.completeRows >= 5, JSON.stringify(density));
+  assert.ok(density.completeRows >= 7, JSON.stringify(density));
   assert.ok(density.tallestRowPx <= 112, JSON.stringify(density));
   assert.equal(await page.getByRole("region", { name: "样例索引表格区域" }).evaluate((node) => node.scrollWidth - node.clientWidth), 0);
 
@@ -282,7 +282,7 @@ for (const [width, height] of sizes) for (const theme of themes) {
   });
 }
 
-test("directory switches at 768px and search selects the same Specimen on both sides", async () => {
+test("directory switches at 768px and the L1 Command opens the same Specimen on both sides", async () => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   try {
     const page = await context.newPage();
@@ -294,6 +294,7 @@ test("directory switches at 768px and search selects the same Specimen on both s
       const trigger = page.getByRole("button", { name: "组件目录", exact: true });
       assert.equal(await rail.isVisible(), width === 768);
       assert.equal(await trigger.isVisible(), width < 768);
+      assert.equal(await rail.getByRole("searchbox").count(), 0);
       const index = page.getByRole("region", { name: "样例索引表格区域" });
       const first = index.locator("tbody tr").first();
       await first.waitFor();
@@ -305,13 +306,15 @@ test("directory switches at 768px and search selects the same Specimen on both s
       } else {
         await first.getByText("DrawerChannelHost", { exact: true }).waitFor();
       }
-      await page.getByRole("button", { name: "搜索组件" }).click();
-      const search = page.getByRole("searchbox", { name: "查找组件、动作或场景" });
+      const commandTrigger = page.getByRole("button", { name: "搜索组件", exact: true });
+      await commandTrigger.click();
+      const command = page.getByRole("dialog", { name: "搜索组件", exact: true });
+      const search = command.getByRole("combobox", { name: "搜索名称、ID、类别或关联组件" });
       await search.fill("原消息附件");
-      const directory = width === 768 ? rail : page.getByRole("dialog", { name: "组件目录" });
-      await directory.locator('[data-gallery-directory-result="ai-original-attachment"]').click();
+      await command.getByRole("option", { name: /原消息附件/ }).click();
       await page.locator("main[data-gallery-view=specimen] [data-specimen-id=ai-original-attachment]").waitFor();
-      await page.getByRole("dialog").waitFor({ state: "hidden" });
+      await command.waitFor({ state: "hidden" });
+      await commandTrigger.and(page.locator(":focus")).waitFor();
     }
   } finally {
     await context.close();
