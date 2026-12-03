@@ -8,3 +8,4 @@ export {
 } from "./draft.js";
 export * from "./message-scroller.js";
 export * from "./presentation.js";
+export { AiTaskStateChip, type AiTaskStateChipState, type AiTaskStateChipProps } from "./task-state-chip.js";
