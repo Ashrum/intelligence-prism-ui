@@ -20,6 +20,7 @@
 
 ## 实施约束
 
+- 严禁绕过 `@ole/ui/ai` 公共状态原语自绘或夹带非标加载态，严禁在 `style` prop 中写入行内动画或动态 `animationDelay`；规则与反例见 [DESIGN.md][design]。
 - `@ole/ui` 与锁图禁用 `@radix-ui/*`、`radix-ui`、`@mui/*`、`@emotion/*`、`vaul`、`sonner`。`@assistant-ui/*` 永久禁入第一方源码、直接与传递依赖及构建产物。ESM 出口须附 TypeScript 5.9 兼容声明，生成文件与包缓存留在 Git 之外。
 - Gallery 示例、设置、测试工具栏及紧凑布局复用公开控件与槽位。可见有限选项用公共 `Select`，执行 `npm run check:gallery-select`。静态隐藏表单桥接允许使用。可见原生例外须在 `scripts/check-gallery-select.mjs` 登记文件、`data-ole-native-select`、技术原因及验证；变更说明写明能力缺口、宿主及复现方式，实测键盘、焦点、语义和主题。
 - 明暗主题用 `packages/ui/styles/tokens.css` 的 `light` / `dark`。`data-ole-context` 与 `PortalScope` 跟随实际宿主，`paperForcedLight` 只作用于局部卷面。浮层挂在主题内、裁切及变换容器外，保留 Base UI 键盘、回焦和减弱动效。Token 变更和发包须独立授权，Gallery 限于展示。
