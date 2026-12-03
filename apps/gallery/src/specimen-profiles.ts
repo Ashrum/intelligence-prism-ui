@@ -249,7 +249,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "agent-loading": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Button", "Confirmation", "Message", "Spinner",
+      "AiStateChip", "AiTaskStateChip", "Button", "Confirmation", "Message",
     ],
   },
   "page-states": {
