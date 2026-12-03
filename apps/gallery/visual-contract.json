@@ -1,0 +1,235 @@
+{
+  "version": "0.1",
+  "status": "draft",
+  "authority": [
+    {
+      "document": "DESIGN.md",
+      "version": "1.1",
+      "path": "open-learning-engine/docs/governance/ole-design-spec/DESIGN.md"
+    },
+    {
+      "package": "@ole/ui",
+      "version": "0.6.3",
+      "path": "styles/tokens.css"
+    }
+  ],
+  "profiles": {
+    "showcase": {
+      "topBarHeightPx": 52,
+      "toolbarHeightPx": 40,
+      "cellPaddingBlockPx": 8,
+      "directoryRailWidthPx": 240,
+      "drawerBreakpointPx": 768,
+      "drawerBelowBreakpoint": true,
+      "statusFooterVisible": true
+    }
+  },
+  "specimenLayouts": {
+    "reading": {
+      "maxWidthPx": 960
+    },
+    "wide": {
+      "maxWidthPx": 1280
+    },
+    "full-stage": {
+      "maxWidthPx": null
+    }
+  },
+  "stageModes": [
+    "auto",
+    "centered-atom",
+    "fixed-stage",
+    "paper"
+  ],
+  "measurement": {
+    "runner": "Playwright, runtime DOM, computed CSS and real keyboard/pointer input",
+    "embedded": "The host iframe is measured in the parent document. Every embedded stage or component is entered via Playwright locator.contentFrame(); the iframe element cannot substitute for component measurements.",
+    "policy": "Warn-only design findings. An incomplete wait, missing declared surface, invalid measurement, or failed runtime interaction is an infrastructure error and is counted separately."
+  },
+  "rules": [
+    {
+      "id": "M5-SEAM-01",
+      "scope": [
+        "chrome",
+        "stage",
+        "component"
+      ],
+      "metric": "border-nesting-depth",
+      "threshold": {
+        "maxLayers": 1,
+        "maxAdjacentDistancePx": 3,
+        "minSharedRunPx": 24,
+        "maxClosedBorderDepth": 1
+      },
+      "origin": "DESIGN.md §2 single semantic seam and §5 A; @ole/ui --ole-border-width and --ole-border-subtle",
+      "measure": "Count visible four-sided structural frames along an ancestor chain, including spaced nested cards. Separately record near-coincident CSS borders. Resolve embedded structural edges via Playwright locator.contentFrame() and compare the iframe viewport against the parent stage.",
+      "exceptions": [
+        "Borders intrinsic to discrete controls, SVG artwork, table cells and decorative paper ticks are outside the structural seam population. Measured deliberate borders at paper and scroll containers remain recorded."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-SHADOW-01",
+      "scope": [
+        "chrome",
+        "stage",
+        "component"
+      ],
+      "metric": "visible-shadow-layers",
+      "threshold": {
+        "maxOverlayLayers": 1,
+        "maxStaticStructuralLayers": 0
+      },
+      "origin": "DESIGN.md §2 and §5 A; @ole/ui --ole-shadow-overlay, --ole-shadow-menu, --ole-shadow-sticky-bar, --ole-shadow-tooltip",
+      "measure": "Split computed box-shadow into color-aware visible layers, count on live structural surfaces, popups and sticky bars, and record target labels. Enter embedded components via Playwright locator.contentFrame().",
+      "exceptions": [
+        "Disabled/invisible shadows, inset borders, independent control focus rings and SVG/illustration shadows are outside the structural elevation population. Unopened overlays are outside the sampled state."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-SPACE-01",
+      "scope": [
+        "chrome",
+        "stage",
+        "component"
+      ],
+      "metric": "content-fill-ratio",
+      "threshold": {
+        "minInitialVerticalFillPct": 70
+      },
+      "origin": "DESIGN.md §2, §4 single main scroll, and §5 A; 70% is a Draft v0.1 audit threshold for sampled Gallery surfaces.",
+      "measure": "Use rendered stage and relevant internal scroller/pane geometry, text/layout content bounds, explicit bottom padding, last visible content and viewport clipping. Inspect inside embedded specimens via Playwright locator.contentFrame(); report stage fill, internal fill and bottom free space.",
+      "exceptions": [
+        "A declared centered atom may intentionally have symmetric clearance. Declared paper surfaces may reserve authored sheet area and comparison workspace. Fixed stages retain numeric results and are evaluated, including long-answer, paper arrangement and split-review initial states."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-TYPO-01",
+      "scope": [
+        "chrome",
+        "stage",
+        "component"
+      ],
+      "metric": "heading-role-hierarchy",
+      "threshold": {
+        "minOuterToInnerHeadingRatio": 1,
+        "metadataSizeToken": "--ole-typography-scale-metadata-font-size",
+        "sectionTitleSizeToken": "--ole-typography-scale-section-title-font-size",
+        "pageTitleSizeToken": "--ole-typography-scale-page-title-font-size"
+      },
+      "origin": "DESIGN.md §2 title hierarchy; @ole/ui --ole-typography-scale-page-title-font-size, --ole-typography-scale-section-title-font-size and --ole-typography-scale-metadata-font-size",
+      "measure": "Record visible shell/specimen titles, stage business headings and exposed metadata roles with computed font size, weight and content width. Use Playwright locator.contentFrame() for embedded headings. Compare outer/inner size unless the specimen explicitly demonstrates an independent page title.",
+      "exceptions": [
+        "The title within an independent page-template specimen can be larger than the specimen directory label. Headings absent from a default state are recorded as absent."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-CHROME-01",
+      "scope": [
+        "chrome",
+        "stage",
+        "component"
+      ],
+      "metric": "toolbar-height",
+      "threshold": {
+        "topBarPx": 52,
+        "toolbarPx": 40,
+        "heightTolerancePx": 2,
+        "maxImmediateToolbars": 1,
+        "railPx": 240,
+        "cellPaddingBlockPx": 8,
+        "statusFooterVisible": true,
+        "toolbarMaxPx": 44,
+        "maxToolbarActions": 4
+      },
+      "origin": "DESIGN.md §2 GR-01 dimensions; Gallery showcase profile defaults and §4 navigation ownership",
+      "measure": "Measure effective row count, CSS heights, first top bar, directory rail/breakpoint, status footer and archive-cell padding where applicable. Enter embedded specimens via Playwright locator.contentFrame() and report semantic nested toolbars independently.",
+      "exceptions": [
+        "Only designated shell and specimen toolbar rows target 40px. Public component/toolbars and named authored paper tools have separate layout ownership and their size is recorded independently. Drawer presentation replaces the rail below 768px."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-DEBUG-01",
+      "scope": [
+        "stage",
+        "component"
+      ],
+      "metric": "visible-stage-debug-controls",
+      "threshold": {
+        "maxControls": 0
+      },
+      "origin": "DESIGN.md §4 excludes debug controls from product canvas",
+      "measure": "Count visible stage controls identified by debug/sandbox semantics or fixture configuration labels, including current-state scoped portals. Enter embedded specimens via Playwright locator.contentFrame().",
+      "exceptions": [
+        "Outside-the-stage scene controls and business actions are excluded. Popup branches not activated by the run are outside measured coverage."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-HIT-01",
+      "scope": [
+        "chrome",
+        "stage",
+        "component"
+      ],
+      "metric": "hit-target",
+      "threshold": {
+        "minWidthPx": 24,
+        "minHeightPx": 24,
+        "maxOverlapPx": 0
+      },
+      "origin": "DESIGN.md §2 Actual hit areas; @ole/ui public control selectors and variants",
+      "measure": "Read actual control bounds and ancestor overflow clips, probe center and inset edges with elementFromPoint, test overlapping targets and record eligible/viewport-probed counts. Enter embedded specimens via Playwright locator.contentFrame().",
+      "exceptions": [
+        "Disabled, hidden, inert and non-interactive elements are excluded. Track geometry for scrolled-out content separately from pixels that can be pointer-hit in the current viewport. Scroll and resize handles keep separate drag affordance semantics."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-FOCUS-01",
+      "scope": [
+        "chrome",
+        "stage",
+        "component"
+      ],
+      "metric": "visible-keyboard-focus-and-semantic-color",
+      "threshold": {
+        "minVisibleContrastRatio": 3,
+        "requireActualFocus": true,
+        "requireUnoccludedIndicator": true,
+        "maxFirstPartyLiteralHex": 0,
+        "maxLegacyBlue": 0
+      },
+      "origin": "DESIGN.md §3 colors, §4 visible focus; @ole/ui --ole-focus-ring, --ole-border-focus-ring-width and --ole-border-focus-ring-offset; 3:1 Draft v0.1 indicator threshold",
+      "measure": "Real Tab in Light and Dark. Read document.activeElement, :focus-visible, outline or box-shadow, color contrast and ring placement. Tab onward and compare the same node without focus to separate persistent selection. Traverse each embedded runtime via Playwright locator.contentFrame(). Scan Gallery-authored source for hard-coded CSS hex and legacy blue separately.",
+      "exceptions": [
+        "Public semantic color tokens apply to selected, alert, disabled and focus states. Gallery source scans exclude binary/static media, reports/tests/checkers and non-color hash anchors. Tokens or state names used as semantic mappings are recorded by the token reference, with no literal color exemption."
+      ],
+      "severity": "warn"
+    },
+    {
+      "id": "M5-PAPER-01",
+      "scope": [
+        "stage",
+        "component"
+      ],
+      "metric": "paper-context-and-ruler-placement",
+      "threshold": {
+        "maxRulerSets": 1,
+        "maxRulersOutsideDeclaredCanvas": 0,
+        "minPaperLuminance": 0.7,
+        "maxDarkToolRegionLuminance": 0.3
+      },
+      "origin": "DESIGN.md §2 rulers and bright paper, §5 D; @ole/ui paperForcedLight, ruler dimensions and 768/1024 breakpoints",
+      "measure": "Inventory actual paper anchors and ruler tracks in the browser. Resolve paper, formula, scan and external toolbar surface and theme under the dark shell; inspect embedded assets via Playwright locator.contentFrame().",
+      "exceptions": [
+        "Ordinary archive, form and dialogue stages require zero rulers. Local paper keeps its bright context without a ruler. Only an outer, registered coordinate stage may host one responsive ruler set."
+      ],
+      "severity": "warn"
+    }
+  ]
+}

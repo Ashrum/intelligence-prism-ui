@@ -76,7 +76,7 @@ async function scenario(name, run, width = 1440) {
 }
 
 test("search and all action/component deep links render their own operation and provenance", () => scenario("index", async (page) => {
-  await at(page, "./");
+  await at(page, "/components");
   await page.getByRole("link", { name: "Agent 操作样例", exact: true }).click();
   await shown(heading(page, "OLE Agent 操作样例"));
   for (const name of ["会话与输入", "消息与审批", "题目与工作面"]) {

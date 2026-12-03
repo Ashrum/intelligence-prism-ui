@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import {
   AiStateChip, Composer, Message, clearAcceptedComposerDraft,
@@ -6,6 +6,9 @@ import {
 } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls, useNextFrame, useSessionStorageEnabled } from "./gallery-sandbox";
+import {
+  TeachingInputPresetControls, useTeachingInputPresetDocument, type SubmissionMode, type TeachingInputPresetAction,
+} from "./teaching-input-presets";
 
 const sessions = { review: "单元复习", intro: "课堂导入" };
 type Session = keyof typeof sessions;
@@ -28,9 +31,7 @@ const references: ComposerReference[] = [
   { id: "worksheet", version: "V1", label: "课堂练习 · V1" },
 ];
 const commands = [{ id: "explain", label: "解释步骤" }, { id: "practice", label: "拟定课堂练习" }];
-const submissionModes = { normal: "正常接收", pending: "待回执", unreceived: "未送达", bound: "附件已绑定，登记失败" };
 const composerModes = { editable: "可编辑", readOnly: "只读", disabled: "禁用", reference: "引用失效" };
-type SubmissionMode = keyof typeof submissionModes;
 type ComposerMode = keyof typeof composerModes;
 type Request = { intent: ComposerSubmitIntent; action: "ai" | "default"; target: Target };
 type WaitingStatus = Exclude<SubmissionMode, "normal">;
@@ -166,7 +167,9 @@ function receive(workspace: Workspace, request: Request, waiting?: WaitingStatus
   };
 }
 
-export function TeachingInputExample({ portalReady, standalone = false }: { portalReady: boolean; standalone?: boolean }) {
+export function TeachingInputExample({ portalReady, standalone = false, externalPresets = false }: {
+  portalReady: boolean; standalone?: boolean; externalPresets?: boolean;
+}) {
   const sameTabStorage = useSessionStorageEnabled();
   const persist = sameTabStorage && !standalone;
   const [workspace, setWorkspace] = useState(persist ? storedWorkspace : resetWorkspace);
@@ -195,6 +198,11 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
   const editable = mode === "editable" || mode === "reference";
   const canUpload = editable && !answered && permission && !waiting;
   const resourceBlocked = action === "default" && !permission;
+  const canRevise = !standalone && scope.questionRevision === 1;
+  const canRefresh = !standalone && !waiting && !answered;
+  const presets = useMemo(() => ({ submission, canRevise, canUpload, uploading, canRefresh, permission }),
+    [submission, canRevise, canUpload, uploading, canRefresh, permission]);
+  useTeachingInputPresetDocument(externalPresets, presets, applyPreset);
 
   useEffect(() => {
     if (!persist) return;
@@ -259,20 +267,53 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
     }), false);
   }
 
+  function applyPreset(preset: TeachingInputPresetAction) {
+    if (typeof preset !== "string") {
+      setSubmission(preset.submission);
+      return;
+    }
+    switch (preset) {
+      case "revise":
+        if (!canRevise) return;
+        setWorkspace((current) => ({ ...current, revisions: { ...current.revisions, [session]: 2 } }));
+        nextFrame(() => prompt.current?.focus({ preventScroll: true }));
+        break;
+      case "import":
+        if (canUpload) addAttachments(Array.from({ length: 8 }, (_, index) =>
+          `课堂复习活动小组任务与学习成果记录第${index + 1}份完整文件名.txt`), "uploading");
+        break;
+      case "uploaded":
+      case "uploadFailed":
+        if (canUpload && uploading) changeAttachmentStatus("uploading", preset === "uploaded" ? "ready" : "failed");
+        break;
+      case "refresh":
+        if (!canRefresh) return;
+        if (draft.attachments.some(({ status }) => status === "ready")) changeAttachmentStatus("ready", "checking");
+        setAttachmentNotice({ draftId, message: "已模拟重新读取草稿。已就绪附件须重新核对。" });
+        break;
+      case "permission":
+        setWorkspace((current) => ({
+          ...current, permission: !current.permission,
+          drafts: current.permission ? recheckDrafts(current.drafts) : current.drafts,
+        }));
+        break;
+    }
+  }
+
   return <div className="agent-fixture-stack">
-    <div className="agent-controls">
-      {!standalone && <GallerySelect label="会话" options={sessions} value={session} onValueChange={(next) =>
-        setWorkspace((current) => ({ ...current, session: next }))} />}
-    </div>
-    <SandboxControls>
+    {!standalone && <div className="agent-controls">
+      <GallerySelect label="会话" options={sessions} value={session} onValueChange={(next) =>
+        setWorkspace((current) => ({ ...current, session: next }))} />
+    </div>}
+    {!externalPresets && <SandboxControls>
       {standalone && <GallerySelect label="Composer 变体" options={composerModes} value={mode} onValueChange={(next) => {
         setMode(next);
         if (next === "reference" && !draft.parts.some(({ type }) => type === "reference")) {
           updateDraft((current) => ({ ...current, parts: [...current.parts, { type: "reference", id: "guide", version: "V3" }] }));
         }
       }} />}
-      <GallerySelect label="提交回执条件" options={submissionModes} value={submission} onValueChange={setSubmission} />
-    </SandboxControls>
+      <TeachingInputPresetControls state={presets} standalone={standalone} onAction={applyPreset} />
+    </SandboxControls>}
     {!standalone && <section className="agent-fixture-section grid gap-3" aria-label="澄清对话">
       <Message author="Agent" footer={<ToggleGroup aria-label="澄清回复目标" size="sm" multiple={false} value={[choice]}
         onValueChange={([next]) => selectChoice(next)}>
@@ -282,10 +323,6 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
         <p className="text-ui-meta text-muted-foreground">{scopeLabel(scope)}</p>
         <p ref={prompt} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-ring">{work[session].revisions[scope.questionRevision].prompt}</p>
       </Message>
-      {scope.questionRevision === 1 && <SandboxControls><Button size="sm" variant="ghost" className="w-fit" onClick={() => {
-        setWorkspace((current) => ({ ...current, revisions: { ...current.revisions, [session]: 2 } }));
-        nextFrame(() => prompt.current?.focus({ preventScroll: true }));
-      }}>模拟更新澄清问题</Button></SandboxControls>}
     </section>}
     <section className="grid gap-2 min-w-0" aria-label="教学草稿">
       {!standalone && <p role="status" className="text-sm">{answered ? "原问题已收到回复，可另起话题。"
@@ -307,25 +344,6 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
         accept="image/*,application/pdf,.pdf,.txt,.docx"
         onAddFiles={canUpload ? (files) => addAttachments(files.map(({ name }) => name), "uploading") : undefined}
         onRemoveAttachment={editable && !answered && !waiting ? (id) => updateDraft((current) => ({ ...current, attachments: current.attachments.filter((file) => file.id !== id) })) : undefined} />
-      <SandboxControls>
-        <Button size="sm" variant="outline" disabled={!canUpload}
-          onClick={() => addAttachments(Array.from({ length: 8 }, (_, index) =>
-            `课堂复习活动小组任务与学习成果记录第${index + 1}份完整文件名.txt`), "uploading")}>导入长文件示例</Button>
-        {uploading && <>
-          <Button size="sm" variant="outline" disabled={!canUpload} onClick={() => changeAttachmentStatus("uploading", "ready")}>完成上传</Button>
-          <Button size="sm" variant="ghost" disabled={!canUpload} onClick={() => changeAttachmentStatus("uploading", "failed")}>模拟上传失败</Button>
-        </>}
-        {!standalone && <Button size="sm" variant="outline" onClick={() => {
-          if (draft.attachments.some(({ status }) => status === "ready")) changeAttachmentStatus("ready", "checking");
-          setAttachmentNotice({ draftId, message: "已模拟重新读取草稿。已就绪附件须重新核对。" });
-        }} disabled={waiting || answered}>模拟刷新</Button>}
-        <Button size="sm" variant="ghost" onClick={() => {
-          setWorkspace((current) => ({
-            ...current, permission: !current.permission,
-            drafts: current.permission ? recheckDrafts(current.drafts) : current.drafts,
-          }));
-        }}>{permission ? "撤销资源权限" : "恢复资源权限"}</Button>
-      </SandboxControls>
       <div className="agent-controls">
         {failed && <Button size="sm" variant="outline" disabled={!canUpload} onClick={() => changeAttachmentStatus("failed", "uploading")}>重试上传</Button>}
         {checking && <Button size="sm" variant="outline" onClick={() => {
@@ -338,8 +356,8 @@ export function TeachingInputExample({ portalReady, standalone = false }: { port
       {attachmentNotice?.draftId === draftId && <p role="status" className="text-sm text-muted-foreground">{attachmentNotice.message}</p>}
       {storageUnavailable && <p role="status" className="text-sm text-muted-foreground">本浏览器未开放标签页存储。仍可操作当前草稿。</p>}
     </section>
-    {sessionSubmissions.length > 0 && <section className="agent-fixture-section grid gap-2" aria-label="本地提交与回执">
-      <h2 className="text-block-title">本地提交与回执</h2>
+    {sessionSubmissions.length > 0 && <section className="agent-fixture-section grid gap-2" aria-labelledby="teaching-input-receipts">
+      <h2 id="teaching-input-receipts" className="teaching-input-receipt-title">本地提交与回执</h2>
       <ul className="grid gap-3">
         {sessionSubmissions.map((item) => {
           if (!item) return null;

@@ -29,6 +29,8 @@ declare const __GALLERY_MANIFEST__: {
 };
 
 const manifest = __GALLERY_MANIFEST__;
+const legacyParameters = new Set(["fixture", "component", "query", "scenario",
+  ...manifest.compatibility.flatMap(({ parameter }) => parameter.split(","))]);
 const base = import.meta.env.BASE_URL;
 export const galleryLocationChange = "gallery-location-change";
 export const galleryScenarios = manifest.scenarios;
@@ -97,6 +99,7 @@ export const galleryRouteGroups = [...manifest.groups].sort((left, right) => lef
 }));
 
 export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
+export const goldenSpecimenId = "ai-teaching-input";
 const entriesByCanonicalId = new Map(galleryEntries.map((entry) => [entry.canonicalId, entry]));
 const entriesByLegacyHref = new Map(galleryEntries.map((entry) => [entry.legacyHref, entry]));
 const entriesByFlowAnchor = new Map(galleryEntries.map((entry) => [entry.flowAnchor, entry]));
@@ -129,6 +132,12 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
   const params = sampleParameters(canonicalId, currentSearch);
   return galleryHref(`preview/${canonicalId}${params.size ? `?${params}` : ""}`);
+}
+
+export function specimenHref(canonicalId: string, currentSearch = window.location.search) {
+  const params = new URLSearchParams({ view: "specimen" });
+  for (const [key, value] of sampleParameters(canonicalId, currentSearch)) params.set(key, value);
+  return galleryHref(`?${params}#${encodeURIComponent(canonicalId)}`);
 }
 
 export function legacyHrefForEntry(entry: GalleryEntry, currentSearch = window.location.search) {
@@ -165,13 +174,14 @@ function decodeId(value: string) {
 }
 
 export function galleryAnchor(hash: string) {
-  const anchor = decodeId(hash.replace(/^#/, ""));
+  const anchor = decodeId(hash.replace(/^#\/?/, ""));
   return anchor === "top-bar" ? "teacher-topbar" : anchor;
 }
 
-export type GalleryView = "components" | "agent" | "review";
+export type GalleryView = "components" | "agent" | "review" | "overview" | "specimen" | "audit";
 export type GalleryRoute =
-  | { kind: "gallery"; view: GalleryView }
+  | { kind: "gallery"; view: Exclude<GalleryView, "specimen"> }
+  | { kind: "gallery"; view: "specimen"; entry: GalleryEntry }
   | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "preview"; entry: GalleryEntry }
@@ -204,5 +214,12 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (entry) return standaloneRoute(entry, false, false);
 
   const view = url.searchParams.get("view");
-  return { kind: "gallery", view: view === "agent" || view === "review" ? view : "components" };
+  if (view === "overview" || view === "audit" || view === "agent" || view === "review") return { kind: "gallery", view };
+  const legacyLink = path || url.hash || [...url.searchParams.keys()].some((key) => legacyParameters.has(key));
+  if (view !== "specimen" && legacyLink) return { kind: "gallery", view: "components" };
+
+  const rawId = url.hash.slice(1);
+  const id = rawId ? decodeId(rawId) : goldenSpecimenId;
+  const selected = entryForCanonicalId(id) ?? entryForFlowAnchor(galleryAnchor(url.hash));
+  return selected ? { kind: "gallery", view: "specimen", entry: selected } : { kind: "missing", id: id || rawId };
 }

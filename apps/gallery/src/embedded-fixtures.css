@@ -17,6 +17,13 @@
   min-inline-size: 0;
 }
 
+.teaching-input-receipt-title {
+  color: var(--ole-text-primary);
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
 /* The message and review surfaces own their viewports. Their height must stay
    independent of the containing iframe, which is sized from this document. */
 .agent-fixture-page[data-embedded-fixture] :is(.agent-input-history, .agent-scroll-stage) {

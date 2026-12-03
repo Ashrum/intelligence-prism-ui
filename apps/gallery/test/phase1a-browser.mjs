@@ -1,0 +1,282 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { after, before, test } from "node:test";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright-core");
+const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5190";
+const output = process.env.GALLERY_EVIDENCE_DIR;
+const gallery = fileURLToPath(new URL("../", import.meta.url));
+const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: gallery, encoding: "utf8" }).trim();
+const sizes = [[1440, 900], [1280, 800], [390, 844]];
+const themes = ["light", "dark"];
+const results = [];
+let browser;
+
+before(async () => {
+  if (output) await mkdir(output, { recursive: true });
+  browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
+});
+
+async function settle(root) {
+  await root.locator("body").evaluate(async () => {
+    await Promise.all(["Geist", "Geist Mono"].map((family) => document.fonts.load('400 14px "' + family + '"', "Gallery 0123")));
+    await document.fonts.ready;
+    for (const family of ["Geist", "Geist Mono"]) {
+      if (![...document.fonts].some((face) => face.family.replaceAll('"', "") === family && face.status === "loaded")) {
+        throw Error("Required local typeface missing: " + family + " " +
+          JSON.stringify([...document.fonts].map((face) => [face.family, face.status])));
+      }
+    }
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+}
+
+function overflow(root) {
+  return root.locator("html").evaluate((node) => Math.max(0, node.scrollWidth - node.clientWidth));
+}
+
+async function snapshot(page, filename) {
+  await page.evaluate(() => {
+    document.querySelector("#gallery-main")?.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  });
+  if (!output) return;
+  const bytes = await page.screenshot({ path: resolve(output, filename), animations: "disabled", caret: "hide" });
+  return { filename, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+async function choose(page, label, option) {
+  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+function getFrame(page) {
+  return page.locator("iframe[data-gallery-embedded-stage]").contentFrame();
+}
+
+async function actualFonts(page) {
+  await page.evaluate(() => {
+    const sample = document.createElement("span");
+    sample.id = "font-evidence";
+    sample.style.cssText = "position:fixed;left:-1000px;top:0;font:400 16px var(--ole-typography-font-family-sans)";
+    sample.textContent = "Gallery 教学";
+    document.body.append(sample);
+  });
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send("DOM.enable");
+    await session.send("CSS.enable");
+    const { root } = await session.send("DOM.getDocument");
+    const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#font-evidence" });
+    const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
+    return fonts.map((font) => font.postScriptName).sort();
+  } finally {
+    await session.detach();
+    await page.locator("#font-evidence").evaluate((node) => node.remove());
+  }
+}
+
+for (const [width, height] of sizes) for (const theme of themes) {
+  test(`Phase 1A views, actions, provenance and keyboard at ${width}×${height} ${theme}`, async () => {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: theme,
+      reducedMotion: "reduce", locale: "zh-CN", timezoneId: "Asia/Taipei", permissions: ["clipboard-read", "clipboard-write"] });
+    try {
+      await context.addInitScript((scheme) => {
+        localStorage.setItem("ole-gallery-theme", scheme);
+        document.addEventListener("DOMContentLoaded", () => {
+          const style = document.createElement("style");
+          style.textContent = "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; }";
+          document.head.append(style);
+        }, { once: true });
+      }, theme);
+      const page = await context.newPage();
+      page.setDefaultTimeout(6500);
+      const errors = [];
+      page.on("pageerror", (err) => errors.push(err.message));
+      page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+      const response = await page.goto(base);
+      assert.equal(response.status(), 200);
+      const main = page.locator("main[data-gallery-view=specimen]");
+      const stage = main.locator("[data-specimen-stage]");
+      const frame = getFrame(page);
+      const editor = frame.getByRole("textbox", { name: "消息", exact: true });
+      await editor.waitFor();
+      await settle(page);
+      await settle(frame);
+      const fonts = await actualFonts(page);
+      assert.equal(await main.locator("[data-specimen-id]").getAttribute("data-specimen-id"), "ai-teaching-input");
+      assert.equal(await stage.getAttribute("data-stage-mode"), "auto");
+      assert.equal(await frame.locator("[data-visual-scope=component]").count(), 1);
+      assert.equal(await frame.getByRole("heading", { level: 1 }).count(), 0);
+      const nav = page.getByRole("navigation", { name: "Gallery 页面" });
+      assert.deepEqual(await nav.getByRole("link").evaluateAll((links) => links.map((el) => el.getAttribute("aria-label"))), ["Overview", "Specimen"]);
+      const footer = page.locator("footer[data-gallery-status]");
+      assert.equal(await footer.getAttribute("data-gallery-revision"), sha);
+      if (output) assert.equal(await footer.getAttribute("data-gallery-revision-kind"), "source");
+      assert.match(await footer.innerText(), new RegExp("0[.]6[.]3 · " + sha.slice(0, 8)));
+      const rail = page.getByRole("navigation", { name: "组件目录" });
+      if (width < 768) {
+        const trigger = page.getByRole("button", { name: "组件目录", exact: true });
+        await trigger.click();
+        await page.getByRole("dialog").waitFor();
+        await page.keyboard.press("Escape");
+        await page.getByRole("dialog").waitFor({ state: "hidden" });
+        assert.ok(await trigger.evaluate((el) => document.activeElement === el));
+      } else {
+        assert.equal((await rail.boundingBox()).width, 240);
+      }
+      for (const next of [theme === "light" ? "dark" : "light", theme]) {
+        await page.getByRole("button", { name: "切换主题" }).click();
+        await frame.locator('[data-prism-theme="' + next + '"]').first().waitFor({ state: "attached" });
+      }
+      await editor.fill("请按单元目标整理复习提纲。");
+      await choose(page, "视口预设", "手机 390 px");
+      assert.ok((await stage.locator("iframe").boundingBox()).width <= 390);
+      await choose(page, "视口预设", "跟随宽度");
+      assert.equal(await editor.innerText(), "请按单元目标整理复习提纲。");
+      await page.getByRole("button", { name: "场景预置", exact: true }).click();
+      await choose(page, "提交回执条件", "未送达");
+      await frame.getByRole("button", { name: "发送", exact: true }).click();
+      const receipt = frame.getByRole("heading", { name: "本地提交与回执" });
+      await receipt.waitFor();
+      await frame.getByRole("button", { name: "按原稿续发" }).waitFor();
+      const px = (el) => parseFloat(getComputedStyle(el).fontSize);
+      const headingSizes = [await main.getByRole("heading", { level: 1 }).evaluate(px), await receipt.evaluate(px)];
+      assert.ok(headingSizes[0] > headingSizes[1]);
+      assert.equal(await frame.getByRole("combobox", { name: "提交回执条件" }).count(), 0);
+      await settle(frame);
+      const outer = await overflow(page), inner = await overflow(frame);
+      assert.deepEqual([outer, inner], [0, 0]);
+      const screenshots = [await snapshot(page, `teaching-input-${width}x${height}-${theme}.png`)];
+      await footer.getByRole("button", { name: "复制完整提交 SHA" }).press("Enter");
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sha);
+      const loadedHeight = (await stage.locator("iframe").boundingBox()).height;
+      await frame.getByRole("button", { name: "按原稿续发" }).click();
+      await frame.getByText("已按原稿续发并收到回执。", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "重置", exact: true }).click();
+      await receipt.waitFor({ state: "detached" });
+      await editor.waitFor();
+      await settle(frame);
+      assert.equal(await editor.innerText(), "");
+      assert.ok((await stage.locator("iframe").boundingBox()).height < loadedHeight);
+      await page.getByRole("tab", { name: "验收信息" }).click();
+      await page.getByRole("tabpanel").getByRole("link", { name: "打开原样例" }).waitFor();
+      const href = await main.getByRole("link", { name: "独立预览" }).getAttribute("href");
+      assert.equal(new URL(href, base).pathname, "/preview/ai-teaching-input");
+      await nav.getByRole("link", { name: "Overview" }).click();
+      const rows = page.locator("[data-specimen-index] tbody tr");
+      await rows.first().waitFor();
+      assert.equal(await rows.count(), 65);
+      assert.deepEqual(await rows.first().locator("td").first().evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [parseFloat(style.paddingBlockStart), parseFloat(style.paddingBlockEnd)];
+      }), [8, 8]);
+      const ids = await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.specimenId));
+      assert.equal(new Set(ids).size, 65);
+      assert.equal(await page.locator("main iframe").count(), 0);
+      await settle(page);
+      const overviewOverflow = await overflow(page);
+      assert.equal(overviewOverflow, 0);
+      assert.equal(await footer.evaluate((node) => Math.round(node.getBoundingClientRect().bottom)), height);
+      if ((width === 1440 && theme === "light") || (width === 390 && theme === "dark")) {
+        screenshots.push(await snapshot(page, `overview-${width}x${height}-${theme}.png`));
+      }
+      await rows.filter({ hasText: "ai-generation-approval" }).getByRole("link").click();
+      await page.locator('iframe[data-gallery-embedded-stage="ai-generation-approval"]').contentFrame().locator("[data-visual-scope=component]").waitFor();
+      await page.goto(new URL("?view=audit", base).href);
+      const audit = page.locator("main[data-gallery-view=audit] [data-showcase-id]");
+      await audit.first().waitFor();
+      assert.deepEqual((await audit.evaluateAll((nodes) => nodes.map((node) => node.dataset.showcaseId))).sort(), ids.sort());
+      const auditOverflow = await overflow(page);
+      assert.equal(auditOverflow, 0);
+      assert.equal(await footer.evaluate((node) => Math.round(node.getBoundingClientRect().bottom)), height);
+      assert.deepEqual(errors, []);
+      results.push({ width, height, theme, fonts, headingSizes, outerOverflowPx: outer, iframeRootOverflowPx: inner,
+        overviewOverflowPx: overviewOverflow, auditOverflowPx: auditOverflow, consoleErrors: errors, http: response.status(), screenshots });
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("directory switches at 768px and search selects the same Specimen on both sides", async () => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    for (const width of [768, 767]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(new URL("?view=overview", base).href);
+      const rail = page.getByRole("navigation", { name: "组件目录" });
+      const trigger = page.getByRole("button", { name: "组件目录", exact: true });
+      assert.equal(await rail.isVisible(), width === 768);
+      assert.equal(await trigger.isVisible(), width < 768);
+      await page.getByRole("button", { name: "搜索组件" }).click();
+      const search = page.getByRole("searchbox", { name: "查找组件、动作或场景" });
+      await search.fill("原消息附件");
+      const directory = width === 768 ? rail : page.getByRole("dialog", { name: "组件目录" });
+      await directory.locator('[data-gallery-directory-result="ai-original-attachment"]').click();
+      await page.locator("main[data-gallery-view=specimen] [data-specimen-id=ai-original-attachment]").waitFor();
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("all Overview entries open their registered Specimen stage", async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    await page.goto(new URL("?view=overview", base).href);
+    const links = page.locator("[data-specimen-index] tr[data-specimen-id] a");
+    await links.first().waitFor();
+    const urls = await links.evaluateAll((anchors) => anchors.map((el) => el.href));
+    assert.equal(urls.length, 65);
+    const mounted = [];
+    for (const url of urls) {
+      await page.goto(url);
+      const id = decodeURIComponent(new URL(url).hash.slice(1));
+      const stage = page.locator('main [data-specimen-id="' + id + '"] [data-specimen-stage]');
+      await stage.waitFor();
+      const iframe = stage.locator("iframe[data-gallery-embedded-stage]");
+      const embedded = await iframe.count() > 0;
+      const root = embedded ? iframe.contentFrame() : stage;
+      const body = root.locator("[data-visual-scope=component]").first();
+      await body.waitFor();
+      assert.ok(await body.evaluate((node) => node.childElementCount > 0), id);
+      assert.equal(await overflow(page), 0, id);
+      if (embedded) assert.equal(await overflow(iframe.contentFrame()), 0, id);
+      mounted.push({ id, mount: embedded ? "iframe" : "inline", mode: await stage.getAttribute("data-stage-mode") });
+    }
+    assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 30);
+    assert.deepEqual(errors, []);
+    if (output) await writeFile(resolve(output, "../route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
+  } finally {
+    await context.close();
+  }
+});
+
+after(async () => {
+  await browser?.close();
+  if (output && results.length === sizes.length * themes.length) {
+    assert.equal(new Set(results.map((row) => row.fonts.join(","))).size, 1);
+    const fonts = [];
+    for (const file of ["Geist-Sans.woff2", "Geist-Mono.woff2"]) {
+      const bytes = await readFile(resolve(gallery, "src/typefaces", file));
+      fonts.push({ file, sha256: createHash("sha256").update(bytes).digest("hex") });
+    }
+    await writeFile(resolve(output, "browser-evidence.json"), JSON.stringify({ sha, browser: browser.version(),
+      playwright: require("playwright-core/package.json").version, fonts, results }, null, 2) + "\n");
+  }
+});

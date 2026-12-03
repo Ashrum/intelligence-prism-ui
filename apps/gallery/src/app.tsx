@@ -81,6 +81,7 @@ import { EmbeddedDocument, readEmbeddedDisplay, subscribeToEmbeddedDisplay } fro
 import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
 import { GalleryReview } from "./gallery-index";
+import { GalleryOverview } from "./gallery-overview";
 import { GalleryPreview, GalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import {
@@ -102,6 +103,7 @@ import { PaperSortableDemo } from "./paper-sortable-demo";
 import { DataTableCandidateDemo } from "./reui-data-table-demo";
 import { DatePickerDemo, EditableDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
 import { ShowcaseFrame } from "./showcase-frame";
+import { SpecimenShell } from "./specimen-shell";
 
 const LayoutFixtures = lazy(async () => ({ default: (await import("./layout-fixtures")).LayoutFixtures }));
 const PackEFixtures = lazy(async () => ({ default: (await import("./pack-e-fixtures")).PackEFixtures }));
@@ -565,11 +567,23 @@ export function App() {
     </GalleryPreview>;
   }
 
-  return (
-    <GalleryShell view={route.view} theme={theme} density={density} preferences={preferences}>
-      {route.view !== "components" ? <GalleryReview teacherOnly={route.view === "agent"} /> : (
-        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} />
-      )}
-    </GalleryShell>
-  );
+  let content: ReactNode;
+  switch (route.view) {
+    case "specimen":
+      content = <SpecimenShell key={route.entry.canonicalId} entry={route.entry} theme={theme} density={density} renderHomeSample={renderHomeSample} />;
+      break;
+    case "overview":
+      content = <GalleryOverview />;
+      break;
+    case "components":
+    case "audit":
+      content = <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit={route.view === "audit"} />;
+      break;
+    default:
+      content = <GalleryReview teacherOnly={route.view === "agent"} />;
+  }
+
+  return <GalleryShell view={route.view} theme={theme} density={density} preferences={preferences} onThemeChange={changeTheme}>
+    {content}
+  </GalleryShell>;
 }

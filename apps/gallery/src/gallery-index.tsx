@@ -6,7 +6,7 @@ import { directoryShortLabels } from "./gallery-directory-labels";
 import { componentDirectorySearchId, galleryLinkHref, useGalleryNavigation } from "./gallery-filters";
 import { releaseReferences } from "./gallery-pack-e-catalog";
 import { GalleryTooltip } from "./gallery-tooltip";
-import { galleryReferenceHref, type GalleryEntry } from "./gallery-routes";
+import { galleryReferenceHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import source from "./layout-fixtures.tsx?scene-source";
 import "./gallery-filters.css";
 
@@ -28,12 +28,18 @@ function DirectorySearch({ id, inputRef, compact }: {
   );
 }
 
-function directoryResultHref(url: URL, entry: GalleryEntry, query: string) {
-  const next = new URL(url);
-  next.hash = entry.flowAnchor;
+function directoryResultHref(url: URL, entry: GalleryEntry, query: string, selectSpecimen: boolean) {
+  const next = selectSpecimen ? new URL(specimenHref(entry.canonicalId, url.search), url) : new URL(url);
+  if (!selectSpecimen) next.hash = entry.flowAnchor;
   if (entry.kind === "sample") {
     const result = new URL(exampleHref(entry.example, false, query), url);
     for (const [key, value] of result.searchParams) next.searchParams.set(key, value);
+  }
+  if (selectSpecimen) {
+    for (const key of ["query", "scenario"]) {
+      const value = url.searchParams.get(key);
+      if (value) next.searchParams.set(key, value);
+    }
   }
   return galleryLinkHref(next);
 }
@@ -47,17 +53,19 @@ function ClearGalleryFilters({ onClear }: { onClear: () => void }) {
   return <Button type="button" size="xs" variant="outline" onClick={() => { clearFilters(); onClear(); }}>清除筛选</Button>;
 }
 
-export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear, isGroupExpanded, onToggleGroup }: {
+export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear, isGroupExpanded, onToggleGroup, selectSpecimen = false }: {
   searchRef: Ref<HTMLInputElement>;
   onNavigate: MouseEventHandler<HTMLAnchorElement>;
   shortLabels: boolean;
   onClear: () => void;
   isGroupExpanded: (id: string) => boolean;
   onToggleGroup: (id: string) => void;
+  selectSpecimen?: boolean;
 }) {
   const { url, query, scenario, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
   const directoryId = useId();
   const filtered = Boolean(query || scenario);
+  const showDirectoryFeedback = selectSpecimen || !shortLabels;
   return (
     <div className="component-directory">
       <div className="directory-toolbar">
@@ -81,7 +89,7 @@ export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear
               const { example, canonicalId } = entry;
               const shortLabel = shortLabels ? directoryShortLabels[example.id] : undefined;
               const current = activeCanonicalId === canonicalId ? "location" : undefined;
-              const link = <a href={directoryResultHref(url, entry, query)} aria-current={current}
+              const link = <a href={directoryResultHref(url, entry, query, selectSpecimen)} aria-current={current}
                 data-gallery-directory-result={canonicalId} onClick={onNavigate}>{shortLabel ?? example.label}</a>;
               return <li key={canonicalId}>{shortLabel ? (
                 <GalleryTooltip trigger={link} description={example.label}>{shortLabel}</GalleryTooltip>
@@ -89,9 +97,9 @@ export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear
             })}</ul>
           </div>;
         })}
-        {!shortLabels && matchedCanonicalIds.size === 0 && <EmptyGalleryResults />}
+        {showDirectoryFeedback && matchedCanonicalIds.size === 0 && <EmptyGalleryResults />}
       </div>
-      {!shortLabels && filtered && <div className="gallery-drawer-clear"><ClearGalleryFilters onClear={onClear} /></div>}
+      {showDirectoryFeedback && filtered && <div className="gallery-drawer-clear"><ClearGalleryFilters onClear={onClear} /></div>}
     </div>
   );
 }
