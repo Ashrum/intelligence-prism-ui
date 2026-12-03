@@ -6,7 +6,7 @@ import {
   Attachment, CodeBlock, Composer, Confirmation, Message, clearAcceptedComposerDraft,
   type ComposerDraft, type ConfirmationState,
 } from "@ole/ui/ai";
-import { Check, ExternalLink, FileText, Sparkles } from "lucide-react";
+import { Check, ExternalLink, FileText } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 export function TeachingInputPreview() {
@@ -21,13 +21,6 @@ export function TeachingInputPreview() {
   const [sent, setSent] = useState(false);
 
   return <div className="gallery-library-preview-surface gallery-library-preview-stack gallery-library-teaching-preview">
-    <div className="flex items-center gap-2 px-0.5 text-ui-meta text-muted-foreground">
-      <Sparkles size={14} aria-hidden="true" />
-      <span>教学助手</span>
-      {sent && <span role="status" className="ms-auto inline-flex items-center gap-1">
-        <Check size={14} aria-hidden="true" /> 已发送
-      </span>}
-    </div>
     <Composer draft={draft} submitVariant="ai" resolveReference={() => null}
       labels={{ input: "教学消息", placeholder: "给教学助手发消息" }}
       onPartsChange={(parts) => setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }))}
@@ -35,6 +28,9 @@ export function TeachingInputPreview() {
         setDraft((current) => clearAcceptedComposerDraft(current, identity, { identity, status: "accepted" }));
         setSent(true);
       }} />
+    {sent && <p role="status" className="ms-auto inline-flex items-center gap-1 text-ui-meta text-muted-foreground">
+      <Check size={14} aria-hidden="true" /> 已发送
+    </p>}
   </div>;
 }
 
@@ -123,7 +119,7 @@ export function ApprovalPreview() {
 export function AnswerPreview() {
   return <div className="gallery-library-preview-surface">
     <Message author="Agent">
-      <CodeBlock code={"const y = (x) => 2 * x + 1;\ny(0); // 1"} language="JavaScript" />
+      <CodeBlock code={"const y = (x) => 2 * x + 1;\ny(0); // 1"} />
     </Message>
   </div>;
 }
