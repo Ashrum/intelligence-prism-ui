@@ -19,7 +19,7 @@
 | 修改现有组件 | 协同手册 §0、对应组件 Spec | `npm run check`，随后 `npm test` |
 | 组件选型或新增 | 协同手册 §0、`docs/governance/ole-design-spec/02-components/selection-guide.md` | `npm run check`，随后 `npm test` |
 | 修改 Gallery 页面 | 协同手册 §0、`docs/governance/OLE_工作台前端布局契约_v1.0.md` | `npm run check`，随后 `npm test` |
-| 修改 Agent 组件 | 协同手册 §0、`docs/agent/OLE_AGENT_FRONTEND_ARCHITECTURE_v1.1.md` | `npm run check`，随后 `npm test` |
+| 修改 Agent 组件 | 协同手册 §0、`docs/agent/OLE_AGENT_FRONTEND_ARCHITECTURE_v1.2.md` | `npm run check`，随后 `npm test` |
 | Agent 1B 准入 | 协同手册 §0、`docs/agent/plans/OLE_AGENT_ADMISSION_EVIDENCE.md` | `npm run check`、`npm test` 与专项验收 |
 | 跨机接管或验收闭环 | `docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md`、对应轨道账本 | 按协议核验检查点与队列 |
 
