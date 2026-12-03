@@ -1,0 +1,198 @@
+.gallery-library {
+  display: grid;
+  gap: var(--ole-spacing-16);
+  inline-size: 100%;
+  max-inline-size: 70rem;
+  min-inline-size: 0;
+  margin-inline: auto;
+}
+
+.gallery-library-filter {
+  min-inline-size: 0;
+  overflow-x: auto;
+  padding-block: var(--ole-spacing-2);
+}
+
+.gallery-library-categories {
+  align-items: center;
+  padding: var(--ole-spacing-4);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-2);
+}
+
+.gallery-library-categories [data-slot="toggle"] {
+  padding-inline: var(--ole-spacing-12);
+  white-space: nowrap;
+}
+
+.gallery-library-categories [data-pressed]:not(:disabled) {
+  border-color: var(--ole-border-subtle);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.gallery-library-results {
+  display: grid;
+  gap: var(--ole-spacing-16);
+  min-inline-size: 0;
+}
+
+.gallery-library-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ole-spacing-24);
+}
+
+@media (width >= 80rem) {
+  .gallery-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery-library-card {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    row-gap: 0;
+  }
+
+  .gallery-library-card[data-library-wide] { grid-column: 1 / -1; }
+}
+
+.gallery-library-card {
+  min-inline-size: 0;
+  border-radius: var(--ole-radius-floating);
+}
+
+.gallery-library-stage {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-inline-size: 0;
+  min-block-size: 9.75rem;
+  padding: var(--ole-spacing-12);
+  border-start-start-radius: calc(var(--ole-radius-floating) - var(--ole-border-width));
+  border-start-end-radius: calc(var(--ole-radius-floating) - var(--ole-border-width));
+  background: var(--ole-surface-layer-2);
+}
+
+.gallery-library-card[data-library-wide] .gallery-library-stage {
+  min-block-size: 9.5rem;
+}
+
+.gallery-library-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  flex: 1;
+  gap: var(--ole-spacing-12);
+  padding: var(--ole-spacing-8) var(--ole-spacing-16);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.gallery-library-caption > div {
+  align-self: start;
+  display: grid;
+  gap: var(--ole-spacing-4);
+  overflow-wrap: anywhere;
+}
+
+.gallery-library-expand {
+  color: var(--ole-text-secondary);
+}
+
+.gallery-library-deferred,
+.gallery-library-preview-stack,
+.gallery-library-preview-surface {
+  inline-size: 100%;
+  max-inline-size: 24rem;
+  min-inline-size: 0;
+}
+
+.gallery-library-deferred {
+  display: grid;
+  place-items: center;
+}
+
+.gallery-library-stage[data-library-stage-reused] {
+  block-size: 15rem;
+}
+
+.gallery-library-reused {
+  inline-size: 100%;
+  max-block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--ole-spacing-12);
+  overflow: auto;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+}
+
+.gallery-library-teaching-preview {
+  padding-block: var(--ole-spacing-12);
+}
+
+iframe.gallery-library-reused {
+  block-size: 100%;
+  padding: 0;
+}
+
+.gallery-library-stage[data-library-stage-reused] .gallery-library-deferred {
+  block-size: 100%;
+  max-inline-size: none;
+  min-block-size: 0;
+}
+
+.gallery-library-preview-placeholder {
+  inline-size: 100%;
+  block-size: 6rem;
+  border-radius: var(--ole-radius-lg);
+}
+
+.gallery-library-preview-stack {
+  display: grid;
+  gap: var(--ole-spacing-8);
+}
+
+.gallery-library-preview-surface {
+  padding: var(--ole-spacing-16);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+}
+
+.gallery-library-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: var(--ole-spacing-8);
+}
+
+.gallery-library-paper {
+  inline-size: 100%;
+  max-inline-size: 39rem;
+  min-inline-size: 0;
+  color: var(--ole-text-primary);
+}
+
+.gallery-library-paper-sheet {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+  padding: clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-16));
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.gallery-library-paper-sheet var {
+  font-family: var(--ole-typography-font-family-mono);
+  font-style: normal;
+}
+
+.gallery-library-more {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--ole-spacing-8);
+}

@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { measureIntegratedSpecimenFrame, measureLayoutBalance, measureSurface } from "./measure-visual-contract.mjs";
+import { measureSpecimenSandwich, measureLayoutBalance, measureSurface } from "./measure-visual-contract.mjs";
 
 const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
@@ -32,7 +32,7 @@ const expected = manifest.assets.filter((asset) => asset.kind !== "group");
 const stageSelector = '[data-slot="stage"]';
 const topbar = '[data-slot="gallery-topbar"]';
 const footer = "[data-gallery-status]";
-const rail = "#gallery-directory-rail";
+const rail = ".gallery-document-rail";
 const auditRoute = new URL("?view=audit", base).href;
 const goldenId = "ai-teaching-input";
 const goldenRoute = new URL("?view=specimen#" + goldenId, base).href;
@@ -40,8 +40,9 @@ const overviewRoute = new URL("?view=overview", base).href;
 const expectedSha = process.env.GALLERY_EXPECTED_SHA;
 const referenceViewport = { width: 1440, height: 900 };
 const viewports = [referenceViewport, balance.standardViewport, { width: 1280, height: 800 }, { width: 390, height: 844 }];
-const balanceViewports = [referenceViewport, balance.standardViewport, { width: 2560, height: 1440 }];
+const balanceViewports = [...viewports, { width: 2560, height: 1440 }];
 const balanceTargets = [
+  { view: "library" },
   { view: "overview" },
   { view: "specimen", layout: "reading", id: goldenId },
   { view: "specimen", layout: "wide", id: "reui-data-table" },
@@ -138,13 +139,14 @@ const baseBinding = {
   playwrightChromium: browser.version(),
 };
 
-async function createScenario(viewport, theme, route) {
-  const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce" });
+async function createScenario(viewport, theme, route, { hasTouch = false } = {}) {
+  const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce", hasTouch });
   const page = await context.newPage();
   page.setDefaultTimeout(3800);
   const runtimeErrors = [];
   const loadedScripts = new Map();
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") runtimeErrors.push(message.text()); });
   await page.addInitScript((value) => localStorage.setItem("ole-gallery-theme", value), theme);
   const response = await page.goto(route, { waitUntil: "load" });
   if (!response?.ok()) throw new Error("Gallery route unavailable: " + route);
@@ -173,13 +175,13 @@ async function parentBox(locator) {
   if (!await locator.count() || !await locator.isVisible()) return null;
   return locator.evaluate((node) => {
     const r = node.getBoundingClientRect();
-    return { width: r.width, height: r.height, top: r.top, bottom: r.bottom, position: getComputedStyle(node).position,
+    return { left: r.left, right: r.right, width: r.width, height: r.height, top: r.top, bottom: r.bottom, position: getComputedStyle(node).position,
       revision: node.getAttribute("data-gallery-revision"), revisionKind: node.getAttribute("data-gallery-revision-kind"), theme: node.getAttribute("data-gallery-theme"), text: node.textContent.trim() };
   });
 }
 
 async function captureStatus(page) {
-  const status = await parentBox(page.locator(footer));
+  const status = await parentBox(page.locator(".gallery-shell[data-gallery-revision]"));
   if (expectedSha && (status?.revision !== expectedSha || status?.revisionKind !== "source")) {
     throw new Error("Served Gallery status revision mismatch: " + JSON.stringify(status));
   }
@@ -189,23 +191,25 @@ async function captureStatus(page) {
 async function captureChrome(page) {
   const [bar, status, directory, main, viewport] = await Promise.all([
     parentBox(page.locator(topbar)),
-    captureStatus(page),
+    parentBox(page.locator(footer + ":visible")),
     parentBox(page.locator(rail)),
     parentBox(page.locator("#gallery-main")),
     page.evaluate(() => ({
       width: innerWidth, height: innerHeight, horizontalOverflowPx: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      coarsePointer: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints,
       theme: document.documentElement.getAttribute("data-ole-context") || document.querySelector("[data-ole-context]")?.getAttribute("data-ole-context"),
     })),
   ]);
+  const source = await captureStatus(page);
   if (!bar || !main) throw new Error("Missing Gallery chrome top bar or main");
   const chromeSurfaces = await Promise.all([
     surface(page.locator(topbar), "chrome"),
-    status ? surface(page.locator(footer), "chrome") : null,
+    status ? surface(page.locator(footer + ":visible"), "chrome") : null,
     directory ? surface(page.locator(rail), "chrome") : null,
   ]);
-  return { bar, status, directory, main, viewport,
+  return { bar, status, source, directory, main, viewport,
     measuredSurfaces: chromeSurfaces.filter(Boolean),
-    hits: Object.fromEntries(chromeSurfaces.map((sample, index) => [["topbar", "statusFooter", "directory"][index], sample?.hit ?? null])),
+    hits: Object.fromEntries(chromeSurfaces.map((sample, index) => [["topbar", "directoryRevision", "directory"][index], sample?.hit ?? null])),
   };
 }
 
@@ -215,6 +219,12 @@ async function settle(locator) {
     await node.ownerDocument.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+}
+
+async function viewportHits(locator, id) {
+  await locator.scrollIntoViewIfNeeded();
+  await settle(locator);
+  return (await surface(locator, id, { flagViewportClipping: true })).hit;
 }
 
 async function getFrame(host, id) {
@@ -304,7 +314,12 @@ function auditBalanceResult() {
   return outcome(rules.BALANCE, [], null, "Audit 旧流没有具名居中主内容宿主");
 }
 
-function evaluateRules({ id, asset, outer, stage, component, crossing, focus, chrome, variant, mode, integratedFrame, debugVariants = [] }) {
+function boxContains(outer, inner, tolerance = 1) {
+  return inner.left >= outer.left - tolerance && inner.right <= outer.right + tolerance
+    && inner.top >= outer.top - tolerance && inner.bottom <= outer.bottom + tolerance;
+}
+
+function evaluateRules({ id, asset, outer, stage, component, crossing, focus, chrome, variant, mode, integratedFrame, docs, debugVariants = [] }) {
   const pattern = rules.CHROME.threshold;
   const design = rules.PAPER.threshold;
   const audit = variant === "audit";
@@ -347,26 +362,46 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   if (!audit) {
     if (Math.abs(chrome.bar.height - pattern.topBarPx) > pattern.heightTolerancePx) chromeIssues.push("顶栏高度偏离 showcase 档");
     if (shellToolbars.length !== 1) chromeIssues.push("标本视图应有一条独立工具栏");
-    if (shellToolbars.some((row) => Math.abs(row.heightPx - pattern.toolbarPx) > pattern.heightTolerancePx)) chromeIssues.push("标本工具栏高度偏离 showcase 档");
-    if (!chrome.status || chrome.status.top < 0 || chrome.status.bottom > chrome.viewport.height + 1) chromeIssues.push("状态栏缺失或超出活动视口");
+    if (chrome.sidebar && (!boxContains(chrome.sidebar.bounds, chrome.sidebar.revision)
+      || Math.abs(chrome.sidebar.revision.bottom - chrome.sidebar.bounds.bottom) > 2)) {
+      chromeIssues.push("版本信息未停靠在目录栏底部");
+    }
     if (chrome.viewport.width >= contract.profiles.showcase.drawerBreakpointPx && (!chrome.directory || Math.abs(chrome.directory.width - pattern.railPx) > pattern.heightTolerancePx)) chromeIssues.push("桌面目录栏缺失或宽度偏离 showcase 档");
     if (chrome.viewport.width < contract.profiles.showcase.drawerBreakpointPx && chrome.directory) chromeIssues.push("窄屏首态仍显示固定目录");
     if (chrome.viewport.horizontalOverflowPx > 0) chromeIssues.push("存在页面级横向溢出");
   }
   if (shellToolbars.length > pattern.maxImmediateToolbars) chromeIssues.push("具名标本工具栏超过一行");
-  if (shellToolbars.some((row) => row.heightPx > pattern.toolbarMaxPx)) chromeIssues.push("标本工具栏高于 44px");
+  if (shellToolbars.some((row) => row.heightPx > pattern.toolbarMaxPx)) chromeIssues.push("标本悬浮工具栏过高");
   if (shellToolbars.some((row) => row.controls > pattern.maxToolbarActions)) chromeIssues.push("标本工具栏可见操作超过 4 个");
   const frameIssues = [];
   if (integratedFrame) {
-    const { borders, gapPx, leftOffsetPx, rightOffsetPx } = integratedFrame;
-    if (borders.toolbar.bottom !== seam.integratedSpecimenSeparatorPx || borders.stage.top > 0) frameIssues.push("工具栏与标本舞台应共享一道可见分隔");
-    if ([gapPx, leftOffsetPx, rightOffsetPx].some((distance) => Math.abs(distance) > seam.integratedSpecimenSeparatorPx)) frameIssues.push("工具栏与标本舞台边缘未对齐");
-    if ([borders.stage, borders.iframe].some((box) => Object.values(box).every((width) => width > 0))) frameIssues.push("标本舞台或 iframe 内存在额外闭合边框");
+    const { borders, bounds, backgrounds } = integratedFrame;
+    if ([borders.stage, borders.body].some((box) => Object.values(box).some((px) => px !== seam.surfaceBorderPx))
+      || Object.values(borders.iframe).some(Boolean)) frameIssues.push("舞台或组件卡片边框不完整，或 iframe 增加了第三层边框");
+    if (backgrounds.stage === backgrounds.page || backgrounds.stage === backgrounds.body) frameIssues.push("舞台与页面或组件同色");
+    const { stage: outerBox, body, iframe, tools, presets } = bounds;
+    const left = body.left - outerBox.left, right = outerBox.right - body.right;
+    if (!boxContains(outerBox, body) || !boxContains(body, iframe)
+      || Math.min(left, right) < seam.minBodyGutterPx || Math.abs(left - right) > seam.maxBodyMarginDeltaPx) {
+      frameIssues.push("组件卡片留白不足、未居中或嵌入内容超出卡片");
+    }
+    if (!boxContains(outerBox, tools) || !boxContains(outerBox, presets)
+      || outerBox.right - tools.right > seam.maxToolInsetPx || tools.top - outerBox.top > seam.maxToolInsetPx
+      || tools.bottom > body.top + 1 || presets.top < body.bottom - 1
+      || Math.abs(presets.left + presets.right - outerBox.left - outerBox.right) / 2 > seam.maxPresetCenterDeltaPx) {
+      frameIssues.push("悬浮工具、组件或场景条位置不符合展台布局");
+    }
   }
+  const documentationChecks = docs && [
+    [docs.title, typo.captionTitlePx, typo.mediumWeight], [docs.description, typo.docsTextPx, typo.regularWeight],
+    [docs.titles, typo.docsTextPx, typo.mediumWeight], [docs.bodies, typo.docsTextPx, typo.regularWeight],
+  ];
+  const docsTypographyOff = documentationChecks?.some(([samples, fontPx, weight]) =>
+    !samples.length || samples.some((sample) => sample.fontPx !== fontPx || sample.weight !== weight));
   return {
     rules: {
       [rules.SEAM.id]: outcome(rules.SEAM, [
-        ...(maxDepth > seam.maxClosedBorderDepth ? ["祖先链闭合结构边框重叠"] : []),
+        ...(maxDepth > (integratedFrame ? seam.sandwichDepth : seam.maxClosedBorderDepth) ? ["祖先链闭合结构边框重叠"] : []),
         ...(maxSeams > seam.maxLayers ? ["同一接缝有叠线"] : []),
         ...frameIssues,
       ], { maxDepth, maxAdjacentSeamLayers: maxSeams, frameChain, componentSeamDepth, crossing, integratedFrame: integratedFrame ?? null, surfaces: structuralSurfaces.map((area) => area.seam) }),
@@ -377,8 +412,9 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
       [rules.TYPO.id]: outcome(rules.TYPO, [
         ...(headingBaseline && maxInnerTitle > headingBaseline.fontPx / typo.minOuterToInnerHeadingRatio && asset?.host !== "LayoutFixtures" ? ["显示标题层级倒置"] : []),
         ...(metadataMaxToken && maxMetadata > metadataMaxToken ? ["元数据字号超过公开 token"] : []),
-      ], { outerTitle: headingBaseline ?? null, headings: titleCandidates, metadata: surfaces.flatMap((area) => area.metadata), computedRoleTokensPx: roleTokens }),
-      [rules.CHROME.id]: outcome(rules.CHROME, chromeIssues, { maxToolbarPx: maxToolbar, toolbars: observedToolbars, heightThresholdPx: pattern.toolbarMaxPx, cellPaddingBlockPx: component.cellPadding, ...!audit && { topBar: chrome.bar, statusFooter: chrome.status, directory: chrome.directory } }),
+        ...(docsTypographyOff ? ["标本标题、说明或文档分节的字号与字重偏离展台约定"] : []),
+      ], { outerTitle: headingBaseline ?? null, headings: titleCandidates, metadata: surfaces.flatMap((area) => area.metadata), computedRoleTokensPx: roleTokens, ...docs && { documentation: docs } }),
+      [rules.CHROME.id]: outcome(rules.CHROME, chromeIssues, { maxToolbarPx: maxToolbar, toolbars: observedToolbars, heightThresholdPx: pattern.toolbarMaxPx, cellPaddingBlockPx: component.cellPadding, ...!audit && { topBar: chrome.bar, directoryRevision: chrome.status, directory: chrome.directory } }),
       [rules.DEBUG.id]: outcome(rules.DEBUG, debugEvidence.length ? debugEvidence : [], {
         stageControls: component.debug, checkedInteractions: debugVariants,
         phase0KnownLabels: debugLabels[id] ?? [],
@@ -568,7 +604,7 @@ async function recordAudit() {
     }
     return {
       title: "Gallery Phase 1A M5 65 样例分布",
-      binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.status?.revision ?? null },
+      binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
       route: auditRoute, viewport: viewports[0], theme: "light", sampling: "默认密度。先启用全部按需 iframe，逐卡等真实 frame stage 渲染后进入 contentFrame()。少数已知条件态另记录，分位数仅用初态。",
       limits: "Audit 旧流采样原有 9 项；M5-BALANCE-01 不适用，另测 Overview 与 Specimen。键盘按最初数个实际焦点抽样；未展开的旧样例分支和未滚入当前视口的点击位置没有被实点。重复接缝和标题角色仍需人工判断。",
       samples: {
@@ -615,7 +651,8 @@ async function probeNestedFrame(target, originalDepth) {
 }
 
 async function goldenOne(viewport, theme) {
-  const scenario = await createScenario(viewport, theme, goldenRoute);
+  const requiresDrawer = viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+  const scenario = await createScenario(viewport, theme, goldenRoute, { hasTouch: requiresDrawer });
   const { page, context, runtimeErrors } = scenario;
   try {
     const host = page.locator("[data-specimen-id=" + quote(goldenId) + "]");
@@ -624,15 +661,14 @@ async function goldenOne(viewport, theme) {
     if (await target.getAttribute("data-visual-scope") !== "component") throw new Error("Missing declared component scope inside iframe");
     const chrome = await captureChrome(page);
     if (chrome.viewport.theme !== theme) throw new Error("Rendered chrome theme does not match requested theme " + theme + " (" + chrome.viewport.theme + ")");
-    const outer = await surface(host, goldenId);
-    const stage = await surface(stageLocator, goldenId);
+    if (requiresDrawer && (!chrome.viewport.coarsePointer || chrome.viewport.touchPoints < 1)) throw new Error("Mobile Chromium touch mode unavailable");
     const initial = await surface(target, goldenId);
     const stageToolbar = host.locator("[data-specimen-toolbar]");
-    const toolbarHit = (await surface(stageToolbar, goldenId)).hit;
-    const integratedFrame = await host.locator("[data-specimen-framed-stage]").evaluate(measureIntegratedSpecimenFrame);
+    const toolbarHit = await viewportHits(stageToolbar, goldenId);
+    const presetBar = host.locator("[data-specimen-presets]").first();
+    const presetHit = await viewportHits(presetBar, goldenId);
     const seamProbe = viewport.width === balance.standardViewport.width && theme === "light"
       ? await probeNestedFrame(target, initial.seam.maxClosedDepth) : null;
-    const frameBox = await iframe.boundingBox();
     const viewportSelect = stageToolbar.getByRole("combobox", { name: "视口预设" });
     const adaptive = {};
     for (const [mode, name] of [["tablet", "平板 768 px"], ["mobile", "手机 390 px"], ["auto", "跟随宽度"]]) {
@@ -645,37 +681,62 @@ async function goldenOne(viewport, theme) {
         throw new Error("Unexpected preset size/mode: " + mode + " " + JSON.stringify(adaptive[mode]));
       }
     }
-    const drawer = { required: viewport.width < contract.profiles.showcase.drawerBreakpointPx };
+    const drawer = { required: requiresDrawer };
+    const directoryTrigger = button(page, "组件目录");
+    const sheet = page.getByRole("dialog", { name: "组件目录", exact: true });
     if (drawer.required) {
-      const trigger = page.getByRole("button", { name: "组件目录", exact: true });
-      await trigger.click();
-      const dialog = page.getByRole("dialog", { name: "组件目录" });
-      await dialog.waitFor();
+      await directoryTrigger.click();
+      await settle(sheet);
       drawer.opened = true;
+    }
+    const searchTrigger = page.locator(".gallery-command-trigger:visible");
+    const revision = page.locator(footer + ":visible");
+    const revisionHit = await viewportHits(revision, "chrome");
+    const sidebarRevision = await parentBox(revision);
+    const sidebarBounds = await parentBox(drawer.required ? sheet : page.locator(rail));
+    if (!sidebarRevision || !sidebarBounds) throw new Error("Missing sidebar revision or its open container");
+    chrome.sidebar = { bounds: sidebarBounds, revision: sidebarRevision };
+    await button(revision, "复制完整提交 SHA").focus();
+    const commandFocusRest = await searchTrigger.evaluate(measureSurface, { action: "focus" });
+    await searchTrigger.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "搜索组件", exact: true });
+    await settle(dialog);
+    const commandBox = await parentBox(dialog);
+    const commandInputFocused = await dialog.getByRole("combobox").and(page.locator(":focus")).count() === 1;
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await searchTrigger.and(page.locator(":focus")).waitFor();
+    const commandFocus = await searchTrigger.evaluate(measureSurface, { action: "focus" });
+    if (drawer.required) {
       await page.keyboard.press("Escape");
-      await dialog.waitFor({ state: "hidden" });
-      drawer.returnedFocus = await trigger.evaluate((node) => document.activeElement === node);
+      await sheet.waitFor({ state: "hidden" });
+      await directoryTrigger.and(page.locator(":focus")).waitFor();
+      drawer.returnedFocus = true;
     }
     const editor = target.getByRole("textbox", { name: "消息", exact: true });
     const message = "请提供一条关于一次函数的课堂建议。";
     const business = {};
-    await button(stageToolbar, "场景预置").click();
-    const scenarioPopup = page.locator("[data-specimen-presets]");
+    await button(presetBar, "场景预置").click();
+    const scenarioPopup = page.getByRole("combobox", { name: "提交回执条件", exact: true });
     await settle(scenarioPopup);
     business.controlsOutsideStage = await scenarioPopup.count() === 1 && await target.getByRole("combobox", { name: "提交回执条件" }).count() === 0;
-    await scenarioPopup.getByRole("combobox", { name: "提交回执条件", exact: true }).click();
+    await scenarioPopup.click();
     await page.getByRole("option", { name: "待回执", exact: true }).click();
     await editor.fill(message);
     await button(target, "发送").click();
     const receipt = target.getByRole("region", { name: "本地提交与回执" });
     await receipt.getByText("等待原提交的回执。", { exact: true }).waitFor();
     business.pendingReceiptVisible = true;
-    const pending = await surface(target, goldenId);
+    const pending = await surface(target, goldenId, { flagViewportClipping: true });
     await button(receipt, "确认收到回执").click();
     await receipt.getByText("已收到原提交回执。", { exact: true }).waitFor();
     business.acceptedReceiptVisible = true;
     business.receiptHeading = await receipt.getByRole("heading").first().innerText();
-    const accepted = await surface(target, goldenId);
+    await settle(iframe);
+    const [outer, stage, accepted, frameBox, integratedFrame] = await Promise.all([
+      surface(host, goldenId), surface(stageLocator, goldenId), surface(target, goldenId, { flagViewportClipping: true }),
+      iframe.boundingBox(), stageLocator.evaluate(measureSpecimenSandwich),
+    ]);
     const componentFocus = await focusTabs(page, frame, { iframe, root: target, maxTabs: 28,
       stop: (samples) => samples.filter((sample) => sample.afterTab).length >= 8 && samples.some((sample) => sample.selected && sample.afterTab) });
     const chromeFocus = await focusTabs(page, page, {
@@ -686,9 +747,24 @@ async function goldenOne(viewport, theme) {
     });
     const focus = [...topbarFocus, ...chromeFocus, ...componentFocus];
     const mode = await stageLocator.getAttribute("data-stage-mode");
-    const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, crossing: frameSeam(stage, accepted, frameBox), focus, chrome, variant: "pilot-receipt", mode, integratedFrame });
+    const docs = await host.evaluate((node) => {
+      const measure = (selector) => [...node.querySelectorAll(selector)]
+        .filter((item) => item.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+        .map((item) => {
+          const style = getComputedStyle(item);
+          return { text: item.textContent.trim(), fontPx: parseFloat(style.fontSize), weight: Number(style.fontWeight) };
+        });
+      return {
+        title: measure(".specimen-title"), description: measure(".specimen-purpose"),
+        titles: measure("[data-specimen-docs] h2, [data-specimen-docs] dt"), bodies: measure("[data-specimen-docs] dd"),
+      };
+    });
+    const docsTabs = await viewportHits(host.getByRole("tablist", { name: "标本资料" }), goldenId);
+    const docsCopy = await viewportHits(button(host, "复制代码"), goldenId);
+    const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, crossing: frameSeam(stage, accepted, frameBox), focus, chrome, variant: "pilot-receipt", mode, integratedFrame, docs });
     const hitResult = value.rules[rules.HIT.id];
-    const hitScopes = { ...chrome.hits, specimenToolbar: toolbarHit, component: accepted.hit };
+    const hitScopes = { ...chrome.hits, directoryRevision: revisionHit, specimenToolbar: toolbarHit, sceneBar: presetHit,
+      docsTabs, docsCopy, componentPending: pending.hit, componentAccepted: accepted.hit };
     hitResult.value = { thresholdsPx: [hit.minWidthPx, hit.minHeightPx], scopes: hitScopes };
     for (const [scope, measurement] of Object.entries(hitScopes)) {
       if (measurement?.warningCount || measurement?.overlapPairs) {
@@ -696,8 +772,10 @@ async function goldenOne(viewport, theme) {
         hitResult.findings.push({ scope, warningCount: measurement.warningCount, overlapPairs: measurement.overlapPairs });
       }
     }
-    if (!chrome.hits.topbar?.measured || !chrome.hits.statusFooter?.measured || !toolbarHit.measured) {
-      value.missing.push("黄金样例缺少顶栏、状态栏或标本工具栏的热区实测");
+    const unprobed = ["topbar", "directoryRevision", "specimenToolbar", "sceneBar", "docsTabs", "docsCopy", "componentPending", "componentAccepted"]
+      .filter((scope) => !hitScopes[scope]?.viewportProbed);
+    if (unprobed.length) {
+      value.missing.push("黄金样例缺少视口内热区探测 " + unprobed.join(", "));
       hitResult.status = "infra-failed";
     }
     value.rules[rules.FOCUS.id].value = {
@@ -705,6 +783,19 @@ async function goldenOne(viewport, theme) {
       selectedTabSamples: focus.filter((entry) => entry.selected).length,
       sourceFindingCount: sourceScan.findings.length, legacyBlueFindingCount: sourceScan.findings.filter(({ legacyBlue }) => legacyBlue).length,
     };
+    const focusRule = value.rules[rules.FOCUS.id];
+    focusRule.value.command = { bounds: commandBox, inputFocused: commandInputFocused, returnFocus: commandFocus };
+    const centeredCommand = commandBox && boxContains({ left: 0, top: 0, right: viewport.width, bottom: viewport.height }, commandBox)
+      && Math.abs(commandBox.left + commandBox.right - viewport.width) <= 2
+      && Math.abs(commandBox.top + commandBox.bottom - viewport.height) <= 2;
+    const returnedRing = commandFocus.candidates.some((candidate) => candidate.available.length >= 2
+      && candidate.contrastRatio >= rules.FOCUS.threshold.minVisibleContrastRatio
+      && !commandFocusRest.candidates.some((ring) => ring.layer === candidate.layer && ring.indicator === candidate.indicator));
+    if (!centeredCommand || !commandInputFocused || !commandFocus.actual || !commandFocus.targetHit || !returnedRing) {
+      focusRule.status = "warn";
+      focusRule.findings.push("Command 越界、未居中、未聚焦搜索框，或关闭后触发器缺少可见回焦");
+    }
+    if (sidebarRevision.revision !== chrome.source.revision) throw new Error("Directory SHA differs from served source revision");
     if (sourceScan.findings.length) {
       value.rules[rules.FOCUS.id].status = "warn";
       value.rules[rules.FOCUS.id].findings.push("Gallery 一方源码有十六进制颜色或旧蓝命中，见 sourceScan");
@@ -714,7 +805,7 @@ async function goldenOne(viewport, theme) {
     if (drawer.required && (!drawer.opened || !drawer.returnedFocus)) value.rules[rules.FOCUS.id].findings.push("窄屏目录抽屉不可见或未回焦");
     if (drawer.required && (!drawer.opened || !drawer.returnedFocus)) value.rules[rules.FOCUS.id].status = "warn";
     return {
-      viewport, theme, route: goldenRoute, frameUrl: await iframe.getAttribute("src"), binding: { ...scenario.binding, statusRevision: chrome.status?.revision ?? null },
+      viewport, theme, route: goldenRoute, frameUrl: await iframe.getAttribute("src"), binding: { ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
       chrome, drawer, adaptive, business, seamProbe, mode, layout: await host.getAttribute("data-specimen-layout"),
       states: { initial: { headings: initial.headings, fill: initial.fillAreas }, pending: { headings: pending.headings, fill: pending.fillAreas }, accepted: { headings: accepted.headings, fill: accepted.fillAreas } },
       ...value, infrastructureFailures: [...value.missing, ...runtimeErrors],
@@ -765,20 +856,22 @@ async function overviewDensity() {
     const measuredValue = padding + "px / " + padding + "px";
     return {
       route: overviewRoute, viewport: viewports[0], theme: "light", rows, cells, expectedPaddingPx: padding,
-      status: cells.histogram[measuredValue] === cells.count ? "pass" : "warn", binding: { ...scenario.binding, statusRevision: chrome.status?.revision ?? null },
+      status: cells.histogram[measuredValue] === cells.count ? "pass" : "warn", binding: { ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
     };
   } finally {
     await scenario.context.close();
   }
 }
 
-function evaluateBalance(geometry, layout) {
+function evaluateBalance(geometry, layout, view) {
   const { main, rail: directory, primary, content, viewport } = geometry;
-  if (![main, directory, primary, content].every((box) => box && Number.isFinite(box.width) && box.width > 0)) {
+  const mobile = viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+  if (![main, primary, content, ...(mobile ? [] : [directory])].every((box) => box && Number.isFinite(box.width) && box.width > 0)) {
     throw new Error("Missing visible main, expanded directory, primary host or primary content geometry");
   }
-  const capPx = layout ? contract.specimenLayouts[layout].maxWidthPx : balance.overviewMaxWidthPx;
-  const availableWidthPx = main.width - 2 * balance.minGutterPx;
+  const capPx = layout ? contract.specimenLayouts[layout].maxWidthPx : view === "library" ? balance.libraryMaxWidthPx : balance.overviewMaxWidthPx;
+  const gutter = mobile ? balance.mobileGutterPx : viewport.width < 1440 ? geometry.canvasGutterPx : balance.minGutterPx;
+  const availableWidthPx = main.width - 2 * gutter;
   const expectedWidthPx = capPx === null ? availableWidthPx : Math.min(availableWidthPx, capPx);
   const leftMargin = primary.left - main.left;
   const rightMargin = main.right - primary.right;
@@ -786,16 +879,16 @@ function evaluateBalance(geometry, layout) {
   const widthError = Math.abs(primary.width - expectedWidthPx);
   const tolerance = balance.widthTolerancePx;
   const findings = [];
-  if (Math.abs(main.left - directory.right) > tolerance || Math.abs(main.right - viewport.width) > tolerance) {
+  if (Math.abs(main.left - (mobile ? 0 : directory.right)) > tolerance || Math.abs(main.right - viewport.width) > tolerance) {
     findings.push("主视口没有贴合目录右边缘及页面可用右边缘");
   }
   if (difference > balance.maxMarginDeltaPx) findings.push("左右留白差超出阈值");
-  if (Math.min(leftMargin, rightMargin) < balance.minGutterPx - tolerance) findings.push("内容侵入主视口最小留白");
+  if (Math.min(leftMargin, rightMargin) < gutter - tolerance) findings.push("内容侵入主视口最小留白");
   if (widthError > tolerance) findings.push("主内容宽度偏离该布局档位");
   if (Math.abs(content.left - primary.left) > tolerance || Math.abs(content.right - primary.right) > tolerance) {
     findings.push("实际内容边缘与主布局宿主偏离");
   }
-  if (viewport.overflow > tolerance) findings.push("页面出现横向溢出");
+  if (viewport.overflow > 0) findings.push("页面出现横向溢出");
   return outcome(rules.BALANCE, findings, {
     ...geometry, capPx, availableWidthPx, expectedWidthPx,
     leftMarginPx: round(leftMargin), rightMarginPx: round(rightMargin), marginDeltaPx: round(difference),
@@ -823,13 +916,13 @@ async function probeBalance(primary, measure, baseline) {
 
 async function balanceOne(viewport, theme, target) {
   const { view, layout, id } = target;
-  const route = view === "overview" ? overviewRoute : new URL("?view=specimen#" + id, base).href;
+  const route = id ? new URL("?view=specimen#" + id, base).href : new URL("?view=" + view, base).href;
   const scenario = await createScenario(viewport, theme, route);
   const { page, context, runtimeErrors } = scenario;
   try {
     const main = page.locator('main[data-gallery-view=' + quote(view) + ']');
-    const primarySelector = id ? '[data-specimen-id=' + quote(id) + '][data-specimen-layout=' + quote(layout) + ']' : ".gallery-overview";
-    const contentSelector = id ? '[data-specimen-stage][data-specimen-viewport="auto"]' : "[data-specimen-index]";
+    const primarySelector = id ? '[data-specimen-id=' + quote(id) + '][data-specimen-layout=' + quote(layout) + ']' : view === "library" ? "[data-gallery-library]" : ".gallery-overview";
+    const contentSelector = id ? '[data-specimen-stage][data-specimen-viewport="auto"]' : view === "library" ? "[data-library-grid]" : "[data-specimen-index]";
     const primary = main.locator(primarySelector);
     const content = primary.locator(contentSelector);
     await settle(content);
@@ -838,7 +931,7 @@ async function balanceOne(viewport, theme, target) {
       if (!asset) throw new Error("Specimen is missing from the Gallery inventory: " + id);
       if (asset.kind === "home") await settle(content.locator(stageSelector).first());
       else await getFrame(primary, id);
-    } else if (await content.locator("[data-specimen-id]").count() !== expected.length) {
+    } else if (view === "overview" && await content.locator("[data-specimen-id]").count() !== expected.length) {
       throw new Error("Overview index does not contain all registered specimens");
     }
     const rendered = await page.evaluate(() => ({ width: innerWidth, height: innerHeight,
@@ -847,7 +940,7 @@ async function balanceOne(viewport, theme, target) {
       throw new Error("Unexpected rendered theme or viewport: " + JSON.stringify(rendered));
     }
     const status = await captureStatus(page);
-    const measure = async () => evaluateBalance(await main.evaluate(measureLayoutBalance, { railSelector: rail, primarySelector, contentSelector }), layout);
+    const measure = async () => evaluateBalance(await main.evaluate(measureLayoutBalance, { railSelector: rail, primarySelector, contentSelector }), layout, view);
     const result = await measure();
     const regressionProbe = viewport.width === balance.standardViewport.width && theme === "light" && view === "overview"
       ? await probeBalance(primary, measure, result) : null;
@@ -884,9 +977,7 @@ async function recordGolden() {
   const infrastructureFailures = wideScreenBalance.runs.flatMap(({ viewport, theme, view, layout, infrastructureFailures: failures }) =>
     failures.map((cause) => ({ control: rules.BALANCE.id, viewport, theme, view, layout, cause })));
   for (const viewport of viewports) for (const theme of ["light", "dark"]) {
-    const layoutResult = viewport.width >= balance.minViewportWidthPx
-      ? wideScreenBalance.runs.find((entry) => entry.viewport === viewport && entry.theme === theme && entry.id === goldenId).rules[rules.BALANCE.id]
-      : outcome(rules.BALANCE, [], null, "视口未达到宽屏评估下限");
+    const layoutResult = wideScreenBalance.runs.find((entry) => entry.viewport === viewport && entry.theme === theme && entry.id === goldenId).rules[rules.BALANCE.id];
     try {
       const row = await goldenOne(viewport, theme);
       row.rules[rules.BALANCE.id] = layoutResult;
@@ -912,8 +1003,8 @@ async function recordGolden() {
   } catch (error) {
     infrastructureFailures.push({ control: "dark paper", cause: error.message.split("\n")[0] });
   }
-  return { title: "Gallery Phase 1A-R Teaching Input M5 试点回执", binding: baseBinding, route: goldenRoute, sourceScan,
-    sampling: "四种窗口尺寸、两主题实跑本地待回执场景和外壳／iframe Tab 焦点。宽屏几何另覆盖两主题的 Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。",
+  return { title: "Gallery Phase 1A-DesignMe · M5 Draft", binding: baseBinding, route: goldenRoute, sourceScan,
+    sampling: "四种窗口尺寸、两主题实跑本地待回执场景和外壳／iframe Tab 焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。",
     limits: "Draft v" + contract.version + " 提示级审计。回执取自本地样例状态机。对比度与热区以浏览器计算样式、轴向探针和实际焦点为据。仅覆盖报告列出的样例状态。",
     runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, infrastructureFailures };
 }

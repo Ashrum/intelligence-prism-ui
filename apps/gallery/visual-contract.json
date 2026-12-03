@@ -16,12 +16,12 @@
   "profiles": {
     "showcase": {
       "topBarHeightPx": 52,
-      "toolbarHeightPx": 40,
+      "toolbarMaxHeightPx": 40,
       "cellPaddingBlockPx": 8,
       "directoryRailWidthPx": 240,
       "drawerBreakpointPx": 768,
       "drawerBelowBreakpoint": true,
-      "statusFooterVisible": true
+      "revisionLocation": "directory"
     }
   },
   "specimenLayouts": {
@@ -60,10 +60,15 @@
         "maxAdjacentDistancePx": 3,
         "minSharedRunPx": 24,
         "maxClosedBorderDepth": 1,
-        "integratedSpecimenSeparatorPx": 1
+        "sandwichDepth": 2,
+        "surfaceBorderPx": 1,
+        "minBodyGutterPx": 8,
+        "maxBodyMarginDeltaPx": 2,
+        "maxToolInsetPx": 32,
+        "maxPresetCenterDeltaPx": 1.5
       },
       "origin": "DESIGN.md §2 single semantic seam and §5 A; @ole/ui --ole-border-width and --ole-border-subtle",
-      "measure": "Count visible four-sided structural frames along an ancestor chain, including spaced nested cards. Separately record near-coincident CSS borders. Resolve embedded structural edges via Playwright locator.contentFrame() and compare the iframe viewport against the parent stage. In the integrated Specimen frame measure the shared toolbar/stage join and require one visible separator, with no second frame on the stage or iframe.",
+      "measure": "Count visible four-sided structural frames and near-coincident CSS borders. Sample the golden specimen stage, iframe and component in the same accepted receipt state. Compare composited background colors, side clearance, card centering and iframe containment. Measure the visible tool union against the upper-right inset and require a centered, contained preset bar below the component.",
       "exceptions": [
         "Borders intrinsic to discrete controls, SVG artwork, table cells and decorative paper ticks are outside the structural seam population. Measured deliberate borders at paper and scroll containers remain recorded."
       ],
@@ -114,18 +119,20 @@
       ],
       "metric": "horizontal-margin-balance",
       "threshold": {
-        "minViewportWidthPx": 1440,
+        "mobileGutterPx": 12,
+        "libraryMaxWidthPx": 1120,
         "standardViewport": { "width": 1920, "height": 1080 },
         "maxMarginDeltaPx": 4,
         "widthTolerancePx": 2,
         "minGutterPx": 24,
-        "overviewMaxWidthPx": 1280
+        "overviewMaxWidthPx": 1120
       },
       "origin": "DESIGN.md §1 and §6 GR-01-A; Workbench Layout Contract v1.0 §2 remaining main viewport and centered capped content. Gallery-specific gutters and tolerances are Draft v0.1 pilot values.",
-      "measure": "At 1920×1080 in Light and Dark, measure the actual desktop main client viewport to the right of the expanded directory rail. In the same browser coordinates measure the primary Overview index and the registered reading, wide and full-stage specimen hosts with their visible table or stage. Record left and right clearances, absolute difference, rendered width, and the available width after both gutters, capped by the matching layout profile where applicable. Compare at 1440×900 and 2560×1440. Shift the Overview index in the browser, require a balance warning, then restore and remeasure.",
+      "measure": "Measure the actual main viewport, Library grid, Overview index, and three specimen layouts at 390×844, 1280×800, 1440×900, 1920×1080 and 2560×1440 in Light and Dark. Record side margins and compare widths with the available gutter budget and layout caps. Shift the Overview index in the browser, require a balance warning, then restore and remeasure.",
       "exceptions": [
         "The Audit view is a legacy stream without a centered primary Overview or Specimen host. Its result is not applicable.",
-        "The wide-screen rule applies to the expanded desktop rail and the default follow-width specimen view. Drawer layouts and emulated tablet or phone stage widths are covered separately.",
+        "Desktop uses the area beside the expanded rail. Mobile uses the full main viewport with the drawer closed. Emulated tablet or phone stage widths are sampled separately.",
+        "Compact desktop checks alignment and width against each view's rendered canvas padding. The absolute 24px minimum is evaluated from 1440px upward.",
         "The registered full-stage host fills the remaining budget after both gutters without a max-width cap. An authored canvas or table may scroll inside its own measured host."
       ],
       "severity": "warn"
@@ -142,10 +149,14 @@
         "minOuterToInnerHeadingRatio": 1,
         "metadataSizeToken": "--ole-typography-scale-metadata-font-size",
         "sectionTitleSizeToken": "--ole-typography-scale-section-title-font-size",
-        "pageTitleSizeToken": "--ole-typography-scale-page-title-font-size"
+        "pageTitleSizeToken": "--ole-typography-scale-page-title-font-size",
+        "captionTitlePx": 15,
+        "docsTextPx": 13,
+        "mediumWeight": 500,
+        "regularWeight": 400
       },
       "origin": "DESIGN.md §2 title hierarchy; @ole/ui --ole-typography-scale-page-title-font-size, --ole-typography-scale-section-title-font-size and --ole-typography-scale-metadata-font-size",
-      "measure": "Record visible shell/specimen titles, stage business headings and exposed metadata roles with computed font size, weight and content width. Use Playwright locator.contentFrame() for embedded headings. Compare outer/inner size unless the specimen explicitly demonstrates an independent page title.",
+      "measure": "Measure rendered titles, embedded business headings and exposed metadata roles. Check the golden specimen caption and default documentation panel for the specified title, description and section type sizes and weights. Compare outer and inner title size unless the specimen demonstrates an independent page title.",
       "exceptions": [
         "The title within an independent page-template specimen can be larger than the specimen directory label. Headings absent from a default state are recorded as absent."
       ],
@@ -161,19 +172,18 @@
       "metric": "toolbar-height",
       "threshold": {
         "topBarPx": 52,
-        "toolbarPx": 40,
         "heightTolerancePx": 2,
         "maxImmediateToolbars": 1,
         "railPx": 240,
         "cellPaddingBlockPx": 8,
-        "statusFooterVisible": true,
-        "toolbarMaxPx": 44,
+        "revisionLocation": "directory",
+        "toolbarMaxPx": 40,
         "maxToolbarActions": 4
       },
       "origin": "DESIGN.md §2 GR-01 dimensions; Gallery showcase profile defaults and §4 navigation ownership",
-      "measure": "Measure effective row count, CSS heights, first top bar, directory rail/breakpoint, status footer and archive-cell padding where applicable. Enter embedded specimens via Playwright locator.contentFrame() and report semantic nested toolbars independently.",
+      "measure": "Measure effective row count, CSS heights, first top bar, directory rail/breakpoint, sidebar revision control and archive-cell padding where applicable. Enter embedded specimens via Playwright locator.contentFrame() and report semantic nested toolbars independently.",
       "exceptions": [
-        "Only designated shell and specimen toolbar rows target 40px. Public component/toolbars and named authored paper tools have separate layout ownership and their size is recorded independently. Drawer presentation replaces the rail below 768px."
+        "The specimen tools form a compact floating cluster of up to 40px. Public component/toolbars and named authored paper tools have separate layout ownership and their size is recorded independently. Drawer presentation replaces the rail below 768px."
       ],
       "severity": "warn"
     },
@@ -190,7 +200,7 @@
       "origin": "DESIGN.md §4 excludes debug controls from product canvas",
       "measure": "Count visible stage controls identified by debug/sandbox semantics or fixture configuration labels, including current-state scoped portals. Enter embedded specimens via Playwright locator.contentFrame().",
       "exceptions": [
-        "Outside-the-stage scene controls and business actions are excluded. Popup branches not activated by the run are outside measured coverage."
+        "Scene selectors owned by the gallery outside the component card and business actions are excluded. Popup branches not activated by the run are outside measured coverage."
       ],
       "severity": "warn"
     },
@@ -208,9 +218,9 @@
         "maxOverlapPx": 0
       },
       "origin": "DESIGN.md §2 Actual hit areas; @ole/ui public control selectors and variants",
-      "measure": "Read actual control bounds and ancestor overflow clips, probe center and inset edges with elementFromPoint, test overlapping targets and record eligible/viewport-probed counts. Enter embedded specimens via Playwright locator.contentFrame().",
+      "measure": "Read control bounds and ancestor overflow clips. Probe centers and inset edges with elementFromPoint and compare overlapping control rectangles. Bring golden specimen tools, presets, revision, documentation tabs and Copy into view. Record viewport-probed counts and fully clipped targets whose uncut boxes intersect the viewport. Use Chromium touch emulation for the 390px golden specimen.",
       "exceptions": [
-        "Disabled, hidden, inert and non-interactive elements are excluded. Track geometry for scrolled-out content separately from pixels that can be pointer-hit in the current viewport. Scroll and resize handles keep separate drag affordance semantics."
+        "Disabled, hidden, inert and non-interactive elements are excluded. Scroll and resize handles retain their own drag affordances. The legacy Audit samples its original surfaces. Probes do not exhaustively map irregular hit regions or activate every action."
       ],
       "severity": "warn"
     },
@@ -230,7 +240,7 @@
         "maxLegacyBlue": 0
       },
       "origin": "DESIGN.md §3 colors, §4 visible focus; @ole/ui --ole-focus-ring, --ole-border-focus-ring-width and --ole-border-focus-ring-offset; 3:1 Draft v0.1 indicator threshold",
-      "measure": "Real Tab in Light and Dark. Read document.activeElement, :focus-visible, outline or box-shadow, color contrast and ring placement. Tab onward and compare the same node without focus to separate persistent selection. Traverse each embedded runtime via Playwright locator.contentFrame(). Scan Gallery-authored source for hard-coded CSS hex and legacy blue separately.",
+      "measure": "Open the sidebar Command and check viewport containment, centering and input focus. Dismiss with Escape and require a distinguishable visible ring on the original search trigger. Use real Tab in Light and Dark, recording active element, focus-visible, outline or box-shadow, contrast and ring placement. Compare the same node after Tab advances. Scan Gallery-authored source for hard-coded CSS hex and legacy blue.",
       "exceptions": [
         "Public semantic color tokens apply to selected, alert, disabled and focus states. Gallery source scans exclude binary/static media, reports/tests/checkers and non-color hash anchors. Tokens or state names used as semantic mappings are recorded by the token reference, with no literal color exemption."
       ],

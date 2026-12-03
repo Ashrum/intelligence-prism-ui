@@ -1,11 +1,10 @@
 import {
-  Button, Command, CommandDialog, CommandDialogTrigger, CommandEmpty, CommandInput, CommandItem, CommandList,
+  Button, Command, CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList,
   CommandPanel, DialogClose, DialogDescription, DialogPopup, DialogTitle, Kbd,
 } from "@ole/ui";
 import { Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { useMemo, useRef, useState, type Ref } from "react";
 import { directoryShortLabels } from "./gallery-directory-labels";
-import { gallerySearchRequest, isGallerySearchAvailable } from "./gallery-keyboard";
 import { galleryRouteGroups, type GalleryEntry } from "./gallery-routes";
 import { specimenProfiles } from "./specimen-profiles";
 import "./gallery-command.css";
@@ -39,51 +38,34 @@ function searchEntries(value: string) {
   return [...exact, ...named, ...related];
 }
 
-export function GalleryCommand({ open, onOpenChange, onSelect }: {
+export function GalleryCommandButton({ buttonRef, focusReturned, onBlur, onClick }: {
+  buttonRef: Ref<HTMLButtonElement>;
+  focusReturned: boolean;
+  onBlur: () => void;
+  onClick: () => void;
+}) {
+  return <Button ref={buttonRef} size="sm" variant="outline" aria-haspopup="dialog"
+    aria-keyshortcuts="/ Control+K Meta+K" className="gallery-command-trigger"
+    data-gallery-command-focus-returned={focusReturned ? "" : undefined}
+    onBlur={onBlur} onClick={onClick}>
+    <Search aria-hidden="true" />
+    <span>Search components</span>
+    <Kbd aria-hidden="true">/</Kbd>
+  </Button>;
+}
+
+export function GalleryCommand({ open, onOpenChange, onClose, onSelect }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   onSelect: (entry: GalleryEntry) => void;
 }) {
-  const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [focusReturned, setFocusReturned] = useState(false);
-  const shortcut = /Mac|iPad|iPhone/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (open || !isGallerySearchAvailable(event)) return;
-      event.preventDefault();
-      onOpenChange(true);
-    }
-    function onFrameRequest() {
-      if (!open) onOpenChange(true);
-    }
-    // Bubble so a specimen can claim its own shortcut first.
-    document.addEventListener("keydown", onKey);
-    window.addEventListener(gallerySearchRequest, onFrameRequest);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener(gallerySearchRequest, onFrameRequest);
-    };
-  }, [open, onOpenChange]);
-
-  return <CommandDialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(next) => {
-    if (!next) {
-      trigger.current?.focus({ preventScroll: true, focusVisible: true });
-      setFocusReturned(true);
-    }
-  }}>
-    <CommandDialogTrigger ref={trigger} render={<Button size="icon-sm" variant="ghost" />}
-      aria-label="搜索组件" aria-keyshortcuts="Control+K Meta+K" title="搜索组件"
-      className="gallery-command-trigger" data-gallery-command-focus-returned={focusReturned && !open ? "" : undefined}
-      onBlur={() => setFocusReturned(false)}>
-      <Search aria-hidden="true" />
-      <span className="gallery-command-trigger-label">搜索组件</span>
-      <Kbd className="gallery-command-trigger-label" aria-hidden="true">{shortcut}</Kbd>
-    </CommandDialogTrigger>
+  return <CommandDialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(next) => { if (!next) onClose(); }}>
     <DialogPopup className="gallery-command-popup" data-gallery-command="" data-visual-scope="chrome"
       bottomStickOnMobile={false} showCloseButton={false} viewportProps={{ className: "gallery-command-viewport" }}
-      initialFocus={input} finalFocus={trigger}>
+      initialFocus={input} finalFocus={false}>
       <DialogTitle className="sr-only">搜索组件</DialogTitle>
       <DialogDescription className="sr-only">输入样例名称、ID、类别或关联组件。用方向键浏览匹配项，按 Enter 打开 Specimen。</DialogDescription>
       <DialogClose aria-label="关闭组件搜索" className="gallery-command-close" render={<Button variant="ghost" size="icon-sm" />}>

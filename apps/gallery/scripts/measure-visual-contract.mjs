@@ -303,12 +303,17 @@ export function measureSurface(root, options) {
   let clippedAway = 0;
   let blocked = 0;
   let overlapPairs = 0;
+  let viewportProbed = 0;
   const hitRects = [];
   for (const el of targets) {
     const { left, right, top, bottom } = clippedBounds(el);
     const box = el.getBoundingClientRect();
     if (right <= left || bottom <= top) {
       clippedAway++;
+      if (limits.flagViewportClipping && box.right > 0 && box.left < doc.documentElement.clientWidth
+        && box.bottom > 0 && box.top < doc.documentElement.clientHeight) {
+        hitWarnings.push({ label: label(el), reason: "clipped within viewport", borderBoxPx: [round(box.width), round(box.height)] });
+      }
       continue;
     }
     const width = round(right - left);
@@ -318,7 +323,8 @@ export function measureSurface(root, options) {
     const cy = (top + bottom) / 2;
     const probes = [[cx, cy], [left + 2, cy], [right - 2, cy], [cx, top + 2], [cx, bottom - 2]].filter(([x, y]) => inViewport(x, y));
     const blockedPoints = probes.filter(([x, y]) => !owns(el, x, y)).map(([x, y]) => ({ x: round(x), y: round(y), hit: doc.elementFromPoint(x, y)?.closest(controlSelector)?.getAttribute("aria-label") ?? doc.elementFromPoint(x, y)?.tagName }));
-    if (!probes.length) notInViewport++;
+    if (probes.length) viewportProbed++;
+    else notInViewport++;
     if (blockedPoints.length) blocked++;
     measuredHits.push({ label: label(el), widthPx: width, heightPx: height, effectiveMinPx: min, pointerProbes: probes.length, blockedPoints });
     if (width < limits.hit.minWidthPx || height < limits.hit.minHeightPx || blockedPoints.length) {
@@ -333,7 +339,7 @@ export function measureSurface(root, options) {
     }
   }
   const hit = {
-    candidates: targets.length, measured: measuredHits.length, notInViewport, clippedAway, blocked, overlapPairs,
+    candidates: targets.length, measured: measuredHits.length, viewportProbed, notInViewport, clippedAway, blocked, overlapPairs,
     minPx: measuredHits.length ? Math.min(...measuredHits.map((item) => item.effectiveMinPx)) : null,
     smallest: measuredHits.sort((a, b) => a.effectiveMinPx - b.effectiveMinPx).slice(0, 10),
     warningCount: hitWarnings.length,
@@ -382,6 +388,7 @@ export function measureLayoutBalance(main, { railSelector, primarySelector, cont
   const root = document.documentElement;
   return {
     main: { left, right, width: main.clientWidth },
+    canvasGutterPx: parseFloat(getComputedStyle(main.querySelector(".gallery-canvas")).paddingInlineStart),
     rail: bounds(rail),
     primary: bounds(primary),
     content: bounds(content),
@@ -389,15 +396,16 @@ export function measureLayoutBalance(main, { railSelector, primarySelector, cont
   };
 }
 
-export function measureIntegratedSpecimenFrame(group) {
+export function measureSpecimenSandwich(group) {
   const toolbar = group.querySelector("[data-specimen-toolbar]");
-  const stage = group.querySelector("[data-specimen-stage]");
-  const iframe = stage?.querySelector("iframe[data-gallery-embedded-stage]");
-  if (!toolbar || !stage || !iframe) throw new Error("Missing integrated toolbar, stage or embedded iframe");
+  const body = group.querySelector("[data-specimen-body]");
+  const presets = group.querySelector("[data-specimen-presets]");
+  const iframe = body?.querySelector("iframe[data-gallery-embedded-stage]");
+  if (!toolbar || !body || !iframe || !presets) throw new Error("Missing stage tools, component card, embedded component or presets");
   const document = group.ownerDocument;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   const border = (element) => {
     const css = document.defaultView.getComputedStyle(element);
     return Object.fromEntries(["Top", "Right", "Bottom", "Left"].map((edge) => {
@@ -408,14 +416,35 @@ export function measureIntegratedSpecimenFrame(group) {
       return [edge.toLowerCase(), visible ? parseFloat(css["border" + edge + "Width"]) : 0];
     }));
   };
-  const top = toolbar.getBoundingClientRect();
-  const bottom = stage.getBoundingClientRect();
+  const bounds = (element) => {
+    const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+    return { left, right, top, bottom, width, height };
+  };
+  const background = (element) => {
+    const layers = [];
+    for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
+      layers.push(getComputedStyle(ancestor).backgroundColor);
+    }
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = "white";
+    context.fillRect(0, 0, 1, 1);
+    for (const paint of layers.reverse()) {
+      context.fillStyle = paint;
+      context.fillRect(0, 0, 1, 1);
+    }
+    return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3).join(",");
+  };
+  const tools = [...toolbar.querySelectorAll('button, a[href], [role="combobox"]')]
+    .filter((node) => node.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
+    .map(bounds).filter(({ width, height }) => width > 0 && height > 0);
+  if (!tools.length) throw new Error("Missing visible stage controls");
+  const toolUnion = {
+    left: Math.min(...tools.map(({ left }) => left)), right: Math.max(...tools.map(({ right }) => right)),
+    top: Math.min(...tools.map(({ top }) => top)), bottom: Math.max(...tools.map(({ bottom }) => bottom)),
+  };
   return {
-    borders: { frame: border(group), toolbar: border(toolbar), stage: border(stage), iframe: border(iframe) },
-    toolbarBackground: getComputedStyle(toolbar).backgroundColor,
-    stageBackground: getComputedStyle(stage).backgroundColor,
-    gapPx: bottom.top - top.bottom,
-    leftOffsetPx: bottom.left - top.left,
-    rightOffsetPx: bottom.right - top.right,
+    borders: { stage: border(group), body: border(body), iframe: border(iframe) },
+    backgrounds: { page: background(group.parentElement), stage: background(group), body: background(body) },
+    bounds: { stage: bounds(group), body: bounds(body), iframe: bounds(iframe), tools: toolUnion, presets: bounds(presets) },
   };
 }

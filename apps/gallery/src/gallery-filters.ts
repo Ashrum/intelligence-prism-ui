@@ -35,7 +35,7 @@ function hashTarget(url: URL, view: GalleryView) {
   const anchor = galleryAnchor(url.hash);
   if (view === "specimen" && !anchor) return { anchor: undefined, canonicalId: goldenSpecimenId };
   const flow = view === "components" || view === "audit";
-  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && (flow || view === "overview" || view === "specimen"))) return { anchor };
+  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view !== "agent" && view !== "review")) return { anchor };
   const groups = groupsForView(view);
   const group = groups.find((candidate) => candidate.anchor === anchor);
   if (group) return { anchor, ids: group.entries.map(({ canonicalId }) => canonicalId) };
@@ -90,15 +90,25 @@ function withFilterPriority(url: URL, view: GalleryView) {
 
 const locationHref = () => window.location.href;
 
-function writeLocation(url: URL, replace = false) {
+function writeLocation(url: URL, replace = false, focusOwner?: "control") {
   if (url.href === locationHref()) return false;
   if (replace) window.history.replaceState(window.history.state, "", url);
   else window.history.pushState(window.history.state, "", url);
-  window.dispatchEvent(new Event(galleryLocationChange));
+  window.dispatchEvent(focusOwner
+    ? new CustomEvent(galleryLocationChange, { detail: { focusOwner } })
+    : new Event(galleryLocationChange));
   return true;
 }
 
 export function linkToGalleryView(current: URL, view: GalleryView, hash = "") {
+  if (view === "library") {
+    const next = new URL(galleryHref(), current);
+    if (hash) {
+      next.searchParams.set("view", view);
+      next.hash = hash;
+    }
+    return next;
+  }
   const next = new URL(current);
   next.pathname = galleryHref(view === "components" ? "components" : "");
   setSearchParameter(next, "view", view === "components" ? "" : view);
@@ -154,9 +164,9 @@ export function useGalleryFilters(view: GalleryView) {
     writeLocation(next);
   }
 
-  const navigate = useCallback((next: URL, nextView = view) => {
+  const navigate = useCallback((next: URL, nextView = view, focusOwner?: "control") => {
     finishQuery();
-    writeLocation(withHashPriority(next, nextView));
+    writeLocation(withHashPriority(next, nextView), false, focusOwner);
   }, [finishQuery, view]);
 
   const matches = useMemo(() => {

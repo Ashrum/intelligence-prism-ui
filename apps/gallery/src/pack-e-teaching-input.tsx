@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import {
-  AiStateChip, Composer, Message, clearAcceptedComposerDraft,
+  AiStateChip, Composer, Message, captureComposerSubmission, clearAcceptedComposerDraft,
   type ComposerAttachment, type ComposerDraft, type ComposerReference, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls, useNextFrame, useSessionStorageEnabled } from "./gallery-sandbox";
 import {
-  TeachingInputPresetControls, useTeachingInputPresetDocument, type SubmissionMode, type TeachingInputPresetAction,
+  TeachingInputPresetControls, useTeachingInputPresetDocument,
+  type SubmissionMode, type TeachingInputPresetAction, type TeachingInputPresetState, type TeachingInputScene,
 } from "./teaching-input-presets";
 
 const sessions = { review: "单元复习", intro: "课堂导入" };
@@ -47,6 +48,8 @@ type Workspace = {
   submissions: Partial<Record<string, Submission>>;
   totals: Record<"ai" | "default", number>;
 };
+type RecoveryScene = Exclude<TeachingInputScene, "default">;
+type RecoveryDemo = { scene: RecoveryScene; workspace: Workspace };
 type LegacyWorkspace = Pick<Workspace, "session" | "permission" | "totals"> & {
   drafts: Record<Session, ComposerDraft>;
   recovery?: Partial<Record<Session, Pick<Request, "intent" | "action"> & { kind: WaitingStatus }>>;
@@ -124,6 +127,24 @@ function draftIdFor(target: Target) {
   return target.kind === "component" ? "teaching-component" : `teaching-${target.session}`;
 }
 
+function createRecoveryDemo(scene: RecoveryScene): RecoveryDemo {
+  const workspace = resetWorkspace();
+  const { session } = workspace;
+  const scope = scopeFor(session, workspace.revisions[session]);
+  const target: Target = { kind: "original", scope, session };
+  const draftId = draftIdFor(target);
+  const draft: ComposerDraft = {
+    ...emptyDraft(session, draftId), revision: 1,
+    parts: [{ type: "text", text: "请先解释上一道题的解题步骤。" }],
+  };
+  workspace.drafts[draftId] = draft;
+  workspace.submissions[draftId] = {
+    status: scene,
+    request: { target, action: "ai", intent: captureComposerSubmission(draft, `gallery-${scene}`) },
+  };
+  return { scene, workspace };
+}
+
 function scopeLabel(scope: ClarificationScope) {
   return `${work[scope.session].title} · ${scope.workVersion} · 澄清第 ${scope.questionRevision} 版`;
 }
@@ -172,13 +193,16 @@ export function TeachingInputExample({ portalReady, standalone = false, external
 }) {
   const sameTabStorage = useSessionStorageEnabled();
   const persist = sameTabStorage && !standalone;
-  const [workspace, setWorkspace] = useState(persist ? storedWorkspace : resetWorkspace);
+  const [manualWorkspace, setManualWorkspace] = useState(persist ? storedWorkspace : resetWorkspace);
+  const [demo, setDemo] = useState<RecoveryDemo>();
+  const scene = demo?.scene ?? "default";
+  const workspace = demo?.workspace ?? manualWorkspace;
   const nextFrame = useNextFrame();
   const [submission, setSubmission] = useState<SubmissionMode>("normal");
   const [mode, setMode] = useState<ComposerMode>("editable");
   const [storageUnavailable, setStorageUnavailable] = useState(false);
-  const [attachmentNotice, setAttachmentNotice] = useState<{ draftId: string; message: string }>();
-  const [command, setCommand] = useState<{ draftId: string; label: string }>();
+  const [attachmentNotice, setAttachmentNotice] = useState<{ context: string; message: string }>();
+  const [command, setCommand] = useState<{ context: string; label: string }>();
   const prompt = useRef<HTMLParagraphElement>(null);
   const { session, revisions, choices, drafts, permission, submissions, totals } = workspace;
   const scope = scopeFor(session, revisions[session]);
@@ -186,6 +210,7 @@ export function TeachingInputExample({ portalReady, standalone = false, external
   const choice = choices[clarificationKey] ?? "original";
   const target: Target = standalone ? { kind: "component", session } : { kind: choice, scope, session };
   const draftId = draftIdFor(target);
+  const displayContext = `${scene}/${draftId}`;
   const draft = drafts[draftId] ?? emptyDraft(session, draftId);
   const otherDraft = drafts[draftIdFor({ kind: choice === "original" ? "new" : "original", scope, session })];
   const waiting = isWaiting(submissions[draftId]);
@@ -200,15 +225,20 @@ export function TeachingInputExample({ portalReady, standalone = false, external
   const resourceBlocked = action === "default" && !permission;
   const canRevise = !standalone && scope.questionRevision === 1;
   const canRefresh = !standalone && !waiting && !answered;
-  const presets = useMemo(() => ({ submission, canRevise, canUpload, uploading, canRefresh, permission }),
-    [submission, canRevise, canUpload, uploading, canRefresh, permission]);
+  const presets = useMemo<TeachingInputPresetState>(() => ({ scene, submission, canRevise, canUpload, uploading, canRefresh, permission }),
+    [scene, submission, canRevise, canUpload, uploading, canRefresh, permission]);
   useTeachingInputPresetDocument(externalPresets, presets, applyPreset);
 
   useEffect(() => {
     if (!persist) return;
-    try { sessionStorage.setItem(storeKey, JSON.stringify(workspace)); }
+    try { sessionStorage.setItem(storeKey, JSON.stringify(manualWorkspace)); }
     catch { setStorageUnavailable(true); }
-  }, [persist, workspace]);
+  }, [persist, manualWorkspace]);
+
+  function setWorkspace(update: (current: Workspace) => Workspace) {
+    if (demo) setDemo((current) => current?.scene === demo.scene ? { ...current, workspace: update(current.workspace) } : current);
+    else setManualWorkspace(update);
+  }
 
   function updateDraft(update: (current: ComposerDraft) => ComposerDraft, contentChanged = true) {
     setWorkspace((current) => {
@@ -269,7 +299,10 @@ export function TeachingInputExample({ portalReady, standalone = false, external
 
   function applyPreset(preset: TeachingInputPresetAction) {
     if (typeof preset !== "string") {
-      setSubmission(preset.submission);
+      if ("scene" in preset) {
+        if (preset.scene === scene) return;
+        setDemo(preset.scene === "default" ? undefined : createRecoveryDemo(preset.scene));
+      } else setSubmission(preset.submission);
       return;
     }
     switch (preset) {
@@ -289,7 +322,7 @@ export function TeachingInputExample({ portalReady, standalone = false, external
       case "refresh":
         if (!canRefresh) return;
         if (draft.attachments.some(({ status }) => status === "ready")) changeAttachmentStatus("ready", "checking");
-        setAttachmentNotice({ draftId, message: "已模拟重新读取草稿。已就绪附件须重新核对。" });
+        setAttachmentNotice({ context: displayContext, message: "已模拟重新读取草稿。已就绪附件须重新核对。" });
         break;
       case "permission":
         setWorkspace((current) => ({
@@ -300,7 +333,7 @@ export function TeachingInputExample({ portalReady, standalone = false, external
     }
   }
 
-  return <div className="agent-fixture-stack">
+  return <div className="agent-fixture-stack" data-teaching-input-scene={externalPresets ? scene : undefined}>
     {!standalone && <div className="agent-controls">
       <GallerySelect label="会话" options={sessions} value={session} onValueChange={(next) =>
         setWorkspace((current) => ({ ...current, session: next }))} />
@@ -333,10 +366,10 @@ export function TeachingInputExample({ portalReady, standalone = false, external
         <AiStateChip tone={action === "ai" ? "ai" : "neutral"}>{action === "ai" ? "纯文字调用模型" : "附件或引用进行资源登记"}</AiStateChip>
         <p className="text-sm text-muted-foreground" role="status">模型请求 {totals.ai} 次 · 资源登记 {totals.default} 次</p>
       </div>
-      <Composer draft={draft} portalReady={portalReady} references={references} commands={commands}
+      <Composer key={scene} draft={draft} portalReady={portalReady} references={references} commands={commands}
         readOnly={mode === "readOnly" || answered} disabled={mode === "disabled"} submitDisabled={waiting || resourceBlocked}
         submitVariant={action} labels={{ send: action === "ai" ? "发送" : "登记资源" }}
-        onCommand={({ label }) => setCommand({ draftId, label })}
+        onCommand={({ label }) => setCommand({ context: displayContext, label })}
         resolveReference={({ id, version }) => permission && mode !== "reference" ? references.find((item) => item.id === id && item.version === version) ?? null : null}
         canCopyReference={() => false}
         onPartsChange={(parts) => updateDraft((current) => ({ ...current, parts }))}
@@ -348,12 +381,12 @@ export function TeachingInputExample({ portalReady, standalone = false, external
         {failed && <Button size="sm" variant="outline" disabled={!canUpload} onClick={() => changeAttachmentStatus("failed", "uploading")}>重试上传</Button>}
         {checking && <Button size="sm" variant="outline" onClick={() => {
           if (permission) changeAttachmentStatus("checking", "ready");
-          setAttachmentNotice({ draftId, message: permission ? "附件核对完成。" : "当前无权核对附件。恢复授权或移除附件后再发送。" });
+          setAttachmentNotice({ context: displayContext, message: permission ? "附件核对完成。" : "当前无权核对附件。恢复授权或移除附件后再发送。" });
         }}>重新核对附件</Button>}
       </div>
       {checking && <p className="text-sm text-muted-foreground">待核对的附件保留在草稿中。</p>}
-      {command?.draftId === draftId && <p role="status" className="text-sm text-muted-foreground">已选命令 {command.label}。</p>}
-      {attachmentNotice?.draftId === draftId && <p role="status" className="text-sm text-muted-foreground">{attachmentNotice.message}</p>}
+      {command?.context === displayContext && <p role="status" className="text-sm text-muted-foreground">已选命令 {command.label}。</p>}
+      {attachmentNotice?.context === displayContext && <p role="status" className="text-sm text-muted-foreground">{attachmentNotice.message}</p>}
       {storageUnavailable && <p role="status" className="text-sm text-muted-foreground">本浏览器未开放标签页存储。仍可操作当前草稿。</p>}
     </section>
     {sessionSubmissions.length > 0 && <section className="agent-fixture-section grid gap-2" aria-labelledby="teaching-input-receipts">

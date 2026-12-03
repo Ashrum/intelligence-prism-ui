@@ -3,10 +3,13 @@ import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 import { GallerySelect } from "./gallery-select";
 
 export const submissionModes = { normal: "正常接收", pending: "待回执", unreceived: "未送达", bound: "附件已绑定，登记失败" };
+export const teachingInputScenes = { default: "默认态", unreceived: "未送达续发", pending: "回执确认" };
 export type SubmissionMode = keyof typeof submissionModes;
+export type TeachingInputScene = keyof typeof teachingInputScenes;
 type PresetCommand = "revise" | "import" | "uploaded" | "uploadFailed" | "refresh" | "permission";
-export type TeachingInputPresetAction = PresetCommand | { submission: SubmissionMode };
+export type TeachingInputPresetAction = PresetCommand | { submission: SubmissionMode } | { scene: TeachingInputScene };
 export type TeachingInputPresetState = {
+  scene: TeachingInputScene;
   submission: SubmissionMode;
   canRevise: boolean;
   canUpload: boolean;
@@ -24,13 +27,18 @@ function isSubmission(value: unknown): value is SubmissionMode {
   return typeof value === "string" && Object.hasOwn(submissionModes, value);
 }
 
+export function isTeachingInputScene(value: unknown): value is TeachingInputScene {
+  return typeof value === "string" && Object.hasOwn(teachingInputScenes, value);
+}
+
 function isAction(value: unknown): value is TeachingInputPresetAction {
   if (typeof value === "string") return commands.has(value as PresetCommand);
-  return Boolean(value && typeof value === "object" && "submission" in value && isSubmission(value.submission));
+  if (!value || typeof value !== "object") return false;
+  return "scene" in value ? isTeachingInputScene(value.scene) : "submission" in value && isSubmission(value.submission);
 }
 
 function isState(value: Partial<TeachingInputPresetState> | undefined): value is TeachingInputPresetState {
-  return Boolean(value && isSubmission(value.submission) && typeof value.canRevise === "boolean"
+  return Boolean(value && isTeachingInputScene(value.scene) && isSubmission(value.submission) && typeof value.canRevise === "boolean"
     && typeof value.canUpload === "boolean" && typeof value.uploading === "boolean"
     && typeof value.canRefresh === "boolean" && typeof value.permission === "boolean");
 }

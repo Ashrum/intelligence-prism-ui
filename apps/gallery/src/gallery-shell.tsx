@@ -2,16 +2,15 @@ import {
   Button, Input, PortalScope, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
   Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger, type OleDensity,
 } from "@ole/ui";
-import { ArrowLeft, Check, ClipboardList, Copy, FlaskConical, Info, LayoutGrid, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, Workflow } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, Copy, Info, LayoutGrid, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Workflow } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { GalleryCommand } from "./gallery-command";
 import { ComponentDirectory, EmptyGalleryResults, GalleryScenarioFilters, ReferenceLinks } from "./gallery-index";
 import {
   GalleryNavigationContext, componentDirectorySearchId, galleryLinkHref, linkToGalleryView, useGalleryFilters,
 } from "./gallery-filters";
 import { hasOpenModal, isSearchShortcut } from "./gallery-keyboard";
 import { releaseReferences } from "./gallery-pack-e-catalog";
-import { entryForCanonicalId, galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, specimenHref, type GalleryEntry, type GalleryView } from "./gallery-routes";
+import { entryForCanonicalId, galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView, type LegacyGalleryView } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
 
@@ -21,18 +20,14 @@ const views = {
   components: { label: "组件", short: "组件", icon: LayoutGrid, title: "组件 Gallery" },
   agent: { label: "Agent 操作样例", short: "Agent", icon: Workflow, title: "OLE Agent 操作样例" },
   review: { label: "验收清单", short: "验收", icon: ClipboardList, title: "验收清单" },
-  overview: { label: "Overview", short: "Overview", icon: LayoutGrid, title: "Overview" },
-  specimen: { label: "Specimen", short: "Specimen", icon: FlaskConical, title: "Specimen" },
-  audit: { label: "Audit", short: "Audit", icon: ClipboardList, title: "Audit" },
 } as const;
 
 const directoryHash = `#${componentDirectorySearchId}`;
 const directoryRailQuery = "(min-width: 1280px)";
-const phaseDirectoryRailQuery = "(min-width: 768px)";
 const initialDirectoryGroupId = "conversation-and-input";
 const compactToolbarQuery = "(width < 760px)";
 
-function useMediaQuery(query: string) {
+export function useMediaQuery(query: string) {
   return useSyncExternalStore((onChange) => {
     const media = window.matchMedia(query);
     media.addEventListener("change", onChange);
@@ -40,20 +35,19 @@ function useMediaQuery(query: string) {
   }, () => window.matchMedia(query).matches);
 }
 
-function isPlainLinkClick(event: MouseEvent) {
+export function isPlainLinkClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-function GalleryViewNavigation({ view, location, navigate, phaseOne }: {
-  view: GalleryView;
+function GalleryViewNavigation({ view, location, navigate }: {
+  view: LegacyGalleryView;
   location: URL;
   navigate: (url: URL, view: GalleryView) => void;
-  phaseOne: boolean;
 }) {
-  return <nav className="gallery-view-navigation" aria-label="Gallery 页面" data-visual-scope={phaseOne ? "chrome" : undefined}>
-    {(phaseOne ? ["overview", "specimen"] as const : ["components", "agent", "review"] as const).map((key) => {
+  return <nav className="gallery-view-navigation" aria-label="Gallery 页面">
+    {(["components", "agent", "review"] as const).map((key) => {
       const { label, short, icon: Icon } = views[key];
-      const href = linkToGalleryView(location, key, key === "specimen" && view === key ? location.hash : "");
+      const href = linkToGalleryView(location, key);
       return <Button key={key} variant={view === key ? "secondary" : "ghost"} size="xs" aria-label={label} title={label}
         aria-current={view === key ? "page" : undefined} render={<a href={galleryLinkHref(href)} onClick={(event) => {
           if (!isPlainLinkClick(event)) return;
@@ -68,8 +62,8 @@ function GalleryViewNavigation({ view, location, navigate, phaseOne }: {
   </nav>;
 }
 
-function Wordmark() {
-  return <a href={galleryHref()} className="wordmark" aria-label="OLE UI Gallery">
+export function Wordmark({ onClick }: { onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+  return <a href={galleryHref()} className="wordmark" aria-label="OLE UI Gallery" onClick={onClick}>
     <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span><span className="wordmark-label">OLE UI</span>
   </a>;
 }
@@ -124,7 +118,7 @@ function GalleryProvenance() {
   );
 }
 
-function GalleryStatus() {
+export function GalleryStatus() {
   const { revision, baseRevision, uiVersion } = sceneSource;
   const sha = revision ?? baseRevision;
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
@@ -139,7 +133,7 @@ function GalleryStatus() {
     }
   }
 
-  return <footer className="gallery-status" data-gallery-status="" data-visual-scope="chrome" data-gallery-revision={sha ?? undefined}
+  return <footer className="gallery-sidebar-version" data-gallery-status="" data-visual-scope="chrome" data-gallery-revision={sha ?? undefined}
     data-gallery-revision-kind={revision ? "source" : sha ? "worktree-base" : undefined}>
     <code className="gallery-version" title={revision ? "组件仓源码" : sha ? "工作树基准提交" : "提交不可用"}>
       {uiVersion}{sha && <> · {sha.slice(0, 8)}</>}
@@ -152,15 +146,20 @@ function GalleryStatus() {
   </footer>;
 }
 
-type GalleryTheme = "light" | "dark";
-type GallerySurfaceProps = { theme: GalleryTheme; density: OleDensity; children: ReactNode };
+export type GalleryTheme = "light" | "dark";
+export type GallerySurfaceProps = { theme: GalleryTheme; density: OleDensity; children: ReactNode };
 
-function GallerySurface({ theme, density, children, onSkipToContent, phaseOne }: GallerySurfaceProps & {
+export function GallerySurface({ theme, density, children, onSkipToContent, documentation }: GallerySurfaceProps & {
   onSkipToContent?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  phaseOne?: boolean;
+  documentation?: boolean;
 }) {
   const portals = useRef<HTMLDivElement>(null);
-  return <div className="gallery gallery-shell" data-gallery-phase-one={phaseOne ? "" : undefined} data-visual-scope={phaseOne ? "chrome" : undefined}
+  const { revision, baseRevision, uiVersion } = sceneSource;
+  const sha = revision ?? baseRevision;
+  return <div className={documentation ? "gallery gallery-shell bg-background" : "gallery gallery-shell"}
+    data-gallery-document={documentation ? "" : undefined} data-gallery-phase-one={documentation ? "" : undefined}
+    data-visual-scope={documentation ? "chrome" : undefined} data-gallery-ui-version={uiVersion}
+    data-gallery-revision={sha ?? undefined} data-gallery-revision-kind={revision ? "source" : sha ? "worktree-base" : undefined}
     data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
     <PortalScope container={portals} oleContext={theme} oleDensity={density}>
       <a className="skip-link" href="#gallery-main" onClick={onSkipToContent}>跳转到内容</a>
@@ -203,20 +202,15 @@ export function GalleryPreview({ theme, density, preferences, title, legacyHref,
   </GallerySurface>;
 }
 
-export function GalleryShell({ view, theme, density, preferences, onThemeChange, children }: GallerySurfaceProps & {
-  view: GalleryView;
+export function LegacyGalleryShell({ view, theme, density, preferences, children }: GallerySurfaceProps & {
+  view: LegacyGalleryView;
   preferences: ReactNode;
-  onThemeChange: (theme: GalleryTheme) => void;
 }) {
   const components = view === "components";
-  const flow = components || view === "audit";
-  const phaseOne = view === "overview" || view === "specimen" || view === "audit";
-  const showDirectory = components || phaseOne;
-  const inlineDirectory = useMediaQuery(phaseOne ? phaseDirectoryRailQuery : directoryRailQuery);
+  const inlineDirectory = useMediaQuery(directoryRailQuery);
   const navigation = useGalleryFilters(view);
   const activeDirectoryGroupId = navigation.activeCanonicalId && entryForCanonicalId(navigation.activeCanonicalId)?.asset.group;
   const [directoryOpen, setDirectoryOpen] = useState(false);
-  const [commandOpen, setCommandOpen] = useState(false);
   const [railExpanded, setRailExpanded] = useState(true);
   const [directoryGroups, setDirectoryGroups] = useState(() => ({
     anchor: navigation.anchor,
@@ -228,19 +222,16 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
   const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const directoryTrigger = useRef<HTMLButtonElement>(null);
-  const drawerDirectory = useRef<HTMLDivElement>(null);
-  const railDirectory = useRef<HTMLElement>(null);
   const searchOrigin = useRef<HTMLElement | null>(null);
   const pendingSearchFocus = useRef(false);
   const pendingAnchor = useRef<typeof focusRequest>(null);
   const presentedHash = useRef<{ key: string; anchor: string | undefined } | null>(null);
   const stageFocusHash = useRef<string | null>(null);
-  const commandFocusHref = useRef<string | null>(null);
 
-  if (showDirectory && directoryGroups.anchor !== navigation.anchor) {
+  if (components && directoryGroups.anchor !== navigation.anchor) {
     // Opening search or filtering out the current sample can replace its hash before filters are cleared.
     const searching = navigation.anchor === componentDirectorySearchId || navigation.query || navigation.scenario;
-    const defaultGroupId = activeDirectoryGroupId ?? (searching || phaseOne ? directoryGroups.defaultGroupId : initialDirectoryGroupId);
+    const defaultGroupId = activeDirectoryGroupId ?? (searching ? directoryGroups.defaultGroupId : initialDirectoryGroupId);
     const overrides = new Map(directoryGroups.overrides);
     if (activeDirectoryGroupId && overrides.get(activeDirectoryGroupId) === false) overrides.delete(activeDirectoryGroupId);
     setDirectoryGroups({ anchor: navigation.anchor, defaultGroupId, overrides });
@@ -270,15 +261,14 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
     if (anchor === componentDirectorySearchId) {
       pendingAnchor.current = null;
       setFocusRequest(null);
-      if (phaseOne) setCommandOpen(true);
-      else showSearch(false);
+      showSearch(false);
     } else if (directoryOpen && !inlineDirectory) {
       pendingAnchor.current = { anchor, cold };
       setDirectoryOpen(false);
     } else {
       setFocusRequest({ anchor, cold });
     }
-  }, [directoryOpen, inlineDirectory, phaseOne, showSearch]);
+  }, [directoryOpen, inlineDirectory, showSearch]);
 
   useEffect(() => {
     if (inlineDirectory) setDirectoryOpen(false);
@@ -307,21 +297,18 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
   useLayoutEffect(() => {
     const { anchor, url } = navigation;
     const stageOwnsFocus = stageFocusHash.current === url.hash;
-    const commandOwnsFocus = commandFocusHref.current === url.href;
     stageFocusHash.current = null;
-    commandFocusHref.current = null;
     const key = `${view}|${url.hash}|${restoration}`;
     const previous = presentedHash.current;
     if (previous?.key === key) return;
     presentedHash.current = { key, anchor };
-    if (anchor && !stageOwnsFocus && !commandOwnsFocus) presentAnchor(anchor, !previous);
-    else if (phaseOne && previous && !anchor) presentAnchor("gallery-main");
+    if (anchor && !stageOwnsFocus) presentAnchor(anchor, !previous);
     else {
       pendingAnchor.current = null;
       setFocusRequest(null);
       if (!anchor && previous?.anchor === componentDirectorySearchId) setDirectoryOpen(false);
     }
-  }, [navigation.anchor, navigation.url.href, phaseOne, presentAnchor, restoration, view]);
+  }, [navigation.anchor, navigation.url.href, presentAnchor, restoration, view]);
 
   useEffect(() => {
     if (!focusRequest) return;
@@ -329,10 +316,10 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
     let active = true;
     let observer: MutationObserver | undefined;
     function focusTarget() {
-      const target = view === "specimen" && anchor !== "gallery-main" ? main.current?.querySelector("h1") : document.getElementById(anchor);
+      const target = document.getElementById(anchor);
       if (!(target instanceof HTMLElement) || !main.current?.contains(target)) return false;
       // The historic color link targets a heading inside the Foundations Stage.
-      if (anchor === "prism-colors" || view === "specimen") target.tabIndex = -1;
+      if (anchor === "prism-colors") target.tabIndex = -1;
       target.focus({ preventScroll: true, focusVisible: cold ? false : undefined });
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({ behavior: cold || reducedMotion ? "instant" : "smooth" });
@@ -363,7 +350,6 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
   }, [components, navigation.navigate, showSearch]);
 
   useEffect(() => {
-    if (phaseOne) return;
     function onKey(event: KeyboardEvent) {
       if (event.defaultPrevented || hasOpenModal()) return;
       const target = event.target instanceof Element ? event.target : null;
@@ -378,23 +364,14 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [inlineDirectory, openSearch, phaseOne]);
-
-  function selectCommandResult(entry: GalleryEntry) {
-    const target = new URL(specimenHref(entry.canonicalId, navigation.url.search), navigation.url);
-    // Command closes back to TopBar. Ordinary links and history still focus the destination.
-    commandFocusHref.current = target.href !== window.location.href ? target.href : null;
-    pendingAnchor.current = null;
-    setFocusRequest(null);
-    navigation.navigate(target, "specimen");
-  }
+  }, [inlineDirectory, openSearch]);
 
   function openDirectoryResult(event: MouseEvent<HTMLAnchorElement>) {
     if (!isPlainLinkClick(event)) return;
     const target = new URL(event.currentTarget.href);
     event.preventDefault();
     const sameAnchor = target.hash === window.location.hash;
-    navigation.navigate(target, flow ? view : "specimen");
+    navigation.navigate(target, view);
     if (sameAnchor) presentAnchor(galleryAnchor(target.hash));
   }
 
@@ -407,23 +384,11 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
     let current = new URL(window.location.href);
     let nextView = view;
     if (!target.hash || target.origin !== current.origin) return;
-    if (phaseOne && (target.hash === "#gallery-main" || target.hash === directoryHash)) {
-      event.preventDefault();
-      if (target.hash === directoryHash) setCommandOpen(true);
-      else presentAnchor("gallery-main");
-      return;
-    }
-    if (phaseOne && !flow) {
-      if (target.pathname !== galleryHref() || target.searchParams.get("view") !== "specimen") return;
-      event.preventDefault();
-      navigation.navigate(target, "specimen");
-      return;
-    }
     if (!href.startsWith("#")) {
       const galleryPath = [galleryHref(), galleryHref("components"), galleryHref("components/")].includes(target.pathname);
       if (!galleryPath || target.searchParams.has("fixture") ||
         target.searchParams.has("component") || target.searchParams.has("view")) return;
-      if (!flow) {
+      if (!components) {
         nextView = "components";
         current = linkToGalleryView(current, nextView);
       }
@@ -457,27 +422,17 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
     });
   }
 
-  const railVisible = inlineDirectory && (phaseOne || railExpanded);
-  const nextTheme = theme === "light" ? "dark" : "light";
-  const ThemeIcon = theme === "light" ? Moon : Sun;
-  function focusDirectory() {
-    const directory = inlineDirectory ? railDirectory.current : drawerDirectory.current;
-    return directory?.querySelector<HTMLElement>('[aria-current="location"], .directory-group-toggle[aria-expanded="true"]') ?? true;
-  }
-
-  const directory = <ComponentDirectory searchRef={phaseOne ? undefined : attachSearch} shortLabels={inlineDirectory} selectSpecimen={!flow}
+  const railVisible = inlineDirectory && railExpanded;
+  const directory = <ComponentDirectory searchRef={attachSearch} shortLabels={inlineDirectory}
     isGroupExpanded={(id) => directoryGroups.overrides.get(id) ?? (directoryGroups.defaultGroupId === id)}
-    onToggleGroup={toggleDirectoryGroup}
-    onNavigate={openDirectoryResult} onClear={() => {
-      const target = phaseOne ? focusDirectory() : search.current;
-      if (target instanceof HTMLElement) target.focus({ preventScroll: true });
-    }} />;
+    onToggleGroup={toggleDirectoryGroup} onNavigate={openDirectoryResult}
+    onClear={() => search.current?.focus({ preventScroll: true })} />;
 
   return (
     <GalleryNavigationContext.Provider value={navigation}>
-    <GallerySurface theme={theme} density={density} phaseOne={phaseOne} onSkipToContent={navigateInCanvas}>
+    <GallerySurface theme={theme} density={density} onSkipToContent={navigateInCanvas}>
       <Sheet open={directoryOpen && !inlineDirectory} onOpenChange={setDirectoryOpen} onOpenChangeComplete={finishDirectoryClose}>
-        <header className="gallery-topbar" data-slot="gallery-topbar" data-visual-scope={phaseOne ? "chrome" : undefined}>
+        <header className="gallery-topbar" data-slot="gallery-topbar">
           <div className="gallery-brand">
             {components && inlineDirectory && (
               <Button size="icon-sm" variant="ghost" aria-controls="gallery-directory-rail" aria-expanded={railExpanded}
@@ -486,56 +441,50 @@ export function GalleryShell({ view, theme, density, preferences, onThemeChange,
                 {railExpanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
               </Button>
             )}
-            {showDirectory && !inlineDirectory && (
+            {components && !inlineDirectory && (
               <SheetTrigger ref={directoryTrigger} aria-label="组件目录" title="组件目录" render={<Button size="icon-sm" variant="ghost" />}>
                 <PanelLeftOpen aria-hidden="true" />
               </SheetTrigger>
             )}
             <Wordmark />
           </div>
-          <GalleryViewNavigation view={view} location={navigation.url} navigate={navigation.navigate} phaseOne={phaseOne} />
+          <GalleryViewNavigation view={view} location={navigation.url} navigate={navigation.navigate} />
           <div className="gallery-topbar-actions">
-            {phaseOne ? <GalleryCommand open={commandOpen} onOpenChange={setCommandOpen} onSelect={selectCommandResult} /> :
             <Button size="icon-sm" variant="ghost" aria-label="搜索组件" title="搜索组件" aria-keyshortcuts="Control+K Meta+K"
-              render={showDirectory ? undefined : <a href={galleryLinkHref(linkToGalleryView(navigation.url, "components", directoryHash))} />}
+              render={components ? undefined : <a href={galleryLinkHref(linkToGalleryView(navigation.url, "components", directoryHash))} />}
               onClick={(event) => {
                 if (!isPlainLinkClick(event)) return;
                 event.preventDefault();
                 openSearch();
-              }}><Search aria-hidden="true" /></Button>}
-            {phaseOne ? <Button variant="ghost" size="icon-sm" aria-label="切换主题" aria-pressed={theme === "dark"}
-              title={nextTheme === "dark" ? "切换至深色主题" : "切换至浅色主题"}
-              onClick={() => onThemeChange(nextTheme)}><ThemeIcon aria-hidden="true" /></Button>
-              : <><GalleryPreferences>{preferences}</GalleryPreferences><GalleryProvenance /></>}
+              }}><Search aria-hidden="true" /></Button>
+            <GalleryPreferences>{preferences}</GalleryPreferences><GalleryProvenance />
           </div>
         </header>
-        <div className="gallery-content" data-directory={showDirectory && railVisible ? "expanded" : undefined}>
-          {showDirectory && <nav ref={railDirectory} id="gallery-directory-rail" className="gallery-directory-rail" aria-label="组件目录"
-            data-visual-scope={phaseOne ? "chrome" : undefined}
+        <div className="gallery-content" data-directory={components && railVisible ? "expanded" : undefined}>
+          {components && <nav id="gallery-directory-rail" className="gallery-directory-rail" aria-label="组件目录"
             hidden={!railVisible}>{railVisible && directory}</nav>}
           <main ref={main} id="gallery-main" className="gallery-main" data-gallery-view={view} tabIndex={-1} onClick={navigateInCanvas}>
             <div className="gallery-canvas">
-              {view !== "specimen" && <h1 className="gallery-page-title">{views[view].title}</h1>}
-              {flow && <GalleryScenarioFilters announceCount={!railVisible}
+              <h1 className="gallery-page-title">{views[view].title}</h1>
+              {components && <GalleryScenarioFilters announceCount={!railVisible}
                 onClear={() => (search.current ?? main.current)?.focus({ preventScroll: true })} />}
-              {flow && !navigation.matchedCanonicalIds.size && <EmptyGalleryResults />}
+              {components && !navigation.matchedCanonicalIds.size && <EmptyGalleryResults />}
               {children}
             </div>
           </main>
         </div>
-        {showDirectory && !inlineDirectory && (
-          <SheetPopup side="left" className="max-w-[20rem]" initialFocus={phaseOne ? focusDirectory : search} data-visual-scope={phaseOne ? "chrome" : undefined}
+        {components && !inlineDirectory && (
+          <SheetPopup side="left" className="max-w-[20rem]" initialFocus={search}
             finalFocus={() => {
               if (pendingAnchor.current) return false;
               return directoryTrigger.current || true;
             }}
             closeProps={{ "aria-label": "关闭组件目录" }}>
             <SheetHeader><SheetTitle>组件目录</SheetTitle></SheetHeader>
-            <div ref={drawerDirectory} className="gallery-directory-drawer">{directory}</div>
+            <div className="gallery-directory-drawer">{directory}</div>
           </SheetPopup>
         )}
       </Sheet>
-      {phaseOne && <GalleryStatus />}
     </GallerySurface>
     </GalleryNavigationContext.Provider>
   );

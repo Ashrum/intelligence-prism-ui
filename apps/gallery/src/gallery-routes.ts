@@ -179,7 +179,9 @@ export function galleryAnchor(hash: string) {
   return anchor === "top-bar" ? "teacher-topbar" : anchor;
 }
 
-export type GalleryView = "components" | "agent" | "review" | "overview" | "specimen" | "audit";
+export type LegacyGalleryView = "components" | "agent" | "review";
+export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit";
+export type GalleryView = LegacyGalleryView | DocumentationGalleryView;
 export type GalleryRoute =
   | { kind: "gallery"; view: Exclude<GalleryView, "specimen"> }
   | { kind: "gallery"; view: "specimen"; entry: GalleryEntry }
@@ -215,9 +217,13 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (entry) return standaloneRoute(entry, false, false);
 
   const view = url.searchParams.get("view");
-  if (view === "overview" || view === "audit" || view === "agent" || view === "review") return { kind: "gallery", view };
-  const legacyLink = path || url.hash || [...url.searchParams.keys()].some((key) => legacyParameters.has(key));
-  if (view !== "specimen" && legacyLink) return { kind: "gallery", view: "components" };
+  if (view === "library" || view === "overview" || view === "audit" || view === "components" || view === "agent" || view === "review") {
+    return { kind: "gallery", view };
+  }
+  if (view !== "specimen") {
+    const legacyLink = path || url.hash || [...url.searchParams.keys()].some((key) => legacyParameters.has(key));
+    return { kind: "gallery", view: legacyLink ? "components" : "library" };
+  }
 
   const rawId = url.hash.slice(1);
   const decoded = decodeId(rawId);

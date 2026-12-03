@@ -1,18 +1,24 @@
 import {
   Badge, Button, Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger,
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, ToggleGroup, ToggleGroupItem,
 } from "@ole/ui";
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
-import { galleryEntries, specimenHref } from "./gallery-routes";
+import { galleryEntries, galleryRouteGroups, specimenHref } from "./gallery-routes";
+import { GallerySelect } from "./gallery-select";
 import { specimenProfiles } from "./specimen-profiles";
+import "./gallery-overview.css";
+
+const categoryOptions = Object.fromEntries([
+  ["all", "全部类别"],
+  ...galleryRouteGroups.map(({ id, label }) => [id, label]),
+]);
 
 function OverviewComponents({ title, components }: { title: string; components: readonly string[] }) {
+  const preview = components.slice(0, 2).join(" · ");
   return <div className="gallery-overview-components">
-    <ul aria-label="部分关联组件" className="gallery-overview-desktop gallery-overview-component-preview">
-      {components.slice(0, 3).map((component) => <li key={component}><code>{component}</code></li>)}
-    </ul>
+    <code className="gallery-overview-desktop gallery-overview-component-preview" title={preview}>{preview}</code>
     <Popover>
       <PopoverTrigger aria-label={`${title}，${components.length} 个关联组件`}
         render={<Button variant="ghost" size="xs" className="gallery-overview-component-count" />}>
@@ -36,11 +42,33 @@ function OverviewGate() {
 }
 
 export function GalleryOverview() {
-  const { matchedCanonicalIds } = useGalleryNavigation();
-  const entries = galleryEntries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId));
+  const { matchedCanonicalIds, navigate, url } = useGalleryNavigation();
+  const debug = url.searchParams.get("overview-debug") === "inline" ? "inline" : "all";
+  const requestedCategory = url.searchParams.get("overview-category");
+  const category = requestedCategory && Object.hasOwn(categoryOptions, requestedCategory) ? requestedCategory : "all";
+  const entries = galleryEntries.filter(({ asset, canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
+    (category === "all" || asset.group === category) &&
+    (debug === "all" || specimenProfiles[canonicalId]?.inlineDebug));
 
-  return <div className="gallery-overview">
-    <p className="directory-count" role="status">{entries.length} 个样例</p>
+  function changeFilter(parameter: "overview-debug" | "overview-category", value: string) {
+    const next = new URL(url);
+    if (value === "all") next.searchParams.delete(parameter);
+    else next.searchParams.set(parameter, value);
+    navigate(next);
+  }
+
+  return <div className="gallery-overview" data-gallery-overview="">
+    <h1 className="gallery-overview-heading">总览</h1>
+    <div className="gallery-overview-toolbar">
+      <ToggleGroup size="sm" aria-label="内联调试筛选" className="gallery-overview-debug-filter" value={[debug]}
+        onValueChange={([value]) => { if (value) changeFilter("overview-debug", value); }}>
+        <ToggleGroupItem value="all">全部</ToggleGroupItem>
+        <ToggleGroupItem value="inline">含内联调试</ToggleGroupItem>
+      </ToggleGroup>
+      <GallerySelect label="样例类别" size="sm" options={categoryOptions} value={category}
+        onValueChange={(value) => changeFilter("overview-category", value)} />
+      <p className="directory-count" role="status">{entries.length} 个样例</p>
+    </div>
     {entries.length === 0 ? <EmptyGalleryResults /> : (
       <Table data-specimen-index="" aria-label="样例索引" className="gallery-overview-table tabular-nums"
         render={<div className="gallery-overview-region" role="region" aria-label="样例索引表格区域" tabIndex={0} />}>

@@ -15,5 +15,10 @@ export function hasOpenModal() {
 }
 
 export function isGallerySearchAvailable(event: KeyboardEvent) {
-  return isSearchShortcut(event) && event.keyCode !== 229 && !hasOpenModal();
+  if (event.keyCode === 229 || hasOpenModal()) return false;
+  if (isSearchShortcut(event)) return true;
+  if (event.defaultPrevented || event.repeat || event.isComposing || event.key !== "/" ||
+      event.altKey || event.ctrlKey || event.metaKey) return false;
+  const target = event.composedPath()[0];
+  return !(target instanceof Element && target.closest("input, textarea, select, [contenteditable], [role=textbox], [role=combobox]"));
 }

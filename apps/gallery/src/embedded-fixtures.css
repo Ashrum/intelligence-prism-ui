@@ -24,6 +24,17 @@
   line-height: var(--ole-typography-scale-ui-control-line-height);
 }
 
+.agent-fixture-page[data-embedded-fixture] .agent-fixture-main:has([data-teaching-input-scene]) {
+  padding: clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-20));
+}
+
+[data-teaching-input-scene] .teaching-input-receipt-title {
+  font-size: .8125rem;
+  font-weight: 500;
+}
+
+[data-teaching-input-scene] .agent-controls:empty { display: none; }
+
 /* The message and review surfaces own their viewports. Their height must stay
    independent of the containing iframe, which is sized from this document. */
 .agent-fixture-page[data-embedded-fixture] :is(.agent-input-history, .agent-scroll-stage) {

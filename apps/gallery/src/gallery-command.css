@@ -1,15 +1,4 @@
-.gallery-command-trigger-label { display: none; }
-
-@media (width >= 1060px) {
-  .gallery-command-trigger {
-    inline-size: auto;
-    padding-inline: var(--ole-spacing-8);
-  }
-
-  .gallery-command-trigger-label { display: inline; }
-}
-
-.gallery-command-trigger[data-gallery-command-focus-returned]:focus:not(:focus-visible) {
+.gallery-command-trigger:is(:focus-visible, [data-gallery-command-focus-returned]:focus) {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);
 }

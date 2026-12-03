@@ -1,4 +1,4 @@
-import { Field, FieldLabel, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@ole/ui";
+import { Field, FieldLabel, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue, cn } from "@ole/ui";
 import { useId, type ComponentProps, type Ref } from "react";
 
 interface GallerySelectProps<Value extends string> {
@@ -10,16 +10,18 @@ interface GallerySelectProps<Value extends string> {
   defaultValue?: NoInfer<Value>;
   onValueChange?: (value: NoInfer<Value>) => void;
   triggerRef?: Ref<HTMLButtonElement>;
+  triggerClassName?: string;
 }
 
 export function GallerySelect<Value extends string>({
-  label, showLabel, size, options, value, defaultValue, onValueChange, triggerRef,
+  label, showLabel, size, options, value, defaultValue, onValueChange, triggerRef, triggerClassName,
 }: GallerySelectProps<Value>) {
   const id = useId();
   const select = (
     <Select<Value> items={options} value={value} defaultValue={defaultValue}
       onValueChange={(next) => { if (next !== null) onValueChange?.(next); }}>
-      <SelectTrigger id={id} ref={triggerRef} size={size} aria-label={showLabel ? undefined : label} className="w-fit min-w-0 max-w-full">
+      <SelectTrigger id={id} ref={triggerRef} size={size} aria-label={showLabel ? undefined : label}
+        className={cn("w-fit min-w-0 max-w-full", triggerClassName)}>
         <SelectValue />
       </SelectTrigger>
       <SelectPopup alignItemWithTrigger={false}>

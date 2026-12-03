@@ -11,10 +11,10 @@ import { specimenProfiles } from "../src/specimen-profiles.ts";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5190";
-const output = process.env.GALLERY_EVIDENCE_DIR;
+const output = process.env.GALLERY_DESIGNME_EVIDENCE_DIR ?? process.env.GALLERY_EVIDENCE_DIR;
 const gallery = fileURLToPath(new URL("../", import.meta.url));
 const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: gallery, encoding: "utf8" }).trim();
-const sizes = [[1440, 900], [1280, 800], [390, 844]];
+const sizes = [[1920, 1080], [1440, 900], [390, 844]];
 const themes = ["light", "dark"];
 const results = [];
 let browser;
@@ -83,7 +83,7 @@ async function checkCompactOverview(page, rows) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const density = await rows.evaluateAll((nodes) => {
     const top = document.querySelector('[data-slot="gallery-topbar"]').getBoundingClientRect().bottom;
-    const bottom = document.querySelector("[data-gallery-status]").getBoundingClientRect().top;
+    const bottom = document.documentElement.clientHeight;
     const boxes = nodes.map((node) => node.getBoundingClientRect());
     return { completeRows: boxes.filter((box) => box.top >= top && box.bottom <= bottom).length,
       tallestRowPx: Math.ceil(Math.max(...boxes.map((box) => box.height))) };
@@ -138,12 +138,11 @@ async function actualFonts(page) {
   try {
     await session.send("DOM.enable");
     await session.send("CSS.enable");
-    // Inspect painted text actually present in Chinese, in the Latin brand and
-    // in the build ID. Offscreen text can be culled before Chrome resolves it.
+    // CDP reports the painted Chinese and Latin faces for the visible caption and brand.
     await page.screenshot({ animations: "disabled" });
     const { root } = await session.send("DOM.getDocument");
     const families = new Set();
-    for (const selector of ["#specimen-title", ".wordmark-label", ".gallery-status .gallery-version"]) {
+    for (const selector of ["#specimen-title", ".wordmark-label"]) {
       const { nodeId } = await session.send("DOM.querySelector", { nodeId: root.nodeId, selector });
       const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
       assert.ok(fonts.some((font) => font.glyphCount > 0), "No painted glyphs in " + selector);
@@ -175,6 +174,20 @@ for (const [width, height] of sizes) for (const theme of themes) {
       page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
       const response = await page.goto(base);
       assert.equal(response.status(), 200);
+      const screenshots = [];
+      const library = page.locator("main[data-gallery-view=library]");
+      const grid = library.locator("[data-library-grid]");
+      const teachingCard = grid.locator('[data-library-card="ai-teaching-input"]');
+      await teachingCard.waitFor();
+      await settle(page);
+      const columns = await grid.evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(" ").length);
+      assert.equal(columns, width >= 1280 ? 2 : 1);
+      assert.equal(await overflow(page), 0);
+      if ((width === 1920 && theme === "light") || (width === 1440 && theme === "dark")) {
+        screenshots.push(await snapshot(page, `library-${width}x${height}-${theme}.png`));
+      }
+      const cardLink = teachingCard.getByRole("link").or(teachingCard.and(page.getByRole("link")));
+      await cardLink.first().click();
       const main = page.locator("main[data-gallery-view=specimen]");
       const stage = main.locator("[data-specimen-stage]");
       const frame = getFrame(page);
@@ -187,23 +200,47 @@ for (const [width, height] of sizes) for (const theme of themes) {
       assert.equal(await stage.getAttribute("data-stage-mode"), "auto");
       assert.equal(await frame.locator("[data-visual-scope=component]").count(), 1);
       assert.equal(await frame.getByRole("heading", { level: 1 }).count(), 0);
-      const nav = page.getByRole("navigation", { name: "Gallery 页面" });
-      assert.deepEqual(await nav.getByRole("link").evaluateAll((links) => links.map((el) => el.getAttribute("aria-label"))), ["Overview", "Specimen"]);
-      const footer = page.locator("footer[data-gallery-status]");
+      if ((width === 1920 && theme === "light") || (width === 1440 && theme === "dark") || (width === 390 && theme === "light")) {
+        screenshots.push(await snapshot(page, `specimen-${width}x${height}-${theme}.png`));
+      }
+      const nav = page.getByRole("navigation", { name: "Gallery", exact: true });
+      const drawer = page.getByRole("dialog", { name: "组件目录", exact: true });
+      const directoryTrigger = page.getByRole("button", { name: "组件目录", exact: true });
+      if (width < 768) {
+        await directoryTrigger.click();
+        await drawer.waitFor();
+        if (theme === "light") screenshots.push(await snapshot(page, "directory-390x844-light.png"));
+      } else {
+        assert.equal((await page.locator(".gallery-document-rail").boundingBox()).width, 240);
+      }
+      assert.deepEqual(await nav.getByRole("link").evaluateAll((links) => links.map((el) => el.getAttribute("aria-label") || el.textContent.trim())), ["Library", "Overview", "Specimen"]);
+      const footer = page.locator("[data-gallery-status]:visible");
       assert.equal(await footer.getAttribute("data-gallery-revision"), sha);
       if (output) assert.equal(await footer.getAttribute("data-gallery-revision-kind"), "source");
       assert.match(await footer.innerText(), new RegExp("0[.]6[.]3 · " + sha.slice(0, 8)));
-      const rail = page.getByRole("navigation", { name: "组件目录" });
+      await footer.getByRole("button", { name: "复制完整提交 SHA" }).press("Enter");
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sha);
       if (width < 768) {
-        const trigger = page.getByRole("button", { name: "组件目录", exact: true });
-        await trigger.click();
-        await page.getByRole("dialog").waitFor();
         await page.keyboard.press("Escape");
-        await page.getByRole("dialog").waitFor({ state: "hidden" });
-        assert.ok(await trigger.evaluate((el) => document.activeElement === el));
-      } else {
-        assert.equal((await rail.boundingBox()).width, 240);
+        await drawer.waitFor({ state: "hidden" });
+        await directoryTrigger.and(page.locator(":focus")).waitFor();
       }
+      const stageBody = stage.locator("[data-specimen-body]");
+      assert.equal(await stageBody.locator("iframe").count(), 1);
+      const caption = main.getByRole("heading", { level: 1 });
+      const stageRect = await stage.boundingBox();
+      assert.ok((await caption.boundingBox()).y >= stageRect.y + stageRect.height - 1);
+      const docs = main.locator("[data-specimen-docs]");
+      const typography = await docs.locator(".specimen-metadata > div").first().evaluate((row) =>
+        ["dt", "dd"].map((tag) => {
+          const style = getComputedStyle(row.querySelector(tag));
+          return [style.fontSize, style.fontWeight, style.color];
+        }));
+      assert.deepEqual(typography.map(([size, weight]) => [size, weight]), [["13px", "500"], ["13px", "400"]]);
+      assert.notEqual(typography[0][2], typography[1][2]);
+      const snippet = docs.locator('[role=tabpanel] pre').first();
+      await main.getByRole("button", { name: "复制代码", exact: true }).first().click();
+      assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(), (await snippet.innerText()).trim());
       for (const next of [theme === "light" ? "dark" : "light", theme]) {
         await page.getByRole("button", { name: "切换主题" }).click();
         await frame.locator('[data-prism-theme="' + next + '"]').first().waitFor({ state: "attached" });
@@ -221,14 +258,11 @@ for (const [width, height] of sizes) for (const theme of themes) {
       await frame.getByRole("button", { name: "按原稿续发" }).waitFor();
       const px = (el) => parseFloat(getComputedStyle(el).fontSize);
       const headingSizes = [await main.getByRole("heading", { level: 1 }).evaluate(px), await receipt.evaluate(px)];
-      assert.ok(headingSizes[0] > headingSizes[1]);
+      assert.equal(headingSizes[0], 15);
       assert.equal(await frame.getByRole("combobox", { name: "提交回执条件" }).count(), 0);
       await settle(frame);
       const outer = await overflow(page), inner = await overflow(frame);
       assert.deepEqual([outer, inner], [0, 0]);
-      const screenshots = [await snapshot(page, `teaching-input-${width}x${height}-${theme}.png`)];
-      await footer.getByRole("button", { name: "复制完整提交 SHA" }).press("Enter");
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sha);
       const loadedHeight = (await stage.locator("iframe").boundingBox()).height;
       await frame.getByRole("button", { name: "按原稿续发" }).click();
       await frame.getByText("已按原稿续发并收到回执。", { exact: true }).waitFor();
@@ -238,11 +272,23 @@ for (const [width, height] of sizes) for (const theme of themes) {
       await settle(frame);
       assert.equal(await editor.innerText(), "");
       assert.ok((await stage.locator("iframe").boundingBox()).height < loadedHeight);
+      const segments = stage.locator("[data-specimen-presets]").first();
+      await editor.fill("保留当前草稿");
+      await segments.getByRole("button", { name: "未送达续发", exact: true }).click();
+      await frame.getByRole("button", { name: "按原稿续发", exact: true }).click();
+      await frame.getByText("已按原稿续发并收到回执。", { exact: true }).waitFor();
+      await segments.getByRole("button", { name: "回执确认", exact: true }).click();
+      await frame.getByRole("button", { name: "确认收到回执", exact: true }).click();
+      await frame.getByText("已收到原提交回执。", { exact: true }).waitFor();
+      await segments.getByRole("button", { name: "默认态", exact: true }).click();
+      await frame.locator('[data-teaching-input-scene="default"]').waitFor();
+      assert.equal(await editor.innerText(), "保留当前草稿");
       await page.getByRole("tab", { name: "验收信息" }).click();
       await page.getByRole("tabpanel").getByRole("link", { name: "打开原样例" }).waitFor();
-      const href = await main.getByRole("link", { name: "独立预览" }).getAttribute("href");
+      const href = await main.getByRole("link", { name: "独立预览", exact: true }).getAttribute("href");
       assert.equal(new URL(href, base).pathname, "/preview/ai-teaching-input");
-      await nav.getByRole("link", { name: "Overview" }).click();
+      if (width < 768) await directoryTrigger.click();
+      await nav.getByRole("link", { name: "Overview", exact: true }).click();
       const rows = page.locator("[data-specimen-index] tbody tr");
       await rows.first().waitFor();
       assert.equal(await rows.count(), 65);
@@ -256,14 +302,21 @@ for (const [width, height] of sizes) for (const theme of themes) {
       await settle(page);
       const overviewOverflow = await overflow(page);
       assert.equal(overviewOverflow, 0);
-      assert.equal(await footer.evaluate((node) => Math.round(node.getBoundingClientRect().bottom)), height);
+      if (width >= 768) assert.ok((await footer.boundingBox()).width <= 240);
       const overviewDensity = width < 768 ? await checkCompactOverview(page, rows) : undefined;
-      if ((width === 1440 && theme === "light") || (width === 390 && theme === "dark")) {
+      if (width === 1920 && theme === "light") {
         await page.reload();
         await rows.first().waitFor();
         await settle(page);
         screenshots.push(await snapshot(page, `overview-${width}x${height}-${theme}.png`));
       }
+      const debug = page.getByRole("group", { name: "内联调试筛选" });
+      await debug.getByRole("button", { name: "含内联调试" }).click();
+      assert.ok(await rows.count() < 65 && await rows.count() > 0);
+      await debug.getByRole("button", { name: "全部", exact: true }).click();
+      await choose(page, "样例类别", "会话与输入");
+      assert.ok(await rows.count() < 65 && await rows.count() > 0);
+      await page.goto(new URL("?view=overview", base).href);
       await rows.filter({ hasText: "ai-generation-approval" }).getByRole("link").click();
       await page.locator('iframe[data-gallery-embedded-stage="ai-generation-approval"]').contentFrame().locator("[data-visual-scope=component]").waitFor();
       await page.goto(new URL("?view=audit", base).href);
@@ -272,7 +325,7 @@ for (const [width, height] of sizes) for (const theme of themes) {
       assert.deepEqual((await audit.evaluateAll((nodes) => nodes.map((node) => node.dataset.showcaseId))).sort(), ids.sort());
       const auditOverflow = await overflow(page);
       assert.equal(auditOverflow, 0);
-      assert.equal(await footer.evaluate((node) => Math.round(node.getBoundingClientRect().bottom)), height);
+      if (width >= 768) assert.ok((await footer.boundingBox()).width <= 240);
       assert.deepEqual(errors, []);
       results.push({ width, height, theme, fonts, headingSizes, outerOverflowPx: outer, iframeRootOverflowPx: inner,
         overviewOverflowPx: overviewOverflow, overviewDensity, auditOverflowPx: auditOverflow, consoleErrors: errors, http: response.status(), screenshots });
@@ -290,7 +343,7 @@ test("directory switches at 768px and the L1 Command opens the same Specimen on 
     for (const width of [768, 767]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(new URL("?view=overview", base).href);
-      const rail = page.getByRole("navigation", { name: "组件目录" });
+      const rail = page.locator(".gallery-document-rail");
       const trigger = page.getByRole("button", { name: "组件目录", exact: true });
       assert.equal(await rail.isVisible(), width === 768);
       assert.equal(await trigger.isVisible(), width < 768);
@@ -304,9 +357,15 @@ test("directory switches at 768px and the L1 Command opens the same Specimen on 
         await first.getByRole("button", { name: /个关联组件$/ }).waitFor();
         assert.ok((await first.boundingBox()).height <= 112);
       } else {
-        await first.getByText("DrawerChannelHost", { exact: true }).waitFor();
+        const listButton = first.getByRole("button", { name: /个关联组件$/ });
+        await listButton.click();
+        const names = page.getByRole("dialog", { name: "关联组件" });
+        await names.getByText("DrawerChannelHost", { exact: true }).waitFor();
+        await page.keyboard.press("Escape");
+        await names.waitFor({ state: "hidden" });
       }
-      const commandTrigger = page.getByRole("button", { name: "搜索组件", exact: true });
+      if (width < 768) await trigger.click();
+      const commandTrigger = page.locator(".gallery-command-trigger:visible");
       await commandTrigger.click();
       const command = page.getByRole("dialog", { name: "搜索组件", exact: true });
       const search = command.getByRole("combobox", { name: "搜索名称、ID、类别或关联组件" });
@@ -352,7 +411,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
     }
     assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 30);
     assert.deepEqual(errors, []);
-    if (output) await writeFile(resolve(output, "../route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
+    if (output) await writeFile(resolve(output, "route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
   } finally {
     await context.close();
   }
