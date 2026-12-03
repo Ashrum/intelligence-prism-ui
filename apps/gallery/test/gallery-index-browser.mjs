@@ -49,7 +49,7 @@ for (const width of [390, 1440]) {
         const { fontSize, lineHeight, fontWeight } = getComputedStyle(heading);
         return [fontSize, lineHeight, fontWeight];
       });
-      assert.deepEqual(typography, ["26px", "36px", "600"]);
+      assert.deepEqual(typography, ["24px", "32px", "600"]);
       const provenance = page.getByRole("button", { name: "版本与依据" });
       await provenance.press("Enter");
       const metadata = page.getByRole("dialog", { name: "版本与依据" });
@@ -108,17 +108,17 @@ for (const [width, height] of [
     for (const href of ["./", "?view=agent", "?view=review"]) {
       await open(page, href);
       const main = page.getByRole("main");
-      const topBar = page.getByRole("banner");
+      const topBar = page.locator('[data-slot="gallery-topbar"]');
       const current = topBar.locator('[aria-current="page"]');
-      assert.equal(await current.getAttribute("href"), href);
-      assert.equal((await topBar.boundingBox()).height, 48);
+      assert.equal(await current.getAttribute("href"), href === "./" ? "/components" : `/${href}`);
+      assert.equal((await topBar.boundingBox()).height, 52);
       assert.equal(await main.evaluate((element) => element.scrollWidth === element.clientWidth), true);
       assert.ok((await main.locator(".gallery-canvas").boundingBox()).width <= 1680);
       const rail = page.getByRole("navigation", { name: "组件目录", exact: true });
       const trigger = topBar.getByRole("button", { name: "组件目录", exact: true });
       if (href === "./" && width >= directoryBreakpoint) {
         await rail.getByRole("searchbox").waitFor();
-        assert.equal((await rail.boundingBox()).width, 208);
+        assert.equal((await rail.boundingBox()).width, 240);
         assert.equal(await rail.getAttribute("hidden"), null);
         assert.equal(await trigger.count(), 0);
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -169,6 +169,32 @@ test("the directory searches both names and keeps the full title available", () 
   const selectedHref = await link.getAttribute("href");
   await page.keyboard.press("Enter");
   await page.waitForURL(new URL(selectedHref, base).href);
+}));
+
+test("the expanded desktop directory follows the hash and groups can be disclosed", () => scenario(1440, async (page) => {
+  await open(page, "/components#teacher-topbar");
+  const rail = page.getByRole("navigation", { name: "组件目录", exact: true });
+  const active = rail.getByRole("link", { name: "教师工作台顶栏", exact: true });
+  const adjacent = rail.getByRole("link", { name: "导航按钮", exact: true });
+  const group = rail.getByRole("button", { name: "导航与选择", exact: true });
+  assert.equal(await active.getAttribute("aria-current"), "location");
+  assert.notEqual(await active.evaluate((link) => getComputedStyle(link).backgroundColor),
+    await adjacent.evaluate((link) => getComputedStyle(link).backgroundColor));
+  await group.press("Enter");
+  assert.equal(await group.getAttribute("aria-expanded"), "false");
+  await active.waitFor({ state: "hidden" });
+  await group.press("Enter");
+  await active.waitFor();
+
+  await page.getByRole("button", { name: "折叠组件目录", exact: true }).press("Enter");
+  await rail.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "展开组件目录", exact: true }).press("Enter");
+  assert.equal((await rail.boundingBox()).width, 240);
+  await rail.getByRole("link", { name: "导航按钮", exact: true }).press("Enter");
+  assert.equal(new URL(page.url()).hash, "#navigation-buttons");
+  await page.waitForFunction(() => document.activeElement?.id === "navigation-buttons");
+  assert.equal(await adjacent.getAttribute("aria-current"), "location");
+  assert.equal((await page.locator('[data-slot="gallery-topbar"]').boundingBox()).y, 0);
 }));
 
 test("the mobile drawer keeps the full title when using the short search term", () => scenario(390, async (page) => {

@@ -4,6 +4,7 @@ import {
 } from "@ole/ui";
 import { GripVertical } from "lucide-react";
 import { DemoSection } from "./demo-section";
+import { useNextFrame } from "./gallery-sandbox";
 
 type RecordRow = { id: string; title: string; subject: string; teacher: string; note: string };
 type Draft = { id: string; text: string };
@@ -17,6 +18,7 @@ const EditContext = createContext<{
 } | null>(null);
 
 function NoteCell({ row }: { row: RecordRow }) {
+  const nextFrame = useNextFrame();
   const { draft, change, save } = useContext(EditContext)!;
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -24,7 +26,7 @@ function NoteCell({ row }: { row: RecordRow }) {
     if (!draft || (commit && !draft.text.trim())) return;
     if (commit) save(row.id, draft.text.trim());
     change(undefined);
-    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+    nextFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
   if (draft?.id === row.id) return <div className="flex items-center gap-1">
     <Input ref={input} aria-label={`${row.id} 备注`} className="min-w-0" value={draft.text}
@@ -40,7 +42,7 @@ function NoteCell({ row }: { row: RecordRow }) {
     <span className="truncate" title={row.note}>{row.note}</span>
     <Button ref={trigger} size="xs" variant="outline" aria-label={`编辑 ${row.id} 备注`} disabled={!!draft} onClick={() => {
       change({ id: row.id, text: row.note });
-      requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+      nextFrame(() => input.current?.focus({ preventScroll: true }));
     }}>编辑</Button>
   </div>;
 }
@@ -72,6 +74,10 @@ const columns: ColumnDef<RecordRow>[] = [
 ];
 
 export function DataTableCandidateDemo() {
+  return <DemoSection id="reui-data-table" title="长表格、固定列与行内编辑" lang="zh-CN"><DataTableCandidateStage /></DemoSection>;
+}
+
+function DataTableCandidateStage() {
   const [data, setData] = useState(records);
   const [draft, change] = useState<Draft>();
   const [receipt, setReceipt] = useState("");
@@ -82,7 +88,7 @@ export function DataTableCandidateDemo() {
     setData((current) => current.map((row) => row.id === id ? { ...row, note } : row));
     setReceipt(`已保存 ${id} 的备注。`);
   }
-  return <DemoSection id="reui-data-table" title="长表格、固定列与行内编辑" lang="zh-CN">
+  return <>
     <div className="grid min-w-0 max-w-3xl gap-3">
       <p className="text-ui-hint text-muted-foreground">共 {data.length} 条教学记录。拖动「记录标题」旁的手柄或按左右方向键调宽。备注可按 Enter 保存、Esc 取消。</p>
       <div className="flex flex-wrap gap-2">
@@ -94,5 +100,5 @@ export function DataTableCandidateDemo() {
       </EditContext.Provider>
       {receipt && <p role="status" className="text-ui-hint">{receipt}</p>}
     </div>
-  </DemoSection>;
+  </>;
 }

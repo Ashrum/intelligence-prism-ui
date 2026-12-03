@@ -1,0 +1,182 @@
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { findGalleryExamples } from "./gallery-catalog";
+import {
+  entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange,
+  galleryRouteGroups, galleryScenarios, subscribeToGalleryLocation, type GalleryView,
+} from "./gallery-routes";
+
+export const componentDirectorySearchId = "component-directory-search";
+
+const scenarioOptions = new Map<string, { labels: Set<string>; hits: Set<string> }>();
+for (const { value, label, hits } of galleryScenarios) {
+  const option = scenarioOptions.get(value) ?? { labels: new Set(), hits: new Set() };
+  option.labels.add(label);
+  for (const id of hits) option.hits.add(id);
+  scenarioOptions.set(value, option);
+}
+
+function groupsForView(view: GalleryView) {
+  return view === "agent" ? galleryRouteGroups.filter(({ collection }) => collection === "教师动作") : galleryRouteGroups;
+}
+
+function matchingQueryIds(query: string) {
+  if (!query.trim()) return new Set(galleryEntries.map(({ canonicalId }) => canonicalId));
+  const matchingExamples = new Set(findGalleryExamples(query).flatMap(({ examples }) => examples));
+  const term = query.normalize("NFKC").trim().toLowerCase();
+  const matchesAlias = (alias: string | null) => alias?.normalize("NFKC").toLowerCase() === term;
+  return new Set(galleryRouteGroups.flatMap(({ aliases, entries, originalEnglishLabel }) => {
+    const matchesGroup = matchesAlias(originalEnglishLabel) || aliases.some(matchesAlias);
+    return entries.filter(({ example, canonicalId, asset }) => matchesGroup || matchingExamples.has(example) ||
+      [canonicalId, ...asset.aliases].some(matchesAlias)).map(({ canonicalId }) => canonicalId);
+  }));
+}
+
+function hashTarget(url: URL, view: GalleryView) {
+  const anchor = galleryAnchor(url.hash);
+  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view === "components")) return { anchor };
+  const groups = groupsForView(view);
+  const group = groups.find((candidate) => candidate.anchor === anchor);
+  if (group) return { anchor, ids: group.entries.map(({ canonicalId }) => canonicalId) };
+  const colorHeading = anchor === "prism-colors" && view === "components";
+  const entry = colorHeading ? entryForCanonicalId("foundations") : entryForFlowAnchor(anchor);
+  if (!entry || !groups.some(({ entries }) => entries.includes(entry))) return undefined;
+  return { anchor: colorHeading ? anchor : entry.flowAnchor, ids: [entry.canonicalId], canonicalId: entry.canonicalId };
+}
+
+function setSearchParameter(url: URL, name: string, value: string) {
+  const values = url.searchParams.getAll(name);
+  if (!value && values.length) url.searchParams.delete(name);
+  else if (value && (values.length !== 1 || values[0] !== value)) url.searchParams.set(name, value);
+}
+
+function filterSelection(url: URL) {
+  const query = url.searchParams.get("query") ?? "";
+  const scenario = url.searchParams.get("scenario") ?? "";
+  return { query: query.trim() ? query : "", scenario: scenarioOptions.has(scenario) ? scenario : "" };
+}
+
+function withHashPriority(url: URL, view: GalleryView) {
+  const { query, scenario } = filterSelection(url);
+  setSearchParameter(url, "query", query);
+  setSearchParameter(url, "scenario", scenario);
+  const ids = hashTarget(url, view)?.ids;
+  if (!ids) return url;
+  const queryIds = matchingQueryIds(query);
+  const scenarioIds = scenarioOptions.get(scenario)?.hits;
+  if (ids.some((id) => queryIds.has(id) && (!scenarioIds || scenarioIds.has(id)))) return url;
+  const visibleInQuery = ids.some((id) => queryIds.has(id));
+  const visibleInScenario = !scenarioIds || ids.some((id) => scenarioIds.has(id));
+  // A group can have hits in both dimensions with no overlap. Preserve the selected scenario.
+  if (!visibleInQuery || visibleInScenario) setSearchParameter(url, "query", "");
+  if (!visibleInScenario) setSearchParameter(url, "scenario", "");
+  return url;
+}
+
+function withFilterPriority(url: URL, view: GalleryView) {
+  const ids = hashTarget(url, view)?.ids;
+  if (!ids) return url;
+  const { query, scenario } = filterSelection(url);
+  const queryIds = matchingQueryIds(query);
+  const scenarioIds = scenarioOptions.get(scenario)?.hits;
+  if (!ids.some((id) => queryIds.has(id) && (!scenarioIds || scenarioIds.has(id)))) url.hash = "";
+  return url;
+}
+
+const locationHref = () => window.location.href;
+
+function writeLocation(url: URL, replace = false) {
+  if (url.href === locationHref()) return false;
+  if (replace) window.history.replaceState(window.history.state, "", url);
+  else window.history.pushState(window.history.state, "", url);
+  window.dispatchEvent(new Event(galleryLocationChange));
+  return true;
+}
+
+export function linkToGalleryView(current: URL, view: GalleryView, hash = "") {
+  const next = new URL(current);
+  next.pathname = galleryHref(view === "components" ? "components" : "");
+  setSearchParameter(next, "view", view === "components" ? "" : view);
+  next.hash = hash;
+  return next;
+}
+
+export function galleryLinkHref(url: URL) {
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function useGalleryFilters(view: GalleryView) {
+  const href = useSyncExternalStore(subscribeToGalleryLocation, locationHref);
+  const url = useMemo(() => withHashPriority(new URL(href), view), [href, view]);
+  const { query, scenario } = filterSelection(url);
+  const anchor = hashTarget(url, view);
+  const editInHistory = useRef(false);
+  const finishQuery = useCallback(() => { editInHistory.current = false; }, []);
+
+  useLayoutEffect(() => {
+    if (href === locationHref()) writeLocation(url, true);
+  }, [href, url]);
+  useLayoutEffect(() => {
+    window.addEventListener("popstate", finishQuery);
+    window.addEventListener("hashchange", finishQuery);
+    return () => {
+      window.removeEventListener("popstate", finishQuery);
+      window.removeEventListener("hashchange", finishQuery);
+    };
+  }, [finishQuery]);
+
+  function changeQuery(value: string) {
+    const next = new URL(locationHref());
+    setSearchParameter(next, "query", value.trim() ? value : "");
+    if (writeLocation(withFilterPriority(next, view), editInHistory.current)) editInHistory.current = true;
+  }
+
+  function changeScenario(value: string) {
+    finishQuery();
+    const next = new URL(locationHref());
+    setSearchParameter(next, "scenario", scenarioOptions.has(value) ? value : "");
+    writeLocation(withFilterPriority(next, view));
+  }
+
+  function clearFilters() {
+    finishQuery();
+    const next = new URL(locationHref());
+    setSearchParameter(next, "query", "");
+    setSearchParameter(next, "scenario", "");
+    writeLocation(next);
+  }
+
+  const navigate = useCallback((next: URL, nextView = view) => {
+    finishQuery();
+    writeLocation(withHashPriority(next, nextView));
+  }, [finishQuery, view]);
+
+  const matches = useMemo(() => {
+    const queryIds = matchingQueryIds(query);
+    const groups = groupsForView(view);
+    const visibleIds = new Set(groups.flatMap(({ entries }) => entries.map(({ canonicalId }) => canonicalId)
+      .filter((id) => queryIds.has(id))));
+    const scenarioIds = scenarioOptions.get(scenario)?.hits;
+    const matchedCanonicalIds = scenarioIds ? new Set([...visibleIds].filter((id) => scenarioIds.has(id))) : visibleIds;
+    return {
+      groups: groups.map((group) => ({ ...group, total: group.entries.length,
+        entries: group.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId)) })),
+      scenarios: [...scenarioOptions].map(([value, { labels, hits }]) => ({
+        value, labels: [...labels], count: [...hits].filter((id) => visibleIds.has(id)).length,
+      })),
+      queryCount: visibleIds.size,
+      matchedCanonicalIds,
+    };
+  }, [query, scenario, view]);
+
+  return { url, query, scenario, anchor: anchor?.anchor, activeCanonicalId: anchor?.canonicalId,
+    ...matches, changeQuery, finishQuery, changeScenario, clearFilters, navigate };
+}
+
+type GalleryNavigation = ReturnType<typeof useGalleryFilters>;
+export const GalleryNavigationContext = createContext<GalleryNavigation | null>(null);
+
+export function useGalleryNavigation() {
+  const navigation = useContext(GalleryNavigationContext);
+  if (!navigation) throw new Error("Gallery navigation requires GalleryShell");
+  return navigation;
+}

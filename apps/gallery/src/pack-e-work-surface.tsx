@@ -4,6 +4,7 @@ import {
   ToggleGroup, ToggleGroupItem, useBasketDrawer, useLeaveGuard,
 } from "@ole/ui";
 import { InlineCitation, Message } from "@ole/ui/ai";
+import { SandboxControls, useNextFrame, useSessionStorageEnabled } from "./gallery-sandbox";
 
 const widths = ["1015", "1016", "1064", "1200"];
 type View = "workspace" | "document" | "details" | "question";
@@ -11,6 +12,10 @@ const titles: Record<View, string> = {
   workspace: "本班学情与资源", document: "课堂练习 · V1", details: "练习对象与适用范围", question: "第一题 · 根据图像判断条件",
 };
 const preferenceKey = "ole-gallery-pack-e-secondary";
+export function clearWorkSurfacePreference() {
+  try { sessionStorage.removeItem(preferenceKey); }
+  catch { /* Reset still clears the mounted preference when tab storage is disabled. */ }
+}
 
 function storedProportion() {
   try {
@@ -21,6 +26,8 @@ function storedProportion() {
 
 export function DocumentBasket({ portalReady, showcase = false }: { portalReady: boolean; showcase?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
+  const persist = useSessionStorageEnabled();
+  const nextFrame = useNextFrame();
   const [preset, setPreset] = useState(() => {
     const width = new URLSearchParams(location.search).get("reviewWidth");
     return width && widths.includes(width) ? width : "";
@@ -28,7 +35,7 @@ export function DocumentBasket({ portalReady, showcase = false }: { portalReady:
   const [width, setWidth] = useState(0);
   const [split, setSplit] = useState<boolean | null>(null);
   const [stack, setStack] = useState<View[]>([]);
-  const [percentage, setPercentage] = useState(storedProportion);
+  const [percentage, setPercentage] = useState(() => persist ? storedProportion() : undefined);
   const [inBasket, setInBasket] = useState(false);
   const [note, setNote] = useState("");
   const [savedNote, setSavedNote] = useState("");
@@ -66,12 +73,13 @@ export function DocumentBasket({ portalReady, showcase = false }: { portalReady:
 
   function commit(next: number) {
     setPercentage(next);
+    if (!persist) return;
     try { sessionStorage.setItem(preferenceKey, String(next)); }
     catch { /* The proportion still persists in the current fixture. */ }
   }
 
   function focusAfterRender(destination: () => HTMLElement | null) {
-    requestAnimationFrame(() => destination()?.focus({ preventScroll: true }));
+    nextFrame(() => destination()?.focus({ preventScroll: true }));
   }
 
   function navigate(next: View[], focus: "heading" | "child" | "origin") {
@@ -119,10 +127,12 @@ export function DocumentBasket({ portalReady, showcase = false }: { portalReady:
   return <div className="grid min-w-0 gap-3">
     <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
       <div className="agent-controls">
-        <ToggleGroup className="max-w-full flex-wrap" aria-label="分栏预设" variant="default" size="sm" multiple={false}
-          value={preset ? [preset] : []} onValueChange={([next]) => setPreset(next ?? "")}>
-          {widths.map((value) => <ToggleGroupItem key={value} value={value}>{value} px</ToggleGroupItem>)}
-        </ToggleGroup>
+        <SandboxControls>
+          <ToggleGroup className="max-w-full flex-wrap" aria-label="分栏预设" variant="default" size="sm" multiple={false}
+            value={preset ? [preset] : []} onValueChange={([next]) => setPreset(next ?? "")}>
+            {widths.map((value) => <ToggleGroupItem key={value} value={value}>{value} px</ToggleGroupItem>)}
+          </ToggleGroup>
+        </SandboxControls>
         {mode === "split" && <>
           <Button size="sm" variant="outline" disabled={secondaryWidth >= available - 360 - 0.5} onClick={() => commit(100 * (available - 360) / available)}>较宽审阅面</Button>
           <Button size="sm" variant="outline" disabled={secondaryWidth <= secondaryMin + 0.5} onClick={() => commit(100 * secondaryMin / available)}>较窄审阅面</Button>

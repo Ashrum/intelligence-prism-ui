@@ -1,14 +1,13 @@
 import { Button, Skeleton } from "@ole/ui";
-import { useEffect, useState } from "react";
-import { GallerySelect } from "./gallery-select";
+import { useEffect, useId, useState, type Ref } from "react";
 
-const outcomes = {
+export const chartOutcomes = {
   normal: "正常返回",
   failOnce: "首次失败，重试成功",
   empty: "没有再考记录",
   zero: "两类计数均为零",
 };
-type Outcome = keyof typeof outcomes;
+type Outcome = keyof typeof chartOutcomes;
 type Counts = readonly [number, number];
 type Snapshot = { counts: Counts | null };
 type Request = { outcome: Outcome; retry: boolean };
@@ -22,18 +21,16 @@ function responseFor(outcome: Outcome, previous: Snapshot | null): Snapshot {
   return { counts: previous?.counts?.[0] === 24 ? [26, 4] : [24, 6] };
 }
 
-export function ChartLoadingDemo({ hatched }: { hatched: boolean }) {
-  const [outcome, setOutcome] = useState<Outcome>("normal");
-  const [load, setLoad] = useState<LoadState>({
-    request: { outcome: "normal", retry: false }, status: "pending", snapshot: null,
-  });
-  const { request, status, snapshot } = load;
-  const counts = snapshot?.counts;
-  const pending = status === "pending";
-  const failed = status === "error";
-  const retryAction = failed || (pending && request.retry);
+function initialLoad(): LoadState {
+  return { request: { outcome: "normal", retry: false }, status: "pending", snapshot: null };
+}
+
+export function useChartLoading(active: boolean) {
+  const [load, setLoad] = useState(initialLoad);
+  const { request } = load;
 
   useEffect(() => {
+    if (!active) return;
     const timer = window.setTimeout(() => {
       setLoad((current) => {
         if (current.request !== request) return current;
@@ -42,9 +39,9 @@ export function ChartLoadingDemo({ hatched }: { hatched: boolean }) {
       });
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [request]);
+  }, [active, request]);
 
-  function read(keep: boolean, retry = false) {
+  function read(outcome: Outcome, keep: boolean, retry = false) {
     setLoad((current) => ({
       request: { outcome: retry ? current.request.outcome : outcome, retry },
       status: "pending",
@@ -52,15 +49,33 @@ export function ChartLoadingDemo({ hatched }: { hatched: boolean }) {
     }));
   }
 
+  return { load, read, reset: () => setLoad(initialLoad()) };
+}
+
+export function ChartLoadingDemo({ hatched, load, onRefresh, figureRef }: {
+  hatched: boolean;
+  load: LoadState;
+  onRefresh: () => void;
+  figureRef: Ref<HTMLElement>;
+}) {
+  const { request, status, snapshot } = load;
+  const counts = snapshot?.counts;
+  const pending = status === "pending";
+  const failed = status === "error";
+  const retryAction = failed || (pending && request.retry);
+  const statusId = useId();
   const statusText = pending
     ? snapshot ? "正在刷新再考结果，保留上次读数。" : "正在首次读取再考结果。"
     : failed
       ? snapshot ? "刷新失败，保留上次读数。" : "首次读取失败。"
-      : "再考结果已更新。";
+      : counts
+        ? `再考结果已更新。已补回 ${counts[0]} 项次，未补回 ${counts[1]} 项次。`
+        : "读取完成，本次查询没有再考记录。";
 
   return (
     <div className="grid min-w-0 content-start gap-3">
-      <figure aria-label="再考结果" aria-busy={pending} className="grid min-w-0 gap-2">
+      <figure ref={figureRef} aria-label="再考结果" aria-describedby={statusId} aria-busy={pending}
+        tabIndex={-1} className="grid min-w-0 gap-2 rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
         <figcaption className="text-ui-action">
           再考结果{counts && ` · ${counts[0] + counts[1]} 项次`}
         </figcaption>
@@ -96,14 +111,13 @@ export function ChartLoadingDemo({ hatched }: { hatched: boolean }) {
             <Skeleton className="h-2 w-2/3" /><Skeleton className="h-2 w-1/3" />
           </div> : null}
       </figure>
-      <p role="status" aria-atomic="true" className={status === "ready" ? "sr-only" : "text-ui-hint text-muted-foreground"}>{statusText}</p>
+      <p id={statusId} role="status" aria-atomic="true"
+        className={status === "ready" ? "sr-only" : "text-ui-hint text-muted-foreground"}>{statusText}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <GallerySelect label="下次读取结果" showLabel value={outcome} onValueChange={setOutcome} options={outcomes} />
-        <Button size="sm" variant="outline" loading={pending && snapshot !== null} aria-disabled={pending || undefined}
-          onClick={() => { if (!pending) read(true, failed); }}>
-          {retryAction ? "重试读取" : "刷新结果"}
+        <Button size="sm" variant="outline" loading={pending && (snapshot !== null || request.retry)}
+          aria-disabled={pending || undefined} onClick={onRefresh}>
+          {retryAction ? "重试读取" : "重新读取再考结果"}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => read(false)}>重新演示首次读取</Button>
       </div>
     </div>
   );

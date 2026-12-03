@@ -5,8 +5,10 @@ import {
   type ComposerDraft, type ComposerReference, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
+import { GallerySandbox, SandboxControls } from "./gallery-sandbox";
 import { ExampleDetails } from "./gallery-index";
-import { legacyPackEExamples, packEComponentExamples, teacherActionExamples } from "./gallery-pack-e-catalog";
+import { legacyPackEExamples } from "./gallery-pack-e-catalog";
+import { galleryHref } from "./gallery-routes";
 import type { GalleryExample } from "./gallery-catalog";
 import { ToolsApproval } from "./pack-e-approval";
 import { OriginalAttachmentExample } from "./pack-e-attachments";
@@ -14,27 +16,15 @@ import { CodeBlockExample, StreamedAnswer } from "./pack-e-answer";
 import { InlineCitationExample, MessageExample, MessageScrollerExample, SplitReviewPaneExample, StateChipExample, ToolExample, TraceExample } from "./pack-e-component-demos";
 import { ConversationDirectoryExample, ExternalLinkExample } from "./pack-e-conversation";
 import { PaperVersionsExample, QuestionBasketExample } from "./pack-e-paper";
-import { TeachingInputExample } from "./pack-e-teaching-input";
-import { DocumentBasket } from "./pack-e-work-surface";
+import { TeachingInputExample, clearTeachingInputStorage } from "./pack-e-teaching-input";
+import { DocumentBasket, clearWorkSurfacePreference } from "./pack-e-work-surface";
 
 type PackEPage = { example: GalleryExample; fixture: boolean };
-
-export function readPackEExample(): PackEPage | undefined {
-  const query = new URLSearchParams(window.location.search);
-  const fixture = query.get("fixture");
-  const component = query.get("component");
-  if (fixture) {
-    const example = [...legacyPackEExamples, ...teacherActionExamples].find(({ id }) => id === fixture);
-    return example ? { example, fixture: true } : undefined;
-  }
-  const example = packEComponentExamples.find(({ id }) => id === component);
-  return example ? { example, fixture: false } : undefined;
-}
 
 export function PackESceneLinks() {
   return <nav className="flex flex-wrap gap-2" aria-label="Agent 场景">
     {legacyPackEExamples.map(({ id, label }) => <Button key={id} variant="ghost" size="sm"
-      render={<a href={`?fixture=${id}`} />}>{label}</Button>)}
+      render={<a href={galleryHref(`?fixture=${id}`)} />}>{label}</Button>)}
   </nav>;
 }
 
@@ -79,6 +69,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
     b: history("b", 10),
   });
   const [pending, setPending] = useState<Pending[]>([]);
+  const pendingRequests = useRef(new Set<Pending>());
   const [count, setCount] = useState(0);
   const [viewAccess, setViewAccess] = useState(true);
   const viewAccessRef = useRef(true);
@@ -94,9 +85,16 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
   const composerInput = useRef<HTMLDivElement>(null);
   const clipboardHeading = useRef<HTMLHeadingElement>(null);
   const clipboardSentinel = useRef("");
+  const clipboardRequest = useRef(0);
   const copyEventAuditRef = useRef<CopyEventAudit | undefined>(undefined);
   const prependCount = useRef(0);
   const draft = drafts[session];
+
+  useLayoutEffect(() => () => {
+    clipboardRequest.current++;
+    pendingRequests.current.forEach(({ fail }) => fail(new DOMException("请求已取消", "AbortError")));
+    pendingRequests.current.clear();
+  }, []);
 
   useEffect(() => {
     const onCopy = (event: ClipboardEvent) => {
@@ -105,6 +103,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
       const input = composerInput.current;
       const containsStart = Boolean(range && input?.contains(range.startContainer));
       const containsEnd = Boolean(range && input?.contains(range.endContainer));
+      if (!input || (!containsStart && !containsEnd && !(event.target instanceof Node && input.contains(event.target)))) return;
       const receipt: CopyEventAudit = {
         defaultPrevented: event.defaultPrevented,
         types: Array.from(event.clipboardData?.types ?? []),
@@ -131,12 +130,17 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
 
   function submit(intent: ComposerSubmitIntent) {
     setCount((current) => current + 1);
-    return new Promise<void>((finish, fail) => setPending((all) => [...all, { intent, finish, fail }]));
+    return new Promise<void>((finish, fail) => {
+      const request = { intent, finish, fail };
+      pendingRequests.current.add(request);
+      setPending((all) => [...all, request]);
+    });
   }
 
   function settle(accepted: boolean) {
     const item = pending[0];
     if (!item) return;
+    pendingRequests.current.delete(item);
     setPending((all) => all.slice(1));
     if (!accepted) {
       item.fail(new Error("Gallery 合成失败"));
@@ -156,6 +160,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
   function settleLatestAsFailure() {
     const item = pending.at(-1);
     if (!item) return;
+    pendingRequests.current.delete(item);
     setPending((all) => all.filter((candidate) => candidate !== item));
     item.fail(new Error("Gallery 合成失败"));
   }
@@ -192,14 +197,15 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
     setCopyEventAudit(undefined);
     setClipboardAudit(undefined);
     const sentinel = `ole-pack-e-no-custom:${crypto.randomUUID()}`;
+    const request = ++clipboardRequest.current;
     try {
       await navigator.clipboard.writeText(sentinel);
     } catch {
-      setClipboardMessage("Chrome 未允许写入本轮无自定义 MIME 哨兵，未开始复制测试。 ");
+      if (request === clipboardRequest.current) setClipboardMessage("Chrome 未允许写入本轮无自定义 MIME 哨兵，未开始复制测试。 ");
       return;
     }
+    if (request !== clipboardRequest.current || composerInput.current !== input) return;
     clipboardSentinel.current = sentinel;
-    if (composerInput.current !== input) return;
     input.focus({ preventScroll: true });
     const token = input.querySelector<HTMLElement>('[data-composer-token="mention"]');
     if (kind !== "mixed" && !token) {
@@ -287,9 +293,11 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
       <GallerySelect label="会话" options={sessions} value={session} onValueChange={setSession} />
       <div className="flex flex-wrap gap-1">
         <Button size="sm" variant="outline" onClick={prepend}>加载更早消息</Button>
+      </div>
+      <SandboxControls>
         <Button size="sm" variant="outline" onClick={replaceTyping} disabled={!rows[session].some(({ id }) => id === "typing")}>完成回复</Button>
         <Button size="sm" variant="outline" onClick={growLast}>增长末行</Button>
-      </div>
+      </SandboxControls>
     </header>
     <div className="h-[min(52dvh,27rem)] min-h-48 min-w-0 overflow-hidden rounded-lg border border-border bg-card">
       <MessageScroller conversationKey={session} rows={rows[session]} renderRow={(row) => (
@@ -312,7 +320,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
         attachments: [...current.attachments, ...files.map(({ name }) => ({ id: crypto.randomUUID(), name, status: "uploading" as const }))],
       }))}
       onRemoveAttachment={(id) => revise((current) => ({ ...current, attachments: current.attachments.filter((file) => file.id !== id) }))} />
-    <div className="flex flex-wrap gap-2">
+    <SandboxControls>
       <Button size="sm" variant="outline" disabled={!pending.length} onClick={() => settle(true)}>确认最早提交</Button>
       <Button size="sm" variant="outline" disabled={!pending.length} onClick={() => settle(false)}>模拟最早提交失败</Button>
       <Button size="sm" variant="outline" disabled={!pending.length} onClick={settleLatestAsFailure}>模拟最近提交失败</Button>
@@ -331,10 +339,10 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
         <Button size="sm" variant="outline" onClick={() => fileStatus("ready")}>完成上传</Button>
         <Button size="sm" variant="outline" onClick={() => fileStatus("failed")}>模拟上传失败</Button>
       </>}
-      <p className="basis-full text-sm text-muted-foreground" role="status" data-submission-count={count}>
-        已发送 {count} 次意图，等待 {pending.length} 份回执{command && ` · 已选命令 ${command}`}
-      </p>
-    </div>
+    </SandboxControls>
+    <p className="text-sm text-muted-foreground" role="status" data-submission-count={count}>
+      已发送 {count} 次意图，等待 {pending.length} 份回执{command && ` · 已选命令 ${command}`}
+    </p>
     <section className="grid min-w-0 gap-2 rounded-lg border border-border p-3" aria-label="复制与输入法复核">
       <h2 ref={clipboardHeading} className="text-sm font-semibold">复制与输入法复核</h2>
       <div className="flex flex-wrap gap-2">
@@ -342,19 +350,19 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
         <Button size="sm" variant="outline" onClick={() => void selectComposerRange("partial")}>选择部分引用标签</Button>
         <Button size="sm" variant="outline" onClick={() => void selectComposerRange("mixed")}>选择消息框混合内容</Button>
         <Button size="sm" variant="outline" onClick={() => void selectComposerRange("cross")}>选择跨编辑器边界内容</Button>
-        <Button size="sm" variant="outline" onClick={revokeViewThenAttemptSubmit} disabled={!draft.parts.some((part) => part.type === "reference")}>
-          同帧撤权后尝试提交
-        </Button>
       </div>
       {clipboardMessage && <p role="status" className="text-sm text-muted-foreground">{clipboardMessage}</p>}
       <label className="grid gap-1 text-sm">剪贴板检查框
         <Input onPaste={inspectClipboard} placeholder="在此粘贴，查看 text/plain 与受控引用类型" />
       </label>
-      <pre aria-label="剪贴板粘贴回执" className="max-h-40 overflow-auto rounded bg-muted p-2 text-xs">{clipboardAudit
+      <pre aria-label="剪贴板粘贴回执" className="max-h-40 overflow-auto whitespace-pre-wrap wrap-anywhere rounded bg-muted p-2 text-xs">{clipboardAudit
         ? JSON.stringify(clipboardAudit, null, 2)
         : "等待复制后粘贴。教师诊断备注始终可见，但不允许导出引用标识。"}</pre>
       {copyEventAudit && <p role="status" className="text-xs text-muted-foreground">Copy 事件：{JSON.stringify(copyEventAudit)}</p>}
-      <div className="flex flex-wrap gap-2">
+      <SandboxControls>
+        <Button size="sm" variant="outline" onClick={revokeViewThenAttemptSubmit} disabled={!draft.parts.some((part) => part.type === "reference")}>
+          同帧撤权后尝试提交
+        </Button>
         <Button size="sm" variant="outline" onClick={() => {
           const input = composerInput.current;
           if (!input) return;
@@ -369,7 +377,7 @@ function InputRecovery({ portalReady }: { portalReady: boolean }) {
         <Button size="sm" variant="outline" onClick={revokeAndClearComposition}>撤权并权威清空</Button>
         <Button size="sm" variant="outline" onClick={finishCompositionProbe}>结束组合事件</Button>
         <Button size="sm" variant="outline" onClick={restoreComposerAccess}>恢复查看和编辑</Button>
-      </div>
+      </SandboxControls>
       {compositionMessage && <p role="status" className="text-sm text-muted-foreground">{compositionMessage} 编辑区文字：{compositionSnapshot.text}；当前宿主 parts：{compositionSnapshot.partCount}。</p>}
       {resolverMessage && <p role="status" className="text-sm text-muted-foreground">{resolverMessage}</p>}
     </section>
@@ -402,41 +410,60 @@ const examples: Record<string, (portalReady: boolean) => ReactNode> = {
   "split-review-pane": () => <SplitReviewPaneExample />,
 };
 
-export function PackEFixtures({ page, theme, density, themeSelector }: {
-  page: PackEPage; theme: OleContext; density: OleDensity; themeSelector: ReactNode;
+export function PackEFixtures({ page, theme, density, themeSelector, embedded = false }: {
+  page: PackEPage; theme: OleContext; density: OleDensity; themeSelector: ReactNode; embedded?: boolean;
 }) {
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
+  const [generation, setGeneration] = useState(0);
+  const controlsHost = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const { example, fixture } = page;
   const renderExample = examples[example.id];
+  useLayoutEffect(() => {
+    if (generation) stage.current?.focus({ preventScroll: true });
+  }, [generation]);
+
+  function resetExample() {
+    if (!embedded && example.id === "ai-teaching-input") clearTeachingInputStorage();
+    if (!embedded && (example.id === "ai-document-basket" || example.id === "ai-work-surface")) clearWorkSurfacePreference();
+    setGeneration((value) => value + 1);
+  }
+
   if (!renderExample) throw new Error(`Missing interactive Gallery example ${example.id}`);
   return <div className="gallery" data-ole-context={theme} data-ole-density={density} data-prism-theme={theme} lang="zh">
     <a className="skip-link" href="#gallery-main">跳转到操作样例</a>
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
-      <LeaveGuardProvider>
-        <DrawerChannelProvider>
-          <div className="gallery-layout">
-            <header className="agent-fixture-header">
-              <Button size="sm" variant="ghost" render={<a href="./" />}>OLE UI Gallery</Button>
-              <nav className="agent-controls" aria-label="样例目录">
-                <Button size="sm" variant="ghost" render={<a href="?view=agent" />}>Agent 操作样例</Button>
-                <Button size="sm" variant="ghost" render={<a href="?view=review&query=Agent+组件" />}>Agent 组件</Button>
-              </nav>
-              {themeSelector}
-            </header>
-            <main id="gallery-main" data-gallery-example={example.id} tabIndex={-1} className="agent-fixture-main">
-              <header className="grid gap-1.5">
-                <h1 className="text-xl font-semibold">{example.label}</h1>
-                <p className="text-sm text-muted-foreground">{example.fidelity}</p>
-              </header>
-              {renderExample(portalHost !== null)}
-              <details className="agent-fixture-details">
-                <summary>公开 API、来源与相关样例</summary>
-                <ExampleDetails example={example} fixture={fixture} />
-              </details>
-            </main>
-          </div>
-        </DrawerChannelProvider>
-      </LeaveGuardProvider>
+    <div className="gallery-layout">
+      {!embedded && <header className="agent-fixture-header">
+        <Button size="sm" variant="ghost" render={<a href={galleryHref()} />}>OLE UI Gallery</Button>
+        <nav className="agent-controls" aria-label="样例目录">
+          <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=agent")} />}>Agent 操作样例</Button>
+          <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=review&query=Agent+组件")} />}>Agent 组件</Button>
+        </nav>
+        {themeSelector}
+      </header>}
+      <main id="gallery-main" data-gallery-example={example.id} tabIndex={-1} className="agent-fixture-main">
+        <header className="grid gap-1.5">
+          <h1 className="text-xl font-semibold">{example.label}</h1>
+          <p className="text-sm text-muted-foreground">{example.fidelity}</p>
+        </header>
+        <div ref={stage} data-slot="stage" tabIndex={-1} className="min-w-0">
+          <GallerySandbox key={generation} storage={embedded ? "memory" : "session"} controlsHost={controlsHost}>
+            <LeaveGuardProvider>
+              <DrawerChannelProvider>{renderExample(portalHost !== null)}</DrawerChannelProvider>
+            </LeaveGuardProvider>
+          </GallerySandbox>
+        </div>
+        <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">
+          <Button size="sm" variant="ghost" data-role="sandbox-control" onClick={resetExample}>重置演示</Button>
+          <div ref={controlsHost} />
+        </section>
+        <details className="agent-fixture-details">
+          <summary>公开 API、来源与相关样例</summary>
+          <ExampleDetails example={example} fixture={fixture} />
+        </details>
+      </main>
+    </div>
     </PortalScope>
     <div ref={setPortalHost} data-gallery-portal="" />
   </div>;

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Accordion,
   AccordionItem,
@@ -76,17 +76,23 @@ import { DemoSection } from "./demo-section";
 import { SearchablePickerDemo, SliderDemo } from "./control-demos";
 import { DraftConfirmation } from "./draft-confirmation";
 import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
+import { UploadFeedbackDemo } from "./file-upload-demo";
+import { EmbeddedDocument, readEmbeddedDisplay, subscribeToEmbeddedDisplay } from "./gallery-embedded";
+import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
 import { GalleryReview } from "./gallery-index";
-import { GalleryShell } from "./gallery-shell";
-import { LayoutFixtureLinks, LayoutFixtures, readLayoutFixture } from "./layout-fixtures";
+import { GalleryPreview, GalleryShell } from "./gallery-shell";
+import { GalleryStream } from "./gallery-stream";
+import {
+  galleryHref, galleryLocationHref, legacyHrefForEntry, previewHref, readGalleryRoute, subscribeToGalleryLocation, type GalleryEntry,
+} from "./gallery-routes";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
+import { DataTextureDemo } from "./data-texture-demo";
 import { LoadingStatesDemo } from "./loading-states-demo";
 import { InlineSubmissionDemo } from "./inline-submission-demo";
 import { AgentLoadingDemo } from "./agent-loading-demo";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
-import { PackEFixtures, PackESceneLinks, readPackEExample } from "./pack-e-fixtures";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { QueryFiltersDemo } from "./query-filters-demo";
 import { ExamStepperDemo } from "./exam-stepper-demo";
@@ -94,7 +100,11 @@ import { GradingTimelineDemo } from "./grading-timeline-demo";
 import { ChapterTreeDemo } from "./chapter-tree-demo";
 import { PaperSortableDemo } from "./paper-sortable-demo";
 import { DataTableCandidateDemo } from "./reui-data-table-demo";
-import { WaveTwoDemos } from "./wave-two-demos";
+import { DatePickerDemo, EditableDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
+import { ShowcaseFrame } from "./showcase-frame";
+
+const LayoutFixtures = lazy(async () => ({ default: (await import("./layout-fixtures")).LayoutFixtures }));
+const PackEFixtures = lazy(async () => ({ default: (await import("./pack-e-fixtures")).PackEFixtures }));
 
 const themes = {
   light: "Light",
@@ -162,31 +172,45 @@ function SubjectSelect({ label }: { label: string }) {
 
 function Controls() {
   const buttons = new URLSearchParams(window.location.search).get("controls") === "buttons";
+  const [generation, setGeneration] = useState(0);
+  const startTab = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (generation) startTab.current?.focus();
+  }, [generation]);
+
   return (
-    <DemoSection id="controls" title="Controls">
-      <Tabs defaultValue={buttons ? "buttons" : "states"}>
-        <TabsList aria-label="Control examples">
-          <TabsTab value="states">Control states</TabsTab>
-          <TabsTab value="buttons">Buttons</TabsTab>
-        </TabsList>
-        <TabsPanel value="states">
-          <BasicControlStates />
-        </TabsPanel>
-        <TabsPanel value="buttons">
-          <ButtonExamples />
-        </TabsPanel>
-      </Tabs>
-      <Accordion aria-label="Assignment help">
-        <AccordionItem value="visibility">
-          <AccordionTrigger>Who can see a draft?</AccordionTrigger>
-          <AccordionPanel>Draft assignments stay private until you share them.</AccordionPanel>
-        </AccordionItem>
-      </Accordion>
-    </DemoSection>
+    <ShowcaseFrame id="controls" title="Controls" lang="en" token="Field / Button"
+      onReset={() => setGeneration((value) => value + 1)}>
+      <div className="controls-pilot-content" key={`${buttons}-${generation}`}>
+        <Tabs defaultValue={buttons ? "buttons" : "states"}>
+          <TabsList aria-label="Control examples">
+            <TabsTab value="states" ref={buttons ? undefined : startTab}>Control states</TabsTab>
+            <TabsTab value="buttons" ref={buttons ? startTab : undefined}>Buttons</TabsTab>
+          </TabsList>
+          <TabsPanel value="states">
+            <BasicControlStates />
+          </TabsPanel>
+          <TabsPanel value="buttons">
+            <ToastProvider toastManager={undefined}><ButtonExamples /></ToastProvider>
+          </TabsPanel>
+        </Tabs>
+        <Accordion aria-label="Assignment help">
+          <AccordionItem value="visibility">
+            <AccordionTrigger>Who can see a draft?</AccordionTrigger>
+            <AccordionPanel>Draft assignments stay private until you share them.</AccordionPanel>
+          </AccordionItem>
+        </Accordion>
+        <div className="pilot-form-links" lang="zh">
+          <Button variant="link" size="sm" render={<a href={galleryHref("#inline-submission")} />}>原位保存草稿</Button>
+          <Button variant="link" size="sm" render={<a href={galleryHref("?fixture=form")} />}>评分规则表单</Button>
+        </div>
+      </div>
+    </ShowcaseFrame>
   );
 }
 
 function FocusDemo() {
+  const titleId = useId();
   const titleInput = useRef<HTMLInputElement>(null);
   const noteInput = useRef<HTMLInputElement>(null);
   const toast = ToastPrimitive.useToastManager();
@@ -206,7 +230,7 @@ function FocusDemo() {
         <DialogPanel className="grid gap-4">
           <Field>
             <FieldLabel>Assignment title</FieldLabel>
-            <Input id="dialog-name" ref={titleInput} defaultValue="Linear equations" />
+            <Input id={titleId} ref={titleInput} defaultValue="Linear equations" />
           </Field>
           <SubjectSelect label="Assignment subject" />
           <Popover>
@@ -236,12 +260,18 @@ function FocusDemo() {
 }
 
 function Overlays() {
+  return <DemoSection id="overlays" title="Overlays">
+    <ToastProvider toastManager={undefined}><OverlaysContent /></ToastProvider>
+  </DemoSection>;
+}
+
+function OverlaysContent() {
   const toast = ToastPrimitive.useToastManager();
   const contextTrigger = useRef<HTMLDivElement>(null);
   const [contextOpen, setContextOpen] = useState<"pointer" | "keyboard" | null>(null);
   const [confirmationFooter, setConfirmationFooter] = useState<"default" | "bare">("default");
   return (
-    <DemoSection id="overlays" title="Overlays">
+    <>
       <div className="overlay-demo">
         <div>
           <h3 className="text-ui-action">Nested overlay focus</h3>
@@ -275,15 +305,17 @@ function Overlays() {
           </PopoverPopup>
         </Popover>
         <PreviewCard>
-          <PreviewCardTrigger href="#data" className="inline-flex min-h-(--ole-interaction-min-hit-target) items-center text-ui-action underline underline-offset-4">
+          <PreviewCardTrigger href={galleryHref("#data")} className="inline-flex min-h-(--ole-interaction-min-hit-target) items-center text-ui-action underline underline-offset-4">
             Preview assignments
           </PreviewCardTrigger>
           <PreviewCardPopup>View assignment titles, subjects and review statuses.</PreviewCardPopup>
         </PreviewCard>
       </div>
-      <div className="button-examples">
+      <SandboxControls>
         <GallerySelect label="确认框操作区" showLabel options={{ default: "分隔底栏", bare: "同底色" }}
           value={confirmationFooter} onValueChange={setConfirmationFooter} />
+      </SandboxControls>
+      <div className="button-examples">
         <DraftConfirmation action="Discard" variant={confirmationFooter} onConfirm={() => toast.add({ title: "Draft discarded" })} />
       </div>
       <ContextMenu open={contextOpen !== null} onOpenChange={(open) => setContextOpen(open ? "pointer" : null)}>
@@ -309,7 +341,7 @@ function Overlays() {
           </ContextMenuItem>
         </ContextMenuPopup>
       </ContextMenu>
-    </DemoSection>
+    </>
   );
 }
 
@@ -327,6 +359,11 @@ const assignmentStatuses = ["Ready", "In review", "Draft", "Archived"].map((stat
 }));
 
 function DataDisplay() {
+  return <DemoSection id="data" title="Data display"><DataDisplayContent /></DemoSection>;
+}
+
+function DataDisplayContent() {
+  const filterOptionsId = useId();
   const [expanded, setExpanded] = useState(false);
   const [status, setStatus] = useState("Ready");
   const [page, setPage] = useState(1);
@@ -344,12 +381,12 @@ function DataDisplay() {
   }
 
   return (
-    <DemoSection id="data" title="Data display">
+    <>
       <FilterBar aria-label="Assignment filters">
-        <FilterBarHeader expanded={expanded}>
+        <FilterBarHeader expanded={expanded} className="max-sm:flex-col max-sm:items-start max-sm:py-2">
           <span className="text-ui-action">Filters</span>
           {status && (
-            <FilterBarChips aria-label="Applied assignment filters">
+            <FilterBarChips aria-label="Applied assignment filters" className="max-sm:w-full max-sm:flex-wrap max-sm:overflow-x-visible">
               <FilterChipShell label="Status" removeLabel={`Remove status filter: ${status}`} onRemove={() => {
                 filterBy("");
                 expandButton.current?.focus();
@@ -359,15 +396,15 @@ function DataDisplay() {
               </FilterChipShell>
             </FilterBarChips>
           )}
-          <FilterBarActions
+          <FilterBarActions className="max-sm:max-w-full max-sm:flex-wrap"
             reset={{ children: "Reset", disabled: !status, onClick: () => filterBy("") }}
             toggle={{
-              ref: expandButton, "aria-expanded": expanded, "aria-controls": "assignment-filter-options",
+              ref: expandButton, "aria-expanded": expanded, "aria-controls": filterOptionsId,
               children: expanded ? "Collapse filters" : "Expand filters", onClick: () => setExpanded(!expanded),
             }}
           />
         </FilterBarHeader>
-        <FilterBarBody id="assignment-filter-options" expanded={expanded}>
+        <FilterBarBody id={filterOptionsId} expanded={expanded}>
           <ToggleGroup size="sm" aria-label="Assignment status" className="max-w-full flex-wrap p-2"
             value={status ? [status] : []} onValueChange={([next]) => filterBy(next ?? "")}>
             {assignmentStatuses.map((option) => (
@@ -407,18 +444,83 @@ function DataDisplay() {
           </PaginationContent>
         </Pagination>
       </div>
-    </DemoSection>
+    </>
   );
 }
 
+const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  foundations: () => <Foundations />,
+  controls: () => <Controls />,
+  "status-labels": () => <StatusLabelsDemo />,
+  "top-bar": (standalone) => <TeacherTopbarDemo standalone={standalone} />,
+  "navigation-buttons": () => <NavigationButtonsDemo />,
+  "workbench-search": (standalone) => <WorkbenchSearchDemo standalone={standalone} />,
+  "chapter-tree": () => <ChapterTreeDemo />,
+  "exam-stepper": () => <ExamStepperDemo />,
+  breadcrumbs: () => <BreadcrumbDemo />,
+  tabs: () => <TabsDemo />,
+  pagination: () => <PaginationDemo />,
+  toolbar: () => <ToolbarDemo />,
+  "searchable-picker": () => <SearchablePickerDemo />,
+  sliders: () => <SliderDemo />,
+  "date-picker": () => <DatePickerDemo />,
+  "tags-input": () => <TagsInputDemo />,
+  editable: () => <EditableDemo />,
+  "file-upload": () => <UploadFeedbackDemo />,
+  reminders: () => <ReminderDemo />,
+  "inline-alerts": () => <InlineAlertDemo />,
+  "home-overlays": () => <Overlays />,
+  "scoped-overlays": () => <ScopedOverlaysDemo />,
+  "inline-submission": () => <InlineSubmissionDemo />,
+  "loading-states": () => <LoadingStatesDemo />,
+  "agent-loading": () => <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>,
+  "page-states": () => <PageStatesDemo />,
+  "data-textures": () => <DataTextureDemo />,
+  indicators: () => <ProgressAndBadges />,
+  data: () => <DataDisplay />,
+  "reui-data-table": () => <DataTableCandidateDemo />,
+  "filter-list-bulk": () => <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>,
+  "paper-sortable": () => <PaperSortableDemo />,
+  "grading-timeline": () => <GradingTimelineDemo />,
+  "virtual-list": () => <VirtualListDemo />,
+  "resizable-panels": () => <ResizablePanelsDemo />,
+};
+
+function renderHomeSample({ canonicalId }: GalleryEntry, standalone = false) {
+  const render = homeRenderers[canonicalId];
+  if (!render) throw new Error(`Missing Gallery renderer for ${canonicalId}`);
+  return render(standalone);
+}
+
 export function App() {
-  const [theme, setTheme] = useState(initialTheme);
-  const [density, setDensity] = useState<OleDensity>(() => readPreference(densityKey) === "compact" ? "compact" : "default");
-  const [fixture] = useState(readLayoutFixture);
-  const [agentScene] = useState(readPackEExample);
-  const view = new URLSearchParams(window.location.search).get("view");
-  const review = view === "review";
-  const agentGuide = view === "agent";
+  const href = useSyncExternalStore(subscribeToGalleryLocation, galleryLocationHref);
+  const url = new URL(href);
+  const route = readGalleryRoute(url);
+  const embedded = (route.kind === "fixture" || route.kind === "agent-example") && route.embedded;
+  const [theme, setTheme] = useState(() => embedded ? readEmbeddedDisplay(url.searchParams).theme : initialTheme());
+  const [density, setDensity] = useState<OleDensity>(() => embedded ? readEmbeddedDisplay(url.searchParams).density
+    : readPreference(densityKey) === "compact" ? "compact" : "default");
+
+  useLayoutEffect(() => {
+    if (embedded) return subscribeToEmbeddedDisplay((display) => {
+      setTheme(display.theme);
+      setDensity(display.density);
+    });
+  }, [embedded]);
+
+  useLayoutEffect(() => {
+    const { dataset } = document.documentElement;
+    const previous = { oleContext: dataset.oleContext, prismTheme: dataset.prismTheme, oleDensity: dataset.oleDensity };
+    const next = { oleContext: theme, prismTheme: theme, oleDensity: density };
+    Object.assign(dataset, next);
+    return () => {
+      for (const key of Object.keys(previous) as Array<keyof typeof previous>) {
+        const value = previous[key];
+        if (value === undefined) delete dataset[key];
+        else dataset[key] = value;
+      }
+    };
+  }, [theme, density]);
   function changeTheme(next: Theme) {
     setTheme(next);
     savePreference(themeKey, next);
@@ -428,54 +530,45 @@ export function App() {
     savePreference(densityKey, next);
   }
 
-  const themeSelector = (
-    <GallerySelect label={fixture || agentScene ? "主题" : "Theme"} size={fixture || agentScene ? undefined : "sm"} options={themes}
-      value={theme} onValueChange={changeTheme} />
+  const preferences = (
+    <>
+      <GallerySelect label="Theme" size="sm" options={themes} value={theme} onValueChange={changeTheme} />
+      <GallerySelect label="Density" size="sm" options={{ default: "Default", compact: "Compact" }} value={density} onValueChange={changeDensity} />
+    </>
   );
-  if (agentScene) return <PackEFixtures page={agentScene} theme={theme} density={density} themeSelector={themeSelector} />;
-  if (fixture) return <LayoutFixtures initialFixture={fixture} theme={theme} density={density} themeSelector={themeSelector} />;
+  if (route.kind === "fixture" || route.kind === "agent-example") {
+    const { entry, preview } = route;
+    const themeSelector = !embedded && <GallerySelect label="主题" options={themes} value={theme} onValueChange={changeTheme} />;
+    const routeLink = !embedded && <Button type="button" size="sm" variant="ghost"
+      render={<a href={preview ? legacyHrefForEntry(entry) : previewHref(entry.canonicalId)} />}>
+      {preview ? "在原入口打开样例" : "独立预览"}
+    </Button>;
+    const host = route.kind === "fixture" ? <LayoutFixtures initialFixture={route.fixtureId}
+      preview={preview} embedded={embedded} theme={theme} density={density} themeSelector={themeSelector} routeLink={routeLink} />
+      : <PackEFixtures key={entry.canonicalId} page={{ example: entry.example, fixture: entry.kind === "fixture" }}
+        embedded={embedded} theme={theme} density={density} themeSelector={<>{themeSelector}{routeLink}</>} />;
+    return <Suspense fallback={<p role="status">正在加载演示…</p>}>
+      {embedded ? <EmbeddedDocument entry={entry} theme={theme} density={density}>{host}</EmbeddedDocument> : host}
+    </Suspense>;
+  }
+
+  if (route.kind === "missing") {
+    return <GalleryPreview theme={theme} density={density} preferences={preferences} title="找不到预览"
+      missingId={route.id}>{null}</GalleryPreview>;
+  }
+  if (route.kind === "preview") {
+    const { entry } = route;
+    return <GalleryPreview key={entry.canonicalId} theme={theme} density={density} preferences={preferences}
+      title={`${entry.example.label} · 独立预览`} legacyHref={legacyHrefForEntry(entry)}
+      focusStage={entry.canonicalId === "top-bar" || entry.canonicalId === "workbench-search"}>
+      {renderHomeSample(entry, true)}
+    </GalleryPreview>;
+  }
 
   return (
-    <GalleryShell view={agentGuide ? "agent" : review ? "review" : "components"}
-      theme={theme} density={density} themeSelector={themeSelector}>
-      {review || agentGuide ? <GalleryReview teacherOnly={agentGuide} /> : (
-        <>
-          <div className="gallery-quick-entries">
-            <div><h2>工作台场景</h2><LayoutFixtureLinks /></div>
-            <div><h2>Agent 场景</h2><PackESceneLinks /></div>
-          </div>
-          <ToastProvider>
-            <TeacherTopbarDemo />
-            <Foundations density={density} onDensityChange={changeDensity} />
-            <Controls />
-            <StatusLabelsDemo />
-            <PaginationDemo />
-            <ReminderDemo />
-            <NavigationButtonsDemo />
-            <WorkbenchSearchDemo />
-            <TabsDemo />
-            <SliderDemo />
-            <ToolbarDemo />
-            <InlineAlertDemo />
-            <SearchablePickerDemo />
-            <BreadcrumbDemo />
-            <ChapterTreeDemo />
-            <ExamStepperDemo />
-            <DemoSection id="inline-submission" title="保存与提交 · 按钮忙碌" lang="zh"><InlineSubmissionDemo /></DemoSection>
-            <LoadingStatesDemo />
-            <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>
-            <ProgressAndBadges />
-            <Overlays />
-            <ScopedOverlaysDemo />
-            <DataDisplay />
-            <DataTableCandidateDemo />
-            <PaperSortableDemo />
-            <GradingTimelineDemo />
-            <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>
-            <PageStatesDemo />
-            <WaveTwoDemos />
-          </ToastProvider>
-        </>
+    <GalleryShell view={route.view} theme={theme} density={density} preferences={preferences}>
+      {route.view !== "components" ? <GalleryReview teacherOnly={route.view === "agent"} /> : (
+        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} />
       )}
     </GalleryShell>
   );

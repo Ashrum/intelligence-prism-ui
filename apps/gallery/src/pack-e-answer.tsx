@@ -1,6 +1,7 @@
 import { Button } from "@ole/ui";
 import { AiStateChip, CodeBlock, Message, MessageScroller } from "@ole/ui/ai";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { SandboxControls } from "./gallery-sandbox";
 
 const longLine = "用图像、函数值和变化率分别说明课堂观察。".repeat(12);
 const exampleCode = `const chapters = ["函数", "概率"];
@@ -29,6 +30,7 @@ export function CodeOutput({ canExport, highlighted = false, language = "JavaScr
 }) {
   const [receipt, setReceipt] = useState("");
   const copyIdentity = useRef(0);
+  useLayoutEffect(() => () => { copyIdentity.current++; }, []);
   function copy(text: string) {
     const request = ++copyIdentity.current;
     const result = navigator.clipboard?.writeText(text);
@@ -54,12 +56,12 @@ export function CodeBlockExample() {
   const [language, setLanguage] = useState(true);
   const [exportAccess, setExportAccess] = useState(false);
   return <div className="agent-fixture-stack">
-    <div className="agent-controls">
+    <SandboxControls>
       <Button size="sm" variant="outline" onClick={() => setHighlights(!highlights)}>{highlights ? "显示原始代码" : "显示高亮节点"}</Button>
       <Button size="sm" variant="outline" onClick={() => setLanguage(!language)}>{language ? "隐藏语言标签" : "显示语言标签"}</Button>
       <Button size="sm" variant="outline" onClick={() => setExportAccess(!exportAccess)}>{exportAccess ? "撤销导出许可" : "授予导出许可"}</Button>
-      <AiStateChip>{exportAccess ? "可导出合成内容" : "仅可读"}</AiStateChip>
-    </div>
+    </SandboxControls>
+    <div><AiStateChip>{exportAccess ? "可导出合成内容" : "仅可读"}</AiStateChip></div>
     <CodeOutput key={String(exportAccess)} canExport={exportAccess} highlighted={highlights} language={language ? "JavaScript" : null} />
   </div>;
 }
@@ -89,14 +91,16 @@ export function StreamedAnswer() {
   return <div className="agent-fixture-stack">
     <div className="agent-controls">
       {(phase === "idle" || phase === "revoked") && <Button size="sm" variant="ai" onClick={restart}>{phase === "revoked" ? "恢复可读并重新开始" : "开始流式回答"}</Button>}
+      {phase === "failed" && <Button size="sm" variant="outline" onClick={() => setPhase(hasFence ? "fence" : "paragraph")}>继续接收</Button>}
+      {phase === "complete" && <Button size="sm" variant="outline" onClick={() => setHighlighted(!highlighted)}>{highlighted ? "查看原始代码" : "按需高亮"}</Button>}
+    </div>
+    {readable && <SandboxControls>
       {phase === "paragraph" && <Button size="sm" onClick={() => { setHasFence(true); setPhase("fence"); }}>接收代码围栏</Button>}
       {phase === "fence" && <Button size="sm" onClick={() => setPhase("complete")}>接收完成</Button>}
       {(phase === "paragraph" || phase === "fence") && <Button size="sm" variant="outline" onClick={() => setPhase("failed")}>模拟接收失败</Button>}
-      {phase === "failed" && <Button size="sm" variant="outline" onClick={() => setPhase(hasFence ? "fence" : "paragraph")}>继续接收</Button>}
-      {phase === "complete" && <Button size="sm" variant="outline" onClick={() => setHighlighted(!highlighted)}>{highlighted ? "查看原始代码" : "按需高亮"}</Button>}
-      {readable && <Button size="sm" variant="outline" onClick={() => setExportAccess(!exportAccess)}>{exportAccess ? "切换仅可读" : "授予合成导出许可"}</Button>}
-      {readable && <Button size="sm" variant="ghost" onClick={revoke}>撤销读取权限</Button>}
-    </div>
+      <Button size="sm" variant="outline" onClick={() => setExportAccess(!exportAccess)}>{exportAccess ? "切换仅可读" : "授予合成导出许可"}</Button>
+      <Button size="sm" variant="ghost" onClick={revoke}>撤销读取权限</Button>
+    </SandboxControls>}
     <div role="status" className="agent-controls"><AiStateChip tone={phase === "failed" ? "error" : phase === "complete" ? "success" : "neutral"}>
       {phaseLabels[phase]}
     </AiStateChip>{readable && <span className="text-sm text-muted-foreground">{exportAccess ? "已获合成内容导出许可" : "仅可读"}</span>}</div>

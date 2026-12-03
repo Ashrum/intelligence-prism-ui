@@ -1,6 +1,6 @@
 import { Badge, Button, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, Skeleton } from "@ole/ui";
 import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
-import { DemoSection } from "./demo-section";
+import { ShowcaseFrame } from "./showcase-frame";
 
 const sample = [
   { title: "一次函数 · 读图", failsFirst: false },
@@ -10,10 +10,10 @@ const sample = [
 ];
 const rowLabels = { queued: "待批阅", running: "批阅中", done: "已完成", failed: "失败" } as const;
 type Row = (typeof sample)[number] & { status: keyof typeof rowLabels; attempts: number };
-type Phase = "idle" | "reading" | "processing" | "retrying" | "stopping" | "stopped" | "partial" | "complete";
+type Phase = "idle" | "reading" | "ready" | "processing" | "retrying" | "stopping" | "stopped" | "partial" | "complete";
 type Queue = { phase: Phase; rows: Row[]; paused: boolean };
 const initial: Queue = { phase: "idle", rows: [], paused: false };
-type Action = { type: "start" } | { type: "pause" } | { type: "stop" } | { type: "receipt"; from: Queue };
+type Action = { type: "start" | "pause" | "stop" | "reset" } | { type: "receipt"; from: Queue };
 
 function receiving(phase: Phase) {
   return phase === "reading" || phase === "processing" || phase === "retrying";
@@ -27,7 +27,9 @@ function nextRow(rows: Row[], phase: "processing" | "retrying"): Queue {
 }
 
 function reduceQueue(queue: Queue, action: Action): Queue {
+  if (action.type === "reset") return { ...initial };
   if (action.type === "start") {
+    if (queue.phase === "ready") return nextRow(queue.rows, "processing");
     if (queue.phase === "partial") {
       return nextRow(queue.rows.map((row) => row.status === "failed" ? { ...row, status: "queued" } : row), "retrying");
     }
@@ -38,7 +40,7 @@ function reduceQueue(queue: Queue, action: Action): Queue {
   }
   if (action.type === "pause") return receiving(queue.phase) ? { ...queue, paused: !queue.paused } : queue;
   if (action.type === "stop") return receiving(queue.phase) ? { ...queue, phase: "stopping", paused: false } : queue;
-  if (action.from !== queue || queue.paused) return queue;
+  if (action.type !== "receipt" || action.from !== queue || queue.paused) return queue;
   if (queue.phase === "stopping") {
     return {
       ...queue,
@@ -47,7 +49,7 @@ function reduceQueue(queue: Queue, action: Action): Queue {
     };
   }
   if (queue.phase === "reading") {
-    return nextRow(sample.map((item) => ({ ...item, status: "queued", attempts: 0 })), "processing");
+    return { phase: "ready", rows: sample.map((item) => ({ ...item, status: "queued", attempts: 0 })), paused: false };
   }
   if (queue.phase !== "processing" && queue.phase !== "retrying") return queue;
   return nextRow(queue.rows.map((row) => row.status !== "running" ? row : {
@@ -56,7 +58,7 @@ function reduceQueue(queue: Queue, action: Action): Queue {
 }
 
 const actionLabel: Record<Phase, string> = {
-  idle: "读取批阅队列", reading: "正在读取队列", processing: "正在批阅", retrying: "正在重试",
+  idle: "读取批阅队列", reading: "正在读取队列", ready: "开始批阅", processing: "正在批阅", retrying: "正在重试",
   stopping: "正在取消批阅", stopped: "继续未完成项",
   partial: "只重试失败项", complete: "重新演练",
 };
@@ -65,16 +67,18 @@ export function LoadingStatesDemo() {
   const [queue, dispatch] = useReducer(reduceQueue, initial);
   const primary = useRef<HTMLButtonElement>(null);
   const auxiliaryFocused = useRef(false);
+  const resetFocus = useRef(false);
   const { phase, rows, paused } = queue;
   const active = receiving(phase);
   const stopping = phase === "stopping";
   const busy = active || stopping;
   useLayoutEffect(() => {
-    if (!busy && auxiliaryFocused.current && document.activeElement === document.body) {
+    if (resetFocus.current || (!busy && auxiliaryFocused.current && document.activeElement === document.body)) {
       primary.current?.focus({ preventScroll: true });
+      resetFocus.current = false;
       auxiliaryFocused.current = false;
     }
-  }, [busy]);
+  }, [busy, queue]);
   useEffect(() => {
     if (!busy || paused) return;
     const delay = stopping ? 600 : phase === "reading" ? 2400 : 1800;
@@ -88,6 +92,7 @@ export function LoadingStatesDemo() {
   const summary: Record<Phase, string> = {
     idle: "读取清单后开始批阅本组示例答卷。",
     reading: "正在读取答卷清单，份数待确认。",
+    ready: `清单已返回，共 ${rows.length} 份答卷，可以开始批阅。`,
     processing: `清单已返回，共 ${rows.length} 份答卷，正在逐份批阅。`,
     retrying: `正在重试失败的答卷，保留已完成的 ${done} 份。`,
     stopping: "已请求取消，等待取消回执。",
@@ -95,7 +100,12 @@ export function LoadingStatesDemo() {
     partial: `${done} 份已完成，${failed} 份失败。失败项可重新批阅。`,
     complete: `${done} 份答卷已全部完成。`,
   };
-  return <DemoSection id="loading-states" title="加载与进行中 · 批阅队列" lang="zh">
+  function resetDemo() {
+    resetFocus.current = true;
+    dispatch({ type: "reset" });
+  }
+
+  return <ShowcaseFrame id="loading-states" title="加载与进行中 · 批阅队列" lang="zh" onReset={resetDemo}>
     <div className="grid max-w-xl gap-3">
       <div className="flex flex-wrap gap-2">
         <Button ref={primary} loading={active} disabled={stopping} onClick={() => dispatch({ type: "start" })}>{primaryLabel}</Button>
@@ -137,5 +147,5 @@ export function LoadingStatesDemo() {
         </ul>}
       </section>
     </div>
-  </DemoSection>;
+  </ShowcaseFrame>;
 }

@@ -1,0 +1,208 @@
+import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
+
+type LockedAsset = {
+  canonicalId: string;
+  bareId: string;
+  kind: "home" | "fixture" | "component";
+  group: string;
+  host: "GalleryShell" | "LayoutFixtures" | "PackEFixtures";
+  legacyUrl: string;
+  aliases: readonly string[];
+  scenario: readonly string[];
+};
+
+type LockedGroup = {
+  id: string;
+  order: number;
+  label: string;
+  anchor: string;
+  collection: string | null;
+  originalEnglishLabel: string | null;
+  aliases: readonly string[];
+};
+
+declare const __GALLERY_MANIFEST__: {
+  groups: LockedGroup[];
+  assets: LockedAsset[];
+  compatibility: { target: string; parameter: string }[];
+  scenarios: { value: string; label: string; hits: readonly string[] }[];
+};
+
+const manifest = __GALLERY_MANIFEST__;
+const base = import.meta.env.BASE_URL;
+export const galleryLocationChange = "gallery-location-change";
+export const galleryScenarios = manifest.scenarios;
+
+export function subscribeToGalleryLocation(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener(galleryLocationChange, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener(galleryLocationChange, onChange);
+  };
+}
+
+export const galleryLocationHref = () => window.location.href;
+
+export function galleryHref(path = "") {
+  return `${base}${path.replace(/^(?:\.\/|\/)/, "")}`;
+}
+
+export function galleryReferenceHref(href: string) {
+  return /^(?:\.\/|[?#])/.test(href) ? galleryHref(href) : href;
+}
+
+export const layoutFixtureLabels = {
+  list: "清单",
+  split: "分屏审阅",
+  form: "表单",
+  focus: "纸面标尺",
+  grading: "AI 批阅",
+  overlays: "浮层",
+  states: "页面状态",
+} as const;
+
+export type LayoutFixtureId = keyof typeof layoutFixtureLabels;
+
+export type GalleryEntry = {
+  canonicalId: string;
+  flowAnchor: string;
+  legacyHref: string;
+  kind: "sample" | "fixture" | "component";
+  example: GalleryExample;
+  group: string;
+  asset: LockedAsset;
+};
+
+const catalogByLegacyHref = new Map(galleryGroups.flatMap(({ examples, fixture }) =>
+  examples.map((example) => [exampleHref(example, fixture), example] as const)));
+
+export const galleryRouteGroups = [...manifest.groups].sort((left, right) => left.order - right.order).map((group) => ({
+  ...group,
+  entries: manifest.assets.filter((asset) => asset.group === group.id).map((asset): GalleryEntry => {
+    const example = catalogByLegacyHref.get(asset.legacyUrl);
+    if (!example) throw new Error(`Missing Gallery catalog entry for ${asset.legacyUrl}`);
+    return {
+      canonicalId: asset.canonicalId,
+      flowAnchor: asset.kind === "home" ? asset.bareId : asset.canonicalId,
+      legacyHref: asset.legacyUrl,
+      kind: asset.kind === "home" ? "sample" : asset.kind,
+      example,
+      group: group.label,
+      asset,
+    };
+  }),
+}));
+
+export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
+const entriesByCanonicalId = new Map(galleryEntries.map((entry) => [entry.canonicalId, entry]));
+const entriesByLegacyHref = new Map(galleryEntries.map((entry) => [entry.legacyHref, entry]));
+const entriesByFlowAnchor = new Map(galleryEntries.map((entry) => [entry.flowAnchor, entry]));
+
+export function entryForCanonicalId(canonicalId: string) {
+  return entriesByCanonicalId.get(canonicalId);
+}
+
+export function entryForFlowAnchor(anchor: string) {
+  return entriesByFlowAnchor.get(anchor) ?? entryForCanonicalId(anchor);
+}
+
+export function entryForSample(anchor: string) {
+  const entry = entryForFlowAnchor(anchor);
+  return entry?.kind === "sample" ? entry : undefined;
+}
+
+function sampleParameters(canonicalId: string, currentSearch: string) {
+  const current = new URLSearchParams(currentSearch);
+  const params = new URLSearchParams();
+  const parameterTarget = canonicalId === "workbench-search" ? "top-bar" : canonicalId;
+  for (const { target, parameter } of manifest.compatibility) {
+    if (target !== parameterTarget || params.has(parameter)) continue;
+    const value = current.get(parameter);
+    if (value !== null) params.set(parameter, value);
+  }
+  return params;
+}
+
+export function previewHref(canonicalId: string, currentSearch = window.location.search) {
+  const params = sampleParameters(canonicalId, currentSearch);
+  return galleryHref(`preview/${canonicalId}${params.size ? `?${params}` : ""}`);
+}
+
+export function legacyHrefForEntry(entry: GalleryEntry, currentSearch = window.location.search) {
+  const target = new URL(galleryReferenceHref(entry.legacyHref), window.location.origin);
+  for (const [key, value] of sampleParameters(entry.canonicalId, currentSearch)) target.searchParams.set(key, value);
+  return `${target.pathname}${target.search}${target.hash}`;
+}
+
+export function embeddedHref(canonicalId: string, theme: string, density: string) {
+  const params = sampleParameters(canonicalId, window.location.search);
+  params.set("theme", theme);
+  params.set("density", density);
+  return galleryHref(`embedded/${canonicalId}?${params}`);
+}
+
+export function layoutFixtureHref(fixtureId: LayoutFixtureId, preview: boolean, currentSearch = "", fromPathname?: string) {
+  const params = new URLSearchParams(currentSearch);
+  const entry = entriesByLegacyHref.get(`?fixture=${fixtureId}`);
+  if (preview && entry) {
+    params.delete("fixture");
+    return galleryHref(`preview/${entry.canonicalId}${params.size ? `?${params}` : ""}`);
+  }
+  params.set("fixture", fixtureId);
+  const query = `?${params}`;
+  return fromPathname === base ? query : galleryHref(query);
+}
+
+function decodeId(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return "";
+  }
+}
+
+export function galleryAnchor(hash: string) {
+  const anchor = decodeId(hash.replace(/^#/, ""));
+  return anchor === "top-bar" ? "teacher-topbar" : anchor;
+}
+
+export type GalleryView = "components" | "agent" | "review";
+export type GalleryRoute =
+  | { kind: "gallery"; view: GalleryView }
+  | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
+  | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
+  | { kind: "preview"; entry: GalleryEntry }
+  | { kind: "missing"; id: string };
+
+function standaloneRoute(entry: GalleryEntry, preview: boolean, embedded: boolean): GalleryRoute {
+  if (entry.asset.host === "LayoutFixtures") {
+    return { kind: "fixture", fixtureId: entry.example.id as LayoutFixtureId, entry, preview, embedded };
+  }
+  if (entry.asset.host === "PackEFixtures") return { kind: "agent-example", entry, preview, embedded };
+  return { kind: "preview", entry };
+}
+
+export function readGalleryRoute(url: URL): GalleryRoute {
+  const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
+  const standalone = /^(preview|embedded)\/([^/]+)\/?$/.exec(path);
+  if (standalone) {
+    const rawId = standalone[2]!;
+    const id = decodeId(rawId);
+    const entry = entryForCanonicalId(id === "teacher-topbar" ? "top-bar" : id);
+    const embedded = standalone[1] === "embedded";
+    if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
+    return { kind: "missing", id: id || rawId };
+  }
+  if (path && path !== "components" && path !== "components/") return { kind: "missing", id: path };
+
+  const fixture = url.searchParams.get("fixture");
+  const component = url.searchParams.get("component");
+  const entry = entriesByLegacyHref.get(fixture ? `?fixture=${fixture}` : `?component=${component ?? ""}`);
+  if (entry) return standaloneRoute(entry, false, false);
+
+  const view = url.searchParams.get("view");
+  return { kind: "gallery", view: view === "agent" || view === "review" ? view : "components" };
+}

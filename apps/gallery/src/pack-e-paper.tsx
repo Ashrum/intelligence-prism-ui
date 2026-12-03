@@ -2,6 +2,7 @@ import { BasketTrigger, Button, Checkbox, DrawerChannelHost, SplitReviewPane, us
 import { AiStateChip, Confirmation, InlineCitation, Message } from "@ole/ui/ai";
 import { useRef, useState, type MouseEvent } from "react";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls, useNextFrame } from "./gallery-sandbox";
 import { questionDifficultyDistribution } from "./pack-e-paper-statistics";
 
 const questions = [
@@ -31,6 +32,7 @@ function QuestionContent({ question }: { question: Question }) {
 }
 
 export function QuestionBasketExample() {
+  const nextFrame = useNextFrame();
   const basket = useBasketDrawer({ id: basketId, title: "题篮", size: "md" });
   const drawer = useDrawerChannel();
   const [detail, setDetail] = useState<Question>();
@@ -53,7 +55,7 @@ export function QuestionBasketExample() {
   function openQuestion(question: Question) {
     source.current = messageLink.current[question.id];
     setDetail(question);
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+    nextFrame(() => heading.current?.focus({ preventScroll: true }));
   }
 
   function add(id: QuestionId) {
@@ -66,7 +68,7 @@ export function QuestionBasketExample() {
   function remove(id: QuestionId) {
     setItems((previous) => previous.filter((item) => item !== id));
     setSelection((previous) => previous.filter((item) => item !== id));
-    requestAnimationFrame(() => selectAllRef.current?.focus({ preventScroll: true }));
+    nextFrame(() => selectAllRef.current?.focus({ preventScroll: true }));
   }
 
   function openBasketDetail(id: QuestionId, event: MouseEvent<HTMLButtonElement>) {
@@ -78,11 +80,13 @@ export function QuestionBasketExample() {
   return <div className="agent-fixture-stack">
     <header className="agent-controls">
       <BasketTrigger label="题篮" count={items.length} onClick={() => basket.onOpenChange(true)} />
+    </header>
+    <SandboxControls>
       <Button size="sm" variant="outline" onClick={() => {
         if (!expired) setSelection((selected) => selected.filter((id) => id !== "q-axis"));
         setExpired(!expired);
       }}>{expired ? "恢复第一题版本" : "模拟第一题题版失效"}</Button>
-    </header>
+    </SandboxControls>
     <div className="agent-scroll-stage">
       <SplitReviewPane mode={detail ? "secondary" : "primary"}
         primary={<div className="agent-pane">
@@ -98,7 +102,7 @@ export function QuestionBasketExample() {
             <h2 ref={heading} tabIndex={-1} className="text-block-title">{detail.title}</h2>
             <Button size="sm" variant="outline" onClick={() => {
               setDetail(undefined);
-              requestAnimationFrame(() => source.current?.focus({ preventScroll: true }));
+              nextFrame(() => source.current?.focus({ preventScroll: true }));
             }}>返回原消息</Button>
           </header>
           {isAvailable(detail.id) ? <>
@@ -167,6 +171,7 @@ export function QuestionBasketExample() {
 type FixedVersion = { number: number; order: readonly QuestionId[]; linked: boolean };
 
 export function PaperVersionsExample() {
+  const nextFrame = useNextFrame();
   const [order, setOrder] = useState<QuestionId[]>(questions.map(({ id }) => id));
   const [versions, setVersions] = useState<FixedVersion[]>([]);
   const [loseLink, setLoseLink] = useState(false);
@@ -216,22 +221,22 @@ export function PaperVersionsExample() {
     source.current = versionLink.current.get(version.number) ?? null;
     setActiveVersion(version.number);
     setQuestionIndex(undefined);
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+    nextFrame(() => heading.current?.focus({ preventScroll: true }));
   }
 
   function readQuestion(index: number) {
     setQuestionIndex(index);
-    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+    nextFrame(() => heading.current?.focus({ preventScroll: true }));
   }
 
   function back() {
     if (questionIndex !== undefined) {
       const index = questionIndex;
       setQuestionIndex(undefined);
-      requestAnimationFrame(() => questionLink.current.get(index)?.focus({ preventScroll: true }));
+      nextFrame(() => questionLink.current.get(index)?.focus({ preventScroll: true }));
     } else {
       setActiveVersion(undefined);
-      requestAnimationFrame(() => source.current?.focus({ preventScroll: true }));
+      nextFrame(() => source.current?.focus({ preventScroll: true }));
     }
   }
 
@@ -252,9 +257,9 @@ export function PaperVersionsExample() {
             </li>)}
           </ol>
           <div className="agent-controls">
-            <Button size="sm" variant="outline" aria-pressed={loseLink} disabled={confirm} onClick={() => setLoseLink(!loseLink)}>
+            <SandboxControls><Button size="sm" variant="outline" aria-pressed={loseLink} disabled={confirm} onClick={() => setLoseLink(!loseLink)}>
               {loseLink ? "恢复关联端口" : "模拟关联失败"}
-            </Button>
+            </Button></SandboxControls>
             <Button size="sm" disabled={!dirty || confirm} onClick={() => setConfirm(true)}>保存为固定版</Button>
           </div>
           {confirm && <Confirmation title={`确认保存 V${versions.length + 1}`} state="pending" statusLabel="待确认" approveLabel="确认保存" denyLabel="取消"

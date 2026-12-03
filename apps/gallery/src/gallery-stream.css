@@ -1,0 +1,72 @@
+.gallery-stream,
+.gallery-stream-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.gallery-stream { gap: var(--ole-spacing-24); }
+
+.gallery-stream-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+  scroll-margin-block-start: 4rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.gallery-stream-count {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.showcase-frame[data-showcase-in-stream] { contain-intrinsic-size: auto 24rem; }
+.showcase-frame[data-showcase-in-stream]:has(.gallery-embedded-stage) { contain-intrinsic-size: auto 14rem; }
+.showcase-frame[data-showcase-in-stream]:has(.gallery-embedded-frame) { contain-intrinsic-size: auto 42rem; }
+
+.showcase-frame[data-showcase-in-stream]:not(:is([data-showcase-near], [data-showcase-current], :target, :focus-within, :has(> [data-gallery-stage-portals] [data-open]))) {
+  content-visibility: auto;
+}
+
+.gallery-stream .showcase-identity h3 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+
+.showcase-frame[data-showcase-current] {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: var(--ole-border-focus-ring-offset);
+}
+
+.showcase-control-host:empty { display: none; }
+
+.gallery-embedded-stage { min-inline-size: 0; }
+
+.gallery-embedded-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+}
+
+:is(.gallery-embedded-stage, .gallery-embedded-actions) > p {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+
+.gallery-embedded-frame {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: clamp(22rem, 70dvh, 48rem);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-0);
+}
+
+.gallery-embedded-document { min-inline-size: 0; }

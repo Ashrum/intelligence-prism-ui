@@ -3,6 +3,7 @@ import { AiStateChip, InlineCitation, Message, MessageScroller, Tool, Trace, typ
 import { BookOpen, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls, useNextFrame } from "./gallery-sandbox";
 
 const conversations = { a: "单元复习", b: "课堂导入" };
 type Conversation = keyof typeof conversations;
@@ -58,6 +59,7 @@ export function MessageScrollerExample() {
   return <div className="agent-fixture-stack">
     <div className="agent-controls">
       <GallerySelect label="会话" options={conversations} value={session} onValueChange={(next) => { setSession(next); setPosition(""); }} />
+      <SandboxControls>
       <GallerySelect label="初始位置" options={starts} value={start} onValueChange={(next) => { setStart(next); setPosition(""); }} />
       <Button size="sm" variant="outline" onClick={() => {
         const id = ++insertion.current;
@@ -71,6 +73,7 @@ export function MessageScrollerExample() {
         const id = ++received.current;
         change((current) => [...current, { id: `${session}-new-${id}`, author: "Agent", content: `补充建议 ${id} · ${feedback[session]}` }]);
       }}>收到新消息</Button>
+      </SandboxControls>
       <Button size="sm" variant="outline" onClick={() => scroller.current?.scrollToEnd()}>主动回底</Button>
       <Button size="sm" variant="ghost" onClick={() => {
         const current = scroller.current?.getPosition();
@@ -93,7 +96,9 @@ export function MessageExample() {
   const [opened, setOpened] = useState("");
   const human = variant === "teacher";
   return <div className="agent-fixture-stack">
-    <GallerySelect label="消息变体" options={messageOptions} value={variant} onValueChange={(next) => { setVariant(next); setOpened(""); }} />
+    <SandboxControls>
+      <GallerySelect label="消息变体" options={messageOptions} value={variant} onValueChange={(next) => { setVariant(next); setOpened(""); }} />
+    </SandboxControls>
     <div className="agent-fixture-surface">
       <Message align={human ? "end" : "start"} author={variant === "body" ? undefined : human ? "教师" : "Agent"}
         avatar={variant === "body" ? undefined : <Avatar aria-hidden="true"><AvatarFallback>{human ? "师" : "A"}</AvatarFallback></Avatar>}
@@ -120,11 +125,11 @@ export function TraceExample() {
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState("");
   return <div className="agent-fixture-stack">
-    <div className="agent-controls">
+    <SandboxControls>
       <GallerySelect label="过程变体" options={traceOptions} value={variant} onValueChange={(next) => { setVariant(next); setOpen(false); setAction(""); }} />
       <GallerySelect label="过程样式" options={disclosureStyles} value={style} onValueChange={setStyle} />
       {variant === "controlled" && <Button size="sm" variant="outline" onClick={() => setOpen(!open)}>{open ? "宿主收起" : "宿主展开"}</Button>}
-    </div>
+    </SandboxControls>
     <Trace key={variant} variant={style} title="读取习题与教学素材的处理过程" icon={<BookOpen />} status={<AiStateChip tone="info">已读取</AiStateChip>}
       open={variant === "controlled" ? open : undefined} onOpenChange={variant === "controlled" ? setOpen : undefined}
       actions={variant === "controlled" ? <>
@@ -145,10 +150,10 @@ export function ToolExample() {
   const [style, setStyle] = useState<DisclosureStyle>("subtle");
   const [refresh, setRefresh] = useState(0);
   return <div className="agent-fixture-stack">
-    <div className="agent-controls">
+    <SandboxControls>
       <GallerySelect label="工具状态" options={toolOptions} value={status} onValueChange={setStatus} />
       <GallerySelect label="工具样式" options={disclosureStyles} value={style} onValueChange={setStyle} />
-    </div>
+    </SandboxControls>
     <Tool variant={style} title="读取课堂练习记录" icon={<BookOpen />}
       state={status === "noState" ? undefined : { label: toolOptions[status], tone: toolColors[status] }}
       actions={status === "failed" ? <Button size="xs" variant="outline" onClick={() => { setRefresh(refresh + 1); setStatus("complete"); }}>重试工具</Button> : undefined}>
@@ -201,10 +206,10 @@ export function StateChipExample() {
   }
 
   return <div className="agent-fixture-stack">
-    <div className="agent-controls">
+    <SandboxControls>
       <GallerySelect label="状态 tone" options={toneOptions} value={tone} onValueChange={setTone} />
       <Button size="sm" variant="outline" onClick={() => setAllowed(!allowed)}>{allowed ? "禁用登记动作" : "恢复登记动作"}</Button>
-    </div>
+    </SandboxControls>
     <section className="agent-fixture-surface grid gap-3">
       <div className="agent-controls">
         <AiStateChip tone={tone}>{toneOptions[tone].split(" · ")[1]}</AiStateChip>
@@ -244,12 +249,15 @@ export function StateChipExample() {
 const citationModes = { preview: "预览后打开", direct: "直接打开", only: "仅预览", waiting: "Portal 未就绪", disabled: "禁用", denied: "无读取授权" };
 
 export function InlineCitationExample({ portalReady }: { portalReady: boolean }) {
+  const nextFrame = useNextFrame();
   const [variant, setVariant] = useState<keyof typeof citationModes>("preview");
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   return <div className="agent-fixture-stack">
-    <GallerySelect label="引用变体" options={citationModes} value={variant} onValueChange={(next) => { setVariant(next); setOpen(false); }} />
+    <SandboxControls>
+      <GallerySelect label="引用变体" options={citationModes} value={variant} onValueChange={(next) => { setVariant(next); setOpen(false); }} />
+    </SandboxControls>
     <div className="agent-fixture-surface grid gap-3">
       <InlineCitation key={variant} ref={trigger} className="w-fit" label="课堂练习固定版 · V1"
         disabled={variant === "disabled" || variant === "denied"}
@@ -257,7 +265,7 @@ export function InlineCitationExample({ portalReady }: { portalReady: boolean })
         portalReady={portalReady && variant !== "waiting"}
         onOpen={variant === "only" || variant === "denied" ? undefined : () => {
           setOpen(true);
-          requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+          nextFrame(() => heading.current?.focus({ preventScroll: true }));
         }} />
       {open && <section className="grid gap-2">
         <h2 ref={heading} tabIndex={-1} className="text-block-title">已打开固定版 V1</h2>

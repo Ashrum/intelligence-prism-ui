@@ -71,7 +71,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Toggle", { variant: ["outline"], size: ["default"] }),
         controlOptions("TabsList", { variant: ["default"], size: ["default"] }, "Tabs"),
       ],
-      implementation: [shared("coss/button"), shared("coss/field"), demo("draft-confirmation")], recipes: coss("button", "field", "input", "select", "combobox", "alert-dialog"),
+      implementation: [demo("app"), shared("coss/button"), shared("coss/field"), demo("draft-confirmation")], recipes: coss("button", "field", "input", "select", "combobox", "alert-dialog"),
       extension: "OLE 加入 AI、人工接管、内向焦点和忙碌保护。提交后端接本宿主。" },
     { id: "status-labels", label: "状态标签", sample: demo("feedback-demos"), exports: ["Badge"],
       action: "辨识审核依据、异常和数量", states: "常规、轮廓、危险、成功、提示、警告、模型建议、规则核验、人工核验",
@@ -83,7 +83,7 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("badge"), implementation: [shared("coss/badge")], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "导航与选择", examples: [
-    { id: "teacher-topbar", label: "教师工作台顶栏", sample: demo("teacher-topbar-demo"), exports: ["TopBar", "Button", "Badge", "ToggleGroup", "ToggleGroupItem", "Sheet", "Popover"],
+    { id: "teacher-topbar", label: "教师工作台顶栏", sample: demo("teacher-topbar-demo"), exports: ["TopBar", "Button", "Badge", "ToggleGroup", "ToggleGroupItem", "Sheet", "Popover", "Command", "CommandDialog", "CommandDialogTrigger", "CommandDialogPopup", "Kbd"],
       action: "进入功能模块、筛选批阅状态、读取通知", states: "当前入口、互斥选择、批阅提醒、通知未读、窄屏导航",
       options: [
         controlOptions("Button", { variant: ["secondary", "ghost", "outline"], size: ["sm"] }),
@@ -91,7 +91,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Badge", { variant: ["secondary"], size: ["sm"] }),
         controlOptions("ToggleGroup", { variant: ["default"], size: ["sm"] }),
       ],
-      recipes: coss("button", "toggle-group", "sheet", "popover"), implementation: [shared("layout/app-shell")], extension: "模块路由、计数和提醒含义来自工作台示例。" },
+      recipes: coss("button", "toggle-group", "sheet", "popover", "command", "kbd"), implementation: [shared("layout/app-shell"), shared("coss/command")], extension: "模块路由、批阅试卷、计数和提醒为 Gallery 合成数据。" },
     { id: "navigation-buttons", label: "导航按钮", sample: demo("navigation-demos"), exports: ["Button"],
       action: "前往页面、返回组件目录搜索", states: "真实链接、当前页、选中与常规、提醒图标", recipes: coss("button"),
       options: [
@@ -207,7 +207,7 @@ export const componentGroups: GalleryGroup[] = [
     { id: "data-textures", label: "图表加载与刷新 · 再考结果", sample: demo("chart-loading-demo"), exports: ["Button", "Skeleton", "Meter", "Switch"],
       action: "读取再考结果、刷新已显示的柱图、重试或查看空结果", states: "首次加载、刷新时保留旧数据、失败恢复、零值与空结果、斜纹",
       options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
-      implementation: [demo("pack-a-demos"), shared("coss/skeleton"), shared("coss/button")],
+      implementation: [demo("data-texture-demo"), demo("pack-a-demos"), shared("coss/skeleton"), shared("coss/button")],
       recipes: coss("skeleton", "button", "meter"), related: [{ label: "批阅队列进度", href: "./#loading-states" }],
       extension: "沿用 OLE 再考结果柱图的类别、纹理和直接计数。读数单位为项次。" },
     { id: "indicators", label: "进度与仪表", sample: demo("pack-b-demos"), exports: ["Badge", "Progress", "Meter", "MeterTrack", "Toggle", "Button"],

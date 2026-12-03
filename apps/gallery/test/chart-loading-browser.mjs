@@ -18,12 +18,15 @@ for (const width of [1280, 390, 320]) {
       await page.goto(url.href);
       await page.locator(`.gallery[data-ole-context="${theme}"]`).waitFor();
       const demo = page.locator("#data-textures");
-      const figure = demo.getByRole("figure", { name: "再考结果" });
+      const stage = demo.locator('[data-slot="stage"]');
+      const controls = demo.locator('[data-slot="sandbox-controls"]');
+      const figure = stage.getByRole("figure", { name: "再考结果" });
       const table = figure.getByRole("table", { name: "再考结果明细" });
-      const button = (name) => demo.getByRole("button", { name, exact: true });
+      const button = (name) => (name === "刷新结果" || name === "重新演示首次读取" ? controls : stage)
+        .getByRole("button", { name, exact: true });
       const see = (text) => demo.getByText(text, { exact: true }).waitFor();
       const choose = async (name) => {
-        await demo.getByRole("combobox", { name: "下次读取结果" }).press("Enter");
+        await controls.getByRole("combobox", { name: "下次读取结果" }).press("Enter");
         await page.clock.runFor(100);
         await page.getByRole("option", { name, exact: true }).press("Enter");
         await page.clock.runFor(100);
@@ -46,12 +49,12 @@ for (const width of [1280, 390, 320]) {
       await page.clock.install({ time: start });
       await page.clock.pauseAt(new Date(start.getTime() + 1000));
 
-      await button("刷新结果").press("Enter");
+      await button("重新读取再考结果").press("Enter");
       await see("正在刷新再考结果，保留上次读数。");
       assert.equal(await figure.getAttribute("aria-busy"), "true");
-      assert.equal(await button("刷新结果").getAttribute("aria-busy"), "true");
-      assert.equal(await button("刷新结果").locator('[data-slot="button-loading-indicator"]').isVisible(), true);
-      assert.equal(await button("刷新结果").evaluate((el) => el === document.activeElement), true);
+      assert.equal(await button("重新读取再考结果").getAttribute("aria-busy"), "true");
+      assert.equal(await button("重新读取再考结果").locator('[data-slot="button-loading-indicator"]').isVisible(), true);
+      assert.equal(await button("重新读取再考结果").evaluate((el) => el === document.activeElement), true);
       assert.equal(await figure.locator('[data-slot="skeleton"]').count(), 0);
       assert.deepEqual(await numbers(), ["24", "6"]);
       await settle();
@@ -82,7 +85,7 @@ for (const width of [1280, 390, 320]) {
       await see("正在首次读取再考结果。");
       assert.equal(await figure.getByRole("listitem").count(), 0);
       assert.equal(await figure.locator('[data-slot="skeleton"]').count(), 2);
-      assert.equal(await button("刷新结果").getAttribute("aria-busy"), null);
+      assert.equal(await button("重新读取再考结果").getAttribute("aria-busy"), null);
       await settle();
       await see("再考结果 · 0 项次");
       await figure.getByText("查看数据", { exact: true }).press("Enter");
@@ -102,7 +105,7 @@ for (const width of [1280, 390, 320]) {
       assert.equal(await demo.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
       const bounds = await demo.boundingBox();
-      for (const label of ["刷新结果", "重新演示首次读取"]) {
+      for (const label of ["重新读取再考结果", "刷新结果", "重新演示首次读取"]) {
         const action = await button(label).boundingBox();
         assert.ok(action.x >= bounds.x - 1 && action.x + action.width <= bounds.x + bounds.width + 1, label);
       }

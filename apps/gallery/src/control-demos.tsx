@@ -4,19 +4,24 @@ import {
   NumberFieldDecrement, NumberFieldGroup, NumberFieldIncrement, NumberFieldInput, Slider, SliderValue,
 } from "@ole/ui";
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DemoSection } from "./demo-section";
 
 const scoreStep = 5;
 const scoreLabels = ["最低分", "最高分"] as const;
 
 export function SliderDemo() {
+  return <DemoSection id="sliders" title="滑块 · Slider、NumberField" lang="zh"><SliderStage /></DemoSection>;
+}
+
+function SliderStage() {
+  const idPrefix = useId();
   const [speed, setSpeed] = useState(5);
   const [scores, setScores] = useState<[number, number]>([45, 80]);
   const speedRange = { min: 0, max: 20, step: 0.5 };
 
   return (
-    <DemoSection id="sliders" title="滑块 · Slider、NumberField" lang="zh">
+    <>
       <div className="grid max-w-xl gap-(--ole-section-gap)">
         <div className="grid gap-(--ole-inline-gap)">
           <h3 className="text-ui-action">匀速运动</h3>
@@ -55,7 +60,7 @@ export function SliderDemo() {
           <div className="flex flex-wrap gap-(--ole-inline-gap)">
             {scoreLabels.map((label, index) => {
               const isLower = index === 0;
-              const id = isLower ? "gallery-score-min" : "gallery-score-max";
+              const id = `${idPrefix}-${isLower ? "min" : "max"}`;
               const min = isLower ? 0 : scores[0] + scoreStep;
               const max = isLower ? scores[1] - scoreStep : 100;
               return (
@@ -88,7 +93,7 @@ export function SliderDemo() {
           </Slider>
         </div>
       </div>
-    </DemoSection>
+    </>
   );
 }
 
@@ -101,20 +106,26 @@ type DemoStudent = typeof students[number];
 const subjects = ["语文", "数学", "物理", "化学"];
 
 export function SearchablePickerDemo() {
+  return <DemoSection id="searchable-picker" title="可搜索选择器 · Combobox" lang="zh"><SearchablePickerStage /></DemoSection>;
+}
+
+function SearchablePickerStage() {
+  const studentId = useId();
+  const subjectId = useId();
   const [student, setStudent] = useState<DemoStudent | null>(null);
   const [filters, setFilters] = useState(["数学"]);
   return (
-    <DemoSection id="searchable-picker" title="可搜索选择器 · Combobox" lang="zh">
+    <>
       <div className="grid gap-6 lg:grid-cols-2">
         <Field className="grid min-w-0 content-start gap-(--ole-inline-gap)">
-          <FieldLabel htmlFor="gallery-student-search">答卷对应的学生</FieldLabel>
+          <FieldLabel htmlFor={studentId}>答卷对应的学生</FieldLabel>
           <Combobox items={students} value={student} onValueChange={(value, event) => {
             if (event.reason === "escape-key") event.cancel();
             else setStudent(value);
           }}
             itemToStringLabel={(item) => item.name} itemToStringValue={(item) => item.number}
             filter={(item, query) => [item.name, item.number, item.seat].some((value) => value.includes(query.trim()))}>
-            <ComboboxInput id="gallery-student-search" className="w-full" variant="subtle" showClear placeholder="按姓名、学号或座号搜索" startAddon={<Search aria-hidden="true" />}
+            <ComboboxInput id={studentId} className="w-full" variant="subtle" showClear placeholder="按姓名、学号或座号搜索" startAddon={<Search aria-hidden="true" />}
               clearProps={{ "aria-label": "清除已选学生" }} triggerProps={{ "aria-label": "展开学生列表" }} />
             <ComboboxPopup>
               <ComboboxEmpty>未找到学生，请核对姓名或学号。</ComboboxEmpty>
@@ -136,14 +147,14 @@ export function SearchablePickerDemo() {
           </div>
         </Field>
         <Field className="grid min-w-0 content-start gap-(--ole-inline-gap)">
-          <FieldLabel htmlFor="gallery-subject-filters">范围学科</FieldLabel>
+          <FieldLabel htmlFor={subjectId}>范围学科</FieldLabel>
           <Combobox items={subjects} multiple value={filters} onValueChange={(value, event) => {
             if (event.reason === "escape-key") event.cancel();
             else setFilters(value);
           }}>
             <ComboboxChips startAddon={<Search aria-hidden="true" />}>
               {filters.map((value) => <ComboboxChip key={value} removeProps={{ "aria-label": `移除${value}` }}>{value}</ComboboxChip>)}
-              <ComboboxChipsInput id="gallery-subject-filters" placeholder={filters.length ? "添加学科" : "搜索学科"} />
+              <ComboboxChipsInput id={subjectId} placeholder={filters.length ? "添加学科" : "搜索学科"} />
             </ComboboxChips>
             <ComboboxPopup>
               <ComboboxEmpty>没有匹配的学科。</ComboboxEmpty>
@@ -153,6 +164,6 @@ export function SearchablePickerDemo() {
           <span className="text-ui-meta text-muted-foreground" role="status">{filters.length ? `已选 ${filters.length} 门学科` : "全部学科"}</span>
         </Field>
       </div>
-    </DemoSection>
+    </>
   );
 }

@@ -9,13 +9,18 @@ import {
   ToastPrimitive, ToastProvider, Toggle, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
+import { SandboxControls } from "./gallery-sandbox";
 import { GalleryTooltip } from "./gallery-tooltip";
 
 export function ProgressAndBadges() {
+  return <DemoSection id="indicators" title="Badge, Progress and Meter"><ProgressAndBadgesStage /></DemoSection>;
+}
+
+function ProgressAndBadgesStage() {
   const [reviewed, setReviewed] = useState(8);
   const [loading, setLoading] = useState(false);
   return (
-    <DemoSection id="indicators" title="Badge, Progress and Meter">
+    <>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{reviewed} reviewed</Badge>
         <Badge variant="info">Review queue</Badge>
@@ -42,16 +47,20 @@ export function ProgressAndBadges() {
         <Button variant="outline" onClick={() => setReviewed((value) => value === 12 ? 0 : value + 1)}>
           {reviewed === 12 ? "Reset review count" : "Review next assignment"}
         </Button>
-        <Toggle pressed={loading} onPressedChange={setLoading}>Check queue</Toggle>
       </div>
-    </DemoSection>
+      <SandboxControls><Toggle pressed={loading} onPressedChange={setLoading}>Check queue</Toggle></SandboxControls>
+    </>
   );
 }
 
 export function PageStatesDemo() {
+  return <DemoSection id="page-states" title="PageStatePanel"><PageStatesStage /></DemoSection>;
+}
+
+function PageStatesStage() {
   const [feedback, setFeedback] = useState("");
   return (
-    <DemoSection id="page-states" title="PageStatePanel">
+    <>
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <PageStatePanel state="loading" title="Loading" description="Fetching assignment submissions." />
         <PageStatePanel state="empty" title="Empty" description="This class has no assignments yet." />
@@ -64,7 +73,7 @@ export function PageStatesDemo() {
         <PageStatePanel state="forbidden" title="Forbidden" description="Your role cannot view this class." />
       </div>
       <p role="status" className="text-ui-hint text-muted-foreground empty:hidden">{feedback}</p>
-    </DemoSection>
+    </>
   );
 }
 
@@ -82,12 +91,18 @@ function PublishToast({ label, title }: { label: string; title: string }) {
 }
 
 export function ScopedOverlaysDemo() {
+  return <DemoSection id="scoped-overlays" title="Scoped overlays">
+    <ToastProvider toastManager={undefined}><ScopedOverlaysStage /></ToastProvider>
+  </DemoSection>;
+}
+
+function ScopedOverlaysStage() {
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [density, setDensity] = useState<OleDensity>("compact");
   const [action, setAction] = useState("");
 
   return (
-    <DemoSection id="scoped-overlays" title="Scoped overlays">
+    <>
       <p className="text-ui-body text-muted-foreground">
         Open the review dialog and use Escape to close each layer. Change the local theme or density in the review options.
       </p>
@@ -103,7 +118,6 @@ export function ScopedOverlaysDemo() {
                   <DialogDescription>Choose a review option, schedule a date or send a notification.</DialogDescription>
                 </DialogHeader>
                 <DialogPanel className="grid gap-(--ole-inline-gap)">
-                  <PortalScope container={undefined}>
                     <ToastProvider>
                       <div className="flex flex-wrap items-center gap-(--ole-inline-gap)">
                         <Popover>
@@ -140,7 +154,6 @@ export function ScopedOverlaysDemo() {
                       </div>
                       <p role="status" className="text-ui-hint empty:hidden">{action}</p>
                     </ToastProvider>
-                  </PortalScope>
                 </DialogPanel>
               </DialogPopup>
             </Dialog>
@@ -152,9 +165,7 @@ export function ScopedOverlaysDemo() {
                   <SheetDescription>Choose the next review date.</SheetDescription>
                 </SheetHeader>
                 <SheetPanel>
-                  <PortalScope container={undefined}>
                     <DatePicker label="Next review date" formatLocale="en" />
-                  </PortalScope>
                 </SheetPanel>
               </SheetPopup>
             </Sheet>
@@ -166,7 +177,6 @@ export function ScopedOverlaysDemo() {
                   <DrawerDescription>Confirm the scoring criteria before returning this assignment.</DrawerDescription>
                 </DrawerHeader>
                 <DrawerPanel>
-                  <PortalScope container={undefined}>
                     <Popover>
                       <PopoverTrigger render={<Button variant="outline" />}>Scoring criteria</PopoverTrigger>
                       <PopoverPopup align="start" className="w-60">
@@ -174,7 +184,6 @@ export function ScopedOverlaysDemo() {
                         <p className="mt-2 text-ui-body">Check that the method and final answer are both recorded.</p>
                       </PopoverPopup>
                     </Popover>
-                  </PortalScope>
                 </DrawerPanel>
               </DrawerPopup>
             </Drawer>
@@ -182,6 +191,6 @@ export function ScopedOverlaysDemo() {
         </PortalScope>
       </div>
       <div><PublishToast label="Show gallery notification" title="Assignment saved" /></div>
-    </DemoSection>
+    </>
   );
 }

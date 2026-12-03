@@ -5,6 +5,7 @@ import {
 } from "@ole/ui";
 import { AiStateChip, Message } from "@ole/ui/ai";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls } from "./gallery-sandbox";
 
 const scenarios = { ready: "目录可用", failed: "首次失败", empty: "空目录", forbidden: "无权限" };
 type DirectoryScenario = keyof typeof scenarios;
@@ -50,13 +51,17 @@ export function ConversationDirectoryExample() {
   return <div className="agent-fixture-stack">
     <header className="agent-controls">
       <Button size="sm" variant="outline" onClick={openDirectory}>打开会话目录</Button>
+    </header>
+    <SandboxControls>
       <GallerySelect label="目录条件" options={scenarios} value={scenario} onValueChange={(next) => {
+        window.clearTimeout(timeout.current);
         failedFirstRead.current = false;
         setScenario(next);
+        setStatus(next);
         setCreated([]);
         setSession(next === "empty" || next === "forbidden" ? undefined : sessions[0]);
       }} />
-    </header>
+    </SandboxControls>
     <section className="agent-fixture-surface grid gap-3" aria-label="当前会话">
       <div className="agent-controls">
         <h2 className="text-block-title">{session?.title ?? "尚未打开会话"}</h2>
@@ -143,7 +148,9 @@ export function ExternalLinkExample({ portalReady }: { portalReady: boolean }) {
               <DialogDescription className="wrap-anywhere"><bdi>{target}</bdi></DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button variant="ghost" size="sm" onClick={() => changeAccess(false)}>模拟权限变更</Button>
+              <div role="group" aria-label="演示设置" data-slot="sandbox-controls">
+                <Button variant="ghost" size="sm" data-role="sandbox-control" onClick={() => changeAccess(false)}>模拟权限变更</Button>
+              </div>
               <DialogClose render={<Button ref={cancel} variant="outline">取消</Button>} />
               <Button onClick={confirm}>打开链接</Button>
             </DialogFooter>
@@ -151,12 +158,12 @@ export function ExternalLinkExample({ portalReady }: { portalReady: boolean }) {
         </Dialog>
       </Message>
       <Field><FieldLabel>对话草稿</FieldLabel><Input value={draft} onChange={(event) => setDraft(event.target.value)} /></Field>
-      <div className="agent-controls">
+      <SandboxControls>
         <Button ref={accessButton} size="sm" variant="outline" onClick={() => changeAccess(!authorised)}>
           {authorised ? "撤销站外链接权限" : "恢复站外链接权限"}
         </Button>
-        <p role="status" className="text-sm text-muted-foreground">已打开 {opens} 次。{receipt}</p>
-      </div>
+      </SandboxControls>
+      <p role="status" className="text-sm text-muted-foreground">已打开 {opens} 次。{receipt}</p>
     </section>
   </div>;
 }

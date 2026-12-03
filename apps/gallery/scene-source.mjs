@@ -7,10 +7,14 @@ import { catalogSourcePaths } from "./src/gallery-catalog.ts";
 /** @returns {import("vite").Plugin} */
 export function gallerySceneSource() {
   let development = false;
+  let base = "/";
   return {
     name: "ole-gallery-scene-source",
     enforce: "pre",
-    configResolved(config) { development = config.command === "serve"; },
+    configResolved(config) {
+      development = config.command === "serve";
+      base = config.base;
+    },
     load(id) {
       const suffix = "?scene-source";
       if (!id.endsWith(`/layout-fixtures.tsx${suffix}`)) return;
@@ -50,7 +54,7 @@ export function gallerySceneSource() {
             bytes = blob.stdout;
           }
           this.emitFile({ type: "asset", fileName, source: bytes });
-          paths[path] = `./${fileName}`;
+          paths[path] = `${base}${fileName}`;
         }
       }
       return `export default ${JSON.stringify({ revision, baseRevision, unbound, lines, uiVersion, paths })};`;

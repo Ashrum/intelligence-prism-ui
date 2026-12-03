@@ -1,6 +1,6 @@
 import {
   Alert, AlertAction, AlertDescription, AlertTitle, Badge, Button, Popover, PopoverClose,
-  PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive, Toggle,
+  PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive, ToastProvider, Toggle,
 } from "@ole/ui";
 import {
   Bookmark, BookmarkCheck, CircleAlert, CircleCheck, Info, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { DemoSection } from "./demo-section";
+import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { TeacherBellIcon } from "./teacher-topbar-demo";
@@ -66,6 +67,12 @@ const noticeStates = { unread: "有未读", read: "全部已读" };
 type NoticeState = keyof typeof noticeStates;
 
 export function ReminderDemo() {
+  return <DemoSection id="reminders" title="提醒气泡 · Tooltip、Popover、Toast" lang="zh">
+    <ToastProvider toastManager={undefined}><ReminderStage /></ToastProvider>
+  </DemoSection>;
+}
+
+function ReminderStage() {
   const [noticeState, setNoticeState] = useState<NoticeState>("unread");
   const [saved, setSaved] = useState(false);
   const unread = noticeState === "unread";
@@ -77,10 +84,12 @@ export function ReminderDemo() {
   }
 
   return (
-    <DemoSection id="reminders" title="提醒气泡 · Tooltip、Popover、Toast" lang="zh">
+    <>
       <div className="flex flex-wrap items-center gap-(--ole-section-gap)">
-        <GallerySelect label="通知状态" showLabel options={noticeStates}
-          value={noticeState} onValueChange={setNoticeState} />
+        <SandboxControls>
+          <GallerySelect label="通知状态" showLabel options={noticeStates}
+            value={noticeState} onValueChange={setNoticeState} />
+        </SandboxControls>
         <Popover>
           <PopoverTrigger render={<Button variant="ghost" size="icon-sm" />}
             aria-label={unread ? "通知，有未读" : "通知"}>
@@ -103,15 +112,19 @@ export function ReminderDemo() {
           {saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}保存个人提醒
         </GalleryTooltip>
       </div>
-    </DemoSection>
+    </>
   );
 }
 
 export function InlineAlertDemo() {
+  return <DemoSection id="inline-alerts" title="页内提示条 · Alert" lang="zh"><InlineAlertStage /></DemoSection>;
+}
+
+function InlineAlertStage() {
   const [manual, setManual] = useState(false);
 
   return (
-    <DemoSection id="inline-alerts" title="页内提示条 · Alert" lang="zh">
+    <>
       <div className="grid gap-(--ole-inline-gap)">
         <Alert role="note">
           <AlertTitle>草稿自动保存</AlertTitle>
@@ -140,6 +153,6 @@ export function InlineAlertDemo() {
           <AlertDescription>补齐该页后再提交这一份答卷。</AlertDescription>
         </Alert>
       </div>
-    </DemoSection>
+    </>
   );
 }

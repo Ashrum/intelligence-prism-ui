@@ -16,7 +16,8 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       page.on("pageerror", (error) => errors.push(error.message));
       await page.clock.install({ time: new Date(start) });
       await page.goto(url.href);
-      const demo = page.locator("#loading-states");
+      const frame = page.locator("#loading-states");
+      const demo = frame.locator('[data-slot="stage"]');
       const main = (name) => demo.getByRole("button", { name, exact: true });
       const progress = demo.getByRole("progressbar", { name: "批阅完成进度" });
       const list = demo.getByRole("region", { name: "答卷清单" });
@@ -50,6 +51,10 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       assert.equal(await rows.count(), 4);
       assert.equal(await list.locator('[data-slot="skeleton"]').count(), 0);
       assert.equal(await progress.getAttribute("aria-valuemax"), "4");
+      assert.equal(await progress.getAttribute("aria-valuenow"), "0");
+      assert.equal(await rows.filter({ hasText: "待批阅" }).count(), 4);
+      assert.ok(await focused(main("开始批阅")));
+      await main("开始批阅").press("Enter");
       for (const done of [1, 1, 2, 3]) {
         await page.clock.runFor(1800);
         assert.equal(await progress.getAttribute("aria-valuenow"), String(done));
@@ -73,7 +78,7 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       await main("重新演练").press("Enter");
       assert.equal(await rows.count(), 0);
       assert.equal(await progress.getAttribute("aria-valuenow"), null);
-      assert.ok(await demo.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      assert.ok(await frame.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
@@ -86,7 +91,7 @@ test("cancelling waits for a receipt and resumes without replaying a completed r
     const start = Date.UTC(2030, 1, 1);
     await page.clock.install({ time: new Date(start) });
     await page.goto(url.href);
-    const demo = page.locator("#loading-states");
+    const demo = page.locator('#loading-states [data-slot="stage"]');
     const button = (name) => demo.getByRole("button", { name, exact: true });
     const status = demo.getByRole("status");
     const progress = demo.getByRole("progressbar");
@@ -103,6 +108,7 @@ test("cancelling waits for a receipt and resumes without replaying a completed r
 
     await restart.press("Enter");
     await page.clock.runFor(2500);
+    await button("开始批阅").press("Enter");
     await button("正在批阅").waitFor();
     await page.clock.runFor(1800);
     assert.equal(await progress.getAttribute("aria-valuenow"), "1");

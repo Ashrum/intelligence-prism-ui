@@ -1,47 +1,83 @@
 import {
-  AppShell, Button, PageHeader, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
-  Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger, workbenchLayout, type OleDensity,
+  Button, PortalScope, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger, type OleDensity,
 } from "@ole/ui";
-import { ClipboardList, Info, LayoutGrid, PanelLeftOpen, Workflow } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
-import { ComponentDirectory, ReferenceLinks, componentDirectorySearchId } from "./gallery-index";
+import { ArrowLeft, ClipboardList, Info, LayoutGrid, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Workflow } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { ComponentDirectory, EmptyGalleryResults, GalleryScenarioFilters, ReferenceLinks } from "./gallery-index";
+import {
+  GalleryNavigationContext, componentDirectorySearchId, galleryLinkHref, linkToGalleryView, useGalleryFilters,
+} from "./gallery-filters";
+import { hasOpenModal, isSearchShortcut } from "./gallery-keyboard";
 import { releaseReferences } from "./gallery-pack-e-catalog";
+import { galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
 
+export { useGalleryNavigation } from "./gallery-filters";
+
 const views = {
-  components: { href: "./", label: "组件", short: "组件", icon: LayoutGrid, title: "组件 Gallery" },
-  agent: { href: "?view=agent", label: "Agent 操作样例", short: "Agent", icon: Workflow, title: "OLE Agent 操作样例" },
-  review: { href: "?view=review", label: "验收清单", short: "验收", icon: ClipboardList, title: "验收清单" },
+  components: { label: "组件", short: "组件", icon: LayoutGrid, title: "组件 Gallery" },
+  agent: { label: "Agent 操作样例", short: "Agent", icon: Workflow, title: "OLE Agent 操作样例" },
+  review: { label: "验收清单", short: "验收", icon: ClipboardList, title: "验收清单" },
 } as const;
 
-export type GalleryView = keyof typeof views;
-
 const directoryHash = `#${componentDirectorySearchId}`;
-const directoryRailQuery = `(min-width: ${workbenchLayout.desktopWidth}px)`;
-const hasDirectoryRail = () => window.matchMedia(directoryRailQuery).matches;
+const directoryRailQuery = "(min-width: 1280px)";
+const compactToolbarQuery = "(width < 760px)";
 
-function subscribeToDirectoryRail(onChange: () => void) {
-  const media = window.matchMedia(directoryRailQuery);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
+function useMediaQuery(query: string) {
+  return useSyncExternalStore((onChange) => {
+    const media = window.matchMedia(query);
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, () => window.matchMedia(query).matches);
 }
 
 function isPlainLinkClick(event: MouseEvent) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-function GalleryViewNavigation({ view }: { view: GalleryView }) {
+function GalleryViewNavigation({ view, location, navigate }: {
+  view: GalleryView;
+  location: URL;
+  navigate: (url: URL, view: GalleryView) => void;
+}) {
   return <nav className="gallery-view-navigation" aria-label="Gallery 页面">
-    {Object.entries(views).map(([key, { href, label, short, icon: Icon }]) => (
-      <Button key={key} variant={view === key ? "secondary" : "ghost"} size="xs" aria-label={label} title={label}
-        aria-current={view === key ? "page" : undefined} render={<a href={href} />}>
+    {(Object.keys(views) as GalleryView[]).map((key) => {
+      const { label, short, icon: Icon } = views[key];
+      const href = linkToGalleryView(location, key);
+      return <Button key={key} variant={view === key ? "secondary" : "ghost"} size="xs" aria-label={label} title={label}
+        aria-current={view === key ? "page" : undefined} render={<a href={galleryLinkHref(href)} onClick={(event) => {
+          if (!isPlainLinkClick(event)) return;
+          event.preventDefault();
+          navigate(href, key);
+        }} />}>
         <span className="gallery-nav-label">{label}</span>
         <span className="gallery-nav-short" aria-hidden="true">{short}</span>
         <Icon className="gallery-nav-icon" aria-hidden="true" />
-      </Button>
-    ))}
+      </Button>;
+    })}
   </nav>;
+}
+
+function Wordmark() {
+  return <a href={galleryHref()} className="wordmark" aria-label="OLE UI Gallery">
+    <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span><span className="wordmark-label">OLE UI</span>
+  </a>;
+}
+
+function GalleryPreferences({ children }: { children: ReactNode }) {
+  const compact = useMediaQuery(compactToolbarQuery);
+  if (!compact) return <div className="gallery-preferences">{children}</div>;
+  return <Popover>
+    <PopoverTrigger aria-label="主题与密度" title="主题与密度" render={<Button size="icon-sm" variant="ghost" />}>
+      <SlidersHorizontal aria-hidden="true" />
+    </PopoverTrigger>
+    <PopoverPopup align="end" className="gallery-preference-popup">
+      <div><PopoverTitle>主题与密度</PopoverTitle><div className="gallery-preferences">{children}</div></div>
+    </PopoverPopup>
+  </Popover>;
 }
 
 function GalleryProvenance() {
@@ -81,119 +117,306 @@ function GalleryProvenance() {
   );
 }
 
-export function GalleryShell({ view, theme, density, themeSelector, children }: {
+type GallerySurfaceProps = { theme: "light" | "dark"; density: OleDensity; children: ReactNode };
+
+function GallerySurface({ theme, density, children, onSkipToContent }: GallerySurfaceProps & {
+  onSkipToContent?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const portals = useRef<HTMLDivElement>(null);
+  return <div className="gallery gallery-shell" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
+    <PortalScope container={portals} oleContext={theme} oleDensity={density}>
+      <a className="skip-link" href="#gallery-main" onClick={onSkipToContent}>跳转到内容</a>
+      {children}
+    </PortalScope>
+    <div ref={portals} data-gallery-portals="" />
+  </div>;
+}
+
+export function GalleryPreview({ theme, density, preferences, title, legacyHref, missingId, focusStage, children }: GallerySurfaceProps & {
+  preferences: ReactNode;
+  title: string;
+  legacyHref?: string;
+  missingId?: string;
+  focusStage?: boolean;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (missingId) heading.current?.focus();
+    else if (focusStage) main.current?.querySelector<HTMLElement>('[data-slot="stage"]')?.focus({ preventScroll: true });
+  }, [focusStage, missingId]);
+  return <GallerySurface theme={theme} density={density}>
+    <header className="gallery-topbar" data-slot="gallery-topbar">
+      <Wordmark />
+      <div className="gallery-topbar-actions"><GalleryPreferences>{preferences}</GalleryPreferences><GalleryProvenance /></div>
+    </header>
+    <main ref={main} id="gallery-main" className="gallery-main" tabIndex={-1}
+      data-slot={missingId ? "gallery-preview-error" : "gallery-preview"}>
+      <div className="gallery-canvas">
+        <div className="gallery-preview-heading">
+          <Button variant="ghost" size="sm" render={<a href={galleryHref("components")} />}><ArrowLeft aria-hidden="true" />返回组件 Gallery</Button>
+          <h1 ref={heading} className="gallery-page-title" tabIndex={missingId ? -1 : undefined}>{title}</h1>
+          {missingId && <p>预览 ID <code>{missingId}</code> 暂无独立页面。</p>}
+          {legacyHref && <Button variant="outline" size="sm" render={<a href={galleryReferenceHref(legacyHref)} />}>在原入口打开样例</Button>}
+        </div>
+        {children}
+      </div>
+    </main>
+  </GallerySurface>;
+}
+
+export function GalleryShell({ view, theme, density, preferences, children }: GallerySurfaceProps & {
   view: GalleryView;
-  theme: "light" | "dark";
-  density: OleDensity;
-  themeSelector: ReactNode;
-  children: ReactNode;
+  preferences: ReactNode;
 }) {
   const components = view === "components";
-  const inlineDirectory = useSyncExternalStore(subscribeToDirectoryRail, hasDirectoryRail);
-  const [directoryQuery, setDirectoryQuery] = useState("");
+  const inlineDirectory = useMediaQuery(directoryRailQuery);
+  const navigation = useGalleryFilters(view);
   const [directoryOpen, setDirectoryOpen] = useState(false);
+  const [railExpanded, setRailExpanded] = useState(true);
+  const [restoration, setRestoration] = useState(0);
+  const [focusRequest, setFocusRequest] = useState<{ anchor: string; cold?: boolean } | null>(null);
+  const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const directoryTrigger = useRef<HTMLButtonElement>(null);
-  const pendingAnchor = useRef<string | null>(null);
+  const searchOrigin = useRef<HTMLElement | null>(null);
+  const pendingSearchFocus = useRef(false);
+  const pendingAnchor = useRef<typeof focusRequest>(null);
+  const presentedHash = useRef<{ key: string; anchor: string | undefined } | null>(null);
+  const stageFocusHash = useRef<string | null>(null);
+
+  const focusInlineSearch = useCallback(() => {
+    if (search.current) search.current.focus();
+    else pendingSearchFocus.current = true;
+    setRailExpanded(true);
+  }, []);
+  const attachSearch = useCallback((node: HTMLInputElement | null) => {
+    search.current = node;
+    if (node && inlineDirectory && pendingSearchFocus.current) {
+      pendingSearchFocus.current = false;
+      node.focus();
+    }
+  }, [inlineDirectory]);
+
+  const showSearch = useCallback((rememberOrigin: boolean) => {
+    const current = document.activeElement;
+    if (rememberOrigin && current instanceof HTMLElement && current !== document.body && current !== search.current) searchOrigin.current = current;
+    if (inlineDirectory) focusInlineSearch();
+    else setDirectoryOpen(true);
+  }, [focusInlineSearch, inlineDirectory]);
+
+  const presentAnchor = useCallback((anchor: string, cold = false) => {
+    if (anchor === componentDirectorySearchId) {
+      pendingAnchor.current = null;
+      setFocusRequest(null);
+      showSearch(false);
+    } else if (directoryOpen && !inlineDirectory) {
+      pendingAnchor.current = { anchor, cold };
+      setDirectoryOpen(false);
+    } else {
+      setFocusRequest({ anchor, cold });
+    }
+  }, [directoryOpen, inlineDirectory, showSearch]);
 
   useEffect(() => {
     if (inlineDirectory) setDirectoryOpen(false);
-    if (!components) return;
-    let active = true;
-    let frame = 0;
-    const followHash = () => {
-      if (window.location.hash === directoryHash) {
-        if (inlineDirectory) search.current?.focus();
-        else setDirectoryOpen(true);
-      } else if (window.location.hash) {
-        document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-      }
-    };
-    followHash();
-    const initialHash = window.location.hash;
-    if (initialHash && initialHash !== directoryHash) {
-      // Font loading can shift tall demos above a deep link before the first paint settles.
-      void document.fonts.ready.then(() => {
-        if (!active) return;
-        frame = requestAnimationFrame(() => {
-          if (window.location.hash === initialHash) followHash();
-        });
-      });
+  }, [inlineDirectory]);
+
+  useLayoutEffect(() => {
+    function noteFocusOwner(event: Event) {
+      if (event instanceof CustomEvent && event.detail?.focusOwner === "stage") stageFocusHash.current = window.location.hash;
     }
-    window.addEventListener("hashchange", followHash);
+    function clearFocusOwner() { stageFocusHash.current = null; }
+    function restore() {
+      clearFocusOwner();
+      setRestoration((previous) => previous + 1);
+    }
+    // Record focus ownership before the location subscribers schedule a render.
+    window.addEventListener(galleryLocationChange, noteFocusOwner, true);
+    window.addEventListener("hashchange", clearFocusOwner, true);
+    window.addEventListener("popstate", restore);
+    return () => {
+      window.removeEventListener(galleryLocationChange, noteFocusOwner, true);
+      window.removeEventListener("hashchange", clearFocusOwner, true);
+      window.removeEventListener("popstate", restore);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const { anchor, url } = navigation;
+    const stageOwnsFocus = stageFocusHash.current === url.hash;
+    stageFocusHash.current = null;
+    const key = `${view}|${url.hash}|${restoration}`;
+    const previous = presentedHash.current;
+    if (previous?.key === key) return;
+    presentedHash.current = { key, anchor };
+    if (anchor && !stageOwnsFocus) presentAnchor(anchor, !previous);
+    else {
+      pendingAnchor.current = null;
+      setFocusRequest(null);
+      if (!anchor && previous?.anchor === componentDirectorySearchId) setDirectoryOpen(false);
+    }
+  }, [navigation.anchor, navigation.url.href, presentAnchor, restoration, view]);
+
+  useEffect(() => {
+    if (!focusRequest) return;
+    const { anchor, cold } = focusRequest;
+    let active = true;
+    let observer: MutationObserver | undefined;
+    function focusTarget() {
+      const target = document.getElementById(anchor);
+      if (!target || !main.current?.contains(target)) return false;
+      // The historic color link targets a heading inside the Foundations Stage.
+      if (anchor === "prism-colors") target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: cold || reducedMotion ? "instant" : "smooth" });
+      if (cold && document.fonts.status === "loading") void document.fonts.ready.then(() => {
+        if (active && document.activeElement === target) target.scrollIntoView({ behavior: "instant" });
+      });
+      return true;
+    }
+    const frame = requestAnimationFrame(() => {
+      if (focusTarget() || !main.current) return;
+      observer = new MutationObserver(() => { if (focusTarget()) observer?.disconnect(); });
+      observer.observe(main.current, { childList: true, subtree: true });
+    });
     return () => {
       active = false;
       cancelAnimationFrame(frame);
-      window.removeEventListener("hashchange", followHash);
+      observer?.disconnect();
     };
-  }, [components, inlineDirectory]);
+  }, [focusRequest]);
 
-  function returnToDirectory(event: MouseEvent<HTMLDivElement>) {
-    if (!(event.target instanceof Element) || !event.target.closest(`a[href="${directoryHash}"]`) || !isPlainLinkClick(event)) return;
-    event.preventDefault();
-    if (window.location.hash !== directoryHash) window.history.pushState(null, "", directoryHash);
-    if (inlineDirectory || directoryOpen) search.current?.focus();
-    else setDirectoryOpen(true);
-  }
+  const openSearch = useCallback(() => {
+    const current = new URL(window.location.href);
+    if (components) {
+      showSearch(true);
+      current.hash = directoryHash;
+      navigation.navigate(current);
+    } else navigation.navigate(linkToGalleryView(current, "components", directoryHash), "components");
+  }, [components, navigation.navigate, showSearch]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || hasOpenModal()) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (inlineDirectory && event.key === "Escape" && document.activeElement === search.current && searchOrigin.current) {
+        event.preventDefault();
+        searchOrigin.current.focus();
+        searchOrigin.current = null;
+      } else if (isSearchShortcut(event) && !target?.closest('[data-slot="stage"], [data-gallery-stage-portals]')) {
+        event.preventDefault();
+        openSearch();
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [inlineDirectory, openSearch]);
 
   function openDirectoryResult(event: MouseEvent<HTMLAnchorElement>) {
     if (!isPlainLinkClick(event)) return;
     const target = new URL(event.currentTarget.href);
-    if (target.pathname === window.location.pathname && target.search === window.location.search && target.hash) {
-      event.preventDefault();
-      pendingAnchor.current = target.hash;
-      if (window.location.hash !== target.hash) window.history.pushState(null, "", target.hash);
+    event.preventDefault();
+    const sameAnchor = target.hash === window.location.hash;
+    navigation.navigate(target);
+    if (sameAnchor) presentAnchor(galleryAnchor(target.hash));
+  }
+
+  function navigateInCanvas(event: MouseEvent<HTMLElement>) {
+    if (!isPlainLinkClick(event) || !(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>("a[href]");
+    const href = link?.getAttribute("href");
+    if (!link || !href || link.target || link.hasAttribute("download")) return;
+    const target = new URL(link.href);
+    let current = new URL(window.location.href);
+    let nextView = view;
+    if (!target.hash || target.origin !== current.origin) return;
+    if (!href.startsWith("#")) {
+      const galleryPath = [galleryHref(), galleryHref("components"), galleryHref("components/")].includes(target.pathname);
+      if (!galleryPath || target.searchParams.has("fixture") ||
+        target.searchParams.has("component") || target.searchParams.has("view")) return;
+      if (!components) {
+        nextView = "components";
+        current = linkToGalleryView(current, nextView);
+      }
+      for (const [key, value] of target.searchParams) current.searchParams.set(key, value);
     }
-    setDirectoryOpen(false);
+    event.preventDefault();
+    const sameAnchor = target.hash === current.hash;
+    current.hash = target.hash;
+    if (target.hash === directoryHash) searchOrigin.current = null;
+    navigation.navigate(current, nextView);
+    if (sameAnchor && navigation.anchor) presentAnchor(navigation.anchor);
   }
 
   function finishDirectoryClose(open: boolean) {
-    if (open || !pendingAnchor.current) return;
-    // Wait for the Sheet to release its modal focus boundary.
-    requestAnimationFrame(() => {
-      if (!pendingAnchor.current) return;
-      const section = document.getElementById(pendingAnchor.current.slice(1));
-      pendingAnchor.current = null;
-      section?.focus({ preventScroll: true });
-      section?.scrollIntoView();
-    });
+    if (open) return;
+    searchOrigin.current = null;
+    const request = pendingAnchor.current;
+    if (!request) return;
+    pendingAnchor.current = null;
+    setFocusRequest(request);
   }
 
-  const directory = <ComponentDirectory query={directoryQuery} onQueryChange={setDirectoryQuery} searchRef={search} shortLabels={inlineDirectory}
-    onNavigate={inlineDirectory ? undefined : openDirectoryResult} />;
+  const directory = <ComponentDirectory searchRef={attachSearch} shortLabels={inlineDirectory}
+    onNavigate={openDirectoryResult} onClear={() => search.current?.focus()} />;
 
   return (
-    <div className="gallery gallery-shell" data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
-      <a className="skip-link" href="#gallery-main">跳转到内容</a>
+    <GalleryNavigationContext.Provider value={navigation}>
+    <GallerySurface theme={theme} density={density} onSkipToContent={navigateInCanvas}>
       <Sheet open={directoryOpen && !inlineDirectory} onOpenChange={setDirectoryOpen} onOpenChangeComplete={finishDirectoryClose}>
-        <AppShell mode="standard" surface="layer0" oleContext={theme} oleDensity={density} l2Label="组件目录"
-          l2={components ? <div className="gallery-directory-rail">{inlineDirectory && directory}</div> : undefined}
-          navigationEntry={components && !inlineDirectory ? (
-            <SheetTrigger ref={directoryTrigger} aria-label="组件目录" title="组件目录" render={<Button size="icon-sm" variant="ghost" />}>
-              <PanelLeftOpen aria-hidden="true" />
-            </SheetTrigger>
-          ) : undefined}
-          topBar={{
-            navigation: <a href="./" className="wordmark" aria-label="OLE UI Gallery">
-              <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span><span>OLE UI</span>
-            </a>,
-            context: <GalleryViewNavigation view={view} />,
-            actions: <div className="gallery-topbar-actions">{themeSelector}<GalleryProvenance /></div>,
-          }}
-          overlays={components && !inlineDirectory && (
-            <SheetPopup side="left" className="max-w-[20rem]" initialFocus={search}
-              finalFocus={() => pendingAnchor.current ? false : directoryTrigger.current ?? true}
-              closeProps={{ "aria-label": "关闭组件目录" }}>
-              <SheetHeader><SheetTitle>组件目录</SheetTitle></SheetHeader>
-              <div className="gallery-directory-drawer">{directory}</div>
-            </SheetPopup>
-          )}>
-          <div className="gallery-canvas" id="gallery-main" tabIndex={-1} onClick={components ? returnToDirectory : undefined}>
-            <div className="gallery-page-heading"><PageHeader title={views[view].title} surface="transparent" /></div>
-            {children}
+        <header className="gallery-topbar" data-slot="gallery-topbar">
+          <div className="gallery-brand">
+            {components && (inlineDirectory ? (
+              <Button size="icon-sm" variant="ghost" aria-controls="gallery-directory-rail" aria-expanded={railExpanded}
+                aria-label={railExpanded ? "折叠组件目录" : "展开组件目录"} title={railExpanded ? "折叠组件目录" : "展开组件目录"}
+                onClick={() => setRailExpanded((before) => !before)}>
+                {railExpanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
+              </Button>
+            ) : (
+              <SheetTrigger ref={directoryTrigger} aria-label="组件目录" title="组件目录" render={<Button size="icon-sm" variant="ghost" />}>
+                <PanelLeftOpen aria-hidden="true" />
+              </SheetTrigger>
+            ))}
+            <Wordmark />
           </div>
-        </AppShell>
+          <GalleryViewNavigation view={view} location={navigation.url} navigate={navigation.navigate} />
+          <div className="gallery-topbar-actions">
+            <Button size="icon-sm" variant="ghost" aria-label="搜索组件" title="搜索组件" aria-keyshortcuts="Control+K Meta+K"
+              render={components ? undefined : <a href={galleryLinkHref(linkToGalleryView(navigation.url, "components", directoryHash))} />}
+              onClick={(event) => {
+                if (!isPlainLinkClick(event)) return;
+                event.preventDefault();
+                openSearch();
+              }}><Search aria-hidden="true" /></Button>
+            <GalleryPreferences>{preferences}</GalleryPreferences>
+            <GalleryProvenance />
+          </div>
+        </header>
+        <div className="gallery-content" data-directory={components && inlineDirectory && railExpanded ? "expanded" : undefined}>
+          {components && <nav id="gallery-directory-rail" className="gallery-directory-rail" aria-label="组件目录"
+            hidden={!inlineDirectory || !railExpanded}>{inlineDirectory && railExpanded && directory}</nav>}
+          <main ref={main} id="gallery-main" className="gallery-main" tabIndex={-1} onClick={navigateInCanvas}>
+            <div className="gallery-canvas">
+              <h1 className="gallery-page-title">{views[view].title}</h1>
+              {components && <GalleryScenarioFilters announceCount={!inlineDirectory || !railExpanded}
+                onClear={() => (search.current ?? main.current)?.focus({ preventScroll: true })} />}
+              {components && !navigation.matchedCanonicalIds.size && <EmptyGalleryResults />}
+              {children}
+            </div>
+          </main>
+        </div>
+        {components && !inlineDirectory && (
+          <SheetPopup side="left" className="max-w-[20rem]" initialFocus={search}
+            finalFocus={() => pendingAnchor.current ? false : directoryTrigger.current ?? true}
+            closeProps={{ "aria-label": "关闭组件目录" }}>
+            <SheetHeader><SheetTitle>组件目录</SheetTitle></SheetHeader>
+            <div className="gallery-directory-drawer">{directory}</div>
+          </SheetPopup>
+        )}
       </Sheet>
-    </div>
+    </GallerySurface>
+    </GalleryNavigationContext.Provider>
   );
 }

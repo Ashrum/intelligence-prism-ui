@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } f
 import { Button, Checkbox, Field, FieldLabel, Fieldset, FieldsetLegend, Input, Stepper, type StepperStep } from "@ole/ui";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls } from "./gallery-sandbox";
 
 const stepLabels = { info: "考试信息", scope: "考试范围", confirm: "确认创建" };
 type Step = keyof typeof stepLabels;
@@ -109,7 +110,9 @@ function ExamDraft({ focusOnStart, onReset }: { focusOnStart: boolean; onReset: 
           <dt>考试学科</dt><dd>{subjects[subject]}</dd>
           <dt>参加班级</dt><dd className="wrap-anywhere">{groups.filter((group) => classes.includes(group)).join("、")}</dd>
         </dl>
-        {saveState !== "saved" && <Field><FieldLabel className="min-h-7 w-fit"><Checkbox checked={failFirst} disabled={locked || attempts > 0} onCheckedChange={setFailFirst} />模拟首次保存失败</FieldLabel></Field>}
+        {saveState !== "saved" && <SandboxControls><Field><FieldLabel className="min-h-7 w-fit">
+          <Checkbox checked={failFirst} disabled={locked || attempts > 0} onCheckedChange={setFailFirst} />模拟首次保存失败
+        </FieldLabel></Field></SandboxControls>}
         {saveState === "pending" && <p role="status">正在保存考试…</p>}
         {saveState === "failed" && <p role="alert" className="text-destructive-foreground">保存失败，考试草稿已保留。</p>}
         {saveState === "saved" && <>

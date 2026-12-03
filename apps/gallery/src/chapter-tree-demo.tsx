@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Button, Tree, type TreeNode } from "@ole/ui";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
+import { SandboxControls, useFixtureDelay } from "./gallery-sandbox";
 
 const books = { functions: "函数单元", geometry: "几何单元" };
 const conditions = { normal: "正常读取", retry: "首次读取失败", late: "延迟返回" };
@@ -31,6 +32,11 @@ const sections: Record<Book, readonly TreeNode[]> = {
 };
 
 export function ChapterTreeDemo() {
+  return <DemoSection id="chapter-tree" title="章节树导航" lang="zh"><ChapterTreeStage /></DemoSection>;
+}
+
+function ChapterTreeStage() {
+  const delay = useFixtureDelay();
   const [book, setBook] = useState<Book>("functions");
   const [condition, setCondition] = useState<Condition>("normal");
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -45,36 +51,32 @@ export function ChapterTreeDemo() {
   const currentLabel = entries.find((node) => node.id === selected)?.label;
   const loadChildren = useMemo(() => {
     let attempts = 0;
-    return (_id: string, signal: AbortSignal): Promise<readonly TreeNode[]> => {
+    return async (_id: string, signal: AbortSignal): Promise<readonly TreeNode[]> => {
       const attempt = ++attempts;
-      return new Promise((resolve, reject) => {
-        const timer = window.setTimeout(() => {
-          if (condition === "retry" && attempt === 1) reject(new Error("本次读取失败"));
-          else resolve(sections[book]);
-        }, condition === "late" ? 1200 : 280);
-        // The late port can complete even after a teacher changes books.
-        if (condition !== "late") signal.addEventListener("abort", () => {
-          window.clearTimeout(timer);
-          reject(new DOMException("请求已取消", "AbortError"));
-        }, { once: true });
-      });
+      // The late port survives a book change, but its timer belongs to this mounted exercise.
+      if (condition === "late") await delay(1200);
+      else await delay(280, signal);
+      if (condition === "retry" && attempt === 1) throw new Error("本次读取失败");
+      return sections[book];
     };
-  }, [book, condition]);
+  }, [book, condition, delay]);
   function resetDirectory() { setExpanded([]); setSelected(null); setUpdated(false); }
-  return <DemoSection id="chapter-tree" title="章节树导航" lang="zh">
+  return <>
     <div className="flex flex-wrap gap-2">
       <GallerySelect label="教材单元" showLabel options={books} value={book} onValueChange={(next) => { setBook(next); resetDirectory(); }} />
-      <GallerySelect label="章节读取" showLabel options={conditions} value={condition} onValueChange={(next) => { setCondition(next); resetDirectory(); }} />
     </div>
     <Tree label="教材章节" dataKey={`${book}-${condition}`} nodes={roots} value={selected} onValueChange={setSelected}
       expandedIds={expanded} onExpandedChange={setExpanded} loadChildren={loadChildren} />
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant="outline" onClick={() => setExpanded([])}>收起所有章节</Button>
+    </div>
+    <SandboxControls>
+      <GallerySelect label="章节读取" showLabel options={conditions} value={condition} onValueChange={(next) => { setCondition(next); resetDirectory(); }} />
       <Button type="button" size="sm" variant="outline" onClick={() => {
         if (selected === (updated ? "practice" : "example")) setSelected(null);
         setUpdated(!updated);
       }}>{updated ? "还原目录" : "同步目录更新"}</Button>
-    </div>
+    </SandboxControls>
     <p role="status" className="text-ui-hint text-muted-foreground">{currentLabel ? `当前章节：${currentLabel}` : "尚未选择章节"}</p>
-  </DemoSection>;
+  </>;
 }
