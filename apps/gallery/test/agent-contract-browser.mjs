@@ -30,6 +30,30 @@ const json = async (scope, selector) => JSON.parse(await text(scope.locator(sele
 const show = async (scope, value) => scope.getByText(value, { exact: typeof value === "string" }).first().waitFor();
 const focused = (target) => target.evaluate((node) => node === document.activeElement);
 
+async function chipMetrics(target) {
+  const metrics = await target.evaluate((node) => {
+    const css = getComputedStyle(node);
+    const canvas = getComputedStyle(node.querySelector("canvas"));
+    const token = (name) => css.getPropertyValue(name).trim();
+    return {
+      display: css.display, color: css.color, background: css.backgroundColor, align: css.alignItems,
+      padding: css.paddingInlineStart, border: css.borderInlineStartWidth, radius: css.borderTopLeftRadius,
+      gap: css.columnGap, canvasInline: canvas.inlineSize, canvasBlock: canvas.blockSize,
+      tokens: { padding: token("--ole-spacing-8"), border: token("--ole-border-width"), radius: token("--ole-radius-pill"),
+        gap: token("--ole-density-compact-inline-gap"), canvas: token("--ole-spacing-16") },
+    };
+  });
+  assert.match(metrics.display, /^(inline-)?flex$/);
+  assert.equal(metrics.align, "flex-start");
+  assert.equal(metrics.padding, metrics.tokens.padding);
+  assert.equal(metrics.border, metrics.tokens.border);
+  assert.equal(metrics.radius, metrics.tokens.radius);
+  assert.equal(metrics.gap, metrics.tokens.gap);
+  assert.equal(metrics.canvasInline, metrics.tokens.canvas);
+  assert.equal(metrics.canvasBlock, metrics.tokens.canvas);
+  return metrics;
+}
+
 async function choose(page, label, value) {
   await page.getByLabel(label, { exact: true }).click();
   await page.getByRole("option", { name: value, exact: true }).click();
@@ -313,7 +337,9 @@ test("extended approvals emit exact intents, legacy decisions keep their separat
 
 test("one polite status batches semantic events and drops duplicates and invalidated queues", () => pageAt(async (page, fixture) => {
   const speaker = fixture.locator("[data-agent-announcer]");
-  assert.equal(await fixture.getByRole("status").count(), 1);
+  assert.equal(await fixture.locator('[role="status"][aria-live="polite"]').count(), 1);
+  const composerStatus = fixture.locator("[data-composer-candidate]").getByRole("status");
+  assert.ok((await composerStatus.allTextContents()).every((value) => !value.trim()));
   assert.equal(await speaker.getAttribute("aria-live"), "polite");
   assert.equal(await speaker.getAttribute("aria-atomic"), "true");
   assert.equal(await fixture.getByRole("region", { name: "教学对话记录" }).getByRole("log").getAttribute("aria-live"), "off");
@@ -373,14 +399,24 @@ test("Composer submits through the form and clears only a matching accepted orig
   const composer = fixture.locator("#contract-composer");
   const editor = current.getByRole("textbox", { name: "教学消息" });
   const submit = button(current, "发送教学消息");
+  const form = current.locator("form");
   const record = () => json(current, "[data-composer-record]");
-  assert.equal(await submit.evaluate((node) => node.type), "submit");
+  assert.equal(await submit.evaluate((node) => node.type), "button");
+  await form.evaluate((node) => {
+    node.dataset.nativeSubmits = "0";
+    node.addEventListener("submit", () => { node.dataset.nativeSubmits = String(Number(node.dataset.nativeSubmits) + 1); });
+  });
+  await button(current, "停止生成").click();
+  await button(current, "暂停接收").press("Enter");
+  assert.equal(await form.getAttribute("data-native-submits"), "0");
+  assert.deepEqual((await record()).submitted, []);
   await current.locator("input[type=file]").setInputFiles({
     name: "课堂补充.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-demo"),
   });
   await show(current, "课堂补充.pdf");
   await submit.click();
   await show(current, "正在等待原提交回执。");
+  assert.equal(await form.getAttribute("data-native-submits"), "0");
   assert.equal(await submit.isDisabled(), true);
   await editor.press("Enter");
   assert.equal((await record()).submitted.length, 1);
@@ -398,9 +434,14 @@ test("Composer submits through the form and clears only a matching accepted orig
   assert.deepEqual(state.draft, updated);
   assert.deepEqual(state.received, [{ kind: "check-submission-receipt", submission: original.identity }]);
   assert.equal(state.submitted.length, 1);
-  assert.equal(await current.getByRole("status").count(), 0);
+  assert.ok((await current.getByRole("status").allTextContents()).every((value) => !value.includes("发送失败")));
+  await form.evaluate((node) => node.requestSubmit());
+  assert.equal(await form.getAttribute("data-native-submits"), "1");
+  assert.equal((await record()).submitted.length, 2);
+  await button(current, "返回其他身份回执").click();
+  assert.deepEqual((await record()).draft, updated);
 
-  for (const [label, preserves] of [["返回其他身份回执", true], ["返回失败回执", true], ["返回匹配回执", false]]) {
+  for (const [label, preserves] of [["返回失败回执", true], ["返回匹配回执", false]]) {
     await submit.click();
     await button(current, label).click();
     state = await record();
@@ -512,7 +553,7 @@ test("initial completion and reduced motion stay static, CSP fallback keeps the 
     await chip.scrollIntoViewIfNeeded();
     await show(chip, "生成已完成");
     await chip.locator(":scope > canvas[data-canvas-ready]").waitFor();
-    assert.equal(await chip.evaluate((element) => getComputedStyle(element).display), "inline-flex");
+    report.chipStyle = await chipMetrics(chip);
     await choose(page, "运行快照", "接收部分回答");
     const first = await page.evaluate(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length);
     await choose(page, "运行快照", "已确证完成");
@@ -569,19 +610,17 @@ test("Gate B desktop and narrow light/dark evidence", { skip: !evidence }, async
         await button(confirmation, "拒绝资料").focus();
         const report = await fixture.evaluate((element) => {
           const body = document.documentElement;
-          const chip = element.querySelector(".ole-ai-task-state-chip");
           const active = document.activeElement;
           const buttonRect = active.getBoundingClientRect();
           return { pageWidth: body.clientWidth, scrollWidth: body.scrollWidth, theme: element.dataset.oleContext,
             background: getComputedStyle(element).backgroundColor, ink: getComputedStyle(element).color,
             focus: { text: active.textContent.trim(), visible: active.matches(":focus-visible"),
               outline: getComputedStyle(active).outlineColor, width: buttonRect.width, height: buttonRect.height },
-            chip: { display: getComputedStyle(chip).display, color: getComputedStyle(chip).color, background: getComputedStyle(chip).backgroundColor },
-            live: [...element.querySelectorAll('[role="status"]')].filter((node) => node.getClientRects().length).length,
+            live: element.querySelectorAll('[role="status"][aria-live="polite"]').length,
           };
         });
         assert.equal(report.pageWidth, report.scrollWidth);
-        assert.equal(report.chip.display, "inline-flex");
+        report.chip = await chipMetrics(fixture.locator(".ole-ai-task-state-chip"));
         assert.equal(report.focus.visible, true);
         assert.ok(report.focus.width >= 24 && report.focus.height >= 24);
         assert.equal(report.live, 1);

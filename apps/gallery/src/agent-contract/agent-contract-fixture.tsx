@@ -229,7 +229,7 @@ export function AgentContractFixture({ theme = "light", initialScenario = "strea
               renderRow={() => <Message author="教学 Agent" aria-label="一次函数回答" data-agent-message=""
                 footer={authorized && active && hasReply && <Button type="button" variant="ghost" size="sm" onClick={() => setControlledReasoning((open) => !open)}>切换受控推理</Button>}
                 messageActions={<MessageActions actions={messageActions} onAction={onMessageAction}
-                  domainActions={authorized && active && hasReply && domain.actions(domain.messageContext)} />}>
+                  domainActions={authorized && active && hasReply ? domain.actions(domain.messageContext) : undefined} />}>
                 <div className="agent-contract-stack">
                   {row.visibility === "readable"
                     ? row.parts.length ? row.parts.map((part) => <div key={part.key} className="min-w-0">{renderPart(part)}</div>)
