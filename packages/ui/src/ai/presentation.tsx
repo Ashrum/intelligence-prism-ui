@@ -1,12 +1,14 @@
 "use client";
 
 import { ChevronDown, Wrench } from "lucide-react";
-import { useId, useState, type ComponentProps, type ReactNode, type Ref } from "react";
+import { useId, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
+import { actionKey, AgentActionButton } from "./agent-actions.js";
+import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentToolCall } from "./agent-contract.js";
 
 export type AiStateTone = "neutral" | "ai" | "info" | "success" | "warning" | "error";
 
@@ -29,9 +31,12 @@ export interface MessageProps extends ComponentProps<"article"> {
   author?: ReactNode;
   avatar?: ReactNode;
   footer?: ReactNode;
+  /** Appears after the existing footer content in the message's focus order. */
+  messageActions?: ReactNode;
 }
 
-export function Message({ align = "start", author, avatar, footer, children, className, ...props }: MessageProps) {
+export function Message({ align = "start", author, avatar, footer, messageActions, children, className, ...props }: MessageProps) {
+  const hasActions = messageActions != null && typeof messageActions !== "boolean";
   return (
     <article data-slot="ai-message" data-align={align} className={cn(
       "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
@@ -43,7 +48,9 @@ export function Message({ align = "start", author, avatar, footer, children, cla
         <div data-slot="ai-message-body" className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">
           {children}
         </div>
-        {footer && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}</footer>}
+        {footer || hasActions
+          ? <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>
+          : footer}
       </div>
     </article>
   );
@@ -92,13 +99,60 @@ export function Trace({ title, icon, status, actions, children, variant = "subtl
   );
 }
 
-export interface ToolProps extends Omit<TraceProps, "status"> {
-  state?: { label: ReactNode; tone?: AiStateTone };
+export interface ReasoningProps extends Pick<
+  TraceProps, "title" | "children" | "icon" | "variant" | "open" | "defaultOpen" | "onOpenChange" | "className"
+> {
+  phase: "streaming" | "complete" | "interrupted";
+  statusLabel?: ReactNode;
 }
 
-export function Tool({ icon = <Wrench />, state, ...props }: ToolProps) {
+const reasoningStatus: Record<ReasoningProps["phase"], { label: string; tone: AiStateTone }> = {
+  streaming: { label: "推理中", tone: "info" },
+  complete: { label: "推理已完成", tone: "neutral" },
+  interrupted: { label: "推理已中断", tone: "warning" },
+};
+
+/** Uses the initial phase for the default disclosure state. Later phases leave that choice in place. */
+export function Reasoning({ phase, statusLabel, defaultOpen, ...props }: ReasoningProps): ReactElement {
+  const [initialOpen] = useState(() => defaultOpen ?? phase === "streaming");
+  const { label, tone } = reasoningStatus[phase];
+  return <Trace {...props} defaultOpen={initialOpen} status={<AiStateChip tone={tone}>{statusLabel ?? label}</AiStateChip>} />;
+}
+
+export interface ToolProps extends Omit<TraceProps, "status"> {
+  state?: { label: ReactNode; tone?: AiStateTone };
+  /** Structured status and readable content replace the legacy state. Children can add details. */
+  toolCall?: AgentToolCall;
+}
+
+const toolStatus: Record<AgentToolCall["status"], { label: string; tone: AiStateTone }> = {
+  "input-streaming": { label: "正在接收工具输入", tone: "info" },
+  running: { label: "工具运行中", tone: "info" },
+  "output-available": { label: "工具输出可用", tone: "success" },
+  failed: { label: "工具执行失败", tone: "error" },
+  cancelled: { label: "工具执行已取消", tone: "neutral" },
+  unknown: { label: "工具结果未确认", tone: "warning" },
+};
+
+function ToolCallContent({ label, value }: { label: string; value: NonNullable<AgentToolCall["input"]> }) {
+  return <div className="grid min-w-0 gap-(--ole-spacing-4)">
+    <p className="font-medium text-foreground">{label}（{value.state === "partial" ? "部分" : "完整"}）</p>
+    <pre className="min-w-0 whitespace-pre-wrap wrap-anywhere font-mono">{value.text}</pre>
+  </div>;
+}
+
+export function Tool({ icon = <Wrench />, state, toolCall, children, ...props }: ToolProps) {
+  const status = toolCall ? toolStatus[toolCall.status] : state;
+  const details = toolCall && (toolCall.input || toolCall.output || toolCall.detail != null)
+    ? <div className="grid min-w-0 gap-(--ole-spacing-8)">
+        {toolCall.input && <ToolCallContent label="输入" value={toolCall.input} />}
+        {toolCall.output && <ToolCallContent label="输出" value={toolCall.output} />}
+        {toolCall.detail != null && <p className="whitespace-pre-wrap wrap-anywhere">{toolCall.detail}</p>}
+        {children}
+      </div>
+    : children;
   return <div data-slot="ai-tool" className="min-w-0">
-    <Trace icon={icon} status={state && <AiStateChip tone={state.tone}>{state.label}</AiStateChip>} {...props} />
+    <Trace icon={icon} status={status && <AiStateChip tone={status.tone}>{status.label}</AiStateChip>} {...props}>{details}</Trace>
   </div>;
 }
 
@@ -110,34 +164,53 @@ export interface ConfirmationProps {
   children?: ReactNode;
   state: ConfirmationState;
   statusLabel: ReactNode;
+  /** Required for legacy callers. When `confirmation` is supplied, this callback is never called. */
   onDecision: (decision: ConfirmationDecision) => void;
   approveLabel?: string;
   denyLabel?: string;
   className?: string;
+  /** Enables structured mode. All decisions, withdrawals and receipt checks go through `confirmation.controls.onAction`. Omitting `controls` makes the card read-only. */
+  confirmation?: Readonly<{
+    model: AgentConfirmation;
+    controls?: Readonly<{
+      actions: readonly AgentActionView<AgentConfirmationAction>[];
+      onAction: (intent: AgentConfirmationAction) => void;
+    }>;
+  }>;
+  /** Defaults to `polite`. Use `off` when the host announces changes in its own status region. */
+  announcement?: "off" | "polite";
 }
 
-const decisionTones: Record<ConfirmationState, AiStateTone> = {
+const decisionTones: Record<AgentConfirmation["state"], AiStateTone> = {
   pending: "warning", submitting: "info", approved: "success", denied: "neutral",
   failed: "error", unavailable: "neutral",
+  "not-accepted": "warning", uncertain: "warning", checking: "info", withdrawing: "info", stopped: "neutral",
 };
 
 export function Confirmation({ title, children, state, statusLabel, onDecision,
-  approveLabel = "批准", denyLabel = "拒绝", className,
+  approveLabel = "批准", denyLabel = "拒绝", className, confirmation, announcement = "polite",
 }: ConfirmationProps) {
   const titleId = useId();
-  const actionable = state === "pending" || state === "failed";
-  const showActions = actionable || state === "submitting";
+  const displayedState = confirmation?.model.state ?? state;
+  const busy = displayedState === "submitting" || displayedState === "checking" || displayedState === "withdrawing";
+  const legacyActionable = state === "pending" || state === "failed";
+  const showLegacyActions = !confirmation && (legacyActionable || state === "submitting");
+  const controls = confirmation?.controls;
   return (
-    <section data-slot="ai-confirmation" aria-labelledby={titleId} aria-busy={state === "submitting"}
+    <section data-slot="ai-confirmation" aria-labelledby={titleId} aria-busy={busy}
       className={cn("grid min-w-0 gap-(--ole-spacing-8) rounded-lg border border-border bg-card p-(--ole-spacing-16)", className)}>
       <header className="flex min-w-0 flex-wrap items-start justify-between gap-(--ole-spacing-8)">
         <h3 id={titleId} className="min-w-0 wrap-anywhere text-read-body font-semibold text-card-foreground">{title}</h3>
-        <AiStateChip role="status" tone={decisionTones[state]}>{statusLabel}</AiStateChip>
+        <AiStateChip role={announcement === "polite" ? "status" : undefined} tone={decisionTones[displayedState]}>{statusLabel}</AiStateChip>
       </header>
       {children && <div className="min-w-0 wrap-anywhere text-ui-body text-muted-foreground">{children}</div>}
-      {showActions && <div className="flex flex-wrap justify-end gap-(--ole-spacing-8) pt-(--ole-spacing-4)">
-        <Button type="button" variant="outline" size="sm" disabled={!actionable} onClick={() => onDecision("deny")}>{denyLabel}</Button>
-        <Button type="button" variant="default" size="sm" disabled={!actionable} onClick={() => onDecision("approve")}>{approveLabel}</Button>
+      {showLegacyActions && <div className="flex flex-wrap justify-end gap-(--ole-spacing-8) pt-(--ole-spacing-4)">
+        <Button type="button" variant="outline" size="sm" disabled={!legacyActionable} onClick={() => onDecision("deny")}>{denyLabel}</Button>
+        <Button type="button" variant="default" size="sm" disabled={!legacyActionable} onClick={() => onDecision("approve")}>{approveLabel}</Button>
+      </div>}
+      {!!controls?.actions.length && <div className="flex min-w-0 flex-wrap items-start justify-end gap-(--ole-spacing-8) pt-(--ole-spacing-4)">
+        {controls.actions.map((action) => <AgentActionButton key={actionKey(action.intent)} action={action} onAction={controls.onAction}
+          variant={action.intent.kind === "decide" && action.intent.decision === "approve" ? "default" : "outline"} />)}
       </div>}
     </section>
   );

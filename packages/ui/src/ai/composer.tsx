@@ -1,7 +1,7 @@
 "use client";
 
 import { FileIcon, X } from "lucide-react";
-import { useId, useRef, useState, type Ref } from "react";
+import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
 import { FileUpload, filterSelectedFiles, type FileRejection } from "../particles/file-upload.js";
@@ -67,6 +67,10 @@ export interface ComposerProps {
   labels?: Partial<typeof defaultLabels>;
   inputRef?: Ref<HTMLDivElement>;
   className?: string;
+  /** Optional non-submit controls for the host's generation actions. */
+  generationControls?: ReactNode;
+  /** Defaults to `internal`. Use `host` when the host handles and announces submission results. */
+  submissionFeedback?: "internal" | "host";
 }
 
 export function Composer({
@@ -74,8 +78,10 @@ export function Composer({
   resolveReference, canCopyReference, onCommand, onAddFiles, onRejectFiles, onRemoveAttachment,
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
+  generationControls, submissionFeedback = "internal",
 }: ComposerProps) {
   const copy = { ...defaultLabels, ...labels };
+  const showInternalFeedback = submissionFeedback === "internal";
   const statusId = useId();
   const pending = useRef(new Set<string>());
   const [submitting, setSubmitting] = useState<ReadonlySet<string>>(new Set());
@@ -118,9 +124,11 @@ export function Composer({
     try {
       await onSubmit(intent);
     } catch {
-      setFailedRevisions((current) => (current.get(addressKey) ?? -1) > draft.revision
-        ? current
-        : new Map(current).set(addressKey, draft.revision));
+      if (showInternalFeedback) {
+        setFailedRevisions((current) => (current.get(addressKey) ?? -1) > draft.revision
+          ? current
+          : new Map(current).set(addressKey, draft.revision));
+      }
     } finally {
       pending.current.delete(revisionKey);
       setSubmitting(new Set(pending.current));
@@ -216,11 +224,12 @@ export function Composer({
         </ul>
       )}
       {missingReference && <p id={statusId} role="status" className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
-      {failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
-      <ComposerActions className="mx-0 gap-(--ole-spacing-8)">
+      {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
+      <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)", generationControls != null && "min-w-0 flex-wrap")}>
         {onAddFiles && <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
           label={copy.addFiles} disabled={disabled || readOnly} onValueChange={onAddFiles}
           onReject={onRejectFiles} />}
+        {generationControls}
         <ComposerSubmit render={<Button variant={submitVariant} size="sm" className="ms-auto" />}>{copy.send}</ComposerSubmit>
       </ComposerActions>
     </CossComposer>
