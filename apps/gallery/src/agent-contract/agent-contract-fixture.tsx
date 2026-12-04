@@ -146,7 +146,7 @@ export function AgentContractFixture({ theme = "light", initialScenario = "strea
   ];
   const row: AgentMessage = authorized
     ? { key: "lesson-reply", schemaVersion: 1, visibility: "readable", identity: message, role: "assistant", sourceAttempt: attempt, parts }
-    : { key: "lesson-reply", schemaVersion: 1, visibility: visibility === "readable" ? "unavailable" : visibility };
+    : { key: "lesson-reply", schemaVersion: 1, visibility };
   const regenerate = runActions.find(
     (action): action is AgentActionView<Extract<AgentMessageAction, { kind: "regenerate-message" }>> => action.intent.kind === "regenerate-message",
   );
