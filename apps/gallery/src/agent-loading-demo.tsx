@@ -69,7 +69,7 @@ export function AgentLoadingDemo() {
       state={phase === "approval" ? "pending" : phase}
       statusLabel={phase === "approval" ? "等待教师确认" : approved ? "已批准" : "已拒绝"}
       approveLabel="批准草案" denyLabel="拒绝草案" onDecision={decide}>
-      请确认是否采用这份草案。
+      {phase === "approval" ? "请确认是否采用这份草案。" : approved ? "教师已批准这份草案。" : "教师已拒绝这份草案。"}
     </Confirmation>}
   </div>;
 }
