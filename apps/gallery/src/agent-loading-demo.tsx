@@ -1,5 +1,5 @@
-import { Button, Spinner } from "@ole/ui";
-import { Confirmation, Message, type ConfirmationDecision } from "@ole/ui/ai";
+import { Button } from "@ole/ui";
+import { AiStateChip, AiTaskStateChip, Confirmation, Message, type ConfirmationDecision } from "@ole/ui/ai";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Phase = "idle" | "waiting" | "streaming" | "approval" | "approved" | "denied";
@@ -58,17 +58,18 @@ export function AgentLoadingDemo() {
     </div>
     <p ref={receipt} tabIndex={-1} data-agent-phase={phase} role={showConfirmation ? undefined : "status"}
       aria-atomic={showConfirmation ? undefined : true} className="flex items-center gap-2 text-ui-body">
-      {phase === "waiting" && <Spinner aria-hidden="true" className="size-4 shrink-0" />}
-      <span>{status[phase]}</span>
+      {phase === "waiting" ? <AiStateChip>{status.waiting}</AiStateChip>
+        : phase === "streaming" ? <AiTaskStateChip state="generating" label={status.streaming} />
+        : <span>{status[phase]}</span>}
     </p>
     {received > 0 && <Message author="Agent">
       <p>{draft.slice(0, received).join("")}</p>
     </Message>}
-    {showConfirmation && <Confirmation title="确认课堂练习草案"
+    {showConfirmation && <Confirmation title={phase === "approval" ? "确认课堂练习草案" : "课堂练习草案确认结果"}
       state={phase === "approval" ? "pending" : phase}
       statusLabel={phase === "approval" ? "等待教师确认" : approved ? "已批准" : "已拒绝"}
       approveLabel="批准草案" denyLabel="拒绝草案" onDecision={decide}>
-      请确认是否采用这份草案。
+      {phase === "approval" ? "请确认是否采用这份草案。" : approved ? "教师已批准这份草案。" : "教师已拒绝这份草案。"}
     </Confirmation>}
   </div>;
 }

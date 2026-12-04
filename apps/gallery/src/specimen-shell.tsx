@@ -85,7 +85,7 @@ function SpecimenCodeExample({ example }: { example: GalleryExample }) {
         <Button size="sm" variant="ghost" className={smallStageTool} onClick={() => void copyImports(snippet)}>复制代码</Button>
       </div>
       <CodeBlock code={snippet} className="rounded-none border-0 bg-card"
-        highlighted={<span className="specimen-code-text">{snippet}</span>} />
+        highlighted={<span className="specimen-code-text whitespace-pre-wrap wrap-anywhere">{snippet}</span>} />
     </div>
     <p role="status" className={copy ? "specimen-copy-status" : "sr-only"}>
       {copy === "copied" ? "已复制代码。" : copy === "manual" ? "请选择代码并手动复制。" : ""}
