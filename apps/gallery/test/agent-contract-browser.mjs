@@ -454,6 +454,9 @@ test("fixed teaching slots separate read access and write permission and restore
   await show(composer, "当前只可阅读，草稿已保留。");
   await show(composer, "课堂记录.pdf");
   assert.deepEqual((await json(composer, "[data-composer-record]")).submitted, []);
+  const editor = composer.getByRole("textbox", { name: "教学消息" });
+  const publicReference = /exercise-v2|linear-function-exercise/;
+  assert.match(await editor.evaluate((node) => node.outerHTML), publicReference);
   for (const label of ["读取被拒绝", "资源不可用", "固定版本失效"]) {
     await choose(page, "教学对象权限", label);
     await show(domain, "固定练习不可用。");
@@ -463,8 +466,18 @@ test("fixed teaching slots separate read access and write permission and restore
     assert.equal(await save.count(), 0);
     assert.equal(await button(composer, "发送教学消息").isDisabled(), true);
     assert.equal(await composer.getByText("一次函数练习 · 第 2 版", { exact: true }).count(), 0);
-    assert.equal(await composer.locator("[data-composer-record]").textContent().then((value) => /exercise-v2|linear-function-exercise/.test(value)), false);
+    assert.doesNotMatch(await fixture.evaluate((node) => node.outerHTML), publicReference);
   }
+  await editor.press("End");
+  await editor.press("y");
+  assert.doesNotMatch(await fixture.evaluate((node) => node.outerHTML), publicReference);
+  await choose(page, "教学对象权限", "可读可写");
+  const restored = (await json(composer, "[data-composer-record]")).draft;
+  assert.deepEqual(restored.parts.filter((part) => part.type === "reference"), [
+    { type: "reference", id: "linear-function-exercise", version: "exercise-v2" },
+  ]);
+  assert.ok(restored.parts.some((part) => part.type === "text" && part.text.includes("y")));
+  assert.equal(restored.attachments[0].name, "课堂记录.pdf");
 }, { theme: "dark", viewport: { width: 390, height: 844 } }));
 
 test("task chip completion animates once with preceding visible frame outside reduced motion", () => pageAt(async (page, fixture, report) => {

@@ -89,8 +89,8 @@ export function useTeachingDomain(message: AgentMessageIdentity, canRead: boolea
         <DialogPopup finalFocus={() => previewTrigger.current?.isConnected ? previewTrigger.current : fallback.current}
           closeProps={{ "aria-label": "关闭固定练习预览" }} className="motion-reduce:transition-none">
           <DialogHeader>
-            <DialogTitle>一次函数练习原件</DialogTitle>
-            <DialogDescription>固定版本 {reference.version}</DialogDescription>
+            <DialogTitle>{permission === "allowed" ? "一次函数练习原件" : "固定资料不可用"}</DialogTitle>
+            <DialogDescription>{permission === "allowed" ? "固定版本 " + reference.version : "当前权限无法访问原件。"}</DialogDescription>
           </DialogHeader>
           <DialogPanel>{slots.panel(panelContext, { panelId: "exercise-preview" })}</DialogPanel>
         </DialogPopup>

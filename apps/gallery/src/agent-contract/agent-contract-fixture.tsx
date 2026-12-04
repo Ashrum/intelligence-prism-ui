@@ -246,8 +246,8 @@ export function AgentContractFixture({ theme = "light", initialScenario = "strea
         <section id="contract-flow" className="agent-contract-section" aria-labelledby="contract-flow-heading">
           <h2 id="contract-flow-heading">运行、接收与回执</h2>
           <FixtureChoice label="运行快照" items={scenarioLabels} value={scenario} onChange={changeScenario} />
-          <div data-run-projection="" data-run-phase={lifecycle?.phase.state}
-            data-observation={lifecycle?.observation?.state} data-reply={lifecycle?.output?.state}>
+          <div data-run-projection="" data-run-phase={authorized ? lifecycle?.phase.state : undefined}
+            data-observation={authorized ? lifecycle?.observation?.state : undefined} data-reply={authorized ? lifecycle?.output?.state : undefined}>
             {visibility === "readable" && <TaskIndicator projection={projection} />}
           </div>
           <GenerationControls actions={runActions} onAction={onRunAction} />

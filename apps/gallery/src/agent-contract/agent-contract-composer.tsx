@@ -1,7 +1,7 @@
 import { Button } from "@ole/ui";
 import {
   Composer, GenerationControls, clearAcceptedComposerDraft,
-  type AgentActionView, type AgentGenerationAction, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
+  type AgentActionView, type AgentGenerationAction, type ComposerDraft, type ComposerPart, type ComposerReferenceKey, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { useEffect, useRef, useState } from "react";
 import { draftAddress, enabled, type FixtureAnnouncement } from "./agent-contract-model";
@@ -16,6 +16,20 @@ const legacyDraft: ComposerDraft = {
   ...initialDraft, address: { ...draftAddress, draftId: "legacy-draft" },
   parts: [{ type: "text", text: "补充一道课堂练习。" }], attachments: [],
 };
+
+type DraftReference = Extract<ComposerPart, { type: "reference" }>;
+const referenceKey = ({ id, version }: ComposerReferenceKey) => JSON.stringify([id, version]);
+
+function concealReferences(draft: ComposerDraft) {
+  const originals = new Map<string, DraftReference>();
+  const parts = draft.parts.map((part, index): ComposerPart => {
+    if (part.type !== "reference") return part;
+    const placeholder = { type: "reference", id: "unavailable-reference-" + index, version: "unavailable" } as const;
+    originals.set(referenceKey(placeholder), part);
+    return placeholder;
+  });
+  return { view: { ...draft, parts }, originals };
+}
 
 export function ComposerExamples({ domain, runControls, portalReady, announce, onRunAction }: {
   domain: ReturnType<typeof useTeachingDomain>; runControls: readonly AgentActionView<AgentGenerationAction>[];
@@ -34,6 +48,7 @@ export function ComposerExamples({ domain, runControls, portalReady, announce, o
   const pendingRef = useRef<ComposerSubmitIntent | null>(null);
   const idCounter = useRef(0);
   const attachmentCounter = useRef(0);
+  const concealed = domain.canRead ? null : concealReferences(draft);
 
   useEffect(() => () => { releaseSubmit.current?.(); }, []);
   useEffect(() => {
@@ -49,7 +64,12 @@ export function ComposerExamples({ domain, runControls, portalReady, announce, o
   }, [domain.canRead]);
 
   function changeParts(parts: readonly ComposerPart[]) {
-    setDraft((current) => ({ ...current, revision: current.revision + 1, parts }));
+    const canonicalParts = concealed ? parts.flatMap<ComposerPart>((part) => {
+      if (part.type !== "reference") return [part];
+      const original = concealed.originals.get(referenceKey(part));
+      return original ? [original] : [];
+    }) : parts;
+    setDraft((current) => ({ ...current, revision: current.revision + 1, parts: canonicalParts }));
   }
 
   function report(eventKey: string, text: string) {
@@ -120,7 +140,7 @@ export function ComposerExamples({ domain, runControls, portalReady, announce, o
   return <section id="contract-composer" className="agent-contract-section" aria-labelledby="contract-composer-heading">
     <h2 id="contract-composer-heading">发送与原稿回执</h2>
     <div data-composer-candidate="" className="agent-contract-stack">
-      <Composer draft={draft} onPartsChange={changeParts} onSubmit={submit}
+      <Composer draft={concealed?.view ?? draft} onPartsChange={changeParts} onSubmit={submit}
         createSubmissionId={() => "lesson-submit-" + ++idCounter.current} references={domain.canRead ? [reference] : []}
         resolveReference={domain.resolveReference} canCopyReference={(key) => domain.resolveReference(key) !== null}
         onAddFiles={(files) => {
