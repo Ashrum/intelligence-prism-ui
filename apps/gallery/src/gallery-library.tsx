@@ -9,7 +9,7 @@ import {
   AnswerPreview, ApprovalPreview, AttachmentPreview, ExternalLinkPreview, FieldsPreview, PaperPreview,
   StatusPreview, TeachingInputPreview,
 } from "./gallery-library-previews";
-import { galleryAnchor, specimenHref, type GalleryEntry } from "./gallery-routes";
+import { agentContractPath, galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
 
 const ColdPreview = lazy(() => import("./gallery-library-secondary-previews"));
@@ -172,6 +172,10 @@ export function GalleryLibrary(display: LibraryDisplay) {
     <div className="gallery-library-results" id={selection.anchor || undefined} aria-labelledby={heading}
       role="region" tabIndex={selection.anchor ? -1 : undefined}>
       <h2 id={heading} className="sr-only">{selection.label}样例</h2>
+      {selection.group.id !== "foundations-visual" && !query && !scenario &&
+        <Button variant="outline" size="sm" className="justify-self-start" render={<a href={galleryHref(agentContractPath)} />}>
+          Agent UI 0.7.0 候选
+        </Button>}
       {(query || scenario) && <p className="directory-count" role="status">{entries.length} 个样例</p>}
       <LibraryResults key={`${selection.anchor}:${query}:${scenario}`} entries={entries} {...display} />
     </div>

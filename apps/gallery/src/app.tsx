@@ -109,6 +109,7 @@ import { SpecimenShell } from "./specimen-shell";
 
 const LayoutFixtures = lazy(async () => ({ default: (await import("./layout-fixtures")).LayoutFixtures }));
 const PackEFixtures = lazy(async () => ({ default: (await import("./pack-e-fixtures")).PackEFixtures }));
+const AgentContractFixture = lazy(async () => ({ default: (await import("./agent-contract/agent-contract-fixture")).AgentContractFixture }));
 
 const themes = {
   light: "Light",
@@ -501,7 +502,8 @@ export function App() {
   const url = new URL(href);
   const route = readGalleryRoute(url);
   const embedded = (route.kind === "fixture" || route.kind === "agent-example") && route.embedded;
-  const [theme, setTheme] = useState(() => embedded ? readEmbeddedDisplay(url.searchParams).theme : initialTheme());
+  const [theme, setTheme] = useState(() => embedded || route.kind === "agent-contract" && url.searchParams.has("theme")
+    ? readEmbeddedDisplay(url.searchParams).theme : initialTheme());
   const [density, setDensity] = useState<OleDensity>(() => embedded ? readEmbeddedDisplay(url.searchParams).density
     : readPreference(densityKey) === "compact" ? "compact" : "default");
 
@@ -540,6 +542,13 @@ export function App() {
       <GallerySelect label="Density" size="sm" options={{ default: "Default", compact: "Compact" }} value={density} onValueChange={changeDensity} />
     </>
   );
+  if (route.kind === "agent-contract") {
+    return <GalleryPreview theme={theme} density={density} preferences={preferences} title="Agent UI 0.7.0 候选">
+      <Suspense fallback={<p role="status">正在加载演示…</p>}>
+        <AgentContractFixture theme={theme} initialScenario={url.searchParams.get("state") === "completed" ? "completed" : undefined} />
+      </Suspense>
+    </GalleryPreview>;
+  }
   if (route.kind === "fixture" || route.kind === "agent-example") {
     const { entry, preview } = route;
     const themeSelector = !embedded && <GallerySelect label="主题" options={themes} value={theme} onValueChange={changeTheme} />;
