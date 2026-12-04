@@ -97,8 +97,15 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
     } else {
       const clear = CanvasRenderingContext2D.prototype.clearRect;
       CanvasRenderingContext2D.prototype.clearRect = function (...args) {
-        if (this.canvas.closest(rootSelector)?.closest("[data-agent-contract]")) {
-          window.contractCanvasFrames.push({ at: performance.now(), state: this.canvas.parentElement.dataset.state });
+        const canvas = this.canvas;
+        if (canvas.closest(rootSelector)?.closest("[data-agent-contract]")) {
+          const frame = { at: performance.now(), state: canvas.parentElement.dataset.state };
+          window.contractCanvasFrames.push(frame);
+          const replay = window.contractReplayPixels;
+          if (replay && frame.state === "completed") {
+            // ClearRect starts the draw. The microtask reads the finished raster.
+            queueMicrotask(() => replay.push({ at: frame.at, pixels: canvas.toDataURL() }));
+          }
         }
         return clear.apply(this, args);
       };
@@ -529,6 +536,7 @@ test("task chip completion animates once with preceding visible frame outside re
   const count = () => page.evaluate(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length);
   await chip.scrollIntoViewIfNeeded();
   await canvas.and(page.locator("[data-canvas-ready]")).waitFor();
+  await canvas.evaluate((node) => { window.contractInitialCanvas = node; });
   await choose(page, "运行快照", "已确证完成");
   await page.waitForFunction(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length > 4);
   await page.waitForTimeout(410);
@@ -543,10 +551,19 @@ test("task chip completion animates once with preceding visible frame outside re
   assert.equal(await count(), first);
   assert.equal(await canvas.evaluate((node) => node.toDataURL()), completedPixels);
   await choose(page, "运行快照", "接收部分回答");
+  await page.evaluate(() => { window.contractReplayPixels = []; });
   await choose(page, "运行快照", "已确证完成");
   await page.waitForTimeout(400);
-  assert.ok(await count() - first <= 3, "same attempt does not replay completion");
-  report.canvas = { durationMs: timing, firstCompletionFrames: first, replayFrames: await count() - first, settledPixelsUnchanged: true };
+  assert.equal(await canvas.evaluate((node) => node === window.contractInitialCanvas), true, "the attempt keeps the same canvas");
+  const replay = await page.evaluate((completed) => {
+    const frames = window.contractReplayPixels;
+    const firstAt = frames[0]?.at;
+    return { drawn: frames.length, distinct: new Set(frames.map(({ pixels }) => pixels)).size,
+      differingAtMs: frames.filter(({ pixels }) => pixels !== completed).map(({ at }) => Math.round(at - firstAt)) };
+  }, completedPixels);
+  assert.ok(replay.drawn > 0, "the second completion must draw at least one observed frame");
+  assert.deepEqual(replay.differingAtMs, [], "a replayed completion must match the settled first raster on every draw");
+  report.canvas = { durationMs: timing, firstCompletionFrames: first, replay, settledPixelsUnchanged: true };
 }, { motion: "no-preference" }));
 
 test("initial completion and reduced motion stay static, CSP fallback keeps the label", async () => {
