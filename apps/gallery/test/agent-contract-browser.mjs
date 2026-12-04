@@ -12,13 +12,17 @@ const fullGallery = process.env.GALLERY_CONTRACT_STANDALONE !== "1";
 const evidence = process.env.GALLERY_EVIDENCE_DIR;
 const referenceBase = process.env.GALLERY_CONTRACT_REFERENCE_URL;
 const root = "[data-agent-contract]";
+const browserEvidence = [];
 let browser;
 
 before(async () => {
   browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
   if (evidence) await mkdir(evidence, { recursive: true });
 });
-after(async () => { await browser?.close(); });
+after(async () => {
+  await browser?.close();
+  if (evidence) await writeFile(resolve(evidence, "agent-contract-browser.json"), JSON.stringify(browserEvidence, null, 2) + "\n");
+});
 
 const button = (scope, name) => scope.getByRole("button", { name, exact: typeof name === "string" });
 const text = async (target) => (await target.textContent())?.trim();
@@ -39,8 +43,8 @@ async function disabledAttempt(target) {
 }
 
 async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 900 },
-  motion = csp ? "reduce" : "no-preference", fallback = false, initial, fromMenu = false } = {}) {
-  const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: motion,
+  motion = csp ? "reduce" : "no-preference", fallback = false, forcedColors = "none", initial, fromMenu = false } = {}) {
+  const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: motion, forcedColors,
     permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -52,9 +56,15 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
   await page.addInitScript(({ fallback }) => {
     window.contractCspViolations = [];
     window.contractCanvasFrames = [];
+    window.contractInsertedStyleNonces = [];
     window.addEventListener("securitypolicyviolation", (event) => {
       window.contractCspViolations.push({ directive: event.effectiveDirective, uri: event.blockedURI });
     });
+    new MutationObserver((records) => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof HTMLStyleElement) window.contractInsertedStyleNonces.push(node.nonce);
+      }
+    }).observe(document, { childList: true, subtree: true });
     if (fallback) {
       const getContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
@@ -74,6 +84,8 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
   const url = new URL(contractPath, base);
   url.searchParams.set("theme", theme);
   if (initial) url.searchParams.set("state", initial);
+  const report = { url: url.href, theme, viewport, motion, fallback, forcedColors, errors };
+  browserEvidence.push(report);
   try {
     let response;
     if (fromMenu) {
@@ -85,22 +97,30 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
       response = await page.goto(url.href);
     }
     assert.ok(response?.ok(), "candidate preview must load from the configured server");
+    report.responseCsp = await response.headerValue("content-security-policy");
     const fixture = page.locator(root);
     await fixture.waitFor();
     assert.equal(await fixture.getAttribute("data-ole-context"), theme);
     if (csp) {
-      const policy = await response.headerValue("content-security-policy");
+      const policy = report.responseCsp;
       for (const directive of ["default-src 'none'", "script-src 'self'", "style-src-attr 'none'", "object-src 'none'"]) {
         assert.ok(policy?.split(";").some((value) => value.trim() === directive), directive + " must be enforced by response headers");
       }
       assert.match(policy ?? "", /(?:^|;)\s*style-src 'self'(?: 'nonce-[^']+')?\s*(?:;|$)/);
       const approvedNonce = /(?:^|;)\s*style-src 'self' 'nonce-([^']+)'/.exec(policy ?? "")?.[1];
-      const observedNonces = await page.locator("style").evaluateAll((nodes) => nodes.map((node) => node.nonce));
-      assert.ok(observedNonces.every((nonce) => approvedNonce !== undefined && approvedNonce === nonce));
+      report.initialStyleNonces = await page.locator("style").evaluateAll((nodes) => nodes.map((node) => node.nonce));
+      assert.ok(report.initialStyleNonces.every((nonce) => approvedNonce !== undefined && approvedNonce === nonce));
       assert.equal(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), motion === "reduce");
     }
-    await run(page, fixture);
-    assert.deepEqual(await page.evaluate(() => window.contractCspViolations), []);
+    await run(page, fixture, report);
+    report.policyViolations = await page.evaluate(() => window.contractCspViolations);
+    report.styleNonces = await page.locator("style").evaluateAll((nodes) => nodes.map((node) => node.nonce));
+    report.insertedStyleNonces = await page.evaluate(() => window.contractInsertedStyleNonces);
+    if (csp) {
+      const approvedNonce = /(?:^|;)\s*style-src 'self' 'nonce-([^']+)'/.exec(report.responseCsp ?? "")?.[1];
+      assert.ok([...report.styleNonces, ...report.insertedStyleNonces].every((nonce) => approvedNonce !== undefined && approvedNonce === nonce));
+    }
+    assert.deepEqual(report.policyViolations, []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 }
@@ -170,10 +190,13 @@ test("flow axes, shared control lock and original intents", () => pageAt(async (
   await button(flow, "暂停接收").click();
   assert.equal(await projection.getAttribute("data-observation"), "paused-local");
   assert.equal(await projection.getAttribute("data-reply"), "partial");
+  assert.equal(await flow.getByText("服务端停止结果待核对", { exact: true }).count(), 0);
+  await choose(page, "运行快照", "本机暂停，待核对停止");
   await show(flow, "服务端停止结果待核对");
   await show(fixture.locator("[data-agent-message]"), /^已收到部分回答/);
   await button(flow, "核对停止回执").click();
   await button(composer, "恢复接收").click();
+  await show(flow, "服务端停止结果待核对");
   await choose(page, "运行快照", "工具失败，仍在生成");
   await show(flow, "绘图工具失败");
   await show(flow, "正在生成");
@@ -293,7 +316,7 @@ test("one polite status batches semantic events and drops duplicates and invalid
   assert.equal(await fixture.getByRole("status").count(), 1);
   assert.equal(await speaker.getAttribute("aria-live"), "polite");
   assert.equal(await speaker.getAttribute("aria-atomic"), "true");
-  assert.equal(await fixture.getByRole("log", { name: "教学对话记录" }).getAttribute("aria-live"), "off");
+  assert.equal(await fixture.getByRole("region", { name: "教学对话记录" }).getByRole("log").getAttribute("aria-live"), "off");
   assert.equal(await speaker.evaluate((element) => element.closest("[role=log]") === null), true);
   await speaker.evaluate((name) => {
     window.contractSpeechChanges = [];
@@ -334,11 +357,12 @@ test("one polite status batches semantic events and drops duplicates and invalid
   await page.clock.resume();
   const legacy = fixture.locator("[data-legacy-log]");
   await legacy.locator("summary").click();
-  const oldLog = legacy.getByRole("log", { name: "旧聊天日志" });
+  const oldViewport = legacy.getByRole("region", { name: "旧聊天日志" });
+  const oldLog = oldViewport.getByRole("log");
   assert.equal(await oldLog.getAttribute("aria-live"), null);
-  assert.equal(await oldLog.getAttribute("tabindex"), "0");
-  await oldLog.press("Home");
-  await page.waitForFunction(() => document.querySelector("[data-legacy-log] [role=log]").scrollTop === 0);
+  assert.equal(await oldViewport.getAttribute("tabindex"), "0");
+  await oldViewport.press("Home");
+  await page.waitForFunction(() => document.querySelector("[data-legacy-log] [data-slot=message-scroller-viewport]").scrollTop === 0);
   await button(legacy, "添加旧消息").click();
   assert.equal(await oldLog.getByText("旧课堂记录 8", { exact: true }).count(), 1);
 }));
@@ -443,7 +467,7 @@ test("fixed teaching slots separate read access and write permission and restore
   }
 }, { theme: "dark", viewport: { width: 390, height: 844 } }));
 
-test("task chip completion animates once with preceding visible frame outside reduced motion", () => pageAt(async (page, fixture) => {
+test("task chip completion animates once with preceding visible frame outside reduced motion", () => pageAt(async (page, fixture, report) => {
   const chip = fixture.locator(".ole-ai-task-state-chip");
   const canvas = chip.locator("canvas");
   const count = () => page.evaluate(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length);
@@ -458,16 +482,19 @@ test("task chip completion animates once with preceding visible frame outside re
     return frames.at(-1).at - frames[0].at;
   });
   assert.ok(timing >= 230 && timing <= 440, "observed completion animation: " + timing + " ms");
+  const completedPixels = await canvas.evaluate((node) => node.toDataURL());
   await page.waitForTimeout(140);
   assert.equal(await count(), first);
+  assert.equal(await canvas.evaluate((node) => node.toDataURL()), completedPixels);
   await choose(page, "运行快照", "接收部分回答");
   await choose(page, "运行快照", "已确证完成");
   await page.waitForTimeout(400);
   assert.ok(await count() - first <= 3, "same attempt does not replay completion");
+  report.canvas = { durationMs: timing, firstCompletionFrames: first, replayFrames: await count() - first, settledPixelsUnchanged: true };
 }, { motion: "no-preference" }));
 
 test("initial completion and reduced motion stay static, CSP fallback keeps the label", async () => {
-  await pageAt(async (page, fixture) => {
+  await pageAt(async (page, fixture, report) => {
     const chip = fixture.locator(".ole-ai-task-state-chip");
     await chip.scrollIntoViewIfNeeded();
     await show(chip, "生成已完成");
@@ -479,6 +506,11 @@ test("initial completion and reduced motion stay static, CSP fallback keeps the 
     await page.waitForTimeout(400);
     const after = await page.evaluate(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length);
     assert.ok(after - first <= 3, "reduced motion draws a static completed frame");
+    const canvas = chip.locator("canvas");
+    const pixels = await canvas.evaluate((node) => node.toDataURL());
+    await page.waitForTimeout(160);
+    assert.equal(await canvas.evaluate((node) => node.toDataURL()), pixels);
+    report.canvas = { completedAtLoadFrames: first, subsequentCompletionFrames: after - first, settledPixelsUnchanged: true };
   }, { initial: "completed", motion: "reduce" });
   await pageAt(async (page, fixture) => {
     const chip = fixture.locator(".ole-ai-task-state-chip");
@@ -491,6 +523,18 @@ test("initial completion and reduced motion stay static, CSP fallback keeps the 
     assert.equal(await chip.locator("canvas").evaluate((node) => getComputedStyle(node).visibility), "hidden");
     if (evidence) await page.screenshot({ path: resolve(evidence, "canvas-fallback.png"), animations: "disabled" });
   }, { fallback: true, motion: "reduce" });
+  await pageAt(async (page, fixture, report) => {
+    const chip = fixture.locator(".ole-ai-task-state-chip");
+    await chip.scrollIntoViewIfNeeded();
+    await show(chip, "正在生成");
+    await choose(page, "运行快照", "已确证完成");
+    await show(chip, "生成已完成");
+    const canvas = chip.locator("canvas");
+    assert.equal(await canvas.evaluate((node) => getComputedStyle(node).visibility), "hidden");
+    assert.equal(await canvas.getAttribute("data-canvas-ready"), null);
+    report.canvas = { forcedColorsFallbackLabel: await text(chip) };
+    if (evidence) await page.screenshot({ path: resolve(evidence, "canvas-forced-colors.png"), animations: "disabled" });
+  }, { forcedColors: "active", motion: "reduce" });
 });
 
 test("Gate B desktop and narrow light/dark evidence", { skip: !evidence }, async () => {
@@ -536,17 +580,20 @@ test("Gate B desktop and narrow light/dark evidence", { skip: !evidence }, async
         captures.push({ id, url: page.url(), report });
         const reference = referenceBase ? new URL(referenceBase) : fullGallery ? base : null;
         if (!reference) return;
-        for (const specimen of ["ai-streamed-answer", "ai-generation-approval", "ai-teaching-input"]) {
-          const target = new URL("preview/" + specimen, reference);
-          const response = await page.goto(target.href);
-          assert.ok(response?.ok(), target.href);
-          const referenceStage = page.locator("[data-gallery-example]");
-          await referenceStage.waitFor();
-          const referenceTheme = await referenceStage.evaluate((node) => node.closest("[data-ole-context]")?.dataset.oleContext);
-          assert.equal(referenceTheme, theme);
-          await page.screenshot({ path: resolve(evidence, id + "-reference-" + specimen + ".png"), animations: "disabled" });
-          captures.push({ id, reference: specimen, url: page.url(), theme: referenceTheme });
-        }
+        const referencePage = await page.context().newPage();
+        try {
+          for (const specimen of ["ai-streamed-answer", "ai-generation-approval", "ai-teaching-input"]) {
+            const target = new URL("preview/" + specimen, reference);
+            const response = await referencePage.goto(target.href);
+            assert.ok(response?.ok(), target.href);
+            const referenceStage = referencePage.locator("[data-gallery-example]");
+            await referenceStage.waitFor();
+            const referenceTheme = await referenceStage.evaluate((node) => node.closest("[data-ole-context]")?.dataset.oleContext);
+            assert.equal(referenceTheme, theme);
+            await referencePage.screenshot({ path: resolve(evidence, id + "-reference-" + specimen + ".png"), animations: "disabled" });
+            captures.push({ id, reference: specimen, url: referencePage.url(), theme: referenceTheme });
+          }
+        } finally { await referencePage.close(); }
       }, { theme, viewport, motion: "reduce" });
     }
   }

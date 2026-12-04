@@ -103,10 +103,10 @@ export function ToolsAndApprovals({ tool, run, announce, readable, interactive, 
       </Tool>}
     </div>
     {interactive && <div className="agent-contract-controls">
-      <FixtureChoice label="审批回执场景" items={approvalLabels} value={scenario} onChange={(next) => {
+      {!blockingApproval && <FixtureChoice label="审批回执场景" items={approvalLabels} value={scenario} onChange={(next) => {
         setPending(null);
         setScenario(next);
-      }} />
+      }} />}
       <FixtureChoice label="审批操作权限" items={accessLabels} value={access} onChange={(next) => {
         if (next === "revoked") {
           setPending(null);

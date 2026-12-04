@@ -176,8 +176,8 @@ export function AgentContractFixture({ theme = "light", initialScenario = "strea
     const action = runActions.find((item) => item.intent === intent);
     if (action?.availability !== "enabled") return;
     setGenerationIntents((previous) => [...previous, intent]);
-    if (intent.kind === "pause-receiving") changeScenario("paused");
-    else if (intent.kind === "recover-observation") changeScenario("streaming");
+    if (intent.kind === "pause-receiving") changeScenario(scenario === "stopUncertain" ? "paused" : "localPause");
+    else if (intent.kind === "recover-observation") changeScenario(scenario === "paused" ? "stopUncertain" : "streaming");
     else setLocked(intent.kind);
   }
 
@@ -273,7 +273,7 @@ export function AgentContractFixture({ theme = "light", initialScenario = "strea
           <p data-agent-announcer="" role="status" aria-live="polite" aria-atomic="true" className="text-sm">{announcer.text}</p>
           <LegacyMessageLog />
         </section>
-        <ToolsAndApprovals key={conversationId + ":" + visibility + ":" + (approval?.identity.version ?? "separate")}
+        <ToolsAndApprovals key={conversationId + ":" + visibility + ":" + (approval?.state ?? "separate")}
           tool={authorized ? tool : null} run={run} readable={authorized} interactive={active}
           blockingApproval={approval} onBlockingResolution={() => changeScenario("streaming")}
           announce={(event) => announcer.enqueue([event])} />
