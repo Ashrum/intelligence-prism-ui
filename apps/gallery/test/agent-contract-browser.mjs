@@ -66,8 +66,21 @@ async function disabledAttempt(target) {
   await target.evaluate((node) => node.click());
 }
 
+const startCompletionSamples = (page) => page.evaluate(() => { window.contractCompletionPixels = []; });
+const completionSamples = (page, settledPixels) => page.evaluate((expected) => {
+  const frames = window.contractCompletionPixels;
+  const firstAt = frames[0]?.at;
+  return {
+    drawn: frames.length,
+    durationMs: firstAt === undefined ? 0 : frames.at(-1).at - firstAt,
+    distinct: new Set(frames.map(({ pixels }) => pixels)).size,
+    differingAtMs: frames.filter(({ pixels }) => pixels !== expected).map(({ at }) => Math.round(at - firstAt)),
+  };
+}, settledPixels);
+
 async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 900 },
-  motion = csp ? "reduce" : "no-preference", fallback = false, forcedColors = "none", initial, fromMenu = false } = {}) {
+  motion = csp ? "reduce" : "no-preference", fallback = false, forcedColors = "none", initial, fromMenu = false,
+  sampleCompletionAtLoad = false } = {}) {
   const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: motion, forcedColors,
     permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
@@ -77,9 +90,10 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
   page.on("console", (message) => {
     if (/Content Security Policy|violates.*directive|refused.*inline/i.test(message.text())) errors.push(message.text());
   });
-  await page.addInitScript(({ fallback }) => {
+  await page.addInitScript(({ fallback, sampleCompletionAtLoad }) => {
     window.contractCspViolations = [];
     window.contractCanvasFrames = [];
+    window.contractCompletionPixels = sampleCompletionAtLoad ? [] : null;
     window.contractInsertedStyleNonces = [];
     window.addEventListener("securitypolicyviolation", (event) => {
       window.contractCspViolations.push({ directive: event.effectiveDirective, uri: event.blockedURI });
@@ -101,17 +115,17 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
         if (canvas.closest(rootSelector)?.closest("[data-agent-contract]")) {
           const frame = { at: performance.now(), state: canvas.parentElement.dataset.state };
           window.contractCanvasFrames.push(frame);
-          const replay = window.contractReplayPixels;
-          if (replay && frame.state === "completed") {
+          const samples = window.contractCompletionPixels;
+          if (samples && frame.state === "completed") {
             // ClearRect starts the draw. The microtask reads the finished raster.
-            queueMicrotask(() => replay.push({ at: frame.at, pixels: canvas.toDataURL() }));
+            queueMicrotask(() => samples.push({ at: frame.at, pixels: canvas.toDataURL() }));
           }
         }
         return clear.apply(this, args);
       };
     }
     const rootSelector = ".ole-ai-task-state-chip";
-  }, { fallback });
+  }, { fallback, sampleCompletionAtLoad });
   const url = new URL(contractPath, base);
   url.searchParams.set("theme", theme);
   if (initial) url.searchParams.set("state", initial);
@@ -533,37 +547,32 @@ test("fixed teaching slots separate read access and write permission and restore
 test("task chip completion animates once with preceding visible frame outside reduced motion", () => pageAt(async (page, fixture, report) => {
   const chip = fixture.locator(".ole-ai-task-state-chip");
   const canvas = chip.locator("canvas");
-  const count = () => page.evaluate(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length);
   await chip.scrollIntoViewIfNeeded();
   await canvas.and(page.locator("[data-canvas-ready]")).waitFor();
   await canvas.evaluate((node) => { window.contractInitialCanvas = node; });
+  await startCompletionSamples(page);
   await choose(page, "运行快照", "已确证完成");
   await page.waitForFunction(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length > 4);
   await page.waitForTimeout(410);
-  const first = await count();
-  const timing = await page.evaluate(() => {
-    const frames = window.contractCanvasFrames.filter((frame) => frame.state === "completed");
-    return frames.at(-1).at - frames[0].at;
-  });
-  assert.ok(timing >= 230 && timing <= 440, "observed completion animation: " + timing + " ms");
   const completedPixels = await canvas.evaluate((node) => node.toDataURL());
+  const first = await completionSamples(page, completedPixels);
+  assert.ok(first.durationMs >= 230 && first.durationMs <= 440, "observed completion animation: " + first.durationMs + " ms");
+  assert.ok(first.distinct > 1 && first.differingAtMs.length > 0, "first completion changes actual pixels before settling");
   await page.waitForTimeout(140);
-  assert.equal(await count(), first);
+  assert.equal((await completionSamples(page, completedPixels)).drawn, first.drawn, "first completion stops scheduling frames");
   assert.equal(await canvas.evaluate((node) => node.toDataURL()), completedPixels);
   await choose(page, "运行快照", "接收部分回答");
-  await page.evaluate(() => { window.contractReplayPixels = []; });
+  await startCompletionSamples(page);
   await choose(page, "运行快照", "已确证完成");
   await page.waitForTimeout(400);
   assert.equal(await canvas.evaluate((node) => node === window.contractInitialCanvas), true, "the attempt keeps the same canvas");
-  const replay = await page.evaluate((completed) => {
-    const frames = window.contractReplayPixels;
-    const firstAt = frames[0]?.at;
-    return { drawn: frames.length, distinct: new Set(frames.map(({ pixels }) => pixels)).size,
-      differingAtMs: frames.filter(({ pixels }) => pixels !== completed).map(({ at }) => Math.round(at - firstAt)) };
-  }, completedPixels);
+  const replay = await completionSamples(page, completedPixels);
   assert.ok(replay.drawn > 0, "the second completion must draw at least one observed frame");
   assert.deepEqual(replay.differingAtMs, [], "a replayed completion must match the settled first raster on every draw");
-  report.canvas = { durationMs: timing, firstCompletionFrames: first, replay, settledPixelsUnchanged: true };
+  await page.waitForTimeout(140);
+  const replayStopsDrawing = (await completionSamples(page, completedPixels)).drawn === replay.drawn;
+  assert.equal(replayStopsDrawing, true, "replay remains idle after static repainting");
+  report.canvas = { first, replay, settledPixelsUnchanged: true, replayStopsDrawing };
 }, { motion: "no-preference" }));
 
 test("initial completion and reduced motion stay static, CSP fallback keeps the label", async () => {
@@ -573,18 +582,25 @@ test("initial completion and reduced motion stay static, CSP fallback keeps the 
     await show(chip, "生成已完成");
     await chip.locator(":scope > canvas[data-canvas-ready]").waitFor();
     report.chipStyle = await chipMetrics(chip);
+    const canvas = chip.locator("canvas");
+    const staticPixels = await canvas.evaluate((node) => node.toDataURL());
+    const atLoad = await completionSamples(page, staticPixels);
+    assert.ok(atLoad.drawn > 0, "the initial completed chip draws a visible raster");
+    assert.deepEqual(atLoad.differingAtMs, [], "reduced motion opens with the completed raster");
+    await page.waitForTimeout(160);
+    assert.equal((await completionSamples(page, staticPixels)).drawn, atLoad.drawn, "initial completion stays idle");
     await choose(page, "运行快照", "接收部分回答");
-    const first = await page.evaluate(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length);
+    await startCompletionSamples(page);
     await choose(page, "运行快照", "已确证完成");
     await page.waitForTimeout(400);
-    const after = await page.evaluate(() => window.contractCanvasFrames.filter((frame) => frame.state === "completed").length);
-    assert.ok(after - first <= 3, "reduced motion draws a static completed frame");
-    const canvas = chip.locator("canvas");
-    const pixels = await canvas.evaluate((node) => node.toDataURL());
+    const subsequent = await completionSamples(page, staticPixels);
+    assert.ok(subsequent.drawn > 0, "reduced motion completion draws a visible raster");
+    assert.deepEqual(subsequent.differingAtMs, [], "reduced motion never morphs pixels into the completed raster");
     await page.waitForTimeout(160);
-    assert.equal(await canvas.evaluate((node) => node.toDataURL()), pixels);
-    report.canvas = { completedAtLoadFrames: first, subsequentCompletionFrames: after - first, settledPixelsUnchanged: true };
-  }, { initial: "completed", motion: "reduce" });
+    assert.equal((await completionSamples(page, staticPixels)).drawn, subsequent.drawn, "reduced motion stays idle after repainting");
+    assert.equal(await canvas.evaluate((node) => node.toDataURL()), staticPixels);
+    report.canvas = { atLoad, subsequent, settledPixelsUnchanged: true, stopsDrawing: true };
+  }, { initial: "completed", motion: "reduce", sampleCompletionAtLoad: true });
   await pageAt(async (page, fixture) => {
     const chip = fixture.locator(".ole-ai-task-state-chip");
     await chip.scrollIntoViewIfNeeded();
