@@ -25,6 +25,8 @@ export interface MessageScrollerProps<Row extends MessageScrollerRow> {
   initialPosition?: MessageScrollerPosition;
   header?: ReactNode;
   busy?: boolean;
+  /** Set to `off` when the host announces changes outside the message log. */
+  announcement?: "off" | "polite";
   ariaLabel?: string;
   endLabel?: string;
   className?: string;
@@ -42,7 +44,7 @@ export function MessageScroller<Row extends MessageScrollerRow>(props: MessageSc
 // First visible row and offset follow the Workbench TeacherHistoryWindow's
 // capture/restore behavior. This viewport owns following, reading and resize corrections.
 function MessageViewport<Row extends MessageScrollerRow>({
-  rows, renderRow, initialPosition = "end", header, busy, ariaLabel = "对话消息",
+  rows, renderRow, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
   endLabel = "回到最新消息", className, ref,
 }: MessageScrollerProps<Row>) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -236,7 +238,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
       >
         <div ref={content} className="min-h-full min-w-0">
           {header}
-          <div ref={list} role="log" aria-relevant="additions" aria-busy={busy}
+          <div ref={list} role="log" aria-relevant="additions" aria-busy={busy} aria-live={announcement}
             data-slot="message-scroller-content" className="grid min-w-0 gap-3 p-2 pb-12">
             {rows.map((row, index) => (
               <div key={row.id} data-slot="message-scroller-item" data-message-id={row.id} className="min-w-0"

@@ -34,6 +34,7 @@ const legacyParameters = new Set(["fixture", "component", "query", "scenario",
 const base = import.meta.env.BASE_URL;
 export const galleryLocationChange = "gallery-location-change";
 export const componentDirectorySearchId = "component-directory-search";
+export const agentContractPath = "preview/agent-ui-contract";
 export const galleryScenarios = manifest.scenarios;
 
 export function subscribeToGalleryLocation(onChange: () => void) {
@@ -190,6 +191,7 @@ export type GalleryRoute =
   | { kind: "gallery"; view: "specimen"; entry: GalleryEntry }
   | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
+  | { kind: "agent-contract" }
   | { kind: "preview"; entry: GalleryEntry }
   | { kind: "missing"; id: string };
 
@@ -203,6 +205,7 @@ function standaloneRoute(entry: GalleryEntry, preview: boolean, embedded: boolea
 
 export function readGalleryRoute(url: URL): GalleryRoute {
   const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
+  if (path === agentContractPath || path === agentContractPath + "/") return { kind: "agent-contract" };
   const standalone = /^(preview|embedded)\/([^/]+)\/?$/.exec(path);
   if (standalone) {
     const rawId = standalone[2]!;
