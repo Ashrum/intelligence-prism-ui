@@ -65,7 +65,7 @@ export function AgentLoadingDemo() {
     {received > 0 && <Message author="Agent">
       <p>{draft.slice(0, received).join("")}</p>
     </Message>}
-    {showConfirmation && <Confirmation title="确认课堂练习草案"
+    {showConfirmation && <Confirmation title={phase === "approval" ? "确认课堂练习草案" : "课堂练习草案确认结果"}
       state={phase === "approval" ? "pending" : phase}
       statusLabel={phase === "approval" ? "等待教师确认" : approved ? "已批准" : "已拒绝"}
       approveLabel="批准草案" denyLabel="拒绝草案" onDecision={decide}>
