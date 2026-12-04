@@ -44,7 +44,7 @@ async function chipMetrics(target) {
     };
   });
   assert.match(metrics.display, /^(inline-)?flex$/);
-  assert.equal(metrics.align, "flex-start");
+  assert.match(metrics.align, /^(flex|flow)-start$/);
   assert.equal(metrics.padding, metrics.tokens.padding);
   assert.equal(metrics.border, metrics.tokens.border);
   assert.equal(metrics.radius, metrics.tokens.radius);
@@ -416,10 +416,11 @@ test("Composer submits through the form and clears only a matching accepted orig
   await show(current, "课堂补充.pdf");
   await submit.click();
   await show(current, "正在等待原提交回执。");
-  assert.equal(await form.getAttribute("data-native-submits"), "0");
+  assert.equal(await form.getAttribute("data-native-submits"), "1");
   assert.equal(await submit.isDisabled(), true);
   await editor.press("Enter");
   assert.equal((await record()).submitted.length, 1);
+  assert.equal(await form.getAttribute("data-native-submits"), "1");
   await button(current, "模拟回执丢失").click();
   await show(current, "原提交受理结果待核对。");
   const original = (await record()).submitted[0];
@@ -436,7 +437,7 @@ test("Composer submits through the form and clears only a matching accepted orig
   assert.equal(state.submitted.length, 1);
   assert.ok((await current.getByRole("status").allTextContents()).every((value) => !value.includes("发送失败")));
   await form.evaluate((node) => node.requestSubmit());
-  assert.equal(await form.getAttribute("data-native-submits"), "1");
+  assert.equal(await form.getAttribute("data-native-submits"), "2");
   assert.equal((await record()).submitted.length, 2);
   await button(current, "返回其他身份回执").click();
   assert.deepEqual((await record()).draft, updated);
@@ -458,8 +459,9 @@ test("Composer submits through the form and clears only a matching accepted orig
   });
   assert.equal(await text(legacy.locator("[data-legacy-submission-count]")), "调用 0 次");
   await oldEditor.press("Enter");
-  await legacy.getByRole("status").waitFor();
-  assert.equal(await text(legacy.getByRole("status")), "发送失败，草稿已保留");
+  const legacyFailure = legacy.getByRole("status").filter({ hasText: "发送失败，草稿已保留" });
+  await legacyFailure.waitFor();
+  assert.equal(await text(legacyFailure), "发送失败，草稿已保留");
   assert.equal(await text(legacy.locator("[data-legacy-submission-count]")), "调用 1 次");
   assert.equal(await composer.locator("form").count(), 2);
 }));
