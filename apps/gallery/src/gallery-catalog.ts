@@ -111,7 +111,7 @@ export const componentGroups: GalleryGroup[] = [
       drivers: [{ label: "Headless Tree 1.8.1", href: "https://github.com/lukasbach/headless-tree/tree/800f3a95b816af41dfa906d06e40e477da8e0345" }],
       extension: "宿主持有教材版本、当前章节和展开状态，并按章节提供子目录。" },
     { id: "exam-stepper", label: "考试创建向导", sample: demo("b-stage-exam"), subjectExports: ["ExamWizardPreset"], exports: ["FormWizard", "Stepper", "Button", "Field", "FieldLabel", "Fieldset", "Checkbox", "Input", "Select"],
-      action: "填写考试信息、选择参加班级、保存草稿并确认创建", states: "草稿、确认、已创建；首错回焦、上游修改后重验、按原单号查回执",
+      action: "填写考试信息、选择考试范围（参加班级）、返回修改、保存草稿并确认创建", states: "草稿、确认、已创建；当前步骤、不可跳步、字段错误回焦、草稿保留、保存失败和重试；上游修改后重验、按原单号查回执",
       implementation: ["packages/subject-tools/src/exam-wizard-preset.tsx", shared("particles/form-wizard"), shared("particles/stepper"), "packages/ui/src/particles/SOURCE.md"],
       recipes: [{ label: "ReUI Base Stepper · 交互参考", href: reuiBase("stepper") }, ...coss("button", "field")],
       hosts: [workbenchReference("步骤导航", "src/features/teacher/grading/GradingWorkflowChrome.tsx"),

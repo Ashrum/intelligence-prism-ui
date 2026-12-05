@@ -4,6 +4,7 @@ import {
 } from "@ole/ui";
 import { Search, X } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
+import { isStageId } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
 import { galleryRouteGroups, type GalleryEntry } from "./gallery-routes";
 import { specimenProfiles } from "./specimen-profiles";
@@ -17,8 +18,10 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
   entries.map((entry) => {
     const { canonicalId, example, asset, flowAnchor } = entry;
     const names = [example.label, canonicalId, asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor].map(normalize);
+    const stageActions = isStageId(canonicalId) ? [example.action, example.states, example.extension ?? ""] : [];
     const keywords = [...names, id, label, collection ?? "", originalEnglishLabel ?? "", ...aliases, ...asset.aliases,
-      ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? []), ...(specimenProfiles[canonicalId]?.components ?? [])].map(normalize);
+      ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? []), ...(specimenProfiles[canonicalId]?.components ?? []),
+      ...stageActions].map(normalize);
     return { entry, names, keywords };
   }),
 );

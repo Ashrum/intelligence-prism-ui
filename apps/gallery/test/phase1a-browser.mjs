@@ -401,6 +401,55 @@ test("the historical teaching fixture keeps the original reply and recovery flow
   }
 });
 
+test("teachers find both old actions and open the original sample from a configured B stage", async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(6500);
+    await page.goto(base);
+    async function openFromSearch(query, id) {
+      await page.getByRole("button", { name: "搜索组件", exact: true }).click();
+      const command = page.getByRole("dialog", { name: "搜索组件", exact: true });
+      await command.getByRole("combobox").fill(query);
+      await command.locator(`[data-gallery-command-result="${id}"]`).click();
+      await page.locator(`[data-stage-id="${id}"]`).waitFor();
+    }
+    async function openOriginal() {
+      await page.getByRole("tab", { name: "验收信息", exact: true }).click();
+      await page.getByRole("link", { name: "打开原样例", exact: true }).click();
+    }
+
+    await openFromSearch("另起话题 只补登记", "ai-teaching-input");
+    await page.getByRole("button", { name: "附件失败", exact: true }).click();
+    await choose(page, "视口宽度", "720 px");
+    await page.waitForURL(({ searchParams }) => searchParams.get("state") === "attachment-error" && searchParams.get("width") === "720");
+    await openOriginal();
+    await page.waitForURL(({ searchParams }) => searchParams.get("fixture") === "ai-teaching-input" && !searchParams.has("state") && !searchParams.has("width"));
+    const teaching = page.locator('main[data-gallery-example="ai-teaching-input"]');
+    await teaching.getByRole("button", { name: "另起话题", exact: true }).click();
+    await teaching.getByText("当前消息将发起新话题。", { exact: true }).waitFor();
+    await openPresetControls(teaching);
+    await teaching.getByRole("button", { name: "导入长文件示例", exact: true }).click();
+    await teaching.getByRole("button", { name: "完成上传", exact: true }).click();
+    await choose(page, "提交回执条件", "附件已绑定，登记失败");
+    await teaching.getByRole("button", { name: "登记资源", exact: true }).click();
+    await teaching.getByRole("button", { name: "仅补登记", exact: true }).click();
+    await teaching.getByText("原附件已绑定，仅补登记完成。", { exact: true }).waitFor();
+    await teaching.getByText("模型请求 0 次 · 资源登记 1 次", { exact: true }).waitFor();
+
+    await page.goto(base);
+    await openFromSearch("考试 范围 草稿", "exam-stepper");
+    await openOriginal();
+    await page.waitForURL(({ searchParams, hash }) => searchParams.get("view") === "components" && hash === "#exam-stepper");
+    const exam = page.locator('#exam-stepper');
+    await exam.getByRole("textbox", { name: "考试名称", exact: true }).fill("范围检索回归");
+    await exam.getByRole("button", { name: "下一步", exact: true }).click();
+    await exam.getByRole("heading", { name: "考试范围", exact: true }).waitFor();
+  } finally {
+    await context.close();
+  }
+});
+
 test("directory switches at 768px and the L1 Command opens the same Specimen on both sides", async () => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   try {
