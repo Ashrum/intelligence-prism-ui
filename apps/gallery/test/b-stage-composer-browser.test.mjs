@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer as createHttpServer } from "node:http";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
@@ -12,10 +14,16 @@ let browser;
 let fixtureServer;
 let fixtureHttp;
 let fixtureBase;
+let fixtureCache;
 
 before(async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const dependencies = join(root, "node_modules");
+  await mkdir(dependencies, { recursive: true });
+  fixtureCache = await mkdtemp(join(dependencies, ".vite-composer-"));
   fixtureServer = await createServer({
-    root: fileURLToPath(new URL("../", import.meta.url)),
+    root,
+    cacheDir: fixtureCache,
     server: { middlewareMode: true, hmr: false, watch: null },
     resolve: { dedupe: ["react", "react-dom"] },
     optimizeDeps: { noDiscovery: true, include: ["react", "react-dom/client", "@ole/ui", "@ole/ui/ai"] },
@@ -27,9 +35,13 @@ before(async () => {
 });
 
 after(async () => {
-  await browser?.close();
-  await fixtureServer?.close();
-  if (fixtureHttp?.listening) await new Promise((resolve) => fixtureHttp.close(resolve));
+  try {
+    await browser?.close();
+    await fixtureServer?.close();
+    if (fixtureHttp?.listening) await new Promise((resolve) => fixtureHttp.close(resolve));
+  } finally {
+    if (fixtureCache) await rm(fixtureCache, { recursive: true, force: true });
+  }
 });
 
 const input = (page) => page.locator('[data-slot="composer-input"]');
