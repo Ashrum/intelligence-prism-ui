@@ -2,7 +2,7 @@ import {
   Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn,
   Group, GroupSeparator, GroupText, Input, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Meter, MeterIndicator, MeterTrack, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
 import {
   AppWindow, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
@@ -10,7 +10,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, FileImage, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler } from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -332,6 +332,37 @@ function DialogMiniature() {
   </div>;
 }
 
+function TextareaMiniature() {
+  return <div className="grid w-full max-w-64 gap-1.5 text-left">
+    <span className="text-ui-meta font-medium">讲评备注</span>
+    <div className="rounded-md border border-border bg-card px-3 py-2 text-xs leading-5 text-card-foreground">
+      第 6 题先读图找截距。<br />第 8 题留两分钟订正。
+    </div>
+  </div>;
+}
+
+function RadioGroupMiniature() {
+  return <Card className="w-full max-w-56 gap-2 border-border p-3 text-left">
+    <span className="text-ui-meta font-medium">作业提交方式</span>
+    <div className="flex items-center gap-3 text-xs">
+      <span className="inline-flex items-center gap-1"><CircleDot size={14} />文字</span>
+      <span className="inline-flex items-center gap-1"><Circle size={14} />图片</span>
+      <span className="inline-flex items-center gap-1"><Circle size={14} />文档</span>
+    </div>
+  </Card>;
+}
+
+function SwitchMiniature() {
+  return <Card className="w-full max-w-56 gap-3 border-border p-3 text-left">
+    <div className="flex items-center justify-between text-ui-meta font-medium">
+      <span>显示斜纹</span><ToggleRight size={20} />
+    </div>
+    <Meter value={72} max={100} aria-label="批阅进度">
+      <MeterTrack pattern="hatch"><MeterIndicator /></MeterTrack>
+    </Meter>
+  </Card>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -347,6 +378,9 @@ const featuredPreviews = {
   pagination: { Icon: ListOrdered, Miniature: PaginationMiniature },
   "alert-dialog": { Icon: CircleAlert, Miniature: AlertDialogMiniature },
   input: { Icon: TextCursorInput, Miniature: InputMiniature },
+  textarea: { Icon: TextAlignStart, Miniature: TextareaMiniature },
+  "radio-group": { Icon: CircleDot, Miniature: RadioGroupMiniature },
+  switch: { Icon: ToggleRight, Miniature: SwitchMiniature },
   select: { Icon: ChevronsUpDown, Miniature: SelectMiniature },
   "searchable-picker": { Icon: ListFilter, Miniature: ComboboxMiniature },
   autocomplete: { Icon: Search, Miniature: AutocompleteMiniature },

@@ -39,6 +39,9 @@ const addedAssets: LockedAsset[] = [
   { id: "navigation", group: "navigation-and-selection" },
   { id: "alert-dialog", group: "feedback-and-overlays" },
   { id: "input", group: "foundations" },
+  { id: "textarea", group: "foundations" },
+  { id: "radio-group", group: "navigation-and-selection" },
+  { id: "switch", group: "foundations" },
   { id: "select", group: "navigation-and-selection" },
   { id: "autocomplete", group: "navigation-and-selection" },
   { id: "avatar", group: "foundations" },
@@ -133,6 +136,7 @@ export const galleryRouteGroups = [...manifest.groups].sort((left, right) => lef
 
 export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
 const basicControlIds = new Set([
+  "textarea", "radio-group", "switch",
   "card", "command", "button", "input", "select", "autocomplete", "accordion", "breadcrumbs", "progress", "group",
   "controls", "navigation-buttons", "searchable-picker", "sliders", "date-picker", "tags-input", "editable", "file-upload",
 ]);

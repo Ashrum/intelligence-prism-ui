@@ -89,6 +89,27 @@ export const featuredSpecimens = ([
   },
   {
     id: "component",
+    canonicalId: "textarea",
+    title: "多行文本框",
+    description: "编写和保存讲评备注，查看只读内容，或修正空白备注。",
+    api: "@ole/ui · Textarea",
+  },
+  {
+    id: "component",
+    canonicalId: "radio-group",
+    title: "单选组",
+    description: "为作业选择一种提交方式，用方向键切换文字、图片和文档选项。",
+    api: "@ole/ui · RadioGroup",
+  },
+  {
+    id: "component",
+    canonicalId: "switch",
+    title: "开关",
+    description: "切换图表斜纹，或设置学生能否重新提交作业。",
+    api: "@ole/ui · Switch",
+  },
+  {
+    id: "component",
     canonicalId: "select",
     title: "选择器",
     description: "按班级筛选批阅任务，查看年级分组和不可选的班级。",

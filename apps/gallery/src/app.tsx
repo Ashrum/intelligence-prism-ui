@@ -95,6 +95,9 @@ import MenuSpecimen from "./menu-specimen";
 import AlertDialogSpecimen from "./alert-dialog-specimen";
 import NavigationSpecimen from "./navigation-specimen";
 import InputSpecimen from "./input-specimen";
+import TextareaSpecimen from "./textarea-specimen";
+import RadioGroupSpecimen from "./radio-group-specimen";
+import SwitchSpecimen from "./switch-specimen";
 import SelectSpecimen from "./select-specimen";
 import AutocompleteSpecimen from "./autocomplete-specimen";
 import AvatarSpecimen from "./avatar-specimen";
@@ -395,6 +398,9 @@ function DataDisplayContent() {
 }
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
+  "radio-group": () => <ShowcaseFrame id="radio-group" title="单选组" resettable><RadioGroupSpecimen state="basic" /></ShowcaseFrame>,
+  switch: () => <ShowcaseFrame id="switch" title="开关" resettable><SwitchSpecimen state="texture" /></ShowcaseFrame>,
   table: () => <ShowcaseFrame id="table" title="表格" resettable><TableSpecimen state="summary" /></ShowcaseFrame>,
   "prism-colors": () => <ShowcaseFrame id="color-specimen" title="颜色" resettable><PrismColorsSpecimen state="light" /></ShowcaseFrame>,
   ruler: () => <ShowcaseFrame id="ruler" title="内容区标尺" resettable><RulerSpecimen state="compare" /></ShowcaseFrame>,

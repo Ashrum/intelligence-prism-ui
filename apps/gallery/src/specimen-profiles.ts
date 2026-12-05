@@ -8,6 +8,18 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  textarea: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Textarea", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],
+  },
+  "radio-group": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["RadioGroup", "Radio", "Fieldset", "FieldsetLegend", "Label"],
+  },
+  switch: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Switch", "Field", "FieldLabel", "FieldDescription", "Meter", "MeterTrack", "MeterIndicator", "MeterLabel", "MeterValue"],
+  },
   "prism-colors": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Badge"] },
   ruler: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"] },
   stepper: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Stepper", "Button"] },
