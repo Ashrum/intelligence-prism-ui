@@ -2,11 +2,9 @@ import {
   Alert, AlertAction, AlertDescription, AlertTitle, Badge, Button, Popover, PopoverClose,
   PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive, ToastProvider, Toggle,
 } from "@ole/ui";
-import {
-  Bookmark, BookmarkCheck, CircleAlert, CircleCheck, Info, ListTodo, OctagonAlert, ShieldCheck, Sparkles,
-  TriangleAlert, UserCheck,
-} from "lucide-react";
+import { Bookmark, BookmarkCheck, CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import { GradingStatusLabel } from "./badge-specimen";
 import { DemoSection } from "./demo-section";
 import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
@@ -45,17 +43,17 @@ export function StatusLabelsDemo() {
         <div className="grid gap-(--ole-inline-gap)">
           <dt className="text-ui-meta text-muted-foreground">审核事实</dt>
           <dd className="flex flex-wrap gap-(--ole-inline-gap)">
-            <Badge variant="ai-suggested"><Sparkles aria-hidden="true" />AI 建议通过</Badge>
-            <Badge variant="rule-verified"><ShieldCheck aria-hidden="true" />规则校验通过</Badge>
-            <Badge variant="human-verified"><UserCheck aria-hidden="true" />人工已核验</Badge>
+            <GradingStatusLabel variant="ai-suggested" />
+            <GradingStatusLabel variant="rule-verified" />
+            <GradingStatusLabel variant="human-verified" />
           </dd>
         </div>
         <div className="grid gap-(--ole-inline-gap)">
           <dt className="text-ui-meta text-muted-foreground">审核异常</dt>
           <dd className="flex flex-wrap gap-(--ole-inline-gap)">
-            <Badge variant="review-recommended"><TriangleAlert aria-hidden="true" />建议复核</Badge>
-            <Badge variant="action-required"><ListTodo aria-hidden="true" />必须处理</Badge>
-            <Badge variant="blocking-error"><OctagonAlert aria-hidden="true" />阻断错误</Badge>
+            <GradingStatusLabel variant="review-recommended" />
+            <GradingStatusLabel variant="action-required" />
+            <GradingStatusLabel variant="blocking-error" />
           </dd>
         </div>
       </dl>

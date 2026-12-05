@@ -24,6 +24,9 @@ export const stageStates = {
   "checkbox-group": { basic: "班级多选", disabled: "锁定班级", parent: "年级全选" },
   group: { horizontal: "试卷翻页", vertical: "纵向缩放", suffix: "缩放输入" },
   "context-menu": { actions: "作业操作", move: "移动作业", pinned: "置顶作业" },
+  table: { summary: "按题统计", review: "待复核", footer: "汇总" },
+  "status-labels": { queue: "批阅队列", evidence: "核验依据", issues: "异常等级" },
+  dialog: { answer: "学生作答", notes: "讲评备注", long: "长内容" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

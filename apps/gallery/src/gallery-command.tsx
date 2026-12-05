@@ -2,7 +2,7 @@ import {
   AutocompleteClear, Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
-import { AtSign, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
+import { AppWindow, AtSign, BadgeCheck, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
@@ -41,6 +41,7 @@ const featuredIcons = {
   autocomplete: Search, avatar: Users, accordion: ListCollapse,
   breadcrumbs: Route, "tag-mentions": AtSign, progress: ListChecks,
   "checkbox-group": SquareCheck, group: GroupIcon, "context-menu": MousePointer2,
+  table: Table2, "status-labels": BadgeCheck, dialog: AppWindow,
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>

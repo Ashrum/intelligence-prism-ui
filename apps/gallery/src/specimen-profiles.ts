@@ -8,6 +8,15 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  table: {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter"],
+  },
+  dialog: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Dialog", "DialogTrigger", "DialogPopup", "DialogHeader", "DialogTitle", "DialogDescription", "DialogPanel", "DialogFooter", "DialogClose",
+      "Menu", "MenuTrigger", "MenuPopup", "MenuItem", "Field", "FieldLabel", "FieldDescription", "Textarea", "Button", "Card", "CardHeader", "CardTitle", "CardDescription", "CardPanel", "CardFooter"],
+  },
   "checkbox-group": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["CheckboxGroup", "Checkbox", "Label"],

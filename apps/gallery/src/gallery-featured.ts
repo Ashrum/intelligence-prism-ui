@@ -164,6 +164,27 @@ export const featuredSpecimens = ([
     description: "在作业上打开菜单，复制、移动或置顶当前作业。",
     api: "@ole/ui · ContextMenu",
   },
+  {
+    id: "component",
+    canonicalId: "table",
+    title: "表格",
+    description: "按题核对平均分、满分和待复核份数，查看各题型的合计。",
+    api: "@ole/ui · Table",
+  },
+  {
+    id: "component",
+    canonicalId: "status-labels",
+    title: "状态标签",
+    description: "在批阅记录中辨认待复核数量、核验依据和异常等级。",
+    api: "@ole/ui · Badge",
+  },
+  {
+    id: "component",
+    canonicalId: "dialog",
+    title: "对话框",
+    description: "从题目菜单查看学生作答，编辑讲评备注，或滚动阅读完整记录。",
+    api: "@ole/ui · Dialog",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;

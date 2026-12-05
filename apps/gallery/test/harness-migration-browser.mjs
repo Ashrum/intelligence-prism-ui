@@ -58,6 +58,7 @@ const retryList = pressButton("重试", seeText("Requested the assignment list a
 const approve = pressButton("批准", seeText(/已批准/));
 const message = enterText((area) => role(area, "textbox", "消息").first(), "课堂复核草稿");
 const bStageSources = {
+  "status-labels": "apps/gallery/src/badge-specimen.tsx",
   breadcrumbs: "apps/gallery/src/breadcrumb-specimen.tsx",
   "searchable-picker": "apps/gallery/src/combobox-specimen.tsx",
   "ai-teaching-input": "apps/gallery/src/b-stage-teaching.tsx",
@@ -66,6 +67,14 @@ const bStageSources = {
 };
 const bStageArea = (page, id) => page.locator(`[data-stage-id="${id}"]`);
 const bStageActions = {
+  "status-labels": async (page, area) => {
+    await area.getByText("12 份待复核", { exact: true }).waitFor();
+    const toolbar = role(page, "group", "场景预设");
+    await toolbar.locator('[data-preset="evidence"]').click();
+    await area.getByText("人工已核验", { exact: true }).waitFor();
+    await toolbar.locator('[data-preset="issues"]').click();
+    await area.getByText("阻断错误", { exact: true }).waitFor();
+  },
   breadcrumbs: click("link", "试卷库", async (page, area) => {
     await page.waitForURL((url) => url.searchParams.get("breadcrumb-resource") === "papers");
     await role(area, "heading", "试卷库").waitFor();

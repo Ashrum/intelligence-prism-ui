@@ -32,6 +32,9 @@ const scenes = {
   "checkbox-group": lazy(() => import("./checkbox-group-specimen")),
   group: lazy(() => import("./group-specimen")),
   "context-menu": lazy(() => import("./context-menu-specimen")),
+  table: lazy(() => import("./table-specimen")),
+  "status-labels": lazy(() => import("./badge-specimen")),
+  dialog: lazy(() => import("./dialog-specimen")),
 };
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
@@ -92,7 +95,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     data-ole-context={theme} data-prism-theme={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<p role="status">正在加载样例…</p>}>
-        <div data-stage-state={state} data-visual-scope="component" key={id === "progress" || id === "group" ? generation : state + generation}>
+        <div data-stage-state={state} data-visual-scope="component" key={id === "progress" || id === "group" || id === "dialog" ? generation : state + generation}>
           <Scene state={state} onRestart={restartExam} />
         </div>
       </Suspense>

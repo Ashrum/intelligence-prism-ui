@@ -2,12 +2,13 @@ import {
   Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn,
   Group, GroupSeparator, GroupText, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
 import {
-  AtSign, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
+  AppWindow, AtSign, BadgeCheck, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
   CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListChecks, ListCollapse,
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
-  Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, Square, SquareCheck, TextCursorInput, Users, type LucideIcon,
+  Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
@@ -238,6 +239,35 @@ function ContextMenuMiniature() {
   </div>;
 }
 
+function TableMiniature() {
+  return <div className="w-full max-w-56 overflow-hidden rounded-md border border-border bg-card text-left">
+    <Table className="text-xs tabular-nums">
+      <TableHeader><TableRow>
+        <TableHead className="h-7 bg-muted">题目</TableHead>
+        <TableHead className="h-7 bg-muted text-right">待复核</TableHead>
+      </TableRow></TableHeader>
+      <TableBody><TableRow>
+        <TableCell className="py-2">一次函数图像</TableCell>
+        <TableCell className="py-2 text-right">3</TableCell>
+      </TableRow></TableBody>
+    </Table>
+  </div>;
+}
+
+function BadgeMiniature() {
+  return <div className="flex flex-wrap items-center justify-center gap-2">
+    <Badge size="sm" variant="warning">12 份待复核</Badge>
+    <Badge size="sm" variant="human-verified"><Check />人工已核验</Badge>
+  </div>;
+}
+
+function DialogMiniature() {
+  return <div className="w-full max-w-52 rounded-lg border border-border bg-popover text-left text-popover-foreground">
+    <div className="border-b border-border px-3 py-2 text-sm font-semibold">学生作答</div>
+    <p className="px-3 py-2 text-xs text-muted-foreground">一次函数图像</p>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -262,6 +292,9 @@ const featuredPreviews = {
   "checkbox-group": { Icon: SquareCheck, Miniature: CheckboxGroupMiniature },
   group: { Icon: GroupIcon, Miniature: GroupMiniature },
   "context-menu": { Icon: MousePointer2, Miniature: ContextMenuMiniature },
+  table: { Icon: Table2, Miniature: TableMiniature },
+  "status-labels": { Icon: BadgeCheck, Miniature: BadgeMiniature },
+  dialog: { Icon: AppWindow, Miniature: DialogMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
 const featuredEntries = featuredSpecimens.map((specimen, index) => ({

@@ -111,6 +111,8 @@ import ProgressSpecimen from "./progress-specimen";
 import CheckboxGroupSpecimen from "./checkbox-group-specimen";
 import GroupSpecimen from "./group-specimen";
 import ContextMenuSpecimen from "./context-menu-specimen";
+import TableSpecimen from "./table-specimen";
+import DialogSpecimen from "./dialog-specimen";
 
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -420,6 +422,8 @@ function DataDisplayContent() {
 }
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  table: () => <ShowcaseFrame id="table" title="表格" resettable><TableSpecimen state="summary" /></ShowcaseFrame>,
+  dialog: () => <ShowcaseFrame id="dialog" title="对话框" resettable><DialogSpecimen state="answer" /></ShowcaseFrame>,
   input: () => <ShowcaseFrame id="input" title="输入框" resettable><InputSpecimen state="edit" /></ShowcaseFrame>,
   select: () => <ShowcaseFrame id="select" title="选择器" resettable><SelectSpecimen state="filter" /></ShowcaseFrame>,
   autocomplete: () => <ShowcaseFrame id="autocomplete" title="自动补全" resettable><AutocompleteSpecimen state="grouped" /></ShowcaseFrame>,
