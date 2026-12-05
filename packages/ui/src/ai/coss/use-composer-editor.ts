@@ -39,6 +39,7 @@ import {
   hasVisibleItems,
   insertItem,
   insertPlainText,
+  pastedTextToken,
   readSelectionValue,
   readSelection,
   readValue,
@@ -50,6 +51,8 @@ import { continuesPastQuery } from "./composer-query.js";
 type ComposerChangeDetails = {
   reason: "input" | "selection" | "history" | "reset";
 };
+export type ComposerSubmitKey = "desktop" | "always" | "never" | "mod-enter";
+
 type UseComposerEditorOptions = {
   value: ComposerValue;
   onValueChange: (value: ComposerValue, details: ComposerChangeDetails) => void;
@@ -57,13 +60,16 @@ type UseComposerEditorOptions = {
   clipboard: ComposerClipboardPolicy;
   onQueryChange?: (query: ComposerQuery | null) => void;
   onAction?: (item: ComposerItemValue, query: ComposerQuery) => void;
+  onEscape?: () => void;
+  validateItem?: (item: ComposerItemValue) => boolean;
+  pasteAsFileThreshold?: number;
   submitOnEmptySuggestions?: boolean;
   triggers?: readonly ComposerTrigger[];
   disabled?: boolean;
   readOnly?: boolean;
   submitDisabled?: boolean;
   allowEmpty?: boolean;
-  submitOnEnter?: "desktop" | "always" | "never";
+  submitOnEnter?: ComposerSubmitKey;
 };
 
 type ComposerEditorController = {
@@ -88,7 +94,9 @@ type ComposerEditorController = {
     items: readonly ComposerItemValue[];
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onItemSelect: (item: ComposerItemValue) => void;
+    onItemSelect: (item: ComposerItemValue) => boolean;
+    isComposing: () => boolean;
+    submitOnEnter: ComposerSubmitKey;
   };
 };
 
@@ -103,6 +111,9 @@ export function useComposerEditor({
   clipboard,
   onQueryChange,
   onAction,
+  onEscape,
+  validateItem,
+  pasteAsFileThreshold = 0,
   submitOnEmptySuggestions = false,
   triggers = [],
   disabled = false,
@@ -418,17 +429,22 @@ export function useComposerEditor({
     updateQuery();
   };
 
-  const selectItem = (suggestion: ComposerItemValue): void => {
+  const selectItem = (suggestion: ComposerItemValue): boolean => {
     const input = inputRef.current;
     if (
       disabled ||
       readOnly ||
       composing.current ||
       suggestion.disabled ||
+      (validateItem && !validateItem(suggestion)) ||
       !query ||
       !input?.contains(query.node)
     )
-      return;
+      return false;
+    if (suggestion.type === "retry") {
+      onAction?.(suggestion, query);
+      return false;
+    }
     pendingInput.current = {
       type: "selection",
       selection: readSelection(input),
@@ -445,11 +461,12 @@ export function useComposerEditor({
       publish("selection");
       setQuery(null);
       onAction(suggestion, query);
-      return;
+      return true;
     }
     insertItem(input, query, suggestion);
     publish("selection");
     setQuery(null);
+    return true;
   };
 
   const insertTrigger = (character: string): void => {
@@ -555,11 +572,16 @@ export function useComposerEditor({
       event.key === "Enter" &&
       !event.shiftKey &&
       (submitOnEnter === "always" ||
+        (submitOnEnter === "mod-enter" && (event.metaKey || event.ctrlKey)) ||
         (submitOnEnter === "desktop" &&
           window.matchMedia("(pointer: fine)").matches))
     ) {
       event.preventDefault();
       submit();
+    } else if (event.key === "Escape" && !open && onEscape && !disabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      onEscape();
     }
   };
 
@@ -725,11 +747,12 @@ export function useComposerEditor({
           range.collapse(true);
           selection.removeAllRanges();
           selection.addRange(range);
-        } else
-          insertPlainText(
-            event.currentTarget,
-            event.clipboardData.getData("text/plain"),
-          );
+        } else {
+          const text = event.clipboardData.getData("text/plain");
+          const collapse = pasteAsFileThreshold > 0 && text.length > pasteAsFileThreshold &&
+            !event.clipboardData.types.includes("text/html") && !event.clipboardData.files.length;
+          insertPlainText(event.currentTarget, text, collapse ? pastedTextToken(crypto.randomUUID(), text) : undefined);
+        }
         publish();
       },
       onDrop: (event) => {
@@ -789,6 +812,8 @@ export function useComposerEditor({
     },
     status: trigger?.status ?? "ready",
     suggestions: {
+      isComposing: () => composing.current,
+      submitOnEnter,
       submitOnEmptySuggestions,
       enabled:
         triggers.length > 0 &&

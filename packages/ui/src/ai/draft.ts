@@ -17,6 +17,8 @@ export interface ComposerAttachment {
   id: string;
   name: string;
   status: "checking" | "uploading" | "ready" | "failed";
+  error?: { message: string; retryable?: boolean };
+  meta?: string;
 }
 
 export interface ComposerDraftAddress {
@@ -44,6 +46,11 @@ export interface ComposerSubmitIntent {
   identity: ComposerSubmissionIdentity;
   parts: readonly ComposerPart[];
   attachmentIds: readonly string[];
+  mode?: "text-only";
+}
+
+export interface ComposerSubmissionOptions {
+  mode: "text-only";
 }
 
 export interface ComposerReceipt {
@@ -51,9 +58,22 @@ export interface ComposerReceipt {
   status: "accepted" | "failed";
 }
 
+export function composerIdentityMatches(
+  left: ComposerSubmissionIdentity,
+  right: ComposerSubmissionIdentity,
+): boolean {
+  return left.submissionId === right.submissionId && left.revision === right.revision &&
+    sameAddress(left.address, right.address);
+}
+
 function sameAddress(left: ComposerDraftAddress, right: ComposerDraftAddress) {
   return left.scopeKey === right.scopeKey && left.sessionId === right.sessionId &&
     left.branchId === right.branchId && left.draftId === right.draftId;
+}
+
+export function composerRevisionKey({ address, revision }: Pick<ComposerDraft, "address" | "revision">): string {
+  const { scopeKey, sessionId, branchId, draftId } = address;
+  return JSON.stringify([scopeKey, sessionId, branchId, draftId, revision]);
 }
 
 export function resolveFixedReference(
@@ -88,25 +108,33 @@ export function prepareComposerClipboard(
   };
 }
 
-export function captureComposerSubmission(draft: ComposerDraft, submissionId: string): ComposerSubmitIntent {
+export function captureComposerSubmission(
+  draft: ComposerDraft,
+  submissionId: string,
+  options?: ComposerSubmissionOptions,
+): ComposerSubmitIntent {
+  const textOnly = options?.mode === "text-only";
   return {
     identity: { address: { ...draft.address }, revision: draft.revision, submissionId },
-    parts: draft.parts.map((part) => ({ ...part })),
-    attachmentIds: draft.attachments.map(({ id }) => id),
+    parts: draft.parts.filter((part) => !textOnly || part.type === "text").map((part) => ({ ...part })),
+    attachmentIds: textOnly ? [] : draft.attachments.map(({ id }) => id),
+    ...(textOnly ? { mode: "text-only" } : {}),
   };
 }
 
-/** Call with the original draft and a pending identity retained by the host. */
+/** Apply the pending identity and mode retained from the original dispatch. */
 export function clearAcceptedComposerDraft(
   draft: ComposerDraft,
   pending: ComposerSubmissionIdentity,
   receipt: ComposerReceipt,
+  options?: ComposerSubmissionOptions,
 ): ComposerDraft {
-  const { identity } = receipt;
-  if (receipt.status !== "accepted" || identity.submissionId !== pending.submissionId ||
-      identity.revision !== pending.revision || draft.revision !== pending.revision ||
-      !sameAddress(identity.address, pending.address) || !sameAddress(draft.address, pending.address)) {
+  if (receipt.status !== "accepted" || !composerIdentityMatches(receipt.identity, pending) ||
+      draft.revision !== pending.revision || !sameAddress(draft.address, pending.address)) {
     return draft;
+  }
+  if (options?.mode === "text-only") {
+    return { ...draft, revision: draft.revision + 1, parts: draft.parts.filter((part) => part.type !== "text") };
   }
   return { ...draft, revision: draft.revision + 1, parts: [], attachments: [] };
 }

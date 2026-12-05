@@ -17,13 +17,21 @@ type ComposerPart =
 type ComposerValue = readonly ComposerPart[];
 type ComposerTokenPart = Exclude<ComposerPart, { type: "text" }>;
 
+export function pastedTextToken(id: string, text: string): ComposerTokenPart {
+  return { type: "mention", kind: "pasted-text", id, label: "", trigger: "", text };
+}
+
+export function getPastedText(part: ComposerTokenPart): string | undefined {
+  return part.kind === "pasted-text" && part.data === undefined ? part.text : undefined;
+}
+
 type ComposerItemValue = {
   id: string;
   label: string;
   disabled?: boolean;
   description?: string;
   icon?: ReactNode;
-  type?: "mention" | "action" | "text";
+  type?: "mention" | "action" | "text" | "retry";
   kind?: string;
   data?: string;
   text?: string;
@@ -249,7 +257,7 @@ function writeValue(root: HTMLElement, value: ComposerValue): void {
   root.replaceChildren(fragment);
 }
 
-function insertPlainText(root: HTMLElement, text: string): void {
+function insertPlainText(root: HTMLElement, text: string, token?: ComposerTokenPart): void {
   const selection = window.getSelection();
   if (
     !selection?.rangeCount ||
@@ -259,9 +267,10 @@ function insertPlainText(root: HTMLElement, text: string): void {
     return;
   const range = selection.getRangeAt(0);
   range.deleteContents();
-  const node = document.createTextNode(text.replace(/\r\n?/g, "\n"));
+  const node = token ? createToken(token) : document.createTextNode(text.replace(/\r\n?/g, "\n"));
   range.insertNode(node);
-  range.setStart(node, node.length);
+  if (node instanceof Text) range.setStart(node, node.length);
+  else range.setStartAfter(node);
   range.collapse(true);
   selection.removeAllRanges();
   selection.addRange(range);
@@ -365,11 +374,12 @@ function getFilteredItems(
   if (
     !trigger ||
     !query ||
-    (trigger.status && trigger.status !== "ready") ||
+    trigger.status === "loading" ||
     (trigger.itemsFor !== undefined && trigger.itemsFor !== query.text) ||
     (trigger.queryKey !== undefined && trigger.queryKey !== query.key)
   )
     return [];
+  if (trigger.status === "error") return trigger.items.filter((item) => item.type === "retry");
   if (trigger.filter === null) return trigger.items;
   return trigger.items.filter((item) =>
     trigger.filter
@@ -396,6 +406,7 @@ function insertItem(
   query: ActiveQuery,
   suggestion: ComposerItemValue,
 ): void {
+  if (suggestion.type === "retry") return;
   const range = document.createRange();
   range.setStart(query.node, query.start);
   range.setEnd(query.node, query.end);

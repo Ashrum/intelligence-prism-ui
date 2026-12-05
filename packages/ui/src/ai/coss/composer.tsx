@@ -115,6 +115,9 @@ export function Composer({
   clipboard,
   onQueryChange,
   onAction,
+  onEscape,
+  validateItem,
+  pasteAsFileThreshold,
   submitOnEmptySuggestions,
   triggers,
   disabled,
@@ -135,6 +138,9 @@ export function Composer({
       clipboard={clipboard}
       onQueryChange={onQueryChange}
       onAction={onAction}
+      onEscape={onEscape}
+      validateItem={validateItem}
+      pasteAsFileThreshold={pasteAsFileThreshold}
       submitOnEmptySuggestions={submitOnEmptySuggestions}
       triggers={triggers}
       disabled={disabled}

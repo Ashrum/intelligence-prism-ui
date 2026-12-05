@@ -1,6 +1,6 @@
 // Adapted from COSS UI registry lib/composer-clipboard.ts at 106c20b698cad8f7a3f549fd55747a641c8cfd40 (MIT).
 import { prepareComposerClipboard, resolveFixedReference, type ComposerPart, type ComposerReferenceKey, type ComposerReferenceResolver } from "../draft.js";
-import type { ComposerTokenPart, ComposerValue } from "./composer-document.js";
+import { getPastedText, type ComposerTokenPart, type ComposerValue } from "./composer-document.js";
 
 export const COMPOSER_CLIPBOARD_TYPE = "application/x-ole-composer-v1";
 
@@ -37,7 +37,7 @@ export function writeComposerClipboard(
   const parts = value.flatMap<ComposerPart>((part) => {
     if (part.type === "text") return [part];
     const key = tokenReferenceKey(part);
-    return key ? [{ type: "reference", ...key }] : [{ type: "text", text: "[引用]" }];
+    return key ? [{ type: "reference", ...key }] : [{ type: "text", text: getPastedText(part) ?? "[引用]" }];
   });
   const prepared = prepareComposerClipboard(parts, policy.resolveReference, policy.canCopyReference);
   clipboard.setData("text/plain", prepared.text);

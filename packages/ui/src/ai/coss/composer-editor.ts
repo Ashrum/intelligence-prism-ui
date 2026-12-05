@@ -26,6 +26,7 @@ import {
   type ComposerEditorController,
   type ComposerItemValue,
   type ComposerQuery,
+  type ComposerSubmitKey,
   type ComposerValue,
   type UseComposerEditorOptions,
   useComposerEditor,
@@ -169,14 +170,18 @@ function ComposerSuggestions({
   onItemSelect,
   getSuggestionsAnnouncement = defaultAnnouncement,
   submitOnEmptySuggestions,
+  isComposing,
+  submitOnEnter,
   children,
 }: {
   enabled: boolean;
   submitOnEmptySuggestions: boolean;
+  isComposing: () => boolean;
+  submitOnEnter: ComposerSubmitKey;
   items: readonly ComposerItemValue[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onItemSelect: (item: ComposerItemValue) => void;
+  onItemSelect: (item: ComposerItemValue) => boolean;
   getSuggestionsAnnouncement?: (count: number) => string;
   children?: ReactNode;
 }): ReactElement {
@@ -210,7 +215,7 @@ function ComposerSuggestions({
   function selectItem(value: ComposerItemValue): void {
     const item = enabledItems.find((item) => item.id === value.id);
     if (!open || !item) return;
-    onItemSelect(item);
+    if (!onItemSelect(item)) return;
     onOpenChange(false);
     setHighlightedValue(undefined);
   }
@@ -219,10 +224,12 @@ function ComposerSuggestions({
     if (
       !open ||
       event.defaultPrevented ||
+      isComposing() ||
       event.nativeEvent.isComposing ||
       event.nativeEvent.keyCode === 229
     )
       return;
+    if (event.key === "Enter" && submitOnEnter === "mod-enter" && (event.ctrlKey || event.metaKey)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
