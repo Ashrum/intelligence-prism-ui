@@ -179,6 +179,10 @@ test("form companion fields keep readonly and nested Escape behavior in the pape
     await focused(page, nested);
     assert.match(await nested.innerText(), /12月22日/);
     assert.equal(await outer.evaluate((node) => node.offsetWidth), initialWidth);
+    const optionsButton = await stage.getByRole("button", { name: "更多日期选项" }).boundingBox();
+    const optionsPanel = await outer.boundingBox();
+    assert.ok(Math.abs(optionsButton.x + optionsButton.width - optionsPanel.x - optionsPanel.width) <= 1,
+      JSON.stringify({ optionsButton, optionsPanel }));
     await page.keyboard.press("Escape");
     await outer.waitFor({ state: "hidden" });
     await stage.getByRole("button", { name: "更多日期选项" }).click();

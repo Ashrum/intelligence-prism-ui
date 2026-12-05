@@ -113,6 +113,10 @@
   }
 }
 
-.b-stage-date-more-popup {
+[data-date-stage-portal] [data-slot="popover-positioner"]:has(> .b-stage-date-more-popup) {
   inline-size: min(14rem, var(--available-width, 100vi));
+}
+
+.b-stage-date-more-popup {
+  inline-size: 100%;
 }
