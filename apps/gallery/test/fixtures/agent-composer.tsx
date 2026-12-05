@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AdminComposer, AgentComposer, Confirmation, captureComposerSubmission, clearAcceptedComposerDraft,
   type AgentComposerReceiptHandle, type AgentDomainContext, type AgentDomainSlots,
@@ -121,4 +121,78 @@ function ContractFixture() {
   </PortalScope>;
 }
 
-createRoot(document.getElementById("root")!).render(<ContractFixture />);
+function ImeFixture() {
+  const [draft, setDraft] = useState<ComposerDraft>(() => ({ ...initial, parts: [], attachments: [] }));
+  const [submits, setSubmits] = useState(0);
+  const [commands, setCommands] = useState(0);
+  const [stops, setStops] = useState(0);
+  const surface = useRef<HTMLElement>(null);
+  const input = useRef<HTMLDivElement>(null);
+  const nativeInput = useRef<HTMLTextAreaElement>(null);
+  const trace = useRef<HTMLPreElement>(null);
+
+  useEffect(() => {
+    const target = surface.current;
+    if (!target) return;
+    const events = ["compositionstart", "compositionupdate", "compositionend", "keydown", "input"];
+    function observe(event: Event) {
+      if (!(event.target instanceof Element) || !trace.current) return;
+      const source = event.target === nativeInput.current ? "textarea"
+        : event.target.closest('[data-slot="composer-input"]') === input.current ? "composer" : null;
+      if (!source) return;
+      const details = event instanceof KeyboardEvent ? {
+        key: event.key, code: event.code, keyCode: event.keyCode, isComposing: event.isComposing,
+      } : event instanceof CompositionEvent ? { data: event.data } : event instanceof InputEvent ? {
+        data: event.data, inputType: event.inputType, isComposing: event.isComposing,
+      } : {};
+      trace.current.append(`${JSON.stringify({ source, type: event.type, isTrusted: event.isTrusted, ...details })}\n`);
+    }
+    for (const event of events) target.addEventListener(event, observe, { capture: true, passive: true });
+    return () => {
+      for (const event of events) target.removeEventListener(event, observe, true);
+    };
+  }, []);
+
+  function seed(text: string) {
+    setDraft((current) => ({ ...current, revision: current.revision + 1, parts: text ? [{ type: "text", text }] : [] }));
+    requestAnimationFrame(() => {
+      const editor = input.current;
+      if (!editor) return;
+      editor.focus();
+      document.getSelection()?.collapse(editor.lastChild ?? editor, editor.textContent?.length ?? 0);
+    });
+  }
+
+  return <PortalScope oleContext="light">
+    <main ref={surface} className="mx-auto grid max-w-3xl gap-3 p-4">
+      <h1>Windows 中文组合输入验收</h1>
+      <p>切到 Windows 中文拼音后，输入拼音，在候选仍打开时用 Enter 确认或用 Esc 取消。用空格另外提交一个中文候选，核对实际写入草稿的字。</p>
+      <p>复验指令时先点“预置斜杠”，再键入拼音并在候选打开时按 Enter 或 Esc。</p>
+      <p>每次重新打开本页会清除计数和事件。输入仅供本机验收。</p>
+      <div className="flex gap-2">
+        <Button onClick={() => seed("")}>预置空草稿</Button>
+        <Button onClick={() => seed("/")}>预置斜杠</Button>
+      </div>
+      <AgentComposer draft={draft} inputRef={input} resolveReference={resolveReference} submitOnEnter="always" portalReady
+        commands={[{ id: "lesson", label: "讲解步骤" }]}
+        onSubmit={() => setSubmits((count) => count + 1)}
+        onCommand={() => setCommands((count) => count + 1)}
+        onEscape={() => setStops((count) => count + 1)}
+        onPartsChange={(parts) => setDraft((current) => ({ ...current, revision: current.revision + 1, parts }))} />
+      <output data-ime-counts={JSON.stringify({ submits, commands, stops })}>
+        发送 {submits} · 指令 {commands} · 停流 {stops}
+      </output>
+      <output data-ime-text={draft.parts.flatMap((part) => part.type === "text" ? [part.text] : []).join("")}>
+        草稿 {draft.parts.flatMap((part) => part.type === "text" ? [part.text] : []).join("")}
+      </output>
+      <label className="grid gap-1">原生 textarea 对照
+        <textarea ref={nativeInput} data-ime-native="" rows={1} className="rounded border border-border px-2 py-1" />
+      </label>
+      <pre aria-label="组合输入事件" data-ime-events="" ref={trace} className="max-h-72 overflow-auto whitespace-pre-wrap text-xs" />
+    </main>
+  </PortalScope>;
+}
+
+const isIme = new URLSearchParams(location.search).get("scenario") === "ime";
+if (isIme) document.title = "OLE Composer Windows IME";
+createRoot(document.getElementById("root")!).render(isIme ? <ImeFixture /> : <ContractFixture />);
