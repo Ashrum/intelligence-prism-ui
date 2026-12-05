@@ -119,6 +119,10 @@
   inline-size: min(320px, var(--anchor-width, 320px), var(--available-width, 100vw));
 }
 
+.b-stage-date-portal [data-slot="popover-popup"][aria-label="考试日期"] > [data-slot="popover-viewport"] {
+  --viewport-inline-padding: 12px;
+}
+
 .b-stage-date-portal div:has(> [data-slot="calendar"] > .b-stage-date-calendar):has(> [data-slot="calendar"] + div) {
   display: flex;
   flex-direction: column;
@@ -141,7 +145,20 @@
   inline-size: 100%;
 }
 
+.b-stage-date-calendar .b-stage-date-month,
+.b-stage-date-calendar .b-stage-date-month-grid {
+  inline-size: 100%;
+}
+
+.b-stage-date-calendar .b-stage-date-month-grid {
+  table-layout: fixed;
+}
+
+.b-stage-date-calendar .b-stage-date-month-grid :is(th, td) {
+  inline-size: auto;
+}
+
 .b-stage-date-calendar [data-day] > button {
-  margin-inline: auto;
+  inline-size: 100%;
   font-size: 12.5px;
 }

@@ -24,6 +24,13 @@ const calendar = {
   defaultMonth: today,
   showOutsideDays: false,
   className: "b-stage-date-calendar",
+  classNames: {
+    month: "b-stage-date-month",
+    month_grid: "b-stage-date-month-grid",
+  },
+  formatters: {
+    formatCaption: (month: Date) => `${month.getFullYear()} 年 ${month.getMonth() + 1} 月`,
+  },
 };
 const minHeight = 224;
 
