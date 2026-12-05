@@ -376,11 +376,11 @@
   }
 }
 .ole-ruler-sheet {
-  --ole-ruler-sheet-size: 24px;
+  --ruler-sheet-size: 24px;
   position: relative;
   min-inline-size: 0;
-  padding-block-start: var(--ole-ruler-sheet-size);
-  padding-left: var(--ole-ruler-sheet-size);
+  padding-block-start: var(--ruler-sheet-size);
+  padding-left: var(--ruler-sheet-size);
 }
 
 .ole-ruler-sheet :is(.ole-ruler-sheet-top, .ole-ruler-sheet-left, .ole-ruler-sheet-corner) {
@@ -397,13 +397,13 @@
   inset: 0 auto auto 0;
   display: grid;
   place-items: center;
-  width: var(--ole-ruler-sheet-size);
-  height: var(--ole-ruler-sheet-size);
+  width: var(--ruler-sheet-size);
+  height: var(--ruler-sheet-size);
 }
 
 .ole-ruler-sheet .ole-ruler-sheet-top {
-  inset: 0 0 auto var(--ole-ruler-sheet-size);
-  height: var(--ole-ruler-sheet-size);
+  inset: 0 0 auto var(--ruler-sheet-size);
+  height: var(--ruler-sheet-size);
   border-bottom: 1px solid var(--ole-border-subtle);
   background-image:
     repeating-linear-gradient(90deg, var(--ole-ruler-tick-major) 0 1px, transparent 1px 100px),
@@ -415,8 +415,8 @@
 }
 
 .ole-ruler-sheet .ole-ruler-sheet-left {
-  inset: var(--ole-ruler-sheet-size) auto 0 0;
-  width: var(--ole-ruler-sheet-size);
+  inset: var(--ruler-sheet-size) auto 0 0;
+  width: var(--ruler-sheet-size);
   border-right: 1px solid var(--ole-border-subtle);
   background-image:
     repeating-linear-gradient(180deg, var(--ole-ruler-tick-major) 0 1px, transparent 1px 100px),

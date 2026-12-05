@@ -186,9 +186,8 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
   const constraints = getDatePickerConstraints(picker.calendarProps);
   const min = range ? picker.calendarProps?.min ?? 1 : 0;
   const max = range ? picker.calendarProps?.max : undefined;
-  const sharedCalendarProps = {
-    defaultMonth: selection instanceof Date ? selection : selection?.from ?? selection?.to,
-  };
+  const selectedDay = selection instanceof Date ? selection : selection?.from ?? selection?.to;
+  const defaultMonth = selectedDay ?? picker.calendarProps?.defaultMonth;
   const rangePresets = range ? picker.presets : undefined;
   const singlePresets = range ? undefined : picker.presets;
   const showActions = !!(picker.clearable || singlePresets?.length || rangePresets?.length);
@@ -251,8 +250,8 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
       >
         {range ? (
           <Calendar
-            {...sharedCalendarProps}
             {...picker.calendarProps}
+            defaultMonth={defaultMonth}
             min={min}
             disabled={constraints.matchers}
             excludeDisabled
@@ -262,8 +261,8 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
           />
         ) : (
           <Calendar
-            {...sharedCalendarProps}
             {...picker.calendarProps}
+            defaultMonth={defaultMonth}
             disabled={constraints.matchers}
             mode="single"
             selected={selection instanceof Date ? selection : undefined}

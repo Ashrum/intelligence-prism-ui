@@ -126,8 +126,13 @@ export function FormWizard<Values>({
     const candidates = panel.current?.querySelectorAll<HTMLElement>("[name], [data-field-name]");
     const control = error.fieldName && Array.from(candidates ?? []).find((element) =>
       (element.getAttribute("data-field-name") ?? element.getAttribute("name")) === error.fieldName
+      && element.matches("input:not([type=hidden]),button,select,textarea,[tabindex]")
       && !element.matches(":disabled,[aria-disabled=true]") && element.getClientRects().length > 0);
-    (control || errorSummary.current)?.focus();
+    if (control) {
+      control.focus();
+      if (control.ownerDocument.activeElement === control) return;
+    }
+    errorSummary.current?.focus();
   }, [error]);
 
   function changeStep(id: string) {
