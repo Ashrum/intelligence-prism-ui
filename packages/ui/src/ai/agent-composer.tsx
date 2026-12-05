@@ -8,7 +8,7 @@ import {
   type ComposerDraft, type ComposerPart, type ComposerReceipt, type ComposerSubmitIntent,
 } from "./draft.js";
 
-export type AgentComposerPreset = "teaching" | "research" | "admin";
+export type AgentComposerPreset = "general" | "teaching" | "research" | "admin";
 
 export interface AgentComposerReceiptHandle {
   applyReceipt(receipt: ComposerReceipt): void;
@@ -25,6 +25,7 @@ type AgentComposerDraftProps = {
 };
 
 export type AgentComposerProps = Omit<ComposerProps, "draft" | "onPartsChange"> & AgentComposerDraftProps & {
+  /** Defaults to the general conversation context. */
   preset?: AgentComposerPreset;
   allowTextOnlySubmit?: boolean;
   /** Restore the original snapshots of submissions still awaiting verified receipts. */
@@ -70,7 +71,7 @@ function matchesSnapshot(draft: ComposerDraft, intent: ComposerSubmitIntent): bo
 
 export function AgentComposer({
   draft: controlledDraft, defaultDraft, pendingSubmissions = [], receiptRef, onDraftChange, onPartsChange, onSubmit,
-  preset = "teaching", allowTextOnlySubmit = false, domainContext, domainSlots, render, pasteAsFileThreshold = 2000,
+  preset = "general", allowTextOnlySubmit = false, domainContext, domainSlots, render, pasteAsFileThreshold = 2000,
   onRemoveAttachment, ...props
 }: AgentComposerProps) {
   const [localDraft, setLocalDraft] = useState(() => controlledDraft ?? defaultDraft);

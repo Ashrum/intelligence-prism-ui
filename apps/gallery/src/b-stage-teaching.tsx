@@ -8,6 +8,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 const scenes = {
+  general: { label: "通用对话", context: ["通用会话", "附件解析"] },
   teaching: { label: "教学", context: ["初中", "数学", "函数与图像"] },
   research: { label: "教研", context: ["数学教研组", "两份固定版本资料"] },
   admin: { label: "教务", context: ["八年级", "限课程安排"] },
@@ -17,10 +18,12 @@ const sources = [
   { id: "overview", version: "v3", label: "单元复习提纲 · v3" },
   { id: "worksheet", version: "v1", label: "课堂练习 · v1" },
 ];
-const commands = [
-  { id: "explain", label: "讲解步骤" },
-  { id: "practice", label: "设计课堂练习" },
-];
+const commands = {
+  general: [{ id: "summarize", label: "总结材料" }],
+  teaching: [{ id: "explain", label: "讲解步骤" }, { id: "practice", label: "设计课堂练习" }],
+  research: [{ id: "compare", label: "对比教研资料" }],
+  admin: [{ id: "check", label: "核验课程安排" }],
+};
 const initialParts: readonly ComposerPart[] = [
   { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
   { type: "reference", id: "overview", version: "v3" },
@@ -110,7 +113,7 @@ function initialDemo(state: string): Demo {
 
 export default function TeachingStage({ state }: { state: string }) {
   const [demo, setDemo] = useState(() => initialDemo(state));
-  const [preset, setPreset] = useState<AgentComposerPreset>("teaching");
+  const [preset, setPreset] = useState<AgentComposerPreset>("general");
   const [sendKey, setSendKey] = useState<"always" | "mod-enter">("always");
   const input = useRef<HTMLDivElement>(null);
   const receipts = useRef<AgentComposerReceiptHandle>(null);
@@ -274,7 +277,7 @@ export default function TeachingStage({ state }: { state: string }) {
     ))}
     <AgentComposer
       preset={preset} draft={draft} inputRef={input} resolveReference={resolveReference}
-      mentionSources={searchMentions} portalReady commands={commands}
+      mentionSources={searchMentions} portalReady commands={commands[preset]}
       domainContext={{ id: "functions", version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
       domainSlots={guardDemo}
       allowTextOnlySubmit pendingSubmissions={demo.pending.map(({ intent }) => intent)} receiptRef={receipts} submitDisabled={generating || stopping}

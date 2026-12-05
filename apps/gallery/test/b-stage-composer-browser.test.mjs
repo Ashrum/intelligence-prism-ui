@@ -62,6 +62,7 @@ async function teaching(page, mode) {
 
 test("uncontrolled draft survives handoff, unknown receipt and remount; original accepted receipt applies once", () => scenario(async (page) => {
   await fixture(page, "uncontrolled");
+  assert.equal(await page.locator("[data-fixture-preset]").getAttribute("data-fixture-preset"), "general");
   const textOnly = button(page, "忽略失败附件，仅发文本");
   const before = await input(page).textContent();
   await textOnly.click();
@@ -186,10 +187,13 @@ test("same-page scene switching preserves editor and selection; composition cann
   const editor = input(page);
   await editor.fill("给下节课准备一道题");
   const before = await editor.evaluateHandle((element) => element);
+  assert.equal(await button(page, "通用对话").getAttribute("aria-pressed"), "true");
   await editor.evaluate((element) => document.getSelection().setBaseAndExtent(element.firstChild, 1, element.firstChild, 4));
-  await button(page, "教研").click();
-  assert.equal(await before.evaluate((element) => element === document.activeElement &&
-    document.getSelection().anchorOffset === 1 && document.getSelection().focusOffset === 4), true);
+  for (const scene of ["教学", "教研", "教务", "通用对话"]) {
+    await button(page, scene).click();
+    assert.equal(await before.evaluate((element) => element === document.activeElement &&
+      document.getSelection().anchorOffset === 1 && document.getSelection().focusOffset === 4), true);
+  }
   await button(page, "重投旧回执").click();
   assert.equal(await editor.textContent(), "给下节课准备一道题");
   await editor.dispatchEvent("compositionstart", { data: "讲" });
@@ -202,6 +206,7 @@ test("same-page scene switching preserves editor and selection; composition cann
   assert.notEqual(await editor.textContent(), "给下节课准备一道题");
   await button(page, "返回下一稿").click();
   assert.equal(await editor.textContent(), "给下节课准备一道题");
+  await button(page, "教学").click();
   await editor.fill("/讲");
   await visible(page.getByRole("option", { name: "讲解步骤", exact: true }));
   await editor.dispatchEvent("compositionstart", { data: "讲" });

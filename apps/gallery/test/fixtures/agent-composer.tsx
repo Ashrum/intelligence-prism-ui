@@ -93,7 +93,8 @@ function ContractFixture() {
         ? <AdminComposer {...shared} draft={draft} domainContext={context} domainSlots={guardPresent ? authority : undefined}
           onPartsChange={(parts: readonly ComposerPart[]) => setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }))} />
         : <AgentComposer {...shared} key={mount} defaultDraft={draft} onDraftChange={setDraft}
-          allowTextOnlySubmit mentionSources={mentions ? search : undefined} />}
+          allowTextOnlySubmit mentionSources={mentions ? search : undefined}
+          render={(preset) => <output data-fixture-preset={preset}>{preset}</output>} />}
       <output data-fixture-state={handoff} data-submissions={submissionCount} data-executions={executionCount}
         data-revision={draft.revision} data-parts={JSON.stringify(draft.parts)}
         data-aborts={aborts} data-attachments={draft.attachments.length}>{handoff}</output>
