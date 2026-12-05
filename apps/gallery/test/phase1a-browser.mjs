@@ -277,6 +277,18 @@ for (const [width, height] of sizes) for (const theme of themes) {
         await page.getByRole("button", { name: "切换主题" }).click();
         await page.locator('html[data-prism-theme="' + next + '"]').waitFor({ state: "attached" });
       }
+      const projectAttachment = component.locator('[data-slot="attachment"]').getByText("项目材料.pdf", { exact: true });
+      await projectAttachment.waitFor();
+      if (width === 1440 && theme === "light") {
+        const modes = component.getByRole("group", { name: "Agent 场景" });
+        for (const mode of ["教学备课", "教研分析", "教务管理", "通用对话"]) {
+          const toggle = modes.getByRole("button", { name: mode, exact: true });
+          await toggle.click();
+          assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+          assert.match(await editor.innerText(), /梳理这份项目材料的重点/);
+          assert.ok(await projectAttachment.isVisible());
+        }
+      }
       await editor.fill("请按单元目标整理复习提纲。");
       await choose(page, "视口宽度", "720 px");
       await stage.locator('[data-stage-width="720"]').waitFor();
@@ -309,7 +321,8 @@ for (const [width, height] of sizes) for (const theme of themes) {
       await editor.fill("待重置的草稿");
       await page.getByRole("button", { name: "重置", exact: true }).click();
       await editor.waitFor();
-      assert.match(await editor.innerText(), /比较两条直线的斜率/);
+      assert.match(await editor.innerText(), /梳理这份项目材料的重点/);
+      await projectAttachment.waitFor();
       await page.getByRole("tabpanel").getByRole("link", { name: "打开原样例" }).waitFor();
       if (width < 768) await directoryTrigger.click();
       await nav.getByRole("link", { name: "总览", exact: true }).click();

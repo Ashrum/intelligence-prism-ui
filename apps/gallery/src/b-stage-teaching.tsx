@@ -10,9 +10,9 @@ import "./b-stage-teaching.css";
 
 const scenes = {
   general: { label: "通用对话", context: ["通用会话", "附件解析"] },
-  teaching: { label: "教学", context: ["初中", "数学", "函数与图像"] },
-  research: { label: "教研", context: ["数学教研组", "两份固定版本资料"] },
-  admin: { label: "教务", context: ["八年级", "限课程安排"] },
+  teaching: { label: "教学备课", context: ["初中", "数学", "函数与图像"] },
+  research: { label: "教研分析", context: ["数学教研组", "两份固定版本资料"] },
+  admin: { label: "教务管理", context: ["八年级", "限课程安排"] },
 } satisfies Record<AgentComposerPreset, { label: string; context: readonly string[] }>;
 
 const sources = [
@@ -25,7 +25,7 @@ const commands = {
   research: [{ id: "compare", label: "对比教研资料" }],
   admin: [{ id: "check", label: "核验课程安排" }],
 };
-const initialParts: readonly ComposerPart[] = [
+const teachingParts: readonly ComposerPart[] = [
   { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
   { type: "reference", id: "overview", version: "v3" },
 ];
@@ -34,6 +34,7 @@ const failedUploads: readonly ComposerAttachment[] = [
   { id: "worksheet-pdf", name: "课堂练习.pdf", status: "failed", error: { message: "上传超时", retryable: true } },
   { id: "answer-pdf", name: "参考答案.pdf", status: "failed", error: { message: "连接中断", retryable: true } },
 ];
+const generalReply = "建议先核对材料的范围与已有结论，再列出需要补充的信息，并逐项确认下一步负责人和时间。";
 const fullReply = "先从图像上找出两个格点，计算纵向变化和横向变化的比值。让学生分别写出两条直线的斜率，再比较哪一条上升更快。";
 const guardDemo: AgentDomainSlots = {
   guardSubmission: (context) => ({ state: context.version === "v1" ? context.permission : "stale-version" }),
@@ -95,11 +96,14 @@ function makeMessage(intent: ComposerSubmitIntent, draft: ComposerDraft): Readab
 }
 
 function initialDemo(state: string): Demo {
-  const draft = makeDraft("next", state === "draft" || state === "attachment-error" ? initialParts : [],
-    state === "attachment-error" ? failedUploads : []);
+  const draft = state === "draft"
+    ? makeDraft("next", [{ type: "text", text: "梳理这份项目材料的重点，列出待确认事项。" }], [
+      { id: "project-materials-pdf", name: "项目材料.pdf", status: "ready", meta: "示例文件 · 2.4 MB" },
+    ])
+    : state === "attachment-error" ? makeDraft("next", teachingParts, failedUploads) : makeDraft("next");
   const result: Demo = { activeDraft: "next", drafts: { next: draft }, pending: [], exchanges: [], announcement: "" };
   if (state !== "sent" && state !== "streaming") return result;
-  const original = { ...draft, parts: initialParts };
+  const original = { ...draft, parts: teachingParts };
   const intent = captureComposerSubmission(original, "initial-submission");
   return {
     ...result,
@@ -122,6 +126,7 @@ export default function TeachingStage({ state }: { state: string }) {
   const draft = demo.drafts[demo.activeDraft] ?? makeDraft(demo.activeDraft);
   const current = demo.exchanges.at(-1);
   const generating = current?.generation === "running";
+  const replyText = state === "draft" ? generalReply : fullReply;
   const stopping = current?.generation === "stopping";
   const currentId = current?.intent.identity.submissionId;
   const attempt = current && {
@@ -143,12 +148,12 @@ export default function TeachingStage({ state }: { state: string }) {
       ...previous,
       exchanges: previous.exchanges.map((exchange) => {
         if (exchange.intent.identity.submissionId !== currentId || exchange.generation !== "running") return exchange;
-        const reply = fullReply.slice(0, exchange.reply.length + 1);
-        return { ...exchange, reply, generation: reply === fullReply ? "completed" : "running" };
+        const reply = replyText.slice(0, exchange.reply.length + 1);
+        return { ...exchange, reply, generation: reply === replyText ? "completed" : "running" };
       }),
     })), 550);
     return () => clearInterval(timer);
-  }, [currentId, generating]);
+  }, [currentId, generating, replyText]);
 
   useEffect(() => {
     if (!currentId || !stopping) return;
@@ -233,7 +238,7 @@ export default function TeachingStage({ state }: { state: string }) {
   }
 
   return <section className="b-teaching-stage mx-auto grid min-w-0 w-full max-w-4xl gap-3"
-    data-stage-specimen="" aria-label="Agent 教学输入">
+    data-stage-specimen="" aria-label="Agent 输入与草稿">
     <div className="b-teaching-header flex flex-wrap items-center justify-between gap-2">
       <ToggleGroup className="b-teaching-modes" aria-label="Agent 场景" size="sm" value={[preset]} onValueChange={([next]) => {
         if (next && Object.hasOwn(scenes, next)) setPreset(next as AgentComposerPreset);

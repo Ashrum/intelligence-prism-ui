@@ -134,7 +134,7 @@ export default function DateStage({ state }: { state: string }) {
                     presets={rangePresets} calendarProps={{ ...specimenCalendar, disabled: [{ before: today }, blocked] }} />
                 : <DatePicker {...pickerProps} value={date} onValueChange={setDate}
                     presets={singlePresets} calendarProps={{ ...specimenCalendar, disabled: { before: today } }} />}
-              <FieldDescription className={hintClassName} id={hintId}>
+              <FieldDescription className={error ? "sr-only" : hintClassName} id={hintId}>
                 {help}
               </FieldDescription>
               <FieldError className={hintClassName} match={error}>请选择今天或之后的考试日期。</FieldError>
