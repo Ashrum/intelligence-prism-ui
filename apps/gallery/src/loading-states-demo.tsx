@@ -79,6 +79,7 @@ export function LoadingQueueDemo({ resetRef }: { resetRef?: Ref<() => void> }) {
   const active = receiving(phase);
   const stopping = phase === "stopping";
   const busy = active || stopping;
+  const readingList = phase === "reading" || (stopping && rows.length === 0);
   useLayoutEffect(() => {
     if (resetFocus.current || (!busy && auxiliaryFocused.current && document.activeElement === document.body)) {
       primary.current?.focus({ preventScroll: true });
@@ -128,17 +129,19 @@ export function LoadingQueueDemo({ resetRef }: { resetRef?: Ref<() => void> }) {
       <p role="status" aria-atomic="true" className="text-ui-body">
         {paused ? "演练已暂停，继续后接收下一条回执。" : summary[phase]}
       </p>
-      {(rows.length > 0 || phase === "reading" || stopping) && <Progress value={rows.length ? done : null} max={rows.length || undefined}>
+      {rows.length > 0 && <Progress value={done} max={rows.length}
+        getAriaValueText={() => `已完成 ${done} 份，共 ${rows.length} 份`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <ProgressLabel>批阅完成进度</ProgressLabel>
-          {rows.length > 0 && <span className="text-ui-meta tabular-nums">{done} / {rows.length} 份</span>}
+          <span className="text-ui-meta tabular-nums">{done} / {rows.length} 份</span>
         </div>
-        <ProgressTrack><ProgressIndicator /></ProgressTrack>
+        <ProgressTrack className="rounded-full border-0 bg-muted"><ProgressIndicator /></ProgressTrack>
       </Progress>}
-      <section aria-label="答卷清单" aria-busy={phase === "reading"}>
-        {phase === "reading" && <div aria-hidden="true" className="grid gap-2">
+      <section aria-label="答卷清单" aria-busy={readingList}>
+        {readingList && <div aria-hidden="true" className="grid gap-2">
           {[0, 1, 2].map((slot) => <div key={slot} className="flex h-10 items-center justify-between gap-3">
-            <Skeleton animated={!paused} className="h-4 w-3/5" /><Skeleton animated={!paused} className="h-4 w-14" />
+            <Skeleton animated={!paused && !stopping} className="h-4 w-3/5" />
+            <Skeleton animated={!paused && !stopping} className="h-4 w-14" />
           </div>)}
         </div>}
         {rows.length > 0 && <ul className="grid gap-1">

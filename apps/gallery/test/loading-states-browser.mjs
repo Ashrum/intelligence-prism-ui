@@ -20,6 +20,7 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       const demo = frame.locator('[data-slot="stage"]');
       const main = (name) => demo.getByRole("button", { name, exact: true });
       const progress = demo.getByRole("progressbar", { name: "批阅完成进度" });
+      const track = demo.locator('[data-slot="progress-track"]');
       const list = demo.getByRole("region", { name: "答卷清单" });
       const rows = list.getByRole("listitem");
       const status = demo.getByRole("status");
@@ -33,7 +34,9 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       await reading.press("Space");
       await reading.dispatchEvent("click");
       assert.equal(await list.getAttribute("aria-busy"), "true");
-      assert.equal(await progress.getAttribute("aria-valuenow"), null);
+      assert.equal(await progress.count(), 0);
+      assert.equal(await track.count(), 0);
+      assert.equal(await demo.getByText("批阅完成进度", { exact: true }).count(), 0);
       assert.equal(await status.count(), 1);
       assert.match(await status.innerText(), /份数待确认/);
       const skeleton = list.locator('[data-slot="skeleton"]').first();
@@ -44,7 +47,8 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       }
       await main("暂停演练").press("Enter");
       await page.clock.runFor(3200);
-      assert.equal(await progress.getAttribute("aria-valuenow"), null);
+      assert.equal(await progress.count(), 0);
+      assert.equal(await track.count(), 0);
       await main("继续演练").press("Enter");
       await page.clock.runFor(2500);
       assert.equal(await list.getAttribute("aria-busy"), "false");
@@ -52,6 +56,10 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       assert.equal(await list.locator('[data-slot="skeleton"]').count(), 0);
       assert.equal(await progress.getAttribute("aria-valuemax"), "4");
       assert.equal(await progress.getAttribute("aria-valuenow"), "0");
+      assert.equal(await progress.getAttribute("aria-valuetext"), "已完成 0 份，共 4 份");
+      assert.equal(await track.evaluate((node) => getComputedStyle(node).borderWidth), "0px");
+      assert.equal(await track.evaluate((node) => getComputedStyle(node).outlineStyle), "none");
+      assert.equal(await track.locator("[data-indeterminate]").count(), 0);
       assert.equal(await rows.filter({ hasText: "待批阅" }).count(), 4);
       assert.ok(await focused(main("开始批阅")));
       await main("开始批阅").press("Enter");
@@ -72,12 +80,14 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       await page.clock.runFor(1900);
       assert.match(await status.innerText(), /4 份答卷已全部完成/);
       assert.equal(await progress.getAttribute("aria-valuenow"), "4");
+      assert.equal(await progress.getAttribute("aria-valuetext"), "已完成 4 份，共 4 份");
       assert.equal(await successful.count(), 4);
       assert.equal(await rows.filter({ hasText: "第 2 次" }).count(), 1);
       assert.ok(await focused(main("重新演练")));
       await main("重新演练").press("Enter");
       assert.equal(await rows.count(), 0);
-      assert.equal(await progress.getAttribute("aria-valuenow"), null);
+      assert.equal(await progress.count(), 0);
+      assert.equal(await track.count(), 0);
       assert.ok(await frame.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
@@ -95,14 +105,20 @@ test("cancelling waits for a receipt and resumes without replaying a completed r
     const button = (name) => demo.getByRole("button", { name, exact: true });
     const status = demo.getByRole("status");
     const progress = demo.getByRole("progressbar");
+    const list = demo.getByRole("region", { name: "答卷清单" });
     await button("读取批阅队列").waitFor();
     await page.clock.pauseAt(new Date(start + 60000));
 
     await button("读取批阅队列").press("Enter");
     await button("取消批阅").press("Enter");
     assert.match(await status.innerText(), /等待取消回执/);
+    assert.equal(await progress.count(), 0);
+    assert.equal(await list.getAttribute("aria-busy"), "true");
+    assert.ok(await list.locator('[data-slot="skeleton"]').count());
     await page.clock.runFor(600);
     assert.equal(await progress.count(), 0);
+    assert.equal(await list.getAttribute("aria-busy"), "false");
+    assert.equal(await list.locator('[data-slot="skeleton"]').count(), 0);
     const restart = button("重新读取队列");
     assert.ok(await restart.evaluate((element) => document.activeElement === element));
 
