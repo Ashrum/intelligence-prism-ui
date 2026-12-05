@@ -28,8 +28,8 @@ export const stageStates = {
   "status-labels": { queue: "批阅队列", evidence: "核验依据", issues: "异常等级" },
   dialog: { answer: "学生作答", notes: "讲评备注", long: "长内容" },
   "prism-colors": { light: "浅色", dark: "深色", paper: "局部纸面" },
-  ruler: { compare: "层级对照", list: "一级列表", detail: "二级详情" },
-  stepper: { horizontal: "横向", vertical: "纵向", revisit: "回访", pending: "待校验", error: "校验失败" },
+  ruler: { compare: "工作台", list: "一级列表", detail: "二级详情" },
+  stepper: { horizontal: "横向", vertical: "纵向", revisit: "回访", pending: "等待校验", error: "校验失败" },
 } as const;
 
 export type StageId = keyof typeof stageStates;
@@ -52,7 +52,7 @@ export function isStageId(id: string): id is StageId {
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {
-  return { state: Object.keys(stageStates[id])[0]!, width: "auto", background: "ruler", canvasTheme: "auto" };
+  return { state: Object.keys(stageStates[id])[0]!, width: "auto", background: id === "ruler" ? "clean" : "ruler", canvasTheme: "auto" };
 }
 
 function stageHashOptions(id: StageId, url: URL) {
@@ -76,7 +76,7 @@ export function stageOptions(id: StageId, url: URL): StageOptions {
   return {
     state,
     width: width === "720" || width === "960" ? width : "auto",
-    background: background === "clean" || background === "grid" ? background : "ruler",
+    background: background === "clean" || background === "grid" || background === "ruler" ? background : defaultStageOptions(id).background,
     canvasTheme: canvasTheme === "light" || canvasTheme === "dark" ? canvasTheme : "auto",
     variant: variant && cardSceneForVariant(variant) === state ? variant : undefined,
   };
@@ -86,7 +86,7 @@ export function stageParameters(id: StageId, options: StageOptions) {
   const params = new URLSearchParams();
   if (options.state !== defaultStageOptions(id).state) params.set("state", options.state);
   if (options.width !== "auto") params.set("width", options.width);
-  if (options.background !== "ruler") params.set("background", options.background);
+  if (options.background !== defaultStageOptions(id).background) params.set("background", options.background);
   if (options.canvasTheme !== "auto") params.set("canvas-theme", options.canvasTheme);
   if (id === "card" && options.variant && cardSceneForVariant(options.variant) === options.state) params.set("variant", options.variant);
   return params;

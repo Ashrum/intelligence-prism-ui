@@ -16,9 +16,9 @@ import "./forms-paper-pilots.css";
 const subjects = ["Mathematics", "Science", "Language arts"];
 const subjectOptions = subjects.map((subject) => ({ label: subject, value: subject }));
 const accents = [
-  { role: "blue", label: "Blue", swatch: "bg-prism-sky", token: "accent.blue.brandRaw", solid: "Run AI" },
-  { role: "magenta", label: "Magenta", swatch: "bg-prism-pink", token: "accent.magenta.brandRaw", solid: "Take over" },
-  { role: "lime", label: "Lime", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
+  { role: "blue", label: "Blue", brandLabel: "曜蓝", swatch: "bg-prism-sky", token: "accent.blue.brandRaw", solid: "Run AI" },
+  { role: "magenta", label: "Magenta", brandLabel: "曜紫红", swatch: "bg-prism-pink", token: "accent.magenta.brandRaw", solid: "Take over" },
+  { role: "lime", label: "Lime", brandLabel: "青柠绿", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
 ] as const;
 
 function SubjectSelect({ defaultValue = subjects[0], label }: { defaultValue?: string | null; label?: string }) {
@@ -181,13 +181,43 @@ function StructuralRulerDemo() {
   );
 }
 
-export function Foundations() {
+export function PrismBrandSamples() {
+  return <Foundations brandOnly />;
+}
+
+export function Foundations({ brandOnly = false }: { brandOnly?: boolean } = {}) {
   const [darkPaper, setDarkPaper] = useState(false);
   const [generation, setGeneration] = useState(0);
   const backdropSwitch = useRef<HTMLElement>(null);
+  const brandTitleId = useId();
   useLayoutEffect(() => {
     if (generation) backdropSwitch.current?.focus();
   }, [generation]);
+
+  const colorSamples = <>
+    <h3 id={brandOnly ? brandTitleId : "prism-colors"} className={brandOnly ? "text-ui-action font-semibold" : "text-ui-title"}>
+      {brandOnly ? "品牌原色" : "Smart Prism accents"}
+    </h3>
+    <ul className="foundation-accents" aria-labelledby="prism-colors" {...(brandOnly ? { "aria-labelledby": brandTitleId } : {})}>
+      {accents.map(({ role, label, brandLabel, swatch, token, solid }) => (
+        <li key={role} data-accent={role} className="foundation-accent">
+          <h4 className={brandOnly ? "text-ui-meta font-semibold" : "text-ui-action"}>{brandOnly ? brandLabel : label}</h4>
+          <span className={brandOnly ? "prism-brand-sample" : "flex items-center gap-2"}>
+            <i aria-hidden="true" className={`${brandOnly ? "prism-brand-swatch" : "size-4 shrink-0 rounded-xs"} ${swatch}`} />
+            <code className={brandOnly ? "prism-brand-token" : "wrap-anywhere"}>{token}</code>
+          </span>
+          {!brandOnly && <>
+            <span className="foundation-accent-text">Text</span>
+            <span><span className="foundation-accent-ui" aria-hidden="true" /> UI</span>
+            <span className="foundation-accent-subtle">Subtle</span>
+            <span className="foundation-accent-solid">{role === "lime" ? "Badge" : "Solid"} · {solid}</span>
+          </>}
+        </li>
+      ))}
+    </ul>
+  </>;
+
+  if (brandOnly) return <section className="prism-brand-samples" aria-labelledby={brandTitleId}>{colorSamples}</section>;
 
   return (
     <ShowcaseFrame id="foundations" title="Foundations" lang="en" token="surface.layer0 / paperForcedLight"
@@ -212,22 +242,7 @@ export function Foundations() {
           </div>
         </div>
       </div>
-      <h3 id="prism-colors" className="text-ui-title">Smart Prism accents</h3>
-      <ul className="foundation-accents" aria-labelledby="prism-colors">
-        {accents.map(({ role, label, swatch, token, solid }) => (
-          <li key={role} data-accent={role} className="foundation-accent">
-            <h4 className="text-ui-action">{label}</h4>
-            <span className="flex items-center gap-2">
-              <i aria-hidden="true" className={`size-4 shrink-0 rounded-xs ${swatch}`} />
-              <code className="wrap-anywhere">{token}</code>
-            </span>
-            <span className="foundation-accent-text">Text</span>
-            <span><span className="foundation-accent-ui" aria-hidden="true" /> UI</span>
-            <span className="foundation-accent-subtle">Subtle</span>
-            <span className="foundation-accent-solid">{role === "lime" ? "Badge" : "Solid"} · {solid}</span>
-          </li>
-        ))}
-      </ul>
+      {colorSamples}
       <Button variant="link" size="sm" className="justify-self-start" render={<a href={galleryHref("#data-textures")} />}>进度与柱状图</Button>
     </ShowcaseFrame>
   );

@@ -1,216 +1,159 @@
-import { Button, Checkbox, Field, FieldLabel, Fieldset, FieldsetLegend, Input, Stepper, type StepperState, type StepperStep } from "@ole/ui";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Button, Stepper, type StepperState, type StepperStep } from "@ole/ui";
+import { ArrowDownRight, ArrowLeft, ArrowRight, CircleAlert } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { specimenHref } from "./gallery-routes";
 import "./stepper-specimen.css";
 
-const stepLabels = {
-  info: "考试信息",
-  scope: "考试范围",
-  confirm: "确认创建",
-};
+const stepLabels = { exam: "确认测验", roster: "核对名单", scans: "检查答卷", review: "核对结果" } as const;
 type StepId = keyof typeof stepLabels;
+type ScanState = StepperState;
 
-const examClasses = [
-  { id: "g9-1", label: "九年级（1）班" },
-  { id: "g9-2", label: "九年级（2）班" },
-  { id: "g9-3", label: "九年级（3）班" },
-] as const;
-type ClassId = (typeof examClasses)[number]["id"];
-const conflictingClass = "g9-3";
-const presets = ["horizontal", "vertical", "revisit", "pending", "error"] as const;
-type Preset = (typeof presets)[number];
+const presets = {
+  horizontal: { step: "roster", rosterDone: false, scans: "upcoming", hasSecondPage: false },
+  vertical: { step: "scans", rosterDone: true, scans: "upcoming", hasSecondPage: true },
+  revisit: { step: "review", rosterDone: true, scans: "done", hasSecondPage: true },
+  pending: { step: "scans", rosterDone: true, scans: "pending", hasSecondPage: true },
+  error: { step: "scans", rosterDone: true, scans: "error", hasSecondPage: false },
+} satisfies Record<string, { step: StepId; rosterDone: boolean; scans: ScanState; hasSecondPage: boolean }>;
+type Preset = keyof typeof presets;
 
-const initialClasses: Record<Preset, ClassId[]> = {
-  horizontal: [],
-  vertical: ["g9-1"],
-  revisit: ["g9-1", "g9-2"],
-  pending: ["g9-1"],
-  error: ["g9-1", conflictingClass],
+const exam = "一次函数单元练习";
+const classroom = "九年级（2）班";
+const rosterStudentIds = new Set(Array.from({ length: 24 }, (_, index) => index + 1));
+const scanBatch = {
+  studentIds: Array.from({ length: 24 }, (_, index) => index + 1),
+  pagesPerSubmission: 2,
+  incompleteStudent: 24,
 };
+const submissionCount = scanBatch.studentIds.length;
+const matchedCount = new Set(scanBatch.studentIds.filter((studentId) => rosterStudentIds.has(studentId))).size;
+const expectedPages = submissionCount * scanBatch.pagesPerSubmission;
 
-function ExamSteps({ preset }: { preset: Preset }) {
-  const [step, setStep] = useState<StepId>(preset === "revisit" ? "confirm" : "scope");
-  const [name, setName] = useState("九年级数学单元测验");
-  const [classes, setClasses] = useState(initialClasses[preset]);
-  const [infoState, setInfoState] = useState<StepperState>("done");
-  const [scopeState, setScopeState] = useState<StepperState>(
-    preset === "revisit" ? "done" : preset === "error" ? "error" : "upcoming",
-  );
+function GradingSteps({ preset }: { preset: Preset }) {
+  const initial = presets[preset];
+  const [step, setStep] = useState<StepId>(initial.step);
+  const [rosterDone, setRosterDone] = useState(initial.rosterDone);
+  const [scans, setScans] = useState<ScanState>(initial.scans);
+  const [hasSecondPage, setHasSecondPage] = useState(initial.hasSecondPage);
+  const [readingReport, setReadingReport] = useState(false);
   const id = useId();
-  const stepHeading = useRef<HTMLHeadingElement>(null);
-  const nameInput = useRef<HTMLInputElement>(null);
-  const firstClass = useRef<HTMLButtonElement>(null);
-  const conflictedClass = useRef<HTMLButtonElement>(null);
-  const focusAfterUpdate = useRef<"heading" | "class" | null>(null);
-  const validation = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const checking = scopeState === "pending";
-  const hasConflict = classes.includes(conflictingClass);
-  const scopeError = hasConflict ? "九年级（3）班同一时段已有考试，请取消选择该班级。" : "请至少选择一个参加班级。";
-  const errorClass = hasConflict ? conflictingClass : examClasses[0].id;
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const issue = useRef<HTMLParagraphElement>(null);
+  const nextFocus = useRef<"heading" | "issue" | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const observedPages = expectedPages - Number(!hasSecondPage);
 
   useEffect(() => () => {
-    if (validation.current !== null) clearTimeout(validation.current);
+    if (timer.current !== null) clearTimeout(timer.current);
   }, []);
 
   useLayoutEffect(() => {
-    if (focusAfterUpdate.current === "heading") stepHeading.current?.focus();
-    if (focusAfterUpdate.current === "class") (hasConflict ? conflictedClass : firstClass).current?.focus();
-    focusAfterUpdate.current = null;
-  }, [step, scopeState, hasConflict]);
-
-  const steps: StepperStep[] = [
-    { id: "info", label: stepLabels.info, state: infoState, selectable: !checking },
-    {
-      id: "scope",
-      label: stepLabels.scope,
-      description: scopeState === "upcoming" && classes.length > 0 ? "待校验" : undefined,
-      state: scopeState,
-      selectable: !checking && infoState === "done",
-    },
-    { id: "confirm", label: stepLabels.confirm, selectable: !checking && scopeState === "done" },
-  ];
+    if (nextFocus.current === "heading") panelHeading.current?.focus();
+    if (nextFocus.current === "issue") issue.current?.focus();
+    nextFocus.current = null;
+  }, [step, scans]);
 
   function go(next: StepId) {
-    focusAfterUpdate.current = "heading";
+    if (next === step) return;
+    nextFocus.current = "heading";
     setStep(next);
   }
 
-  function advance(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (validation.current !== null || step === "confirm") return;
-    if (step === "info") {
-      if (!name.trim()) {
-        setInfoState("error");
-        nameInput.current?.focus();
+  function checkScans(secondPage = hasSecondPage) {
+    if (timer.current !== null) return;
+    setHasSecondPage(secondPage);
+    setReadingReport(true);
+    setScans("pending");
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setReadingReport(false);
+      if (!secondPage) {
+        nextFocus.current = "issue";
+        setScans("error");
         return;
       }
-      setInfoState("done");
-      go("scope");
-      return;
-    }
-    setScopeState("pending");
-    validation.current = setTimeout(() => {
-      validation.current = null;
-      if (classes.length === 0 || hasConflict) {
-        focusAfterUpdate.current = "class";
-        setScopeState("error");
-        return;
-      }
-      setScopeState("done");
-      go("confirm");
-    }, 850);
+      setScans("done");
+      go("review");
+    }, 500);
   }
 
-  const orientation = preset === "vertical" ? "vertical" : "horizontal";
+  const steps: StepperStep[] = [
+    { id: "exam", label: stepLabels.exam, description: "测验与参考班级", state: "done", selectable: !readingReport },
+    { id: "roster", label: stepLabels.roster, description: "按学号匹配", state: rosterDone ? "done" : "upcoming", selectable: !readingReport },
+    { id: "scans", label: stepLabels.scans, description: scans === "error" ? "缺少第 2 页" : "扫描页数",
+      state: scans, selectable: rosterDone && !readingReport },
+    { id: "review", label: stepLabels.review, description: "批阅准备清单",
+      selectable: scans === "done" && !readingReport },
+  ];
 
-  return (
-    <section
-      aria-label="考试创建步骤条"
-      data-stage-specimen=""
-      data-stepper-specimen={preset}
-      className="mx-auto grid w-full min-w-0 max-w-2xl gap-4 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground"
-    >
-      <header className="grid min-w-0 gap-1">
-        <h3 className="wrap-anywhere text-item-title font-semibold">{name.trim() || "未命名考试"}</h3>
-        <p className="text-ui-meta text-muted-foreground">数学 · 九年级</p>
-      </header>
-      <div className="stepper-specimen-body grid min-w-0 gap-4" data-orientation={orientation}>
-        <Stepper
-          label="考试创建步骤"
-          steps={steps}
-          value={step}
-          orientation={orientation}
-          onValueChange={(next) => {
-            if (Object.hasOwn(stepLabels, next)) go(next as StepId);
-          }}
-        />
-        <form noValidate aria-labelledby={`${id}-step`} aria-busy={checking || undefined} onSubmit={advance}
-          className="grid min-w-0 content-start gap-3 border-t border-border pt-4">
-          <h4 id={`${id}-step`} tabIndex={-1} ref={stepHeading}
-            className="text-ui-action font-semibold focus-visible:outline-2 focus-visible:outline-ring">
-            {stepLabels[step]}
-          </h4>
-          {step === "info" && (
-            <Field invalid={infoState === "error"}>
-              <FieldLabel htmlFor={`${id}-name`}>考试名称</FieldLabel>
-              <Input
-                ref={nameInput}
-                id={`${id}-name`}
-                value={name}
-                required
-                aria-describedby={infoState === "error" ? `${id}-name-error` : undefined}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setInfoState("upcoming");
-                  setScopeState("upcoming");
-                }}
-              />
-              {infoState === "error" && (
-                <p id={`${id}-name-error`} role="alert" className="text-ui-meta text-destructive-foreground">请填写考试名称。</p>
-              )}
-            </Field>
+  const vertical = preset === "vertical";
+  const previous: Record<Exclude<StepId, "exam">, StepId> = { roster: "exam", scans: "roster", review: "scans" };
+  const panelTitles: Record<StepId, string> = {
+    exam: "测验与班级",
+    roster: rosterDone ? "匹配已确认" : "名册与答卷匹配",
+    scans: scans === "done" ? "答卷检查通过" : "扫描页核验",
+    review: "批阅准备就绪",
+  };
+
+  return <section className="stepper-specimen" aria-labelledby={`${id}-title`} data-stage-specimen="" data-stepper-specimen={preset}>
+    <header className="stepper-specimen-heading">
+      <div>
+        <p className="text-ui-meta text-muted-foreground">智能批阅 · {classroom}</p>
+        <h3 id={`${id}-title`} className="text-page-title">{exam}</h3>
+      </div>
+      <Button variant="link" size="sm" render={<a href={specimenHref("exam-stepper", "")} />}>
+        考试创建向导<ArrowDownRight aria-hidden="true" />
+      </Button>
+    </header>
+
+    <div className="stepper-specimen-workspace" data-layout={vertical ? "vertical" : "horizontal"}>
+      <div className="stepper-specimen-track">
+        <Stepper presentation="track" orientation={vertical ? "vertical" : "horizontal"} label="批阅准备步骤"
+          steps={steps} value={step} onValueChange={(next) => { if (Object.hasOwn(stepLabels, next)) go(next as StepId); }} />
+      </div>
+
+      <section className="stepper-specimen-stage" aria-labelledby={`${id}-active`} aria-busy={readingReport || undefined}>
+        <div className="stepper-specimen-context">
+          <h4 id={`${id}-active`} ref={panelHeading} tabIndex={-1} className="text-ui-action font-semibold">{panelTitles[step]}</h4>
+          {step === "exam" && <p>{classroom} · 数学 · {exam}</p>}
+          {step === "scans" && scans === "pending" && <p role="status">{readingReport ? "正在读取本批答卷的检查结果。" : "答卷已进入扫描检查队列。"}</p>}
+          {step === "scans" && scans === "error" && (
+            <p className="stepper-specimen-issue" ref={issue} tabIndex={-1} role="alert">
+              <CircleAlert aria-hidden="true" />学号末尾 {String(scanBatch.incompleteStudent).padStart(3, "0")} 的答卷缺少第 2 页。
+            </p>
           )}
-          {step === "scope" && (
-            <Fieldset className="grid gap-1" aria-describedby={scopeState === "error" ? `${id}-scope-error` : undefined}>
-              <FieldsetLegend>参加班级</FieldsetLegend>
-              {examClasses.map(({ id: classId, label }) => {
-                const invalid = scopeState === "error" && classId === errorClass;
-                return (
-                  <Field key={classId}>
-                    <FieldLabel className="min-h-7 w-fit">
-                      <Checkbox
-                        ref={classId === conflictingClass ? conflictedClass : classId === examClasses[0].id ? firstClass : undefined}
-                        checked={classes.includes(classId)}
-                        disabled={checking}
-                        aria-invalid={invalid || undefined}
-                        aria-describedby={invalid ? `${id}-scope-error` : undefined}
-                        onCheckedChange={(checked) => {
-                          setClasses((current) => checked ? [...current, classId] : current.filter((entry) => entry !== classId));
-                          setScopeState("upcoming");
-                        }}
-                      />
-                      {label}
-                    </FieldLabel>
-                  </Field>
-                );
-              })}
-              {scopeState === "error" && (
-                <p id={`${id}-scope-error`} role="alert" className="text-ui-meta text-destructive-foreground">{scopeError}</p>
-              )}
-            </Fieldset>
-          )}
-          {step === "confirm" && (
-            <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-ui-body">
-              <dt className="text-muted-foreground">考试名称</dt><dd className="wrap-anywhere">{name.trim()}</dd>
-              <dt className="text-muted-foreground">参加班级</dt>
-              <dd className="wrap-anywhere">{examClasses.filter(({ id: classId }) => classes.includes(classId)).map(({ label }) => label).join("、")}</dd>
-            </dl>
-          )}
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {step !== "info" && (
-              <Button size="sm" variant="outline" disabled={checking} onClick={() => go(step === "confirm" ? "scope" : "info")}>
-                上一步
-              </Button>
-            )}
-            {step !== "confirm" && (
-              <Button type="submit" size="sm" loading={checking}>{step === "info" ? "下一步" : "校验并继续"}</Button>
-            )}
+          {step === "scans" && scans === "upcoming" && <p>每份答卷应包含 {scanBatch.pagesPerSubmission} 页。</p>}
+        </div>
+        <div className="stepper-specimen-stage-bottom">
+          {step !== "exam" && <dl className="stepper-specimen-evidence">
+            {step === "roster" && <>
+              <div><dt>班级名册</dt><dd>{rosterStudentIds.size} 人</dd></div>
+              <div><dt>提交答卷</dt><dd>{submissionCount} 份</dd></div>
+            </>}
+            {(step === "roster" || step === "review") && <div><dt>已匹配</dt><dd>{matchedCount} 份</dd></div>}
+            {(step === "scans" || step === "review") && <div><dt>已扫描</dt><dd>{observedPages} / {expectedPages} 页</dd></div>}
+          </dl>}
+          <div className="stepper-specimen-actions">
+            {step !== "exam" && <Button variant="ghost" size="sm" disabled={readingReport} onClick={() => go(previous[step])}>
+              <ArrowLeft aria-hidden="true" />上一步
+            </Button>}
+            {step === "exam" && <Button size="sm" onClick={() => go("roster")}>核对匹配<ArrowRight aria-hidden="true" /></Button>}
+            {step === "roster" && <Button size="sm" onClick={() => { setRosterDone(true); go("scans"); }}>
+              {rosterDone ? "查看答卷" : "确认匹配"}<ArrowRight aria-hidden="true" />
+            </Button>}
+            {step === "scans" && <Button size="sm" loading={readingReport}
+              onClick={() => scans === "done" ? go("review") : checkScans(scans === "error" || hasSecondPage)}>
+              {scans === "error" ? "使用补扫样页" : scans === "done" ? "查看结果" : scans === "pending" ? "读取检查结果" : "检查扫描页"}
+              {!readingReport && <ArrowRight aria-hidden="true" />}
+            </Button>}
           </div>
-        </form>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-border pt-2">
-        <p role="status" className={checking ? "text-ui-meta text-muted-foreground" : "sr-only"}>
-          {checking ? "正在校验班级的考试时间…" : ""}
-        </p>
-        <Button size="sm" variant="link" className="ms-auto px-0" render={<a href={specimenHref("exam-stepper", "")} />}>
-          查看完整考试创建向导
-        </Button>
-      </div>
-    </section>
-  );
+        </div>
+      </section>
+    </div>
+  </section>;
 }
 
 export default function StepperSpecimen({ state }: { state: string }) {
-  const preset = presets.find((candidate) => candidate === state) ?? "horizontal";
-  return <ExamSteps key={preset} preset={preset} />;
+  const preset = Object.hasOwn(presets, state) ? state as Preset : "horizontal";
+  return <GradingSteps key={preset} preset={preset} />;
 }

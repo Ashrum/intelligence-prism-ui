@@ -75,7 +75,10 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   function navigate(nextOptions: StageOptions, resetSection = false) {
     const next = stageOptionsUrl(url, id, nextOptions);
     if (resetSection && id === "navigation") next.searchParams.delete("nav-section");
-    if (resetSection && id === "ruler") next.searchParams.delete("ruler-task");
+    if (resetSection && id === "ruler") {
+      next.searchParams.delete("ruler-task");
+      next.searchParams.delete("ruler-nav");
+    }
     if (id === "breadcrumbs" && (resetSection || state !== nextOptions.state)) next.searchParams.delete("breadcrumb-resource");
     if (next.href === href) return;
     history.pushState(history.state, "", next);

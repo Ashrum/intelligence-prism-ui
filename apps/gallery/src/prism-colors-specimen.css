@@ -16,6 +16,7 @@
 .prism-colors-specimen [data-prism-surface="2"] { background: var(--ole-surface-layer-2); }
 
 .prism-colors-workbench,
+.prism-brand-samples,
 .prism-colors-reference {
   display: grid;
   gap: var(--ole-spacing-12);
@@ -80,6 +81,36 @@
 .prism-colors-review-result { display: grid; justify-items: start; gap: var(--ole-spacing-4); }
 .prism-colors-receipt { min-block-size: var(--ole-interaction-min-hit-target); }
 
+.prism-brand-samples {
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.prism-brand-samples .foundation-accents {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  gap: var(--ole-spacing-8);
+}
+
+.prism-brand-samples .foundation-accent {
+  gap: var(--ole-spacing-6);
+  padding: var(--ole-spacing-8);
+}
+
+.prism-brand-sample {
+  display: grid;
+  gap: var(--ole-spacing-4);
+}
+
+.prism-brand-swatch {
+  block-size: var(--ole-spacing-32);
+  border-radius: var(--ole-radius-sm);
+}
+
+.prism-brand-token {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  white-space: nowrap;
+}
+
 .prism-colors-reference-group {
   display: grid;
   align-content: start;
@@ -107,11 +138,15 @@
   gap: var(--ole-spacing-6);
 }
 
-.prism-colors-role dt {
+.prism-colors-role dt,
+.prism-colors-accent-role dt {
   display: flex;
   align-items: center;
   gap: var(--ole-spacing-6);
 }
+
+.prism-colors-accent-role dt { flex-wrap: wrap; }
+.prism-colors-accent-role dt > span:last-child { margin-inline-start: auto; }
 
 .prism-colors-foreground-row dd,
 .prism-colors-role-list code {
@@ -120,7 +155,6 @@
 
 .prism-colors-role-list code {
   display: block;
-  overflow-wrap: anywhere;
   font-family: var(--ole-typography-font-family-mono);
 }
 

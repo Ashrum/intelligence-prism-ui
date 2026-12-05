@@ -3,23 +3,119 @@
   max-inline-size: 68rem;
 }
 
-.ruler-specimen[data-ruler-specimen]:not([data-ruler-specimen="compare"]) {
-  max-inline-size: 52rem;
-}
-
-.ruler-specimen .ruler-specimen-page {
+.ruler-specimen .ruler-workbench {
+  --ruler-specimen-track: var(--ole-spacing-16);
+  --wb-top-bar-height: var(--ole-spacing-48);
   display: grid;
-  gap: var(--ole-spacing-8);
+  grid-template: "l1 l2 toolbar" var(--wb-top-bar-height) "l1 l2 content" minmax(0, 1fr) / auto auto minmax(0, 1fr);
   min-inline-size: 0;
-  padding-block-end: var(--ole-spacing-16);
-  overflow: clip;
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-lg);
   background: var(--ole-surface-layer-0);
 }
 
-@container ruler-specimen (min-width: 40rem) {
-  .ruler-specimen [data-compare] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.ruler-specimen :is([data-ruler-l1], [data-ruler-l2]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ole-spacing-4);
+  padding: var(--ole-spacing-8);
+  background: var(--ole-surface-layer-1);
+}
+
+.ruler-specimen [data-ruler-l1] { grid-area: l1; }
+
+.ruler-specimen [data-l2-expanded="true"] > [data-ruler-l1] {
+  border-inline-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.ruler-specimen [data-ruler-l2] {
+  grid-area: l2;
+  min-inline-size: 9rem;
+}
+
+.ruler-specimen [data-ruler-l2][hidden] { display: none; }
+
+.ruler-specimen .ruler-navigation-heading {
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+}
+
+.ruler-specimen .ruler-workbench > [data-slot="workbench-top-bar"] {
+  grid-area: toolbar;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+  padding-inline: var(--ole-spacing-12);
+  border-block-end: 0;
+  background: var(--ole-surface-layer-1);
+}
+
+.ruler-specimen .ruler-workbench > [data-slot="workbench-top-bar"] > [data-slot="workbench-top-bar-context"] {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.ruler-specimen .ruler-workbench-viewport {
+  position: relative;
+  grid-area: content;
+  min-inline-size: 0;
+  min-block-size: 20rem;
+}
+
+.ruler-specimen .ruler-workbench-content {
+  display: grid;
+  gap: var(--ole-spacing-16);
+  max-inline-size: 58rem;
+  margin-inline: auto;
+  padding-block: calc(var(--ruler-specimen-track) + var(--ole-spacing-16)) var(--ole-spacing-24);
+  padding-inline: calc(var(--ruler-specimen-track) + var(--ole-spacing-16)) var(--ole-spacing-16);
+}
+
+.ruler-specimen [data-workbench-content-ruler] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ruler-specimen [data-workbench-content-ruler] > .prism-paper-frame {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.ruler-specimen [data-workbench-content-ruler] .prism-paper-top {
+  inset: 0 0 auto;
+  block-size: var(--ruler-specimen-track);
+  padding-inline-start: var(--ruler-specimen-track);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.ruler-specimen [data-workbench-content-ruler] .prism-paper-left {
+  inset: 0 auto 0 0;
+  inline-size: var(--ruler-specimen-track);
+  padding-block-start: var(--ruler-specimen-track);
+  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+@container ruler-specimen (max-width: 36rem) {
+  .ruler-specimen .ruler-workbench {
+    grid-template: "l1 toolbar" var(--wb-top-bar-height) "l1 l2" auto "l1 content" minmax(0, 1fr) / auto minmax(0, 1fr);
+  }
+
+  .ruler-specimen [data-ruler-l2] {
+    flex-flow: row wrap;
+    min-inline-size: 0;
+  }
+
+  .ruler-specimen [data-l2-expanded="true"] > [data-ruler-l1] {
+    border-inline-end: 0;
+  }
+
+  .ruler-specimen .ruler-navigation-heading {
+    display: none;
+  }
+
+  .ruler-specimen .ruler-workbench-content {
+    padding-inline: calc(var(--ruler-specimen-track) + var(--ole-spacing-8)) var(--ole-spacing-8);
   }
 }

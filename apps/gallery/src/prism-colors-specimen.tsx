@@ -1,6 +1,7 @@
 import { Badge, Button } from "@ole/ui";
 import { Check, CircleAlert, FileText, Info, Sparkles, TriangleAlert, UserCheck, UserRoundPen } from "lucide-react";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
+import { PrismBrandSamples } from "./pack-a-demos";
 import "./prism-colors-specimen.css";
 
 const accents = [
@@ -31,18 +32,24 @@ const reviewSteps = {
 
 type ReviewStep = keyof typeof reviewSteps;
 
+function TokenPath({ token }: { token: string }) {
+  return <code>{token.split(".").map((part, index) => <Fragment key={`${index}-${part}`}>
+    {index > 0 && <>.<wbr /></>}{part}
+  </Fragment>)}</code>;
+}
+
 function ColorReference() {
   const titleId = useId();
 
   return <section className="prism-colors-reference" aria-labelledby={titleId}>
-    <h3 id={titleId} className="text-ui-action font-semibold">色彩角色</h3>
+    <h3 id={titleId} className="text-ui-action font-semibold">语义用色</h3>
     <div className="prism-colors-reference-grid">
       <div className="prism-colors-reference-group">
-        <h4 className="text-ui-meta font-semibold">品牌强调</h4>
+        <h4 className="text-ui-meta font-semibold">品牌强调的应用</h4>
         <dl className="prism-colors-role-list">
-          {accents.map(({ hue, name, use, token }) => <div key={hue} className="prism-colors-role">
-            <dt><span className="prism-colors-swatch" data-prism-swatch={hue} aria-hidden="true" />{name}</dt>
-            <dd>{use}<code>{token}</code></dd>
+          {accents.map(({ hue, name, use, token }) => <div key={hue} className="prism-colors-accent-role">
+            <dt><span className="prism-colors-swatch" data-prism-swatch={hue} aria-hidden="true" />{name}<span>{use}</span></dt>
+            <dd><TokenPath token={token} /></dd>
           </div>)}
         </dl>
       </div>
@@ -51,11 +58,11 @@ function ColorReference() {
         <dl className="prism-colors-role-list">
           {surfaces.map(({ layer, label, token }) => <div key={layer} className="prism-colors-role">
             <dt><span className="prism-colors-swatch" data-prism-surface={layer} aria-hidden="true" />{label}</dt>
-            <dd><code>{token}</code></dd>
+            <dd><TokenPath token={token} /></dd>
           </div>)}
           <div className="prism-colors-foreground-row">
-            <dt>正文<code>text.primary</code></dt>
-            <dd>辅助文字<code>text.muted</code></dd>
+            <dt>正文<TokenPath token="text.primary" /></dt>
+            <dd>辅助文字<TokenPath token="text.muted" /></dd>
           </div>
         </dl>
       </div>
@@ -64,11 +71,11 @@ function ColorReference() {
         <dl className="prism-colors-role-list">
           <div className="prism-colors-role">
             <dt><span className="prism-colors-swatch" data-prism-swatch="primary" aria-hidden="true" />主动作</dt>
-            <dd><code>action.primary</code></dd>
+            <dd><TokenPath token="action.primary" /></dd>
           </div>
           {feedbackRoles.map(({ variant, label, token, Icon }) => <div key={variant} className="prism-colors-feedback-role">
             <dt><Badge variant={variant}><Icon aria-hidden="true" />{label}</Badge></dt>
-            <dd><code>{token}</code></dd>
+            <dd><TokenPath token={token} /></dd>
           </div>)}
         </dl>
       </div>
@@ -125,6 +132,7 @@ export default function PrismColorsSpecimen({ state }: { state: string }) {
         {saved ? <Badge variant="success"><Check aria-hidden="true" />讲评单草稿已保存</Badge> : "讲评单草稿仅在本次预览保留"}
       </div>
     </div>
+    <PrismBrandSamples />
     <ColorReference />
   </section>;
 }

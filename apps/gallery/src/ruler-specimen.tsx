@@ -1,8 +1,11 @@
-import { Badge, Button, PageHeader, PrismRulerShell } from "@ole/ui";
-import { ArrowLeft, ChevronRight } from "lucide-react";
-import { useId, useState, useSyncExternalStore, type MouseEvent } from "react";
+import {
+  Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
+  Button, PrismRulerShell, TopBar,
+} from "@ole/ui";
+import { ArrowLeft, BookOpen, ChevronRight, ClipboardCheck, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { stageOptions, stageOptionsUrl } from "./b-stage-routes";
-import { galleryLocationChange, galleryLocationHref, subscribeToGalleryLocation } from "./gallery-routes";
+import { galleryLocationChange, galleryLocationHref, specimenHref, subscribeToGalleryLocation } from "./gallery-routes";
 import "./ruler-specimen.css";
 
 const gradingTasks = [
@@ -46,7 +49,7 @@ function ReviewSummary({ task }: { task: GradingTask }) {
   const remaining = task.submissions - task.graded;
 
   return (
-    <div className="grid min-w-0 gap-3 p-3 sm:p-4">
+    <div className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-ui-body text-muted-foreground">{task.group}</p>
         <GradingStatus task={task} />
@@ -72,21 +75,14 @@ function ReviewSummary({ task }: { task: GradingTask }) {
   );
 }
 
-function selectInPlace(event: MouseEvent<HTMLAnchorElement>) {
-  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-  event.preventDefault();
-  const href = event.currentTarget.href;
-  if (href === window.location.href) return;
-  window.history.pushState(window.history.state, "", href);
-  window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "stage" } }));
-}
-
 export default function RulerSpecimen({ state }: { state: string }) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, galleryLocationHref);
   const current = new URL(href);
   const preset = state === "list" || state === "detail" ? state : "compare";
   const task = gradingTasks.find(({ id }) => id === current.searchParams.get("ruler-task")) ?? gradingTasks[0];
-  const comparing = preset === "compare";
+  const detail = preset === "detail";
+  const l2Expanded = current.searchParams.get("ruler-nav") !== "collapsed";
+  const navigationId = useId();
 
   function sceneHref(next: RulerPreset, nextTask = task.id) {
     const target = next === preset ? new URL(current) : stageOptionsUrl(current, "ruler", {
@@ -97,65 +93,92 @@ export default function RulerSpecimen({ state }: { state: string }) {
     return target.href;
   }
 
+  function toggleNavigation() {
+    const next = new URL(window.location.href);
+    if (l2Expanded) next.searchParams.set("ruler-nav", "collapsed");
+    else next.searchParams.delete("ruler-nav");
+    window.history.replaceState(window.history.state, "", next);
+    window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
+  }
+
+  const sidebarAction = l2Expanded ? "收起二级导航" : "展开二级导航";
+
   return (
     <section aria-label="批阅工作台内容区标尺" data-stage-specimen="" data-ruler-specimen={preset}
       className="ruler-specimen mx-auto w-full min-w-0">
-      <div className="ruler-specimen-pages grid min-w-0 items-start gap-4" data-compare={comparing || undefined}>
-        {preset !== "detail" && (
-          <article aria-label="一级批阅任务列表" data-ruler-level="list" className="ruler-specimen-page">
-            <PageHeader title="批阅任务" controls={comparing && (
-              <Button size="sm" variant="outline" render={<a href={sceneHref("list")} />}>放大列表</Button>
-            )} />
-            <PrismRulerShell appearance="paper" maxWidth="none" aria-label="批阅任务标尺" data-ruler-paper="list">
-              <ul aria-label="试卷任务" className="grid min-w-0 divide-y divide-border px-1 py-1">
-                {gradingTasks.map((entry) => {
-                  const selected = entry.id === task.id;
-                  return (
-                    <li key={entry.id} className="min-w-0 p-1">
-                      <Button
-                        size="sm"
-                        variant={selected ? "secondary" : "ghost"}
-                        aria-current={selected ? "true" : undefined}
-                        className="h-auto w-full min-w-0 flex-wrap justify-start gap-x-2 gap-y-1 whitespace-normal py-2 text-start"
-                        render={<a href={sceneHref(comparing ? "compare" : "detail", entry.id)}
-                          onClick={comparing ? selectInPlace : undefined} />}
-                        data-ruler-task={entry.id}
-                      >
-                        <span className="grid min-w-0 flex-1 basis-28">
-                          <span className="wrap-anywhere font-semibold">{entry.name}</span>
-                          <span className="text-ui-meta text-muted-foreground">{entry.group} · {entry.submissions} 份</span>
-                        </span>
-                        <span className="ms-auto flex shrink-0 items-center gap-2">
-                          <GradingStatus task={entry} />
-                          <ChevronRight aria-hidden="true" />
-                        </span>
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </PrismRulerShell>
-          </article>
-        )}
-        {preset !== "list" && (
-          <article aria-label="二级批阅任务详情" data-ruler-level="detail" data-selected-task={task.id} className="ruler-specimen-page">
-            <PageHeader
-              title={task.name}
-              back={comparing ? undefined : (
+      <div className="ruler-workbench" data-ruler-workbench="" data-l2-expanded={l2Expanded}>
+        <nav aria-label="一级导航" data-ruler-l1="">
+          <Button size="icon-sm" variant="ghost" aria-label="教学资源" title="教学资源"
+            render={<a href={specimenHref("navigation", "?state=workbench")} />}>
+            <BookOpen aria-hidden="true" />
+          </Button>
+          <Button size="icon-sm" variant="secondary" aria-current="location" aria-label="智能批阅" title="智能批阅"
+            render={<a href={sceneHref("compare")} />}>
+            <ClipboardCheck aria-hidden="true" />
+          </Button>
+        </nav>
+        <nav id={navigationId} aria-label="二级导航" data-ruler-l2="" hidden={!l2Expanded}>
+          <p className="ruler-navigation-heading text-ui-meta font-semibold text-muted-foreground">智能批阅</p>
+          <Button size="sm" variant={detail ? "ghost" : "secondary"} aria-current={!detail ? "page" : undefined}
+            className="justify-start" render={<a href={sceneHref("list")} />}>批阅任务</Button>
+          <Button size="sm" variant={detail ? "secondary" : "ghost"} aria-current={detail ? "page" : undefined}
+            className="justify-start" render={<a href={sceneHref("detail")} />}>任务详情</Button>
+        </nav>
+        <TopBar context={
+          <Breadcrumb aria-label="批阅任务路径">
+            <BreadcrumbList>
+              <BreadcrumbItem><BreadcrumbLink href={sceneHref("compare")}>智能批阅</BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbPage>{detail ? "任务详情" : "批阅任务"}</BreadcrumbPage></BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        } actions={
+          <Button variant="ghost" size="icon-sm" aria-expanded={l2Expanded} aria-controls={navigationId}
+            aria-label={sidebarAction} title={sidebarAction} onClick={toggleNavigation}>
+            {l2Expanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
+          </Button>
+        } />
+        <div className="ruler-workbench-viewport" data-workbench-content-viewport="">
+          <PrismRulerShell appearance="paper" maxWidth="none" aria-hidden="true" data-workbench-content-ruler="" />
+          <section aria-label={detail ? "二级批阅任务详情" : "一级批阅任务列表"}
+            data-ruler-level={detail ? "detail" : "list"} data-selected-task={detail ? task.id : undefined}
+            className="ruler-workbench-content">
+            <header className="flex min-w-0 items-center gap-2">
+              {detail && (
                 <Button size="icon-sm" variant="ghost" aria-label="返回批阅任务"
                   render={<a href={sceneHref("list")} />}><ArrowLeft aria-hidden="true" /></Button>
               )}
-              controls={comparing && (
-                <Button size="sm" variant="outline" render={<a href={sceneHref("detail")} />}>放大详情</Button>
-              )}
-            />
-            <PrismRulerShell appearance="paper" maxWidth="none" aria-label="批阅详情标尺" data-ruler-paper="detail">
-              <ReviewSummary key={task.id} task={task} />
-            </PrismRulerShell>
-          </article>
-        )}
+              <h3 className="min-w-0 wrap-anywhere text-ui-title font-semibold">{detail ? task.name : "批阅任务"}</h3>
+            </header>
+            {detail ? <ReviewSummary key={task.id} task={task} /> : (
+              <ul aria-label="试卷任务" className="grid min-w-0 divide-y divide-border border-y border-border">
+                {gradingTasks.map((entry) => (
+                  <li key={entry.id} className="min-w-0 py-1">
+                    <Button
+                      size="sm"
+                      variant={entry.id === task.id ? "secondary" : "ghost"}
+                      aria-current={entry.id === task.id || undefined}
+                      className="h-auto w-full min-w-0 flex-wrap justify-start gap-x-2 gap-y-1 whitespace-normal py-2 text-start"
+                      render={<a href={sceneHref("detail", entry.id)} />}
+                      data-ruler-task={entry.id}
+                      data-selected-task={entry.id === task.id || undefined}
+                    >
+                      <span className="grid min-w-0 flex-1 basis-28">
+                        <span className="wrap-anywhere font-semibold">{entry.name}</span>
+                        <span className="text-ui-meta text-muted-foreground">{entry.group} · {entry.submissions} 份</span>
+                      </span>
+                      <span className="ms-auto flex shrink-0 items-center gap-2">
+                        <GradingStatus task={entry} />
+                        <ChevronRight aria-hidden="true" />
+                      </span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       </div>
-      {comparing && <p role="status" className="sr-only">当前详情 · {task.name}</p>}
     </section>
   );
 }

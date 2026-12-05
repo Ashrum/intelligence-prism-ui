@@ -191,11 +191,11 @@ export const featuredSpecimens = ([
   },
   {
     id: "component", canonicalId: "ruler", title: "内容区标尺",
-    description: "从批阅列表进入任务详情，对照两级页面的纸面边界与坐标。", api: "@ole/ui · PrismRulerShell",
+    description: "切换导航与批阅任务，查看主内容区顶边和左边的标尺。", api: "@ole/ui · PrismRulerShell",
   },
   {
     id: "component", canonicalId: "stepper", title: "步骤条",
-    description: "在考试流程中回访已完成步骤，校验班级范围并处理冲突。", api: "@ole/ui · Stepper",
+    description: "沿四步轨道准备批阅，回访已确认的班级，定位并补齐答卷缺页。", api: "@ole/ui · Stepper",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

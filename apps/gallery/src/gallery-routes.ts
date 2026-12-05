@@ -182,6 +182,7 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   if (canonicalId === "ruler" && current.has("ruler-task")) {
     params.set("ruler-task", current.get("ruler-task")!);
   }
+  if (canonicalId === "ruler" && current.get("ruler-nav") === "collapsed") params.set("ruler-nav", "collapsed");
   if (canonicalId === "navigation" && current.has("nav-section")) {
     params.set("nav-section", current.get("nav-section")!);
   }

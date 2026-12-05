@@ -1,16 +1,120 @@
-[data-stepper-specimen] {
+.stepper-specimen {
   container: stepper-specimen / inline-size;
+  display: grid;
+  gap: var(--ole-spacing-20);
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 66rem;
+  margin-inline: auto;
+  padding: var(--ole-spacing-8);
+  color: var(--ole-text-primary);
 }
 
-@container stepper-specimen (min-width: 32rem) {
-  [data-stepper-specimen] .stepper-specimen-body[data-orientation="vertical"] {
-    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+.stepper-specimen-heading {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-block-end: var(--ole-spacing-12);
+}
+
+.stepper-specimen-heading > div {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.stepper-specimen-workspace,
+.stepper-specimen-stage {
+  display: grid;
+  align-content: start;
+  gap: var(--ole-spacing-20);
+  min-inline-size: 0;
+}
+
+.stepper-specimen-track {
+  min-inline-size: 0;
+  padding: var(--ole-spacing-8) var(--ole-spacing-4);
+}
+
+.stepper-specimen-track [aria-current="step"] [data-slot="stepper-label"]::after {
+  margin-inline-start: var(--ole-spacing-6);
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  font-weight: 400;
+  white-space: nowrap;
+  content: "当前";
+}
+
+.stepper-specimen-stage {
+  gap: var(--ole-spacing-12);
+  padding-block-start: var(--ole-spacing-12);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.stepper-specimen-context {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  min-inline-size: 0;
+}
+
+.stepper-specimen-context p {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
+.stepper-specimen-context .stepper-specimen-issue {
+  display: flex;
+  align-items: start;
+  gap: var(--ole-spacing-6);
+  color: var(--ole-feedback-danger-text);
+}
+
+.stepper-specimen-issue svg {
+  flex: none;
+  inline-size: var(--ole-spacing-16);
+  block-size: var(--ole-spacing-16);
+  margin-block-start: var(--ole-spacing-2);
+}
+
+.stepper-specimen-context :focus-visible {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: var(--ole-border-focus-ring-offset);
+}
+
+.stepper-specimen-stage-bottom,
+.stepper-specimen-actions,
+.stepper-specimen-evidence,
+.stepper-specimen-evidence div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+}
+
+.stepper-specimen-stage-bottom { justify-content: space-between; }
+.stepper-specimen-actions { margin-inline-start: auto; }
+.stepper-specimen-evidence { margin: 0; gap: var(--ole-spacing-6) var(--ole-spacing-16); }
+.stepper-specimen-evidence dt { color: var(--ole-text-muted); }
+
+.stepper-specimen-evidence dd {
+  font-family: var(--ole-typography-font-family-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+@container stepper-specimen (min-width: 35rem) {
+  .stepper-specimen-workspace[data-layout="vertical"] {
+    grid-template-columns: minmax(13rem, 0.7fr) minmax(0, 1fr);
   }
 
-  [data-stepper-specimen] .stepper-specimen-body[data-orientation="vertical"] > form {
+  .stepper-specimen-workspace[data-layout="vertical"] > .stepper-specimen-stage {
     border-block-start: 0;
     border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
-    padding-block-start: 0;
-    padding-inline-start: var(--ole-spacing-16);
+    padding-block-start: var(--ole-spacing-8);
+    padding-inline-start: var(--ole-spacing-20);
   }
 }
