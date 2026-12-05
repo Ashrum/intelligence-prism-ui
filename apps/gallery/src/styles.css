@@ -13,8 +13,21 @@
 
 .gallery-library-stage,
 .b-stage-sheet[data-stage-background="grid"] {
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--ole-text-primary) 10%, transparent) 1px, transparent 1.5px);
+  position: relative;
+  isolation: isolate;
+}
+
+.gallery-library-stage::before,
+.b-stage-sheet[data-stage-background="grid"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--ole-text-primary) 1px, transparent 1.5px);
   background-size: var(--ole-spacing-16) var(--ole-spacing-16);
+  opacity: 0.1;
 }
 
 @font-face {
