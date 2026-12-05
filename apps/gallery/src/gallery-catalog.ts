@@ -26,6 +26,7 @@ export type GalleryExample = {
   hosts?: Reference[];
   related?: Reference[];
   standalone?: boolean;
+  href?: string;
 };
 type GalleryGroup = { label: string; examples: GalleryExample[]; fixture?: boolean; collection?: string };
 
@@ -509,8 +510,28 @@ export const fixtureExamples: GalleryExample[] = [
   ...legacyPackEExamples,
 ];
 
+const classroomQuestionExample: GalleryExample = {
+  id: "classroom-question", label: "单选题讲评", sample: demo("classroom-question-specimen"), href: "./#classroom-question",
+  exports: ["Card", "CardHeader", "CardTitle", "CardPanel", "CardFooter", "Button"],
+  action: "阅读题干和选项，先揭示标准答案，再展开或收起解析。使用上一题或下一题切换题目。",
+  states: "题面、答案、解析；切题返回题面，首末题有翻题边界。",
+  implementation: [shared("coss/card"), shared("coss/button")],
+  recipes: coss("card", "button"),
+  hosts: [
+    { label: "工作台课堂讲评 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/post-exam/ClassroomDisplay.tsx#L91" },
+    { label: "工作台讲评状态 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/post-exam/classroom-presentation.ts#L54" },
+    { label: "工作台九年级样题 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/mocks/workspace/math-nine-questions.ts#L5" },
+  ],
+  extension: "在画廊中组合公开控件，讲评与翻题使用两道本地样题。",
+};
+
 export const galleryGroups: GalleryGroup[] = [
-  ...teacherActionGroups.map((group) => ({ ...group, fixture: true, collection: "教师动作" })),
+  ...teacherActionGroups.map((group) => ({
+    ...group,
+    examples: group.label === "题目与工作面" ? [...group.examples, classroomQuestionExample] : group.examples,
+    fixture: true,
+    collection: "教师动作",
+  })),
   ...componentGroups,
   { label: "Agent 组件", examples: [...packEComponentExamples, {
     id: "tag-mentions", label: "协作教师提及", sample: demo("tag-mentions-specimen"),
@@ -523,7 +544,7 @@ export const galleryGroups: GalleryGroup[] = [
   { label: "工作台场景", examples: fixtureExamples, fixture: true },
 ];
 
-export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | "optionLinks">, fixture?: boolean, query?: string) {
+export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | "optionLinks" | "href">, fixture?: boolean, query?: string) {
   if (example.id === "controls" && query && isBookmarkSearch(query)) return "?view=specimen&state=bookmark-state#controls";
   if (query && example.optionLinks) {
     const options = requestedControlOptions(searchTerms(query));
@@ -531,7 +552,7 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
       if (options.has(searchText(component))) return href;
     }
   }
-  return fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`;
+  return example.href ?? (fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`);
 }
 export const catalogSourcePaths = [...new Set(galleryGroups.flatMap(({ examples }) =>
   examples.flatMap(({ sample, implementation = [] }) => [sample, ...implementation])))].sort();

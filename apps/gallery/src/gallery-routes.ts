@@ -59,6 +59,7 @@ const addedAssets: LockedAsset[] = [
   { id: "ruler", group: "data-and-layout" },
   { id: "stepper", group: "navigation-and-selection" },
   { id: "dialog", group: "feedback-and-overlays" },
+  { id: "classroom-question", group: "questions-and-work-surface" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],

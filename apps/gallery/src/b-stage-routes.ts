@@ -4,6 +4,7 @@ export const stageStates = {
   "ai-teaching-input": { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
+  "classroom-question": { review: "课堂讲评" },
   command: { inline: "行内", empty: "无结果" },
   card: cardSceneLabels,
   button: { overview: "按钮变体", states: "交互状态", download: "下载文件", "download-failed": "下载重试", share: "分享作业", draft: "保存草稿", export: "导出结果" },

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Button,
   ContextMenu,
@@ -404,6 +404,8 @@ function DataDisplayContent() {
   );
 }
 
+const ClassroomQuestionSpecimen = lazy(() => import("./classroom-question-specimen"));
+
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
   "radio-group": () => <ShowcaseFrame id="radio-group" title="单选组" resettable><RadioGroupSpecimen state="basic" /></ShowcaseFrame>,
@@ -464,6 +466,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "reui-data-table": () => <DataTableCandidateDemo />,
   "filter-list-bulk": () => <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>,
   "paper-sortable": () => <PaperSortableDemo />,
+  "classroom-question": () => <ShowcaseFrame id="classroom-question" title="单选题讲评" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

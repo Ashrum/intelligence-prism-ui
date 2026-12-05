@@ -409,6 +409,10 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Button", "Sortable", "Toggle",
     ],
   },
+  "classroom-question": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Card", "CardHeader", "CardTitle", "CardPanel", "CardFooter", "Button"],
+  },
   "grading-timeline": {
     layout: "wide", stageMode: "auto", inlineDebug: true,
     components: [

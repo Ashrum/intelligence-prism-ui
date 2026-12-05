@@ -93,6 +93,7 @@ export const galleryNumbers = {
   tooltip: 90,
   field: 91,
   empty: 92,
+  "classroom-question": 93,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

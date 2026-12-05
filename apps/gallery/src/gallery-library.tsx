@@ -448,10 +448,22 @@ function ExportRetryMiniature() {
   </div>;
 }
 
+function ClassroomQuestionMiniature() {
+  return <Card className="w-full max-w-64 gap-2 p-3 text-left">
+    <div className="flex items-center justify-between gap-2">
+      <Badge variant="secondary" size="sm">单选题</Badge>
+      <span className="text-ui-meta text-muted-foreground tabular-nums">第 1 / 2 题</span>
+    </div>
+    <p className="text-ui-hint font-medium">方程 3x²−5x+2=0 的二次项系数是多少？</p>
+    <p className="text-ui-meta text-muted-foreground tabular-nums">A. 3　 B. 4　 C. 5　 D. 6</p>
+  </Card>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
+  "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
   button: { Icon: MousePointerClick, Miniature: ButtonMiniature },
