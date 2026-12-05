@@ -1,6 +1,8 @@
-import { Badge, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ChevronsUpDown, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip, Search, Send, CircleAlert, TextCursorInput, type LucideIcon } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage, Badge, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListCollapse, ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip, Search, Send, CircleAlert, TextCursorInput, Users, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
+import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
+import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
 import { isStageId } from "./b-stage-routes";
 import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, shortcutSpecimens, type FeaturedSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
@@ -133,6 +135,36 @@ function ComboboxMiniature() {
   </div>;
 }
 
+function AutocompleteMiniature() {
+  return <div className="w-full max-w-56 overflow-hidden rounded-lg border border-border bg-popover text-left text-xs text-popover-foreground">
+    <div className="flex items-center gap-2 border-b border-border px-3 py-2"><Search size={14} />一次函数</div>
+    <div className="px-3 pt-2 text-muted-foreground">教学资料</div>
+    <div className="flex items-center gap-2 px-3 pt-1 pb-2"><BookOpen size={14} />一次函数分层练习</div>
+  </div>;
+}
+
+function AvatarMiniature() {
+  return <div className="grid justify-items-center gap-2">
+    <div className="flex items-center -space-x-2">
+      {[[firstMemberPortrait, "明远"], [secondMemberPortrait, "予安"], [null, "周宁"], [null, "+2"]].map(([photo, label]) => (
+        <Avatar key={label} className="size-9 ring-2 ring-background">
+          {photo && <AvatarImage src={photo} alt="" />}
+          <AvatarFallback className="text-xs">{label}</AvatarFallback>
+        </Avatar>
+      ))}
+    </div>
+    <span className="text-xs text-muted-foreground">共同备课成员</span>
+  </div>;
+}
+
+function AccordionMiniature() {
+  return <div className="w-full max-w-64 rounded-lg border border-border bg-card px-3 text-left text-xs text-card-foreground">
+    <div className="flex items-center justify-between gap-2 pt-2 font-medium"><span>求一次函数的表达式</span><ChevronUp size={14} /></div>
+    <div className="flex justify-between gap-2 py-1.5 text-muted-foreground"><span>写出完整的函数表达式</span><span>2 分</span></div>
+    <div className="flex items-center justify-between gap-2 border-t border-border py-2 font-medium"><span>根据图像比较函数值</span><ChevronDown size={14} /></div>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -148,6 +180,9 @@ const featuredPreviews = {
   input: { Icon: TextCursorInput, Miniature: InputMiniature },
   select: { Icon: ChevronsUpDown, Miniature: SelectMiniature },
   "searchable-picker": { Icon: ListFilter, Miniature: ComboboxMiniature },
+  autocomplete: { Icon: Search, Miniature: AutocompleteMiniature },
+  avatar: { Icon: Users, Miniature: AvatarMiniature },
+  accordion: { Icon: ListCollapse, Miniature: AccordionMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
 const featuredEntries = featuredSpecimens.map((specimen, index) => ({

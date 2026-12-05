@@ -101,6 +101,27 @@ export const featuredSpecimens = ([
     description: "为试题选择所属章节、添加多个知识点，或在学生名单中查找答卷归属。",
     api: "@ole/ui · Combobox",
   },
+  {
+    id: "component",
+    canonicalId: "autocomplete",
+    title: "自动补全",
+    description: "按教材章节和教学资料查看搜索建议，或直接提交自己的关键词。",
+    api: "@ole/ui · Autocomplete",
+  },
+  {
+    id: "component",
+    canonicalId: "avatar",
+    title: "头像",
+    description: "查看备课成员的照片和姓名回退，从头像组展开其余成员名单。",
+    api: "@ole/ui · Avatar",
+  },
+  {
+    id: "component",
+    canonicalId: "accordion",
+    title: "折叠面板",
+    description: "逐题查看评分细则，同时核对多题的给分点，或直接定位待补充的题目。",
+    api: "@ole/ui · Accordion",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;

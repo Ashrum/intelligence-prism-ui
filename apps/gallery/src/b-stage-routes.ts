@@ -15,6 +15,9 @@ export const stageStates = {
   input: { edit: "考试名称", invalid: "校验错误", readonly: "只读", disabled: "禁用", sizes: "尺寸" },
   select: { filter: "班级筛选", grouped: "年级分组", disabled: "禁用" },
   "searchable-picker": { chapter: "章节单选", tags: "知识点多选", empty: "无匹配", roster: "学生名单" },
+  autocomplete: { grouped: "分组建议", free: "自由输入", empty: "无匹配", disabled: "禁用" },
+  avatar: { members: "备课成员", fallback: "姓名回退", group: "头像组" },
+  accordion: { single: "单项展开", multiple: "多项对照", review: "定位待补充项" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

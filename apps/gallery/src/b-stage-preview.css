@@ -129,6 +129,10 @@
   align-items: start;
 }
 
+.b-stage[data-inspector-open] [data-stage-scene="autocomplete"] [data-slot="ruler-sheet-canvas"] {
+  align-items: start;
+}
+
 .b-stage[data-inspector-open] .b-stage-viewport {
   margin-block: var(--ole-spacing-32) var(--ole-spacing-48);
   inline-size: calc(100% - 2 * var(--ole-spacing-24));

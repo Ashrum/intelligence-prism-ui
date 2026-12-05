@@ -48,6 +48,12 @@ const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
+    { id: "avatar", label: "头像", sample: demo("avatar-specimen"),
+      exports: ["Avatar", "AvatarImage", "AvatarFallback", "Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Button"],
+      action: "查看备课组成员与分工，聚焦头像查看姓名，点击 +2 查看其他成员。",
+      states: "有照片、姓名回退、头像组与溢出名单；悬停或键盘聚焦显示成员姓名。",
+      recipes: [...coss("avatar"), { label: "COSS Avatar Particles", href: "https://coss.com/ui/particles?tags=avatar" }],
+      implementation: [shared("coss/avatar"), shared("coss/tooltip"), shared("coss/popover")] },
     { id: "input", label: "输入框", sample: demo("input-specimen"),
       exports: ["Input", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],
       action: "编辑并保存考试名称，或复制只读字段中的参考值。",
@@ -109,6 +115,12 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("badge"), implementation: [shared("coss/badge")], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "导航与选择", examples: [
+    { id: "autocomplete", label: "自动补全", sample: demo("autocomplete-specimen"),
+      exports: ["Autocomplete", "AutocompleteInput", "AutocompletePopup", "AutocompleteList", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteCollection", "AutocompleteItem", "AutocompleteEmpty", "Field", "FieldLabel", "FieldDescription", "Button"],
+      action: "按章节和资料名称查找资源，选择分组建议或提交自己的关键词。",
+      states: "分组建议、自由输入、无匹配与禁用；清空后可重新搜索。",
+      recipes: [...coss("autocomplete"), { label: "COSS Autocomplete Particles", href: "https://coss.com/ui/particles?tags=autocomplete" }],
+      implementation: [shared("coss/autocomplete"), shared("coss/field")] },
     { id: "select", label: "选择器", sample: demo("select-specimen"),
       exports: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription"],
       action: "筛选班级，查看待批任务及每项剩余份数。",
@@ -261,6 +273,12 @@ export const componentGroups: GalleryGroup[] = [
       implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "OLE 面板规定状态、图标和恢复回调。Button 和 Spinner 是内部使用的基础件。" },
   ] },
   { label: "数据与布局", examples: [
+    { id: "accordion", label: "折叠面板", sample: demo("accordion-specimen"),
+      exports: ["Accordion", "AccordionItem", "AccordionTrigger", "AccordionPanel", "Badge", "Button"],
+      action: "展开试题评分细则，对照各题给分点，或从待补充提示定位未完成的题目。",
+      states: "单项展开、多项展开、受控定位；跳转后焦点落在目标题目上。",
+      recipes: [...coss("accordion"), { label: "COSS Accordion Particles", href: "https://coss.com/ui/particles?tags=accordion" }],
+      implementation: [shared("coss/accordion")] },
     { id: "data-textures", label: "图表加载与刷新 · 再考结果", sample: demo("chart-loading-demo"), exports: ["Button", "Skeleton", "Meter", "Switch"],
       action: "读取再考结果、刷新已显示的柱图、重试或查看空结果", states: "首次加载、刷新时保留旧数据、失败恢复、零值与空结果、斜纹",
       options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],

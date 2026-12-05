@@ -2,7 +2,7 @@ import {
   AutocompleteClear, Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
-import { CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, ListFilter, ListOrdered, MessageSquare, Moon, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Search, CircleAlert, TextCursorInput, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Search, CircleAlert, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
@@ -38,6 +38,7 @@ const featuredIcons = {
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
   navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
   input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,
+  autocomplete: Search, avatar: Users, accordion: ListCollapse,
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>

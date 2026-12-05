@@ -103,6 +103,9 @@ import AlertDialogSpecimen from "./alert-dialog-specimen";
 import NavigationSpecimen from "./navigation-specimen";
 import InputSpecimen from "./input-specimen";
 import SelectSpecimen from "./select-specimen";
+import AutocompleteSpecimen from "./autocomplete-specimen";
+import AvatarSpecimen from "./avatar-specimen";
+import AccordionSpecimen from "./accordion-specimen";
 
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -414,6 +417,9 @@ function DataDisplayContent() {
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   input: () => <ShowcaseFrame id="input" title="输入框" resettable><InputSpecimen state="edit" /></ShowcaseFrame>,
   select: () => <ShowcaseFrame id="select" title="选择器" resettable><SelectSpecimen state="filter" /></ShowcaseFrame>,
+  autocomplete: () => <ShowcaseFrame id="autocomplete" title="自动补全" resettable><AutocompleteSpecimen state="grouped" /></ShowcaseFrame>,
+  avatar: () => <ShowcaseFrame id="avatar" title="头像" resettable><AvatarSpecimen state="members" /></ShowcaseFrame>,
+  accordion: () => <ShowcaseFrame id="accordion" title="折叠面板" resettable><AccordionSpecimen state="single" /></ShowcaseFrame>,
   button: () => <ShowcaseFrame id="button" title="按钮" resettable><ButtonSpecimen state="overview" /></ShowcaseFrame>,
   menu: () => <ShowcaseFrame id="menu" title="操作菜单" resettable><MenuSpecimen state="actions" /></ShowcaseFrame>,
   "alert-dialog": () => <ShowcaseFrame id="alert-dialog" title="确认弹窗" resettable><AlertDialogSpecimen state="delete" /></ShowcaseFrame>,

@@ -8,6 +8,18 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  autocomplete: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Autocomplete", "AutocompleteInput", "AutocompletePopup", "AutocompleteList", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteCollection", "AutocompleteItem", "AutocompleteEmpty", "Field", "FieldLabel", "FieldDescription", "Button"],
+  },
+  avatar: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Avatar", "AvatarImage", "AvatarFallback", "Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Button"],
+  },
+  accordion: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Accordion", "AccordionItem", "AccordionTrigger", "AccordionPanel", "Badge", "Button"],
+  },
   input: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Input", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],
