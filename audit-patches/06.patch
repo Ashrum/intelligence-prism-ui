@@ -1,0 +1,13 @@
+diff --git a/.gitlab-ci.yml b/.gitlab-ci.yml
+index ab384e5..b51db72 100644
+--- a/.gitlab-ci.yml
++++ b/.gitlab-ci.yml
+@@ -16,6 +16,7 @@ ui-color-tokens:
+       (cd scripts/vendor/m4-color && sha256sum -c SHA256SUMS)
+       npm run check:color-tokens
+       node --test scripts/vendor/m4-color/check-color-tokens.test.mjs
+-      npm run check:no-radix
++      npm run build -w @ole/ui
++      npm run check:no-radix -- --verify-dist
+       npm run check:gallery-select
+       node --test scripts/check-no-radix.test.mjs scripts/check-gallery-select.test.mjs
