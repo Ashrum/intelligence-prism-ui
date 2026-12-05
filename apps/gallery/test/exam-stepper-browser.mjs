@@ -6,6 +6,7 @@ import { test } from "node:test";
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const url = new URL(process.env.GALLERY_URL ?? "http://127.0.0.1:5188/");
 url.hash = "exam-stepper";
+url.searchParams.set("view", "components");
 
 for (const scenario of [{ width: 1280, theme: "light", retry: false }, { width: 390, theme: "dark", retry: true }]) {
   test(`exam creation enforces host validation and saves once per attempt at ${scenario.width}px`, async () => {

@@ -158,7 +158,7 @@ export function legacyHrefForEntry(entry: GalleryEntry, currentSearch = window.l
 
 export const embeddedHostParameter = "gallery-host";
 
-export function embeddedHref(canonicalId: string, theme: string, density: string, host?: "library") {
+export function embeddedHref(canonicalId: string, theme: string, density: string, host?: "library" | "flow") {
   const params = sampleParameters(canonicalId, window.location.search);
   params.set("theme", theme);
   params.set("density", density);
@@ -223,7 +223,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const id = decodeId(rawId);
     const entry = entryForCanonicalId(id === "teacher-topbar" ? "top-bar" : id);
     const embedded = standalone[1] === "embedded";
-    if (entry && isStageId(id)) return { kind: "stage", entry, embedded };
+    const legacyFlow = embedded && url.searchParams.get(embeddedHostParameter) === "flow";
+    if (entry && isStageId(id) && !legacyFlow) return { kind: "stage", entry, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
     return { kind: "missing", id: id || rawId };
   }

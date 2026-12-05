@@ -294,11 +294,13 @@ test("Mobile search uses one modal at a time and restores visible focus after di
     await directoryTrigger.and(page.locator(":focus")).waitFor();
   }));
 
-test("a Specimen iframe forwards untouched shortcuts without changing the Composer draft", () =>
+for (const id of ["ai-composer", "ai-teaching-input"]) {
+test(`${id} opens directory search without changing the Composer draft`, () =>
   scenario({ viewport: { width: 1440, height: 900 } }, async (page) => {
-    await page.goto(new URL("?view=specimen#ai-teaching-input", base).href);
-    const iframe = page.locator('iframe[data-gallery-embedded-stage="ai-teaching-input"]').contentFrame();
-    const editor = iframe.getByRole("textbox", { name: "消息", exact: true });
+    await page.goto(new URL("?view=specimen#" + id, base).href);
+    const editor = id === "ai-teaching-input"
+      ? page.locator('[data-stage-id="ai-teaching-input"] [contenteditable=true]')
+      : page.frameLocator('iframe[data-gallery-embedded-stage="ai-composer"]').getByRole("textbox", { name: "消息", exact: true });
     const dialog = dialogFor(page);
     const trigger = triggerFor(page);
     await editor.fill("保留这段教学输入。");
@@ -311,6 +313,7 @@ test("a Specimen iframe forwards untouched shortcuts without changing the Compos
     await visiblyReturned(page, trigger);
     assert.equal(await editor.innerText(), "保留这段教学输入。/");
   }));
+}
 
 test("the workbench-search specimen handles its own shortcut and a legacy search anchor uses the current shell", () =>
   scenario({ viewport: { width: 1440, height: 900 } }, async (page) => {

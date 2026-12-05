@@ -125,7 +125,7 @@ function ActiveEmbeddedStage({ entry, theme, density, frame, ready, onReady, ext
   entry: GalleryEntry; frame: RefObject<HTMLIFrameElement | null>; ready: boolean; onReady: (ready: boolean) => void; externalPresets?: boolean;
 }) {
   const [src] = useState(() => {
-    const href = embeddedHref(entry.canonicalId, theme, density);
+    const href = embeddedHref(entry.canonicalId, theme, density, "flow");
     return externalPresets ? `${href}&${specimenParameter}=1` : href;
   });
   const [size, setSize] = useState<EmbeddedSize>();
