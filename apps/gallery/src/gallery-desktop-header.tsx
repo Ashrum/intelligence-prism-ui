@@ -2,7 +2,7 @@ import { Button, Dialog, DialogPopup, DialogTitle, DialogTrigger, Kbd } from "@o
 import { Keyboard, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { GalleryCommandButton } from "./gallery-command";
-import { featuredSpecimens } from "./gallery-featured";
+import { shortcutSpecimens } from "./gallery-featured";
 import { gallerySearchChord, hasOpenModal, isEditableShortcutTarget } from "./gallery-keyboard";
 import { entryForCanonicalId, type GalleryEntry } from "./gallery-routes";
 import type { GalleryTheme } from "./gallery-shell";
@@ -41,7 +41,7 @@ export function GalleryDesktopHeader({
         return;
       }
       if (!/^[1-9]$/.test(event.key)) return;
-      const group = featuredSpecimens[Number(event.key) - 1];
+      const group = shortcutSpecimens[Number(event.key) - 1];
       const entry = group && entryForCanonicalId(group.canonicalId);
       if (!entry) return;
       event.preventDefault();
@@ -80,7 +80,7 @@ export function GalleryDesktopHeader({
           <DialogTitle className="gallery-shortcuts-title">工作台快捷键</DialogTitle>
           <dl className="gallery-shortcuts-list">
             <div><dt>全局搜索</dt><dd><Kbd>{gallerySearchChord}</Kbd> 或 <Kbd>/</Kbd></dd></div>
-            {featuredSpecimens.map(({ canonicalId, title }, index) =>
+            {shortcutSpecimens.map(({ canonicalId, title }, index) =>
               <div key={canonicalId}><dt>{title}</dt><dd><Kbd>{index + 1}</Kbd></dd></div>)}
             <div><dt>打开快捷键说明</dt><dd><Kbd>?</Kbd></dd></div>
           </dl>

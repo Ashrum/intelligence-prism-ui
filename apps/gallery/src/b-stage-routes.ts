@@ -9,6 +9,9 @@ export const stageStates = {
   button: { overview: "按钮变体", states: "交互状态", share: "分享作业", draft: "保存草稿", export: "导出结果" },
   tabs: { workspace: "教师工作台", records: "批阅记录", period: "检查时间" },
   menu: { actions: "试卷操作", columns: "列显隐", sort: "成绩排序" },
+  navigation: { regular: "标准", small: "紧凑", large: "大号", workbench: "工作台导航" },
+  pagination: { numbered: "页码", compact: "上下页", range: "范围跳转", recovery: "翻页与重试" },
+  "alert-dialog": { delete: "删除草稿", bare: "简洁页脚", discard: "放弃修改" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

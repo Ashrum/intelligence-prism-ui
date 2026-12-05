@@ -99,6 +99,8 @@ import { CardSpecimen } from "./card-specimen";
 import { CommandSpecimen } from "./command-specimen";
 import ButtonSpecimen from "./button-specimen";
 import MenuSpecimen from "./menu-specimen";
+import AlertDialogSpecimen from "./alert-dialog-specimen";
+import NavigationSpecimen from "./navigation-specimen";
 
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -410,6 +412,8 @@ function DataDisplayContent() {
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   button: () => <ShowcaseFrame id="button" title="按钮" resettable><ButtonSpecimen state="overview" /></ShowcaseFrame>,
   menu: () => <ShowcaseFrame id="menu" title="操作菜单" resettable><MenuSpecimen state="actions" /></ShowcaseFrame>,
+  "alert-dialog": () => <ShowcaseFrame id="alert-dialog" title="确认弹窗" resettable><AlertDialogSpecimen state="delete" /></ShowcaseFrame>,
+  navigation: () => <ShowcaseFrame id="navigation" title="导航" resettable><NavigationSpecimen state="regular" /></ShowcaseFrame>,
   card: () => <ShowcaseFrame id="card" title="卡片" resettable><CardSpecimen /></ShowcaseFrame>,
   command: () => <ShowcaseFrame id="command" title="命令面板" resettable><CommandSpecimen /></ShowcaseFrame>,
   foundations: () => <Foundations />,

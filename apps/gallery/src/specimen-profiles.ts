@@ -8,6 +8,14 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  navigation: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Button"],
+  },
+  "alert-dialog": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["AlertDialog", "AlertDialogTrigger", "AlertDialogPopup", "AlertDialogHeader", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogClose", "Button", "Card", "CardDescription", "CardFooter", "CardHeader", "CardPanel", "CardTitle", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Textarea"],
+  },
   button: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Button", "Spinner", "Card", "Field", "Input", "Group", "Progress", "ProgressLabel", "ProgressTrack", "ProgressIndicator", "Table"],
@@ -163,7 +171,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: [
       "Alert", "AlertAction", "AlertDescription", "Button", "Pagination", "PaginationContent", "PaginationEllipsis",
       "PaginationItem", "PaginationLink", "PaginationNext", "PaginationPrevious", "Select", "SelectItem",
-      "SelectPopup", "SelectTrigger", "SelectValue", "Toggle",
+      "SelectPopup", "SelectTrigger", "SelectValue", "Table", "TableBody", "TableCell", "TableHead", "TableHeader", "TableRow", "Toggle",
     ],
   },
   "toolbar": {

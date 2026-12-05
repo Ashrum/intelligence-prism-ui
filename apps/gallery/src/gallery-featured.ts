@@ -59,6 +59,27 @@ export const featuredSpecimens = ([
     description: "从试卷菜单执行操作，在成绩表中选择显示列、调整排序。",
     api: "@ole/ui · Menu",
   },
+  {
+    id: "component",
+    canonicalId: "navigation",
+    title: "导航",
+    description: "在教学档案的概览、批阅记录和教学资料之间跳转，比较三种链接尺寸。",
+    api: "@ole/ui · Button",
+  },
+  {
+    id: "component",
+    canonicalId: "pagination",
+    title: "分页",
+    description: "用页码、上下页或记录范围浏览试卷，查看首页和末页的操作状态。",
+    api: "@ole/ui · Pagination",
+  },
+  {
+    id: "component",
+    canonicalId: "alert-dialog",
+    title: "确认弹窗",
+    description: "删除作业草稿或离开编辑时，先核对操作后果，再决定是否继续。",
+    api: "@ole/ui · AlertDialog",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;
@@ -68,6 +89,7 @@ export const featuredSpecimens = ([
 }[]).map(specimen => ({ ...specimen, label: categoryLabels[specimen.id] }));
 
 export type FeaturedSpecimen = (typeof featuredSpecimens)[number];
+export const shortcutSpecimens = featuredSpecimens.slice(0, 9);
 
 export const featuredGalleryGroups = (Object.keys(categoryLabels) as (keyof typeof categoryLabels)[]).map(id => ({
   id, label: categoryLabels[id], count: featuredSpecimens.filter(specimen => specimen.id === id).length,

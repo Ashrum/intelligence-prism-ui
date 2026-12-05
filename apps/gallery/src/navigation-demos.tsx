@@ -2,10 +2,11 @@ import {
   Alert, AlertAction, AlertDescription, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, Menu, MenuItem, MenuPopup, MenuTrigger, Pagination,
   PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
+  Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Toggle, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup,
 } from "@ole/ui";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
@@ -13,49 +14,65 @@ import { galleryHref, specimenHref } from "./gallery-routes";
 import { GradingRecordsTabs, ReviewPeriodTabs } from "./tabs-specimen";
 import { GradingReminderDot } from "./teacher-topbar-demo";
 
-function navigationHref(destination: "question-bank" | "papers" | "review") {
+type WorkbenchDestination = "question-bank" | "papers" | "review";
+
+export function workbenchNavigationDestination(value: string | null): WorkbenchDestination {
+  return value === "question-bank" || value === "review" ? value : "papers";
+}
+
+function navigationHref(destination: WorkbenchDestination) {
   return specimenHref("navigation-buttons", `?navigation=${destination}`);
+}
+
+export function WorkbenchNavigationLinks({ current, linkProps = (destination) => ({ href: navigationHref(destination) }) }: {
+  current: WorkbenchDestination;
+  linkProps?: (destination: WorkbenchDestination) => Pick<ComponentProps<"a">, "href" | "onClick">;
+}) {
+  const resourcesActive = current !== "review";
+  return (
+    <div className="grid gap-(--ole-inline-gap)">
+      <nav aria-label="一级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
+        <Button size="sm" variant={resourcesActive ? "secondary" : "ghost"}
+          aria-current={resourcesActive ? "location" : undefined}
+          render={<a {...linkProps("papers")} />}>
+          <BookOpen aria-hidden="true" fill={resourcesActive ? "currentColor" : "none"} data-teacher-area-icon="resources" />
+          教学资源
+        </Button>
+        <Button size="sm" variant={resourcesActive ? "ghost" : "secondary"}
+          aria-current={resourcesActive ? undefined : "location"}
+          render={<a {...linkProps("review")} />}>
+          <ClipboardCheck aria-hidden="true" fill={resourcesActive ? "none" : "currentColor"} data-teacher-area-icon="grading" />
+          智能批阅
+          <GradingReminderDot />
+        </Button>
+      </nav>
+      <nav aria-label="二级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
+        {resourcesActive ? (
+          <>
+            <Button size="sm" variant={current === "question-bank" ? "secondary" : "ghost"}
+              aria-current={current === "question-bank" ? "page" : undefined}
+              render={<a {...linkProps("question-bank")} />}>题库</Button>
+            <Button size="sm" variant={current === "papers" ? "secondary" : "ghost"}
+              aria-current={current === "papers" ? "page" : undefined}
+              render={<a {...linkProps("papers")} />}>试卷库</Button>
+          </>
+        ) : (
+          <Button size="sm" variant="secondary" aria-current="page"
+            render={<a {...linkProps("review")} />}>待复核</Button>
+        )}
+      </nav>
+    </div>
+  );
 }
 
 export function NavigationButtonsDemo() {
   const destination = new URLSearchParams(window.location.search).get("navigation");
-  const current = destination === "question-bank" || destination === "review" ? destination : "papers";
+  const current = workbenchNavigationDestination(destination);
   const resourcesActive = current !== "review";
 
   return (
     <DemoSection id="navigation-buttons" title="导航按钮 · Button" lang="zh">
-      <div className="grid gap-(--ole-inline-gap)">
-        <nav aria-label="一级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
-          <Button size="sm" variant={resourcesActive ? "secondary" : "ghost"}
-            aria-current={resourcesActive ? "location" : undefined}
-            render={<a href={navigationHref("papers")} />}>
-            <BookOpen aria-hidden="true" fill={resourcesActive ? "currentColor" : "none"} data-teacher-area-icon="resources" />
-            教学资源
-          </Button>
-          <Button size="sm" variant={resourcesActive ? "ghost" : "secondary"}
-            aria-current={resourcesActive ? undefined : "location"}
-            render={<a href={navigationHref("review")} />}>
-            <ClipboardCheck aria-hidden="true" fill={resourcesActive ? "none" : "currentColor"} data-teacher-area-icon="grading" />
-            智能批阅
-            <GradingReminderDot />
-          </Button>
-        </nav>
-        <nav aria-label="二级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
-          {resourcesActive ? (
-            <>
-              <Button size="sm" variant={current === "question-bank" ? "secondary" : "ghost"}
-                aria-current={current === "question-bank" ? "page" : undefined}
-                render={<a href={navigationHref("question-bank")} />}>题库</Button>
-              <Button size="sm" variant={current === "papers" ? "secondary" : "ghost"}
-                aria-current={current === "papers" ? "page" : undefined}
-                render={<a href={navigationHref("papers")} />}>试卷库</Button>
-            </>
-          ) : (
-            <Button size="sm" variant="secondary" aria-current="page"
-              render={<a href={navigationHref("review")} />}>待复核</Button>
-          )}
-        </nav>
-      </div>
+      <WorkbenchNavigationLinks current={current} />
       <div className="flex flex-wrap gap-(--ole-inline-gap)">
         <Button size="icon-sm" variant="outline" aria-label="返回组件目录"
           render={<a href={galleryHref("?view=library")} />}><ArrowLeft aria-hidden="true" /></Button>
@@ -99,7 +116,6 @@ export function TabsDemo() {
 
 const pageSizeOptions = { "4": "每页 4 条", "8": "每页 8 条", "12": "每页 12 条" };
 type PageSize = keyof typeof pageSizeOptions;
-const paperCount = 53;
 
 function visiblePages(page: number, pageCount: number) {
   if (pageCount <= 5) return Array.from({ length: pageCount }, (_, index) => index + 1);
@@ -119,7 +135,17 @@ export function PaginationDemo() {
   return <DemoSection id="pagination" title="列表翻页 · Pagination" lang="zh"><PaginationStage /></DemoSection>;
 }
 
-function PaginationStage() {
+type PaginationPreset = "numbered" | "compact" | "range";
+
+export function PaginationStage({ specimen }: {
+  specimen?: {
+    preset?: PaginationPreset;
+    paperCount: number;
+    renderResults: (first: number, last: number, busy: boolean) => ReactNode;
+  };
+}) {
+  const preset = specimen?.preset;
+  const paperCount = specimen?.paperCount ?? 53;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>("4");
   const [pendingPage, setPendingPage] = useState<number | null>(null);
@@ -127,14 +153,29 @@ function PaginationStage() {
   const [failNext, setFailNext] = useState(false);
   const request = useRef<number | null>(null);
   const currentButton = useRef<HTMLButtonElement>(null);
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const buttonToFocus = useRef<HTMLButtonElement | null>(null);
   const perPage = Number(pageSize);
   const pageCount = Math.ceil(paperCount / perPage);
   const first = (page - 1) * perPage + 1;
   const last = Math.min(page * perPage, paperCount);
+  const busy = pendingPage !== null;
+  const compact = preset === "compact";
+  const range = preset === "range";
+  const resultRanges = range ? Array.from({ length: pageCount }, (_, index) => ({
+    value: index + 1,
+    label: `${index * perPage + 1}–${Math.min((index + 1) * perPage, paperCount)}`,
+  })) : [];
 
   useEffect(() => () => {
     if (request.current !== null) window.clearTimeout(request.current);
   }, []);
+
+  useLayoutEffect(() => {
+    buttonToFocus.current?.focus();
+    buttonToFocus.current = null;
+  }, [page]);
 
   function goToPage(target: number) {
     if (request.current !== null || target === page || target < 1 || target > pageCount) return;
@@ -145,8 +186,17 @@ function PaginationStage() {
     request.current = window.setTimeout(() => {
       request.current = null;
       setPendingPage(null);
-      if (shouldFail) setFailedPage(target);
-      else setPage(target);
+      if (shouldFail) {
+        setFailedPage(target);
+        return;
+      }
+      if (compact && target === 1 && document.activeElement === previousButton.current) {
+        buttonToFocus.current = nextButton.current;
+      }
+      if (compact && target === pageCount && document.activeElement === nextButton.current) {
+        buttonToFocus.current = previousButton.current;
+      }
+      setPage(target);
     }, 320);
   }
 
@@ -160,38 +210,78 @@ function PaginationStage() {
     setPage(1);
   }
 
-  const directionButton = (
-    <Button variant="ghost" size="icon-sm"
-      className="aria-disabled:pointer-events-none aria-disabled:text-disabled-foreground" />
+  function pageDirection(direction: "previous" | "next") {
+    const previous = direction === "previous";
+    const target = page + (previous ? -1 : 1);
+    const label = previous ? "上一页" : "下一页";
+    const Direction = previous ? PaginationPrevious : PaginationNext;
+    const boundary = target < 1 || target > pageCount;
+    const buttonProps = {
+      "aria-disabled": busy || boundary,
+      onClick: () => goToPage(target),
+    };
+    return (
+      <PaginationItem>
+        {compact ? (
+          <Button size="sm" variant="outline" ref={previous ? previousButton : nextButton}
+            disabled={boundary} {...buttonProps}>{label}</Button>
+        ) : (
+          <Direction aria-label={label} className="[&>span]:sr-only" {...buttonProps}
+            render={<Button variant={range ? "outline" : "ghost"} size="icon-sm"
+              className="aria-disabled:pointer-events-none aria-disabled:text-disabled-foreground" />} />
+        )}
+      </PaginationItem>
+    );
+  }
+
+  const summary = (
+    <p role="status" aria-atomic="true" className={range ? "sr-only" : "text-ui-meta text-muted-foreground tabular-nums"}>
+      第 {page} / {pageCount} 页 · 第 {first}–{last} 条，共 {paperCount} 条
+      {busy && ` · 正在载入第 ${pendingPage} 页`}
+    </p>
   );
 
   return (
     <>
+      {!preset && (
+        <div className="flex flex-wrap items-center justify-between gap-(--ole-inline-gap)">
+          {summary}
+          <GallerySelect label="每页条数" options={pageSizeOptions} value={pageSize} onValueChange={changePageSize} />
+        </div>
+      )}
+      {specimen ? specimen.renderResults(first, last, busy) : (
+        <ul aria-label="当前页试卷" aria-busy={busy} className="divide-y divide-border rounded-md border border-border">
+          {Array.from({ length: last - first + 1 }, (_, index) => (
+            <li key={first + index} className="px-3 py-2 text-ui-body">单元复习卷 {first + index}</li>
+          ))}
+        </ul>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-(--ole-inline-gap)">
-        <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground tabular-nums">
-          第 {page} / {pageCount} 页 · 第 {first}–{last} 条，共 {paperCount} 条
-          {pendingPage !== null && ` · 正在载入第 ${pendingPage} 页`}
-        </p>
-        <GallerySelect label="每页条数" options={pageSizeOptions} value={pageSize} onValueChange={changePageSize} />
-      </div>
-      <ul aria-label="当前页试卷" aria-busy={pendingPage !== null}
-        className="divide-y divide-border rounded-md border border-border">
-        {Array.from({ length: last - first + 1 }, (_, index) => (
-          <li key={first + index} className="px-3 py-2 text-ui-body">单元复习卷 {first + index}</li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-center justify-between gap-(--ole-inline-gap)">
-        <Pagination aria-label="试卷列表分页" className="mx-0 w-auto max-w-full">
-          <PaginationContent className="flex-wrap">
-            <PaginationItem>
-              <PaginationPrevious render={directionButton} className="[&>span]:sr-only" aria-label="上一页"
-                aria-disabled={page === 1 || pendingPage !== null} onClick={() => goToPage(page - 1)} />
-            </PaginationItem>
-            {visiblePages(page, pageCount).map((item) => (
+        {preset && !compact && summary}
+        {range && (
+          <div className="flex flex-wrap items-center gap-2 text-ui-meta text-muted-foreground tabular-nums">
+            <span>查看</span>
+            <Select<number> items={resultRanges} value={page} readOnly={busy}
+              onValueChange={(target) => { if (target !== null) goToPage(target); }}>
+              <SelectTrigger size="sm" aria-label="跳转至试卷范围" className="w-fit min-w-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup alignItemWithTrigger={false}>
+                {resultRanges.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectPopup>
+            </Select>
+            <span>共 {paperCount} 份</span>
+          </div>
+        )}
+        <Pagination aria-label="试卷列表分页" className={compact ? "max-w-full" : "mx-0 w-auto max-w-full"}>
+          <PaginationContent className={compact ? "w-full flex-wrap justify-between gap-2" : "flex-wrap"}>
+            {pageDirection("previous")}
+            {compact && <PaginationItem className="order-last w-full text-center sm:order-none sm:w-auto">{summary}</PaginationItem>}
+            {!compact && !range && visiblePages(page, pageCount).map((item) => (
               typeof item === "number" ? (
                 <PaginationItem key={item}>
                   <PaginationLink isActive={page === item} aria-label={`第 ${item} 页`}
-                    aria-disabled={pendingPage !== null}
+                    aria-disabled={busy}
                     className="data-[active=true]:border-info-border data-[active=true]:bg-info data-[active=true]:text-info-foreground aria-disabled:text-disabled-foreground"
                     render={<Button ref={page === item ? currentButton : undefined} variant="ghost" size="icon-sm" />}
                     onClick={() => goToPage(item)}>{item}</PaginationLink>
@@ -200,17 +290,16 @@ function PaginationStage() {
                 <PaginationItem key={item}><PaginationEllipsis /></PaginationItem>
               )
             ))}
-            <PaginationItem>
-              <PaginationNext render={directionButton} className="[&>span]:sr-only" aria-label="下一页"
-                aria-disabled={page === pageCount || pendingPage !== null} onClick={() => goToPage(page + 1)} />
-            </PaginationItem>
+            {pageDirection("next")}
           </PaginationContent>
         </Pagination>
       </div>
-      <SandboxControls>
-        <Toggle size="sm" pressed={failNext} disabled={pendingPage !== null}
-          onPressedChange={setFailNext}>模拟下一次翻页失败</Toggle>
-      </SandboxControls>
+      {!preset && (
+        <SandboxControls>
+          <Toggle size="sm" pressed={failNext} disabled={busy}
+            onPressedChange={setFailNext}>模拟下一次翻页失败</Toggle>
+        </SandboxControls>
+      )}
       {failedPage !== null && (
         <Alert variant="error">
           <CircleAlert aria-hidden="true" />

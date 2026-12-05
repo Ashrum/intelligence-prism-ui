@@ -17,6 +17,9 @@ const scenes = {
   button: lazy(() => import("./button-specimen")),
   tabs: lazy(() => import("./tabs-specimen")),
   menu: lazy(() => import("./menu-specimen")),
+  navigation: lazy(() => import("./navigation-specimen")),
+  pagination: lazy(() => import("./pagination-specimen")),
+  "alert-dialog": lazy(() => import("./alert-dialog-specimen")),
 };
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
@@ -51,14 +54,15 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   const Scene = scenes[id];
   const fullCanvas = !!detail || documentTheme !== undefined;
   const theme = canvasTheme === "auto" ? detail?.theme ?? documentTheme : canvasTheme;
-  function navigate(nextOptions: StageOptions) {
+  function navigate(nextOptions: StageOptions, resetSection = false) {
     const next = stageOptionsUrl(url, id, nextOptions);
+    if (resetSection && id === "navigation") next.searchParams.delete("nav-section");
     if (next.href === href) return;
     history.pushState(history.state, "", next);
     window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
   }
   function reset() {
-    navigate(defaultStageOptions(id));
+    navigate(defaultStageOptions(id), true);
     setGeneration((value) => value + 1);
   }
   function restartExam() {

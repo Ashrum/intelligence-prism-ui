@@ -2,7 +2,7 @@ import {
   Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
-import { CalendarDays, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, MessageSquare, Moon, MousePointerClick, PanelsTopLeft, PanelTop, Search, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, ListOrdered, MessageSquare, Moon, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Search, CircleAlert, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
@@ -31,6 +31,7 @@ type CommandResult = SpecimenResult | WorkbenchCommand;
 const featuredIcons = {
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
+  navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>

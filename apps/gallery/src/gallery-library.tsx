@@ -1,8 +1,8 @@
 import { Badge, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { CalendarDays, Check, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListOrdered, MessageSquare, MousePointerClick, PanelsTopLeft, PanelTop, Paperclip, Search, Send, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip, Search, Send, CircleAlert, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import { isStageId } from "./b-stage-routes";
-import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, type FeaturedSpecimen } from "./gallery-featured";
+import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, shortcutSpecimens, type FeaturedSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { gallerySearchChord } from "./gallery-keyboard";
@@ -84,6 +84,32 @@ function MenuMiniature() {
   </div>;
 }
 
+function PaginationMiniature() {
+  return <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1 text-sm tabular-nums">
+    <ChevronLeft size={16} className="mx-1 text-muted-foreground" />
+    {[1, 2, 3].map(page => <span key={page} className={buttonVariants({ variant: page === 2 ? "outline" : "ghost", size: "icon-sm" })}>{page}</span>)}
+    <ChevronRight size={16} className="mx-1 text-muted-foreground" />
+  </div>;
+}
+
+function NavigationMiniature() {
+  return <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-1 text-xs">
+    <span className="rounded-md bg-card px-2 py-1 font-medium text-foreground">概览</span>
+    <span className="px-2 py-1 text-muted-foreground">批阅记录</span>
+    <span className="px-2 py-1 text-muted-foreground">教学资料</span>
+  </div>;
+}
+
+function AlertDialogMiniature() {
+  return <div className="grid w-full max-w-52 gap-3 rounded-lg border border-border bg-popover p-3 text-left text-popover-foreground">
+    <strong className="text-sm">删除这份草稿？</strong>
+    <div className="flex justify-end gap-1">
+      <span className={buttonVariants({ variant: "ghost", size: "xs" })}>取消</span>
+      <span className={buttonVariants({ variant: "destructive", size: "xs" })}>删除草稿</span>
+    </div>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -93,15 +119,18 @@ const featuredPreviews = {
   button: { Icon: MousePointerClick, Miniature: ButtonMiniature },
   tabs: { Icon: PanelTop, Miniature: TabsMiniature },
   menu: { Icon: Ellipsis, Miniature: MenuMiniature },
+  navigation: { Icon: Navigation, Miniature: NavigationMiniature },
+  pagination: { Icon: ListOrdered, Miniature: PaginationMiniature },
+  "alert-dialog": { Icon: CircleAlert, Miniature: AlertDialogMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
 const featuredEntries = featuredSpecimens.map((specimen, index) => ({
-  specimen, shortcut: index + 1,
+  specimen, shortcut: index < shortcutSpecimens.length ? index + 1 : undefined,
 }));
 
 function FeaturedCard({ specimen, shortcut, spotlight, search }: {
   specimen: FeaturedSpecimen;
-  shortcut: number;
+  shortcut?: number;
   spotlight: boolean;
   search: string;
 }) {
@@ -111,14 +140,14 @@ function FeaturedCard({ specimen, shortcut, spotlight, search }: {
   const descriptionId = `library-description-${canonicalId}`;
   return <a href={specimenHref(canonicalId, search)} className="gallery-library-card"
     data-library-card={canonicalId} data-library-featured={spotlight || undefined}
-    aria-labelledby={titleId} aria-describedby={descriptionId} aria-keyshortcuts={String(shortcut)}>
+    aria-labelledby={titleId} aria-describedby={descriptionId} aria-keyshortcuts={shortcut?.toString()}>
     <div className="gallery-library-card-header">
       <span className="gallery-library-card-icon"><Icon size={18} aria-hidden="true" /></span>
       <div className="gallery-library-card-caption">
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId}>{description}</p>
       </div>
-      <Kbd aria-hidden="true">{shortcut}</Kbd>
+      {shortcut && <Kbd aria-hidden="true">{shortcut}</Kbd>}
     </div>
     <div className="gallery-library-stage" data-library-stage="" data-library-preview-ready="" aria-hidden="true">
       <Miniature />
@@ -174,7 +203,7 @@ export function GalleryLibrary() {
       <div>
         <h1 id="gallery-library-heading">组件画廊</h1>
         {showFeatured && !featuredGroup && <p className="gallery-library-shortcuts">
-          按 <Kbd>1</Kbd> 至 <Kbd>{featuredEntries.length}</Kbd> 打开精选样例，按 <Kbd>{gallerySearchChord}</Kbd> 搜索组件。
+          按 <Kbd>1</Kbd> 至 <Kbd>{shortcutSpecimens.length}</Kbd> 打开对应样例，按 <Kbd>{gallerySearchChord}</Kbd> 搜索组件。
         </p>}
       </div>
       <p className="gallery-library-count" role="status">

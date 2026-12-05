@@ -36,6 +36,8 @@ const addedAssets: LockedAsset[] = [
   { id: "card", group: "foundations" },
   { id: "button", group: "foundations" },
   { id: "menu", group: "feedback-and-overlays" },
+  { id: "navigation", group: "navigation-and-selection" },
+  { id: "alert-dialog", group: "feedback-and-overlays" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],
@@ -136,6 +138,9 @@ export function entryForSample(anchor: string) {
 function sampleParameters(canonicalId: string, currentSearch: string) {
   const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams();
+  if (canonicalId === "navigation" && current.has("nav-section")) {
+    params.set("nav-section", current.get("nav-section")!);
+  }
   if (isStageId(canonicalId)) {
     const location = new URL(window.location.href);
     location.search = currentSearch;
