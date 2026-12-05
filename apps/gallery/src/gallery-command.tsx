@@ -1,6 +1,6 @@
 import {
-  AutocompletePrimitive, Button, Command, CommandCollection, CommandDialog, CommandEmpty, CommandFooter, CommandGroup,
-  CommandGroupLabel, CommandItem, CommandList, DialogClose, DialogDescription, DialogPopup, DialogTitle, Kbd,
+  Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
+  CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
 import { CalendarDays, ClipboardList, LayoutList, MessageSquare, Moon, PanelsTopLeft, Search, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
@@ -130,14 +130,12 @@ export function GalleryCommand({ open, onOpenChange, onClose, onSelect, onToggle
   }
 
   return <CommandDialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(next) => { if (!next) onClose(); }}>
-    <DialogPopup className="gallery-command-popup" data-gallery-command="" data-visual-scope="chrome"
-      bottomStickOnMobile={false} showCloseButton={false} viewportProps={{ className: "gallery-command-viewport" }}
-      backdropProps={{ className: "gallery-command-backdrop" }}
+    <CommandDialogPopup className="gallery-command-popup" data-gallery-command="" data-visual-scope="chrome"
       initialFocus={input} finalFocus={false}>
       <DialogTitle className="sr-only">搜索组件</DialogTitle>
       <DialogDescription className="sr-only">输入中文名、API、样例 ID 或操作。用方向键浏览匹配项，按回车键打开。</DialogDescription>
       <GalleryCommandResults input={input} onSelect={select} />
-    </DialogPopup>
+    </CommandDialogPopup>
   </CommandDialog>;
 }
 
@@ -150,21 +148,17 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
   return <Command items={groups} value={query} onValueChange={setQuery} filter={null}
     itemToStringValue={(item) => (item as CommandResult).label}>
     <div className="gallery-command-input-row">
-      <Search className="gallery-command-search-icon" aria-hidden="true" />
-      <AutocompletePrimitive.Input ref={input} aria-label="搜索名称、ID、分类或关联组件"
-        placeholder="搜索样例、API 或命令…" spellCheck={false} className="gallery-command-input" />
-      {query && <AutocompletePrimitive.Clear aria-label="清空搜索" render={<Button variant="ghost" size="icon-xs" />}>
+      <CommandInput ref={input} aria-label="搜索名称、ID、分类或关联组件" placeholder="搜索样例、API 或命令…"
+        spellCheck={false} showClear clearProps={{ "aria-label": "清空搜索" }} />
+      <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="icon-sm" />}>
         <X aria-hidden="true" />
-      </AutocompletePrimitive.Clear>}
-      <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="xs" />}>
-        <Kbd className="gallery-command-key" aria-hidden="true">Esc</Kbd>
       </DialogClose>
     </div>
-    <div className="gallery-command-results">
-      <CommandEmpty className="gallery-command-empty">未找到匹配的样例。试试「Agent」「DatePicker」「失败」或「深色」。</CommandEmpty>
-      <CommandList className="gallery-command-list" aria-label="匹配结果">
-        {({ label, items }: ResultGroup) => <CommandGroup key={label} items={items} className="gallery-command-group">
-          <CommandGroupLabel className="gallery-command-group-label">{label}</CommandGroupLabel>
+    <CommandPanel className="gallery-command-results">
+      <CommandEmpty>未找到匹配的样例。试试「Agent」「DatePicker」「失败」或「深色」。</CommandEmpty>
+      <CommandList aria-label="匹配结果">
+        {({ label, items }: ResultGroup) => <CommandGroup key={label} items={items}>
+          <CommandGroupLabel>{label}</CommandGroupLabel>
           <CommandCollection>
             {(result: CommandResult) => {
               const { id, icon: Icon } = result;
@@ -183,13 +177,14 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
           </CommandCollection>
         </CommandGroup>}
       </CommandList>
-    </div>
-    <CommandFooter className="gallery-command-footer">
+    </CommandPanel>
+    <CommandFooter className="relative shrink-0">
       <span className="gallery-command-footer-keys" aria-hidden="true">
         <span><Kbd className="gallery-command-key">↑</Kbd> <Kbd className="gallery-command-key">↓</Kbd> 切换</span>
         <span><Kbd className="gallery-command-key">↵</Kbd> 打开</span>
+        <span><Kbd className="gallery-command-key">Esc</Kbd> 关闭</span>
       </span>
-      <output aria-live="polite">{count} 项结果</output>
+      <output className="shrink-0" aria-live="polite">{count} 项结果</output>
     </CommandFooter>
   </Command>;
 }

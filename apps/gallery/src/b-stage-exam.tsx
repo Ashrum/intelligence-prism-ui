@@ -1,8 +1,8 @@
 import { useId, useRef, useState } from "react";
 import {
-  ExamWizardPreset, type ExamWizardCreateResult, type ExamWizardOperation,
+  ExamWizardPreset, type ExamWizardCreateResult, type ExamWizardOperation, type ExamWizardValues,
 } from "@ole/subject-tools";
-import { Badge } from "@ole/ui";
+import { Badge, Button } from "@ole/ui";
 import "./b-stage-exam.css";
 
 const subjects = [
@@ -16,7 +16,7 @@ const classes = [
   { id: "g9-2", label: "九年级（2）班", studentCount: 42 },
   { id: "g9-3", label: "九年级（3）班", studentCount: 45 },
 ];
-const draft = {
+const draft: ExamWizardValues = {
   name: "九年级数学单元测验",
   subjectId: "math",
   date: new Date(2026, 11, 10),
@@ -24,6 +24,16 @@ const draft = {
   durationMinutes: 90,
 };
 const receipt = { id: "EX-202612-084" };
+const createdDraft = { ...draft, classIds: classes.map(({ id }) => id) };
+
+function localDateKey(date: Date | undefined) {
+  if (!date) return "";
+  return [
+    String(date.getFullYear()).padStart(4, "0"),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
 
 function wait(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -43,17 +53,28 @@ function wait(ms: number, signal: AbortSignal) {
   });
 }
 
-export default function ExamStage({ state }: { state: string }) {
+export default function ExamStage({ state, onRestart }: { state: string; onRestart: () => void }) {
   const id = useId();
-  const accepted = useRef(new Map<string, ExamWizardCreateResult>());
+  const accepted = useRef(new Map<string, ExamWizardValues>());
   const unreceived = useRef<ExamWizardOperation | null>(null);
   const [createCount, setCreateCount] = useState(0);
   const [saveCount, setSaveCount] = useState(0);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const [receiptValues, setReceiptValues] = useState<ExamWizardValues | null>(state === "created" ? createdDraft : null);
+  const receiptClasses = receiptValues ? classes.filter(({ id }) => receiptValues.classIds.includes(id)) : [];
+
+  function showReceipt(values: ExamWizardValues): ExamWizardCreateResult {
+    setDraftSaved(false);
+    setReceiptValues(values);
+    return { status: "accepted", receipt };
+  }
+
   async function create(operation: ExamWizardOperation, signal: AbortSignal): Promise<ExamWizardCreateResult> {
     setCreateCount((count) => count + 1);
     const original = accepted.current.get(operation.operationId);
-    if (original) return original;
+    if (original) return showReceipt(original);
     await wait(260, signal);
+    if (signal.aborted) return { status: "unknown" };
     if (state === "confirm" && !unreceived.current) {
       unreceived.current = operation;
       return { status: "unknown" };
@@ -61,9 +82,10 @@ export default function ExamStage({ state }: { state: string }) {
     if (unreceived.current && JSON.stringify(unreceived.current) !== JSON.stringify(operation)) {
       return { status: "rejected", message: "重试必须保留原单号与原考试草稿" };
     }
-    const result = { status: "accepted", receipt } as const;
-    accepted.current.set(operation.operationId, result);
-    return result;
+    const { values } = operation;
+    const snapshot = { ...values, classIds: [...values.classIds], date: values.date && new Date(values.date.getTime()) };
+    accepted.current.set(operation.operationId, snapshot);
+    return showReceipt(snapshot);
   }
 
   return (
@@ -72,7 +94,10 @@ export default function ExamStage({ state }: { state: string }) {
       <header className="b-stage-exam-head">
         <h3 className="b-stage-exam-title">创建考试</h3>
         <h3 className="b-stage-exam-receipt-title">考试创建回执</h3>
-        <Badge variant="secondary" className="b-stage-exam-badge">模拟业务流程</Badge>
+        <Badge variant={draftSaved ? "success" : "secondary"} className="b-stage-exam-badge"
+          data-draft-saved={draftSaved || undefined}>
+          {draftSaved ? "草稿已保存 · 刚刚" : "模拟业务流程"}
+        </Badge>
       </header>
       <ExamWizardPreset
         subjects={subjects}
@@ -85,10 +110,32 @@ export default function ExamStage({ state }: { state: string }) {
         onSaveDraft={async (_values, { signal }) => {
           setSaveCount((count) => count + 1);
           await wait(300, signal);
+          if (!signal.aborted) setDraftSaved(true);
         }}
         onCreate={(operation, { signal }) => create(operation, signal)}
-        onLookup={(operation) => accepted.current.get(operation.operationId) ?? { status: "unreceived" }}
+        onLookup={(operation) => {
+          const original = accepted.current.get(operation.operationId);
+          return original ? showReceipt(original) : { status: "unreceived" };
+        }}
       />
+      {receiptValues && <div className="b-stage-exam-receipt-details">
+        <dl className="b-stage-exam-summary" aria-label="考试摘要">
+          <dt>考试名称</dt><dd>{receiptValues.name}</dd>
+          <dt>学科与日期</dt>
+          <dd>{subjects.find(({ id }) => id === receiptValues.subjectId)?.label} · <span className="tabular-nums">{localDateKey(receiptValues.date)}</span></dd>
+          <dt>参考班级</dt>
+          <dd className="flex flex-wrap gap-1.5">
+            {receiptClasses.map(({ id, label }) => <Badge key={id} variant="secondary">{label}</Badge>)}
+            <Badge variant="info" className="tabular-nums">
+              预计 {receiptClasses.reduce((total, { studentCount }) => total + studentCount, 0)} 人
+            </Badge>
+          </dd>
+          <dt>考试时长</dt><dd className="tabular-nums">{receiptValues.durationMinutes} 分钟</dd>
+        </dl>
+        <div className="b-stage-exam-restart">
+          <Button variant="outline" onClick={onRestart}>重新演示</Button>
+        </div>
+      </div>}
     </section>
   );
 }

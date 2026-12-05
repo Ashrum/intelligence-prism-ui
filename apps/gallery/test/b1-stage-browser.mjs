@@ -36,16 +36,19 @@ function clickTwice(locator) {
 }
 
 const popup = (stage) => stage.locator('[data-slot="popover-popup"]:has([data-slot="calendar"])');
+const dateTrigger = (stage) => stage.locator('[data-stage-specimen] [data-date-picker-trigger]');
 
 for (const width of [1920, 1440, 390, 320]) {
   test(`date stage ${width}px restores focus and keeps the ruler aligned`, (context) => scenario(
     "date-picker?state=ready&width=720", { width, height: 1000 }, async (page) => {
       const stage = page.locator("[data-date-stage]");
-      const trigger = stage.locator("[data-date-picker-trigger]").first();
+      const trigger = dateTrigger(stage);
       const outside = stage.getByRole("textbox", { name: "备注" });
       const overlay = popup(stage);
       assert.match(await trigger.innerText(), /12月10日/);
-      await stage.getByRole("button", { name: "范围", exact: true }).click();
+      assert.equal(await stage.locator("[data-date-picker-trigger]").count(), 1);
+      assert.equal(await outside.count(), 0);
+      await page.getByRole("button", { name: "表单联动", exact: true }).click();
       await trigger.press("ArrowDown");
       await overlay.waitFor();
       const activeDay = overlay.locator('[data-day] button[tabindex="0"]');
@@ -60,7 +63,7 @@ for (const width of [1920, 1440, 390, 320]) {
         const box = (selector) => element.querySelector(selector).getBoundingClientRect();
         const calendar = box('[data-slot="popover-popup"]');
         const positioner = element.querySelector('[data-slot="popover-positioner"]');
-        const anchor = box("[data-date-picker-trigger]");
+        const anchor = box("[data-stage-specimen] [data-date-picker-trigger]");
         const surface = element.closest('[data-slot="ruler-sheet-canvas"]');
         const canvas = surface.getBoundingClientRect();
         const left = surface.parentElement.querySelector('[data-slot="ruler-sheet-left"]').getBoundingClientRect();
@@ -114,18 +117,32 @@ for (const width of [1920, 1440, 390, 320]) {
   ));
 }
 
-test("date Field merges errors and descriptions and nested Escape only closes the most recent paper overlay", () => scenario(
+test("date validation is associated with the field and clears after a valid selection", () => scenario(
   "date-picker?state=error&width=720", { width: 1440, height: 1000 }, async (page) => {
     const stage = page.locator("[data-date-stage]");
-    await stage.getByRole("button", { name: "范围", exact: true }).click();
-    const primary = stage.locator("[data-date-picker-trigger]").first();
+    const primary = dateTrigger(stage);
     await primary.waitFor();
     assert.match(await primary.getAttribute("id"), /^b-stage-date-/);
     assert.equal(await primary.getAttribute("aria-invalid"), "true");
     const messages = await primary.evaluate((element) =>
       element.getAttribute("aria-describedby").split(/\s+/).map((id) => document.getElementById(id)?.textContent));
-    assert.deepEqual(new Set(messages), new Set(["选择开始与结束日期。", "请选择可用的考试日期范围。"]));
+    assert.deepEqual(new Set(messages), new Set(["考试日期为必填项。", "请选择今天或之后的考试日期。"]));
     assert.equal(messages.length, 2);
+    await primary.press("Enter");
+    const overlay = popup(stage);
+    await overlay.waitFor();
+    assert.equal(await overlay.evaluate((element) => getComputedStyle(element).colorScheme), "dark");
+    await overlay.getByRole("button", { name: "今天", exact: true }).click();
+    await overlay.waitFor({ state: "hidden" });
+    await focused(page, primary);
+    assert.equal(await primary.getAttribute("aria-invalid"), null);
+    assert.match(await primary.innerText(), /12月5日/);
+  }, "dark",
+));
+
+test("form companion fields keep readonly and nested Escape behavior in the paper scope", () => scenario(
+  "date-picker?state=related&width=720", { width: 1440, height: 1000 }, async (page) => {
+    const stage = page.locator("[data-date-stage]");
     const readonly = stage.locator("[data-date-picker-trigger][data-readonly]");
     await readonly.press("Space");
     await focused(page, readonly);
@@ -138,10 +155,7 @@ test("date Field merges errors and descriptions and nested Escape only closes th
     const inner = stage.getByRole("dialog", { name: "补考日期", exact: true });
     await inner.waitFor();
     for (const overlay of [outer, inner]) {
-      assert.deepEqual(await overlay.evaluate((element) => {
-        const owner = element.closest('[data-ole-context="paperForcedLight"]');
-        return [owner?.dataset.oleContext, owner?.dataset.oleDensity];
-      }), ["paperForcedLight", "compact"]);
+      assert.equal(await overlay.evaluate((element) => getComputedStyle(element).colorScheme), "light");
     }
     await page.keyboard.press("Escape");
     await inner.waitFor({ state: "hidden" });
@@ -157,10 +171,19 @@ test("date open/disabled presets share blocked days with range selection", () =>
   "date-picker?state=open&width=720", { width: 1440, height: 1000 }, async (page) => {
     const stage = page.locator("[data-date-stage]");
     const overlay = popup(stage);
-    const trigger = stage.locator("[data-date-picker-trigger]").first();
+    const trigger = dateTrigger(stage);
     await overlay.waitFor();
     assert.match(await trigger.innerText(), /12月10日/);
-    await stage.getByRole("button", { name: "范围", exact: true }).click();
+    await overlay.getByRole("grid", { name: "2026 年 12 月" }).waitFor();
+    assert.equal(await overlay.locator('[data-day="2026-12-05"][data-today]').count(), 1);
+    assert.equal(await overlay.locator('[data-day="2026-12-10"][data-selected]').count(), 1);
+    const anchorBox = await trigger.boundingBox();
+    const popupBox = await overlay.boundingBox();
+    assert.ok(Math.abs(anchorBox.width - popupBox.width) <= 1, JSON.stringify({ anchorBox, popupBox }));
+    assert.ok(Math.abs(anchorBox.x - popupBox.x) <= 1, JSON.stringify({ anchorBox, popupBox }));
+    const hint = stage.getByText("用方向键移动", { exact: false });
+    assert.equal(await hint.evaluate((element) => element.getBoundingClientRect().width), 1);
+    await page.getByRole("button", { name: "日期范围", exact: true }).click();
     await overlay.waitFor({ state: "hidden" });
     await trigger.press("Enter");
     await overlay.waitFor();

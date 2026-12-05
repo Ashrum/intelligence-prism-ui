@@ -36,6 +36,7 @@ export default function StagePreview({ id, standaloneLink = false, detail }: {
   const [background, setBackground] = useState<keyof typeof backgrounds>("ruler");
   const [canvasTheme, setCanvasTheme] = useState<keyof typeof canvasThemes>("auto");
   const viewport = useRef<HTMLDivElement>(null);
+  const examDraftPreset = useRef<HTMLButtonElement>(null);
   const specimen = useMemo(() => ({
     // RulerSheet reads the current node after the lazy scene has mounted or changed.
     get current() {
@@ -54,6 +55,11 @@ export default function StagePreview({ id, standaloneLink = false, detail }: {
     if (detail) navigate(Object.keys(stageStates[id])[0]!, width);
     setGeneration((value) => value + 1);
   }
+  function restartExam() {
+    if (state !== "draft") navigate("draft", width);
+    setGeneration((value) => value + 1);
+    examDraftPreset.current?.focus();
+  }
 
   const widthSetting = <GallerySelect label="视口宽度" size="sm" options={widths} value={width}
     onValueChange={(value) => navigate(state, value)} />;
@@ -62,7 +68,9 @@ export default function StagePreview({ id, standaloneLink = false, detail }: {
     data-stage-background={detail ? background : undefined} data-stage-scene={id} data-ole-context={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<p role="status">正在加载样例…</p>}>
-        <div data-stage-state={state} data-visual-scope="component" key={state + generation}><Scene state={state} /></div>
+        <div data-stage-state={state} data-visual-scope="component" key={state + generation}>
+          <Scene state={state} onRestart={restartExam} />
+        </div>
       </Suspense>
     </div>
   </RulerSheet>;
@@ -76,6 +84,7 @@ export default function StagePreview({ id, standaloneLink = false, detail }: {
           onValueChange={([value]) => { if (value) navigate(value, width); }}>
           {Object.entries(stageStates[id]).map(([value, label]) =>
             <ToggleGroupItem key={value} value={value} data-preset={value}
+              ref={id === "exam-stepper" && value === "draft" ? examDraftPreset : undefined}
               className={detail ? "b-stage-segment" : undefined}>{label}</ToggleGroupItem>)}
         </ToggleGroup>
         {detail && <div className="b-stage-view-options" role="group" aria-label="画布设置">

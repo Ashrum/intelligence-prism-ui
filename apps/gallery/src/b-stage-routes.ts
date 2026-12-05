@@ -1,6 +1,6 @@
 export const stageStates = {
   "ai-teaching-input": { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
-  "date-picker": { ready: "就绪", open: "展开", disabled: "禁用", error: "错误" },
+  "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
 } as const;
 

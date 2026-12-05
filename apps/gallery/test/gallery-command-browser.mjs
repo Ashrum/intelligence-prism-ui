@@ -24,7 +24,7 @@ async function scenario(settings, run) {
 }
 
 const dialogFor = (page) => page.getByRole("dialog", { name: "搜索组件", exact: true });
-const triggerFor = (page) => page.getByRole("button", { name: "搜索组件", exact: true });
+const triggerFor = (page) => page.getByRole("button", { name: "搜索组件、API 或场景", exact: true });
 const directoryFor = (page) => page.getByRole("dialog", { name: "组件目录", exact: true });
 const searchFor = (dialog) => dialog.getByRole("combobox", { name: "搜索名称、ID、分类或关联组件", exact: true });
 const resultFor = (dialog, id) => dialog.getByRole("option").and(dialog.locator(`[data-gallery-command-result="${id}"]`));
@@ -38,7 +38,9 @@ async function checkCentered(page, dialog, theme) {
   });
   assert.ok(geometry.left >= 0 && geometry.right <= geometry.width && geometry.top >= 0 && geometry.bottom <= geometry.height);
   assert.ok(Math.abs(geometry.left + geometry.right - geometry.width) <= 2, JSON.stringify(geometry));
-  assert.ok(Math.abs(geometry.top + geometry.bottom - geometry.height) <= 2, JSON.stringify(geometry));
+  assert.ok(Math.abs(geometry.right - geometry.left - Math.min(600, geometry.width - 32)) <= 1, JSON.stringify(geometry));
+  const expectedTop = geometry.height < 448 ? 16 : Math.min(geometry.height * 0.13, 108);
+  assert.ok(Math.abs(geometry.top - expectedTop) <= 1, JSON.stringify(geometry));
   assert.equal(geometry.theme, theme);
   await searchFor(dialog).and(page.locator(":focus")).waitFor();
 }
@@ -185,23 +187,36 @@ test("The mobile drawer visits each fine category and opens its specimens with s
     await directoryTrigger.and(page.locator(":focus-visible")).waitFor();
   }));
 
-test("L1 pointer opens a centered light Command, matches CJK and restores visible focus after navigation", () =>
+test("Desktop Command preserves golden placement and supports pointer, CJK, API, clear and keyboard", () =>
   scenario({ viewport: { width: 1440, height: 900 } }, async (page) => {
     const overview = new URL("?view=overview", base).href;
     await page.goto(overview);
     const rail = page.getByRole("complementary", { name: "组件目录", exact: true });
     const trigger = triggerFor(page);
     assert.equal(await rail.getByRole("searchbox").count(), 0);
-    assert.equal(await rail.locator('[aria-keyshortcuts="/ Control+K Meta+K"]').count(), 1);
-    assert.equal(await page.locator('[data-slot="gallery-topbar"]').getByRole("button", { name: "搜索组件", exact: true }).count(), 0);
+    assert.equal(await rail.locator('[aria-keyshortcuts="/ Control+K Meta+K"]').count(), 0);
+    assert.equal(await trigger.count(), 1);
+    assert.equal(await page.locator('[data-slot="gallery-topbar"]').getByRole("button", { name: "搜索组件、API 或场景", exact: true }).count(), 1);
     await trigger.click();
     const dialog = dialogFor(page);
     const search = searchFor(dialog);
     await checkCentered(page, dialog, "light");
+    assert.equal(await dialog.getAttribute("data-slot"), "command-dialog-popup");
+    assert.equal(await search.getAttribute("data-slot"), "autocomplete-input");
+    const groups = dialog.locator('[data-slot="command-group-label"]');
+    const clear = dialog.getByRole("button", { name: "清空搜索", exact: true });
+    assert.deepEqual(await groups.allTextContents(), ["样例", "状态预设", "工作台命令"]);
+    assert.equal(await clear.isVisible(), false);
     await page.keyboard.insertText("原消息附件");
     await resultFor(dialog, "ai-original-attachment").waitFor();
     assert.equal(page.url(), overview);
     assert.equal(await search.inputValue(), "原消息附件");
+    assert.equal(await clear.getAttribute("data-slot"), "autocomplete-clear");
+    await clear.click();
+    await search.and(page.locator(":focus")).waitFor();
+    assert.equal(await search.inputValue(), "");
+    assert.deepEqual(await groups.allTextContents(), ["样例", "状态预设", "工作台命令"]);
+    await page.keyboard.insertText("原消息附件");
     await resultFor(dialog, "ai-original-attachment").click();
     await isSpecimen(page, "ai-original-attachment");
     await visiblyReturned(page, trigger);
@@ -211,6 +226,26 @@ test("L1 pointer opens a centered light Command, matches CJK and restores visibl
     await searchFor(dialog).waitFor();
     assert.equal(await searchFor(dialog).inputValue(), "");
     await page.mouse.click(4, 4);
+    await visiblyReturned(page, trigger);
+
+    await page.keyboard.press("/");
+    await search.and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Escape");
+    await visiblyReturned(page, trigger);
+
+    await page.keyboard.press("Control+k");
+    await search.and(page.locator(":focus")).waitFor();
+    await search.fill("ＤｒａｗｅｒＣｈａｎｎｅｌＨｏｓｔ");
+    await resultFor(dialog, "ai-conversation-directory").waitFor();
+    await resultFor(dialog, "ai-question-basket").waitFor();
+    await page.waitForFunction(() => document.activeElement?.hasAttribute("aria-activedescendant"));
+    const before = await search.getAttribute("aria-activedescendant");
+    await search.press("ArrowDown");
+    const selectedId = await search.getAttribute("aria-activedescendant");
+    assert.ok(selectedId && selectedId !== before);
+    const selected = await dialog.getByRole("option").and(dialog.locator(`[id="${selectedId}"]`)).getAttribute("data-gallery-command-result");
+    await search.press("Enter");
+    await isSpecimen(page, selected);
     await visiblyReturned(page, trigger);
   }));
 
