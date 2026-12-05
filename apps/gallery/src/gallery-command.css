@@ -66,6 +66,12 @@
   padding-inline-end: var(--ole-spacing-12);
 }
 
+.gallery-command-input-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+}
+
 .gallery-command-popup .gallery-command-input-row {
   min-block-size: calc(var(--ole-spacing-48) + var(--ole-spacing-8));
 }

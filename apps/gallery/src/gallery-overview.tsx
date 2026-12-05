@@ -6,15 +6,12 @@ import { ArrowUpRight, ChevronDown, X } from "lucide-react";
 import { featuredSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
-import { galleryEntries, galleryRouteGroups, specimenHref } from "./gallery-routes";
+import { galleryEntries, galleryOverviewCategories, overviewCategoryUrl, readOverviewCategory, specimenHref } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { specimenProfiles } from "./specimen-profiles";
 import "./gallery-overview.css";
 
-const categoryOptions = Object.fromEntries([
-  ["all", "全部类别"],
-  ...galleryRouteGroups.map(({ id, label }) => [id, label]),
-]);
+const categoryOptions = Object.fromEntries(galleryOverviewCategories.map(({ id, label }) => [id, label]));
 
 function OverviewComponents({ title, components, api }: {
   title: string;
@@ -45,17 +42,13 @@ function OverviewComponents({ title, components, api }: {
 export function GalleryOverview() {
   const { matchedCanonicalIds, navigate, url } = useGalleryNavigation();
   const requireInlineDebug = url.searchParams.get("overview-debug") === "inline";
-  const requestedCategory = url.searchParams.get("overview-category");
-  const category = requestedCategory && Object.hasOwn(categoryOptions, requestedCategory) ? requestedCategory : "all";
+  const category = readOverviewCategory(url);
   const entries = galleryEntries.filter(({ asset, canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
     (category === "all" || asset.group === category) &&
     (!requireInlineDebug || specimenProfiles[canonicalId]?.inlineDebug));
 
   function changeCategory(value: string) {
-    const next = new URL(url);
-    if (value === "all") next.searchParams.delete("overview-category");
-    else next.searchParams.set("overview-category", value);
-    navigate(next);
+    navigate(overviewCategoryUrl(url, value));
   }
 
   return <div className="gallery-overview" data-gallery-overview="">
@@ -91,7 +84,6 @@ export function GalleryOverview() {
             if (!profile) throw new Error(`Missing Overview profile for ${canonicalId}`);
             const featured = featuredSpecimen(canonicalId);
             const title = featured?.title ?? example.label;
-            const categoryLabel = featured?.label ?? group;
             const components = featured
               ? [...new Set([...profile.components, ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? [])])]
               : profile.components;
@@ -102,10 +94,10 @@ export function GalleryOverview() {
                   <code>{canonicalId}</code>
                 </a>
                 <dl className="gallery-overview-compact gallery-overview-row-metadata">
-                  <dt className="sr-only">类别</dt><dd>{categoryLabel}</dd>
+                  <dt className="sr-only">类别</dt><dd>{group}</dd>
                 </dl>
               </th>
-              <TableCell className="gallery-overview-desktop gallery-overview-secondary">{categoryLabel}</TableCell>
+              <TableCell className="gallery-overview-desktop gallery-overview-secondary">{group}</TableCell>
               <TableCell className="gallery-overview-components-cell">
                 <OverviewComponents title={title} components={components} api={featured?.api} />
               </TableCell>

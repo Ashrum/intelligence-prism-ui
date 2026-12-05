@@ -1,5 +1,5 @@
 import {
-  Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
+  AutocompleteClear, Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
 import { CalendarDays, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, ListOrdered, MessageSquare, Moon, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Search, CircleAlert, X, type LucideIcon } from "lucide-react";
@@ -153,10 +153,16 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
     itemToStringValue={(item) => (item as CommandResult).label}>
     <div className="gallery-command-input-row gallery-command-input-row-with-close">
       <CommandInput ref={input} className="gallery-command-field" aria-label="搜索名称、ID、分类或关联组件" placeholder="搜索样例、API 或命令…"
-        spellCheck={false} showClear clearProps={{ "aria-label": "清空搜索" }} />
-      <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="icon-sm" />}>
-        <X aria-hidden="true" />
-      </DialogClose>
+        spellCheck={false} />
+      <div className="gallery-command-input-actions">
+        <AutocompleteClear aria-label="清空搜索"
+          render={({ className: _className, ...clearProps }) => (
+            <Button {...clearProps} tabIndex={0} variant="ghost" size="sm" className="focus-visible:ring-0">清空</Button>
+          )} />
+        <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="icon-sm" />}>
+          <X aria-hidden="true" />
+        </DialogClose>
+      </div>
     </div>
     <CommandPanel className="gallery-command-panel gallery-command-results">
       <CommandEmpty>未找到匹配的样例。试试「Agent」「DatePicker」「失败」或「深色」。</CommandEmpty>

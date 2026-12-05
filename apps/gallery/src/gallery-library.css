@@ -148,6 +148,11 @@
 
 @container (width >= 42rem) {
   .gallery-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery-library-spotlight {
+    grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   }
 

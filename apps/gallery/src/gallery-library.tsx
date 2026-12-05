@@ -194,9 +194,15 @@ export function GalleryLibrary() {
 
   const showFeatured = !selection.anchor && !query && !scenario;
   const featured = featuredGroup ? featuredEntries.filter(({ specimen }) => specimen.id === featuredGroup.id) : featuredEntries;
+  const spotlight = featuredGroup ? [] : featured.slice(0, 3);
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
     (!featuredGroup || featuredSpecimen(canonicalId)?.id === featuredGroup.id));
   const collectionLabel = featuredGroup?.label ?? selection.label;
+
+  function renderFeaturedCard({ specimen, shortcut }: (typeof featuredEntries)[number]) {
+    return <FeaturedCard key={specimen.canonicalId} specimen={specimen} shortcut={shortcut}
+      spotlight={!featuredGroup && specimen.canonicalId === "ai-teaching-input"} search={url.search} />;
+  }
 
   return <section className="gallery-library" data-gallery-library="" aria-labelledby="gallery-library-heading">
     <header className="gallery-library-header">
@@ -211,8 +217,10 @@ export function GalleryLibrary() {
       </p>
     </header>
     {showFeatured ? <div className="gallery-library-grid" data-library-grid="" data-library-group={featuredGroup?.id}>
-      {featured.map(({ specimen, shortcut }) => <FeaturedCard key={specimen.canonicalId} specimen={specimen}
-        shortcut={shortcut} spotlight={!featuredGroup && specimen.canonicalId === "ai-teaching-input"} search={url.search} />)}
+      {spotlight.length > 0 && <div className="gallery-library-grid gallery-library-spotlight">
+        {spotlight.map(renderFeaturedCard)}
+      </div>}
+      {featured.slice(spotlight.length).map(renderFeaturedCard)}
     </div> : <>
       <ToggleGroup size="sm" aria-label="组件类别" className="gallery-library-categories" value={[selection.group.id]}
         onValueChange={([next]) => { if (next) changeCategory(next); }}>

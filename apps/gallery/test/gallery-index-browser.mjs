@@ -89,6 +89,45 @@ test("overview has a closed semantic frame and accessible related components", a
   }
 });
 
+test("overview sidebar and select share the index categories and history", () => scenario(1440, async (page) => {
+  await open(page, "?view=overview");
+  const rows = page.locator("[data-specimen-index] tbody tr");
+  const sidebar = page.getByRole("navigation", { name: "样例分类", exact: true });
+  const select = page.getByRole("combobox", { name: "样例类别", exact: true });
+  const selected = sidebar.locator('[aria-current="location"]');
+  const categories = await sidebar.getByRole("link").locator("span:first-child").allTextContents();
+  const counts = (await sidebar.locator(".gal-rail-count").allTextContents()).map(Number);
+  const total = await rows.count();
+  assert.ok(total > 0);
+  assert.equal(counts[0], total);
+  assert.equal(counts.slice(1).reduce((sum, count) => sum + count, 0), total);
+
+  await selected.getByText("全部类别", { exact: true }).waitFor();
+  await sidebar.getByRole("link", { name: /^会话与输入/ }).press("Enter");
+  await select.getByText("会话与输入", { exact: true }).waitFor();
+  const filteredUrl = new URL(page.url());
+  assert.equal(filteredUrl.searchParams.get("view"), "overview");
+  assert.equal(filteredUrl.searchParams.get("overview-category"), "conversation-and-input");
+  assert.equal(await rows.count(), counts[categories.indexOf("会话与输入")]);
+  assert.deepEqual([...new Set(await rows.locator(".gallery-overview-secondary").allTextContents())], ["会话与输入"]);
+
+  await select.press("Enter");
+  const all = page.getByRole("option", { name: "全部类别", exact: true });
+  await all.waitFor();
+  assert.deepEqual(await page.getByRole("option").allTextContents(), categories);
+  await all.click();
+  await selected.getByText("全部类别", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.has("overview-category"), false);
+  assert.equal(await rows.count(), total);
+
+  await page.goBack();
+  await selected.getByText("会话与输入", { exact: true }).waitFor();
+  await select.getByText("会话与输入", { exact: true }).waitFor();
+  await page.goForward();
+  await selected.getByText("全部类别", { exact: true }).waitFor();
+  await select.getByText("全部类别", { exact: true }).waitFor();
+}));
+
 for (const width of [390, 1440]) {
   test(`Gallery index titles and source targets fit at ${width}px`, () => scenario(width, async (page) => {
     for (const href of [componentsHref, "?view=agent", "?view=review"]) {

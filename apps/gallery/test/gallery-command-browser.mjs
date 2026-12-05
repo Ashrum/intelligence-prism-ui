@@ -205,17 +205,27 @@ test("Desktop Command preserves golden placement and supports pointer, CJK, API,
     assert.equal(await search.getAttribute("data-slot"), "autocomplete-input");
     const groups = dialog.locator('[data-slot="command-group-label"]');
     const clear = dialog.getByRole("button", { name: "清空搜索", exact: true });
+    const close = dialog.getByRole("button", { name: "关闭组件搜索", exact: true });
     assert.deepEqual(await groups.allTextContents(), ["样例", "状态预设", "工作台命令"]);
     assert.equal(await clear.isVisible(), false);
+    await close.waitFor();
     await page.keyboard.insertText("原消息附件");
     await resultFor(dialog, "ai-original-attachment").waitFor();
     assert.equal(page.url(), overview);
     assert.equal(await search.inputValue(), "原消息附件");
     assert.equal(await clear.getAttribute("data-slot"), "autocomplete-clear");
+    assert.equal(await clear.innerText(), "清空");
     await clear.click();
     await search.and(page.locator(":focus")).waitFor();
     assert.equal(await search.inputValue(), "");
+    await clear.waitFor({ state: "hidden" });
     assert.deepEqual(await groups.allTextContents(), ["样例", "状态预设", "工作台命令"]);
+    await search.fill("原消息附件");
+    await page.keyboard.press("Tab");
+    await clear.and(page.locator(":focus-visible")).waitFor();
+    await page.keyboard.press("Enter");
+    await search.and(page.locator(":focus")).waitFor();
+    assert.equal(await search.inputValue(), "");
     await page.keyboard.insertText("原消息附件");
     await resultFor(dialog, "ai-original-attachment").click();
     await isSpecimen(page, "ai-original-attachment");
@@ -230,6 +240,7 @@ test("Desktop Command preserves golden placement and supports pointer, CJK, API,
 
     await page.keyboard.press("/");
     await search.and(page.locator(":focus")).waitFor();
+    await search.fill("原消息附件");
     await page.keyboard.press("Escape");
     await visiblyReturned(page, trigger);
 

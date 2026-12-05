@@ -117,6 +117,24 @@ export const galleryRouteGroups = [...manifest.groups].sort((left, right) => lef
 }));
 
 export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
+export const galleryOverviewCategories = [
+  { id: "all", label: "全部类别", count: galleryEntries.length },
+  ...galleryRouteGroups.map(({ id, label, entries }) => ({ id, label, count: entries.length })),
+];
+const overviewCategoryParameter = "overview-category";
+
+export function readOverviewCategory(url: URL) {
+  const category = url.searchParams.get(overviewCategoryParameter);
+  return category && galleryOverviewCategories.some(({ id }) => id === category) ? category : "all";
+}
+
+export function overviewCategoryUrl(current: URL, category: string) {
+  const target = new URL(current);
+  if (category === "all") target.searchParams.delete(overviewCategoryParameter);
+  else target.searchParams.set(overviewCategoryParameter, category);
+  return target;
+}
+
 export const goldenSpecimenId = "ai-teaching-input";
 const entriesByCanonicalId = new Map(galleryEntries.map((entry) => [entry.canonicalId, entry]));
 const entriesByLegacyHref = new Map(galleryEntries.map((entry) => [entry.legacyHref, entry]));

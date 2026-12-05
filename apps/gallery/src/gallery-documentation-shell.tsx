@@ -8,7 +8,8 @@ import { GalleryNavigationContext, galleryLinkHref, linkToGalleryView, useGaller
 import { EmptyGalleryResults, GalleryScenarioFilters } from "./gallery-index";
 import { gallerySearchRequest, isGallerySearchAvailable } from "./gallery-keyboard";
 import {
-  componentDirectorySearchId, galleryEntries, galleryHref, galleryLocationChange, readGalleryRoute, specimenHref,
+  componentDirectorySearchId, galleryEntries, galleryHref, galleryLocationChange, galleryOverviewCategories,
+  overviewCategoryUrl, readGalleryRoute, readOverviewCategory, specimenHref,
   type DocumentationGalleryView, type GalleryEntry,
 } from "./gallery-routes";
 import { GalleryStatus, GallerySurface, isPlainLinkClick, useMediaQuery, type GallerySurfaceProps, type GalleryTheme } from "./gallery-shell";
@@ -28,9 +29,11 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const [searchFocusReturned, setSearchFocusReturned] = useState(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [restoration, setRestoration] = useState(0);
-  const currentGroup = view === "specimen"
+  const overviewCategory = view === "overview" ? readOverviewCategory(navigation.url) : undefined;
+  const currentFeaturedGroup = view === "specimen"
     ? featuredSpecimen(navigation.activeCanonicalId ?? "")
     : featuredGroupForUrl(navigation.url);
+  const currentSidebarCategory = overviewCategory ?? currentFeaturedGroup?.id;
   const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLButtonElement>(null);
   const sidebarScroll = useRef<HTMLDivElement>(null);
@@ -92,7 +95,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     }
   }
 
-  useLayoutEffect(revealCurrentSidebarLink, [currentGroup, desktop, revealCurrentSidebarLink]);
+  useLayoutEffect(revealCurrentSidebarLink, [currentSidebarCategory, desktop, revealCurrentSidebarLink]);
 
   useEffect(() => {
     if (desktop) setDirectoryOpen(false);
@@ -263,24 +266,34 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
       <nav className="gal-rail-nav" aria-label="主导航">
         {topLinks.map(({ label, view: targetView, count, target, icon: Icon }) =>
           <a key={targetView} href={galleryLinkHref(target)} className="gal-rail-link"
-            aria-current={view === targetView && !currentGroup ? "page" : undefined}
+            aria-current={view === targetView && (view === "overview" || !currentFeaturedGroup) ? "page" : undefined}
             onClick={(event) => followLink(event, target, targetView)}>
             <Icon aria-hidden="true" /><span>{label}</span><span className="gal-rail-count">{count}</span>
           </a>)}
       </nav>
-      <nav className="gal-rail-nav" aria-label="样例分类">
+      {view === "overview" ? <nav className="gal-rail-nav" aria-label="样例分类">
         <h2>样例分类</h2>
+        {galleryOverviewCategories.map(({ id, label, count }) => {
+          const target = overviewCategoryUrl(navigation.url, id);
+          return <a key={id} href={galleryLinkHref(target)} className="gal-rail-link"
+            aria-current={overviewCategory === id ? "location" : undefined}
+            onClick={(event) => followLink(event, target, "overview")}>
+            <span>{label}</span><span className="gal-rail-count">{count}</span>
+          </a>;
+        })}
+      </nav> : <nav className="gal-rail-nav" aria-label="精选分类">
+        <h2>精选分类</h2>
         {featuredGalleryGroups.map((group) => {
           const Icon = categoryIcons[group.id];
           const target = new URL(galleryHref("?view=library"), navigation.url);
           target.searchParams.set("group", group.id);
           return <a key={group.id} href={galleryLinkHref(target)} className="gal-rail-link"
-            aria-current={currentGroup?.id === group.id ? "location" : undefined}
+            aria-current={currentFeaturedGroup?.id === group.id ? "location" : undefined}
             onClick={(event) => followLink(event, target, "library")}>
             <Icon aria-hidden="true" /><span>{group.label}</span><span className="gal-rail-count">{group.count}</span>
           </a>;
         })}
-      </nav>
+      </nav>}
     </div>
     <div className="gal-rail-build"><span className="gal-rail-build-label">组件构建版本</span><GalleryStatus /></div>
   </div>;
