@@ -9,13 +9,13 @@ export const stageStates = {
   button: { overview: "按钮变体", states: "交互状态", download: "下载文件", "download-failed": "下载重试", share: "分享作业", draft: "保存草稿", export: "导出结果" },
   controls: { examples: "按钮与字段", "bookmark-state": "收藏切换" },
   "ai-question-basket": { empty: "选题入篮", added: "已加入", "basket-open": "查看题篮" },
-  tabs: { workspace: "教师工作台", records: "批阅记录", period: "检查时间" },
+  tabs: { workspace: "教师工作台", records: "批阅记录", period: "检查时间", counts: "文字计数", "icon-count": "图标计数" },
   menu: { actions: "试卷操作", columns: "列显隐", sort: "成绩排序", account: "教师账户" },
   navigation: { regular: "标准", small: "紧凑", large: "大号", workbench: "工作台导航" },
   pagination: { numbered: "页码", compact: "上下页", range: "范围跳转", recovery: "翻页与重试" },
   "alert-dialog": { delete: "删除草稿", bare: "简洁页脚", discard: "放弃修改" },
   input: { edit: "考试名称", invalid: "校验错误", readonly: "只读", disabled: "禁用", sizes: "尺寸" },
-  textarea: { edit: "编辑备注", readonly: "只读回看", invalid: "必填校验" },
+  textarea: { edit: "编辑备注", readonly: "只读回看", invalid: "必填校验", summary: "限字摘要" },
   "radio-group": { basic: "提交方式", descriptions: "选项说明", disabled: "部分禁用" },
   switch: { texture: "显示斜纹", revisions: "允许重新提交", locked: "已锁定" },
   "inline-alerts": { error: "识别失败", warning: "缺页提醒", info: "批阅规则", neutral: "保存草稿" },
@@ -66,6 +66,10 @@ export type StageOptions = {
 };
 
 const optionKeys = ["state", "width", "background", "canvas-theme", "variant"] as const;
+export const badgeEvidenceParameter = "badge-evidence";
+export const badgeEvidenceHistoryKey = "galleryBadgeEvidenceFromList";
+const badgeEvidenceIds = ["grading-draft", "rule-receipt", "paper-review"] as const;
+export type BadgeEvidenceId = typeof badgeEvidenceIds[number];
 
 export function isStageId(id: string): id is StageId {
   return Object.hasOwn(stageStates, id);
@@ -100,6 +104,18 @@ export function stageOptions(id: StageId, url: URL): StageOptions {
     canvasTheme: canvasTheme === "light" || canvasTheme === "dark" ? canvasTheme : "auto",
     variant: variant && cardSceneForVariant(variant) === state ? variant : undefined,
   };
+}
+
+export function readBadgeEvidence(url: URL) {
+  const requested = url.searchParams.get(badgeEvidenceParameter);
+  if (requested && stageOptions("status-labels", url).state === "evidence") {
+    return badgeEvidenceIds.find((id) => id === requested);
+  }
+}
+
+export function badgeEvidenceBackSteps(state: unknown, url: URL) {
+  const entry = (state as { [badgeEvidenceHistoryKey]?: { href: string; steps: number } } | null)?.[badgeEvidenceHistoryKey];
+  return entry?.href === url.href && Number.isSafeInteger(entry.steps) && entry.steps > 0 ? entry.steps : 0;
 }
 
 export function stageParameters(id: StageId, options: StageOptions) {

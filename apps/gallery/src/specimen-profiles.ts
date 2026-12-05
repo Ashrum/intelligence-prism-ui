@@ -193,7 +193,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "status-labels": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Badge",
+      "Badge", "Button",
     ],
   },
   "top-bar": {

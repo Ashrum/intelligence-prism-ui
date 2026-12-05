@@ -29,7 +29,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "command",
     title: "命令面板",
-    description: "通过关键词检索教学操作，用键盘选择并执行命令。",
+    description: "按关键词查找教学命令，或在弹窗中再次执行最近用过的命令。",
     api: "@ole/ui · Command",
   },
   {
@@ -50,7 +50,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "tabs",
     title: "标签页",
-    description: "切换教学任务与试题篮，查看数量徽标、批阅记录和按时间分段的内容。",
+    description: "切换教学任务和批阅记录，用文字标签或图标上的数量徽标查看待办。",
     api: "@ole/ui · Tabs",
   },
   {
@@ -92,7 +92,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "textarea",
     title: "多行文本框",
-    description: "编写和保存讲评备注，查看只读内容，或修正空白备注。",
+    description: "编写讲评备注或 120 字摘要，保存后可切换到只读回看。",
     api: "@ole/ui · Textarea",
   },
   {
@@ -197,7 +197,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "status-labels",
     title: "状态标签",
-    description: "在批阅记录中辨认待复核数量、核验依据和异常等级。",
+    description: "辨认批阅状态，点击核验标签查看评分草稿、规则回执或人工核验记录。",
     api: "@ole/ui · Badge",
   },
   {

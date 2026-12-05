@@ -4,7 +4,7 @@ import {
   DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
 import { BookOpen, ChartColumn, ClipboardCheck, ClipboardList, Search, X, type LucideIcon } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import "./gallery-command.css";
 
 type CommandEntry = {
@@ -39,14 +39,18 @@ function matchesCommand(item: CommandEntry, query: string) {
   return query.normalize("NFKC").trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
-function CommandChoices({ modal = false, defaultQuery, onSelect }: {
+function CommandChoices({ modal = false, items = groups, defaultQuery, query, onQueryChange, onSelect }: {
   modal?: boolean;
+  items?: readonly CommandGroupData[];
   defaultQuery?: string;
+  query?: string;
+  onQueryChange?: (query: string) => void;
   onSelect: (item: CommandEntry) => void;
 }) {
   const instructions = useId();
   return (
-    <Command items={groups} defaultValue={defaultQuery} filter={(item, query) => matchesCommand(item as CommandEntry, query)}>
+    <Command items={items} defaultValue={defaultQuery} value={query} onValueChange={onQueryChange}
+      filter={(item, input) => matchesCommand(item as CommandEntry, input)}>
       <div className={`gallery-command-input-row${modal ? " gallery-command-input-row-with-close" : ""}`}>
         <CommandInput className="gallery-command-field" aria-label="搜索工作台命令" aria-describedby={instructions}
           placeholder="搜索批阅、学情或教学资料…" autoFocus={modal}
@@ -90,18 +94,39 @@ export function CommandSpecimen({ state = "inline" }: { state?: string }) {
 
 function CommandSpecimenScene({ state }: { state: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(state === "dialog");
+  const isDialogPreset = state === "dialog";
+  const [open, setOpen] = useState(isDialogPreset);
   const [selected, setSelected] = useState<CommandEntry>();
+  const [dialogQuery, setDialogQuery] = useState("");
+  const [recent, setRecent] = useState<CommandEntry[]>([]);
   const [presetTrigger] = useState(() => {
-    if (state !== "dialog" || typeof document === "undefined") return null;
+    if (!isDialogPreset || typeof document === "undefined") return null;
     const active = document.activeElement;
     return active instanceof HTMLElement && active.closest("[data-specimen-toolbar]") ? active : null;
   });
   const returnToPreset = useRef(presetTrigger);
+  const recentGroups = useMemo(() => {
+    if (!recent.length) return groups;
+    const recentValues = new Set(recent.map((item) => item.value));
+    const remainingGroups = groups.map(({ value, items }) => ({
+      value,
+      items: items.filter((item) => !recentValues.has(item.value)),
+    })).filter(({ items }) => items.length > 0);
+    return [{ value: "最近使用", items: recent }, ...remainingGroups];
+  }, [recent]);
 
   function changeOpen(next: boolean) {
-    if (next) returnToPreset.current = null;
+    if (next) {
+      returnToPreset.current = null;
+      setDialogQuery("");
+    }
     setOpen(next);
+  }
+
+  function executeDialogCommand(item: CommandEntry) {
+    setSelected(item);
+    setRecent((previous) => [item, ...previous.filter((command) => command.value !== item.value)].slice(0, 3));
+    setOpen(false);
   }
 
   return (
@@ -122,7 +147,8 @@ function CommandSpecimenScene({ state }: { state: string }) {
         }}>
           <DialogTitle className="sr-only">教师工作台命令</DialogTitle>
           <DialogDescription className="sr-only">搜索或选择一条命令，执行后在样例中查看结果。</DialogDescription>
-          <CommandChoices modal onSelect={(item) => { setSelected(item); setOpen(false); }} />
+          <CommandChoices modal items={dialogQuery.trim() ? groups : recentGroups}
+            query={dialogQuery} onQueryChange={setDialogQuery} onSelect={executeDialogCommand} />
         </CommandDialogPopup>
       </CommandDialog>
       <Card className="min-w-0 rounded-(--ole-radius-floating) bg-popover text-popover-foreground">

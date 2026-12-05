@@ -1,4 +1,4 @@
-import { hasStageOptions, isBookmarkSearch, isStageId, stageOptions, stageParameters } from "./b-stage-routes";
+import { badgeEvidenceParameter, hasStageOptions, isBookmarkSearch, isStageId, readBadgeEvidence, stageOptions, stageParameters } from "./b-stage-routes";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
 
 type LockedAsset = {
@@ -207,6 +207,10 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
     const location = new URL(window.location.href);
     location.search = currentSearch;
     for (const [key, value] of stageParameters(canonicalId, stageOptions(canonicalId, location))) params.set(key, value);
+    if (canonicalId === "status-labels") {
+      const evidence = readBadgeEvidence(location);
+      if (evidence) params.set(badgeEvidenceParameter, evidence);
+    }
   }
   const parameterTarget = canonicalId === "workbench-search" ? "top-bar" : canonicalId;
   for (const { target, parameter } of manifest.compatibility) {

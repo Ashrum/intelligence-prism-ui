@@ -4,7 +4,10 @@ import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type R
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
-import { defaultStageOptions, stageOptions, stageOptionsUrl, stageStates, type StageBackground, type StageCanvasTheme, type StageId, type StageOptions } from "./b-stage-routes";
+import {
+  badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, defaultStageOptions, readBadgeEvidence,
+  stageOptions, stageOptionsUrl, stageStates, type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
+} from "./b-stage-routes";
 import "./b-stage-preview.css";
 import "./b-stage-ruler.css";
 
@@ -94,8 +97,14 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
       next.searchParams.delete("ruler-nav");
     }
     if (id === "breadcrumbs" && (resetSection || state !== nextOptions.state)) next.searchParams.delete("breadcrumb-resource");
+    if (id === "status-labels" && (resetSection || state !== nextOptions.state)) next.searchParams.delete(badgeEvidenceParameter);
     if (next.href === href) return;
-    history.pushState(history.state, "", next);
+    const badgeBackSteps = id === "status-labels" ? badgeEvidenceBackSteps(history.state, url) : 0;
+    const nextHistory = badgeBackSteps ? {
+      ...history.state,
+      [badgeEvidenceHistoryKey]: readBadgeEvidence(next) ? { href: next.href, steps: badgeBackSteps + 1 } : undefined,
+    } : history.state;
+    history.pushState(nextHistory, "", next);
     window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
   }
   function reset() {

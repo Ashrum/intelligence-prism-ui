@@ -1,6 +1,7 @@
 import { Button, Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger } from "@ole/ui";
 import { CalendarDays, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { readBadgeEvidence } from "./b-stage-routes";
 import { GalleryCommand } from "./gallery-command";
 import { GalleryDesktopHeader } from "./gallery-desktop-header";
 import { featuredGalleryGroups, featuredSpecimens, featuredSpecimen, featuredGroupForUrl } from "./gallery-featured";
@@ -143,23 +144,24 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   }, []);
 
   useLayoutEffect(() => {
-    const { anchor, url } = navigation;
+    const { activeCanonicalId, anchor, url } = navigation;
     const retainFocus = retainedFocusHash.current === url.hash;
     const commandOwnsFocus = commandResultHref.current === url.href;
+    const badgeEvidenceOwnsFocus = view === "specimen" && activeCanonicalId === "status-labels" && readBadgeEvidence(url);
     retainedFocusHash.current = null;
     commandResultHref.current = null;
     const key = `${view}|${url.searchParams.get("group") ?? ""}|${url.hash}|${restoration}`;
     const previous = presentedRoute.current;
     if (key === previous) return;
     presentedRoute.current = key;
-    if (retainFocus || commandOwnsFocus) {
+    if (retainFocus || commandOwnsFocus || badgeEvidenceOwnsFocus) {
       setFocusRequest(null);
       focusAfterDrawer.current = null;
       return;
     }
     if (anchor === componentDirectorySearchId) openCommand();
     else if (anchor || previous) requestFocus({ anchor: anchor ?? "gallery-main", cold: !previous });
-  }, [navigation.anchor, navigation.url, openCommand, requestFocus, restoration, view]);
+  }, [navigation.activeCanonicalId, navigation.anchor, navigation.url, openCommand, requestFocus, restoration, view]);
 
   useEffect(() => {
     if (!focusRequest) return;
@@ -168,6 +170,10 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     if (!root) return;
     let observer: MutationObserver | undefined;
     const focusTarget = () => {
+      // Let the specimen finish restoring the evidence link after browser history traversal.
+      const focused = document.activeElement;
+      if (view === "specimen" && anchor === "status-labels" && (root.querySelector("[data-badge-restoring-focus]") ||
+        root.contains(focused) && focused?.matches("[data-badge-evidence-link]"))) return true;
       const target = view === "specimen" && anchor !== "gallery-main"
         ? root.querySelector<HTMLElement>("[data-engineering-stage] #specimen-title") ?? root.querySelector<HTMLElement>("[data-specimen-id]")
         : document.getElementById(anchor);
