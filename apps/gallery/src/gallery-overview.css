@@ -3,7 +3,7 @@
   display: grid;
   gap: var(--ole-spacing-16);
   inline-size: 100%;
-  max-inline-size: 70rem;
+  max-inline-size: 1480px;
   min-inline-size: 0;
   margin-inline: auto;
 }
@@ -162,3 +162,5 @@
 
   .gallery-overview-components-cell { text-align: end; }
 }
+
+.gallery-index-heading p { margin-block-start: 5px; color: var(--ole-text-secondary); font-size: 13px; }

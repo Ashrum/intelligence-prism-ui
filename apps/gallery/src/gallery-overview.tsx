@@ -58,7 +58,8 @@ export function GalleryOverview() {
   }
 
   return <div className="gallery-overview" data-gallery-overview="">
-    <h1 className="gallery-overview-heading">总览</h1>
+    <header className="gallery-index-heading"><h1 className="gallery-overview-heading">样例索引</h1>
+      <p>按类别查找样例、公开组件与稳定 ID。</p></header>
     <div className="gallery-overview-toolbar">
       <ToggleGroup size="sm" aria-label="内联调试筛选" className="gallery-overview-debug-filter" value={[debug]}
         onValueChange={([value]) => { if (value) changeFilter("overview-debug", value); }}>

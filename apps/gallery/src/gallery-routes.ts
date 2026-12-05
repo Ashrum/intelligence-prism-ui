@@ -146,6 +146,8 @@ export function previewHref(canonicalId: string, currentSearch = window.location
 
 export function specimenHref(canonicalId: string, currentSearch = window.location.search) {
   const params = new URLSearchParams({ view: "specimen" });
+  const group = new URLSearchParams(currentSearch).get("group");
+  if (group) params.set("group", group);
   for (const [key, value] of sampleParameters(canonicalId, currentSearch)) params.set(key, value);
   return galleryHref(`?${params}#${encodeURIComponent(canonicalId)}`);
 }
@@ -245,6 +247,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   }
 
   const view = url.searchParams.get("view");
+  if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
+  if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
   if (url.hash.startsWith("#browse?") && isStageId(stageId)) return { kind: "gallery", view: "library" };
   if (isStageId(stageId) && (!view && !path ||
