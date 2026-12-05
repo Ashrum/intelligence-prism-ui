@@ -94,17 +94,10 @@ export function CommandSpecimen({ state = "inline" }: { state?: string }) {
 
 function CommandSpecimenScene({ state }: { state: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const isDialogPreset = state === "dialog";
-  const [open, setOpen] = useState(isDialogPreset);
+  const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<CommandEntry>();
   const [dialogQuery, setDialogQuery] = useState("");
   const [recent, setRecent] = useState<CommandEntry[]>([]);
-  const [presetTrigger] = useState(() => {
-    if (!isDialogPreset || typeof document === "undefined") return null;
-    const active = document.activeElement;
-    return active instanceof HTMLElement && active.closest("[data-specimen-toolbar]") ? active : null;
-  });
-  const returnToPreset = useRef(presetTrigger);
   const recentGroups = useMemo(() => {
     if (!recent.length) return groups;
     const recentValues = new Set(recent.map((item) => item.value));
@@ -116,10 +109,7 @@ function CommandSpecimenScene({ state }: { state: string }) {
   }, [recent]);
 
   function changeOpen(next: boolean) {
-    if (next) {
-      returnToPreset.current = null;
-      setDialogQuery("");
-    }
+    if (next) setDialogQuery("");
     setOpen(next);
   }
 
@@ -141,10 +131,7 @@ function CommandSpecimenScene({ state }: { state: string }) {
             <Search aria-hidden="true" />打开命令面板
           </CommandDialogTrigger>
         </div>
-        <CommandDialogPopup className="max-w-md before:hidden" finalFocus={() => {
-          const opener = returnToPreset.current;
-          return opener?.isConnected ? opener : trigger.current ?? true;
-        }}>
+        <CommandDialogPopup className="max-w-md before:hidden" finalFocus={trigger}>
           <DialogTitle className="sr-only">教师工作台命令</DialogTitle>
           <DialogDescription className="sr-only">搜索或选择一条命令，执行后在样例中查看结果。</DialogDescription>
           <CommandChoices modal items={dialogQuery.trim() ? groups : recentGroups}

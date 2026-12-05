@@ -29,7 +29,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "command",
     title: "命令面板",
-    description: "按关键词查找教学命令，或在弹窗中再次执行最近用过的命令。",
+    description: "按关键词查找教学命令，或点击「打开命令面板」执行最近用过的命令。",
     api: "@ole/ui · Command",
   },
   {
