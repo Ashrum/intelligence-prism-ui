@@ -38,6 +38,27 @@ export const featuredSpecimens = ([
     description: "比较教学任务、排考表单、资源清单中的卡片结构与操作位置。",
     api: "@ole/ui · Card",
   },
+  {
+    id: "component",
+    canonicalId: "button",
+    title: "按钮",
+    description: "比较按钮的外观与尺寸，复制作业链接，或查看班级复核结果的导出进度。",
+    api: "@ole/ui · Button",
+  },
+  {
+    id: "component",
+    canonicalId: "tabs",
+    title: "标签页",
+    description: "切换教学任务与试题篮，查看数量徽标、批阅记录和按时间分段的内容。",
+    api: "@ole/ui · Tabs",
+  },
+  {
+    id: "component",
+    canonicalId: "menu",
+    title: "操作菜单",
+    description: "从试卷菜单执行操作，在成绩表中选择显示列、调整排序。",
+    api: "@ole/ui · Menu",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;

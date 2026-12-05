@@ -6,6 +6,9 @@ export const stageStates = {
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
   command: { inline: "行内", empty: "无结果", dialog: "弹窗" },
   card: cardSceneLabels,
+  button: { overview: "按钮变体", share: "分享作业", export: "导出结果" },
+  tabs: { workspace: "教师工作台", records: "批阅记录", period: "检查时间" },
+  menu: { actions: "试卷操作", columns: "列显隐", sort: "成绩排序" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

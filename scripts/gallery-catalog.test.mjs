@@ -13,7 +13,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 35);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 39);
   for (const example of examples) {
     for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
     for (const name of example.aiExports ?? []) {
@@ -122,8 +122,8 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
 
 test("Gallery search keeps shown variant and size values associated with their public controls", () => {
   assert.ok(ids("Button ghost").includes("navigation-buttons"));
-  assert.deepEqual(ids("Button icon-xs"), ["controls"]);
-  assert.deepEqual(ids("Ｂｕｔｔｏｎ OUTLINE icon-xs"), ["controls"]);
+  assert.deepEqual(ids("Button icon-xs"), ["button", "controls"]);
+  assert.deepEqual(ids("Ｂｕｔｔｏｎ OUTLINE icon-xs"), ["button", "controls"]);
   assert.deepEqual(ids("Badge ai-suggested"), ["status-labels", "ai-state-chip"]);
   assert.deepEqual(ids("Badge default lg"), ["status-labels"]);
   assert.deepEqual(ids("Combobox subtle"), ["searchable-picker"]);

@@ -8,6 +8,14 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  button: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Button", "Card", "Field", "Input", "Group", "Progress", "ProgressLabel", "ProgressTrack", "ProgressIndicator"],
+  },
+  menu: {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Menu", "MenuTrigger", "MenuPopup", "MenuItem", "MenuCheckboxItem", "MenuRadioGroup", "MenuRadioItem", "AlertDialog", "Button", "Badge", "Table"],
+  },
   command: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Command", "CommandInput", "CommandList", "CommandDialog", "CommandFooter", "CommandItem", "Card", "Kbd"],
@@ -147,7 +155,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "tabs": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Button", "Tabs", "TabsList", "TabsPanel", "TabsTab",
+      "Badge", "Tabs", "TabsList", "TabsPanel", "TabsTab",
     ],
   },
   "pagination": {

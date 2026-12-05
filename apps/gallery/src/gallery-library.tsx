@@ -1,5 +1,5 @@
-import { Button, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { CalendarDays, Command as CommandIcon, ListOrdered, MessageSquare, PanelsTopLeft, Paperclip, Search, Send, type LucideIcon } from "lucide-react";
+import { Badge, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { CalendarDays, Check, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListOrdered, MessageSquare, MousePointerClick, PanelsTopLeft, PanelTop, Paperclip, Search, Send, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import { isStageId } from "./b-stage-routes";
 import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, type FeaturedSpecimen } from "./gallery-featured";
@@ -62,12 +62,37 @@ function CardMiniature() {
   </Card>;
 }
 
+function ButtonMiniature() {
+  return <div className="flex flex-wrap items-center justify-center gap-2">
+    <span className={buttonVariants({ size: "sm" })}><Copy />复制作业链接</span>
+    <span className={buttonVariants({ size: "sm", variant: "outline" })}><Download />导出</span>
+  </div>;
+}
+
+function TabsMiniature() {
+  return <div className="flex items-center gap-4 border-b border-border bg-card px-3 text-sm text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5 border-b-2 border-foreground py-2 font-medium text-foreground"><ClipboardList size={14} />任务</span>
+    <span className="inline-flex items-center gap-1.5">试题篮<Badge variant="secondary" size="sm">3</Badge></span>
+  </div>;
+}
+
+function MenuMiniature() {
+  return <div className="grid w-full max-w-44 gap-1 rounded-lg border border-border bg-popover p-1.5 text-left text-xs text-popover-foreground">
+    <span className="px-2 py-1 text-muted-foreground">成绩排序</span>
+    <span className="flex items-center justify-between rounded-md bg-muted px-2 py-1.5">分数从高到低<Check size={14} /></span>
+    <span className="px-2 py-1.5">按座号</span>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
+  button: { Icon: MousePointerClick, Miniature: ButtonMiniature },
+  tabs: { Icon: PanelTop, Miniature: TabsMiniature },
+  menu: { Icon: Ellipsis, Miniature: MenuMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
 const featuredEntries = featuredSpecimens.map((specimen, index) => ({

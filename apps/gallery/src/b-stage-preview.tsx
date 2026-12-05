@@ -14,6 +14,9 @@ const scenes = {
   "ai-teaching-input": lazy(() => import("./b-stage-teaching")),
   command: lazy(async () => ({ default: (await import("./command-specimen")).CommandSpecimen })),
   card: lazy(async () => ({ default: (await import("./card-specimen")).CardSpecimen })),
+  button: lazy(() => import("./button-specimen")),
+  tabs: lazy(() => import("./tabs-specimen")),
+  menu: lazy(() => import("./menu-specimen")),
 };
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;

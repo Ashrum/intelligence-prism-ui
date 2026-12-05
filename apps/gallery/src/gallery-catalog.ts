@@ -48,6 +48,17 @@ const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
+    { id: "button", label: "按钮", sample: demo("button-specimen"), exports: ["Button", "Card", "Field", "Input", "Progress", "Group"],
+      action: "比较按钮变体和尺寸，复制作业链接，或导出班级复核结果。",
+      states: "复制后显示反馈。模拟导出可观察进度、取消并重新开始。",
+      options: [
+        controlOptions("Button", { variant: ["default", "secondary", "ghost", "link", "ai", "magenta", "destructive", "destructive-outline"], size: ["default"] }),
+        controlOptions("Button", { variant: ["default"], size: ["xs", "sm", "default", "lg", "xl"] }),
+        controlOptions("Button", { variant: ["outline"], size: ["default", "icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"] }),
+      ],
+      related: [{ label: "按钮与字段", href: "?view=specimen&controls=buttons#controls" }, { label: "保存与提交", href: "?view=specimen#inline-submission" }],
+      recipes: [...coss("button"), { label: "COSS Button Particles", href: "https://coss.com/ui/particles?tags=button" }],
+      implementation: [shared("coss/button")] },
     { id: "card", label: "卡片", sample: demo("card-specimen"),
       exports: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardPanel", "CardFooter", "CardFrame", "Frame", "Table"],
       action: "查看任务、填写排考表单、整理教学资源和班级清单。",
@@ -130,12 +141,14 @@ export const componentGroups: GalleryGroup[] = [
       extension: "宿主校验每步并保留草稿，确认后生成本地考试回执。" },
     { id: "breadcrumbs", label: "面包屑", sample: demo("navigation-demos"), exports: ["Breadcrumb", "BreadcrumbList", "BreadcrumbLink", "BreadcrumbPage"],
       action: "查看层级并返回上级", states: "祖先可导航、当前页、长标题换行", recipes: coss("breadcrumb") },
-    { id: "tabs", label: "标签页", sample: demo("navigation-demos"), exports: ["Tabs", "TabsList", "TabsTab", "TabsPanel", "Button"],
-      action: "切换同一页面的内容分区", states: "下划线、分段、选中、禁用及方向键切换", recipes: coss("tabs"),
+    { id: "tabs", label: "标签页", sample: demo("tabs-specimen"), exports: ["Tabs", "TabsList", "TabsTab", "TabsPanel", "Badge"],
+      action: "切换教师任务和试题篮，再比较批阅记录的下划线标签与检查时间的分段标签。",
+      states: "前置图标与数量徽标、选中和禁用状态、方向键导航。",
+      recipes: [...coss("tabs"), { label: "COSS Tabs Particles", href: "https://coss.com/ui/particles?tags=tabs" }],
+      implementation: [shared("coss/tabs")],
       options: [
         controlOptions("TabsList", { variant: ["underline"], size: ["default"] }, "Tabs"),
         controlOptions("TabsList", { variant: ["default"], size: ["sm"] }, "Tabs"),
-        controlOptions("Button", { variant: ["outline"], size: ["sm"] }),
       ] },
     { id: "pagination", label: "分页", sample: demo("navigation-demos"), exports: ["Pagination", "PaginationLink", "PaginationPrevious", "PaginationNext", "Select", "Alert"],
       action: "翻页、调整每页条数和重试", states: "首尾边界、当前页、省略、加载与失败恢复",
@@ -169,6 +182,12 @@ export const componentGroups: GalleryGroup[] = [
       extension: "COSS Input 与 Button 调用系统选择器。队列行采用 Base Attachment 的媒体、名称、元数据和操作结构。OLE 保留累计选择、校验和回焦，宿主提供处理与重试。" },
   ] },
   { label: "提示与浮层", examples: [
+    { id: "menu", label: "操作菜单", sample: demo("menu-specimen"),
+      exports: ["Menu", "MenuTrigger", "MenuPopup", "MenuItem", "MenuGroup", "MenuCheckboxItem", "MenuRadioGroup", "MenuRadioItem", "AlertDialog", "Table"],
+      action: "在试卷菜单中选择操作，在成绩表中设置显示列与排序。",
+      states: "列显隐支持连续勾选。选择排序后菜单收起，表格随之更新。试卷操作提供确认与取消。",
+      recipes: [...coss("menu"), { label: "COSS Menu Particles", href: "https://coss.com/ui/particles?tags=menu" }],
+      implementation: [shared("coss/menu")] },
     { id: "reminders", label: "提醒与通知", sample: demo("feedback-demos"), exports: ["Tooltip", "Popover", "ToastProvider", "Toggle", "Button"],
       action: "查阅未读提醒并设为已读或保存", states: "悬停提示、弹出通知、已读和保存反馈", recipes: coss("tooltip", "popover", "toast", "toggle"),
       options: [

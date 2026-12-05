@@ -2,7 +2,7 @@ import {
   Alert, AlertAction, AlertDescription, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, Menu, MenuItem, MenuPopup, MenuTrigger, Pagination,
   PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
-  Tabs, TabsList, TabsPanel, TabsTab, Toggle, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup,
+  Toggle, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup,
 } from "@ole/ui";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { componentDirectorySearchId } from "./gallery-index";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 import { galleryHref } from "./gallery-routes";
+import { GradingRecordsTabs, ReviewPeriodTabs } from "./tabs-specimen";
 import { GradingReminderDot } from "./teacher-topbar-demo";
 
 function navigationHref(destination: "question-bank" | "papers" | "review") {
@@ -88,28 +89,8 @@ export function BreadcrumbDemo() {
 export function TabsDemo() {
   return (
     <DemoSection id="tabs" title="标签页 · Tabs" lang="zh">
-      <Tabs defaultValue="all" className="min-w-0">
-        <div className="min-w-0 p-1">
-          <TabsList variant="underline" activateOnFocus aria-label="批阅工作记录" className="w-full flex-wrap justify-start">
-            <TabsTab value="all">全部记录</TabsTab>
-            <TabsTab value="pending">待我处理</TabsTab>
-            <TabsTab value="completed">本学期已完成</TabsTab>
-            <TabsTab value="archive" disabled>历史归档</TabsTab>
-          </TabsList>
-        </div>
-        <TabsPanel value="all"><span className="text-ui-body">全部批阅记录</span></TabsPanel>
-        <TabsPanel value="pending"><span className="text-ui-body">有 3 份答卷待复核。</span></TabsPanel>
-        <TabsPanel value="completed"><span className="text-ui-body">本学期已完成 12 次批阅。</span></TabsPanel>
-        <TabsPanel value="archive"><span className="text-ui-body">历史归档</span></TabsPanel>
-      </Tabs>
-      <Tabs defaultValue="today" className="min-w-0">
-        <TabsList aria-label="检查时间" size="sm">
-          <TabsTab value="today">今天</TabsTab>
-          <TabsTab value="term">本学期</TabsTab>
-        </TabsList>
-        <TabsPanel value="today"><span className="text-ui-body">今天已复核 8 份。</span></TabsPanel>
-        <TabsPanel value="term"><span className="text-ui-body">本学期已复核 92 份。</span></TabsPanel>
-      </Tabs>
+      <GradingRecordsTabs />
+      <ReviewPeriodTabs />
       <Button size="sm" variant="outline" className="justify-self-start" render={<a href={galleryHref("?fixture=list")} />}>
         打开窄屏切换示例
       </Button>

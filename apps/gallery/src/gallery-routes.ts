@@ -34,6 +34,8 @@ const manifest = __GALLERY_MANIFEST__;
 const addedAssets: LockedAsset[] = [
   { id: "command", group: "navigation-and-selection" },
   { id: "card", group: "foundations" },
+  { id: "button", group: "foundations" },
+  { id: "menu", group: "feedback-and-overlays" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],

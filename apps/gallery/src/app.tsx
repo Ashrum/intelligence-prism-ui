@@ -97,6 +97,8 @@ import { DatePickerDemo, EditableDemo, ResizablePanelsDemo, TagsInputDemo, Virtu
 import { ShowcaseFrame } from "./showcase-frame";
 import { CardSpecimen } from "./card-specimen";
 import { CommandSpecimen } from "./command-specimen";
+import ButtonSpecimen from "./button-specimen";
+import MenuSpecimen from "./menu-specimen";
 
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -406,6 +408,8 @@ function DataDisplayContent() {
 }
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  button: () => <ShowcaseFrame id="button" title="按钮" resettable><ButtonSpecimen state="overview" /></ShowcaseFrame>,
+  menu: () => <ShowcaseFrame id="menu" title="操作菜单" resettable><MenuSpecimen state="actions" /></ShowcaseFrame>,
   card: () => <ShowcaseFrame id="card" title="卡片" resettable><CardSpecimen /></ShowcaseFrame>,
   command: () => <ShowcaseFrame id="command" title="命令面板" resettable><CommandSpecimen /></ShowcaseFrame>,
   foundations: () => <Foundations />,
