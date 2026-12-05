@@ -165,7 +165,8 @@ function References({ label, references }: { label: string; references?: Gallery
   </div>;
 }
 
-function SourceLinks({ paths, qualifyNames }: { paths: readonly string[]; qualifyNames?: boolean }) {
+function SourceLinks({ paths: sourcePaths, qualifyNames }: { paths: readonly string[]; qualifyNames?: boolean }) {
+  const paths = [...new Set(sourcePaths)];
   const filenames = paths.map((path) => path.split("/").at(-1));
   return <ul className="review-references">
     {paths.map((path, index) => {

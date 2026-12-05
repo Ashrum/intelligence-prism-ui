@@ -406,6 +406,27 @@ function TooltipMiniature() {
   </div>;
 }
 
+function RenameMiniature() {
+  return <Card className="w-full max-w-60 gap-2 p-3 text-left">
+    <div className="flex items-center gap-2 text-ui-meta"><Paperclip size={14} />一次函数读图练习<Ellipsis size={16} className="ms-auto" /></div>
+    <span className="ms-auto inline-flex items-center gap-2 rounded-md border border-border bg-popover px-3 py-1 text-ui-meta"><PencilLine size={13} />重命名</span>
+  </Card>;
+}
+
+function ReviewScopeMiniature() {
+  return <Card className="w-full max-w-56 gap-2 p-3 text-left">
+    <span className="text-ui-meta font-medium">讲评范围</span>
+    <div className="flex gap-2"><Badge variant="secondary">八年级 1 班</Badge><Badge variant="outline">八年级 2 班</Badge></div>
+  </Card>;
+}
+
+function ExportRetryMiniature() {
+  return <div className="grid gap-2 rounded-lg border border-border bg-card p-3 text-left text-ui-meta">
+    <span className="inline-flex items-center gap-2 font-medium"><Download size={14} />作业导出</span>
+    <div className="flex items-center gap-3"><span className="tabular-nums">已完成 8 / 12</span><Badge variant="warning">4 份待重试</Badge></div>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -427,6 +448,9 @@ const featuredPreviews = {
   "inline-alerts": { Icon: CircleAlert, Miniature: InlineAlertMiniature },
   sliders: { Icon: SlidersHorizontal, Miniature: SliderMiniature },
   "chapter-tree": { Icon: ListTree, Miniature: CourseTreeMiniature },
+  "home-overlays": { Icon: Ellipsis, Miniature: RenameMiniature },
+  "scoped-overlays": { Icon: PanelsTopLeft, Miniature: ReviewScopeMiniature },
+  "page-states": { Icon: ListChecks, Miniature: ExportRetryMiniature },
   tooltip: { Icon: Info, Miniature: TooltipMiniature },
   field: { Icon: FormInput, Miniature: FieldMiniature },
   "loading-states": { Icon: ListMinus, Miniature: SkeletonMiniature },

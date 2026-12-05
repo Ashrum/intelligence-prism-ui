@@ -221,7 +221,8 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   return params;
 }
 
-const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "chapter-tree", "sliders", "loading-states"]);
+const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "chapter-tree", "sliders",
+  "home-overlays", "scoped-overlays", "loading-states", "page-states"]);
 const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {

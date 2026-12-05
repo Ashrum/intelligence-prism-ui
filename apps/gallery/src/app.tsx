@@ -213,8 +213,12 @@ function FocusDemo() {
 
 function Overlays() {
   return <DemoSection id="overlays" title="Overlays">
-    <ToastProvider toastManager={undefined}><OverlaysContent /></ToastProvider>
+    <OverlaysStage />
   </DemoSection>;
+}
+
+export function OverlaysStage() {
+  return <ToastProvider toastManager={undefined}><OverlaysContent /></ToastProvider>;
 }
 
 function OverlaysContent() {

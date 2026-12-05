@@ -1,6 +1,6 @@
 import { Button, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext } from "@ole/ui";
 import { ExternalLink, RotateCcw } from "lucide-react";
-import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
@@ -32,6 +32,9 @@ const scenes = {
   "inline-alerts": lazy(() => import("./alert-specimen")),
   "chapter-tree": lazy(() => import("./course-tree-specimen")),
   sliders: lazy(() => import("./slider-specimen")),
+  "home-overlays": lazy(() => import("./material-rename-specimen")),
+  "scoped-overlays": lazy(() => import("./review-scope-specimen")),
+  "page-states": lazy(() => import("./export-retry-specimen")),
   tooltip: lazy(() => import("./tooltip-specimen")),
   field: lazy(() => import("./field-specimen")),
   "loading-states": lazy(() => import("./skeleton-specimen")),
@@ -55,6 +58,11 @@ const scenes = {
   "prism-colors": lazy(() => import("./prism-colors-specimen")),
   ruler: lazy(() => import("./ruler-specimen")),
   stepper: lazy(() => import("./stepper-specimen")),
+};
+const originalExamples: Partial<Record<StageId, ComponentType>> = {
+  "home-overlays": lazy(async () => ({ default: (await import("./app")).OverlaysStage })),
+  "scoped-overlays": lazy(async () => ({ default: (await import("./pack-b-demos")).ScopedOverlaysExample })),
+  "page-states": lazy(async () => ({ default: (await import("./pack-b-demos")).PageStatesStage })),
 };
 const sharedStatePresets = new Set<StageId>(["progress", "group", "dialog", "textarea"]);
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
@@ -88,6 +96,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     },
   }), []);
   const Scene = scenes[id];
+  const OriginalExample = state === "examples" ? originalExamples[id] : undefined;
   const fullCanvas = !!detail || documentTheme !== undefined;
   const theme = canvasTheme === "auto" ? detail?.theme ?? documentTheme : canvasTheme;
   function navigate(nextOptions: StageOptions, resetSection = false) {
@@ -127,7 +136,9 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<p role="status">正在加载样例…</p>}>
         <div data-stage-state={state} data-visual-scope="component" key={sharedStatePresets.has(id) ? generation : state + generation}>
-          <Scene state={state} onRestart={restartExam} />
+          {OriginalExample ? <section lang="en" data-stage-specimen="" className="mx-auto grid w-full max-w-4xl gap-4">
+            <OriginalExample />
+          </section> : <Scene state={state} onRestart={restartExam} />}
         </div>
       </Suspense>
     </div>

@@ -57,7 +57,7 @@ export function PageStatesDemo() {
   return <DemoSection id="page-states" title="PageStatePanel"><PageStatesStage /></DemoSection>;
 }
 
-function PageStatesStage() {
+export function PageStatesStage() {
   const [feedback, setFeedback] = useState("");
   return (
     <>
@@ -92,8 +92,12 @@ function PublishToast({ label, title }: { label: string; title: string }) {
 
 export function ScopedOverlaysDemo() {
   return <DemoSection id="scoped-overlays" title="Scoped overlays">
-    <ToastProvider toastManager={undefined}><ScopedOverlaysStage /></ToastProvider>
+    <ScopedOverlaysExample />
   </DemoSection>;
+}
+
+export function ScopedOverlaysExample() {
+  return <ToastProvider toastManager={undefined}><ScopedOverlaysStage /></ToastProvider>;
 }
 
 function ScopedOverlaysStage() {

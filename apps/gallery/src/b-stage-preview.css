@@ -135,6 +135,7 @@
 
 .b-stage[data-inspector-open] [data-stage-scene="autocomplete"] [data-slot="ruler-sheet-canvas"],
 .b-stage[data-inspector-open] [data-stage-scene="chapter-tree"] [data-slot="ruler-sheet-canvas"],
+.b-stage[data-inspector-open] [data-stage-scene="page-states"] [data-slot="ruler-sheet-canvas"]:has([data-stage-state="retry"]),
 .b-stage[data-inspector-open] [data-stage-scene="field"] [data-slot="ruler-sheet-canvas"]:has([data-stage-state="publication-code"]),
 .b-stage[data-inspector-open] [data-stage-scene="select"] [data-slot="ruler-sheet-canvas"]:has([data-select-specimen="multi"]) {
   align-items: start;
@@ -154,6 +155,10 @@
 .b-stage-sheet[data-stage-background] .b-stage-viewport[data-stage-width="auto"] {
   border-color: transparent;
   background: transparent;
+}
+
+[data-export-retry-specimen] [data-slot="workbench-page-state"][data-state="partial-success"] > [role="status"] {
+  justify-self: stretch;
 }
 
 .b-stage-sheet:is([data-stage-background="clean"], [data-stage-background="grid"]) {

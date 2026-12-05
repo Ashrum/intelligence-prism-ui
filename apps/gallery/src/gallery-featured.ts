@@ -252,6 +252,18 @@ export const featuredSpecimens = ([
     description: "悬停或用键盘聚焦图片、文档工具，查看每个图标的操作说明。", api: "@ole/ui · Tooltip",
   },
   {
+    id: "component", canonicalId: "home-overlays", title: "对话框与菜单",
+    description: "在教学资料的操作菜单中重命名，保存或取消后回到同一份资料。", api: "@ole/ui · Menu + Dialog",
+  },
+  {
+    id: "component", canonicalId: "scoped-overlays", title: "嵌套浮层",
+    description: "安排讲评时在对话框内选择班级，应用范围后确认讲评主题和班级。", api: "@ole/ui · Dialog + Popover",
+  },
+  {
+    id: "component", canonicalId: "page-states", title: "页面反馈",
+    description: "批量导出 12 份作业，查看失败明细，单独重试失败项。", api: "@ole/ui · PageStatePanel",
+  },
+  {
     id: "component", canonicalId: "field", title: "表单字段",
     description: "填写资料名称与发布编号，按字段提示修正后查看发布结果。", api: "@ole/ui · Field",
   },

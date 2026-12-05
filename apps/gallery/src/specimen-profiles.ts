@@ -318,11 +318,12 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "home-overlays": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
+      "Card", "CardHeader", "CardPanel", "CardTitle",
       "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
       "AlertDialogPopup", "AlertDialogTitle", "AlertDialogTrigger", "Button", "ContextMenu", "ContextMenuItem",
       "ContextMenuPopup", "ContextMenuSub", "ContextMenuSubPopup", "ContextMenuSubTrigger", "ContextMenuTrigger",
       "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup",
-      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Popover", "PopoverClose",
+      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "Popover", "PopoverClose",
       "PopoverDescription", "PopoverPopup", "PopoverTitle", "PopoverTrigger", "PreviewCard", "PreviewCardPopup",
       "PreviewCardTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Sheet",
       "SheetDescription", "SheetHeader", "SheetPanel", "SheetPopup", "SheetTitle", "SheetTrigger", "ToastProvider",
@@ -331,6 +332,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "scoped-overlays": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
     components: [
+      "Card", "CardDescription", "CardFooter", "CardHeader", "CardPanel", "CardTitle", "Checkbox", "CheckboxGroup",
+      "DialogClose", "DialogFooter", "Field", "FieldLabel", "Input", "Label", "PopoverClose",
       "Button", "DatePicker", "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup",
       "DialogTitle", "DialogTrigger", "Drawer", "DrawerDescription", "DrawerHeader", "DrawerPanel", "DrawerPopup",
       "DrawerTitle", "DrawerTrigger", "Menu", "MenuItem", "MenuPopup", "MenuSub", "MenuSubPopup", "MenuSubTrigger",
@@ -360,7 +363,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "page-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
-      "PageStatePanel",
+      "Alert", "AlertDescription", "AlertTitle", "Button", "PageStatePanel",
     ],
   },
   "data-textures": {
