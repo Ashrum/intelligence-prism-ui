@@ -202,8 +202,8 @@ export const featuredSpecimens = ([
     description: "从题卡加入试题，在题篮中核对或移除，再把选中的题目送入编排。", api: "@ole/ui · Button + DrawerChannelHost",
   },
   {
-    id: "component", canonicalId: "controls", title: "收藏切换",
-    description: "收藏备课资源，在「我的收藏」中核对或取消，还可切换到按钮与字段示例。", api: "@ole/ui · Toggle",
+    id: "component", canonicalId: "controls", title: "按钮与表单控件",
+    description: "对照按钮、字段与校验状态，或用书签收藏和取消收藏备课资源。", api: "@ole/ui · Button + Field + Toggle",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

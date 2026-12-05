@@ -1,4 +1,4 @@
-import { basicControlsCategory, galleryEntries, galleryRouteGroups, type GalleryEntry } from "./gallery-routes";
+import { galleryBrowseCategories, galleryEntries, type GalleryEntry } from "./gallery-routes";
 
 export const galleryLibraryGroups = [
   { id: "all", label: "全部", anchor: "" },
@@ -15,12 +15,11 @@ type FineLibraryCategory = {
   libraryGroup: Exclude<LibraryGroup["id"], "all">;
 };
 
-export const galleryLibraryFineCategories: readonly FineLibraryCategory[] = galleryRouteGroups.flatMap((group) => {
+export const galleryLibraryFineCategories: readonly FineLibraryCategory[] = galleryBrowseCategories.map((group) => {
   const { id, anchor, label, collection, entries } = group;
   const libraryGroup = collection === "教师动作" || id === "agent-components" || id === "workbench-fixtures"
     ? "agent-workbench" : "foundations-visual";
-  const category: FineLibraryCategory = { id, anchor, label, libraryGroup, entries };
-  return id === "foundations" ? [category, { ...basicControlsCategory, libraryGroup }] : [category];
+  return { id, anchor, label, libraryGroup, entries };
 });
 
 const libraryGroupByManifestId = new Map(galleryLibraryFineCategories.map(({ id, libraryGroup }) => [id, libraryGroup]));

@@ -1,4 +1,4 @@
-import { hasStageOptions, isStageId, stageOptions, stageParameters } from "./b-stage-routes";
+import { hasStageOptions, isBookmarkSearch, isStageId, stageOptions, stageParameters } from "./b-stage-routes";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
 
 type LockedAsset = {
@@ -140,9 +140,16 @@ export const basicControlsCategory = {
   id: "basic-controls", anchor: "library-basic-controls", label: "基础控件",
   entries: galleryEntries.filter(({ canonicalId }) => basicControlIds.has(canonicalId)),
 };
+// The legacy directory keeps its original groups. The Gallery's current visual
+// foundations filter excludes entries catalogued under basic controls.
+export const galleryBrowseCategories = galleryRouteGroups.flatMap((group) => group.id === "foundations"
+  ? [{ ...group, entries: group.entries.filter((entry) => entry.group !== basicControlsCategory.label) },
+    { ...group, ...basicControlsCategory }]
+  : [group]);
+
 export const galleryOverviewCategories = [
   { id: "all", label: "全部类别", entries: galleryEntries },
-  ...galleryRouteGroups.flatMap((group) => group.id === "foundations" ? [group, basicControlsCategory] : [group]),
+  ...galleryBrowseCategories,
 ].map(({ id, label, entries }) => ({ id, label, entries, count: entries.length }));
 const overviewCategoryParameter = "overview-category";
 
@@ -212,10 +219,14 @@ export function previewHref(canonicalId: string, currentSearch = window.location
 }
 
 export function specimenHref(canonicalId: string, currentSearch = window.location.search) {
+  const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams({ view: "specimen" });
-  const group = new URLSearchParams(currentSearch).get("group");
+  const group = current.get("group");
   if (group) params.set("group", group);
   for (const [key, value] of sampleParameters(canonicalId, currentSearch)) params.set(key, value);
+  if (canonicalId === "controls" && !current.has("controls") && !current.has("state") && !params.has("state") && isBookmarkSearch(current.get("query") ?? "")) {
+    params.set("state", "bookmark-state");
+  }
   return galleryHref(`?${params}#${encodeURIComponent(canonicalId)}`);
 }
 

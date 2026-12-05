@@ -1,3 +1,4 @@
+import { bookmarkSearchAliases, isBookmarkSearch, stageStates } from "./b-stage-routes.ts";
 import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
@@ -47,12 +48,6 @@ const reuiBase = (name: string) => `https://github.com/keenthemes/reui/blob/067a
 const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/${name}.tsx` }];
 
 export const componentGroups: GalleryGroup[] = [
-  { label: "基础控件", examples: [
-    { id: "group", label: "控件组", sample: demo("group-specimen"),
-      exports: ["Group", "GroupSeparator", "GroupText", "Button", "Input", "ScrollArea"],
-      action: "翻阅试卷，用纵向按钮或输入百分比缩放当前卷面。", states: "横向翻页、纵向缩放、百分比输入与边界。",
-      recipes: coss("group"), implementation: [shared("coss/group")] },
-  ] },
   { label: "视觉基础", examples: [
     { id: "prism-colors", label: "颜色", sample: demo("prism-colors-specimen"), exports: ["Button", "Badge"],
       action: "在讲评单上对照品牌强调、表面与文字、操作和反馈。", states: "浅色、深色、暗色工作区内的浅色纸面。",
@@ -101,24 +96,6 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] }),
       ],
       implementation: ["packages/ui/styles/tokens.css", shared("ruler-shell")], extension: "OLE 主题、结构标尺、纸面和批阅斜纹。视觉基准来自 Geist。" },
-    { id: "controls", label: "按钮与字段", sample: demo("pack-a-demos"), exports: ["Button", "Field", "FieldLabel", "FieldDescription", "FieldError", "Input", "Select", "SelectTrigger", "Combobox", "ComboboxInput", "Textarea", "Toggle", "Checkbox", "RadioGroup", "Switch", "Accordion", "Tabs", "TabsList", "Empty"],
-      action: "收藏备课资源、打开我的收藏、取消收藏；切换到按钮与字段核对保存、运行 AI、接管和校验。",
-      states: "书签空心与实心、收藏数量、列表同步、空态与键盘回焦；九种动作外观、五档文字与图标尺寸、加载、键盘焦点、禁用链接、只读、字段错误。",
-      history: [{ label: "收藏切换交互参考 · Opensource UI", href: "https://opensourceui.in/components/bookmark-save-button" }],
-      optionLinks: { Button: "?controls=buttons#controls" },
-      options: [
-        controlOptions("Button", { variant: ["default", "ai", "magenta", "secondary", "ghost", "link", "destructive", "destructive-outline"], size: ["default"], focusMode: ["outer"] }),
-        controlOptions("Button", { variant: ["ai"], size: ["default"], focusMode: ["inset"] }),
-        controlOptions("Button", { variant: ["outline"], size: ["xs", "sm", "default", "lg", "xl", "icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"], focusMode: ["outer"] }),
-        controlOptions("Input", { variant: ["default"], size: ["default"] }),
-        controlOptions("SelectTrigger", { size: ["default"] }, "Select"),
-        controlOptions("ComboboxInput", { variant: ["default"], size: ["default"] }, "Combobox"),
-        controlOptions("Textarea", { size: ["default"] }),
-        controlOptions("Toggle", { variant: ["outline"], size: ["default"] }),
-        controlOptions("TabsList", { variant: ["default"], size: ["default"] }, "Tabs"),
-      ],
-      implementation: [demo("bookmark-state-specimen"), demo("controls-stage"), shared("coss/toggle"), shared("coss/button"), shared("coss/field"), demo("draft-confirmation")], recipes: coss("toggle", "button", "field", "input", "select", "combobox", "alert-dialog"),
-      extension: "OLE 加入 AI、人工接管、内向焦点和忙碌保护。提交后端接本宿主。" },
     { id: "status-labels", label: "状态标签", sample: demo("badge-specimen"), exports: ["Badge"],
       action: "在批阅记录中识别待复核数量、核验依据和异常等级。", states: "队列计数、AI 建议、规则核验、人工已核验、必须处理与阻断错误。",
       options: [
@@ -128,6 +105,32 @@ export const componentGroups: GalleryGroup[] = [
       ],
       recipes: coss("badge#with-icon", "badge#with-count"), implementation: [shared("coss/badge"), demo("feedback-demos")],
       related: [{ label: "状态标签完整变体与尺寸", href: "?view=components#status-labels" }], extension: "OLE 定义批阅事实和异常等级。" },
+  ] },
+  { label: "基础控件", examples: [
+    { id: "group", label: "控件组", sample: demo("group-specimen"),
+      exports: ["Group", "GroupSeparator", "GroupText", "Button", "Input", "ScrollArea"],
+      action: "翻阅试卷，用纵向按钮或输入百分比缩放当前卷面。", states: "横向翻页、纵向缩放、百分比输入与边界。",
+      recipes: coss("group"), implementation: [shared("coss/group")] },
+    { id: "controls", label: "按钮与表单控件", sample: demo("controls-stage"), exports: ["Button", "Field", "Toggle", "FieldLabel", "FieldDescription", "FieldError", "Input", "Select", "SelectTrigger", "Combobox", "ComboboxInput", "Textarea", "Checkbox", "RadioGroup", "Switch", "Accordion", "Tabs", "TabsList", "Empty"],
+      action: "在「按钮与字段」中对照表单控件和按钮变体；在「收藏切换」中收藏备课资源，再从「我的收藏」核对或取消。",
+      states: "按钮与字段支持加载、禁用、只读和字段校验；收藏切换支持空心与实心书签、收藏列表同步、空态和键盘回焦。",
+      history: [{ label: "收藏切换交互参考 · Opensource UI", href: "https://opensourceui.in/components/bookmark-save-button" }],
+      related: Object.entries(stageStates.controls).map(([state, label]) => ({ label, href: `?view=specimen&state=${state}#controls` })),
+      optionLinks: { Button: "?controls=buttons#controls" },
+      options: [
+        controlOptions("Button", { variant: ["default", "ai", "magenta", "secondary", "ghost", "link", "destructive", "destructive-outline"], size: ["default"], focusMode: ["outer"] }),
+        controlOptions("Button", { variant: ["ai"], size: ["default"], focusMode: ["inset"] }),
+        controlOptions("Button", { variant: ["outline"], size: ["xs", "sm", "default", "lg", "xl", "icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"], focusMode: ["outer"] }),
+        controlOptions("Input", { variant: ["default"], size: ["default"] }),
+        controlOptions("SelectTrigger", { size: ["default"] }, "Select"),
+        controlOptions("ComboboxInput", { variant: ["default"], size: ["default"] }, "Combobox"),
+        controlOptions("Textarea", { size: ["default"] }),
+        controlOptions("Toggle", { variant: ["outline"], size: ["default", "sm"] }),
+        controlOptions("TabsList", { variant: ["default"], size: ["default", "sm"] }, "Tabs"),
+      ],
+      implementation: [demo("pack-a-demos"), demo("bookmark-state-specimen"), shared("coss/button"), shared("coss/field"), shared("coss/toggle"), demo("draft-confirmation")],
+      recipes: coss("button", "field", "toggle", "input", "select", "combobox", "alert-dialog"),
+      extension: "OLE 提供 AI 动作、人工接管、内向焦点和忙碌保护。收藏由示例统一管理，两个资源列表即时同步。" },
   ] },
   { label: "导航与选择", examples: [
     { id: "stepper", label: "步骤条", sample: demo("stepper-specimen"), exports: ["Stepper", "Button"],
@@ -445,6 +448,7 @@ export const galleryGroups: GalleryGroup[] = [
 ];
 
 export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | "optionLinks">, fixture?: boolean, query?: string) {
+  if (example.id === "controls" && query && isBookmarkSearch(query)) return "?view=specimen&state=bookmark-state#controls";
   if (query && example.optionLinks) {
     const options = requestedControlOptions(searchTerms(query));
     for (const [component, href] of Object.entries(example.optionLinks)) {
@@ -468,7 +472,8 @@ const searchIndex = galleryGroups.map((group) => ({
       names: (family ? [component, family] : [component]).map(searchText),
       values: values.map(searchText),
     }));
-    const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, example.practice?.label, action, states, extension,
+    const presetAliases = id === "controls" ? bookmarkSearchAliases : [];
+    const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, ...presetAliases, example.practice?.label, action, states, extension,
       ...controls.flatMap(({ values }) => values),
       ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" "));
     return { example, apiNames, text, controls };

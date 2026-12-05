@@ -7,7 +7,7 @@ export const stageStates = {
   command: { inline: "行内", empty: "无结果", dialog: "弹窗" },
   card: cardSceneLabels,
   button: { overview: "按钮变体", states: "交互状态", download: "下载文件", "download-failed": "下载重试", share: "分享作业", draft: "保存草稿", export: "导出结果" },
-  controls: { "bookmark-state": "收藏资源", examples: "按钮与字段" },
+  controls: { examples: "按钮与字段", "bookmark-state": "收藏切换" },
   "ai-question-basket": { empty: "选题入篮", added: "已加入", "basket-open": "查看题篮" },
   tabs: { workspace: "教师工作台", records: "批阅记录", period: "检查时间" },
   menu: { actions: "试卷操作", columns: "列显隐", sort: "成绩排序" },
@@ -35,6 +35,13 @@ export const stageStates = {
 } as const;
 
 export type StageId = keyof typeof stageStates;
+
+export const bookmarkSearchAliases = ["toggle", "bookmark", "bookmark-state", "收藏切换", "收藏资源", "收藏"] as const;
+
+export function isBookmarkSearch(query: string) {
+  const normalized = query.normalize("NFKC").trim().toLowerCase();
+  return bookmarkSearchAliases.some((alias) => normalized === alias);
+}
 export type StageWidth = "auto" | "720" | "960";
 export type StageBackground = "clean" | "grid" | "ruler";
 export type StageCanvasTheme = "auto" | "light" | "dark";

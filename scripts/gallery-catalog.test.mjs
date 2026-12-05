@@ -139,5 +139,10 @@ test("Gallery search keeps shown variant and size values associated with their p
   assert.equal(exampleHref(controls, false, "Button icon-xs"), "?controls=buttons#controls");
   assert.equal(exampleHref(controls, false, "Button ghost"), "?controls=buttons#controls");
   assert.equal(exampleHref(controls, false, "Input default"), "./#controls");
+  assert.equal(exampleHref(controls, false, "Button Toggle"), "./#controls");
+  for (const query of ["Ｔｏｇｇｌｅ", "bookmark", "收藏切换"]) {
+    assert.ok(ids(query).includes("controls"));
+    assert.equal(exampleHref(controls, false, query), "?view=specimen&state=bookmark-state#controls");
+  }
   assert.equal(exampleHref(controls), "./#controls");
 });

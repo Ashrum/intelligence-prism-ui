@@ -5,7 +5,7 @@ import {
 import { AppWindow, AtSign, BadgeCheck, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
 import { Bookmark, Palette, Ruler, ShoppingBasket } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
-import { isStageId, stageStates } from "./b-stage-routes";
+import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
 import { featuredSpecimens, featuredSpecimen } from "./gallery-featured";
 import { gallerySearchChord } from "./gallery-keyboard";
@@ -35,7 +35,7 @@ type WorkbenchCommand = SearchResult & { id: "theme" | "index" };
 type CommandResult = SpecimenResult | WorkbenchCommand;
 
 const featuredIcons = {
-  controls: Bookmark, "ai-question-basket": ShoppingBasket,
+  controls: GroupIcon, "ai-question-basket": ShoppingBasket,
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
   navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
@@ -64,7 +64,7 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
     const apiLabel = featured?.api ?? (api.slice(0, 2).join(" / ") || canonicalId);
     return { id: canonicalId, entry, label: title, description: `${featured?.label ?? entry.group} · ${apiLabel}`,
       icon: featured ? featuredIcons[featured.canonicalId] : PanelsTopLeft, primary, keywords,
-      exactNames, featuredApis: featuredApi.slice(1).map(normalize) };
+      exactNames, featuredApis: canonicalId === "controls" ? [] : featuredApi.slice(1).map(normalize) };
   }),
 );
 
@@ -73,8 +73,9 @@ const statePresets = featuredEntries.flatMap((sample): SpecimenResult[] => {
   if (!isStageId(sample.id)) return [];
   return Object.entries(stageStates[sample.id]).map(([state, stateLabel]) => {
     const label = `${sample.label} · ${stateLabel}`;
-    return { ...sample, id: `${sample.id}:${state}`, state, label, description: `直达状态 (${state})`,
-      primary: [label, stateLabel, state].map(normalize), keywords: sample.primary };
+    const aliases = sample.id === "controls" && state === "bookmark-state" ? bookmarkSearchAliases : [];
+    return { ...sample, id: `${sample.id}:${state}`, state, label, icon: aliases.length ? Bookmark : sample.icon, description: `直达状态 (${state})`,
+      primary: [label, stateLabel, state, ...aliases].map(normalize), keywords: sample.primary };
   });
 });
 
@@ -99,8 +100,9 @@ function searchRank(result: CommandResult, query: string, terms: string[]) {
 }
 
 function searchGroups(query: string): ResultGroup[] {
+  const examples = isBookmarkSearch(query) ? searchIndex.filter(({ id }) => id !== "controls") : searchIndex;
   const groups = [
-    { label: "样例", items: query ? searchIndex : featuredEntries },
+    { label: "样例", items: query ? examples : featuredEntries },
     { label: "状态预设", items: query ? statePresets : statePresets.filter(({ state }) => state === "attachment-error") },
     { label: "工作台命令", items: workbenchCommands },
   ];

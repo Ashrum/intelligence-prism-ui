@@ -99,10 +99,20 @@ function BasketMiniature() {
   </Card>;
 }
 
-function BookmarkMiniature() {
-  return <div className="flex w-full max-w-64 items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
-    <div className="grid gap-1 text-left"><span className="text-ui-meta text-muted-foreground">课堂讲义 · 2 页</span><strong className="text-ui-body">用一次函数比较打车费用</strong></div>
-    <span className={buttonVariants({ size: "sm", variant: "outline" })}><Bookmark fill="currentColor" />已收藏</span>
+function ControlsMiniature() {
+  return <div className="grid w-full max-w-64 gap-2 rounded-lg border border-border bg-card p-3 text-left">
+    <span className="text-ui-meta text-muted-foreground">作业名称</span>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+      <span className="truncate rounded-md border border-input px-2 py-1 text-ui-body">一次函数练习</span>
+      <span className={buttonVariants({ size: "sm" })}>保存</span>
+    </div>
+    <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+      <span className="truncate text-ui-body">课堂讲义</span>
+      <span className={cn(buttonVariants({ size: "sm", variant: "outline" }),
+        "border-[color:var(--ole-accent-blue-ui)] bg-(--ole-accent-blue-subtle-bg) text-(color:--ole-accent-blue-subtle-fg)")}>
+        <Bookmark fill="currentColor" />已收藏
+      </span>
+    </div>
   </div>;
 }
 
@@ -302,7 +312,7 @@ const featuredPreviews = {
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
   button: { Icon: MousePointerClick, Miniature: ButtonMiniature },
-  controls: { Icon: Bookmark, Miniature: BookmarkMiniature },
+  controls: { Icon: GroupIcon, Miniature: ControlsMiniature },
   "ai-question-basket": { Icon: ShoppingBasket, Miniature: BasketMiniature },
   tabs: { Icon: PanelTop, Miniature: TabsMiniature },
   menu: { Icon: Ellipsis, Miniature: MenuMiniature },

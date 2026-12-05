@@ -89,7 +89,7 @@ test("locked query variants drive the same ordered directory and rendered result
     }
   }
   await search.fill("Button icon-xs");
-  await rail.getByRole("link", { name: "按钮与字段" }).press("Enter");
+  await rail.getByRole("link", { name: "按钮与表单控件" }).press("Enter");
   await expectFocus(page, "controls");
   assert.equal(location(page).searchParams.get("controls"), "buttons");
   assert.equal(location(page).searchParams.get("query"), "Button icon-xs");
