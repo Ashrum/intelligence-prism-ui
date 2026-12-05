@@ -848,8 +848,11 @@ async function goldenOne(viewport, theme) {
       };
       if (node.hasAttribute("data-engineering-stage")) {
         const css = getComputedStyle(node);
-        const token = (suffix) => parseFloat(css.getPropertyValue("--ole-typography-scale-page-title-" + suffix));
-        result.pageTitleTokens = { fontPx: token("font-size"), lineHeightPx: token("line-height"), weight: token("font-weight") };
+        result.pageTitleTokens = {
+          fontPx: parseFloat(css.getPropertyValue("--ole-typography-scale-page-title-font-size")),
+          lineHeightPx: parseFloat(css.getPropertyValue("--ole-typography-scale-page-title-line-height")),
+          weight: parseFloat(css.getPropertyValue("--ole-typography-scale-page-title-font-weight")),
+        };
       }
       return result;
     });
