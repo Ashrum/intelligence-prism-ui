@@ -1,14 +1,13 @@
 import {
-  Badge, Button, Card, CardAction, CardDescription, CardFooter, CardFrame, CardFrameAction,
+  Button, Card, CardAction, CardDescription, CardFooter, CardFrame, CardFrameAction,
   CardFrameDescription, CardFrameFooter, CardFrameHeader, CardFrameTitle, CardHeader, CardPanel, CardTitle,
-  Checkbox, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Field, FieldLabel,
-  Frame, FrameDescription, FrameFooter, FrameHeader, FrameTitle, Input, Pagination,
-  PaginationContent, PaginationItem, Table, TableBody, TableCell, TableFooter, TableHead, TableHeader,
-  TableRow, Tabs, TabsList, TabsPanel, TabsTab, Textarea, useDataTable, type ColumnDef,
+  Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, Field, FieldLabel,
+  Frame, FrameDescription, FrameFooter, FrameHeader, FrameTitle, Input, Tabs, TabsList, TabsPanel, TabsTab, Textarea,
 } from "@ole/ui";
-import { Archive, ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, Minus, Plus } from "lucide-react";
+import { Archive, ExternalLink, Minus, Plus } from "lucide-react";
 import { useState, useSyncExternalStore, type SubmitEvent } from "react";
 import { stageOptions, stageOptionsUrl } from "./b-stage-routes";
+import { ClassworkRecordsTable } from "./classwork-records-table";
 import { cardSceneDefaults, cardSceneForVariant, cardSceneLabels, isCardScene, type CardVariant } from "./card-variants";
 import { galleryLocationChange, galleryLocationHref, readGalleryRoute, subscribeToGalleryLocation } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
@@ -194,90 +193,6 @@ function AgentCards({ layout, onLayoutChange }: { layout: AgentLayout; onLayoutC
   </div>;
 }
 
-const tableLayouts = { "p-table-7": "普通清单", "p-table-6": "可选清单", "p-table-8": "排序与分页" };
-type RecordsLayout = keyof typeof tableLayouts;
-const records = [
-  { id: "01", name: "八年级数学随堂练习", submitted: 43, state: "待复核" },
-  { id: "02", name: "七年级科学探究记录", submitted: 39, state: "已归档" },
-  { id: "03", name: "九年级英语阅读测验", submitted: 46, state: "待复核" },
-  { id: "04", name: "八年级语文练笔", submitted: 41, state: "已归档" },
-  { id: "05", name: "七年级数学课后作业", submitted: 37, state: "待复核" },
-  { id: "06", name: "九年级科学实验报告", submitted: 44, state: "已归档" },
-];
-const columns: ColumnDef<(typeof records)[number]>[] = [
-  { accessorKey: "name" }, { accessorKey: "state" }, { accessorKey: "submitted" },
-];
-const pageSizes = { "2": "每页 2 项", "4": "每页 4 项" };
-
-function RecordsCard({ layout, onLayoutChange }: { layout: RecordsLayout; onLayoutChange: (layout: RecordsLayout) => void }) {
-  const [sort, setSort] = useState<"none" | "ascending" | "descending">("none");
-  const [pageSize, setPageSize] = useState<keyof typeof pageSizes>("2");
-  const [page, setPage] = useState(0);
-  const interactive = layout !== "p-table-7";
-  const paged = layout === "p-table-8";
-  const data = paged && sort !== "none" ? [...records].sort((a, b) =>
-    sort === "ascending" ? a.submitted - b.submitted : b.submitted - a.submitted) : records;
-  const table = useDataTable({ data, columns, getRowId: (row) => row.id });
-  const allRows = table.getRowModel().rows;
-  const size = Number(pageSize);
-  const rows = paged ? allRows.slice(page * size, (page + 1) * size) : allRows;
-  const pageCount = Math.ceil(allRows.length / size);
-  const pageSelection = rows.filter((row) => row.getIsSelected()).length;
-  const selection = table.getSelectedRowModel().rows.length;
-  const SortIcon = sort === "ascending" ? ArrowUp : sort === "descending" ? ArrowDown : ArrowUpDown;
-
-  return <div className="grid min-w-0 gap-3">
-    <GallerySelect label="清单模式" showLabel options={tableLayouts} value={layout} onValueChange={(next) => {
-      onLayoutChange(next);
-      setPage(0);
-    }} />
-    <CardFrame data-coss-particle={layout} data-stage-specimen="">
-      <Table variant="card" aria-label="课堂作业归档清单">
-        <TableHeader><TableRow>
-          {interactive && <TableHead scope="col" className="w-10">
-            <Checkbox aria-label="选择当前页全部记录" checked={pageSelection === rows.length}
-              indeterminate={pageSelection > 0 && pageSelection < rows.length}
-              onCheckedChange={(checked) => rows.forEach((row) => row.toggleSelected(checked))} />
-          </TableHead>}
-          <TableHead scope="col">课堂作业</TableHead>
-          <TableHead scope="col">状态</TableHead>
-          <TableHead scope="col" aria-sort={paged ? sort : undefined} className="text-end">
-            {paged ? <Button size="xs" variant="ghost" onClick={() => {
-              setSort(sort === "ascending" ? "descending" : "ascending");
-              setPage(0);
-            }}>提交人数<SortIcon aria-hidden="true" /></Button> : "提交人数"}
-          </TableHead>
-        </TableRow></TableHeader>
-        <TableBody>{rows.map((row) => <TableRow key={row.id} data-state={interactive && row.getIsSelected() ? "selected" : undefined}>
-          {interactive && <TableCell><Checkbox aria-label={`选择${row.original.name}`} checked={row.getIsSelected()}
-            onCheckedChange={(checked) => row.toggleSelected(checked)} /></TableCell>}
-          <TableCell className="whitespace-normal">{row.original.name}</TableCell>
-          <TableCell><Badge variant={row.original.state === "已归档" ? "success" : "secondary"}>{row.original.state}</Badge></TableCell>
-          <TableCell className="text-end tabular-nums">{row.original.submitted}</TableCell>
-        </TableRow>)}</TableBody>
-        {!paged && <TableFooter><TableRow>
-          <TableCell colSpan={interactive ? 3 : 2}>{interactive ? <span role="status">已选 {selection} 项</span> : "提交总人数"}</TableCell>
-          <TableCell className="text-end tabular-nums">{records.reduce((total, row) => total + row.submitted, 0)}</TableCell>
-        </TableRow></TableFooter>}
-      </Table>
-      {paged && <CardFrameFooter className="relative flex flex-wrap items-center justify-between gap-2">
-        <span role="status" className="text-ui-meta text-muted-foreground">第 {page + 1} / {pageCount} 页 · 已选 {selection} 项</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <GallerySelect label="每页记录数" size="sm" options={pageSizes} value={pageSize} onValueChange={(value) => {
-            setPageSize(value);
-            setPage(0);
-          }} />
-          <Pagination aria-label="课堂作业清单分页" className="mx-0 w-auto"><PaginationContent>
-            <PaginationItem><Button variant="outline" size="xs" disabled={page === 0} onClick={() => setPage(page - 1)}>上一页</Button></PaginationItem>
-            <PaginationItem><Button variant="outline" size="xs" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>下一页</Button></PaginationItem>
-          </PaginationContent></Pagination>
-        </div>
-      </CardFrameFooter>}
-    </CardFrame>
-    <ParticleSource id={layout} />
-  </div>;
-}
-
 function isScheduleLayout(value: string): value is ScheduleLayout {
   return Object.hasOwn(scheduleLayouts, value);
 }
@@ -291,7 +206,10 @@ function CardVariantContent({ variant, onVariantChange }: { variant: CardVariant
   if (variant === "p-card-11") return <ResourcesCard />;
   if (isScheduleLayout(variant)) return <ScheduleCards layout={variant} onLayoutChange={onVariantChange} />;
   if (isAgentLayout(variant)) return <AgentCards layout={variant} onLayoutChange={onVariantChange} />;
-  return <RecordsCard layout={variant} onLayoutChange={onVariantChange} />;
+  return <div className="grid min-w-0 gap-3">
+    <ClassworkRecordsTable layout={variant} onLayoutChange={onVariantChange} />
+    <ParticleSource id={variant} />
+  </div>;
 }
 
 export function CardSpecimen({ state }: { state?: string } = {}) {

@@ -1,5 +1,6 @@
 import { Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@ole/ui";
 import { useId } from "react";
+import { ClassworkRecordsTable } from "./classwork-records-table";
 
 const submissionCount = 32;
 const questionTypes = ["选择题", "填空题", "解答题"] as const;
@@ -49,6 +50,13 @@ export default function TableSpecimen({ state }: { state: string }) {
   const preset = state === "review" || state === "footer" ? state : "summary";
   const headingId = useId();
   const noteId = useId();
+  if (state === "selectable") {
+    return (
+      <div data-table-specimen="selectable" className="mx-auto w-full min-w-0 max-w-2xl">
+        <ClassworkRecordsTable layout="p-table-6" />
+      </div>
+    );
+  }
   const isReview = preset === "review";
   const byType = preset === "footer";
   const title = byType ? "分题型汇总" : isReview ? "待复核题目" : "按题统计";

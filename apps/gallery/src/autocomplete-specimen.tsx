@@ -1,10 +1,10 @@
 import {
   Autocomplete, AutocompleteCollection, AutocompleteEmpty, AutocompleteGroup, AutocompleteGroupLabel,
-  AutocompleteInput, AutocompleteItem, AutocompleteList, AutocompletePopup, Button, Field,
-  FieldDescription, FieldLabel,
+  AutocompleteInput, AutocompleteItem, AutocompleteList, AutocompletePopup, AutocompleteStatus,
+  Button, Field, FieldDescription, FieldLabel, Spinner,
 } from "@ole/ui";
 import { Search } from "lucide-react";
-import { useCallback, useId, useRef, useState, type FormEvent, type RefCallback } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefCallback } from "react";
 
 type Resource = { id: string; title: string; source: string };
 type ResourceGroup = { label: string; items: Resource[] };
@@ -28,7 +28,31 @@ const resourceGroups: ResourceGroup[] = [
   },
 ];
 
-const initialQueries = { grouped: "", free: "函数 练习", empty: "立体几何", disabled: "一次函数" };
+const asyncResourceGroups: ResourceGroup[] = [
+  {
+    label: "课件",
+    items: [
+      { id: "function-slides", title: "一次函数图像探究", source: "教学课件" },
+      { id: "pythagorean-slides", title: "勾股定理课堂课件", source: "教学课件" },
+    ],
+  },
+  {
+    label: "图片",
+    items: [
+      { id: "function-image", title: "一次函数图像示意图", source: "教学图片" },
+      { id: "pythagorean-image", title: "勾股定理拼图示意", source: "教学图片" },
+    ],
+  },
+  {
+    label: "文档",
+    items: [
+      { id: "function-practice", title: "一次函数分层练习", source: "练习文档" },
+      { id: "pythagorean-worksheet", title: "勾股定理课堂任务单", source: "活动文档" },
+    ],
+  },
+];
+
+const initialQueries = { grouped: "", free: "函数 练习", empty: "立体几何", disabled: "一次函数", async: "" };
 type Preset = keyof typeof initialQueries;
 
 function matchesResource(resource: Resource, query: string) {
@@ -41,35 +65,68 @@ function ResourceSearch({ preset, popupRef }: { preset: Preset; popupRef: RefCal
   const inputId = useId();
   const [query, setQuery] = useState(initialQueries[preset]);
   const [submittedQuery, setSubmittedQuery] = useState("");
+  const [asyncOpen, setAsyncOpen] = useState(false);
+  const [asyncReply, setAsyncReply] = useState<{ query: string; groups: ResourceGroup[] }>();
   const disabled = preset === "disabled";
-  const results = submittedQuery ? resourceGroups.flatMap((group) => group.items
+  const isAsync = preset === "async";
+  const asyncQuery = isAsync ? query.trim() : "";
+  const searchGroups = isAsync ? asyncResourceGroups : resourceGroups;
+  const asyncGroups = asyncReply?.query === asyncQuery ? asyncReply.groups : undefined;
+  const suggestionGroups = isAsync ? asyncGroups ?? [] : searchGroups;
+  const isLoading = Boolean(asyncQuery) && !asyncGroups;
+  const suggestionCount = asyncGroups?.reduce((count, group) => count + group.items.length, 0) ?? 0;
+  const asyncStatus = isLoading ? "正在查找资源…" : suggestionCount
+    ? `找到 ${suggestionCount} 条建议` : "暂无匹配建议，仍可按回车搜索。";
+  const results = submittedQuery ? searchGroups.flatMap((group) => group.items
     .filter((resource) => matchesResource(resource, submittedQuery))
     .map((resource) => ({ ...resource, category: group.label }))) : [];
+
+  useEffect(() => {
+    if (!asyncQuery) return;
+    const timer = window.setTimeout(() => {
+      const groups = asyncResourceGroups
+        .map(({ label, items }) => ({ label, items: items.filter((item) => matchesResource(item, asyncQuery)) }))
+        .filter((group) => group.items.length > 0);
+      setAsyncReply({ query: asyncQuery, groups });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [asyncQuery]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!disabled) setSubmittedQuery(query.trim());
+    if (isAsync) setAsyncOpen(false);
   }
 
   return (
     <form className="grid min-w-0 gap-4" role="search" aria-label="教学资源搜索" onSubmit={search}>
       <Field disabled={disabled} className="grid min-w-0 gap-1.5">
         <FieldLabel htmlFor={inputId}>关键词</FieldLabel>
-        <Autocomplete items={resourceGroups} value={query} disabled={disabled}
-          filter={matchesResource} itemToStringValue={(resource) => resource.title}
+        <Autocomplete items={suggestionGroups} value={query} disabled={disabled}
+          filter={isAsync ? null : matchesResource} itemToStringValue={(resource) => resource.title}
           openOnInputClick defaultOpen={preset === "empty"} submitOnItemClick
-          onValueChange={(value) => {
+          open={isAsync ? asyncOpen && Boolean(asyncQuery) : undefined}
+          onOpenChange={isAsync ? setAsyncOpen : undefined}
+          onValueChange={(value, event) => {
+            const hasValue = Boolean(value.trim());
             setQuery(value);
-            if (!value.trim()) setSubmittedQuery("");
+            if (!hasValue) setSubmittedQuery("");
+            if (isAsync && (!hasValue || event.reason === "input-change")) setAsyncOpen(hasValue);
           }}>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-            <AutocompleteInput id={inputId} className="w-full" placeholder="按章节或资料名称搜索"
+            <AutocompleteInput id={inputId} className="w-full"
+              placeholder={isAsync ? "搜索课件、图片或文档" : "按章节或资料名称搜索"}
               startAddon={<Search aria-hidden="true" />} showClear={!disabled}
               clearProps={{ "aria-label": "清空关键词", tabIndex: 0, className: "focus-visible:ring-2 focus-visible:ring-ring" }} />
             <Button type="submit" disabled={disabled || !query.trim()}>搜索</Button>
           </div>
-          <AutocompletePopup ref={popupRef}>
-            <AutocompleteEmpty>暂无匹配建议，仍可按回车搜索。</AutocompleteEmpty>
+          <AutocompletePopup ref={popupRef} aria-busy={isLoading || undefined}>
+            {isAsync ? (
+              <AutocompleteStatus className="flex items-center justify-between gap-2">
+                {asyncStatus}
+                {isLoading && <Spinner aria-hidden="true" />}
+              </AutocompleteStatus>
+            ) : <AutocompleteEmpty>暂无匹配建议，仍可按回车搜索。</AutocompleteEmpty>}
             <AutocompleteList>
               {(group: ResourceGroup) => (
                 <AutocompleteGroup key={group.label} items={group.items}>
@@ -109,7 +166,7 @@ export default function AutocompleteSpecimen({ state }: { state: string }) {
   const titleId = useId();
   const surface = useRef<HTMLDivElement>(null);
   const [popupExtent, setPopupExtent] = useState<number>();
-  const preset = state === "free" || state === "empty" || state === "disabled" ? state : "grouped";
+  const preset = state === "free" || state === "empty" || state === "disabled" || state === "async" ? state : "grouped";
 
   const observePopup = useCallback<RefCallback<HTMLDivElement>>((popup) => {
     if (!popup) return;

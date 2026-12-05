@@ -5,6 +5,7 @@ import {
   DialogPanel, DialogPopup, DialogTitle, DialogTrigger, Field, FieldLabel, Textarea,
 } from "@ole/ui";
 import { useLayoutEffect, useRef, useState } from "react";
+import { DiscardChangesConfirmation } from "./draft-confirmation";
 
 const specimenClassName = "mx-auto w-full min-w-0 max-w-lg";
 
@@ -72,12 +73,9 @@ function DiscardDraft() {
   const [receipt, setReceipt] = useState("");
   const openEditor = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
-  const keepEditing = useRef<HTMLButtonElement>(null);
-  const discarding = useRef(false);
   const dirty = draft !== savedDraft;
 
   function discardChanges() {
-    discarding.current = true;
     setConfirmOpen(false);
     setDraft(savedDraft);
     setEditorOpen(false);
@@ -101,7 +99,6 @@ function DiscardDraft() {
             setConfirmOpen(true);
             return;
           }
-          if (open) discarding.current = false;
           setEditorOpen(open);
         }}>
           <DialogTrigger ref={openEditor} render={<Button variant="outline" />}>编辑草稿</DialogTrigger>
@@ -128,18 +125,8 @@ function DiscardDraft() {
               </DialogFooter>
             </form>
           </DialogPopup>
-          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-            <AlertDialogPopup initialFocus={keepEditing} finalFocus={() => discarding.current ? false : editor.current ?? true}>
-              <AlertDialogHeader>
-                <AlertDialogTitle>放弃修改？</AlertDialogTitle>
-                <AlertDialogDescription>关闭后，本次未保存的更改将丢失。</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogClose ref={keepEditing} render={<Button variant="ghost" />}>继续编辑</AlertDialogClose>
-                <Button variant="destructive" onClick={discardChanges}>放弃修改</Button>
-              </AlertDialogFooter>
-            </AlertDialogPopup>
-          </AlertDialog>
+          <DiscardChangesConfirmation open={confirmOpen} onOpenChange={setConfirmOpen}
+            returnFocus={editorOpen ? editor : false} onDiscard={discardChanges} />
         </Dialog>
       </CardFooter>
     </Card>

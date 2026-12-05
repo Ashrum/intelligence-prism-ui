@@ -127,7 +127,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "autocomplete",
     title: "自动补全",
-    description: "按教材章节和教学资料查看搜索建议，或直接提交自己的关键词。",
+    description: "按章节查找教学资源，查看异步建议，或直接提交自己的关键词。",
     api: "@ole/ui · Autocomplete",
   },
   {
@@ -190,7 +190,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "table",
     title: "表格",
-    description: "按题核对平均分、满分和待复核份数，查看各题型的合计。",
+    description: "核对各题得分与待复核份数，或勾选课堂作业并查看已选数。",
     api: "@ole/ui · Table",
   },
   {
@@ -204,7 +204,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "dialog",
     title: "对话框",
-    description: "从题目菜单查看学生作答，编辑讲评备注，或滚动阅读完整记录。",
+    description: "查看学生作答与完整记录，编辑讲评备注，离开前确认未保存的修改。",
     api: "@ole/ui · Dialog",
   },
   {

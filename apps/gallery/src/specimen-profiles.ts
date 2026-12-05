@@ -37,11 +37,12 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   stepper: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Stepper", "Button"] },
   table: {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter"],
+    components: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter", "CardFrame", "Checkbox", "Badge", "useDataTable"],
   },
   dialog: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Dialog", "DialogTrigger", "DialogPopup", "DialogHeader", "DialogTitle", "DialogDescription", "DialogPanel", "DialogFooter", "DialogClose",
+      "AlertDialog", "AlertDialogPopup", "AlertDialogHeader", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogClose",
       "Menu", "MenuTrigger", "MenuPopup", "MenuItem", "Field", "FieldLabel", "FieldDescription", "Textarea", "Button", "Card", "CardHeader", "CardTitle", "CardDescription", "CardPanel", "CardFooter"],
   },
   "checkbox-group": {
@@ -67,7 +68,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   autocomplete: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Autocomplete", "AutocompleteInput", "AutocompletePopup", "AutocompleteList", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteCollection", "AutocompleteItem", "AutocompleteEmpty", "Field", "FieldLabel", "FieldDescription", "Button"],
+    components: ["Autocomplete", "AutocompleteInput", "AutocompletePopup", "AutocompleteList", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteCollection", "AutocompleteItem", "AutocompleteEmpty", "AutocompleteStatus", "Spinner", "Field", "FieldLabel", "FieldDescription", "Button"],
   },
   avatar: {
     layout: "reading", stageMode: "auto", inlineDebug: false,

@@ -6,6 +6,7 @@ import {
 } from "@ole/ui";
 import { ChevronDown, Eye } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { DiscardChangesConfirmation } from "./draft-confirmation";
 
 const questionTitle = "第 4 题 · 一次函数图像";
 const questionPrompt = "写出直线 y = 2x − 3 与两坐标轴的交点，并说明图像从左到右的变化趋势。";
@@ -90,12 +91,19 @@ function StudentAnswer() {
 
 function ReviewNotes({ note, onSave }: { note: string; onSave: (note: string) => void }) {
   const [open, setOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [draft, setDraft] = useState(note);
   const trigger = useRef<HTMLButtonElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
+  const dirty = draft !== note;
 
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => {
+    <Dialog open={open} onOpenChange={(nextOpen, event) => {
+      if (!nextOpen && dirty) {
+        event.cancel();
+        setConfirmOpen(true);
+        return;
+      }
       if (nextOpen) setDraft(note);
       setOpen(nextOpen);
     }}>
@@ -132,6 +140,11 @@ function ReviewNotes({ note, onSave }: { note: string; onSave: (note: string) =>
           </DialogFooter>
         </form>
       </DialogPopup>
+      <DiscardChangesConfirmation open={confirmOpen} onOpenChange={setConfirmOpen}
+        returnFocus={open ? editor : false} onDiscard={() => {
+          setConfirmOpen(false);
+          setOpen(false);
+        }} />
     </Dialog>
   );
 }
