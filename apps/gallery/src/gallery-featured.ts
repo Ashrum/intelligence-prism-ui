@@ -244,6 +244,18 @@ export const featuredSpecimens = ([
     description: "展开课程和章节，选中知识点查看学习内容。", api: "@ole/ui · Tree",
   },
   {
+    id: "component", canonicalId: "foundations", title: "色彩、材质与纸面",
+    description: "用同一段讲评对照标题、正文和元数据的排版，查看等宽资料编号。", api: "@ole/ui · Typography tokens",
+  },
+  {
+    id: "component", canonicalId: "tags-input", title: "标签输入",
+    description: "输入关键词筛选教学资料，查看同时符合所选标签的结果。", api: "@ole/ui · TagsInput",
+  },
+  {
+    id: "component", canonicalId: "resizable-panels", title: "可调整分栏",
+    description: "在讲义目录与正文之间拖动分隔条调整阅读宽度，双击恢复初始比例。", api: "@ole/ui · ResizablePanelGroup",
+  },
+  {
     id: "component", canonicalId: "sliders", title: "滑块与数值",
     description: "调整演示速度和分数区间，或拖动刻度预览讲义的投影字号。", api: "@ole/ui · Slider + NumberField",
   },

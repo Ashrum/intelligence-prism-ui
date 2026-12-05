@@ -9,7 +9,7 @@ import {
 } from "@ole/ui";
 import { DraftConfirmation } from "./draft-confirmation";
 import { GallerySelect } from "./gallery-select";
-import { galleryHref } from "./gallery-routes";
+import { galleryHref, specimenHref } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
 import "./forms-paper-pilots.css";
 
@@ -80,7 +80,7 @@ export function PaperReadingHelp({ label, title, description, triggerRef }: {
   );
 }
 
-function PaperStageDemo({ dark }: { dark: boolean }) {
+function PaperStageDemo({ dark, focusHref }: { dark: boolean; focusHref: string }) {
   const inlineFormula = createElement("math", null,
     createElement("mfrac", null, createElement("mi", null, "a"), createElement("mi", null, "b")),
   );
@@ -113,7 +113,7 @@ function PaperStageDemo({ dark }: { dark: boolean }) {
         <div className="pilot-paper-actions">
           <PaperReadingHelp label="纸外阅读选项" title="纸面工作区"
             description="在外框查看阅读选项，纸面继续使用固定浅色。" />
-          <Button variant="link" size="sm" render={<a href={galleryHref("?fixture=focus")} />}>纸面标尺夹具</Button>
+          <Button variant="link" size="sm" render={<a href={focusHref} />}>纸面标尺夹具</Button>
         </div>
         <PortalScope container={paperPortal} oleContext="paperForcedLight">
           <PaperStage edgeToEdge>
@@ -185,7 +185,11 @@ export function PrismBrandSamples() {
   return <Foundations brandOnly />;
 }
 
-export function Foundations({ brandOnly = false }: { brandOnly?: boolean } = {}) {
+export function FoundationsStage() {
+  return <Foundations inCanvas />;
+}
+
+export function Foundations({ brandOnly = false, inCanvas = false }: { brandOnly?: boolean; inCanvas?: boolean } = {}) {
   const [darkPaper, setDarkPaper] = useState(false);
   const [generation, setGeneration] = useState(0);
   const backdropSwitch = useRef<HTMLElement>(null);
@@ -219,33 +223,33 @@ export function Foundations({ brandOnly = false }: { brandOnly?: boolean } = {})
 
   if (brandOnly) return <section className="prism-brand-samples" aria-labelledby={brandTitleId}>{colorSamples}</section>;
 
-  return (
-    <ShowcaseFrame id="foundations" title="Foundations" lang="en" token="surface.layer0 / paperForcedLight"
-      onReset={() => {
-        setDarkPaper(false);
-        setGeneration((value) => value + 1);
-      }}
-      sandboxControls={
-        <Field data-role="sandbox-control" lang="zh"><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
-          <Switch ref={backdropSwitch} checked={darkPaper} onCheckedChange={setDarkPaper} /> 暗色纸面背板
-        </FieldLabel></Field>
-      }>
-      <Fragment key={generation}>
-        <PaperStageDemo dark={darkPaper} />
-        <StructuralRulerDemo />
-      </Fragment>
-      <h3 className="text-ui-title">Surfaces</h3>
-      <div className="pilot-surfaces">
-        <div data-surface-layer="0"><code>surface.layer0</code> <span>Application shell</span>
-          <div data-surface-layer="1"><code>surface.layer1</code> <span>Primary content</span>
-            <div data-surface-layer="2"><code>surface.layer2</code> <span>Headers and summaries</span></div>
-          </div>
+  const backdropControl = <Field data-role="sandbox-control" lang="zh"><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
+    <Switch ref={backdropSwitch} checked={darkPaper} onCheckedChange={setDarkPaper} /> 暗色纸面背板
+  </FieldLabel></Field>;
+  const content = <>
+    <Fragment key={generation}>
+      <PaperStageDemo dark={darkPaper} focusHref={inCanvas ? specimenHref("focus", "") : galleryHref("?fixture=focus")} />
+      <StructuralRulerDemo />
+    </Fragment>
+    <h3 className="text-ui-title">Surfaces</h3>
+    <div className="pilot-surfaces">
+      <div data-surface-layer="0"><code>surface.layer0</code> <span>Application shell</span>
+        <div data-surface-layer="1"><code>surface.layer1</code> <span>Primary content</span>
+          <div data-surface-layer="2"><code>surface.layer2</code> <span>Headers and summaries</span></div>
         </div>
       </div>
-      {colorSamples}
-      <Button variant="link" size="sm" className="justify-self-start" render={<a href={galleryHref("#data-textures")} />}>进度与柱状图</Button>
-    </ShowcaseFrame>
-  );
+    </div>
+    {colorSamples}
+    <Button variant="link" size="sm" className="justify-self-start"
+      render={<a href={inCanvas ? specimenHref("data-textures", "") : galleryHref("#data-textures")} />}>进度与柱状图</Button>
+  </>;
+
+  if (inCanvas) return <>{backdropControl}{content}</>;
+  return <ShowcaseFrame id="foundations" title="Foundations" lang="en" token="surface.layer0 / paperForcedLight"
+    onReset={() => {
+      setDarkPaper(false);
+      setGeneration((value) => value + 1);
+    }} sandboxControls={backdropControl}>{content}</ShowcaseFrame>;
 }
 
 const controlStates = ["Default", "Disabled", "Invalid"] as const;

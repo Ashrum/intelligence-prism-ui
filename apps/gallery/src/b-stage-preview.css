@@ -135,6 +135,8 @@
 
 .b-stage[data-inspector-open] [data-stage-scene="autocomplete"] [data-slot="ruler-sheet-canvas"],
 .b-stage[data-inspector-open] [data-stage-scene="chapter-tree"] [data-slot="ruler-sheet-canvas"],
+.b-stage[data-inspector-open] [data-stage-scene="tags-input"] [data-slot="ruler-sheet-canvas"]:has([data-stage-state="filter"]),
+.b-stage[data-inspector-open] [data-stage-scene="foundations"] [data-slot="ruler-sheet-canvas"]:has([data-stage-state="typography"]),
 .b-stage[data-inspector-open] [data-stage-scene="page-states"] [data-slot="ruler-sheet-canvas"]:has([data-stage-state="retry"]),
 .b-stage[data-inspector-open] [data-stage-scene="field"] [data-slot="ruler-sheet-canvas"]:has([data-stage-state="publication-code"]),
 .b-stage[data-inspector-open] [data-stage-scene="select"] [data-slot="ruler-sheet-canvas"]:has([data-select-specimen="multi"]) {

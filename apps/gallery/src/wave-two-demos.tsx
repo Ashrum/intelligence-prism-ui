@@ -85,7 +85,7 @@ export function ResizablePanelsDemo() {
   return <DemoSection id="resizable-panels" title="Resizable panels"><ResizablePanelsStage /></DemoSection>;
 }
 
-function ResizablePanelsStage() {
+export function ResizablePanelsStage() {
   const id = useId();
   const primaryId = `${id}-primary`;
   const firstPanel = useRef<ResizablePanelHandle>(null);
@@ -174,8 +174,10 @@ export function EditableDemo() {
 }
 
 export function TagsInputDemo() {
-  return <DemoSection id="tags-input" title="Tags input">
-    <TagsInput label="Tags" defaultValue={["Blue", "Green"]} maxTags={5} delimiters={[",", "，"]}
-      placeholder="输入标签，按回车或逗号添加" className="max-w-lg" />
-  </DemoSection>;
+  return <DemoSection id="tags-input" title="Tags input"><TagsInputStage /></DemoSection>;
+}
+
+export function TagsInputStage() {
+  return <TagsInput label="Tags" defaultValue={["Blue", "Green"]} maxTags={5} delimiters={[",", "，"]}
+    placeholder="输入标签，按回车或逗号添加" className="max-w-lg" />;
 }

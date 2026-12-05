@@ -43,6 +43,7 @@ const featuredIcons = {
   textarea: TextAlignStart, "radio-group": CircleDot, switch: ToggleRight,
   "inline-alerts": CircleAlert, "chapter-tree": ListTree, sliders: SlidersHorizontal, tooltip: Info,
   "home-overlays": Ellipsis, "scoped-overlays": PanelsTopLeft, "page-states": ListChecks,
+  foundations: TextAlignStart, "tags-input": ListFilter, "resizable-panels": PanelLeft,
   field: FormInput, "loading-states": ListMinus, empty: Inbox,
   autocomplete: Search, avatar: Users, accordion: ListCollapse,
   breadcrumbs: Route, "tag-mentions": AtSign, progress: ListChecks,

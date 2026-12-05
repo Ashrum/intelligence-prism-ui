@@ -420,6 +420,27 @@ function ReviewScopeMiniature() {
   </Card>;
 }
 
+function TypographyMiniature() {
+  return <Card className="grid w-full max-w-56 gap-1.5 p-3 text-left">
+    <span className="text-ui-title font-semibold">读懂函数图像</span>
+    <span className="text-ui-body">观察直线与坐标轴的交点。</span>
+    <code className="text-ui-meta text-muted-foreground">MATH-08-03</code>
+  </Card>;
+}
+
+function TagsFilterMiniature() {
+  return <div className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+    <Search size={15} className="text-muted-foreground" /><Badge variant="secondary">一次函数</Badge><Badge variant="secondary">读图</Badge>
+  </div>;
+}
+
+function SplitReadingMiniature() {
+  return <Card className="grid w-full max-w-64 grid-cols-[35%_1fr] gap-0 overflow-hidden p-0 text-left">
+    <span className="border-e border-border bg-muted p-3 text-ui-meta">讲义目录</span>
+    <div className="grid gap-1 p-3"><span className="text-ui-body font-medium">一次函数</span><span className="text-ui-meta text-muted-foreground">观察图像与截距</span></div>
+  </Card>;
+}
+
 function ExportRetryMiniature() {
   return <div className="grid gap-2 rounded-lg border border-border bg-card p-3 text-left text-ui-meta">
     <span className="inline-flex items-center gap-2 font-medium"><Download size={14} />作业导出</span>
@@ -451,6 +472,9 @@ const featuredPreviews = {
   "home-overlays": { Icon: Ellipsis, Miniature: RenameMiniature },
   "scoped-overlays": { Icon: PanelsTopLeft, Miniature: ReviewScopeMiniature },
   "page-states": { Icon: ListChecks, Miniature: ExportRetryMiniature },
+  foundations: { Icon: TextAlignStart, Miniature: TypographyMiniature },
+  "tags-input": { Icon: ListFilter, Miniature: TagsFilterMiniature },
+  "resizable-panels": { Icon: PanelLeft, Miniature: SplitReadingMiniature },
   tooltip: { Icon: Info, Miniature: TooltipMiniature },
   field: { Icon: FormInput, Miniature: FieldMiniature },
   "loading-states": { Icon: ListMinus, Miniature: SkeletonMiniature },

@@ -175,6 +175,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "foundations": {
     layout: "wide", stageMode: "auto", inlineDebug: true,
     components: [
+      "Card", "Input", "ToggleGroup", "ToggleGroupItem",
       "Button", "Field", "FieldLabel", "PaperStage", "Popover", "PopoverClose", "PopoverDescription",
       "PopoverPopup", "PopoverTitle", "PopoverTrigger", "PortalScope", "PrismRulerShell", "Select", "SelectItem",
       "SelectPopup", "SelectTrigger", "SelectValue", "Switch",
@@ -284,7 +285,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "tags-input": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
-      "TagsInput",
+      "Card", "CardHeader", "CardPanel", "CardTitle", "TagsInput", "Button", "Label", "Empty",
+      "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription",
     ],
   },
   "editable": {
