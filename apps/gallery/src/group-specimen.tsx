@@ -34,6 +34,9 @@ const maxZoom = 200;
 const zoomStep = 25;
 const initialZoom = 100;
 
+const groupedButtonClassName = "border-input aria-disabled:not-data-loading:border-input";
+const readoutClassName = "justify-center border-input bg-background text-ui-body text-foreground tabular-nums sm:text-ui-body";
+
 function clampZoom(value: number) {
   return Math.max(minZoom, Math.min(maxZoom, value));
 }
@@ -75,10 +78,11 @@ function ZoomInput({ paperId, zoom, onZoomChange }: {
   return (
     <Group aria-label="缩放比例输入" orientation="horizontal">
       <Input aria-label="缩放比例" aria-describedby={hintId} aria-controls={paperId}
-        type="text" inputMode="numeric" size="sm" value={value} className="w-16 tabular-nums"
+        type="text" inputMode="numeric" size="default" value={value}
+        className="w-16 border-input tabular-nums has-focus-visible:ring-inset has-focus-visible:ring-offset-0"
         onValueChange={setDraft} onBlur={() => commitZoom(readZoom())} onKeyDown={handleKeyDown} />
-      <GroupSeparator />
-      <GroupText aria-hidden="true" className="border-border px-2.5 text-ui-meta">%</GroupText>
+      <GroupSeparator className="bg-border" />
+      <GroupText aria-hidden="true" className="border-input px-2.5 text-(color:--ole-text-secondary)">%</GroupText>
       <span className="sr-only" id={hintId}>{minZoom} 至 {maxZoom} 百分比，按回车应用，按上下方向键调整。</span>
     </Group>
   );
@@ -103,18 +107,20 @@ export default function GroupSpecimen({ state }: { state: string }) {
         </div>
         {preset === "horizontal" && (
           <Group aria-label="试卷翻页" orientation="horizontal">
-            <Button aria-label="上一页" aria-controls={paperId} variant="outline" size="icon-sm" focusMode="inset"
+            <Button aria-label="上一页" aria-controls={paperId} variant="outline" size="icon" focusMode="inset"
+              className={groupedButtonClassName}
               disabled={pageIndex === 0} onClick={() => setPageIndex(pageIndex - 1)}>
-              <ChevronLeft aria-hidden="true" />
+              <ChevronLeft aria-hidden="true" className="opacity-100" />
             </Button>
-            <GroupSeparator />
-            <GroupText className="justify-center border-border text-ui-meta tabular-nums" aria-hidden="true">
+            <GroupSeparator className="bg-border" />
+            <GroupText className={readoutClassName} aria-hidden="true">
               {pageIndex + 1} / {examPages.length}
             </GroupText>
-            <GroupSeparator />
-            <Button aria-label="下一页" aria-controls={paperId} variant="outline" size="icon-sm" focusMode="inset"
+            <GroupSeparator className="bg-border" />
+            <Button aria-label="下一页" aria-controls={paperId} variant="outline" size="icon" focusMode="inset"
+              className={groupedButtonClassName}
               disabled={pageIndex === examPages.length - 1} onClick={() => setPageIndex(pageIndex + 1)}>
-              <ChevronRight aria-hidden="true" />
+              <ChevronRight aria-hidden="true" className="opacity-100" />
             </Button>
           </Group>
         )}
@@ -123,20 +129,23 @@ export default function GroupSpecimen({ state }: { state: string }) {
 
       <div className={preset === "vertical" ? "grid grid-cols-[auto_minmax(0,1fr)] bg-muted ps-3" : "bg-muted"}>
         {preset === "vertical" && (
-          <Group aria-label="试卷缩放" orientation="vertical" className="mt-3 w-12 self-start sm:mt-4">
-            <Button aria-label="放大" aria-controls={paperId} variant="outline" size="icon-sm" focusMode="inset"
+          <Group aria-label="试卷缩放" orientation="vertical"
+            className="mt-3 w-[calc(var(--ole-control-height-md)+var(--ole-spacing-20))] self-start sm:mt-4">
+            <Button aria-label="放大" aria-controls={paperId} variant="outline" size="icon" focusMode="inset"
+              className={groupedButtonClassName}
               disabled={zoom === maxZoom} onClick={() => setZoom(current => clampZoom(current + zoomStep))}>
-              <Plus aria-hidden="true" />
+              <Plus aria-hidden="true" className="opacity-100" />
             </Button>
-            <GroupSeparator orientation="horizontal" />
-            <GroupText className="min-h-(--ole-control-height-sm) justify-center border-border px-1.5 text-ui-meta tabular-nums"
+            <GroupSeparator orientation="horizontal" className="bg-border" />
+            <GroupText className={`${readoutClassName} min-h-(--ole-control-height-md) px-1.5`}
               aria-hidden="true">
               {zoom}%
             </GroupText>
-            <GroupSeparator orientation="horizontal" />
-            <Button aria-label="缩小" aria-controls={paperId} variant="outline" size="icon-sm" focusMode="inset"
+            <GroupSeparator orientation="horizontal" className="bg-border" />
+            <Button aria-label="缩小" aria-controls={paperId} variant="outline" size="icon" focusMode="inset"
+              className={groupedButtonClassName}
               disabled={zoom === minZoom} onClick={() => setZoom(current => clampZoom(current - zoomStep))}>
-              <Minus aria-hidden="true" />
+              <Minus aria-hidden="true" className="opacity-100" />
             </Button>
           </Group>
         )}

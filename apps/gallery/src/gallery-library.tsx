@@ -1,6 +1,6 @@
 import {
   Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
-  BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle,
+  BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn,
   Group, GroupSeparator, GroupText, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
 } from "@ole/ui";
 import {
@@ -98,7 +98,13 @@ function MenuMiniature() {
 function PaginationMiniature() {
   return <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1 text-sm tabular-nums">
     <ChevronLeft size={16} className="mx-1 text-muted-foreground" />
-    {[1, 2, 3].map(page => <span key={page} className={buttonVariants({ variant: page === 2 ? "outline" : "ghost", size: "icon-sm" })}>{page}</span>)}
+    {[1, 2, 3].map(page => (
+      <span key={page} className={cn(
+        buttonVariants({ variant: "ghost", size: "icon-sm" }),
+        "pointer-events-none",
+        page === 2 && "border-[color:var(--ole-accent-blue-ui)] bg-(--ole-accent-blue-subtle-bg) font-semibold text-[color:var(--ole-accent-blue-subtle-fg)]",
+      )}>{page}</span>
+    ))}
     <ChevronRight size={16} className="mx-1 text-muted-foreground" />
   </div>;
 }
@@ -214,12 +220,14 @@ function CheckboxGroupMiniature() {
 }
 
 function GroupMiniature() {
-  return <Group aria-hidden="true" className="text-xs tabular-nums">
-    <span data-slot="button" className={buttonVariants({ variant: "outline", size: "icon-sm" })}><ChevronLeft /></span>
-    <GroupSeparator />
-    <GroupText className="text-xs">1 / 3</GroupText>
-    <GroupSeparator />
-    <span data-slot="button" className={buttonVariants({ variant: "outline", size: "icon-sm" })}><ChevronRight /></span>
+  const arrowClassName = cn(buttonVariants({ variant: "outline", size: "icon-sm" }),
+    "border-input aria-disabled:not-data-loading:border-input");
+  return <Group aria-hidden="true" className="pointer-events-none tabular-nums">
+    <span data-slot="button" aria-disabled="true" className={arrowClassName}><ChevronLeft className="opacity-100" /></span>
+    <GroupSeparator className="bg-border" />
+    <GroupText className="justify-center bg-background text-ui-meta text-foreground sm:text-ui-meta">1 / 3</GroupText>
+    <GroupSeparator className="bg-border" />
+    <span data-slot="button" className={arrowClassName}><ChevronRight className="opacity-100" /></span>
   </Group>;
 }
 

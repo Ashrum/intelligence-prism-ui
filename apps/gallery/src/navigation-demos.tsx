@@ -277,19 +277,21 @@ export function PaginationStage({ specimen }: {
           <PaginationContent className={compact ? "w-full flex-wrap justify-between gap-2" : "flex-wrap"}>
             {pageDirection("previous")}
             {compact && <PaginationItem className="order-last w-full text-center sm:order-none sm:w-auto">{summary}</PaginationItem>}
-            {!compact && !range && visiblePages(page, pageCount).map((item) => (
-              typeof item === "number" ? (
+            {!compact && !range && visiblePages(page, pageCount).map((item) => {
+              if (typeof item !== "number") return <PaginationItem key={item}><PaginationEllipsis /></PaginationItem>;
+              const isCurrent = page === item;
+              return (
                 <PaginationItem key={item}>
-                  <PaginationLink isActive={page === item} aria-label={`第 ${item} 页`}
-                    aria-disabled={busy}
-                    className="data-[active=true]:border-info-border data-[active=true]:bg-info data-[active=true]:text-info-foreground aria-disabled:text-disabled-foreground"
-                    render={<Button ref={page === item ? currentButton : undefined} variant="ghost" size="icon-sm" />}
+                  <PaginationLink isActive={isCurrent} aria-label={`第 ${item} 页`}
+                    aria-disabled={busy && !isCurrent}
+                    render={<Button ref={isCurrent ? currentButton : undefined} variant="ghost" size="icon-sm"
+                      className={isCurrent
+                        ? "cursor-default border-[color:var(--ole-accent-blue-ui)] bg-(--ole-accent-blue-subtle-bg) font-semibold text-[color:var(--ole-accent-blue-subtle-fg)] hover:bg-(--ole-accent-blue-subtle-bg) data-pressed:bg-(--ole-accent-blue-subtle-bg)"
+                        : "aria-disabled:pointer-events-none aria-disabled:not-data-loading:bg-card"} />}
                     onClick={() => goToPage(item)}>{item}</PaginationLink>
                 </PaginationItem>
-              ) : (
-                <PaginationItem key={item}><PaginationEllipsis /></PaginationItem>
-              )
-            ))}
+              );
+            })}
             {pageDirection("next")}
           </PaginationContent>
         </Pagination>
