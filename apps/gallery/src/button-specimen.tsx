@@ -1,8 +1,8 @@
 import {
   Button, Card, CardDescription, CardHeader, CardPanel, CardTitle, Field, FieldLabel, Group,
-  GroupSeparator, Input, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, Spinner, type ButtonProps,
+  Input, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, Spinner, type ButtonProps,
 } from "@ole/ui";
-import { Check, Copy, DownloadIcon, Plus, X } from "lucide-react";
+import { Check, Copy, DownloadIcon, Plus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { specimenHref } from "./gallery-routes";
 import ButtonStates from "./button-states";
@@ -201,40 +201,36 @@ type ExportJob = {
 };
 
 const submissionCount = 24;
-const exportMessages = {
-  idle: "",
-  running: "正在汇总复核结果。",
-  cancelled: "已取消，可重新导出。",
-  complete: `${submissionCount} 份模拟复核结果已汇总。`,
-};
 const exportLabels = {
   idle: "模拟导出",
-  running: "正在导出",
-  cancelled: "重试导出",
+  running: "取消",
+  cancelled: "重新导出",
   complete: "再次导出",
 };
 
 function ClassExportButton() {
   const titleId = useId();
   const [job, setJob] = useState<ExportJob>({ status: "idle", processed: 0 });
-  const start = useRef<HTMLButtonElement>(null);
   const running = job.status === "running";
+  const progressText = `${job.processed} / ${submissionCount} 份`;
 
   useEffect(() => {
-    if (!running) return;
+    if (job.status !== "running") return;
     const timer = window.setTimeout(() => {
       setJob((current) => {
-        if (current.status !== "running") return current;
-        const processed = Math.min(current.processed + 2, submissionCount);
+        if (current !== job) return current;
+        const processed = Math.min(job.processed + 2, submissionCount);
         return { status: processed === submissionCount ? "complete" : "running", processed };
       });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [running, job.processed]);
+  }, [job]);
 
-  function cancelExport() {
-    setJob((current) => current.status === "running" ? { ...current, status: "cancelled" } : current);
-    start.current?.focus();
+  function changeExport() {
+    setJob((current) => {
+      if (current.status !== job.status) return current;
+      return running ? { ...current, status: "cancelled" } : { status: "running", processed: 0 };
+    });
   }
 
   return <Card aria-labelledby={titleId} render={<section />} className={`${scene} max-w-md`} data-stage-specimen="" data-coss-particle="p-button-40">
@@ -243,24 +239,25 @@ function ClassExportButton() {
       <CardDescription>八年级（1）班 · 一次函数单元练习</CardDescription>
     </CardHeader>
     <CardPanel className="grid min-w-0 gap-3 p-5">
-      <Progress value={job.processed} max={submissionCount} aria-valuetext={`${job.processed} / ${submissionCount} 份`}>
-        <div className="flex flex-wrap items-baseline justify-between gap-1">
-          <ProgressLabel>处理进度</ProgressLabel>
-          <span className="text-ui-meta tabular-nums text-muted-foreground" aria-hidden="true">{job.processed} / {submissionCount} 份</span>
-        </div>
-        <ProgressTrack><ProgressIndicator className="motion-reduce:transition-none" /></ProgressTrack>
-      </Progress>
+      {running && (
+        <Progress value={job.processed} max={submissionCount} aria-valuetext={progressText}>
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <ProgressLabel>正在导出</ProgressLabel>
+            <span className="text-ui-meta tabular-nums text-muted-foreground" aria-hidden="true">{progressText}</span>
+          </div>
+          <ProgressTrack><ProgressIndicator className="motion-reduce:transition-none" /></ProgressTrack>
+        </Progress>
+      )}
       <Group aria-label="导出操作">
-        <Button ref={start} variant="outline" loading={running} data-coss-particle="p-button-41"
-          onClick={() => setJob({ status: "running", processed: 0 })}>
+        {/* Keep the action mounted so completion preserves focus when it still has it. */}
+        <Button variant={running ? "ghost" : "outline"} size="sm" onClick={changeExport}>
           {!running && <DownloadIcon aria-hidden="true" />}{exportLabels[job.status]}
         </Button>
-        {running && <>
-          <GroupSeparator />
-          <Button variant="outline" onClick={cancelExport}><X aria-hidden="true" />取消</Button>
-        </>}
       </Group>
-      <p role="status" aria-atomic="true" className={receiptText}>{exportMessages[job.status]}</p>
+      <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground empty:sr-only">
+        {job.status === "cancelled" && `已取消，已汇总 ${progressText}。`}
+        {job.status === "complete" && `${submissionCount} 份模拟复核结果已汇总。`}
+      </p>
     </CardPanel>
   </Card>;
 }

@@ -236,8 +236,13 @@ for (const width of [1920, 1440, 390, 320]) {
       const advance = form.locator('button[type="submit"]');
       const save = form.getByRole("button", { name: "保存草稿", exact: true });
       const current = (id) => form.locator(`[data-slot="form-wizard-step"][data-step="${id}"]`).waitFor();
+      const status = (text) => stage.getByRole("status").filter({ hasText: text });
+      const saved = status("草稿已保存");
+      const dirty = status("有未保存更改");
 
+      await status("模拟业务流程").waitFor();
       await name.fill("");
+      await dirty.waitFor();
       await advance.click();
       await form.getByRole("alert").filter({ hasText: "请输入考试名称" }).waitFor();
       await focused(page, name);
@@ -245,14 +250,32 @@ for (const width of [1920, 1440, 390, 320]) {
       await advance.click();
       await name.fill("修订后的测验");
       await clickTwice(save);
-      await form.getByRole("status").filter({ hasText: "草稿已保存" }).waitFor();
+      await saved.waitFor();
+      assert.equal(await saved.count(), 1);
+      assert.equal(await saved.getAttribute("data-draft-saved"), "true");
       assert.equal(await stage.getAttribute("data-exam-save-count"), "1");
       await current("info");
+      await name.fill("临时改动");
+      await dirty.waitFor();
+      assert.equal(await dirty.getAttribute("data-draft-saved"), null);
+      await name.fill("修订后的测验");
+      await saved.waitFor();
 
       await advance.click();
       await current("scope");
+      await saved.waitFor();
+      const duration = form.getByRole("spinbutton", { name: "考试时长（分钟）" });
+      await duration.fill("95");
+      await dirty.waitFor();
+      await duration.fill("90");
+      await saved.waitFor();
       const boxes = form.getByRole("checkbox");
+      await boxes.first().click();
+      await dirty.waitFor();
+      await boxes.first().click();
+      await saved.waitFor();
       for (const checkbox of await boxes.all()) if (await checkbox.isChecked()) await checkbox.click();
+      await dirty.waitFor();
       await advance.click();
       await form.getByRole("alert").filter({ hasText: "请选择至少一个参考班级" }).waitFor();
       await focused(page, boxes.first());

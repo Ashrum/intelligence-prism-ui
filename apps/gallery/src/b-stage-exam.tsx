@@ -35,6 +35,19 @@ function localDateKey(date: Date | undefined) {
   ].join("-");
 }
 
+function snapshotDraft(values: ExamWizardValues): ExamWizardValues {
+  return { ...values, classIds: [...values.classIds], date: values.date && new Date(values.date.getTime()) };
+}
+
+function sameDraft(left: ExamWizardValues, right: ExamWizardValues) {
+  return left.name === right.name
+    && left.subjectId === right.subjectId
+    && localDateKey(left.date) === localDateKey(right.date)
+    && left.durationMinutes === right.durationMinutes
+    && left.classIds.length === right.classIds.length
+    && left.classIds.every((id) => right.classIds.includes(id));
+}
+
 function wait(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) {
@@ -59,12 +72,15 @@ export default function ExamStage({ state, onRestart }: { state: string; onResta
   const unreceived = useRef<ExamWizardOperation | null>(null);
   const [createCount, setCreateCount] = useState(0);
   const [saveCount, setSaveCount] = useState(0);
-  const [draftSaved, setDraftSaved] = useState(false);
+  const [draftValues, setDraftValues] = useState(draft);
+  const [savedDraft, setSavedDraft] = useState<ExamWizardValues>();
   const [receiptValues, setReceiptValues] = useState<ExamWizardValues | null>(state === "created" ? createdDraft : null);
   const receiptClasses = receiptValues ? classes.filter(({ id }) => receiptValues.classIds.includes(id)) : [];
+  const matchesBaseline = sameDraft(draftValues, savedDraft ?? draft);
+  const draftSaved = !receiptValues && !!savedDraft && matchesBaseline;
+  const draftChanged = !receiptValues && !matchesBaseline;
 
   function showReceipt(values: ExamWizardValues): ExamWizardCreateResult {
-    setDraftSaved(false);
     setReceiptValues(values);
     return { status: "accepted", receipt };
   }
@@ -82,8 +98,7 @@ export default function ExamStage({ state, onRestart }: { state: string; onResta
     if (unreceived.current && JSON.stringify(unreceived.current) !== JSON.stringify(operation)) {
       return { status: "rejected", message: "重试必须保留原单号与原考试草稿" };
     }
-    const { values } = operation;
-    const snapshot = { ...values, classIds: [...values.classIds], date: values.date && new Date(values.date.getTime()) };
+    const snapshot = snapshotDraft(operation.values);
     accepted.current.set(operation.operationId, snapshot);
     return showReceipt(snapshot);
   }
@@ -94,9 +109,9 @@ export default function ExamStage({ state, onRestart }: { state: string; onResta
       <header className="b-stage-exam-head">
         <h3 className="b-stage-exam-title">创建考试</h3>
         <h3 className="b-stage-exam-receipt-title">考试创建回执</h3>
-        <Badge variant={draftSaved ? "success" : "secondary"} className="b-stage-exam-badge"
+        <Badge role="status" variant={draftSaved ? "success" : "secondary"} className="b-stage-exam-badge"
           data-draft-saved={draftSaved || undefined}>
-          {draftSaved ? "草稿已保存 · 刚刚" : "模拟业务流程"}
+          {draftSaved ? "草稿已保存" : draftChanged ? "有未保存更改" : "模拟业务流程"}
         </Badge>
       </header>
       <ExamWizardPreset
@@ -107,10 +122,12 @@ export default function ExamStage({ state, onRestart }: { state: string; onResta
         initialReceipt={state === "created" ? receipt : undefined}
         operationId={id}
         validateStep={async (_step, _values, { signal }) => { await wait(220, signal); return true as const; }}
-        onSaveDraft={async (_values, { signal }) => {
+        onValuesChange={setDraftValues}
+        onSaveDraft={async (values, { signal }) => {
+          const snapshot = snapshotDraft(values);
           setSaveCount((count) => count + 1);
           await wait(300, signal);
-          if (!signal.aborted) setDraftSaved(true);
+          if (!signal.aborted) setSavedDraft(snapshot);
         }}
         onCreate={(operation, { signal }) => create(operation, signal)}
         onLookup={(operation) => {

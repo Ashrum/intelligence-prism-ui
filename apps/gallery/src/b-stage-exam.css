@@ -47,6 +47,11 @@
   background: var(--ole-surface-layer-2);
 }
 
+/* The specimen announces the current draft status in its header. */
+.b-stage-exam [data-slot="form-wizard"] > [role="status"] {
+  display: none;
+}
+
 .b-stage-exam :is([data-slot="form-wizard"], [data-slot="exam-wizard-receipt"]) {
   gap: 14px;
   margin-block-start: 18px;

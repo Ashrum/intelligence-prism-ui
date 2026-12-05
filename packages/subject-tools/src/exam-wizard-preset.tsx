@@ -45,6 +45,7 @@ export interface ExamWizardPresetProps {
   initialReceipt?: ExamWizardReceipt;
   onCreate: ExamWizardOperationHandler;
   onLookup: ExamWizardOperationHandler;
+  onValuesChange?: (values: ExamWizardValues) => void;
   onSaveDraft?: (values: ExamWizardValues, context: FormWizardActionContext) => void | Promise<void>;
   validateStep?: (step: ExamWizardStepId, values: ExamWizardValues, context: FormWizardActionContext) =>
     FormWizardValidationResult | Promise<FormWizardValidationResult>;
@@ -140,7 +141,7 @@ function Receipt({ receipt }: { receipt: ExamWizardReceipt }) {
 
 export function ExamWizardPreset({
   subjects, classes, defaultValues, defaultStep, operationId, initialOperation, initialReceipt,
-  onCreate, onLookup, onSaveDraft, validateStep,
+  onCreate, onLookup, onValuesChange, onSaveDraft, validateStep,
 }: ExamWizardPresetProps) {
   const classesId = useId();
   const [receipt, setReceipt] = useState(initialReceipt);
@@ -286,6 +287,7 @@ export function ExamWizardPreset({
       steps={wizardSteps}
       defaultValues={initialValues(initialOperation?.values ?? defaultValues)}
       defaultStep={initialOperation ? "confirm" : defaultStep}
+      onValuesChange={onValuesChange}
       onSaveDraft={onSaveDraft}
       onComplete={complete}
       navigationLocked={!!pending}
