@@ -3,16 +3,27 @@ import { Paperclip } from "@ole/ui/icons";
 import { useState } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
-import { materialName } from "./agent-project-flow";
+import { materialName, projectEvidence, type ProjectEvidenceId } from "./agent-project-flow";
 import "./agent-experience-demos.css";
 
 const evidenceAccess = { readable: "可阅读", revoked: "已撤回" } as const;
 
-export function ProjectEvidence({ open, onOpenChange }: { open?: boolean; onOpenChange?: (open: boolean) => void }) {
+export function ProjectEvidence({ sourceId = "scope", showPage, open, onOpenChange }: {
+  sourceId?: ProjectEvidenceId;
+  showPage?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
+  const source = projectEvidence[sourceId];
+  const page = "第 " + source.page + " 页";
   return <EvidencePopover open={open} onOpenChange={onOpenChange}>
-    <EvidencePopover.Trigger><Paperclip className="size-3.5 shrink-0" />{materialName}</EvidencePopover.Trigger>
-    <EvidencePopover.Content title={materialName} description="首期交付范围 · 资料摘录" align="start">
-      <p className="text-ui-body">首期先连通桌面端编辑、发送与附件失败后的恢复，再接入业务上下文。</p>
+    <EvidencePopover.Trigger>
+      <Paperclip aria-hidden="true" className="size-3.5 shrink-0" />
+      {source.fileName}{showPage && (" · " + page)}
+    </EvidencePopover.Trigger>
+    <EvidencePopover.Content title={source.fileName} description={source.title + " · 资料摘录"} align="start">
+      <p className="text-ui-meta text-muted-foreground">{page} · 示例资料</p>
+      <p className="text-ui-body">{source.excerpt}</p>
     </EvidencePopover.Content>
   </EvidencePopover>;
 }

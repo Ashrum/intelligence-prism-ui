@@ -34,7 +34,7 @@ async function visit(theme, path, run) {
     const response = await page.goto(new URL(path, base).href);
     assert.equal(response?.status(), 200);
     const surface = page.locator("[data-agent-project-workspace]");
-    await surface.getByRole("heading", { name: "桌面端首期交付" }).waitFor();
+    await surface.getByRole("heading", { name: "项目材料", exact: true }).waitFor();
     assert.equal(await surface.getAttribute("data-ole-context"), theme);
     await run(page, surface);
     assert.deepEqual(errors, []);
@@ -203,6 +203,118 @@ test("trace, source, attachment, composer menus and editing operate within the c
     assert.equal(await draft.inputValue(), "下一稿保留");
   }));
 
+async function currentPhaseTrace(surface, phase) {
+  assert.equal(await surface.getAttribute("data-project-phase"), phase);
+  const trace = surface.locator('[data-slot="ai-execution-trace"]');
+  const row = trace.locator('[data-slot="ai-execution-trace-strip"]');
+  assert.equal(await trace.count(), 1);
+  assert.equal(await row.count(), 1);
+  const trigger = trace.locator('button[data-slot="ai-trace-trigger"]').first();
+  const box = await trigger.boundingBox();
+  assert.ok(box?.height > 0 && box.height <= 40, "all four snapshots use the same compact disclosure");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  return trigger;
+}
+
+test("active snapshot thinking shows planning without source results or a reply", () =>
+  visit("light", "/preview/agent-ui-contract?state=thinking", async (page, surface) => {
+    const trace = await currentPhaseTrace(surface, "thinking");
+    await trace.press("Enter");
+    assert.equal(await trace.getAttribute("aria-expanded"), "true");
+    const thinking = surface.locator("[data-project-thinking]");
+    await thinking.waitFor();
+    assert.equal(await thinking.locator("dt").innerText(), "处理范围");
+    assert.equal(await thinking.locator("dd").innerText(), "交付范围 · 附件恢复 · 待确认项");
+    assert.equal(await surface.locator("[data-project-retrieval], [data-project-excerpt], [data-project-response]").count(), 0);
+  }));
+
+test("active snapshot retrieving names the file and page range without returning results", () =>
+  visit("light", "/preview/agent-ui-contract?state=retrieving", async (_page, surface) => {
+    await currentPhaseTrace(surface, "retrieving");
+    const retrieval = surface.locator("[data-project-retrieval]");
+    await retrieval.waitFor();
+    const input = await retrieval.innerText();
+    assert.match(input, /项目材料\.pdf/);
+    assert.match(input, /第\s*3[–-]4\s*页.*交付与恢复条款/);
+    const tool = retrieval.locator('[data-slot="ai-tool-call-card"][data-state="running"]');
+    await tool.getByRole("button").first().press("Enter");
+    await tool.locator('[data-slot="ai-tool-call-input"]').waitFor();
+    assert.equal(await surface.locator('[data-slot="ai-tool-call-output"], [data-project-excerpt], [data-project-response]').count(), 0);
+  }));
+
+test("active snapshot analyzing shows two sourced excerpts with keyboard and themed popovers", () =>
+  visit("dark", "/preview/agent-ui-contract?state=analyzing", async (page, surface) => {
+    await currentPhaseTrace(surface, "analyzing");
+    const review = surface.locator("[data-project-evidence-review]");
+    await review.waitFor();
+    const scope = review.locator('[data-project-excerpt="scope"]');
+    const risk = review.locator('[data-project-excerpt="risk"]');
+    await scope.waitFor();
+    await risk.waitFor();
+    assert.match(await scope.innerText(), /桌面端.*通用交互/);
+    assert.match(await risk.innerText(), /弱网.*附件.*草稿/);
+    await review.locator("[data-project-review-question]").waitFor();
+    assert.equal(await surface.locator("[data-project-response]").count(), 0);
+
+    async function openExcerpt(excerpt, pageNumber, text, theme) {
+      const source = excerpt.getByRole("button", { name: new RegExp("第\\s*" + pageNumber + "\\s*页") });
+      await source.focus();
+      await source.press("Enter");
+      const popup = page.locator('[data-slot="ai-evidence-popover"]:visible');
+      await popup.waitFor();
+      const popupText = await popup.innerText();
+      assert.match(popupText, /项目材料\.pdf/);
+      assert.match(popupText, new RegExp("第\\s*" + pageNumber + "\\s*页"));
+      assert.match(popupText, text);
+      const appearance = await popup.evaluate((element) => ({
+        context: element.closest("[data-ole-context]")?.getAttribute("data-ole-context"),
+        scheme: getComputedStyle(element).colorScheme,
+        background: getComputedStyle(element).backgroundColor,
+      }));
+      assert.equal(appearance.context, theme);
+      assert.equal(appearance.scheme, theme);
+      await page.keyboard.press("Escape");
+      await popup.waitFor({ state: "hidden" });
+      assert.ok(await source.evaluate((button) => button === button.ownerDocument.activeElement));
+      return appearance.background;
+    }
+
+    const dark = await openExcerpt(scope, 3, /桌面端.*通用交互/, "dark");
+    await surface.getByRole("button", { name: "切换浅色主题" }).click();
+    const light = await openExcerpt(risk, 4, /弱网.*附件.*草稿/, "light");
+    assert.notEqual(dark, light, "the source surface uses the active Gallery palette");
+    assert.equal(await surface.locator("[data-project-response]").count(), 0);
+  }));
+
+test("active snapshot generating preserves the draft fragment on stop and resumes without duplicate findings", () =>
+  visit("light", "/preview/agent-ui-contract?state=generating", async (_page, surface) => {
+    await currentPhaseTrace(surface, "generating");
+    const response = surface.locator("[data-project-response]");
+    const committed = response.locator('[data-project-output="complete"]');
+    const partial = response.locator('[data-project-output="partial"]');
+    const fragment = partial.locator("[data-project-fragment]");
+    await committed.first().waitFor();
+    await partial.getByText("正在写 · 关键风险", { exact: true }).waitFor();
+    const firstText = (await committed.first().innerText()).trim();
+    const fragmentText = (await fragment.innerText()).trim();
+    assert.ok(firstText && fragmentText);
+
+    await surface.getByRole("button", { name: "停止生成" }).click();
+    await partial.getByText("已暂停 · 关键风险", { exact: true }).waitFor();
+    assert.equal(await surface.getAttribute("data-project-phase"), "stopped");
+    assert.equal((await fragment.innerText()).trim(), fragmentText);
+    assert.equal((await committed.first().innerText()).trim(), firstText);
+
+    await surface.getByRole("button", { name: "继续生成" }).click();
+    await surface.getByRole("button", { name: "等待确认发送规则", exact: true }).waitFor();
+    assert.equal(await fragment.count(), 0);
+    const findings = response.locator("[data-project-finding]");
+    const keys = await findings.evaluateAll((items) => items.map((item) => item.getAttribute("data-project-finding")));
+    assert.deepEqual(keys, ["scope", "risk", "decision"]);
+    assert.ok((await findings.nth(1).innerText()).includes(fragmentText), "the frozen fragment becomes part of the completed risk paragraph");
+    assert.equal((await committed.first().innerText()).trim(), firstText);
+  }));
+
 test("regeneration, stop and approval share the dock without consuming the next draft", () =>
   visit("dark", "/preview/agent-ui-contract#contract-flow", async (page, surface) => {
     const draft = surface.getByRole("textbox", { name: "消息草稿" });
@@ -211,9 +323,6 @@ test("regeneration, stop and approval share the dock without consuming the next 
     await reply.getByRole("button", { name: "重新生成" }).click();
     await draft.fill("请保留这一稿");
     await page.waitForFunction(() => document.querySelector("[data-agent-project-workspace]")?.getAttribute("data-project-phase") === "generating");
-    const materialTool = reply.locator('[data-slot="ai-tool-call-card"][data-state="output-available"]');
-    const disclosure = materialTool.getByRole("button", { name: /读取项目材料/ });
-    await disclosure.waitFor();
     assert.equal(await reply.locator('[data-slot="ai-tool-call-card"][data-state="error"]').count(), 0);
     await surface.getByRole("button", { name: /停止/ }).click();
     assert.equal(await surface.getAttribute("data-project-phase"), "stopped");
@@ -225,7 +334,8 @@ test("regeneration, stop and approval share the dock without consuming the next 
     await surface.locator('[data-project-decision="approve"]').waitFor();
     assert.ok(await draft.evaluate((element) => element === document.activeElement),
       "the dock regains focus when the decision actions are removed");
-    await disclosure.click();
+    const materialTool = reply.locator('[data-slot="ai-tool-call-card"][data-state="output-available"]');
+    await materialTool.getByRole("button", { name: /读取项目材料/ }).click();
     await materialTool.getByText(/附件恢复：弱网下附件上传失败/).waitFor();
     assert.equal(await draft.inputValue(), "请保留这一稿");
   }));

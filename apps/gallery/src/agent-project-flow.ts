@@ -4,11 +4,44 @@ export const projectRequest = "梳理这份项目材料的重点，列出待确�
 export const materialName = "项目材料.pdf";
 export const materialSize = "2.4 MB · 14 页";
 
-export const projectFindings = [
-  { id: "scope", label: "项目范围", text: "聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。" },
-  { id: "risk", label: "关键风险", text: "弱网下附件上传失败不能丢失已编辑草稿，需支持就地重试。" },
-  { id: "decision", label: "待确认事项", text: "默认发送快捷键是否采用 ⌘/Ctrl + Enter？普通 Enter 保留换行。" },
+export const projectReplyTitle = "桌面端首期交付";
+
+const scopeReply = ["这份材料建议先聚焦桌面端核心链路，", "收口通用交互，再接入业务上下文。"] as const;
+const riskReply = ["弱网下附件上传失败不能丢失已编辑草稿，", "需支持就地重试。"] as const;
+const decisionReply = ["默认发送快捷键是否采用", " ⌘/Ctrl + Enter？普通 Enter 保留换行。"] as const;
+
+// These excerpts are the Gallery project's existing synthetic page fixtures.
+export const projectEvidence = {
+  scope: { id: "scope", fileName: materialName, page: 3, title: "首期交付范围",
+    excerpt: "聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。" },
+  risk: { id: "risk", fileName: materialName, page: 4, title: "附件与发送键",
+    excerpt: "弱网下附件上传失败不能丢失已编辑草稿。默认发送快捷键需要单独确认。" },
+} as const;
+
+export type ProjectEvidenceId = keyof typeof projectEvidence;
+export const projectRetrievalTarget = {
+  fileName: materialName,
+  pages: [projectEvidence.scope.page, projectEvidence.risk.page],
+} as const;
+
+export interface ProjectFinding {
+  id: "scope" | "risk" | "decision";
+  label: string;
+  text: string;
+  sourceId?: ProjectEvidenceId;
+}
+
+export const projectFindings: readonly ProjectFinding[] = [
+  { id: "scope", label: "项目范围", text: scopeReply.join(""), sourceId: "scope" },
+  { id: "risk", label: "关键风险", text: riskReply.join(""), sourceId: "risk" },
+  { id: "decision", label: "待确认事项", text: decisionReply.join("") },
 ];
+
+const partialText: Record<ProjectFinding["id"], string> = {
+  scope: scopeReply[0],
+  risk: riskReply[0],
+  decision: decisionReply[0],
+};
 
 type ActivePhase = "thinking" | "retrieving" | "analyzing" | "generating";
 export type ProjectPhase = ActivePhase | "awaiting_human" | "completed" | "stopped";
@@ -37,7 +70,7 @@ export const phaseFacts = {
   },
   retrieving: {
     label: "检索中",
-    detail: "查找项目材料里有关桌面交互与附件恢复的段落。",
+    detail: "正在定位材料第 3–4 页中与桌面交付和附件恢复有关的段落。",
   },
   analyzing: {
     label: "分析中",
@@ -110,6 +143,23 @@ export function stopRun(run: ProjectRun): ProjectRun {
 export function resumeRun(run: ProjectRun): ProjectRun {
   if (run.phase !== "stopped" || !run.resumePhase) return run;
   return { ...run, phase: run.resumePhase, playing: true, resumePhase: undefined };
+}
+
+export function projectOutput(run: ProjectRun): { completed: readonly ProjectFinding[]; partial?: ProjectFinding } {
+  const completed = projectFindings.slice(0, run.partCount);
+  const phase = run.phase === "stopped" ? run.resumePhase : run.phase;
+  const next = phase === "generating" ? projectFindings[run.partCount] : undefined;
+  if (!next) return { completed };
+
+  const { id, label } = next;
+  return { completed, partial: { id, label, text: partialText[id] } };
+}
+
+export function projectOutputText(run: ProjectRun) {
+  const { completed, partial } = projectOutput(run);
+  const lines = completed.map(({ label, text }) => label + "：" + text);
+  if (partial) lines.push(partial.label + "：" + partial.text);
+  return lines.length ? [projectReplyTitle, ...lines].join("\n") : "";
 }
 
 export function attemptFor(run: ProjectRun): AgentAttemptIdentity {

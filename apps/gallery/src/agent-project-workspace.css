@@ -98,9 +98,88 @@
   max-inline-size: 100%;
 }
 
+.project-processing-record {
+  display: grid;
+  gap: var(--ole-spacing-4);
+}
+
+.project-thinking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ole-spacing-4) var(--ole-spacing-8);
+  color: var(--ole-text-secondary);
+}
+
+.project-retrieval {
+  justify-self: start;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-1);
+}
+
+.project-retrieval-name {
+  color: var(--ole-text-primary);
+}
+
+.project-evidence-review {
+  display: grid;
+  gap: var(--ole-spacing-12);
+}
+
+.project-excerpt-list {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  padding-inline-start: var(--ole-spacing-12);
+  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.project-excerpt-list li {
+  display: grid;
+  gap: var(--ole-spacing-4);
+}
+
+.project-excerpt-heading,
+.project-review-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+}
+
+.project-excerpt-list blockquote {
+  color: var(--ole-text-secondary);
+}
+
+.project-review-question {
+  padding-block-start: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
 .project-response {
   display: grid;
   gap: var(--ole-spacing-12);
+}
+
+.project-writing {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  padding-inline-start: var(--ole-spacing-12);
+  border-inline-start: 2px solid var(--ole-border-subtle);
+}
+
+.project-writing[data-writing="active"] {
+  border-inline-start-color: var(--ole-accent-blue-ui);
+}
+
+.project-writing-status {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-4);
+  color: var(--ole-text-secondary);
 }
 
 .project-response ul {

@@ -12,7 +12,8 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   advanceRun, attemptFor, decisionText, isActivePhase, makeSnapshot, makeSubmission,
-  materialName, phaseFacts, projectFindings, resumeRun, samplePhases, stepDelay, stopRun,
+  materialName, phaseFacts, projectEvidence, projectOutput, projectOutputText, projectReplyTitle, projectRetrievalTarget,
+  resumeRun, samplePhases, stepDelay, stopRun,
   type ProjectAttachment, type ProjectPhase, type ProjectRun, type SamplePhase,
 } from "./agent-project-flow";
 import { ProjectEvidence } from "./agent-evidence-demo";
@@ -27,8 +28,7 @@ const commands = [
   { id: "compare", label: "对比", insertText: "请对比 Enter 与 ⌘/Ctrl + Enter 两种发送方式：" },
 ];
 const sampleAttachment = { id: "project-material", name: materialName };
-const replyTitle = "桌面端首期交付";
-const replyIntro = "这份材料建议先聚焦桌面端核心链路，收口通用交互，再接入业务上下文。";
+const sendRuleQuestion = "采用 ⌘/Ctrl + Enter 发送？";
 
 const traceTitles = {
   thinking: "梳理待回答事项",
@@ -67,34 +67,70 @@ function DraftAttachment({ file, remove }: { file: ProjectAttachment; remove: ()
   </Badge>;
 }
 
-function ProjectResult({ count }: { count: number }) {
-  const points = projectFindings.slice(1, count);
+function ProjectResult({ output, paused }: { output: ReturnType<typeof projectOutput>; paused: boolean }) {
+  const [scope, ...points] = output.completed;
+  const { partial } = output;
   return <div className="project-response text-read-body" data-project-response="">
-    <h2 className="text-ui-title">{replyTitle}</h2>
-    <p data-project-finding="scope">{replyIntro}{" "}<ProjectEvidence /></p>
-    {!!points.length && <ul>
-      {points.map(({ id, label, text }) => <li key={id} data-project-finding={id}>
-        <strong>{label}。</strong>{text}{" "}
-        {id === "risk" && <ConfidenceBadge level="hypothesis" label="待实测"
-          detail="样例没有提供弱网重试记录。" />}
+    <h2 className="text-ui-title">{projectReplyTitle}</h2>
+    {scope && <p data-project-finding={scope.id} data-project-output="complete">
+      <strong>{scope.label}：</strong>{scope.text}{" "}<ProjectEvidence sourceId={scope.sourceId} />
+    </p>}
+    {points.length > 0 && <ul>
+      {points.map(({ id, label, text, sourceId }) => <li key={id} data-project-finding={id} data-project-output="complete">
+        <strong>{label}：</strong>{text}
+        {sourceId && <>{" "}<ProjectEvidence sourceId={sourceId} showPage /></>}
+        {id === "risk" && <>{" "}<ConfidenceBadge level="hypothesis" label="待实测"
+          detail="样例没有提供弱网重试记录。" /></>}
       </li>)}
     </ul>}
+    {partial && <div className="project-writing" data-project-finding={partial.id} data-project-output="partial"
+      data-writing={paused ? "paused" : "active"}>
+      <p className="project-writing-status text-ui-meta">
+        {!paused && <Pencil aria-hidden="true" focusable="false" strokeWidth={1.75} className="size-3" />}
+        {paused ? "已暂停" : "正在写"}{" · "}{partial.label}
+      </p>
+      <p><span data-project-fragment="">{partial.text}</span>
+        {partial.id === "risk" && <>{" "}<ProjectEvidence sourceId="risk" showPage /></>}
+      </p>
+    </div>}
   </div>;
 }
 
-function ProjectTool({ run }: { run: ProjectRun }) {
-  const materialPhase = run.phase === "stopped" ? run.resumePhase : run.phase;
-  if (!materialPhase || materialPhase === "thinking") return null;
-  if (materialPhase === "retrieving") {
-    if (run.phase === "stopped") return null;
-    return <ToolCallCard className="project-tool" state="running" title="读取项目材料"
-      stateLabel="读取中" variant="subtle" input={<ToolCallCard.Input>{materialName}</ToolCallCard.Input>} />;
-  }
+function ProjectRetrieval() {
+  const { fileName, pages } = projectRetrievalTarget;
+  const pageSpan = "第 " + pages.join("–") + " 页";
+  return <div className="project-retrieval" data-project-retrieval="">
+    <ToolCallCard className="project-tool" state="running" icon={<FileText />}
+      title={<span className="project-retrieval-name text-ui-action">{fileName}</span>}
+      stateLabel={"查找" + pageSpan + "的交付与恢复条款"} tone="neutral" variant="subtle"
+      input={<ToolCallCard.Input label="检索范围">{fileName} · {pageSpan}</ToolCallCard.Input>} />
+  </div>;
+}
+
+function ProjectEvidenceReview() {
+  return <section className="project-evidence-review" data-project-evidence-review="" aria-label="已取得的材料依据">
+    <h2 className="text-ui-action">已取得的原文依据</h2>
+    <ul className="project-excerpt-list">
+      {Object.values(projectEvidence).map(({ id, title, excerpt }) => <li key={id} data-project-excerpt={id}>
+        <div className="project-excerpt-heading">
+          <h3 className="text-ui-action">{title}</h3>
+          <ProjectEvidence sourceId={id} showPage />
+        </div>
+        <blockquote className="text-ui-body">{excerpt}</blockquote>
+      </li>)}
+    </ul>
+    <p className="project-review-question text-ui-body" data-project-review-question="">
+      <strong>待核对</strong>{sendRuleQuestion}
+    </p>
+  </section>;
+}
+
+function ProjectTool() {
   return <ToolCallCard className="project-tool" state="output-available" title="读取项目材料"
     stateLabel="资料摘要" tone="neutral" variant="subtle"
     output={<ToolCallCard.Output label={materialName}>
-      <p>交付范围：{projectFindings[0]!.text}</p>
-      <p>附件恢复：{projectFindings[1]!.text}</p>
+      <p>交付范围：{projectEvidence.scope.excerpt}</p>
+      <p>附件恢复：{projectEvidence.risk.excerpt}</p>
     </ToolCallCard.Output>} />;
 }
 
@@ -121,6 +157,9 @@ function ProjectResponse({ run, actions, onResume, children }: {
 }) {
   const display = run.phase === "completed" || run.phase === "stopped" ? run.phase : "running";
   const traceTitle = traceTitles[run.phase];
+  const contentPhase = run.phase === "stopped" ? run.resumePhase : run.phase;
+  const detailsOwnTool = contentPhase === "analyzing" || contentPhase === "generating";
+  const output = projectOutput(run);
   const plan = projectPlanSteps(run.phase, run.resumePhase);
   return <AgentMessage variant="conversation" align="start" aria-label="回复" messageActions={actions}>
     <AgentMessage.Body className="project-agent-body">
@@ -129,14 +168,23 @@ function ProjectResponse({ run, actions, onResume, children }: {
           primary={isActivePhase(run.phase) ? { key: String(run.id), props: {
             state: run.phase, label: traceTitle, motion: "static", announcement: "off",
           } } : undefined}>
-          <ExecutionTrace.Reasoning>{phaseFacts[run.phase].detail}</ExecutionTrace.Reasoning>
+          <ExecutionTrace.Reasoning label="处理记录" className="project-processing-record">
+            <p>{phaseFacts[run.phase].detail}</p>
+            {detailsOwnTool && <ProjectTool />}
+          </ExecutionTrace.Reasoning>
           <ExecutionTrace.Plan><AgentPlanDemo steps={plan} /></ExecutionTrace.Plan>
         </ExecutionTrace>
         {run.phase === "stopped" && onResume && <Button type="button" size="xs" variant="outline"
           onClick={onResume}>继续生成</Button>}
-        <ProjectTool run={run} />
+        {(run.phase === "completed" || run.phase === "awaiting_human") && <ProjectTool />}
       </div>
-      {run.partCount > 0 && <ProjectResult count={run.partCount} />}
+      {contentPhase === "thinking" && <dl className="project-thinking" data-project-thinking="">
+        <dt className="text-ui-meta text-muted-foreground">处理范围</dt>
+        <dd className="text-ui-body">交付范围 · 附件恢复 · 待确认项</dd>
+      </dl>}
+      {run.phase === "retrieving" && <ProjectRetrieval />}
+      {contentPhase === "analyzing" && <ProjectEvidenceReview />}
+      {(output.completed.length > 0 || output.partial) && <ProjectResult output={output} paused={run.phase === "stopped"} />}
       {children}
     </AgentMessage.Body>
   </AgentMessage>;
@@ -267,8 +315,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
       if (intent.source.messageId !== source.messageId) return;
       if (intent.kind === "copy") {
         try {
-          const points = projectFindings.slice(1, entry.partCount).map(({ label, text }) => label + "：" + text);
-          await navigator.clipboard.writeText([replyTitle, replyIntro, ...points].join("\n"));
+          await navigator.clipboard.writeText(projectOutputText(entry));
           toast.add({ title: "已复制回复", type: "success" });
         } catch {
           toast.add({ title: "复制失败", description: "可选择回复文字手动复制。", type: "error" });
@@ -288,7 +335,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     </Tooltip>} />;
   }
 
-  const approval = (waiting || run.decision) && <ApprovalGate title={waiting ? "采用 ⌘/Ctrl + Enter 发送？" : "发送规则"}
+  const approval = (waiting || run.decision) && <ApprovalGate title={waiting ? sendRuleQuestion : "发送规则"}
     state={waiting ? "pending" : run.decision === "approve" ? "accepted" : "rejected"}
     target={confirmation} blastRadius={waiting ? approvalImpact : undefined}
     decisions={approvalDecisions} onDecision={decide} announcement="off">
