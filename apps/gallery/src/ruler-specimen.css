@@ -54,7 +54,6 @@
 }
 
 .ruler-specimen .ruler-workbench-viewport {
-  position: relative;
   grid-area: content;
   min-inline-size: 0;
   min-block-size: 20rem;
@@ -65,8 +64,14 @@
   gap: var(--ole-spacing-16);
   max-inline-size: 58rem;
   margin-inline: auto;
-  padding-block: calc(var(--ruler-specimen-track) + var(--ole-spacing-16)) var(--ole-spacing-24);
-  padding-inline: calc(var(--ruler-specimen-track) + var(--ole-spacing-16)) var(--ole-spacing-16);
+  padding: var(--ole-spacing-16) var(--ole-spacing-24) var(--ole-spacing-24);
+}
+
+.ruler-specimen .ruler-workbench-document {
+  position: relative;
+  min-inline-size: 0;
+  padding-block-start: calc(var(--ruler-specimen-track) + var(--ole-spacing-8));
+  padding-inline-start: calc(var(--ruler-specimen-track) + var(--ole-spacing-8));
 }
 
 .ruler-specimen [data-workbench-content-ruler] {
@@ -83,14 +88,14 @@
   background: transparent;
 }
 
-.ruler-specimen [data-workbench-content-ruler] .prism-paper-top {
+.ruler-specimen [data-workbench-content-ruler] > .prism-paper-frame[data-coordinate-grid] > .prism-paper-top {
   inset: 0 0 auto;
   block-size: var(--ruler-specimen-track);
   padding-inline-start: var(--ruler-specimen-track);
   border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
 }
 
-.ruler-specimen [data-workbench-content-ruler] .prism-paper-left {
+.ruler-specimen [data-workbench-content-ruler] > .prism-paper-frame[data-coordinate-grid] > .prism-paper-left {
   inset: 0 auto 0 0;
   inline-size: var(--ruler-specimen-track);
   padding-block-start: var(--ruler-specimen-track);
@@ -116,6 +121,6 @@
   }
 
   .ruler-specimen .ruler-workbench-content {
-    padding-inline: calc(var(--ruler-specimen-track) + var(--ole-spacing-8)) var(--ole-spacing-8);
+    padding-inline: var(--ole-spacing-12);
   }
 }

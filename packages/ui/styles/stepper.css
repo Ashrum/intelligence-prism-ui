@@ -1,7 +1,5 @@
 [data-stepper-presentation="track"] {
   --stepper-marker-size: var(--ole-spacing-32);
-  --stepper-line-size: var(--ole-border-focus-ring-width);
-  --stepper-inset: calc((var(--stepper-marker-size) - var(--stepper-line-size)) / 2);
   container: ole-stepper / inline-size;
 }
 
@@ -14,8 +12,14 @@
 }
 
 [data-stepper-presentation="track"] > ol > li {
+  --stepper-line-size: var(--ole-border-width);
+  --stepper-line-inset: calc((var(--stepper-marker-size) - var(--stepper-line-size)) / 2);
   position: relative;
   min-inline-size: 0;
+}
+
+[data-stepper-presentation="track"] > ol > li[data-state="done"] {
+  --stepper-line-size: var(--ole-border-focus-ring-width);
 }
 
 [data-stepper-presentation="track"] > ol > li:not(:last-child) {
@@ -25,10 +29,10 @@
 [data-stepper-presentation="track"] > ol > li:not(:last-child)::after {
   position: absolute;
   inset-block-start: calc(var(--stepper-marker-size) / 2);
-  inset-inline-start: var(--stepper-inset);
+  inset-inline-start: var(--stepper-line-inset);
   inline-size: var(--stepper-line-size);
   block-size: 100%;
-  background: var(--ole-border-subtle);
+  background: var(--ole-border-control);
   pointer-events: none;
   content: "";
 }
@@ -97,7 +101,7 @@
 }
 
 [data-stepper-presentation="track"] [aria-current="step"] [data-slot="stepper-marker"] {
-  border-width: var(--stepper-line-size);
+  border-width: calc(var(--ole-border-width) + var(--ole-border-focus-ring-width));
 }
 
 [data-stepper-presentation="track"] [data-slot="stepper-current-dot"] {
@@ -153,7 +157,7 @@
   }
 
   [data-stepper-orientation="horizontal"] > ol > li:not(:last-child)::after {
-    inset-block-start: var(--stepper-inset);
+    inset-block-start: var(--stepper-line-inset);
     inset-inline-start: 50%;
     inline-size: 100%;
     block-size: var(--stepper-line-size);

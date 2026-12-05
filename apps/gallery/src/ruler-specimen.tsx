@@ -138,8 +138,7 @@ export default function RulerSpecimen({ state }: { state: string }) {
             {l2Expanded ? <PanelLeftClose aria-hidden="true" /> : <PanelLeftOpen aria-hidden="true" />}
           </Button>
         } />
-        <div className="ruler-workbench-viewport" data-workbench-content-viewport="">
-          <PrismRulerShell appearance="paper" maxWidth="none" aria-hidden="true" data-workbench-content-ruler="" />
+        <div className="ruler-workbench-viewport">
           <section aria-label={detail ? "二级批阅任务详情" : "一级批阅任务列表"}
             data-ruler-level={detail ? "detail" : "list"} data-selected-task={detail ? task.id : undefined}
             className="ruler-workbench-content">
@@ -150,32 +149,35 @@ export default function RulerSpecimen({ state }: { state: string }) {
               )}
               <h3 className="min-w-0 wrap-anywhere text-ui-title font-semibold">{detail ? task.name : "批阅任务"}</h3>
             </header>
-            {detail ? <ReviewSummary key={task.id} task={task} /> : (
-              <ul aria-label="试卷任务" className="grid min-w-0 divide-y divide-border border-y border-border">
-                {gradingTasks.map((entry) => (
-                  <li key={entry.id} className="min-w-0 py-1">
-                    <Button
-                      size="sm"
-                      variant={entry.id === task.id ? "secondary" : "ghost"}
-                      aria-current={entry.id === task.id || undefined}
-                      className="h-auto w-full min-w-0 flex-wrap justify-start gap-x-2 gap-y-1 whitespace-normal py-2 text-start"
-                      render={<a href={sceneHref("detail", entry.id)} />}
-                      data-ruler-task={entry.id}
-                      data-selected-task={entry.id === task.id || undefined}
-                    >
-                      <span className="grid min-w-0 flex-1 basis-28">
-                        <span className="wrap-anywhere font-semibold">{entry.name}</span>
-                        <span className="text-ui-meta text-muted-foreground">{entry.group} · {entry.submissions} 份</span>
-                      </span>
-                      <span className="ms-auto flex shrink-0 items-center gap-2">
-                        <GradingStatus task={entry} />
-                        <ChevronRight aria-hidden="true" />
-                      </span>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div className="ruler-workbench-document" data-workbench-ruler-body="">
+              <PrismRulerShell appearance="paper" maxWidth="none" aria-hidden="true" data-workbench-content-ruler="" />
+              {detail ? <ReviewSummary key={task.id} task={task} /> : (
+                <ul aria-label="试卷任务" className="grid min-w-0 divide-y divide-border">
+                  {gradingTasks.map((entry) => (
+                    <li key={entry.id} className="min-w-0 py-1">
+                      <Button
+                        size="sm"
+                        variant={entry.id === task.id ? "secondary" : "ghost"}
+                        aria-current={entry.id === task.id || undefined}
+                        className="h-auto w-full min-w-0 flex-wrap justify-start gap-x-2 gap-y-1 whitespace-normal py-2 text-start"
+                        render={<a href={sceneHref("detail", entry.id)} />}
+                        data-ruler-task={entry.id}
+                        data-selected-task={entry.id === task.id || undefined}
+                      >
+                        <span className="grid min-w-0 flex-1 basis-28">
+                          <span className="wrap-anywhere font-semibold">{entry.name}</span>
+                          <span className="text-ui-meta text-muted-foreground">{entry.group} · {entry.submissions} 份</span>
+                        </span>
+                        <span className="ms-auto flex shrink-0 items-center gap-2">
+                          <GradingStatus task={entry} />
+                          <ChevronRight aria-hidden="true" />
+                        </span>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
         </div>
       </div>

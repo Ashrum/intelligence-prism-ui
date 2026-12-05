@@ -320,10 +320,10 @@ export const componentGroups: GalleryGroup[] = [
   ] },
   { label: "数据与布局", examples: [
     { id: "ruler", label: "内容区标尺", sample: demo("ruler-specimen"), exports: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"],
-      action: "从一级导航进入批阅列表和任务详情，查看主内容区沿顶边和左边显示的刻度。", states: "工作台、一级列表、二级详情。导航宽度变化时，标尺跟随主区边界。",
+      action: "从批阅任务列表进入详情，观察标尺如何贴合各页正文的顶边和左边。", states: "工作台、任务列表、任务详情；展开或收起二级导航。",
       related: [{ label: "原卷纸面与检查器", href: "?fixture=focus" }],
       implementation: [shared("ruler-shell"), "packages/ui/styles/ruler.css"],
-      extension: "两条标尺在外壳顶栏下、导航旁的主内容区左上角相交。正文标题、列表和卡片在尺内滚动。画布工具栏另可开启像素测量。" },
+      extension: "列表页的原点在任务标题下方的记录区左上角。进入详情后，原点改为详情标题下方的批阅摘要左上角。画布工具栏可独立开启像素测量。" },
     { id: "table", label: "表格", sample: demo("table-specimen"),
       exports: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter"],
       action: "逐题核对平均分、满分和待复核份数，或按题型汇总。", states: "按题统计、待复核题目及小计、按题型汇总。",

@@ -99,7 +99,7 @@ function GradingSteps({ preset }: { preset: Preset }) {
     <header className="stepper-specimen-heading">
       <div>
         <p className="text-ui-meta text-muted-foreground">智能批阅 · {classroom}</p>
-        <h3 id={`${id}-title`} className="text-page-title">{exam}</h3>
+        <h3 id={`${id}-title`} className="stepper-specimen-title">{exam}</h3>
       </div>
       <Button variant="link" size="sm" render={<a href={specimenHref("exam-stepper", "")} />}>
         考试创建向导<ArrowDownRight aria-hidden="true" />
@@ -127,11 +127,11 @@ function GradingSteps({ preset }: { preset: Preset }) {
         <div className="stepper-specimen-stage-bottom">
           {step !== "exam" && <dl className="stepper-specimen-evidence">
             {step === "roster" && <>
-              <div><dt>班级名册</dt><dd>{rosterStudentIds.size} 人</dd></div>
-              <div><dt>提交答卷</dt><dd>{submissionCount} 份</dd></div>
+              <div><dt>班级名册</dt><dd>{rosterStudentIds.size} <span>人</span></dd></div>
+              <div><dt>提交答卷</dt><dd>{submissionCount} <span>份</span></dd></div>
             </>}
-            {(step === "roster" || step === "review") && <div><dt>已匹配</dt><dd>{matchedCount} 份</dd></div>}
-            {(step === "scans" || step === "review") && <div><dt>已扫描</dt><dd>{observedPages} / {expectedPages} 页</dd></div>}
+            {(step === "roster" || step === "review") && <div><dt>已匹配</dt><dd>{matchedCount} <span>份</span></dd></div>}
+            {(step === "scans" || step === "review") && <div><dt>已扫描</dt><dd>{observedPages} / {expectedPages} <span>页</span></dd></div>}
           </dl>}
           <div className="stepper-specimen-actions">
             {step !== "exam" && <Button variant="ghost" size="sm" disabled={readingReport} onClick={() => go(previous[step])}>

@@ -191,7 +191,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "component", canonicalId: "ruler", title: "内容区标尺",
-    description: "切换导航与批阅任务，查看主内容区顶边和左边的标尺。", api: "@ole/ui · PrismRulerShell",
+    description: "从批阅列表进入任务详情，对照每页正文左侧和顶部的标尺。", api: "@ole/ui · PrismRulerShell",
   },
   {
     id: "component", canonicalId: "stepper", title: "步骤条",
