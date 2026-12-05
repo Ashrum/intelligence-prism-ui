@@ -5,7 +5,7 @@ import {
 import { CodeBlock } from "@ole/ui/ai";
 import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { agentExperienceVariantFor, type GalleryExample } from "./gallery-catalog";
+import { agentExperienceExamples, agentExperienceVariantFor, type GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
 import { featuredSpecimen } from "./gallery-featured";
 import { ExampleDetails } from "./gallery-index";
@@ -200,7 +200,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   </Badge>;
 
   return <section id={entry.flowAnchor} className="specimen-shell" data-specimen-id={id} data-specimen-layout={layout}
-    data-agent-specimen={showingAgentExperience || id === "ai-prompt-suggestions" ? "" : undefined}
+    data-agent-specimen={showingAgentExperience || agentExperienceExamples.some((entry) => entry.id === id) ? "" : undefined}
     data-engineering-stage="" aria-labelledby="specimen-title" tabIndex={-1}>
     <header className="specimen-detail-header" data-specimen-caption="" data-visual-scope="chrome">
       <Breadcrumb aria-label="样例所在位置">

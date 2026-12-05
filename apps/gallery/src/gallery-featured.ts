@@ -258,6 +258,18 @@ export const featuredSpecimens = ([
     id: "agent", canonicalId: "ai-tool", title: "工具调用",
     description: "单独审阅一次工具调用的输入、待确认事项或结果。", api: "@ole/ui/ai · ToolCallCard",
   },
+  {
+    id: "agent", canonicalId: "ai-confirmation", title: "审批关卡",
+    description: "核对项目清单的变更与影响范围，追加、退回或确认替换。", api: "@ole/ui/ai · ApprovalGate",
+  },
+  {
+    id: "agent", canonicalId: "ai-confidence-badge", title: "信心标",
+    description: "区分项目材料中的事实、假设和警告，并查看各自的依据。", api: "@ole/ui/ai · ConfidenceBadge",
+  },
+  {
+    id: "agent", canonicalId: "ai-inline-citation", title: "证据浮层",
+    description: "从回复正文打开项目材料的原文摘录，关闭后回到该条引用。", api: "@ole/ui/ai · EvidencePopover",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: keyof typeof galleryNumbers;

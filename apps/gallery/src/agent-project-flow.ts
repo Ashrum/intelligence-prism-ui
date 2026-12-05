@@ -130,6 +130,6 @@ export function projectRunView(run: ProjectRun, history = false): AgentRunProjec
 }
 
 export function decisionText(decision: ConfirmationDecision) {
-  return decision === "approve" ? "本轮记录为采用 ⌘/Ctrl + Enter 发送，普通 Enter 换行。"
+  return decision === "approve" ? "当前演示已采用 ⌘/Ctrl + Enter 发送，普通 Enter 换行。"
     : "本轮保留现有发送规则，快捷键方案仍可后续复核。";
 }

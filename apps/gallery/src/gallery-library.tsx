@@ -11,6 +11,7 @@ import {
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { ArrowDown, ArrowUpRight, Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, RotateCcw, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
+import { ApprovalGateMiniature, ConfidenceBadgeMiniature, EvidencePopoverMiniature } from "./agent-approval-miniatures";
 import { ComposerControlMiniature, ExecutionTraceMiniature, ToolCallMiniature } from "./agent-execution-miniatures";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
@@ -429,6 +430,9 @@ const featuredPreviews = {
   "ai-composer": { Icon: TextCursorInput, Miniature: ComposerControlMiniature },
   "ai-trace": { Icon: ListOrdered, Miniature: ExecutionTraceMiniature },
   "ai-tool": { Icon: ClipboardList, Miniature: ToolCallMiniature },
+  "ai-confirmation": { Icon: SquareCheck, Miniature: ApprovalGateMiniature },
+  "ai-confidence-badge": { Icon: BadgeCheck, Miniature: ConfidenceBadgeMiniature },
+  "ai-inline-citation": { Icon: BookOpen, Miniature: EvidencePopoverMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },

@@ -97,19 +97,6 @@
   line-height: 1.65;
 }
 
-.project-material-reference {
-  margin-block-start: var(--ole-spacing-4);
-}
-
-.project-material-reference p {
-  margin-block: var(--ole-spacing-4);
-  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
-  padding-inline-start: var(--ole-spacing-8);
-  font-size: .8125rem;
-  color: var(--ole-text-muted);
-}
-
-.project-workspace-decision,
 .project-workspace-previous {
   border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
   padding-block-start: var(--ole-spacing-12);
@@ -141,4 +128,14 @@
 .project-workspace-prompt:has(textarea:focus-visible) {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);
+}
+
+.project-workspace-approval-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ole-spacing-12);
+}
+
+.project-workspace-result-line {
+  min-inline-size: 0;
 }

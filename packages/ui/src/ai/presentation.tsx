@@ -226,23 +226,40 @@ const decisionTones: Record<AgentConfirmation["state"], AiStateTone> = {
   "not-accepted": "warning", uncertain: "warning", checking: "info", withdrawing: "info", stopped: "neutral",
 };
 
+type ConfirmationFrameProps = Pick<ConfirmationProps, "title" | "statusLabel" | "children" | "className" | "announcement"> & {
+  tone: AiStateTone;
+  busy: boolean;
+  slot?: string;
+  actions?: ReactNode;
+};
+
+export function ConfirmationFrame({
+  title, children, statusLabel, tone, busy, className, announcement = "polite", slot = "ai-confirmation", actions,
+}: ConfirmationFrameProps) {
+  const titleId = useId();
+  return (
+    <section data-slot={slot} aria-labelledby={titleId} aria-busy={busy}
+      className={cn("grid min-w-0 gap-(--ole-spacing-8) rounded-lg border border-border bg-card p-(--ole-spacing-16)", className)}>
+      <header className="flex min-w-0 flex-wrap items-start justify-between gap-(--ole-spacing-8)">
+        <h3 id={titleId} className="min-w-0 wrap-anywhere text-read-body font-semibold text-card-foreground">{title}</h3>
+        <AiStateChip role={announcement === "polite" ? "status" : undefined} tone={tone}>{statusLabel}</AiStateChip>
+      </header>
+      {children && <div className="min-w-0 wrap-anywhere text-ui-body text-muted-foreground">{children}</div>}
+      {actions}
+    </section>
+  );
+}
+
 export function Confirmation({ title, children, state, statusLabel, onDecision,
   approveLabel = "批准", denyLabel = "拒绝", className, confirmation, announcement = "polite",
 }: ConfirmationProps) {
-  const titleId = useId();
   const displayedState = confirmation?.model.state ?? state;
   const busy = displayedState === "submitting" || displayedState === "checking" || displayedState === "withdrawing";
   const legacyActionable = state === "pending" || state === "failed";
   const showLegacyActions = !confirmation && (legacyActionable || state === "submitting");
   const controls = confirmation?.controls;
-  return (
-    <section data-slot="ai-confirmation" aria-labelledby={titleId} aria-busy={busy}
-      className={cn("grid min-w-0 gap-(--ole-spacing-8) rounded-lg border border-border bg-card p-(--ole-spacing-16)", className)}>
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-(--ole-spacing-8)">
-        <h3 id={titleId} className="min-w-0 wrap-anywhere text-read-body font-semibold text-card-foreground">{title}</h3>
-        <AiStateChip role={announcement === "polite" ? "status" : undefined} tone={decisionTones[displayedState]}>{statusLabel}</AiStateChip>
-      </header>
-      {children && <div className="min-w-0 wrap-anywhere text-ui-body text-muted-foreground">{children}</div>}
+  return <ConfirmationFrame title={title} statusLabel={statusLabel} tone={decisionTones[displayedState]} busy={busy}
+    announcement={announcement} className={className} actions={<>
       {showLegacyActions && <div className="flex flex-wrap justify-end gap-(--ole-spacing-8) pt-(--ole-spacing-4)">
         <Button type="button" variant="outline" size="sm" disabled={!legacyActionable} onClick={() => onDecision("deny")}>{denyLabel}</Button>
         <Button type="button" variant="default" size="sm" disabled={!legacyActionable} onClick={() => onDecision("approve")}>{approveLabel}</Button>
@@ -251,8 +268,7 @@ export function Confirmation({ title, children, state, statusLabel, onDecision,
         {controls.actions.map((action) => <AgentActionButton key={actionKey(action.intent)} action={action} onAction={controls.onAction}
           variant={action.intent.kind === "decide" && action.intent.decision === "approve" ? "default" : "outline"} />)}
       </div>}
-    </section>
-  );
+    </>}>{children}</ConfirmationFrame>;
 }
 
 export interface InlineCitationProps {

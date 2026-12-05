@@ -514,6 +514,20 @@ const agentExperienceVariants: readonly GalleryExample[] = [
     states: "接收参数、运行、待审批、结果可用、错误",
     implementation: [shared("ai/primitives/tool-call-card")],
   },
+  {
+    id: "ai-confirmation", label: "审批关卡", sample: demo("agent-approval-demos"), standalone: true,
+    exports: ["Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
+    aiExports: ["AgentMessage", "ApprovalGate"], action: "核对项目清单变更，追加、附理由退回或确认替换",
+    states: "待决、提交中、已批准、已退回、提交失败、回执待核、权限撤回",
+    implementation: [shared("ai/primitives/approval-gate")],
+  },
+  {
+    id: "ai-inline-citation", label: "证据浮层", sample: demo("agent-evidence-demo"), standalone: true,
+    exports: ["Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
+    aiExports: ["AgentMessage", "EvidencePopover"], action: "从回复正文打开项目材料原文摘录，关闭后返回引用",
+    states: "悬停预览、显式打开、Esc 回焦、读取权限撤回",
+    implementation: [shared("ai/primitives/evidence-popover")],
+  },
 ];
 
 export function agentExperienceVariantFor(id: string) {
@@ -527,6 +541,13 @@ export const agentExperienceExamples: readonly GalleryExample[] = [{
   states: "默认最多三项、填入可编辑草稿、发送后显示在对话中",
   recipes: coss("button", "textarea"), implementation: [shared("ai/primitives/prompt-suggestions")],
   related: [{ label: "Agent 对话线程", href: "?view=specimen&demo=agent#ai-message-scroller" }],
+}, {
+  id: "ai-confidence-badge", label: "信心标", sample: demo("agent-approval-demos"), standalone: true,
+  exports: [], aiExports: ["AgentMessage", "ConfidenceBadge"],
+  action: "阅读项目材料核对要点，用鼠标或键盘查看信心标的解释",
+  states: "事实、假设、警告",
+  recipes: coss("badge", "tooltip"), implementation: [shared("ai/primitives/confidence-badge")],
+  related: [{ label: "证据浮层", href: "?view=specimen&demo=agent#ai-inline-citation" }],
 }];
 
 export const galleryGroups: GalleryGroup[] = [

@@ -11,3 +11,19 @@ export type ToolCallState =
   | "input-streaming" | "running" | "approval-required" | "output-available" | "error";
 
 export type ExecutionTraceState = "idle" | "running" | "completed" | "stopped" | "error";
+
+export type ConfidenceLevel = "fact" | "hypothesis" | "warning";
+
+export type BlastRadiusItem = {
+  id: string;
+  target: string;
+  effect: string;
+  severity: "info" | "caution" | "critical";
+};
+
+export type ApprovalDecision = {
+  id: string;
+  label: string;
+  intent: "primary" | "secondary" | "destructive";
+  requiresReason?: boolean;
+};

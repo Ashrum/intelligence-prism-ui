@@ -92,6 +92,7 @@ export const galleryNumbers = {
   "ai-document-basket": 89,
   // #90 供基础 Tooltip 使用。
   "ai-prompt-suggestions": 91,
+  "ai-confidence-badge": 92,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

@@ -4,8 +4,8 @@ import {
 } from "@ole/ui";
 import { ArrowLeft, ChevronDown, Paperclip } from "@ole/ui/icons";
 import {
-  AgentMessage, Confirmation, ExecutionTrace, PromptComposer, PromptSuggestions, ToolCallCard,
-  type AgentAttemptIdentity, type ConfirmationDecision,
+  AgentMessage, ApprovalGate, ConfidenceBadge, ExecutionTrace, PromptComposer, PromptSuggestions, ToolCallCard,
+  type AgentAttemptIdentity, type AgentConfirmationIdentity, type ApprovalDecision, type ApprovalGateIntent, type BlastRadiusItem,
 } from "@ole/ui/ai";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -13,6 +13,7 @@ import {
   materialName, materialSize, phaseFacts, projectFindings, projectRunView, resumeRun, samplePhases, stepDelay, stopRun,
   type ProjectRun, type SamplePhase,
 } from "./agent-project-flow";
+import { ProjectEvidence } from "./agent-evidence-demo";
 import "./agent-project-workspace.css";
 
 const mentions = [{ id: "project-material", label: materialName, insertText: "@" + materialName + " " }];
@@ -21,6 +22,19 @@ const commands = [
   { id: "compare", label: "对比", insertText: "请对比 Enter 与 ⌘/Ctrl + Enter 两种发送方式：" },
 ];
 const starter = [{ id: "shortcut", label: "复核发送与换行规则" }];
+const approvalDecisions = [
+  { id: "adopt-shortcut", label: "采用组合键", intent: "primary" },
+  { id: "keep-current", label: "保持现状", intent: "secondary" },
+] as const satisfies readonly ApprovalDecision[];
+
+const approvalImpact = [
+  { id: "draft-editor", target: "当前演示会话的使用者", effect: "输入框改用组合键发送；普通 Enter 换行。", severity: "info" },
+  { id: "editing-content", target: "草稿与历史消息", effect: "内容保留，其他会话仍按自己的发送设置运行。", severity: "info" },
+] as const satisfies readonly BlastRadiusItem[];
+
+function shortcutConfirmation(attempt: AgentAttemptIdentity): AgentConfirmationIdentity {
+  return { run: attempt.run, confirmationId: "project-send-shortcut", version: "v1" };
+}
 
 function MaterialLabel({ metadata = false }: { metadata?: boolean }) {
   return <span className="project-material-label">
@@ -29,22 +43,15 @@ function MaterialLabel({ metadata = false }: { metadata?: boolean }) {
   </span>;
 }
 
-function MaterialReference() {
-  return <Collapsible className="project-material-reference">
-    <CollapsibleTrigger render={<Button size="xs" variant="outline" />} className="group">
-      <MaterialLabel /><ChevronDown className="transition-transform ease-(--ole-motion-easing-standard) group-aria-expanded:rotate-180 motion-reduce:transition-none" />
-    </CollapsibleTrigger>
-    <CollapsiblePanel className="ease-(--ole-motion-easing-standard) motion-reduce:transition-none">
-      <p>样例资料摘要。首期保留桌面端编辑、附件和发送的通用流程，业务上下文按后续范围接入。</p>
-    </CollapsiblePanel>
-  </Collapsible>;
-}
-
 function ProjectResult({ count, references = false }: { count: number; references?: boolean }) {
   return <div className="project-workspace-findings">
     {projectFindings.slice(0, count).map(({ id, label, text }) => <div key={id} data-project-finding={id}>
-      <p><strong>{label}。</strong>{text}</p>
-      {references && id === "scope" && <MaterialReference />}
+      <p className="project-workspace-result-line">
+        <strong>{label}。</strong>{text}{" "}
+        {references && id === "scope" && <ProjectEvidence />}
+        {references && id === "risk" && <ConfidenceBadge level="hypothesis" label="待实测"
+          detail="材料明确要求支持重试，但样例未提供实际弱网重试记录。" />}
+      </p>
     </div>)}
   </div>;
 }
@@ -109,6 +116,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
   const [run, setRun] = useState(() => makeSnapshot(0, "completed"));
   const [previous, setPrevious] = useState<readonly ProjectRun[]>([]);
   const [draft, setDraft] = useState("");
+  const [sendKey, setSendKey] = useState<"desktop" | "mod-enter">("desktop");
   const [traceOpen, setTraceOpen] = useState(false);
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const nextRun = useRef(0);
@@ -117,6 +125,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
   const active = isActivePhase(run.phase);
   const waiting = run.phase === "awaiting_human";
   const attempt = attemptFor(run);
+  const confirmation = shortcutConfirmation(attempt);
   const projection = projectRunView(run);
   const description = phaseDescription(run);
   const traceState = run.phase === "stopped" || run.phase === "completed" ? run.phase : "running";
@@ -176,9 +185,15 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     setDraft((current) => current === text || current.trim() === text ? "" : current);
   }
 
-  function decide(decision: ConfirmationDecision) {
+  function decide({ id, target }: ApprovalGateIntent) {
+    if (!waiting || !target || target.run.runId !== confirmation.run.runId
+      || target.run.conversationId !== confirmation.run.conversationId || target.run.branchId !== confirmation.run.branchId
+      || target.confirmationId !== confirmation.confirmationId || target.version !== confirmation.version) return;
+    if (id !== "adopt-shortcut" && id !== "keep-current") return;
+    const adopt = id === "adopt-shortcut";
     setRun((current) => current.id === run.id && current.phase === "awaiting_human"
-      ? { ...current, decision, phase: "completed" } : current);
+      ? { ...current, decision: adopt ? "approve" : "deny", phase: "completed" } : current);
+    if (adopt) setSendKey("mod-enter");
   }
 
   return <div data-agent-project-workspace="" data-project-phase={run.phase} data-ole-context={theme}
@@ -239,14 +254,28 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
                   <ProjectResult count={run.partCount} references />
                 </>}
                 <ProjectTool phase={run.phase} />
-                {waiting && <Confirmation title="采用 ⌘/Ctrl + Enter 作为默认发送键？"
-                  state="pending" statusLabel="等待你的决定" approveLabel="采用组合键" denyLabel="保持现状"
-                  announcement="off" onDecision={decide}>
-                  <p>组合键用于发送，普通 Enter 换行。此决定仅记录在当前演示会话。</p>
-                </Confirmation>}
-                {run.decision && <p className="project-workspace-decision text-sm" data-project-decision={run.decision}>
-                  {decisionText(run.decision)}
-                </p>}
+                {(waiting || run.decision) && <ApprovalGate title="采用 ⌘/Ctrl + Enter 作为默认发送键？"
+                  state={waiting ? "pending" : run.decision === "approve" ? "accepted" : "rejected"}
+                  statusLabel={waiting ? "待你决定" : "决定已记录"}
+                  target={confirmation} blastRadius={waiting ? approvalImpact : undefined}
+                  decisions={approvalDecisions} onDecision={decide} announcement="off">
+                  {waiting ? <>
+                    <p>发送改用组合键，减少编辑多行消息时误发。</p>
+                    <Collapsible>
+                      <CollapsibleTrigger render={<Button size="xs" variant="ghost" />} className="group">
+                        查看前后差异<ChevronDown className="transition-transform ease-(--ole-motion-easing-standard) group-aria-expanded:rotate-180 motion-reduce:transition-none" />
+                      </CollapsibleTrigger>
+                      <CollapsiblePanel className="ease-(--ole-motion-easing-standard) motion-reduce:transition-none">
+                        <ApprovalGate.Diff>
+                          <div className="project-workspace-approval-diff">
+                            <div><strong>当前</strong><p>{sendKey === "desktop" ? "桌面按 Enter 发送，Shift + Enter 换行。" : "⌘/Ctrl + Enter 发送，Enter 换行。"}</p></div>
+                            <div><strong>拟采用</strong><p>⌘/Ctrl + Enter 发送，Enter 换行。</p></div>
+                          </div>
+                        </ApprovalGate.Diff>
+                      </CollapsiblePanel>
+                    </Collapsible>
+                  </> : run.decision && <p className="text-sm" data-project-decision={run.decision}>{decisionText(run.decision)}</p>}
+                </ApprovalGate>}
               </AgentMessage.Body>
             </AgentMessage>
           </div>
@@ -263,14 +292,14 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
               inputRegion.current?.querySelector("textarea")?.focus();
             }} />}
           <PromptComposer className="project-workspace-prompt" value={draft} onValueChange={setDraft} onSubmit={submit}
-            mentions={mentions} commands={commands}
+            mentions={mentions} commands={commands} submitOnEnter={sendKey}
             generation={active ? { attempt, onStop: stop, onSteer: steer } : undefined}>
             <PromptComposer.Input aria-label="消息草稿" rows={2} placeholder="继续追问这份材料…"
               className="border-0 bg-transparent ring-0 not-has-disabled:hover:bg-transparent has-focus-visible:ring-0 has-focus-visible:ring-offset-0" />
             <PromptComposer.CommandMenu />
             <PromptComposer.Toolbar>
               <span className="project-workspace-input-state text-xs text-muted-foreground">
-                {waiting ? "可先起草，决定后发送" : "本地演示"}
+                {waiting ? "可先起草，决定后发送" : sendKey === "mod-enter" ? "⌘/Ctrl + Enter 发送" : "本地演示"}
               </span>
               {active && draft.trim() && <PromptComposer.Steer>补充方向</PromptComposer.Steer>}
               {!waiting && <PromptComposer.Submit />}

@@ -32,7 +32,9 @@ export type {
   AgentToolCallIdentity, AgentVisibilityFallback,
 } from "./agent-contract.js";
 
-export type { AgentPartRenderer, ExecutionTraceState, ToolCallState } from "./contracts.js";
+export type {
+  AgentPartRenderer, ApprovalDecision, BlastRadiusItem, ConfidenceLevel, ExecutionTraceState, ToolCallState,
+} from "./contracts.js";
 export {
   AgentThread, type AgentThreadProps, type AgentThreadEmptyProps, type AgentThreadScrollButtonProps,
   type AgentThreadViewportProps,
@@ -56,3 +58,12 @@ export {
 export {
   ToolCallCard, type ToolCallCardProps, type ToolCallCardHeaderProps, type ToolCallCardSectionProps,
 } from "./primitives/tool-call-card.js";
+
+export {
+  ApprovalGate, type ApprovalGateProps, type ApprovalGateState, type ApprovalGateIntent,
+  type ApprovalGateDiffProps, type ApprovalGateBlastRadiusProps,
+} from "./primitives/approval-gate.js";
+export { ConfidenceBadge, type ConfidenceBadgeProps } from "./primitives/confidence-badge.js";
+export {
+  EvidencePopover, type EvidencePopoverProps, type EvidencePopoverTriggerProps, type EvidencePopoverContentProps,
+} from "./primitives/evidence-popover.js";
