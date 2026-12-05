@@ -49,7 +49,7 @@ function ReviewSummary({ task }: { task: GradingTask }) {
   const remaining = task.submissions - task.graded;
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <div data-workbench-ruler-body="" className="grid min-w-0 gap-3 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-ui-body text-muted-foreground">{task.group}</p>
         <GradingStatus task={task} />
@@ -149,10 +149,9 @@ export default function RulerSpecimen({ state }: { state: string }) {
               )}
               <h3 className="min-w-0 wrap-anywhere text-ui-title font-semibold">{detail ? task.name : "批阅任务"}</h3>
             </header>
-            <div className="ruler-workbench-document" data-workbench-ruler-body="">
-              <PrismRulerShell appearance="paper" maxWidth="none" aria-hidden="true" data-workbench-content-ruler="" />
+            <PrismRulerShell appearance="paper" maxWidth="none" className="w-full" data-workbench-content-ruler="">
               {detail ? <ReviewSummary key={task.id} task={task} /> : (
-                <ul aria-label="试卷任务" className="grid min-w-0 divide-y divide-border">
+                <ul aria-label="试卷任务" data-workbench-ruler-body="" className="grid min-w-0 divide-y divide-border p-3 sm:p-4">
                   {gradingTasks.map((entry) => (
                     <li key={entry.id} className="min-w-0 py-1">
                       <Button
@@ -177,7 +176,7 @@ export default function RulerSpecimen({ state }: { state: string }) {
                   ))}
                 </ul>
               )}
-            </div>
+            </PrismRulerShell>
           </section>
         </div>
       </div>

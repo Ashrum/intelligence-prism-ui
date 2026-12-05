@@ -17,12 +17,11 @@ export function RulerMiniature() {
   return <div className="ruler-specimen grid w-full max-w-64 grid-cols-[auto_1fr] overflow-hidden rounded-md border border-border bg-background text-left text-xs" aria-hidden="true">
     <div className="row-span-2 bg-muted px-2 py-2.5 text-muted-foreground"><PanelLeft size={14} /></div>
     <div className="px-3 py-1.5 font-medium">智能批阅</div>
-    <div className="min-w-0 bg-muted/30 px-3 py-2 [--ruler-specimen-track:var(--ole-spacing-16)]">
+    <div className="min-w-0 bg-muted/30 px-3 py-2">
       <strong className="mb-2 block">批阅任务</strong>
-      <div className="ruler-workbench-document" data-workbench-ruler-body="">
-        <PrismRulerShell appearance="paper" maxWidth="none" data-workbench-content-ruler="" />
-        <p className="text-muted-foreground">一次函数单元测验</p>
-      </div>
+      <PrismRulerShell appearance="paper" maxWidth="none" data-workbench-content-ruler="">
+        <p data-workbench-ruler-body="" className="p-2 text-muted-foreground">一次函数单元测验</p>
+      </PrismRulerShell>
     </div>
   </div>;
 }

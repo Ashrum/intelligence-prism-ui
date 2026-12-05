@@ -4,7 +4,6 @@
 }
 
 .ruler-specimen .ruler-workbench {
-  --ruler-specimen-track: var(--ole-spacing-16);
   --wb-top-bar-height: var(--ole-spacing-48);
   display: grid;
   grid-template: "l1 l2 toolbar" var(--wb-top-bar-height) "l1 l2 content" minmax(0, 1fr) / auto auto minmax(0, 1fr);
@@ -65,41 +64,6 @@
   max-inline-size: 58rem;
   margin-inline: auto;
   padding: var(--ole-spacing-16) var(--ole-spacing-24) var(--ole-spacing-24);
-}
-
-.ruler-specimen .ruler-workbench-document {
-  position: relative;
-  min-inline-size: 0;
-  padding-block-start: calc(var(--ruler-specimen-track) + var(--ole-spacing-8));
-  padding-inline-start: calc(var(--ruler-specimen-track) + var(--ole-spacing-8));
-}
-
-.ruler-specimen [data-workbench-content-ruler] {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  pointer-events: none;
-}
-
-.ruler-specimen [data-workbench-content-ruler] > .prism-paper-frame {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.ruler-specimen [data-workbench-content-ruler] > .prism-paper-frame[data-coordinate-grid] > .prism-paper-top {
-  inset: 0 0 auto;
-  block-size: var(--ruler-specimen-track);
-  padding-inline-start: var(--ruler-specimen-track);
-  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
-}
-
-.ruler-specimen [data-workbench-content-ruler] > .prism-paper-frame[data-coordinate-grid] > .prism-paper-left {
-  inset: 0 auto 0 0;
-  inline-size: var(--ruler-specimen-track);
-  padding-block-start: var(--ruler-specimen-track);
-  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
 }
 
 @container ruler-specimen (max-width: 36rem) {

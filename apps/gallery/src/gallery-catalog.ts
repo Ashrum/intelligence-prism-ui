@@ -323,7 +323,7 @@ export const componentGroups: GalleryGroup[] = [
       action: "从批阅任务列表进入详情，观察标尺如何贴合各页正文的顶边和左边。", states: "工作台、任务列表、任务详情；展开或收起二级导航。",
       related: [{ label: "原卷纸面与检查器", href: "?fixture=focus" }],
       implementation: [shared("ruler-shell"), "packages/ui/styles/ruler.css"],
-      extension: "列表页的原点在任务标题下方的记录区左上角。进入详情后，原点改为详情标题下方的批阅摘要左上角。画布工具栏可独立开启像素测量。" },
+      extension: "沿用智能批阅列表 GR-01 的正文纸面。顶尺沿纸框上方，左尺沿纸框左方，页头和导航在纸外。进入任务详情后，批阅摘要使用同一装配。" },
     { id: "table", label: "表格", sample: demo("table-specimen"),
       exports: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter"],
       action: "逐题核对平均分、满分和待复核份数，或按题型汇总。", states: "按题统计、待复核题目及小计、按题型汇总。",
