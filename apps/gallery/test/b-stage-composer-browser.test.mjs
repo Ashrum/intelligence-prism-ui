@@ -17,6 +17,8 @@ before(async () => {
   fixtureServer = await createServer({
     root: fileURLToPath(new URL("../", import.meta.url)),
     server: { middlewareMode: true, hmr: false, watch: null },
+    resolve: { dedupe: ["react", "react-dom"] },
+    optimizeDeps: { noDiscovery: true, include: ["react", "react-dom/client", "@ole/ui", "@ole/ui/ai"] },
   });
   fixtureHttp = createHttpServer(fixtureServer.middlewares);
   await new Promise((resolve, reject) => fixtureHttp.once("error", reject).listen(0, "127.0.0.1", resolve));
@@ -89,6 +91,13 @@ test("uncontrolled draft survives handoff, unknown receipt and remount; original
   await button(page, "应用原单回执").click();
   assert.equal(await input(page).textContent(), "更晚写下的内容");
   assert.equal(await state(page).getAttribute("data-revision"), "1");
+}));
+
+test("named composers supply their own preset to the host render slot", () => scenario(async (page) => {
+  for (const preset of ["teaching", "research", "admin"]) {
+    await fixture(page, preset);
+    assert.equal(await page.locator("[data-fixture-preset]").getAttribute("data-fixture-preset"), preset);
+  }
 }));
 
 test("admin guard denies unsafe handoff and Confirmation rechecks current permission, version and snapshot", () => scenario(async (page) => {

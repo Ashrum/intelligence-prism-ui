@@ -8,6 +8,8 @@ const { chromium } = createRequire(import.meta.url)("playwright-core");
 const fixture = await createServer({
   root: fileURLToPath(new URL("../", import.meta.url)),
   server: { middlewareMode: true, hmr: false, watch: null },
+  resolve: { dedupe: ["react", "react-dom"] },
+  optimizeDeps: { noDiscovery: true, include: ["react", "react-dom/client", "@ole/ui", "@ole/ui/ai"] },
 });
 const http = createHttpServer(fixture.middlewares);
 let browser;

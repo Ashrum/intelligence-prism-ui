@@ -1,8 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AdminComposer, AgentComposer, Confirmation, captureComposerSubmission, clearAcceptedComposerDraft,
-  type AgentComposerReceiptHandle, type AgentDomainContext, type AgentDomainSlots,
+  AdminComposer, AgentComposer, Confirmation, ResearchComposer, TeachingComposer, captureComposerSubmission, clearAcceptedComposerDraft,
+  type AgentComposerPreset, type AgentComposerReceiptHandle, type AgentDomainContext, type AgentDomainSlots,
   type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { Button, PortalScope } from "@ole/ui";
@@ -25,6 +25,7 @@ function ContractFixture() {
   const scenario = new URLSearchParams(location.search).get("scenario");
   const admin = scenario === "admin";
   const mentions = scenario === "mentions";
+  const ComposerEntry = scenario === "teaching" ? TeachingComposer : scenario === "research" ? ResearchComposer : AgentComposer;
   const restoredDraft = admin || mentions ? { ...initial, attachments: [], parts: admin ? initial.parts : [] } : initial;
   const [draft, setDraft] = useState(restoredDraft);
   const [mount, setMount] = useState(0);
@@ -85,6 +86,7 @@ function ContractFixture() {
     portalReady: true,
     pendingSubmissions: pending ? [pending] : [],
     submitOnEnter: "mod-enter",
+    render: (preset: AgentComposerPreset) => <output data-fixture-preset={preset}>{preset}</output>,
   } as const;
 
   return <PortalScope oleContext="light">
@@ -92,9 +94,8 @@ function ContractFixture() {
       {admin
         ? <AdminComposer {...shared} draft={draft} domainContext={context} domainSlots={guardPresent ? authority : undefined}
           onPartsChange={(parts: readonly ComposerPart[]) => setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }))} />
-        : <AgentComposer {...shared} key={mount} defaultDraft={draft} onDraftChange={setDraft}
-          allowTextOnlySubmit mentionSources={mentions ? search : undefined}
-          render={(preset) => <output data-fixture-preset={preset}>{preset}</output>} />}
+        : <ComposerEntry {...shared} key={mount} defaultDraft={draft} onDraftChange={setDraft}
+          allowTextOnlySubmit mentionSources={mentions ? search : undefined} />}
       <output data-fixture-state={handoff} data-submissions={submissionCount} data-executions={executionCount}
         data-revision={draft.revision} data-parts={JSON.stringify(draft.parts)}
         data-aborts={aborts} data-attachments={draft.attachments.length}>{handoff}</output>
