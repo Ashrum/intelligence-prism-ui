@@ -405,6 +405,15 @@
   inset: 0 0 auto var(--ruler-sheet-size);
   height: var(--ruler-sheet-size);
   border-bottom: 1px solid var(--ole-border-subtle);
+}
+
+.ole-ruler-sheet :is(.ole-ruler-sheet-top, .ole-ruler-sheet-left)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.ole-ruler-sheet .ole-ruler-sheet-top::after {
   background-image:
     repeating-linear-gradient(90deg, var(--ole-ruler-tick-major) 0 1px, transparent 1px 100px),
     repeating-linear-gradient(90deg, var(--ole-ruler-tick-major) 0 1px, transparent 1px 50px),
@@ -418,6 +427,9 @@
   inset: var(--ruler-sheet-size) auto 0 0;
   width: var(--ruler-sheet-size);
   border-right: 1px solid var(--ole-border-subtle);
+}
+
+.ole-ruler-sheet .ole-ruler-sheet-left::after {
   background-image:
     repeating-linear-gradient(180deg, var(--ole-ruler-tick-major) 0 1px, transparent 1px 100px),
     repeating-linear-gradient(180deg, var(--ole-ruler-tick-major) 0 1px, transparent 1px 50px),
@@ -429,6 +441,7 @@
 
 .ole-ruler-sheet .ole-ruler-sheet-label {
   position: absolute;
+  z-index: 1;
 }
 
 .ole-ruler-sheet .ole-ruler-sheet-top .ole-ruler-sheet-label { top: 2px; }
@@ -436,8 +449,7 @@
 
 .ole-ruler-sheet .ole-ruler-sheet-projection {
   position: absolute;
-  background: var(--ole-ruler-active-cursor);
-  opacity: 0.22;
+  background: var(--ole-accent-blue-subtle-bg);
 }
 
 .ole-ruler-sheet .ole-ruler-sheet-top .ole-ruler-sheet-projection { inset-block: 0; }
