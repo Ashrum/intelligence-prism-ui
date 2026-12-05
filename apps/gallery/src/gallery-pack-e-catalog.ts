@@ -140,7 +140,7 @@ const conversationExamples = [
   },
   {
     id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("b-stage-teaching"), exports: [...draftExports, "ToggleGroup", "ToggleGroupItem"],
-    aiExports: ["AgentComposer", "TeachingComposer", "ResearchComposer", "AdminComposer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
+    aiExports: ["Composer", "AgentComposer", "TeachingComposer", "ResearchComposer", "AdminComposer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
     action: "继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发、只补登记",
     states: "会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败、撤权待核对",
     options: [

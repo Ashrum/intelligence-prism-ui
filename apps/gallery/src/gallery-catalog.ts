@@ -324,7 +324,7 @@ const searchIndex = galleryGroups.map((group) => ({
   group,
   entries: group.examples.map((example) => {
     const { id, label, exports, action, states, extension, aiExports = [], options = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
-    const apiNames = [...exports, ...aiExports].map(searchText);
+    const apiNames = [...exports, ...aiExports, ...(example.subjectExports ?? [])].map(searchText);
     const controls = options.map(({ component, family, values }) => ({
       names: (family ? [component, family] : [component]).map(searchText),
       values: values.map(searchText),

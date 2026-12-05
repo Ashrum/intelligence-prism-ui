@@ -26,15 +26,17 @@ export default function StagePreview({ id, standaloneLink = false }: { id: Stage
     window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
   }
   return <div className="b-stage" data-specimen-stage="" data-visual-scope="stage">
-    <div className="b-stage-tools" data-visual-scope="chrome" role="group" aria-label="样例设置">
+    <div className="b-stage-control-row" data-visual-scope="chrome">
       <ToggleGroup aria-label="场景预设" size="sm" value={[state]}
         onValueChange={([value]) => { if (value) navigate(value, width); }}>
         {Object.entries(stageStates[id]).map(([value, label]) =>
           <ToggleGroupItem key={value} value={value} data-preset={value}>{label}</ToggleGroupItem>)}
       </ToggleGroup>
-      <GallerySelect label="视口宽度" size="sm" options={widths} value={width} onValueChange={(value) => navigate(state, value)} />
-      <Button size="xs" variant="ghost" onClick={() => setGeneration((v) => v + 1)}>重置</Button>
-      {standaloneLink && <Button size="xs" variant="ghost" render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />}>独立预览</Button>}
+      <div className="b-stage-tools" data-specimen-toolbar="" role="group" aria-label="样例设置">
+        <GallerySelect label="视口宽度" size="sm" options={widths} value={width} onValueChange={(value) => navigate(state, value)} />
+        <Button size="xs" variant="ghost" onClick={() => setGeneration((v) => v + 1)}>重置</Button>
+        {standaloneLink && <Button size="xs" variant="ghost" render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />}>独立预览</Button>}
+      </div>
     </div>
     <RulerSheet specimenRef={specimen} className="b-stage-sheet">
       <div ref={specimen} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
