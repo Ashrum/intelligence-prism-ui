@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Diagnostic-only direct commands. Candidate GitLab YAML is NOT executed.
-set -eu
+set -euo pipefail
 project=$1
 baseline=a66eb13de81ae55c6d36eead0c8e23cd4554ad41
 results="$project/.audit-results"
@@ -35,7 +35,7 @@ for patch in "${patches[@]}"; do
   work="$scratch/run-$name"
   out="$results/$name.tsv"
   mkdir -p "$work"
-  printf 'check\tstatus\texit\n' >"$out"
+  printf 'check\tstatus\tdetail\n' >"$out"
   if ! python3 "$project/scripts/agent-audit-patch-check.py" "$patch" >"$scratch/check.log" 2>&1; then
     printf 'patch_validation\tfail\t1\n' >>"$out"; continue
   fi
@@ -70,6 +70,12 @@ for patch in "${patches[@]}"; do
     printf 'dist_directory\tfail\t1\n' >>"$out"; continue
   fi
   (cd "$work/packages/ui/dist" && find . -type f -print0 | sort -z | xargs -0 -r sha256sum) >"$results/$name-artifacts.sha256"
+  artifact_count=$(find "$work/packages/ui/dist" -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' \) | wc -l)
+  if [ "$artifact_count" -gt 0 ]; then
+    printf 'independent_artifact_count\tpass\t%s\n' "$artifact_count" >>"$out"
+  else
+    printf 'independent_artifact_count\tfail\t0\n' >>"$out"
+  fi
   clean=pass
   run clean_guard node scripts/check-no-radix.mjs --verify-dist || clean=fail
 
