@@ -121,6 +121,75 @@ test("textarea presets share the saved note and reset to the example", () => sce
   },
 ));
 
+test("course tree separates keyboard focus from the selected knowledge point", () => scenario(
+  "chapter-tree?state=course", { width: 1440, height: 960 }, async (page) => {
+    const tree = page.getByRole("tree", { name: "课程与知识点" });
+    const item = (name) => tree.getByRole("treeitem", { name, exact: true });
+    const detail = page.locator("[data-course-tree-details]").getByRole("heading");
+    const selected = item("一次函数的图像");
+    await selected.waitFor();
+    assert.equal(await selected.getAttribute("aria-selected"), "true");
+    await selected.click();
+    await selected.press("ArrowDown");
+    const chapter = item("三角形");
+    await focused(page, chapter);
+    assert.equal(await detail.innerText(), "一次函数的图像");
+    await chapter.press("ArrowLeft");
+    await item("三角形的内角和").waitFor({ state: "hidden" });
+    await chapter.press("ArrowRight");
+    await chapter.press("ArrowRight");
+    const point = item("三角形的内角和");
+    await focused(page, point);
+    await point.press("Enter");
+    assert.equal(await point.getAttribute("aria-selected"), "true");
+    assert.equal(await detail.innerText(), "三角形的内角和");
+    assert.equal(await tree.locator('[role="treeitem"][tabindex="0"]').count(), 1);
+  },
+));
+
+test("projection slider scales the handout text at all three stops", () => scenario(
+  "sliders?state=projection", { width: 1440, height: 960 }, async (page) => {
+    const specimen = page.locator('[data-slider-specimen="projection"]');
+    const slider = specimen.getByRole("slider", { name: "投影文字缩放" });
+    const sample = specimen.getByText("观察并记录数据。", { exact: true });
+    const fontSize = () => sample.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    await slider.focus();
+    const baseSize = await fontSize();
+    for (const [key, percent] of [["Home", 100], ["ArrowRight", 125], ["ArrowRight", 150], ["PageDown", 125]]) {
+      await slider.press(key);
+      assert.equal(await slider.getAttribute("aria-valuenow"), String(percent));
+      assert.equal(await slider.getAttribute("aria-valuetext"), percent + "%");
+      assert.equal(await fontSize(), baseSize * percent / 100);
+    }
+  },
+));
+
+test("publication code distinguishes required and format errors and clears stale receipts", () => scenario(
+  "field?state=publication-code", { width: 1440, height: 960 }, async (page) => {
+    const form = page.locator("[data-stage-specimen] form");
+    const input = form.getByRole("textbox", { name: "发布编号", exact: true });
+    const alert = form.getByRole("alert");
+    const receipt = form.getByRole("status");
+    await input.waitFor();
+    const original = await input.boundingBox();
+    await form.getByRole("button", { name: "发布资料" }).click();
+    await focused(page, input);
+    const invalid = await input.boundingBox();
+    assert.ok(original && invalid && Math.abs(invalid.y - original.y) <= 1, "Displaying an error moved the input");
+    assert.equal(await alert.innerText(), "请输入发布编号。");
+    await input.fill("ZL-26-1");
+    await input.press("Enter");
+    assert.match(await alert.innerText(), /四位年份.*三位序号/);
+    assert.equal(await input.getAttribute("aria-invalid"), "true");
+    await input.fill("ZL-2027-002");
+    await alert.waitFor({ state: "hidden" });
+    await input.press("Enter");
+    assert.match(await receipt.innerText(), /已提交编号 ZL-2027-002/);
+    await input.fill("ZL-2027-003");
+    assert.equal(await receipt.innerText(), "");
+  },
+));
+
 test("starting another publication clears the form without submitting the new draft", () => scenario(
   "field", { width: 1440, height: 900 }, async (page) => {
     const form = page.locator("[data-stage-specimen] form");

@@ -35,7 +35,7 @@ export function ChapterTreeDemo() {
   return <DemoSection id="chapter-tree" title="章节树导航" lang="zh"><ChapterTreeStage /></DemoSection>;
 }
 
-function ChapterTreeStage() {
+export function ChapterTreeStage() {
   const delay = useFixtureDelay();
   const [book, setBook] = useState<Book>("functions");
   const [condition, setCondition] = useState<Condition>("normal");

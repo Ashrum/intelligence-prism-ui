@@ -30,6 +30,7 @@ const scenes = {
   "radio-group": lazy(() => import("./radio-group-specimen")),
   switch: lazy(() => import("./switch-specimen")),
   "inline-alerts": lazy(() => import("./alert-specimen")),
+  "chapter-tree": lazy(() => import("./course-tree-specimen")),
   sliders: lazy(() => import("./slider-specimen")),
   tooltip: lazy(() => import("./tooltip-specimen")),
   field: lazy(() => import("./field-specimen")),

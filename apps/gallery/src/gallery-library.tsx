@@ -11,7 +11,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, Circle, CircleDot, FileImage, Info, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, Info, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature } from "./empty-specimen";
 import { FieldMiniature } from "./field-specimen";
@@ -375,6 +375,16 @@ function InlineAlertMiniature() {
   </Alert>;
 }
 
+function CourseTreeMiniature() {
+  return <Card className="w-full max-w-56 gap-1 border-border p-3 text-left text-ui-meta">
+    <span className="flex items-center gap-1"><ChevronDown size={14} /><span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 font-medium"><BookOpen size={14} />八年级数学</span></span>
+    <div className="ms-2 grid justify-items-start gap-1 border-s border-border ps-3">
+      <span className="flex items-center gap-1"><ChevronDown size={14} /><span className="rounded-full bg-muted px-2 py-1">一次函数</span></span>
+      <span className="ms-4 rounded-full bg-(--ole-action-primary-bg-selected) px-2 py-1 font-medium text-(--ole-action-primary-fg)">一次函数的图像</span>
+    </div>
+  </Card>;
+}
+
 function SliderMiniature() {
   return <Card className="w-full max-w-56 gap-3 border-border p-3 text-left">
     <div className="flex items-center justify-between text-ui-meta">
@@ -416,6 +426,7 @@ const featuredPreviews = {
   switch: { Icon: ToggleRight, Miniature: SwitchMiniature },
   "inline-alerts": { Icon: CircleAlert, Miniature: InlineAlertMiniature },
   sliders: { Icon: SlidersHorizontal, Miniature: SliderMiniature },
+  "chapter-tree": { Icon: ListTree, Miniature: CourseTreeMiniature },
   tooltip: { Icon: Info, Miniature: TooltipMiniature },
   field: { Icon: FormInput, Miniature: FieldMiniature },
   "loading-states": { Icon: ListMinus, Miniature: SkeletonMiniature },

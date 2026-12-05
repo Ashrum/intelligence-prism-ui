@@ -240,8 +240,12 @@ export const featuredSpecimens = ([
     description: "在答卷旁查看缺页提醒，将识别失败的答卷转交人工复核。", api: "@ole/ui · Alert",
   },
   {
+    id: "component", canonicalId: "chapter-tree", title: "课程／知识点树",
+    description: "展开课程和章节，选中知识点查看学习内容。", api: "@ole/ui · Tree",
+  },
+  {
     id: "component", canonicalId: "sliders", title: "滑块与数值",
-    description: "调整课堂演示速度，或用双端滑块和数值框设定分数区间。", api: "@ole/ui · Slider + NumberField",
+    description: "调整演示速度和分数区间，或拖动刻度预览讲义的投影字号。", api: "@ole/ui · Slider + NumberField",
   },
   {
     id: "component", canonicalId: "tooltip", title: "工具提示",
@@ -249,7 +253,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "component", canonicalId: "field", title: "表单字段",
-    description: "发布教学资料，检查必填名称的校验提示，查看已发布资料的只读字段。", api: "@ole/ui · Field",
+    description: "填写资料名称与发布编号，按字段提示修正后查看发布结果。", api: "@ole/ui · Field",
   },
   {
     id: "component", canonicalId: "loading-states", title: "骨架屏",

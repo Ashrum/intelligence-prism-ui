@@ -88,6 +88,64 @@ function FieldPublication({ preset }: { preset: "publish" | "invalid" | "readonl
   );
 }
 
+function getPublicationCodeError(code: string) {
+  const value = code.trim();
+  if (!value) return "请输入发布编号。";
+  if (!/^ZL-[0-9]{4}-[0-9]{3}$/.test(value)) return "请按 ZL-四位年份-三位序号填写发布编号。";
+  return null;
+}
+
+function FieldPublicationCode() {
+  const titleId = useId();
+  const codeInput = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState("");
+  const [showError, setShowError] = useState(false);
+  const [publishedCode, setPublishedCode] = useState("");
+  const error = showError ? getPublicationCodeError(code) : null;
+
+  function publish(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextCode = code.trim();
+    if (getPublicationCodeError(nextCode)) {
+      setShowError(true);
+      codeInput.current?.focus();
+      return;
+    }
+
+    setCode(nextCode);
+    setPublishedCode(nextCode);
+  }
+
+  return (
+    <Card render={<section />} aria-labelledby={titleId}
+      className="mx-auto w-full min-w-0 max-w-md gap-5 rounded-(--ole-radius-floating) border-border p-4 sm:p-6"
+      data-stage-specimen="" data-visual-scope="component">
+      <h3 id={titleId} className="text-ui-title font-semibold">资料发布编号校验</h3>
+      <form className="grid gap-4" noValidate onSubmit={publish}>
+        <Field name="publicationCode" invalid={error !== null} className="gap-1.5">
+          <FieldLabel>
+            发布编号 <span aria-hidden="true" className="text-ui-meta font-normal text-muted-foreground">必填</span>
+          </FieldLabel>
+          <Input ref={codeInput} type="text" required autoComplete="off" spellCheck={false} value={code}
+            onValueChange={(value) => {
+              setCode(value);
+              if (publishedCode && value.trim() !== publishedCode) setPublishedCode("");
+              if (showError && !getPublicationCodeError(value)) setShowError(false);
+            }} />
+          <FieldDescription>格式为 ZL-四位年份-三位序号，例如 ZL-2026-001。</FieldDescription>
+          {error && <FieldError match role="alert" className="text-error-foreground">{error}</FieldError>}
+        </Field>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <Button size="sm" type="submit">发布资料</Button>
+          <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground">
+            {publishedCode ? `已提交编号 ${publishedCode}（模拟发布）。` : ""}
+          </p>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
 export function FieldMiniature() {
   return (
     <Card className="w-full max-w-60 rounded-(--ole-radius-floating) border-border p-3 text-start" aria-hidden="true">
@@ -105,6 +163,7 @@ export function FieldMiniature() {
 }
 
 export default function FieldSpecimen({ state }: { state: string }) {
+  if (state === "publication-code") return <FieldPublicationCode />;
   const preset = state === "invalid" || state === "readonly" ? state : "publish";
   return <FieldPublication key={preset} preset={preset} />;
 }

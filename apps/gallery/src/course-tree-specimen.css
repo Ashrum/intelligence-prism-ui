@@ -1,0 +1,164 @@
+.course-tree-specimen {
+  container-type: inline-size;
+  container-name: course-tree;
+}
+
+.course-tree-layout {
+  display: grid;
+}
+
+.course-tree-directory {
+  --tree-guide-edge: calc(var(--ole-control-height-sm) / 2);
+  --tree-pill-padding: calc(var(--ole-spacing-8) + var(--ole-spacing-2));
+}
+
+.course-tree-details {
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+@container course-tree (min-width: 34rem) {
+  .course-tree-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .course-tree-details {
+    border-block-start: 0;
+    border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  }
+}
+
+.course-tree-directory [data-slot="tree"] {
+  row-gap: 0;
+}
+
+/* The three fixture levels use Tree's existing 16px indentation. */
+.course-tree-directory [data-slot="tree-item"] {
+  --tree-item-indent: 0px;
+  --tree-control-width: calc(var(--ole-spacing-24) + var(--ole-spacing-4));
+  --tree-pill-start: calc(var(--tree-item-indent) + var(--tree-control-width));
+  --tree-first-guide-height: 0%;
+  --tree-second-guide-height: 0%;
+  --tree-elbow-start: 0px;
+  --tree-elbow-width: 0px;
+  position: relative;
+  isolation: isolate;
+  justify-self: start;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: calc(var(--ole-spacing-32) + var(--ole-spacing-2));
+  padding-block: var(--ole-spacing-2);
+  padding-inline-end: var(--tree-pill-padding);
+  column-gap: calc(var(--tree-pill-padding) + var(--ole-spacing-12) + var(--ole-spacing-6));
+  background-color: transparent;
+  background-image:
+    linear-gradient(var(--ole-border-subtle), var(--ole-border-subtle)),
+    linear-gradient(var(--ole-border-subtle), var(--ole-border-subtle)),
+    linear-gradient(var(--ole-border-subtle), var(--ole-border-subtle));
+  background-repeat: no-repeat;
+  background-position:
+    var(--tree-guide-edge) 0,
+    calc(var(--tree-guide-edge) + var(--ole-spacing-16)) 0,
+    var(--tree-elbow-start) 50%;
+  background-size:
+    var(--ole-border-width) var(--tree-first-guide-height),
+    var(--ole-border-width) var(--tree-second-guide-height),
+    var(--tree-elbow-width) var(--ole-border-width);
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-expanded] {
+  --tree-control-width: var(--ole-control-height-sm);
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-level="2"] {
+  --tree-item-indent: var(--ole-spacing-16);
+  --tree-first-guide-height: 50%;
+  --tree-elbow-start: var(--tree-guide-edge);
+  --tree-elbow-width: var(--ole-spacing-8);
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-level="3"] {
+  --tree-item-indent: var(--ole-spacing-32);
+  --tree-second-guide-height: 50%;
+  --tree-elbow-start: calc(var(--tree-guide-edge) + var(--ole-spacing-16));
+  --tree-elbow-width: calc(var(--tree-pill-start) - var(--tree-elbow-start) - var(--ole-spacing-4));
+}
+
+/* Tree emits flat rows. A vertical guide continues only as far as its last sibling. */
+.course-tree-directory [data-slot="tree-item"]:is([aria-level="2"], [aria-level="3"]):has(~ [aria-level="2"]) {
+  --tree-first-guide-height: 100%;
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-level="3"]:has(+ [aria-level="3"]) {
+  --tree-second-guide-height: 100%;
+}
+
+.course-tree-directory [data-slot="tree-item"]::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset-block: var(--ole-spacing-2);
+  inset-inline: var(--tree-pill-start) 0;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-surface-layer-2);
+}
+
+.course-tree-directory [data-slot="tree-item"]:hover::before {
+  background: var(--ole-surface-hover);
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-selected="true"] {
+  color: var(--ole-action-primary-fg);
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-selected="true"]::before {
+  border-color: transparent;
+  background: var(--ole-action-primary-bg-selected);
+}
+
+.course-tree-directory [data-slot="tree-item"]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--tree-pill-start) + var(--tree-pill-padding));
+  inline-size: var(--ole-spacing-12);
+  block-size: var(--ole-spacing-12);
+  border: var(--ole-border-width) solid currentColor;
+  border-radius: var(--ole-radius-xs);
+  color: var(--ole-text-secondary);
+  translate: 0 -50%;
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-level="1"]::after {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: var(--ole-spacing-2) 0;
+  background-size: var(--ole-border-width) 100%;
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-level="2"]::after {
+  inline-size: var(--ole-spacing-8);
+  block-size: var(--ole-spacing-8);
+  margin-inline-start: var(--ole-spacing-2);
+  rotate: 45deg;
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-level="3"]::after {
+  inline-size: var(--ole-spacing-8);
+  block-size: var(--ole-spacing-8);
+  margin-inline-start: var(--ole-spacing-2);
+  border-radius: var(--ole-radius-pill);
+  background: currentColor;
+}
+
+.course-tree-directory [data-slot="tree-item"][aria-selected="true"]::after {
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .course-tree-directory [data-slot="tree-item"][aria-selected="true"]::before {
+    border-color: Highlight;
+  }
+}
