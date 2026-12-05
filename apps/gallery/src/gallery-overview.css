@@ -46,6 +46,7 @@
   table-layout: fixed;
 }
 
+.gallery-overview-number-col { inline-size: 3rem; }
 .gallery-overview-category-col { inline-size: min(18cqi, 11rem); }
 .gallery-overview-components-col { inline-size: 42%; }
 
@@ -65,6 +66,14 @@
   white-space: normal;
   font-weight: 400;
   line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
+.gallery-overview-table :is(th, td).gallery-overview-number {
+  padding-inline: var(--ole-spacing-8);
+  color: var(--ole-text-secondary);
+  text-align: end;
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  white-space: nowrap;
 }
 
 .gallery-overview-table tr { border-color: var(--ole-border-subtle); }

@@ -6,6 +6,7 @@ import { ArrowUpRight, ChevronDown, X } from "lucide-react";
 import { featuredSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
+import { galleryNumberFor } from "./gallery-numbering";
 import { galleryOverviewCategories, overviewCategoryUrl, readOverviewCategory, specimenHref } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { specimenProfiles } from "./specimen-profiles";
@@ -44,8 +45,11 @@ export function GalleryOverview() {
   const requireInlineDebug = url.searchParams.get("overview-debug") === "inline";
   const category = readOverviewCategory(url);
   const selectedCategory = galleryOverviewCategories.find(({ id }) => id === category)!;
-  const entries = selectedCategory.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
-    (!requireInlineDebug || specimenProfiles[canonicalId]?.inlineDebug));
+  const entries = selectedCategory.entries
+    .filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
+      (!requireInlineDebug || specimenProfiles[canonicalId]?.inlineDebug))
+    .map((entry) => ({ ...entry, galleryNumber: galleryNumberFor(entry.canonicalId) }))
+    .sort((left, right) => left.galleryNumber - right.galleryNumber);
 
   function changeCategory(value: string) {
     navigate(overviewCategoryUrl(url, value));
@@ -67,19 +71,21 @@ export function GalleryOverview() {
         render={<div className="gallery-overview-region rounded-xl border border-border bg-background overflow-hidden"
           role="region" aria-label="样例索引表格区域" tabIndex={0} />}>
         <colgroup>
+          <col className="gallery-overview-number-col" />
           <col />
           <col className="gallery-overview-desktop gallery-overview-category-col" />
           <col className="gallery-overview-components-col" />
         </colgroup>
         <TableHeader className="bg-muted">
           <TableRow>
+            <TableHead scope="col" className="gallery-overview-number">编号</TableHead>
             <TableHead scope="col">样例 / ID</TableHead>
             <TableHead scope="col" className="gallery-overview-desktop">类别</TableHead>
             <TableHead scope="col" className="gallery-overview-components-cell">公开 API</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {entries.map(({ canonicalId, example, group }) => {
+          {entries.map(({ canonicalId, example, group, galleryNumber }) => {
             const profile = specimenProfiles[canonicalId];
             if (!profile) throw new Error(`Missing Overview profile for ${canonicalId}`);
             const featured = featuredSpecimen(canonicalId);
@@ -89,6 +95,7 @@ export function GalleryOverview() {
               ? [...new Set([...profile.components, ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? [])])]
               : profile.components;
             return <TableRow key={canonicalId} data-specimen-id={canonicalId}>
+              <TableCell className="gallery-overview-number">{galleryNumber}</TableCell>
               <th scope="row">
                 <a className="gallery-overview-link" href={specimenHref(canonicalId)}>
                   <span>{title}<ArrowUpRight size={14} aria-hidden="true" /></span>
