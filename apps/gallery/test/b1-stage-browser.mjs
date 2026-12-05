@@ -158,6 +158,7 @@ test("form companion fields keep readonly and nested Escape behavior in the pape
     await stage.getByRole("button", { name: "更多日期选项" }).click();
     const outer = stage.getByRole("dialog", { name: "更多日期选项", exact: true });
     const nested = outer.locator("[data-date-picker-trigger]");
+    const initialWidth = await outer.evaluate((node) => node.offsetWidth);
     await nested.click();
     const inner = stage.getByRole("dialog", { name: "补考日期", exact: true });
     await inner.waitFor();
@@ -171,6 +172,17 @@ test("form companion fields keep readonly and nested Escape behavior in the pape
     await page.keyboard.press("Escape");
     await outer.waitFor({ state: "hidden" });
     await focused(page, stage.getByRole("button", { name: "更多日期选项" }));
+    await stage.getByRole("button", { name: "更多日期选项" }).click();
+    await nested.click();
+    await inner.locator('[data-day="2026-12-22"] button').click();
+    await inner.waitFor({ state: "hidden" });
+    await focused(page, nested);
+    assert.match(await nested.innerText(), /12月22日/);
+    assert.equal(await outer.evaluate((node) => node.offsetWidth), initialWidth);
+    await page.keyboard.press("Escape");
+    await outer.waitFor({ state: "hidden" });
+    await stage.getByRole("button", { name: "更多日期选项" }).click();
+    assert.match(await nested.innerText(), /12月22日/);
   }, "dark",
 ));
 
@@ -182,6 +194,10 @@ test("desktop date presets show the calendar beside shortcuts and share blocked 
     await overlay.waitFor();
     assert.match(await trigger.innerText(), /12月10日/);
     await overlay.getByRole("grid", { name: "2026 年 12 月" }).waitFor();
+    assert.equal(await trigger.evaluate((node) => node.offsetHeight), 38);
+    const positionerTransition = await overlay.evaluate((node) =>
+      getComputedStyle(node.closest('[data-slot="popover-positioner"]')).transitionProperty);
+    assert.doesNotMatch(positionerTransition, /\b(all|top|left|bottom|right|transform|translate)\b/);
     assert.equal(await overlay.locator('[data-day="2026-12-05"][data-today]').count(), 1);
     assert.equal(await overlay.locator('[data-day="2026-12-10"][data-selected]').count(), 1);
     await assertDateAlignment(trigger, overlay);

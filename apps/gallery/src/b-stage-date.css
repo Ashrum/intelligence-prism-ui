@@ -46,6 +46,12 @@
   min-inline-size: 0;
 }
 
+/* The positioner switches from fixed to canvas-relative coordinates on open.
+   Snap to its anchor and let the popup animate opacity and scale. */
+[data-date-stage-portal] [data-slot="popover-positioner"] {
+  transition-property: none;
+}
+
 [data-date-stage-portal] [data-slot="popover-popup"]:has(.b-stage-date-calendar) {
   inline-size: var(--b-stage-date-width);
 }
@@ -69,6 +75,11 @@
     --b-stage-date-width: 22.75rem;
     --b-stage-date-actions-width: 6.25rem;
     --b-stage-date-panel-gap: var(--ole-spacing-12);
+  }
+
+  /* Match the 38px desktop date trigger in the GAL-02.2 reference. */
+  [data-ole-density="default"] .b-stage-date-specimen [data-date-picker-trigger] {
+    min-block-size: 38px;
   }
 
   [data-date-stage-portal] [data-current]:has(> .b-stage-date-calendar) {
@@ -100,4 +111,8 @@
   .b-stage-date-calendar + div > button:last-child {
     margin-block-start: var(--ole-spacing-8);
   }
+}
+
+.b-stage-date-more-popup {
+  inline-size: min(14rem, var(--available-width, 100vi));
 }

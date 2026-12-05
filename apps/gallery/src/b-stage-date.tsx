@@ -3,6 +3,7 @@ import {
   Button, DatePicker, DateRangePicker, Field, FieldDescription, FieldError, FieldLabel, Input,
   Popover, PopoverPopup, PopoverTrigger, PortalScope, type DateRange,
 } from "@ole/ui";
+import { ChevronDown } from "lucide-react";
 import "./b-stage-date.css";
 
 const demoDate = (day: number) => new Date(2026, 11, day);
@@ -43,47 +44,49 @@ export default function DateStage({ state }: { state: string }) {
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
   const [date, setDate] = useState<Date | undefined>(() => state === "error" ? undefined : examDate);
   const [range, setRange] = useState<DateRange | undefined>(() => state === "range" ? examRange : undefined);
+  const [makeupDate, setMakeupDate] = useState<Date>();
   const [open, setOpen] = useState(state === "open" || state === "range");
   const [popupSpace, setPopupSpace] = useState(0);
   const error = state === "error" && !date;
 
   useEffect(() => {
     const anchor = field.current;
-    if (!anchor || !portal) return;
+    const host = portal;
+    if (!anchor || !host) return;
     let frame: number | undefined;
-    const popupResize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(schedule);
     const tracked = new Set<HTMLElement>();
-    function measure() {
+    const measure = () => {
       frame = undefined;
-      const popups = Array.from(portal!.querySelectorAll<HTMLElement>(
-        '[data-slot="popover-popup"]:not([data-ending-style])',
-      )).filter((el) => el.getClientRects().length > 0);
-      for (const popup of tracked) if (!popups.includes(popup)) {
-        popupResize.unobserve(popup);
-        tracked.delete(popup);
+      const positioners = Array.from(host.querySelectorAll<HTMLElement>('[data-slot="popover-positioner"][data-open]'));
+      for (const positioner of tracked) if (!positioners.includes(positioner)) {
+        resize.unobserve(positioner);
+        tracked.delete(positioner);
       }
-      for (const popup of popups) if (!tracked.has(popup)) {
-        popupResize.observe(popup);
-        tracked.add(popup);
+      for (const positioner of positioners) if (!tracked.has(positioner)) {
+        resize.observe(positioner);
+        tracked.add(positioner);
       }
-      // Reserve the portion after the field within the measured specimen.
-      // The shared viewport margins already provide clearance below it.
-      const fieldBottom = anchor!.getBoundingClientRect().bottom;
-      setPopupSpace(Math.max(0, ...popups.map((popup) => Math.ceil(popup.getBoundingClientRect().bottom - fieldBottom))));
-    }
+      // Reserve the open layers below the field using their layout bounds.
+      const fieldBottom = anchor.getBoundingClientRect().bottom;
+      const popupBottom = Math.max(fieldBottom, ...positioners
+        .filter((positioner) => positioner.style.opacity !== "0")
+        .map((positioner) => positioner.getBoundingClientRect().bottom));
+      setPopupSpace(Math.ceil(popupBottom - fieldBottom));
+    };
     function schedule() {
       if (frame === undefined) frame = requestAnimationFrame(measure);
     }
-    const popups = new MutationObserver(schedule);
-    popups.observe(portal, {
+    const changes = new MutationObserver(schedule);
+    changes.observe(host, {
       childList: true, subtree: true, attributes: true,
-      attributeFilter: ["data-ending-style", "data-side", "style"],
+      attributeFilter: ["data-open", "style"],
     });
-    popupResize.observe(anchor);
+    resize.observe(anchor);
     schedule();
     return () => {
-      popupResize.disconnect();
-      popups.disconnect();
+      resize.disconnect();
+      changes.disconnect();
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [portal]);
@@ -119,9 +122,15 @@ export default function DateStage({ state }: { state: string }) {
                 <Input size="sm" placeholder="备注（选填）" />
               </Field>
               <Popover>
-                <PopoverTrigger render={<Button variant="ghost" size="sm" />}>更多日期选项</PopoverTrigger>
-                <PopoverPopup align="start" aria-label="更多日期选项">
-                  <DatePicker label="补考日期" calendarProps={calendar} />
+                <PopoverTrigger render={<Button variant="ghost" size="sm" className="group/date-options aria-expanded:bg-accent" />}>
+                  更多日期选项 <ChevronDown aria-hidden="true" className="group-aria-expanded/date-options:rotate-180" />
+                </PopoverTrigger>
+                <PopoverPopup align="end" aria-label="更多日期选项" className="b-stage-date-more-popup">
+                  <Field className="b-stage-date-field">
+                    <FieldLabel>补考日期</FieldLabel>
+                    <DatePicker label="补考日期" value={makeupDate} onValueChange={setMakeupDate}
+                      className="w-full" calendarProps={calendar} />
+                  </Field>
                 </PopoverPopup>
               </Popover>
             </div>
