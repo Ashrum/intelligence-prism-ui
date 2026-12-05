@@ -87,17 +87,18 @@ function GradingClassFilter({ preset }: { preset: SelectPreset }) {
       aria-labelledby={titleId}
       data-select-specimen={preset}
       data-stage-specimen=""
-      className="mx-auto grid w-full min-w-0 max-w-lg gap-3 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground"
+      className="@container mx-auto grid w-full min-w-0 max-w-lg gap-3 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={multi
+        ? "grid items-start gap-3 @xs:grid-cols-[minmax(0,1fr)_12rem]"
+        : "flex flex-wrap items-start justify-between gap-3"}>
         <div className="grid min-w-0 gap-1">
           <h2 id={titleId} className="text-ui-action font-semibold">待批阅任务</h2>
           <p role="status" className="text-ui-meta text-muted-foreground tabular-nums">
-            {activeClassLabel}
-            {" · "}{results.length} 项
+            {multi ? "共 " : `${activeClassLabel} · `}{results.length} 项
           </p>
         </div>
-        <Field disabled={disabled} className="w-48 min-w-0 max-w-full gap-1.5">
+        <Field disabled={disabled} className={multi ? "min-w-0 gap-1.5" : "w-48 min-w-0 max-w-full gap-1.5"}>
           {multi ? (
             <>
               <div className="flex items-center justify-between gap-2">

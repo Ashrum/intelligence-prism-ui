@@ -35,6 +35,33 @@ function clickTwice(locator) {
   return locator.evaluate((element) => { element.click(); element.click(); });
 }
 
+test("multi-class Select keeps its trigger and open list anchored as classes change", () => scenario(
+  "select?state=multi", { width: 1440, height: 960 }, async (page) => {
+    const specimen = page.locator('[data-select-specimen="multi"]');
+    const trigger = specimen.getByRole("combobox", { name: "班级筛选" });
+    const tasks = specimen.getByRole("listitem");
+    await trigger.click();
+    const popup = page.getByRole("listbox");
+    await popup.waitFor();
+    const start = await trigger.boundingBox();
+    const popupStart = await popup.boundingBox();
+    const [first, second, third] = ["七年级（1）班", "八年级（2）班", "七年级（2）班"];
+
+    for (const [label, count] of [[first, 1], [second, 3], [third, 3], [first, 2], [second, 0], [third, 3]]) {
+      await page.getByRole("option", { name: label, exact: true }).click();
+      assert.equal(await tasks.count(), count);
+      const box = await trigger.boundingBox();
+      assert.ok(Math.abs(box.x - start.x) <= 1 && Math.abs(box.y - start.y) <= 1,
+        `Toggling ${label} moved the multi-class filter from (${start.x}, ${start.y}) to (${box.x}, ${box.y})`);
+      const popupBox = await popup.boundingBox();
+      assert.ok(popupBox && Math.abs(popupBox.x - popupStart.x) <= 1 && Math.abs(popupBox.y - popupStart.y) <= 1,
+        `Toggling ${label} moved the open listbox`);
+    }
+    await page.keyboard.press("Escape");
+    await focused(page, trigger);
+  },
+));
+
 test("textarea presets share the saved note and reset to the example", () => scenario(
   "textarea", { width: 1440, height: 960 }, async (page) => {
     const stage = page.locator("[data-stage-specimen]");

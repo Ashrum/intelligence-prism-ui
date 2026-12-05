@@ -133,7 +133,8 @@
   align-items: start;
 }
 
-.b-stage[data-inspector-open] [data-stage-scene="autocomplete"] [data-slot="ruler-sheet-canvas"] {
+.b-stage[data-inspector-open] [data-stage-scene="autocomplete"] [data-slot="ruler-sheet-canvas"],
+.b-stage[data-inspector-open] [data-stage-scene="select"] [data-slot="ruler-sheet-canvas"]:has([data-select-specimen="multi"]) {
   align-items: start;
 }
 
