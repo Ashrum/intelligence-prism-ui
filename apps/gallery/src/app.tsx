@@ -70,7 +70,7 @@ import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demo
 import { UploadFeedbackDemo } from "./file-upload-demo";
 import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
-import { galleryHref, type GalleryEntry } from "./gallery-routes";
+import { specimenHref, type GalleryEntry } from "./gallery-routes";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { Foundations } from "./pack-a-demos";
 import { ControlExamples } from "./controls-stage";
@@ -261,7 +261,7 @@ function OverlaysContent() {
           </PopoverPopup>
         </Popover>
         <PreviewCard>
-          <PreviewCardTrigger href={galleryHref("#data")} className="inline-flex min-h-(--ole-interaction-min-hit-target) items-center text-ui-action underline underline-offset-4">
+          <PreviewCardTrigger href={specimenHref("data", "")} className="inline-flex min-h-(--ole-interaction-min-hit-target) items-center text-ui-action underline underline-offset-4">
             Preview assignments
           </PreviewCardTrigger>
           <PreviewCardPopup>View assignment titles, subjects and review statuses.</PreviewCardPopup>
