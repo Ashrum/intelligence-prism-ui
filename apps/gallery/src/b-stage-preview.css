@@ -1,5 +1,7 @@
 .b-stage { min-inline-size: 0; display: grid; gap: var(--ole-spacing-16); }
 .specimen-shell[data-engineering-stage] .specimen-title {
+  inline-size: fit-content;
+  max-inline-size: 100%;
   font-size: var(--ole-typography-scale-page-title-font-size);
   font-weight: var(--ole-typography-scale-page-title-font-weight);
   line-height: var(--ole-typography-scale-page-title-line-height);

@@ -163,7 +163,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
   const caption = <header className="specimen-caption" data-specimen-caption="" data-visual-scope="chrome">
       <div className="specimen-caption-text">
         <h1 id="specimen-title" tabIndex={-1} className="specimen-title">{example.label}</h1>
-        <p className="specimen-purpose">{golden ? "回复教学澄清问题，保留附件草稿，并按原稿续发未送达的消息。" : example.action}</p>
+        <p className="specimen-purpose">{example.action}</p>
       </div>
       <div className="specimen-caption-actions">
         <Badge size="sm" variant="outline" data-typography-role="metadata" className="font-mono text-muted-foreground">@ole/ui@{source.uiVersion}</Badge>
