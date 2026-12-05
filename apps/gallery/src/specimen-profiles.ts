@@ -10,7 +10,7 @@ export interface SpecimenProfile {
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   button: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Button", "Card", "Field", "Input", "Group", "Progress", "ProgressLabel", "ProgressTrack", "ProgressIndicator"],
+    components: ["Button", "Card", "Field", "Input", "Group", "Progress", "ProgressLabel", "ProgressTrack", "ProgressIndicator", "Table"],
   },
   menu: {
     layout: "wide", stageMode: "auto", inlineDebug: false,

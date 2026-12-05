@@ -160,7 +160,7 @@ function Controls() {
           </AccordionItem>
         </Accordion>
         <div className="pilot-form-links" lang="zh">
-          <Button variant="link" size="sm" render={<a href={galleryHref("#inline-submission")} />}>原位保存草稿</Button>
+          <Button variant="link" size="sm" render={<a href={galleryHref("?view=specimen&state=draft#button")} />}>原位保存草稿</Button>
           <Button variant="link" size="sm" render={<a href={galleryHref("?fixture=form")} />}>评分规则表单</Button>
         </div>
       </div>

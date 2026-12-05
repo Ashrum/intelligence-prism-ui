@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type Ref
 import { ShowcaseFrame } from "./showcase-frame";
 import "./forms-paper-pilots.css";
 
-const inlineDraft = { title: "一次函数复习" };
+export const assignmentDraftExample = { title: "一次函数复习" };
 
 export function useTitleSubmission<Draft extends { title: string }>(initialDraft: Draft) {
   const [draft, setDraft] = useState(initialDraft);
@@ -119,27 +119,35 @@ export function SubmissionTitleField({ id, label, value, error, description, inp
   );
 }
 
-export function InlineSubmissionDemo() {
-  const submission = useTitleSubmission(inlineDraft);
-  const { draft, invalid, pendingAction, receipt, titleInput, updateDraft, submit, reset } = submission;
+export function AssignmentDraftForm({ submission }: {
+  submission: ReturnType<typeof useTitleSubmission<typeof assignmentDraftExample>>;
+}) {
+  const { draft, invalid, pendingAction, receipt, titleInput, updateDraft, submit } = submission;
   const busy = pendingAction !== undefined;
   const status = busy ? "正在保存草稿。"
     : receipt === undefined ? "草稿待保存。"
     : receipt.draft.title.trim() === draft.title.trim() ? "草稿已保存。" : "标题已修改，等待保存。";
 
   return (
-    <ShowcaseFrame id="inline-submission" title="保存与提交 · 按钮忙碌" token="Button / Field" onReset={reset}>
-      <SubmissionForm className="grid min-w-0 max-w-md gap-3" onSubmit={() => submit("save")}>
-        <SubmissionTitleField label="作业标题" value={draft.title} inputRef={titleInput}
-          error={invalid ? "请输入作业标题。" : undefined} onChange={(title) => updateDraft({ title })} />
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" className="w-32" loading={busy}>
-            {busy ? "正在保存" : "保存草稿"}
-          </Button>
-          <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground"
-            data-submission-receipts={receipt?.count ?? 0}>{status}</p>
-        </div>
-      </SubmissionForm>
+    <SubmissionForm className="grid min-w-0 max-w-md gap-3" onSubmit={() => submit("save")}>
+      <SubmissionTitleField label="作业标题" value={draft.title} inputRef={titleInput}
+        error={invalid ? "请输入作业标题。" : undefined} onChange={(title) => updateDraft({ title })} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" className="w-32" loading={busy}>
+          {busy ? "正在保存" : "保存草稿"}
+        </Button>
+        <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground"
+          data-submission-receipts={receipt?.count ?? 0}>{status}</p>
+      </div>
+    </SubmissionForm>
+  );
+}
+
+export function InlineSubmissionDemo() {
+  const submission = useTitleSubmission(assignmentDraftExample);
+  return (
+    <ShowcaseFrame id="inline-submission" title="保存与提交 · 按钮忙碌" token="Button / Field" onReset={submission.reset}>
+      <AssignmentDraftForm submission={submission} />
     </ShowcaseFrame>
   );
 }

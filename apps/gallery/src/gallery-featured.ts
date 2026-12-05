@@ -42,7 +42,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "button",
     title: "按钮",
-    description: "比较按钮的外观与尺寸，复制作业链接，或查看班级复核结果的导出进度。",
+    description: "对照按钮的默认、加载中与禁用样式，体验作业分享、草稿保存与导出。",
     api: "@ole/ui · Button",
   },
   {

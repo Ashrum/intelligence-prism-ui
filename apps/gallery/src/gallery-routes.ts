@@ -67,6 +67,8 @@ export function galleryHref(path = "") {
 }
 
 export function galleryReferenceHref(href: string) {
+  const entry = entriesByLegacyHref.get(href);
+  if (entry) return specimenHref(entry.canonicalId, "");
   return /^(?:\.\/|[?#])/.test(href) ? galleryHref(href) : href;
 }
 
@@ -159,16 +161,6 @@ export function specimenHref(canonicalId: string, currentSearch = window.locatio
   if (group) params.set("group", group);
   for (const [key, value] of sampleParameters(canonicalId, currentSearch)) params.set(key, value);
   return galleryHref(`?${params}#${encodeURIComponent(canonicalId)}`);
-}
-
-export function legacyHrefForEntry(entry: GalleryEntry, currentSearch = window.location.search) {
-  const target = new URL(galleryReferenceHref(entry.legacyHref), window.location.origin);
-  if (isStageId(entry.canonicalId)) {
-    if (entry.kind === "sample") target.searchParams.set("view", "components");
-  } else {
-    for (const [key, value] of sampleParameters(entry.canonicalId, currentSearch)) target.searchParams.set(key, value);
-  }
-  return `${target.pathname}${target.search}${target.hash}`;
 }
 
 export const embeddedHostParameter = "gallery-host";

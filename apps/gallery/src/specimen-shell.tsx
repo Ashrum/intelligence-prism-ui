@@ -13,7 +13,7 @@ import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets"
 import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
 import { isStageId } from "./b-stage-routes";
-import { galleryHref, galleryRouteGroups, goldenSpecimenId, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
+import { galleryHref, galleryRouteGroups, goldenSpecimenId, previewHref, type GalleryEntry } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
 import { specimenProfiles } from "./specimen-profiles";
@@ -99,7 +99,7 @@ function AcceptanceDetails({ entry }: { entry: GalleryEntry }) {
     <div><dt>业务验收</dt><dd>未验证</dd></div>
     {source.revision && <div><dt>组件仓源码</dt><dd><code>{source.revision}</code></dd></div>}
     {source.unbound && <div><dt>源码依据</dt><dd>{source.unbound}</dd></div>}
-    <div><dt>原入口</dt><dd><a href={legacyHrefForEntry(entry)}>打开原样例</a></dd></div>
+    <div><dt>样例标识</dt><dd><code>{entry.canonicalId}</code></dd></div>
   </dl>;
 }
 

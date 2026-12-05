@@ -7,15 +7,14 @@ import {
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DemoSection } from "./demo-section";
-import { componentDirectorySearchId } from "./gallery-index";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
-import { galleryHref } from "./gallery-routes";
+import { galleryHref, specimenHref } from "./gallery-routes";
 import { GradingRecordsTabs, ReviewPeriodTabs } from "./tabs-specimen";
 import { GradingReminderDot } from "./teacher-topbar-demo";
 
 function navigationHref(destination: "question-bank" | "papers" | "review") {
-  return `?navigation=${destination}#navigation-buttons`;
+  return specimenHref("navigation-buttons", `?navigation=${destination}`);
 }
 
 export function NavigationButtonsDemo() {
@@ -59,8 +58,8 @@ export function NavigationButtonsDemo() {
       </div>
       <div className="flex flex-wrap gap-(--ole-inline-gap)">
         <Button size="icon-sm" variant="outline" aria-label="返回组件目录"
-          render={<a href={galleryHref(`#${componentDirectorySearchId}`)} />}><ArrowLeft aria-hidden="true" /></Button>
-        <Button size="sm" variant="outline" render={<a href={galleryHref(resourcesActive ? "?fixture=list" : "?fixture=grading")} />}>
+          render={<a href={galleryHref("?view=library")} />}><ArrowLeft aria-hidden="true" /></Button>
+        <Button size="sm" variant="outline" render={<a href={specimenHref(resourcesActive ? "list" : "grading", "")} />}>
           {resourcesActive ? "打开清单样例" : "打开批阅样例"}
         </Button>
       </div>
@@ -73,9 +72,9 @@ export function BreadcrumbDemo() {
     <DemoSection id="breadcrumbs" title="面包屑 · Breadcrumb" lang="zh">
       <Breadcrumb aria-label="试卷所在位置">
         <BreadcrumbList>
-          <BreadcrumbItem><BreadcrumbLink href={galleryHref(navigationHref("papers"))}>教学资源</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href={navigationHref("papers")}>教学资源</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbLink href={galleryHref("?fixture=list")}>试卷库</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href={specimenHref("list", "")}>试卷库</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem className="min-w-0">
             <BreadcrumbPage className="wrap-anywhere">八年级数学上册阶段复习试卷</BreadcrumbPage>
@@ -91,7 +90,7 @@ export function TabsDemo() {
     <DemoSection id="tabs" title="标签页 · Tabs" lang="zh">
       <GradingRecordsTabs />
       <ReviewPeriodTabs />
-      <Button size="sm" variant="outline" className="justify-self-start" render={<a href={galleryHref("?fixture=list")} />}>
+      <Button size="sm" variant="outline" className="justify-self-start" render={<a href={specimenHref("list", "")} />}>
         打开窄屏切换示例
       </Button>
     </DemoSection>

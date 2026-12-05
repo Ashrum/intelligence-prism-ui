@@ -4,26 +4,26 @@ import {
 } from "@ole/ui";
 import { Check, Copy, Download, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { galleryHref } from "./gallery-routes";
+import { specimenHref } from "./gallery-routes";
+import ButtonStates from "./button-states";
+import { assignmentDraftExample, AssignmentDraftForm, useTitleSubmission } from "./inline-submission-demo";
 
 const actions: readonly {
   variant: NonNullable<ButtonProps["variant"]>;
   label: string;
   receipt?: string;
-  href?: string;
+  href?: () => string;
   particle?: string;
-  disabled?: boolean;
 }[] = [
   { variant: "default", label: "保存草稿", receipt: "草稿已保存。", particle: "p-button-1" },
   { variant: "outline", label: "预览讲评单", receipt: "已选择讲评单预览。", particle: "p-button-2" },
   { variant: "secondary", label: "复制草稿", receipt: "已创建草稿副本。", particle: "p-button-3" },
   { variant: "ghost", label: "取消", receipt: "已取消本次编辑。", particle: "p-button-6" },
-  { variant: "link", label: "查看导航样例", href: "?view=specimen#navigation-buttons", particle: "p-button-7" },
+  { variant: "link", label: "教师工作台标签页", href: () => specimenHref("tabs", "?state=workspace"), particle: "p-button-7" },
   { variant: "destructive", label: "移除草稿", receipt: "示例草稿已移除。", particle: "p-button-4" },
   { variant: "destructive-outline", label: "清空选择", receipt: "已清空所选作业。", particle: "p-button-5" },
   { variant: "ai", label: "生成复核摘要", receipt: "已选择生成复核摘要。" },
   { variant: "magenta", label: "接管复核", receipt: "示例已转为教师复核。" },
-  { variant: "default", label: "发布讲评", disabled: true, particle: "p-button-12" },
 ];
 
 const textSizes = [
@@ -56,14 +56,15 @@ function ButtonOverview() {
       <CardTitle id={titleId} render={<h3 />} className="text-ui-body">按钮规格</CardTitle>
     </CardHeader>
     <CardPanel className="grid min-w-0 gap-4 p-5">
+      <ButtonStates overview />
       <div className="grid min-w-0 gap-2">
-        <h4 className={specSection}>变体与禁用</h4>
+        <h4 className={specSection}>按钮变体</h4>
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
-          {actions.map(({ variant, label, receipt, href, particle, disabled }) =>
+          {actions.map(({ variant, label, receipt, href, particle }) =>
             <div key={label} className="grid min-w-0 content-start gap-1.5 rounded-md border border-border p-2">
-              <dt className={specLabel}>{disabled ? "disabled" : variant}</dt>
-              <dd><Button variant={variant} disabled={disabled} data-coss-particle={particle}
-                render={href ? <a href={galleryHref(href)} /> : undefined}
+              <dt className={specLabel}>{variant}</dt>
+              <dd><Button variant={variant} data-coss-particle={particle}
+                render={href ? <a href={href()} /> : undefined}
                 onClick={receipt ? () => setReceipt(receipt) : undefined}>{label}</Button></dd>
             </div>)}
         </dl>
@@ -102,7 +103,9 @@ function AssignmentLinkButton() {
   const fieldId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
-  const assignmentHref = new URL(galleryHref("?view=specimen#inline-submission"), window.location.href).href;
+  const assignmentUrl = new URL(specimenHref("button", ""), window.location.href);
+  assignmentUrl.searchParams.set("state", "draft");
+  const assignmentHref = assignmentUrl.href;
   const copied = copyState === "copied";
   const CopyIcon = copied ? Check : Copy;
 
@@ -121,7 +124,7 @@ function AssignmentLinkButton() {
   return <Card aria-labelledby={titleId} render={<section />} className={`${scene} max-w-md`} data-stage-specimen="" data-coss-particle="p-button-36">
     <CardHeader className="p-5">
       <CardTitle id={titleId} render={<h3 />} className="text-ui-body">分享作业草稿</CardTitle>
-      <CardDescription>一次函数复习</CardDescription>
+      <CardDescription>{assignmentDraftExample.title}</CardDescription>
     </CardHeader>
     <CardPanel className="grid min-w-0 gap-3 p-5">
       <Field className="min-w-0">
@@ -132,12 +135,26 @@ function AssignmentLinkButton() {
         <Button variant="outline" onClick={copyLink} loading={copyState === "copying"}>
           <CopyIcon aria-hidden="true" />{copied ? "已复制" : "复制链接"}
         </Button>
-        <Button variant="ghost" render={<a href={assignmentHref} target="_blank" rel="noreferrer" />}>打开作业样例</Button>
+        <Button variant="ghost" render={<a href={assignmentHref} target="_blank" rel="noreferrer" />}>打开作业草稿</Button>
       </div>
       <p role="status" aria-atomic="true" className={receiptText}>
         {copied && "链接已复制到剪贴板。"}
         {copyState === "failed" && <span className="text-error-foreground">复制失败，已选中链接，可手动复制或重试。</span>}
       </p>
+    </CardPanel>
+  </Card>;
+}
+
+function AssignmentDraftButton() {
+  const titleId = useId();
+  const submission = useTitleSubmission(assignmentDraftExample);
+
+  return <Card aria-labelledby={titleId} render={<section />} className={`${scene} max-w-md`} data-stage-specimen="">
+    <CardHeader className="p-5">
+      <CardTitle id={titleId} render={<h3 />} className="text-ui-body">作业草稿</CardTitle>
+    </CardHeader>
+    <CardPanel className="p-5">
+      <AssignmentDraftForm submission={submission} />
     </CardPanel>
   </Card>;
 }
@@ -213,7 +230,9 @@ function ClassExportButton() {
 }
 
 export default function ButtonSpecimen({ state }: { state: string }) {
+  if (state === "states") return <ButtonStates />;
   if (state === "share") return <AssignmentLinkButton />;
+  if (state === "draft") return <AssignmentDraftButton />;
   if (state === "export") return <ClassExportButton />;
   return <ButtonOverview />;
 }

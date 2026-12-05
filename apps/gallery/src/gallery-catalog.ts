@@ -48,16 +48,16 @@ const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
-    { id: "button", label: "按钮", sample: demo("button-specimen"), exports: ["Button", "Card", "Field", "Input", "Progress", "Group"],
+    { id: "button", label: "按钮", sample: demo("button-specimen"), exports: ["Button", "Card", "Field", "Input", "Progress", "Group", "Table"],
       action: "比较按钮变体和尺寸，复制作业链接，或导出班级复核结果。",
-      states: "复制后显示反馈。模拟导出可观察进度、取消并重新开始。",
+      states: "九种按钮变体可并排比较默认、加载中和禁用状态，支持键盘查看内外焦点。可复制作业链接、保存示例草稿、取消或重试模拟导出。",
       options: [
         controlOptions("Button", { variant: ["outline", "secondary", "ghost", "link", "ai", "magenta", "destructive", "destructive-outline"], size: ["default"] }),
         controlOptions("Button", { variant: ["default"], size: ["xs", "sm", "default", "lg", "xl", "icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"] }),
       ],
-      related: [{ label: "按钮与字段", href: "?view=specimen&controls=buttons#controls" }, { label: "保存与提交", href: "?view=specimen#inline-submission" }],
+      related: [{ label: "按钮状态对照", href: "?view=specimen&state=states#button" }, { label: "保存作业草稿", href: "?view=specimen&state=draft#button" }],
       recipes: [...coss("button"), { label: "COSS Button Particles", href: "https://coss.com/ui/particles?tags=button" }],
-      implementation: [shared("coss/button")] },
+      implementation: [shared("coss/button"), demo("button-states"), demo("inline-submission-demo")] },
     { id: "card", label: "卡片", sample: demo("card-specimen"),
       exports: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardPanel", "CardFooter", "CardFrame", "Frame", "Table"],
       action: "查看任务、填写排考表单、整理教学资源和班级清单。",
@@ -224,7 +224,7 @@ export const componentGroups: GalleryGroup[] = [
       ],
       implementation: [shared("coss/button"), shared("coss/spinner"), shared("coss/skeleton"), shared("coss/progress")],
       recipes: coss("button", "skeleton", "progress"),
-      related: [{ label: "原位保存", href: "./#inline-submission" }, { label: "Agent 等待与审批", href: "./#agent-loading" },
+      related: [{ label: "原位保存", href: "?view=specimen&state=draft#button" }, { label: "Agent 等待与审批", href: "./#agent-loading" },
         { label: "图表加载与刷新", href: "./#data-textures" }] },
     { id: "agent-loading", label: "Agent 等待、输出与审批", sample: demo("agent-loading-demo"), exports: ["Button"], aiExports: ["AiStateChip", "AiTaskStateChip", "Message", "Confirmation"],
       action: "等待 Agent 响应、阅读流式草案、批准或拒绝", states: "等待首字、逐段输出、静态审批、批准与拒绝回执",

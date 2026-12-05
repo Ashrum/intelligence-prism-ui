@@ -9,7 +9,7 @@ import { GalleryDocumentationShell } from "./gallery-documentation-shell";
 import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import {
-  galleryHref, galleryLocationHref, legacyHrefForEntry, previewHref, readGalleryRoute, subscribeToGalleryLocation, type GalleryEntry,
+  galleryHref, galleryLocationHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
 import { featuredGroupForUrl } from "./gallery-featured";
 import { isStageId } from "./b-stage-routes";
@@ -112,7 +112,7 @@ export function App() {
     return embedded
       ? <EmbeddedDocument theme={theme} density={density} entry={entry}>{scene}</EmbeddedDocument>
       : <GalleryPreview theme={theme} density={density} preferences={preferences} title={entry.example.label}
-          legacyHref={legacyHrefForEntry(entry)}>{scene}</GalleryPreview>;
+          detailHref={specimenHref(entry.canonicalId)}>{scene}</GalleryPreview>;
   }
   if (route.kind === "agent-contract") {
     return <GalleryPreview theme={theme} density={density} preferences={preferences} title="Agent UI 0.7.0 候选">
@@ -125,8 +125,8 @@ export function App() {
     const { entry, preview } = route;
     const themeSelector = !embedded && <GallerySelect label="主题" options={themes} value={theme} onValueChange={changeTheme} />;
     const routeLink = !embedded && <Button type="button" size="sm" variant="ghost"
-      render={<a href={preview ? legacyHrefForEntry(entry) : previewHref(entry.canonicalId)} />}>
-      {preview ? "在原入口打开样例" : "独立预览"}
+      render={<a href={preview ? specimenHref(entry.canonicalId) : previewHref(entry.canonicalId)} />}>
+      {preview ? "返回样例详情" : "独立预览"}
     </Button>;
     const host = route.kind === "fixture" ? <LayoutFixtures initialFixture={route.fixtureId}
       preview={preview} embedded={embedded} theme={theme} density={density} themeSelector={themeSelector} routeLink={routeLink} />
@@ -144,7 +144,7 @@ export function App() {
   if (route.kind === "preview") {
     const { entry } = route;
     return <GalleryPreview key={entry.canonicalId} theme={theme} density={density} preferences={preferences}
-      title={`${entry.example.label} · 独立预览`} legacyHref={legacyHrefForEntry(entry)}
+      title={`${entry.example.label} · 独立预览`} detailHref={specimenHref(entry.canonicalId)}
       focusStage={entry.canonicalId === "top-bar" || entry.canonicalId === "workbench-search"}>
       {renderHomeSample(entry, true)}
     </GalleryPreview>;
