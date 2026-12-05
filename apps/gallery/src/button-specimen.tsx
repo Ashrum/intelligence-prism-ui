@@ -1,8 +1,8 @@
 import {
   Button, Card, CardDescription, CardHeader, CardPanel, CardTitle, Field, FieldLabel, Group,
-  GroupSeparator, Input, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, type ButtonProps,
+  GroupSeparator, Input, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, Spinner, type ButtonProps,
 } from "@ole/ui";
-import { Check, Copy, Download, Plus, X } from "lucide-react";
+import { Check, Copy, DownloadIcon, Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { specimenHref } from "./gallery-routes";
 import ButtonStates from "./button-states";
@@ -47,6 +47,22 @@ const specLabel = "break-words font-mono text-ui-meta text-muted-foreground";
 const specSection = "text-ui-meta font-medium";
 const sizeGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.25rem),1fr))] gap-3";
 
+const sampleGradesCsv = [
+  "\uFEFF学生,作业,得分",
+  "学生甲,一次函数单元练习,94",
+  "学生乙,一次函数单元练习,87",
+  "学生丙,一次函数单元练习,91",
+].join("\r\n");
+
+function downloadSampleGrades() {
+  const link = document.createElement("a");
+  link.href = `data:text/csv;charset=utf-8,${encodeURIComponent(sampleGradesCsv)}`;
+  link.download = "sample-grades.csv";
+  document.body.append(link);
+  link.click();
+  link.remove();
+}
+
 function ButtonOverview() {
   const [receipt, setReceipt] = useState("");
   const titleId = useId();
@@ -57,6 +73,26 @@ function ButtonOverview() {
     </CardHeader>
     <CardPanel className="grid min-w-0 gap-4 p-5">
       <ButtonStates overview />
+      <dl className="flex min-w-0 flex-wrap items-start gap-x-5 gap-y-2">
+        <div className="grid gap-1" data-button-composition="with-icon">
+          <dt className={specSection}>带图标</dt>
+          <dd>
+            <Button onClick={downloadSampleGrades}>
+              <DownloadIcon aria-hidden="true" />
+              下载示例成绩
+            </Button>
+          </dd>
+        </div>
+        <div className="grid gap-1" data-button-composition="loading-custom-composition">
+          <dt className={specSection}>自定义加载</dt>
+          <dd aria-busy="true">
+            <Button disabled>
+              <Spinner aria-hidden="true" />
+              正在生成讲评单
+            </Button>
+          </dd>
+        </div>
+      </dl>
       <div className="grid min-w-0 gap-2">
         <h4 className={specSection}>按钮变体</h4>
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
@@ -217,7 +253,7 @@ function ClassExportButton() {
       <Group aria-label="导出操作">
         <Button ref={start} variant="outline" loading={running} data-coss-particle="p-button-41"
           onClick={() => setJob({ status: "running", processed: 0 })}>
-          {!running && <Download aria-hidden="true" />}{exportLabels[job.status]}
+          {!running && <DownloadIcon aria-hidden="true" />}{exportLabels[job.status]}
         </Button>
         {running && <>
           <GroupSeparator />

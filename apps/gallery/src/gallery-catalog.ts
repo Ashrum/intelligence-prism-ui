@@ -48,16 +48,19 @@ const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
-    { id: "button", label: "按钮", sample: demo("button-specimen"), exports: ["Button", "Card", "Field", "Input", "Progress", "Group", "Table"],
-      action: "比较按钮变体和尺寸，复制作业链接，或导出班级复核结果。",
-      states: "九种按钮变体可并排比较默认、加载中和禁用状态，支持键盘查看内外焦点。可复制作业链接、保存示例草稿、取消或重试模拟导出。",
+    { id: "button", label: "按钮", sample: demo("button-specimen"), exports: ["Button", "Spinner", "Card", "Field", "Input", "Progress", "Group", "Table"],
+      action: "比较按钮变体和尺寸，下载示例成绩，复制作业链接，或导出班级复核结果。",
+      states: "可比较九种按钮的默认、加载中和禁用状态，查看图标按钮与自定义加载组合，用键盘对照内外焦点。可复制作业链接、保存示例草稿、取消或重试模拟导出。",
       options: [
         controlOptions("Button", { variant: ["outline", "secondary", "ghost", "link", "ai", "magenta", "destructive", "destructive-outline"], size: ["default"] }),
         controlOptions("Button", { variant: ["default"], size: ["xs", "sm", "default", "lg", "xl", "icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"] }),
       ],
       related: [{ label: "按钮状态对照", href: "?view=specimen&state=states#button" }, { label: "保存作业草稿", href: "?view=specimen&state=draft#button" }],
-      recipes: [...coss("button"), { label: "COSS Button Particles", href: "https://coss.com/ui/particles?tags=button" }],
-      implementation: [shared("coss/button"), demo("button-states"), demo("inline-submission-demo")] },
+      recipes: [...coss("button"),
+        { label: "COSS · 带图标", href: "https://coss.com/ui/docs/components/button#with-icon" },
+        { label: "COSS · 自定义加载", href: "https://coss.com/ui/docs/components/button#loading-custom-composition" },
+        { label: "COSS Button Particles", href: "https://coss.com/ui/particles?tags=button" }],
+      implementation: [shared("coss/button"), shared("coss/spinner"), demo("button-states"), demo("inline-submission-demo")] },
     { id: "card", label: "卡片", sample: demo("card-specimen"),
       exports: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardPanel", "CardFooter", "CardFrame", "Frame", "Table"],
       action: "查看任务、填写排考表单、整理教学资源和班级清单。",
