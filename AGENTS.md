@@ -13,7 +13,7 @@
 | Gallery 新增、重构、视觉小修或评审，公共组件外观或变体 | [DESIGN 全文（外参 §1、GAL-01 画廊范例与唯一产品样板 GR-01 §6）][design]、[施工解剖与审计 §4.5][anatomy]、[协同手册 §一（主审核确认开工边界）][dispatch]、[协同手册 §四（Gate A/B、M5）][gates] | 按手册 §四 |
 | 修改现有组件 / 选型或新增 | [手册 §0][router]、对应组件 Spec / [选型索引][selection]。涉及可见外观变化时加读首行视觉必读项 | `npm run check`、`npm test`，可见外观变化另验 Gate A/B |
 | Gallery 非视觉页面改动 | [手册 §0][router]、`OLE_工作台前端布局契约_v1.0.md` | `npm run check`、`npm test` |
-| Agent 组件 / 1B 准入 | [手册 §0][router]、`docs/agent/OLE_AGENT_FRONTEND_ARCHITECTURE_v1.2.md` / `docs/agent/plans/OLE_AGENT_ADMISSION_EVIDENCE.md`。涉及可见外观变化时加读首行视觉必读项 | `npm run check`、`npm test`，可见外观变化另验 Gate A/B，1B 加专项验收 |
+| Agent 组件 / 契约 / RFC / 1B 准入 | [手册 §0][router]、按任务读 `docs/agent/OLE_AGENT_FRONTEND_ARCHITECTURE_v1.2.md`、[契约与封板基线][baseline] 或 `docs/agent/plans/OLE_AGENT_ADMISSION_EVIDENCE.md`。可见外观变化加读首行 | 校验受影响引用与契约。组件实现跑 `npm run check`、`npm test`，可见外观变化另验 Gate A/B，1B 准入加专项验收 |
 | 跨机接管或验收闭环 | `AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md`、对应轨道账本 | 核验检查点与队列 |
 
 未写 `docs/` 的路径相对治理仓 `docs/governance/`。搜索默认排除 `docs/agent-interaction/evidence/`、`stages/`，Spec 与账本按对象点读。
@@ -31,6 +31,7 @@
 [dispatch]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#visual-dispatch
 [gates]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#visual-gates
 [router]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#0-任务总路由
+[baseline]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#step3-baseline
 [external]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md#1-入口与裁决
 [m1]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/00-architecture/layer-boundaries.md
 [selection]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/02-components/selection-guide.md
