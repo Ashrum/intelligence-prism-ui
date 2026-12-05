@@ -11,6 +11,12 @@
   --gallery-polish-floating: color-mix(in srgb, var(--ole-surface-hover) 91%, var(--ole-text-primary));
 }
 
+.gallery-library-stage,
+.b-stage-sheet[data-stage-background="grid"] {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ole-text-primary) 10%, transparent) 1px, transparent 1.5px);
+  background-size: var(--ole-spacing-16) var(--ole-spacing-16);
+}
+
 @font-face {
   font-family: Geist;
   src: url("./typefaces/Geist-Sans.woff2") format("woff2");

@@ -1,6 +1,5 @@
 .gallery-library {
   --library-stage-border: color-mix(in srgb, var(--ole-border-control), var(--ole-border-subtle) 60%);
-  --library-stage-dot: color-mix(in srgb, var(--ole-text-primary) 10%, transparent);
   --library-card-shadow: 0 1px 2px color-mix(in srgb, var(--ole-text-primary) 4%, transparent);
   display: grid;
   gap: var(--ole-spacing-20);
@@ -141,8 +140,6 @@
   padding: clamp(12px, 2.5cqi, 20px);
   border-block: var(--ole-border-width) solid var(--ole-border-subtle);
   background-color: var(--ole-surface-layer-2);
-  background-image: radial-gradient(var(--library-stage-dot) 1px, transparent 1px);
-  background-size: 16px 16px;
 }
 
 .gallery-library-card[data-library-featured] .gallery-library-stage {
