@@ -1,6 +1,6 @@
 import {
-  Button, Command, CommandCollection, CommandDialog, CommandEmpty, CommandFooter, CommandGroup,
-  CommandGroupLabel, CommandInput, CommandItem, CommandList, DialogClose, DialogDescription, DialogPopup, DialogTitle, Kbd,
+  AutocompletePrimitive, Button, Command, CommandCollection, CommandDialog, CommandEmpty, CommandFooter, CommandGroup,
+  CommandGroupLabel, CommandItem, CommandList, DialogClose, DialogDescription, DialogPopup, DialogTitle, Kbd,
 } from "@ole/ui";
 import { CalendarDays, ClipboardList, LayoutList, MessageSquare, Moon, PanelsTopLeft, Search, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
@@ -150,11 +150,14 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
   return <Command items={groups} value={query} onValueChange={setQuery} filter={null}
     itemToStringValue={(item) => (item as CommandResult).label}>
     <div className="gallery-command-input-row">
-      <CommandInput ref={input} aria-label="搜索名称、ID、分类或关联组件"
-        placeholder="输入中文名、API、样例 ID 或任务词（如“失败”“标尺”）…"
-        showClear={!!query} clearProps={{ "aria-label": "清空搜索" }} className="gallery-command-input" />
-      <DialogClose aria-label="关闭组件搜索" render={<Button variant="ghost" size="icon-sm" />}>
+      <Search className="gallery-command-search-icon" aria-hidden="true" />
+      <AutocompletePrimitive.Input ref={input} aria-label="搜索名称、ID、分类或关联组件"
+        placeholder="搜索样例、API 或命令…" spellCheck={false} className="gallery-command-input" />
+      {query && <AutocompletePrimitive.Clear aria-label="清空搜索" render={<Button variant="ghost" size="icon-xs" />}>
         <X aria-hidden="true" />
+      </AutocompletePrimitive.Clear>}
+      <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="xs" />}>
+        <Kbd className="gallery-command-key" aria-hidden="true">Esc</Kbd>
       </DialogClose>
     </div>
     <div className="gallery-command-results">
@@ -185,7 +188,6 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
       <span className="gallery-command-footer-keys" aria-hidden="true">
         <span><Kbd className="gallery-command-key">↑</Kbd> <Kbd className="gallery-command-key">↓</Kbd> 切换</span>
         <span><Kbd className="gallery-command-key">↵</Kbd> 打开</span>
-        <span><Kbd className="gallery-command-key">Esc</Kbd> 关闭</span>
       </span>
       <output aria-live="polite">{count} 项结果</output>
     </CommandFooter>

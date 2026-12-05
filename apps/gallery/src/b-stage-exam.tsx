@@ -2,8 +2,15 @@ import { useId, useRef, useState } from "react";
 import {
   ExamWizardPreset, type ExamWizardCreateResult, type ExamWizardOperation,
 } from "@ole/subject-tools";
+import { Badge } from "@ole/ui";
+import "./b-stage-exam.css";
 
-const subjects = [{ id: "math", label: "数学" }, { id: "physics", label: "物理" }];
+const subjects = [
+  { id: "math", label: "数学" },
+  { id: "chinese", label: "语文" },
+  { id: "english", label: "英语" },
+  { id: "physics", label: "物理" },
+];
 const classes = [
   { id: "g9-1", label: "九年级（1）班", studentCount: 44 },
   { id: "g9-2", label: "九年级（2）班", studentCount: 42 },
@@ -60,9 +67,13 @@ export default function ExamStage({ state }: { state: string }) {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-xl gap-4 rounded-md border border-border bg-card p-3 text-card-foreground sm:p-5"
+    <section className="b-stage-exam" data-stage-specimen=""
       aria-label="创建考试示例" data-exam-create-count={createCount} data-exam-save-count={saveCount}>
-      <h3 className="font-semibold text-ui-title">创建考试</h3>
+      <header className="b-stage-exam-head">
+        <h3 className="b-stage-exam-title">创建考试</h3>
+        <h3 className="b-stage-exam-receipt-title">考试创建回执</h3>
+        <Badge variant="secondary" className="b-stage-exam-badge">模拟业务流程</Badge>
+      </header>
       <ExamWizardPreset
         subjects={subjects}
         classes={classes}

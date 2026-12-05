@@ -1,0 +1,104 @@
+.b-stage-sheet[data-stage-background="ruler"] [data-slot="ruler-sheet-canvas"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--ole-border-control) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ole-border-control) 1px, transparent 1px);
+  background-size: 20px 20px;
+  opacity: 0.11;
+  border-end-end-radius: inherit;
+  pointer-events: none;
+}
+
+.b-stage-sheet[data-stage-background="ruler"] [data-slot="ruler-sheet-canvas"] {
+  border-end-end-radius: inherit;
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .b-stage-viewport {
+  position: relative;
+}
+
+.b-stage-sheet[data-stage-background="ruler"]
+  :is(.ole-ruler-sheet-corner, .ole-ruler-sheet-top, .ole-ruler-sheet-left) {
+  --ole-ruler-tick-minor: var(--ole-border-control);
+  --ole-ruler-tick-major: var(--ole-text-secondary);
+  background-color: var(--ole-surface-hover);
+  color: var(--ole-text-secondary);
+  font-size: calc(var(--ole-typography-scale-metadata-font-size) - 1px);
+  font-style: normal;
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-corner {
+  border-inline-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-left {
+  border-end-start-radius: inherit;
+}
+
+.b-stage-sheet[data-stage-background="ruler"]
+  :is(.ole-ruler-sheet-top, .ole-ruler-sheet-left)::after {
+  opacity: 0.7;
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-top::after {
+  background-size: 100% 12px, 100% 8px, 100% 5px;
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-left::after {
+  background-size: 12px 100%, 8px 100%, 5px 100%;
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-label {
+  font-style: normal;
+  line-height: 10px;
+  white-space: nowrap;
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-top .ole-ruler-sheet-label {
+  top: 1px;
+}
+
+/* Center numbered marks on their ticks while keeping the origin label inside each rail. */
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-top .ole-ruler-sheet-label:not(:first-of-type) {
+  transform: translateX(calc(-50% - 2px));
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-left .ole-ruler-sheet-label {
+  left: 1px;
+  writing-mode: vertical-rl;
+  text-orientation: sideways;
+  transform: rotate(180deg);
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-left .ole-ruler-sheet-label:not(:first-of-type) {
+  transform: translateY(calc(-50% - 2px)) rotate(180deg);
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-projection {
+  box-sizing: border-box;
+  background: var(--ole-accent-blue-subtle-bg);
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-top .ole-ruler-sheet-projection {
+  border-inline: var(--ole-border-width) solid var(--ole-accent-blue-ui);
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-left .ole-ruler-sheet-projection {
+  border-block: var(--ole-border-width) solid var(--ole-accent-blue-ui);
+}
+
+.b-stage-sheet[data-stage-background="ruler"] .ole-ruler-sheet-readout {
+  inset-inline-end: var(--ole-spacing-12);
+  inset-block-end: var(--ole-spacing-12);
+  max-inline-size: calc(100% - 2 * var(--ole-spacing-12));
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+  border-color: var(--ole-border-subtle);
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+  font-variant-numeric: tabular-nums;
+  font-style: normal;
+}

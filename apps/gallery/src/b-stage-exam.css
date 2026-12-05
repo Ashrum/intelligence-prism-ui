@@ -1,0 +1,212 @@
+.b-stage-exam {
+  inline-size: min(100%, 620px);
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: clamp(12px, 3vw, 22px) clamp(12px, 3vw, 24px);
+  color: var(--ole-text-primary);
+  background: var(--ole-surface-layer-1);
+  border: 1px solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-floating);
+  box-shadow: var(--ole-shadow-sticky-bar);
+}
+
+.b-stage-exam-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.b-stage-exam-head h3 {
+  font-size: 17px;
+  font-weight: 680;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.b-stage-exam-receipt-title,
+.b-stage-exam:has([data-slot="exam-wizard-receipt"]) .b-stage-exam-title {
+  display: none;
+}
+
+.b-stage-exam:has([data-slot="exam-wizard-receipt"]) .b-stage-exam-receipt-title {
+  display: block;
+}
+
+.b-stage-exam .b-stage-exam-badge {
+  block-size: auto;
+  padding: 2px 8px;
+  color: var(--ole-text-secondary);
+  background: var(--ole-surface-layer-2);
+  border: 1px solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-pill);
+  font-size: 11.5px;
+}
+
+.b-stage-exam :is([data-slot="form-wizard"], [data-slot="exam-wizard-receipt"]) {
+  gap: 14px;
+  margin-block-start: 18px;
+}
+
+.b-stage-exam [data-slot="stepper"] {
+  margin-block-end: 6px;
+}
+
+.b-stage-exam [data-slot="stepper"] ol {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.b-stage-exam [data-slot="stepper"] li {
+  --exam-step-line: var(--ole-border-subtle);
+  --exam-step-dot: var(--ole-surface-layer-2);
+  --exam-step-ink: var(--ole-text-secondary);
+  --exam-step-dot-ink: var(--ole-text-secondary);
+  display: flex;
+}
+
+.b-stage-exam [data-slot="stepper"] li[aria-current="step"]:not([data-state="done"]) {
+  --exam-step-line: var(--ole-accent-blue-text);
+  --exam-step-dot: var(--ole-accent-blue-subtle-bg);
+  --exam-step-ink: var(--ole-text-primary);
+  --exam-step-dot-ink: var(--ole-accent-blue-subtle-fg);
+}
+
+.b-stage-exam [data-slot="stepper"] li[data-state="done"] {
+  --exam-step-line: var(--ole-feedback-success-text);
+  --exam-step-dot: var(--ole-feedback-success-subtle-bg);
+  --exam-step-ink: var(--ole-text-primary);
+  --exam-step-dot-ink: var(--ole-feedback-success-subtle-fg);
+}
+
+.b-stage-exam [data-slot="stepper"] li[data-state="error"] {
+  --exam-step-line: var(--ole-feedback-danger-text);
+  --exam-step-dot-ink: var(--ole-feedback-danger-text);
+}
+
+.b-stage-exam [data-slot="stepper"] li > :is(button, div) {
+  justify-content: flex-start;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 8px 4px;
+  color: var(--exam-step-ink);
+  background: transparent;
+  border: 0;
+  border-block-end: 2px solid var(--exam-step-line);
+  border-radius: 0;
+  font-size: 12.5px;
+}
+
+.b-stage-exam [data-slot="stepper"] button:enabled:hover {
+  background: var(--ole-surface-hover);
+}
+
+.b-stage-exam [data-slot="stepper"] li > :is(button, div) > span:first-child {
+  inline-size: 22px;
+  block-size: 22px;
+  color: var(--exam-step-dot-ink);
+  background: var(--exam-step-dot);
+  border: 0;
+  font-size: 11.5px;
+}
+
+.b-stage-exam [data-slot="stepper"] li > :is(button, div) > span:first-child svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.b-stage-exam [data-slot="stepper"] [aria-current="step"] > :is(button, div) > span {
+  font-weight: 620;
+}
+
+.b-stage-exam [data-slot="stepper"] li > :is(button, div) > span:nth-child(2) > span[id] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"] > fieldset > div {
+  gap: 14px;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"] [data-slot="field"] {
+  gap: 5px;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"] [data-slot="field-label"] {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"] [data-slot="input-control"],
+.b-stage-exam [data-slot="form-wizard-step"] [data-slot="select-trigger"],
+.b-stage-exam [data-slot="form-wizard-step"] [data-date-picker-trigger] {
+  min-block-size: 34px;
+  font-size: 13px;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"] [data-slot="input"] {
+  block-size: 32px;
+  line-height: 32px;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"] :is([data-slot="input-control"], [data-slot="select-trigger"], [data-date-picker-trigger]):not(:focus-within, [aria-invalid="true"], :has([aria-invalid="true"])) {
+  border-color: color-mix(in srgb, var(--ole-border-subtle) 65%, var(--ole-border-control));
+}
+
+.b-stage-exam [data-slot="select-trigger"] {
+  inline-size: 100%;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"][data-step="scope"] [data-slot="fieldset"] {
+  padding: 8px 12px 10px;
+  border: 1px solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+}
+
+.b-stage-exam [data-slot="form-wizard-step"][data-step="scope"] [data-slot="fieldset-legend"] {
+  padding-inline: 6px;
+  color: var(--ole-text-secondary);
+  font-size: 12px;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"][data-step="scope"] [data-slot="fieldset"] > label {
+  min-block-size: 24px;
+  padding-inline: 0;
+  border: 0;
+  font-size: 13px;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"][data-step="confirm"] dl {
+  grid-template-columns: minmax(65px, 110px) minmax(0, 1fr);
+  gap: 10px 16px;
+  padding: 14px 16px;
+  background: var(--ole-surface-layer-2);
+  border: 1px solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  font-size: 13px;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"][data-step="confirm"] dd {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+.b-stage-exam [data-slot="form-wizard-step"][data-step="confirm"] dd [data-slot="badge"]:last-child {
+  color: var(--ole-accent-blue-subtle-fg);
+  background: var(--ole-accent-blue-subtle-bg);
+}
+
+.b-stage-exam [data-slot="form-wizard"] > div:last-child {
+  padding-block-start: 6px;
+}
+
+.b-stage-exam [data-slot="form-wizard"] > div:last-child button {
+  min-block-size: 34px;
+  font-size: 13px;
+}
+

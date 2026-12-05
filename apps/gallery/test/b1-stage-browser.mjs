@@ -44,6 +44,8 @@ for (const width of [1920, 1440, 390, 320]) {
       const trigger = stage.locator("[data-date-picker-trigger]").first();
       const outside = stage.getByRole("textbox", { name: "备注" });
       const overlay = popup(stage);
+      assert.match(await trigger.innerText(), /12月10日/);
+      await stage.getByRole("button", { name: "范围", exact: true }).click();
       await trigger.press("ArrowDown");
       await overlay.waitFor();
       const activeDay = overlay.locator('[data-day] button[tabindex="0"]');
@@ -62,7 +64,7 @@ for (const width of [1920, 1440, 390, 320]) {
         const surface = element.closest('[data-slot="ruler-sheet-canvas"]');
         const canvas = surface.getBoundingClientRect();
         const left = surface.parentElement.querySelector('[data-slot="ruler-sheet-left"]').getBoundingClientRect();
-        const specimen = element.closest("[data-stage-width]").getBoundingClientRect();
+        const specimen = element.querySelector("[data-stage-specimen]").getBoundingClientRect();
         const topProjection = surface.parentElement.querySelector('[data-slot="ruler-sheet-top"] [data-slot="ruler-sheet-projection"]').getBoundingClientRect();
         const leftProjection = surface.parentElement.querySelector('[data-slot="ruler-sheet-left"] [data-slot="ruler-sheet-projection"]').getBoundingClientRect();
         const gap = positioner.dataset.side === "top" ? anchor.top - calendar.bottom : calendar.top - anchor.bottom;
@@ -115,6 +117,7 @@ for (const width of [1920, 1440, 390, 320]) {
 test("date Field merges errors and descriptions and nested Escape only closes the most recent paper overlay", () => scenario(
   "date-picker?state=error&width=720", { width: 1440, height: 1000 }, async (page) => {
     const stage = page.locator("[data-date-stage]");
+    await stage.getByRole("button", { name: "范围", exact: true }).click();
     const primary = stage.locator("[data-date-picker-trigger]").first();
     await primary.waitFor();
     assert.match(await primary.getAttribute("id"), /^b-stage-date-/);
@@ -155,6 +158,11 @@ test("date open/disabled presets share blocked days with range selection", () =>
     const stage = page.locator("[data-date-stage]");
     const overlay = popup(stage);
     const trigger = stage.locator("[data-date-picker-trigger]").first();
+    await overlay.waitFor();
+    assert.match(await trigger.innerText(), /12月10日/);
+    await stage.getByRole("button", { name: "范围", exact: true }).click();
+    await overlay.waitFor({ state: "hidden" });
+    await trigger.press("Enter");
     await overlay.waitFor();
     assert.equal(await overlay.getByRole("button", { name: "周末（含停用日）", exact: true }).isEnabled(), false);
     assert.equal(await overlay.locator('[data-day="2026-12-12"] button').isEnabled(), false);

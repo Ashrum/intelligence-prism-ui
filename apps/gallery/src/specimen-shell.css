@@ -8,6 +8,10 @@
   min-inline-size: 0;
 }
 
+.specimen-shell[data-engineering-stage] {
+  container: specimen-workspace / inline-size;
+}
+
 .specimen-stage-group {
   display: grid;
   align-content: start;
@@ -208,7 +212,7 @@
   flex-wrap: wrap;
 }
 
-@media (min-width: 1120px) {
+@container specimen-workspace (min-width: 52rem) {
   .specimen-inspector {
     border-block-start: 0;
     border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
@@ -268,6 +272,24 @@
 .specimen-copy-status {
   color: var(--ole-text-muted);
   font-size: var(--specimen-docs-font-size);
+}
+
+.specimen-copy-label {
+  min-inline-size: 6em;
+  text-align: start;
+}
+
+.specimen-copy-feedback {
+  position: absolute;
+  z-index: var(--ole-z-index-popover);
+  inset-block-start: calc(100% + var(--ole-spacing-8));
+  inset-inline-end: 0;
+  inline-size: max-content;
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-sm);
+  background: var(--ole-surface-overlay);
+  color: var(--ole-text-primary);
 }
 
 .specimen-metadata {

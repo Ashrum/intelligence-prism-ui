@@ -11,6 +11,7 @@ import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
 import { featuredSpecimen, type FeaturedSpecimen } from "./gallery-featured";
 import { ExampleDetails } from "./gallery-index";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
+import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
 import { galleryHref, goldenSpecimenId, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
@@ -116,7 +117,7 @@ function StageSpecimen({ featured, entry, theme, backHref }: {
   const { example } = entry;
   const { canonicalId: id, title, label, api, description } = featured;
   const inspectorId = useId();
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [copyResult, setCopyResult] = useState<{ href: string; result: "copied" | "manual" }>();
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const copy = copyResult?.href === window.location.href ? copyResult.result : undefined;
@@ -137,14 +138,17 @@ function StageSpecimen({ featured, entry, theme, backHref }: {
   }
 
   const actions = <>
-    <Button size="xs" variant="ghost" aria-label="复制预设链接" onClick={() => void copyPreset()}>
-      {copy === "copied" ? <><Check aria-hidden="true" />已复制链接</> : <><Copy aria-hidden="true" />复制预设链接</>}
-    </Button>
-    <Button ref={inspectorTrigger} size="xs" variant="ghost" aria-expanded={inspectorOpen} aria-controls={inspectorId}
+    <GalleryTooltip description={copy === "copied" ? "已复制当前预设链接" : "复制当前预设链接"}
+      trigger={<Button size="xs" variant="ghost" aria-label="复制预设链接" onClick={() => void copyPreset()} />}>
+      {copy === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+      <span className="b-stage-action-label specimen-copy-label">{copy === "copied" ? "已复制链接" : "复制预设链接"}</span>
+    </GalleryTooltip>
+    <Button ref={inspectorTrigger} size="xs" variant={inspectorOpen ? "secondary" : "ghost"}
+      aria-expanded={inspectorOpen} aria-controls={inspectorId}
       onClick={() => setInspectorOpen((open) => !open)}>
       <PanelRight aria-hidden="true" />检定面板
     </Button>
-    <span className={copy === "manual" ? "specimen-copy-status" : "sr-only"} role="status">
+    <span className={copy === "manual" ? "specimen-copy-status specimen-copy-feedback" : "sr-only"} role="status">
       {copy === "copied" ? "已复制当前预设链接。" : copy === "manual" ? "请从地址栏复制当前预设链接。" : ""}
     </span>
   </>;

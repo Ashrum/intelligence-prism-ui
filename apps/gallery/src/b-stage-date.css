@@ -1,0 +1,147 @@
+.b-stage-date {
+  color: var(--ole-text-primary);
+}
+
+.b-stage-date-surface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-inline-size: 0;
+  padding-block: 8px 12px;
+}
+
+.b-stage-date-specimen,
+.b-stage-date-tools {
+  inline-size: min(100%, 320px);
+}
+
+.b-stage-date-primary,
+.b-stage-date-confirmed {
+  gap: 6px;
+}
+
+.b-stage-date-confirmed {
+  margin-block-start: 16px;
+}
+
+.b-stage-date-field-head {
+  display: flex;
+  inline-size: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.b-stage-date-mode button {
+  min-block-size: 24px;
+  min-inline-size: 0;
+  padding-inline: 6px;
+  color: var(--ole-text-secondary);
+  font-size: 11px;
+}
+
+.b-stage-date-mode button[aria-pressed="true"]:not([data-disabled]) {
+  color: var(--ole-accent-blue-subtle-fg);
+}
+
+.b-stage-date-primary [data-slot="field-label"],
+.b-stage-date-confirmed [data-slot="field-label"] {
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.b-stage-date-primary [data-slot="field-description"],
+.b-stage-date-confirmed [data-slot="field-description"] {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.b-stage-date-primary [data-slot="field-error"] {
+  color: var(--ole-feedback-danger-text);
+}
+
+.b-stage-date-paper {
+  inline-size: 100%;
+}
+
+.b-stage-date-paper [data-date-picker-trigger] {
+  min-block-size: 38px;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.b-stage-date-paper [data-date-picker-trigger]::after {
+  content: "";
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline: auto 2px;
+  border-inline-end: 1.5px solid var(--ole-text-muted);
+  border-block-end: 1.5px solid var(--ole-text-muted);
+  rotate: 45deg;
+  translate: 0 -2px;
+}
+
+.b-stage-date-paper [data-date-picker-trigger][aria-expanded="true"]::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+.b-stage-date-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.b-stage-date-note {
+  flex: 1 1 8rem;
+  max-inline-size: 10rem;
+  min-inline-size: 0;
+}
+
+.b-stage-date-note [data-slot="input-control"]:not(:focus-within) {
+  background: transparent;
+}
+
+.b-stage-date-note [data-slot="input"],
+.b-stage-date-tools > button {
+  font-size: 12px;
+}
+
+.b-stage-date-tools > button {
+  color: var(--ole-text-secondary);
+}
+
+.b-stage-date-portal [data-slot="popover-popup"][aria-label="考试日期"] {
+  inline-size: min(320px, var(--anchor-width, 320px), var(--available-width, 100vw));
+}
+
+.b-stage-date-portal div:has(> [data-slot="calendar"] > .b-stage-date-calendar):has(> [data-slot="calendar"] + div) {
+  display: flex;
+  flex-direction: column;
+}
+
+.b-stage-date-portal [data-slot="calendar"]:has(> .b-stage-date-calendar) + div {
+  order: -1;
+  margin-block: 0 8px;
+  padding-block: 0 8px;
+  border-block-start: 0;
+  border-block-end: 1px solid var(--ole-border-subtle);
+}
+
+.b-stage-date-portal [data-slot="calendar"]:has(> .b-stage-date-calendar) + div > button:last-child {
+  margin-inline-start: auto;
+}
+
+.b-stage-date-calendar {
+  --cell-size: clamp(26px, (100vw - 120px) / 7, 32px);
+  inline-size: 100%;
+}
+
+.b-stage-date-calendar [data-day] > button {
+  margin-inline: auto;
+  font-size: 12.5px;
+}

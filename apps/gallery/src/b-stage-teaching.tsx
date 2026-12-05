@@ -6,6 +6,7 @@ import {
   type ComposerPart, type ComposerReferenceKey, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { useEffect, useRef, useState } from "react";
+import "./b-stage-teaching.css";
 
 const scenes = {
   general: { label: "通用对话", context: ["通用会话", "附件解析"] },
@@ -231,93 +232,96 @@ export default function TeachingStage({ state }: { state: string }) {
     }));
   }
 
-  return <section className="mx-auto grid min-w-0 w-full max-w-4xl gap-3" aria-label="Agent 教学输入">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <ToggleGroup aria-label="Agent 场景" size="sm" value={[preset]} onValueChange={([next]) => {
+  return <section className="b-teaching-stage mx-auto grid min-w-0 w-full max-w-4xl gap-3"
+    data-stage-specimen="" aria-label="Agent 教学输入">
+    <div className="b-teaching-header flex flex-wrap items-center justify-between gap-2">
+      <ToggleGroup className="b-teaching-modes" aria-label="Agent 场景" size="sm" value={[preset]} onValueChange={([next]) => {
         if (next && Object.hasOwn(scenes, next)) setPreset(next as AgentComposerPreset);
       }}>
         {Object.entries(scenes).map(([id, { label }]) => <ToggleGroupItem key={id} value={id}
           onMouseDown={(event) => { if (input.current === document.activeElement) event.preventDefault(); }}>{label}</ToggleGroupItem>)}
       </ToggleGroup>
-      <span className="text-xs text-muted-foreground">模拟会话</span>
+      <Badge variant="secondary">模拟会话</Badge>
     </div>
-    <div className="flex flex-wrap items-center gap-2" aria-label="当前上下文">
-      {scenes[preset].context.map((item) => <Badge key={item} variant="secondary">{item}</Badge>)}
+    <div className="b-teaching-context flex flex-wrap items-center gap-2" aria-label="当前上下文">
+      {scenes[preset].context.map((item) => <Badge key={item} variant="outline">{item}</Badge>)}
       {demo.parkedDraft && <Button size="sm" variant="ghost" onClick={() => setDemo((previous) => ({
         ...previous, activeDraft: previous.parkedDraft ?? previous.activeDraft, parkedDraft: undefined, announcement: "已返回下一稿",
       }))}>返回下一稿</Button>}
     </div>
     <Separator />
-    {demo.exchanges.map(({ intent, message, reply, generation }) => (
-      <div key={message.key} className="grid min-w-0 gap-3">
-        <Message align="end" author="你" data-attachment-count={intent.attachmentIds.length}>
-          {message.parts.map((part) => {
-            if (part.visibility !== "readable") return null;
-            if (part.type === "attachment") return <Attachment key={part.key} {...part.attachment} />;
-            if (part.type === "citation") return <InlineCitation key={part.key} {...part.citation} />;
-            if (part.type === "text") return <span key={part.key} className="whitespace-pre-wrap">{part.text}</span>;
-            return null;
-          })}
-        </Message>
-        <Message author="OLE Agent" messageActions={<MessageActions actions={[]} onAction={() => {}}
-          domainActions={<Button size="sm" variant="ghost" onClick={() => editOriginal(intent)}>编辑原消息</Button>} />}>
-          <div className="grid gap-2">
-            <Trace title="规则校验轨迹" status={
-              generation === "running" || generation === "stopping" ?
-                <AiTaskStateChip state="generating" label="生成中" announcement="off" /> :
-                generation === "completed" ? <AiTaskStateChip state="completed" label="已完成" motion="static" /> :
-                  <AiStateChip tone="neutral">已停止</AiStateChip>
-            }>
-              <p>已核对原提交身份和上下文。消息附件 {intent.attachmentIds.length} 个。</p>
-            </Trace>
-            <p>{reply}</p>
-          </div>
-        </Message>
-      </div>
-    ))}
-    <AgentComposer
-      preset={preset} draft={draft} inputRef={input} resolveReference={resolveReference}
-      mentionSources={searchMentions} portalReady commands={commands[preset]}
-      domainContext={{ id: "functions", version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
-      domainSlots={guardDemo}
-      allowTextOnlySubmit pendingSubmissions={demo.pending.map(({ intent }) => intent)} receiptRef={receipts} submitDisabled={generating || stopping}
-      submitOnEnter={sendKey} maxInputHeight={200} accept="image/*,application/pdf,.pdf"
-      onEscape={generating ? stop : undefined}
-      onPartsChange={(parts) => changeDraft(draft.address.draftId, (owner) => ({ ...owner, parts, revision: owner.revision + 1 }))}
-      onCommand={(command) => setDemo((previous) => ({ ...previous, announcement: `已选择指令：${command.label}` }))}
-      onSubmit={(intent) => setDemo((previous) => ({
-        ...previous, pending: [...previous.pending, { intent, snapshot: draft }], announcement: "已交接原提交，等待回执",
-      }))}
-      onAddFiles={(files) => {
-        const next = files.map((file) => ({ file, id: crypto.randomUUID() }));
-        changeDraft(draft.address.draftId, (owner) => ({ ...owner, revision: owner.revision + 1, attachments: [
-          ...owner.attachments, ...next.map(({ id, file }) => ({
-            id, name: file.name, status: "checking" as const, meta: `${Math.ceil(file.size / 1024)} KB`,
-          })),
-        ] }));
-        for (const { id } of next) upload(draft.address.draftId, id);
-      }}
-      onRemoveAttachment={(id) => changeDraft(draft.address.draftId, (owner) => ({
-        ...owner, revision: owner.revision + 1, attachments: owner.attachments.filter((item) => item.id !== id),
-      }))}
-      onRetryAttachment={(id) => upload(draft.address.draftId, id)}
-      onReplaceAttachment={(id, file) => upload(draft.address.draftId, id, file)}
-      onRejectFiles={() => setDemo((previous) => ({ ...previous, announcement: "此样例支持图片和 PDF" }))}
-      render={() => <Button type="button" size="sm" variant="ghost"
-        onClick={() => setSendKey((previous) => previous === "always" ? "mod-enter" : "always")}>
-        {sendKey === "always" ? "Enter 发送" : "⌘/Ctrl + Enter 发送"}
-      </Button>}
-      generationControls={attempt && (generating || stopping) ? <GenerationControls actions={[
-        { intent: { kind: "stop-generation", attempt }, label: "停止生成",
-          ...(stopping ? { availability: "in-progress", busyLabel: "核对停止回执" } : { availability: "enabled" }) },
-      ]} onAction={stop} /> : undefined}
-    />
-    {(demo.pending.length > 0 || demo.receipt) && <div className="flex flex-wrap gap-2">
-      {demo.pending.map((pending) => <Button key={pending.intent.identity.submissionId} variant="outline" size="sm" onClick={() => receive(pending)}>
-        接收原提交回执
-      </Button>)}
-      {demo.receipt && <Button variant="ghost" size="sm" onClick={() => receive(demo.receipt!)}>重投旧回执</Button>}
-    </div>}
-    <p className="text-xs text-muted-foreground empty:sr-only" role="status" aria-live="polite" aria-atomic="true">{demo.announcement}</p>
+    <div className="b-teaching-content grid min-w-0 gap-3">
+      {demo.exchanges.map(({ intent, message, reply, generation }) => (
+        <div key={message.key} className="grid min-w-0 gap-3">
+          <Message align="end" author="你" data-attachment-count={intent.attachmentIds.length}>
+            {message.parts.map((part) => {
+              if (part.visibility !== "readable") return null;
+              if (part.type === "attachment") return <Attachment key={part.key} {...part.attachment} />;
+              if (part.type === "citation") return <InlineCitation key={part.key} {...part.citation} />;
+              if (part.type === "text") return <span key={part.key} className="whitespace-pre-wrap">{part.text}</span>;
+              return null;
+            })}
+          </Message>
+          <Message author="OLE Agent" messageActions={<MessageActions actions={[]} onAction={() => {}}
+            domainActions={<Button size="sm" variant="ghost" onClick={() => editOriginal(intent)}>编辑原消息</Button>} />}>
+            <div className="grid gap-2">
+              <Trace title="规则校验轨迹" status={
+                generation === "running" || generation === "stopping" ?
+                  <AiTaskStateChip state="generating" label="生成中" announcement="off" /> :
+                  generation === "completed" ? <AiTaskStateChip state="completed" label="已完成" motion="static" /> :
+                    <AiStateChip tone="neutral">已停止</AiStateChip>
+              }>
+                <p>已核对原提交身份和上下文。消息附件 {intent.attachmentIds.length} 个。</p>
+              </Trace>
+              <p>{reply}</p>
+            </div>
+          </Message>
+        </div>
+      ))}
+      <AgentComposer
+        preset={preset} draft={draft} inputRef={input} resolveReference={resolveReference}
+        mentionSources={searchMentions} portalReady commands={commands[preset]}
+        domainContext={{ id: "functions", version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
+        domainSlots={guardDemo}
+        allowTextOnlySubmit pendingSubmissions={demo.pending.map(({ intent }) => intent)} receiptRef={receipts} submitDisabled={generating || stopping}
+        submitOnEnter={sendKey} maxInputHeight={200} accept="image/*,application/pdf,.pdf"
+        onEscape={generating ? stop : undefined}
+        onPartsChange={(parts) => changeDraft(draft.address.draftId, (owner) => ({ ...owner, parts, revision: owner.revision + 1 }))}
+        onCommand={(command) => setDemo((previous) => ({ ...previous, announcement: `已选择指令：${command.label}` }))}
+        onSubmit={(intent) => setDemo((previous) => ({
+          ...previous, pending: [...previous.pending, { intent, snapshot: draft }], announcement: "已交接原提交，等待回执",
+        }))}
+        onAddFiles={(files) => {
+          const next = files.map((file) => ({ file, id: crypto.randomUUID() }));
+          changeDraft(draft.address.draftId, (owner) => ({ ...owner, revision: owner.revision + 1, attachments: [
+            ...owner.attachments, ...next.map(({ id, file }) => ({
+              id, name: file.name, status: "checking" as const, meta: `${Math.ceil(file.size / 1024)} KB`,
+            })),
+          ] }));
+          for (const { id } of next) upload(draft.address.draftId, id);
+        }}
+        onRemoveAttachment={(id) => changeDraft(draft.address.draftId, (owner) => ({
+          ...owner, revision: owner.revision + 1, attachments: owner.attachments.filter((item) => item.id !== id),
+        }))}
+        onRetryAttachment={(id) => upload(draft.address.draftId, id)}
+        onReplaceAttachment={(id, file) => upload(draft.address.draftId, id, file)}
+        onRejectFiles={() => setDemo((previous) => ({ ...previous, announcement: "此样例支持图片和 PDF" }))}
+        render={() => <Button type="button" size="sm" variant="ghost"
+          onClick={() => setSendKey((previous) => previous === "always" ? "mod-enter" : "always")}>
+          {sendKey === "always" ? "Enter 发送" : "⌘/Ctrl + Enter 发送"}
+        </Button>}
+        generationControls={attempt && (generating || stopping) ? <GenerationControls actions={[
+          { intent: { kind: "stop-generation", attempt }, label: "停止生成",
+            ...(stopping ? { availability: "in-progress", busyLabel: "核对停止回执" } : { availability: "enabled" }) },
+        ]} onAction={stop} /> : undefined}
+      />
+      {(demo.pending.length > 0 || demo.receipt) && <div className="flex flex-wrap gap-2">
+        {demo.pending.map((pending) => <Button key={pending.intent.identity.submissionId} variant="outline" size="sm" onClick={() => receive(pending)}>
+          接收原提交回执
+        </Button>)}
+        {demo.receipt && <Button variant="ghost" size="sm" onClick={() => receive(demo.receipt!)}>重投旧回执</Button>}
+      </div>}
+      <p className="text-xs text-muted-foreground empty:sr-only" role="status" aria-live="polite" aria-atomic="true">{demo.announcement}</p>
+    </div>
   </section>;
 }

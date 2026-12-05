@@ -1,0 +1,32 @@
+.b-stage-sheet[data-stage-background] .b-teaching-stage {
+  --b-teaching-padding-inline: clamp(var(--ole-spacing-8), 2vw, var(--ole-spacing-16));
+  max-inline-size: 740px;
+  gap: 0;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.b-stage-sheet[data-stage-background] .b-teaching-header {
+  padding: var(--ole-spacing-12) var(--b-teaching-padding-inline);
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.b-stage-sheet[data-stage-background] .b-teaching-modes {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  padding: var(--ole-spacing-2);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-2);
+}
+
+.b-stage-sheet[data-stage-background] .b-teaching-context {
+  padding: var(--ole-spacing-8) var(--b-teaching-padding-inline);
+  background: var(--ole-surface-layer-2);
+}
+
+.b-stage-sheet[data-stage-background] .b-teaching-content {
+  padding: var(--ole-spacing-16) var(--b-teaching-padding-inline);
+}
