@@ -30,7 +30,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   switch: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Switch", "Field", "FieldLabel", "FieldDescription", "Meter", "MeterTrack", "MeterIndicator", "MeterLabel", "MeterValue"],
+    components: ["Switch", "Field", "FieldLabel", "FieldDescription", "Meter", "MeterTrack", "MeterIndicator", "MeterLabel", "MeterValue",
+      "Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell"],
   },
   "prism-colors": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Badge"] },
   ruler: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"] },
@@ -84,7 +85,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   select: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription"],
+    components: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription", "Button"],
   },
   navigation: {
     layout: "reading", stageMode: "auto", inlineDebug: false,

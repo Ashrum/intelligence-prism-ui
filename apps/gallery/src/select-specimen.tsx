@@ -1,8 +1,8 @@
 import {
-  Field, FieldDescription, FieldLabel, Select, SelectGroup, SelectGroupLabel,
+  Button, Field, FieldDescription, FieldLabel, Select, SelectGroup, SelectGroupLabel,
   SelectItem, SelectPopup, SelectSeparator, SelectTrigger, SelectValue,
 } from "@ole/ui";
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 
 interface ClassOption {
   value: string;
@@ -27,7 +27,8 @@ const classGroups: { label: string; options: ClassOption[] }[] = [
     ],
   },
 ];
-const groupedClassOptions: ClassOption[] = [allClasses, ...classGroups.flatMap(({ options }) => options)];
+const multiClassOptions = classGroups.flatMap(({ options }) => options);
+const groupedClassOptions: ClassOption[] = [allClasses, ...multiClassOptions];
 const classLabels = new Map(groupedClassOptions.map(({ value, label }) => [value, label]));
 const classOptions = groupedClassOptions.filter(({ disabledReason }) => !disabledReason);
 
@@ -46,22 +47,40 @@ function renderClassOption({ value, label, disabledReason }: ClassOption) {
   );
 }
 
-type SelectPreset = "filter" | "grouped" | "disabled";
+type SelectPreset = "filter" | "grouped" | "disabled" | "multi";
 
 const initialClass: Record<SelectPreset, string | null> = {
   filter: null,
   grouped: allClasses.value,
   disabled: "grade-8-2",
+  multi: null,
 };
 
 function GradingClassFilter({ preset }: { preset: SelectPreset }) {
   const titleId = useId();
   const [classId, setClassId] = useState(initialClass[preset]);
+  const [selectedClasses, setSelectedClasses] = useState<string[]>([]);
+  const multiTriggerRef = useRef<HTMLButtonElement>(null);
   const grouped = preset === "grouped";
   const disabled = preset === "disabled";
-  const results = classId === null || classId === allClasses.value
-    ? tasks
-    : tasks.filter((task) => task.classId === classId);
+  const multi = preset === "multi";
+  const activeClasses = multi ? selectedClasses : classId && classId !== allClasses.value ? [classId] : [];
+  const activeClassLabel = activeClasses.map((value) => classLabels.get(value)).join("、") || allClasses.label;
+  const results = activeClasses.length === 0 ? tasks : tasks.filter((task) => activeClasses.includes(task.classId));
+  const groupedOptions = classGroups.map(({ label, options }, index) => (
+    <Fragment key={label}>
+      {(grouped || index > 0) && <SelectSeparator />}
+      <SelectGroup>
+        <SelectGroupLabel>{label}</SelectGroupLabel>
+        {options.map(renderClassOption)}
+      </SelectGroup>
+    </Fragment>
+  ));
+
+  function clearClasses() {
+    multiTriggerRef.current?.focus();
+    setSelectedClasses([]);
+  }
 
   return (
     <section
@@ -74,34 +93,41 @@ function GradingClassFilter({ preset }: { preset: SelectPreset }) {
         <div className="grid min-w-0 gap-1">
           <h2 id={titleId} className="text-ui-action font-semibold">待批阅任务</h2>
           <p role="status" className="text-ui-meta text-muted-foreground tabular-nums">
-            {(classId === null ? undefined : classLabels.get(classId)) ?? allClasses.label}
+            {activeClassLabel}
             {" · "}{results.length} 项
           </p>
         </div>
         <Field disabled={disabled} className="w-48 min-w-0 max-w-full gap-1.5">
-          <FieldLabel>班级筛选</FieldLabel>
-          <Select<string> items={grouped ? groupedClassOptions : classOptions} value={classId}
-            onValueChange={setClassId}>
-            <SelectTrigger size="sm" className="min-w-0">
-              <SelectValue placeholder="选择班级" />
-            </SelectTrigger>
-            <SelectPopup alignItemWithTrigger={false}>
-              {grouped ? (
-                <>
-                  {renderClassOption(allClasses)}
-                  {classGroups.map(({ label, options }) => (
-                    <Fragment key={label}>
-                      <SelectSeparator />
-                      <SelectGroup>
-                        <SelectGroupLabel>{label}</SelectGroupLabel>
-                        {options.map(renderClassOption)}
-                      </SelectGroup>
-                    </Fragment>
-                  ))}
-                </>
-              ) : classOptions.map(renderClassOption)}
-            </SelectPopup>
-          </Select>
+          {multi ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel>班级筛选</FieldLabel>
+                <Button size="sm" variant="ghost" disabled={selectedClasses.length === 0} onClick={clearClasses}>
+                  清空筛选
+                </Button>
+              </div>
+              <Select<string, true> items={multiClassOptions} multiple value={selectedClasses} onValueChange={setSelectedClasses}>
+                <SelectTrigger ref={multiTriggerRef} size="sm" className="min-w-0">
+                  <SelectValue placeholder={allClasses.label}>
+                    {selectedClasses.length > 1 ? `已选 ${selectedClasses.length} 个班级` : activeClassLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup alignItemWithTrigger={false}>{groupedOptions}</SelectPopup>
+              </Select>
+            </>
+          ) : (
+            <>
+              <FieldLabel>班级筛选</FieldLabel>
+              <Select<string> items={grouped ? groupedClassOptions : classOptions} value={classId} onValueChange={setClassId}>
+                <SelectTrigger size="sm" className="min-w-0">
+                  <SelectValue placeholder="选择班级" />
+                </SelectTrigger>
+                <SelectPopup alignItemWithTrigger={false}>
+                  {grouped ? <>{renderClassOption(allClasses)}{groupedOptions}</> : classOptions.map(renderClassOption)}
+                </SelectPopup>
+              </Select>
+            </>
+          )}
           {disabled && <FieldDescription>批阅进行中，班级范围已锁定。</FieldDescription>}
         </Field>
       </div>
@@ -117,12 +143,16 @@ function GradingClassFilter({ preset }: { preset: SelectPreset }) {
             </li>
           ))}
         </ul>
-      ) : <p className="border-t border-border pt-3 text-ui-body text-muted-foreground">该班暂无待批阅任务。</p>}
+      ) : (
+        <p className="border-t border-border pt-3 text-ui-body text-muted-foreground">
+          {multi ? "所选班级暂无待批阅任务。" : "该班暂无待批阅任务。"}
+        </p>
+      )}
     </section>
   );
 }
 
 export default function SelectSpecimen({ state }: { state: string }) {
-  const preset = state === "grouped" || state === "disabled" ? state : "filter";
+  const preset = state === "grouped" || state === "disabled" || state === "multi" ? state : "filter";
   return <GradingClassFilter key={preset} preset={preset} />;
 }

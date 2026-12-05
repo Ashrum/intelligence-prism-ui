@@ -8,6 +8,12 @@ import {
   MeterTrack,
   MeterValue,
   Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@ole/ui";
 import { useId, useState, type ComponentProps } from "react";
 
@@ -79,9 +85,49 @@ function RevisionsSpecimen({ locked }: { locked: boolean }) {
   );
 }
 
+const projectionStudents = [
+  { number: "01", name: "林知夏", score: 92 },
+  { number: "02", name: "陈星野", score: 86 },
+  { number: "03", name: "许安禾", score: 95 },
+];
+
+function ProjectionSpecimen() {
+  const [hideNames, setHideNames] = useState(false);
+
+  return (
+    <section aria-label="投影名单显示设置" data-stage-specimen="" data-visual-scope="component"
+      data-switch-specimen="projection" className={specimenClassName}>
+      <SwitchField label="投影时隐藏姓名" description="开启后，讲评名单以学生编号显示。"
+        checked={hideNames} onCheckedChange={setHideNames} />
+      <Table aria-label="讲评名单" className="border-t border-border text-ui-meta">
+        <TableHeader>
+          <TableRow className="border-border hover:bg-transparent">
+            <TableHead scope="col" className="h-8 px-0">学生</TableHead>
+            <TableHead scope="col" className="h-8 px-0 text-right">得分</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {projectionStudents.map(({ number, name, score }) => (
+            <TableRow key={number} className="border-border hover:bg-transparent">
+              <TableHead scope="row" className="h-auto px-0 py-2 text-foreground">
+                {hideNames ? `学生 ${number}` : name}
+              </TableHead>
+              <TableCell className="px-0 py-2 text-right tabular-nums">{score}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}
+
 export default function SwitchSpecimen({ state }: { state: string }) {
   if (state === "revisions" || state === "locked") {
     return <RevisionsSpecimen key={state} locked={state === "locked"} />;
+  }
+
+  if (state === "projection") {
+    return <ProjectionSpecimen />;
   }
 
   return <TextureSpecimen />;
