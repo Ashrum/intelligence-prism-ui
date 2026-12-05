@@ -35,6 +35,29 @@ function clickTwice(locator) {
   return locator.evaluate((element) => { element.click(); element.click(); });
 }
 
+test("textarea presets share the saved note and reset to the example", () => scenario(
+  "textarea", { width: 1440, height: 960 }, async (page) => {
+    const stage = page.locator("[data-stage-specimen]");
+    const note = stage.getByRole("textbox", { name: "讲评备注" });
+    const toolbar = page.getByRole("group", { name: "预览画布工具栏" });
+    const original = await note.inputValue();
+    const saved = "先读图。\n再找截距。";
+    await note.fill(saved);
+    await stage.getByRole("button", { name: "保存草稿" }).click();
+    await note.fill("未保存的修改");
+    await toolbar.getByRole("button", { name: "只读回看" }).click();
+    assert.equal(await note.inputValue(), saved);
+    assert.equal(await note.isEditable(), false);
+    await toolbar.getByRole("button", { name: "编辑备注" }).click();
+    assert.equal(await note.inputValue(), saved);
+    await toolbar.getByRole("button", { name: "必填校验" }).click();
+    assert.equal(await note.inputValue(), "");
+    await stage.getByRole("alert").waitFor();
+    await toolbar.getByRole("button", { name: "重置" }).click();
+    assert.equal(await note.inputValue(), original);
+  },
+));
+
 const popup = (stage) => stage.locator('[data-slot="popover-popup"]:has([data-slot="calendar"])');
 const dateTrigger = (stage) => stage.locator('[data-stage-specimen] [data-date-picker-trigger]');
 

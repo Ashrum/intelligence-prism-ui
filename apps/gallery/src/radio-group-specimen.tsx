@@ -15,40 +15,46 @@ export default function RadioGroupSpecimen({ state }: { state: string }) {
   const legendId = `${id}-legend`;
 
   return (
-    <Fieldset data-stage-specimen="" data-visual-scope="component" className="mx-auto w-full min-w-0 max-w-sm">
-      <FieldsetLegend id={legendId} className="mb-2 text-ui-action">作业提交方式</FieldsetLegend>
-      <RadioGroup key={preset} aria-labelledby={legendId} name={`${id}-submission-method`} defaultValue="text" className="gap-0">
-        {submissionMethods.map((method) => {
-          const optionId = `${id}-${method.value}`;
-          const labelId = `${optionId}-label`;
-          const descriptionId = `${optionId}-description`;
-          const disabled = preset === "disabled" && method.value === "image";
-          const description = disabled
-            ? "本次作业需要提交可复制的文字，暂不接收图片。"
-            : preset === "descriptions" ? method.description : undefined;
+    <section
+      data-stage-specimen=""
+      data-visual-scope="component"
+      className="mx-auto w-full min-w-0 max-w-sm rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground sm:px-5"
+    >
+      <Fieldset className="min-w-0">
+        <FieldsetLegend id={legendId} className="mb-2 text-ui-action">作业提交方式</FieldsetLegend>
+        <RadioGroup key={preset} aria-labelledby={legendId} name={`${id}-submission-method`} defaultValue="text" className="gap-0">
+          {submissionMethods.map((method) => {
+            const optionId = `${id}-${method.value}`;
+            const labelId = `${optionId}-label`;
+            const descriptionId = `${optionId}-description`;
+            const disabled = preset === "disabled" && method.value === "image";
+            const description = disabled
+              ? "本次作业需要提交可复制的文字，暂不接收图片。"
+              : preset === "descriptions" ? method.description : undefined;
 
-          return (
-            <Label
-              key={method.value}
-              htmlFor={optionId}
-              className={`${rowClassName} ${preset === "basic" ? "" : "border-b border-border last:border-b-0"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
-            >
-              <Radio
-                id={optionId}
-                value={method.value}
-                disabled={disabled}
-                aria-labelledby={labelId}
-                aria-describedby={description ? descriptionId : undefined}
-                className="mt-0.5"
-              />
-              <span className="grid min-w-0 gap-1">
-                <span id={labelId} className={disabled ? "text-disabled-foreground" : undefined}>{method.label}</span>
-                {description && <span id={descriptionId} className="text-ui-meta text-muted-foreground">{description}</span>}
-              </span>
-            </Label>
-          );
-        })}
-      </RadioGroup>
-    </Fieldset>
+            return (
+              <Label
+                key={method.value}
+                htmlFor={optionId}
+                className={`${rowClassName} ${preset === "basic" ? "" : "border-b border-border last:border-b-0"} ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+              >
+                <Radio
+                  id={optionId}
+                  value={method.value}
+                  disabled={disabled}
+                  aria-labelledby={labelId}
+                  aria-describedby={description ? descriptionId : undefined}
+                  className="mt-0.5"
+                />
+                <span className="grid min-w-0 gap-1">
+                  <span id={labelId} className={disabled ? "text-disabled-foreground" : undefined}>{method.label}</span>
+                  {description && <span id={descriptionId} className="text-ui-meta text-muted-foreground">{description}</span>}
+                </span>
+              </Label>
+            );
+          })}
+        </RadioGroup>
+      </Fieldset>
+    </section>
   );
 }
