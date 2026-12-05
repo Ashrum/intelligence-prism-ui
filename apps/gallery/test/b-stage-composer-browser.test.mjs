@@ -131,6 +131,59 @@ test("remaining legacy public primitives mount and support their representative 
   assert.equal(await sidebarState.textContent(), "expanded");
 }));
 
+test("ScrollArea thumbs are visible at rest and on hover and can be dragged", async () => {
+  for (const width of [320, 1440]) await scenario(async (page) => {
+    for (const theme of ["light", "dark"]) for (const density of ["default", "compact"]) {
+      const context = `${width}px ${theme} ${density}`;
+      const url = new URL("/test/fixtures/agent-composer.html", fixtureBase);
+      url.search = new URLSearchParams({ scenario: "legacy-primitives", theme, density });
+      await page.goto(url.href);
+      const area = page.getByLabel("Assignment result history");
+      const scrollbar = area.locator('[data-slot="scroll-area-scrollbar"][data-orientation="vertical"]');
+      const thumb = scrollbar.locator('[data-slot="scroll-area-thumb"]');
+      const viewport = area.locator('[data-slot="scroll-area-viewport"]');
+      await area.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await visible(thumb);
+
+      for (const hovered of [false, true]) {
+        if (hovered) await thumb.hover();
+        const state = await thumb.evaluate((element) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          const draw = (color) => { ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); };
+          const luminance = () => {
+            const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((channel) => channel / 255);
+            const [r, g, b] = rgb.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ancestors = [];
+          for (let parent = element.parentElement; parent; parent = parent.parentElement) ancestors.unshift(parent);
+          ancestors.forEach((parent) => draw(getComputedStyle(parent).backgroundColor));
+          const track = luminance();
+          const styles = getComputedStyle(element);
+          const opacity = Number(styles.opacity) * Number(getComputedStyle(element.parentElement).opacity);
+          ctx.globalAlpha = opacity;
+          draw(styles.backgroundColor);
+          const thumb = luminance();
+          return { ratio: (Math.max(track, thumb) + 0.05) / (Math.min(track, thumb) + 0.05), opacity };
+        });
+        assert.equal(state.opacity, 1, `${context} ${hovered ? "hover" : "rest"}`);
+        assert.ok(state.ratio >= 3, `${context} ${hovered ? "hover" : "rest"} contrast ${state.ratio.toFixed(2)}:1`);
+      }
+
+      const { x, y, width: thumbWidth, height } = await thumb.boundingBox();
+      const before = await viewport.evaluate((element) => element.scrollTop);
+      await page.mouse.move(x + thumbWidth / 2, y + height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x + thumbWidth / 2, y + height / 2 + 24, { steps: 4 });
+      await page.mouse.up();
+      assert.ok(await viewport.evaluate((element) => element.scrollTop) > before, `${context} thumb drag`);
+    }
+  }, width);
+});
+
 test("admin guard denies unsafe handoff and Confirmation rechecks current permission, version and snapshot", () => scenario(async (page) => {
   await fixture(page, "admin");
   const submit = button(page, "发送");
