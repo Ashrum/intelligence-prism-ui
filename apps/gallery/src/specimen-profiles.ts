@@ -8,6 +8,14 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  input: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Input", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],
+  },
+  select: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription"],
+  },
   navigation: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Button"],
@@ -185,7 +193,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
       "Badge", "Combobox", "ComboboxChip", "ComboboxChips", "ComboboxChipsInput", "ComboboxEmpty", "ComboboxInput",
-      "ComboboxItem", "ComboboxList", "ComboboxPopup", "Field", "FieldDescription", "FieldLabel",
+      "ComboboxItem", "ComboboxList", "ComboboxPopup", "ComboboxClear", "Button", "Field", "FieldDescription", "FieldLabel",
     ],
   },
   "sliders": {

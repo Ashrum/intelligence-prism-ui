@@ -58,12 +58,17 @@ const retryList = pressButton("重试", seeText("Requested the assignment list a
 const approve = pressButton("批准", seeText(/已批准/));
 const message = enterText((area) => role(area, "textbox", "消息").first(), "课堂复核草稿");
 const bStageSources = {
+  "searchable-picker": "apps/gallery/src/combobox-specimen.tsx",
   "ai-teaching-input": "apps/gallery/src/b-stage-teaching.tsx",
   "date-picker": "apps/gallery/src/b-stage-date.tsx",
   "exam-stepper": "apps/gallery/src/b-stage-exam.tsx",
 };
 const bStageArea = (page, id) => page.locator(`[data-stage-id="${id}"]`);
 const bStageActions = {
+  "searchable-picker": async (page, area) => {
+    await button(role(page, "group", "场景预设"), "学生名单").click();
+    await actions["searchable-picker"](page, area);
+  },
   "ai-teaching-input": async (page, area) => {
     await button(role(page, "group", "场景预设"), "附件失败").click();
     await button(area, "忽略失败附件，仅发文本").click();

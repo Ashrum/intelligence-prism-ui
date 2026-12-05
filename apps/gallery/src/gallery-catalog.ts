@@ -48,6 +48,12 @@ const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
+    { id: "input", label: "输入框", sample: demo("input-specimen"),
+      exports: ["Input", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],
+      action: "编辑并保存考试名称，或复制只读字段中的参考值。",
+      states: "名称为空时提交会回到字段。画布可切换只读、禁用和三种输入尺寸。",
+      options: [controlOptions("Input", { size: ["sm", "default", "lg"] })],
+      recipes: coss("input", "input#with-label", "field"), implementation: [shared("coss/input"), shared("coss/field")] },
     { id: "button", label: "按钮", sample: demo("button-specimen"), exports: ["Button", "Spinner", "Card", "Field", "Input", "Progress", "Group", "Table"],
       action: "比较按钮变体和尺寸，下载示例成绩，复制作业链接，或导出班级复核结果。",
       states: "可比较九种按钮的默认、加载中和禁用状态，查看图标按钮与自定义加载组合，用键盘对照内外焦点。可复制作业链接、保存示例草稿、取消或重试模拟导出。",
@@ -103,6 +109,11 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("badge"), implementation: [shared("coss/badge")], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "导航与选择", examples: [
+    { id: "select", label: "选择器", sample: demo("select-specimen"),
+      exports: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription"],
+      action: "筛选班级，查看待批任务及每项剩余份数。",
+      states: "初始占位、选中班级、年级分组、不可选项及整字段禁用。可使用方向键选择，按 Esc 收起。",
+      recipes: coss("select", "select#with-groups", "select#disabled"), implementation: [shared("coss/select")] },
     { id: "command", label: "命令面板", sample: demo("command-specimen"),
       exports: ["Command", "CommandInput", "CommandList", "CommandGroup", "CommandItem", "CommandDialog", "CommandDialogPopup"],
       action: "在行内或弹窗中检索并执行教学命令。",
@@ -163,13 +174,15 @@ export const componentGroups: GalleryGroup[] = [
       implementation: [shared("coss/pagination"), demo("navigation-demos")], extension: "翻页、选择范围和重试均使用本地试卷样例。" },
     { id: "toolbar", label: "文档工具栏", sample: demo("navigation-demos"), exports: ["Toolbar", "ToolbarButton", "Button", "ToggleGroup", "ToggleGroupItem", "Menu"],
       action: "翻页、适合宽度／整页、打开更多操作", states: "单个焦点路径、互斥缩放、菜单打开与回焦", recipes: coss("toolbar", "toggle-group", "menu") },
-    { id: "searchable-picker", label: "可搜索选择器", sample: demo("control-demos"), exports: ["Combobox", "ComboboxInput", "ComboboxItem", "ComboboxChips", "ComboboxChip", "Field", "Badge"],
-      action: "按姓名、学号或座号找学生，按名单选择一项或多项", states: "浅底搜索、单选、受限多选标签、键盘筛选、空结果、清除",
+    { id: "searchable-picker", label: "可搜索选择器", sample: demo("combobox-specimen"), exports: ["Combobox", "ComboboxInput", "ComboboxItem", "ComboboxChips", "ComboboxChip", "ComboboxChipsInput", "ComboboxEmpty", "ComboboxPopup", "ComboboxList", "ComboboxClear", "Field", "FieldLabel", "FieldDescription", "Button", "Badge"],
+      action: "搜索章节并选定试题归属、增删知识点标签，或按姓名、学号或座号查找学生。",
+      states: "章节单选、知识点多选、无匹配与清除。学生名单预设可使用原有的查找与学科多选。",
       options: [
         controlOptions("ComboboxInput", { variant: ["subtle"], size: ["default"] }, "Combobox"),
         controlOptions("Badge", { variant: ["outline"], size: ["default"] }),
       ],
-      recipes: coss("combobox", "field"), implementation: [shared("coss/combobox")], extension: "筛选字段和姓名／学号列由 OLE 样例提供。" },
+      recipes: coss("combobox", "combobox#with-clear-button", "combobox#with-multiple-selection", "field"),
+      implementation: [shared("coss/combobox"), demo("control-demos")] },
     { id: "sliders", label: "滑块与数值", sample: demo("control-demos"), exports: ["Slider", "SliderValue", "NumberField", "NumberFieldInput", "Field"],
       action: "拖动或键入速度、分数上下限", states: "单值、区间、禁用、步进边界及同步输入", recipes: coss("slider", "number-field", "field") },
     { id: "date-picker", label: "日期选择器", sample: demo("b-stage-date"), exports: ["DatePicker", "DateRangePicker", "Calendar", "Field", "Popover", "Button", "Input", "RulerSheet"],

@@ -20,6 +20,9 @@ const scenes = {
   navigation: lazy(() => import("./navigation-specimen")),
   pagination: lazy(() => import("./pagination-specimen")),
   "alert-dialog": lazy(() => import("./alert-dialog-specimen")),
+  input: lazy(() => import("./input-specimen")),
+  select: lazy(() => import("./select-specimen")),
+  "searchable-picker": lazy(() => import("./combobox-specimen")),
 };
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;

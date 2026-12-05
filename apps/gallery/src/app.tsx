@@ -101,6 +101,8 @@ import ButtonSpecimen from "./button-specimen";
 import MenuSpecimen from "./menu-specimen";
 import AlertDialogSpecimen from "./alert-dialog-specimen";
 import NavigationSpecimen from "./navigation-specimen";
+import InputSpecimen from "./input-specimen";
+import SelectSpecimen from "./select-specimen";
 
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -410,6 +412,8 @@ function DataDisplayContent() {
 }
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  input: () => <ShowcaseFrame id="input" title="输入框" resettable><InputSpecimen state="edit" /></ShowcaseFrame>,
+  select: () => <ShowcaseFrame id="select" title="选择器" resettable><SelectSpecimen state="filter" /></ShowcaseFrame>,
   button: () => <ShowcaseFrame id="button" title="按钮" resettable><ButtonSpecimen state="overview" /></ShowcaseFrame>,
   menu: () => <ShowcaseFrame id="menu" title="操作菜单" resettable><MenuSpecimen state="actions" /></ShowcaseFrame>,
   "alert-dialog": () => <ShowcaseFrame id="alert-dialog" title="确认弹窗" resettable><AlertDialogSpecimen state="delete" /></ShowcaseFrame>,

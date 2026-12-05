@@ -2,7 +2,7 @@ import {
   AutocompleteClear, Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
-import { CalendarDays, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, ListOrdered, MessageSquare, Moon, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Search, CircleAlert, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, ListFilter, ListOrdered, MessageSquare, Moon, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Search, CircleAlert, TextCursorInput, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
@@ -24,7 +24,12 @@ type SearchResult = {
   primary: readonly string[];
   keywords: readonly string[];
 };
-type SpecimenResult = SearchResult & { entry: GalleryEntry; state?: string };
+type SpecimenResult = SearchResult & {
+  entry: GalleryEntry;
+  state?: string;
+  exactNames: readonly string[];
+  featuredApis: readonly string[];
+};
 type WorkbenchCommand = SearchResult & { id: "theme" | "index" };
 type CommandResult = SpecimenResult | WorkbenchCommand;
 
@@ -32,6 +37,7 @@ const featuredIcons = {
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
   navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
+  input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>
@@ -40,15 +46,18 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
     const featured = featuredSpecimen(canonicalId);
     const title = featured?.title ?? example.label;
     const api = [...new Set([...(example.aiExports ?? []), ...example.exports, ...(example.subjectExports ?? [])])];
-    const primary = [title, example.label, canonicalId, asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor,
-      ...api, ...(featured?.api.split(/\s[·+]\s/) ?? [])].map(normalize);
+    const exactNames = [title, example.label, canonicalId].map(normalize);
+    const featuredApi = featured?.api.split(/\s[·+]\s/) ?? [];
+    const primary = [...exactNames, ...[asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor,
+      ...api, ...featuredApi].map(normalize)];
     const scenarios = galleryScenarios.filter(({ hits }) => hits.includes(canonicalId)).map(({ label }) => label);
     const keywords = [id, featured?.label ?? "", label, collection ?? "", originalEnglishLabel ?? "",
       ...aliases, ...asset.aliases, ...(specimenProfiles[canonicalId]?.components ?? []), ...asset.scenario, ...scenarios,
       example.action, example.states, example.extension ?? "", featured?.description ?? ""].map(normalize);
     const apiLabel = featured?.api ?? (api.slice(0, 2).join(" / ") || canonicalId);
     return { id: canonicalId, entry, label: title, description: `${featured?.label ?? entry.group} · ${apiLabel}`,
-      icon: featured ? featuredIcons[featured.canonicalId] : PanelsTopLeft, primary, keywords };
+      icon: featured ? featuredIcons[featured.canonicalId] : PanelsTopLeft, primary, keywords,
+      exactNames, featuredApis: featuredApi.slice(1).map(normalize) };
   }),
 );
 
@@ -72,10 +81,14 @@ const workbenchCommands = [
 type ResultGroup = { label: string; items: readonly CommandResult[] };
 
 function searchRank(result: CommandResult, query: string, terms: string[]) {
-  if (result.primary.includes(query)) return 0;
-  if (result.primary.some((name) => name.includes(query))) return 1;
+  if ("entry" in result && !result.state) {
+    if (result.exactNames.includes(query)) return 0;
+    if (result.featuredApis.includes(query)) return 1;
+  }
+  if (result.primary.includes(query)) return 2;
+  if (result.primary.some((name) => name.includes(query))) return 3;
   const words = [...result.primary, ...result.keywords];
-  return terms.every((term) => words.some((word) => word.includes(term))) ? 2 : -1;
+  return terms.every((term) => words.some((word) => word.includes(term))) ? 4 : -1;
 }
 
 function searchGroups(query: string): ResultGroup[] {

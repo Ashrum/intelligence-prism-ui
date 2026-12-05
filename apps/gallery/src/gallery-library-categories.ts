@@ -16,7 +16,7 @@ type FineLibraryCategory = {
 };
 
 const basicControlIds = new Set([
-  "card", "command", "button",
+  "card", "command", "button", "input", "select",
   "controls", "navigation-buttons", "searchable-picker", "sliders", "date-picker", "tags-input", "editable", "file-upload",
 ]);
 const basicControls: FineLibraryCategory = {

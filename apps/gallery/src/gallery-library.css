@@ -206,6 +206,34 @@
 .library-mini-palette > p { background: var(--ole-surface-layer-2); border-radius: var(--ole-radius-md); }
 .library-mini-palette kbd { margin-inline-start: auto; }
 
+.library-mini-form {
+  display: grid;
+  gap: var(--ole-spacing-6);
+  inline-size: min(100%, 15rem);
+  text-align: start;
+}
+
+.library-mini-form-label {
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--ole-text-secondary);
+}
+
+.library-mini-field {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-6);
+  min-block-size: 2rem;
+  padding-inline: var(--ole-spacing-12);
+  border: var(--ole-border-width) solid var(--library-stage-border);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+  font-size: .8125rem;
+}
+
+.library-mini-field > svg { color: var(--ole-text-muted); }
+
 .library-mini-composer {
   inline-size: min(100%, 450px);
   overflow: hidden;

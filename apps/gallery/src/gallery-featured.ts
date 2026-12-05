@@ -80,6 +80,27 @@ export const featuredSpecimens = ([
     description: "删除作业草稿或离开编辑时，先核对操作后果，再决定是否继续。",
     api: "@ole/ui · AlertDialog",
   },
+  {
+    id: "component",
+    canonicalId: "input",
+    title: "输入框",
+    description: "填写考试名称，检查必填提示、只读与禁用状态，比较三种字段尺寸。",
+    api: "@ole/ui · Input",
+  },
+  {
+    id: "component",
+    canonicalId: "select",
+    title: "选择器",
+    description: "按班级筛选批阅任务，查看年级分组和不可选的班级。",
+    api: "@ole/ui · Select",
+  },
+  {
+    id: "component",
+    canonicalId: "searchable-picker",
+    title: "可搜索选择器",
+    description: "为试题选择所属章节、添加多个知识点，或在学生名单中查找答卷归属。",
+    api: "@ole/ui · Combobox",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;

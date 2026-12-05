@@ -12,6 +12,9 @@ export const stageStates = {
   navigation: { regular: "标准", small: "紧凑", large: "大号", workbench: "工作台导航" },
   pagination: { numbered: "页码", compact: "上下页", range: "范围跳转", recovery: "翻页与重试" },
   "alert-dialog": { delete: "删除草稿", bare: "简洁页脚", discard: "放弃修改" },
+  input: { edit: "考试名称", invalid: "校验错误", readonly: "只读", disabled: "禁用", sizes: "尺寸" },
+  select: { filter: "班级筛选", grouped: "年级分组", disabled: "禁用" },
+  "searchable-picker": { chapter: "章节单选", tags: "知识点多选", empty: "无匹配", roster: "学生名单" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

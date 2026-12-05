@@ -1,5 +1,5 @@
 import { Badge, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip, Search, Send, CircleAlert, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, ChevronsUpDown, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip, Search, Send, CircleAlert, TextCursorInput, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import { isStageId } from "./b-stage-routes";
 import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, shortcutSpecimens, type FeaturedSpecimen } from "./gallery-featured";
@@ -110,6 +110,29 @@ function AlertDialogMiniature() {
   </div>;
 }
 
+function InputMiniature() {
+  return <div className="library-mini-form">
+    <span className="library-mini-form-label">考试名称</span>
+    <span className="library-mini-field">九年级数学单元测验</span>
+  </div>;
+}
+
+function SelectMiniature() {
+  return <div className="library-mini-form">
+    <span className="library-mini-form-label">班级筛选</span>
+    <span className="library-mini-field justify-between">八年级（2）班<ChevronsUpDown size={14} /></span>
+  </div>;
+}
+
+function ComboboxMiniature() {
+  return <div className="library-mini-form">
+    <span className="library-mini-form-label">知识点</span>
+    <span className="library-mini-field"><Search size={14} />
+      <Badge variant="secondary" size="sm">一次函数的图像</Badge>
+      <Badge variant="secondary" size="sm">一次函数的性质</Badge></span>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -122,6 +145,9 @@ const featuredPreviews = {
   navigation: { Icon: Navigation, Miniature: NavigationMiniature },
   pagination: { Icon: ListOrdered, Miniature: PaginationMiniature },
   "alert-dialog": { Icon: CircleAlert, Miniature: AlertDialogMiniature },
+  input: { Icon: TextCursorInput, Miniature: InputMiniature },
+  select: { Icon: ChevronsUpDown, Miniature: SelectMiniature },
+  "searchable-picker": { Icon: ListFilter, Miniature: ComboboxMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
 const featuredEntries = featuredSpecimens.map((specimen, index) => ({
