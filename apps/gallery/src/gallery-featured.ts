@@ -246,6 +246,18 @@ export const featuredSpecimens = ([
     id: "agent", canonicalId: "ai-prompt-suggestions", title: "提问建议",
     description: "从项目材料的提问建议中选一条填入草稿，编辑后再发送。", api: "@ole/ui/ai · PromptSuggestions",
   },
+  {
+    id: "agent", canonicalId: "ai-composer", title: "Agent 输入器",
+    description: "围绕项目材料输入或引用，运行时可以追问或停止。", api: "@ole/ui/ai · PromptComposer",
+  },
+  {
+    id: "agent", canonicalId: "ai-trace", title: "执行轨迹",
+    description: "跟随当前运行阶段，按需查看计划与完成摘要。", api: "@ole/ui/ai · ExecutionTrace",
+  },
+  {
+    id: "agent", canonicalId: "ai-tool", title: "工具调用",
+    description: "单独审阅一次工具调用的输入、待确认事项或结果。", api: "@ole/ui/ai · ToolCallCard",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: keyof typeof galleryNumbers;

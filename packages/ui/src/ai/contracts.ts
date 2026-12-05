@@ -6,3 +6,8 @@ export type AgentPartRenderer<T = unknown> = (context: {
   onHighlightStage?: (anchorId: string | null) => void;
   onOpenStage?: (objectId: string) => void;
 }) => ReactNode;
+
+export type ToolCallState =
+  | "input-streaming" | "running" | "approval-required" | "output-available" | "error";
+
+export type ExecutionTraceState = "idle" | "running" | "completed" | "stopped" | "error";

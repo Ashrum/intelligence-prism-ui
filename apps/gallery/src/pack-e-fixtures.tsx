@@ -4,6 +4,7 @@ import {
   Composer, Message, MessageScroller, clearAcceptedComposerDraft,
   type ComposerDraft, type ComposerReference, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
+import { ExecutionTraceExperience, PromptComposerExperience, ToolCallExperience } from "./agent-execution-demos";
 import { AgentMessageExperience, AgentThreadExperience, PromptSuggestionsExperience } from "./agent-experience-demos";
 import { GallerySelect } from "./gallery-select";
 import { GallerySandbox, SandboxControls } from "./gallery-sandbox";
@@ -420,6 +421,9 @@ const examples: Record<string, (portalReady: boolean, externalPresets: boolean) 
 const agentExperiences: Partial<typeof examples> = {
   "ai-message-scroller": () => <AgentThreadExperience />,
   "ai-message": () => <AgentMessageExperience />,
+  "ai-composer": (portalReady) => <PromptComposerExperience portalReady={portalReady} />,
+  "ai-trace": () => <ExecutionTraceExperience />,
+  "ai-tool": () => <ToolCallExperience />,
 };
 
 export function PackEFixtures({ page, theme, density, themeSelector, embedded = false, agentExperience = false }: {

@@ -32,7 +32,7 @@ export type {
   AgentToolCallIdentity, AgentVisibilityFallback,
 } from "./agent-contract.js";
 
-export type { AgentPartRenderer } from "./contracts.js";
+export type { AgentPartRenderer, ExecutionTraceState, ToolCallState } from "./contracts.js";
 export {
   AgentThread, type AgentThreadProps, type AgentThreadEmptyProps, type AgentThreadScrollButtonProps,
   type AgentThreadViewportProps,
@@ -44,3 +44,15 @@ export {
 export {
   PromptSuggestions, type PromptSuggestion, type PromptSuggestionsProps, type PromptSuggestionsItemProps,
 } from "./primitives/prompt-suggestions.js";
+
+export {
+  PromptComposer, type PromptComposerProps, type PromptComposerOption, type PromptComposerOptionKind,
+  type PromptComposerGeneration, type PromptComposerInputProps, type PromptComposerSlotProps,
+  type PromptComposerButtonProps,
+} from "./primitives/prompt-composer.js";
+export {
+  ExecutionTrace, type ExecutionTraceProps, type ExecutionTraceStripProps, type ExecutionTraceSectionProps,
+} from "./primitives/execution-trace.js";
+export {
+  ToolCallCard, type ToolCallCardProps, type ToolCallCardHeaderProps, type ToolCallCardSectionProps,
+} from "./primitives/tool-call-card.js";

@@ -1,0 +1,144 @@
+.project-workspace {
+  min-block-size: 100vh;
+  font-family: var(--ole-typography-font-family-sans);
+  color: var(--ole-text-primary);
+  background: var(--ole-surface-layer-0);
+}
+
+.project-workspace-bar {
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  background: var(--ole-surface-layer-1);
+}
+
+.project-workspace-bar-inner {
+  display: flex;
+  min-block-size: 3.25rem;
+  max-inline-size: 75rem;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ole-spacing-12);
+  margin-inline: auto;
+  padding-inline: var(--ole-spacing-24);
+}
+
+.project-workspace-tools,
+.project-workspace-next,
+.project-material-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+}
+
+.project-workspace-reading {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ole-spacing-20);
+  max-inline-size: 49rem;
+  margin-inline: auto;
+  padding: var(--ole-spacing-32) var(--ole-spacing-24);
+}
+
+.project-workspace-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ole-spacing-16);
+  padding-block-end: var(--ole-spacing-16);
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.project-workspace-heading h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.project-workspace-heading p {
+  margin-block-start: var(--ole-spacing-6);
+  font-size: .875rem;
+  color: var(--ole-text-muted);
+}
+
+.project-material-label {
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-4);
+  font-size: .75rem;
+  color: var(--ole-text-muted);
+}
+
+.project-workspace-flow {
+  display: grid;
+  gap: var(--ole-spacing-16);
+  min-inline-size: 0;
+  scroll-margin-block-start: var(--ole-spacing-16);
+}
+
+.project-workspace-question {
+  display: grid;
+  gap: var(--ole-spacing-8);
+}
+
+.project-workspace-answer {
+  padding-inline-end: var(--ole-spacing-16);
+}
+
+.project-workspace-answer-body,
+.project-workspace-findings {
+  display: grid;
+  gap: var(--ole-spacing-12);
+}
+
+.project-workspace-answer-body h2 {
+  font-weight: 600;
+}
+
+.project-workspace-findings {
+  line-height: 1.65;
+}
+
+.project-material-reference {
+  margin-block-start: var(--ole-spacing-4);
+}
+
+.project-material-reference p {
+  margin-block: var(--ole-spacing-4);
+  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-inline-start: var(--ole-spacing-8);
+  font-size: .8125rem;
+  color: var(--ole-text-muted);
+}
+
+.project-workspace-decision,
+.project-workspace-previous {
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-block-start: var(--ole-spacing-12);
+}
+
+.project-workspace-previous {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  margin-block: var(--ole-spacing-12);
+}
+
+.project-workspace-composer {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: grid;
+  gap: var(--ole-spacing-8);
+  margin-block-start: var(--ole-spacing-4);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-block: var(--ole-spacing-12);
+  background: var(--ole-surface-layer-0);
+  scroll-margin-block-start: var(--ole-spacing-16);
+}
+
+.project-workspace-input-state {
+  margin-inline-end: auto;
+}
+
+.project-workspace-prompt:has(textarea:focus-visible) {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: var(--ole-border-focus-ring-offset);
+}

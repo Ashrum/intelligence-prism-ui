@@ -22,20 +22,24 @@ test("the index and gallery cards share unique numbers and keep the original key
   ]);
 });
 
-test("the B1 Agent cards share the prior two Agent entries and retain both existing fixture links", () => {
+test("the Agent cards retain the original routes while each batch adds its intended index entries", () => {
   assert.deepEqual(featuredSpecimens.filter(({ id }) => id === "agent").map(({ canonicalId, galleryNumber }) =>
     [canonicalId, galleryNumber]), [["ai-teaching-input", 1], ["tag-mentions", 22], ["ai-message-scroller", 71],
-    ["ai-message", 72], ["ai-prompt-suggestions", 91]]);
+    ["ai-message", 72], ["ai-prompt-suggestions", 91], ["ai-composer", 70], ["ai-trace", 73], ["ai-tool", 74]]);
   assert.deepEqual(agentExperienceExamples.map(({ id }) => id), ["ai-prompt-suggestions"]);
   assert.deepEqual(agentExperienceVariantFor("ai-message-scroller")?.aiExports, ["AgentThread", "AgentMessage"]);
   assert.deepEqual(agentExperienceVariantFor("ai-message")?.aiExports, ["AgentMessage"]);
   assert.equal(agentExperienceVariantFor("ai-prompt-suggestions"), undefined);
-  for (const name of ["AgentThread", "AgentMessage", "PromptSuggestions"]) {
+  assert.equal(agentExperienceVariantFor("ai-composer")?.aiExports?.[0], "PromptComposer");
+  assert.equal(agentExperienceVariantFor("ai-trace")?.aiExports?.[0], "ExecutionTrace");
+  assert.deepEqual(agentExperienceVariantFor("ai-tool")?.aiExports, ["ToolCallCard"]);
+  for (const name of ["AgentThread", "AgentMessage", "PromptSuggestions", "PromptComposer", "ExecutionTrace", "ToolCallCard"]) {
     assert.ok(Object.hasOwn(ai, name));
     assert.ok(!Object.hasOwn(ui, name));
   }
   for (const [label, id] of [["AgentThread", "ai-message-scroller"], ["AgentMessage", "ai-message"],
-    ["PromptSuggestions", "ai-prompt-suggestions"]]) {
+    ["PromptSuggestions", "ai-prompt-suggestions"], ["PromptComposer", "ai-composer"],
+    ["ExecutionTrace", "ai-trace"], ["ToolCallCard", "ai-tool"]]) {
     const example = findGalleryExamples(label).flatMap(({ examples }) => examples).find((item) => item.id === id);
     assert.ok(example, label);
     assert.equal(exampleHref(example), `?component=${id}`);

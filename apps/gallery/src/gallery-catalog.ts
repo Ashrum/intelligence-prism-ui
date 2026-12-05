@@ -358,7 +358,10 @@ export const componentGroups: GalleryGroup[] = [
         { label: "图表加载与刷新", href: "./#data-textures" }] },
     { id: "agent-loading", label: "Agent 等待、输出与审批", sample: demo("agent-loading-demo"), exports: ["Button"], aiExports: ["AiStateChip", "AiTaskStateChip", "Message", "Confirmation"],
       action: "等待 Agent 响应、阅读流式草案、批准或拒绝", states: "等待首字、逐段输出、静态审批、批准与拒绝回执",
-      implementation: [shared("ai/presentation"), shared("ai/task-state-chip")], related: [{ label: "批阅队列进度", href: "./#loading-states" }] },
+      implementation: [shared("ai/presentation"), shared("ai/task-state-chip")], related: [
+        { label: "批阅队列进度", href: "./#loading-states" },
+        { label: "Agent 执行轨迹", href: "?view=specimen&demo=agent#ai-trace" },
+      ] },
     { id: "page-states", label: "页面反馈", sample: demo("pack-b-demos"), exports: ["PageStatePanel", "Button", "Spinner"],
       action: "恢复失败、清空筛选、重试失败项", states: "加载、空、错误、部分成功、无结果、无权限",
       implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "OLE 面板规定状态、图标和恢复回调。Button 和 Spinner 是内部使用的基础件。" },
@@ -486,6 +489,30 @@ const agentExperienceVariants: readonly GalleryExample[] = [
     action: "查看项目材料回复与规则校验轨迹，复制回复、重新生成或编辑原消息",
     states: "已完成的正文、可展开的校验轨迹、重新生成与下一稿保留",
     implementation: [shared("ai/primitives/agent-message")],
+  },
+  {
+    id: "ai-composer", label: "Agent 输入器", sample: demo("agent-execution-demos"), standalone: true,
+    exports: ["Button"], aiExports: ["PromptComposer", "AgentMessage"],
+    action: "输入或引用项目材料、发送问题，执行中追问或停止",
+    states: "可编辑草稿、键盘建议、运行、独立追问、停止和可读回执",
+    implementation: [shared("ai/primitives/prompt-composer")],
+  },
+  {
+    id: "ai-trace", label: "执行轨迹", sample: demo("agent-execution-demos"), standalone: true,
+    exports: ["Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
+    aiExports: ["ExecutionTrace", "AiTaskStateChip"],
+    action: "跟随当前运行，打开计划或推理并查看已确证的完成摘要",
+    states: "思考、检索、分析、生成、待人工处理、完成、阶段未确认、历史完成",
+    implementation: [shared("ai/primitives/execution-trace"), shared("ai/task-state-chip")],
+    related: [{ label: "Agent 等待、输出与审批", href: "?view=specimen#agent-loading" }],
+  },
+  {
+    id: "ai-tool", label: "工具调用", sample: demo("agent-execution-demos"), standalone: true,
+    exports: ["Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
+    aiExports: ["ToolCallCard"],
+    action: "展开单次调用，查看输入、等待人工确认，读取结果或重试工具",
+    states: "接收参数、运行、待审批、结果可用、错误",
+    implementation: [shared("ai/primitives/tool-call-card")],
   },
 ];
 

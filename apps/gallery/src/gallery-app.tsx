@@ -21,6 +21,7 @@ function renderHomeSample(entry: GalleryEntry, standalone = false) {
 const LayoutFixtures = lazy(async () => ({ default: (await import("./layout-fixtures")).LayoutFixtures }));
 const PackEFixtures = lazy(async () => ({ default: (await import("./pack-e-fixtures")).PackEFixtures }));
 const AgentContractFixture = lazy(async () => ({ default: (await import("./agent-contract/agent-contract-fixture")).AgentContractFixture }));
+const AgentProjectWorkspace = lazy(async () => ({ default: (await import("./agent-project-workspace")).AgentProjectWorkspace }));
 
 const themes = {
   light: "Light",
@@ -114,8 +115,22 @@ export function App() {
           detailHref={specimenHref(entry.canonicalId)}>{scene}</GalleryPreview>;
   }
   if (route.kind === "agent-contract") {
-    return <GalleryPreview theme={theme} density={density} preferences={preferences} title="Agent UI 0.7.0 候选">
-      <Suspense fallback={<p role="status">正在加载演示…</p>}>
+    const checking = url.searchParams.get("mode") === "check";
+    const alternate = new URL(url);
+    if (checking) alternate.searchParams.delete("mode");
+    else alternate.searchParams.set("mode", "check");
+    const modeHref = alternate.pathname + alternate.search + alternate.hash;
+    if (!checking) {
+      return <Suspense fallback={<p role="status">正在加载对话…</p>}>
+        <AgentProjectWorkspace theme={theme} density={density} checkHref={modeHref}
+          themeSelector={<GallerySelect label="主题" size="sm" options={themes} value={theme} onValueChange={changeTheme} />} />
+      </Suspense>;
+    }
+    return <GalleryPreview theme={theme} density={density} title="契约检查" preferences={<>
+      {preferences}
+      <Button size="sm" variant="ghost" render={<a href={modeHref} />}>返回对话工作区</Button>
+    </>}>
+      <Suspense fallback={<p role="status">正在加载检查…</p>}>
         <AgentContractFixture theme={theme} initialScenario={url.searchParams.get("state") === "completed" ? "completed" : undefined} />
       </Suspense>
     </GalleryPreview>;

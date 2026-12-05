@@ -127,6 +127,8 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
     const rootSelector = ".ole-ai-task-state-chip";
   }, { fallback, sampleCompletionAtLoad });
   const url = new URL(contractPath, base);
+  const defaultContractRoute = url.pathname.replace(/\/$/, "") === "/preview/agent-ui-contract";
+  if (defaultContractRoute) url.searchParams.set("mode", "check");
   url.searchParams.set("theme", theme);
   if (initial) url.searchParams.set("state", initial);
   const report = { url: url.href, theme, viewport, motion, fallback, forcedColors, errors };
@@ -138,6 +140,10 @@ async function pageAt(run, { theme = "light", viewport = { width: 1440, height: 
       const link = page.getByRole("link", { name: "Agent UI 0.7.0 候选" });
       assert.equal(new URL(await link.getAttribute("href"), base).pathname, url.pathname);
       [response] = await Promise.all([page.waitForNavigation(), link.click()]);
+      if (defaultContractRoute) {
+        const check = page.getByRole("link", { name: "契约检查" });
+        [response] = await Promise.all([page.waitForNavigation(), check.click()]);
+      }
     } else {
       response = await page.goto(url.href);
     }

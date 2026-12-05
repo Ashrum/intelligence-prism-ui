@@ -38,6 +38,7 @@ const featuredIcons = {
   controls: GroupIcon, "ai-question-basket": ShoppingBasket, reminders: Bell, toolbar: PanelLeft,
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList,
   "ai-message-scroller": MessagesSquare, "ai-message": MessageCircle, "ai-prompt-suggestions": ListPlus,
+  "ai-composer": TextCursorInput, "ai-trace": ListOrdered, "ai-tool": ClipboardList,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
   navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
   input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,

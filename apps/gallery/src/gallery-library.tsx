@@ -11,6 +11,7 @@ import {
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { ArrowDown, ArrowUpRight, Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, RotateCcw, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
+import { ComposerControlMiniature, ExecutionTraceMiniature, ToolCallMiniature } from "./agent-execution-miniatures";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -425,6 +426,9 @@ const featuredPreviews = {
   "ai-message-scroller": { Icon: MessagesSquare, Miniature: AgentThreadMiniature },
   "ai-message": { Icon: MessageCircle, Miniature: AgentMessageMiniature },
   "ai-prompt-suggestions": { Icon: ListPlus, Miniature: PromptSuggestionsMiniature },
+  "ai-composer": { Icon: TextCursorInput, Miniature: ComposerControlMiniature },
+  "ai-trace": { Icon: ListOrdered, Miniature: ExecutionTraceMiniature },
+  "ai-tool": { Icon: ClipboardList, Miniature: ToolCallMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },

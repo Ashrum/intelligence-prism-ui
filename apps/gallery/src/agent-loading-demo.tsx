@@ -1,6 +1,7 @@
 import { Button } from "@ole/ui";
 import { AiStateChip, AiTaskStateChip, Confirmation, Message, type ConfirmationDecision } from "@ole/ui/ai";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { galleryHref } from "./gallery-routes";
 
 type Phase = "idle" | "waiting" | "streaming" | "approval" | "approved" | "denied";
 type Run = { phase: Phase; received: number };
@@ -51,10 +52,13 @@ export function AgentLoadingDemo() {
   }
 
   return <div className="grid min-w-0 max-w-xl gap-3">
-    <div>
+    <div className="flex flex-wrap items-center gap-2">
       <Button variant="ai" size="sm" aria-disabled={canStart ? undefined : true} onClick={() => {
         if (canStart) setRun({ phase: "waiting", received: 0 });
       }}>运行 Agent 示例</Button>
+      <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=specimen&demo=agent#ai-trace")} />}>
+        查看 Agent 执行轨迹
+      </Button>
     </div>
     <p ref={receipt} tabIndex={-1} data-agent-phase={phase} role={showConfirmation ? undefined : "status"}
       aria-atomic={showConfirmation ? undefined : true} className="flex items-center gap-2 text-ui-body">

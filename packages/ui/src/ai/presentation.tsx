@@ -174,8 +174,14 @@ function ToolCallContent({ label, value }: { label: string; value: NonNullable<A
   </div>;
 }
 
-export function Tool({ icon = <Wrench />, state, toolCall, children, ...props }: ToolProps) {
-  const status = toolCall ? toolStatus[toolCall.status] : state;
+export function Tool(props: ToolProps) {
+  return <ToolPresentation {...props} />;
+}
+
+export function ToolPresentation({
+  icon = <Wrench />, state, toolCall, children, statusOverride, ...props
+}: ToolProps & { statusOverride?: ToolProps["state"] }) {
+  const status = statusOverride ?? (toolCall ? toolStatus[toolCall.status] : state);
   const details = toolCall && (toolCall.input || toolCall.output || toolCall.detail != null)
     ? <div className="grid min-w-0 gap-(--ole-spacing-8)">
         {toolCall.input && <ToolCallContent label="输入" value={toolCall.input} />}
