@@ -9,13 +9,14 @@ const demoDate = (day: number) => new Date(2026, 11, day);
 const today = demoDate(5);
 const examDate = demoDate(10);
 const blocked = demoDate(12);
+const examRange = { from: today, to: demoDate(11) };
 const singlePresets = [
   { id: "today", label: "今天", value: today },
   { id: "next-week", label: "下周", value: demoDate(12) },
   { id: "month-end", label: "本月末", value: demoDate(31) },
 ];
 const rangePresets = [
-  { id: "week", label: "未来一周", value: { from: today, to: demoDate(11) } },
+  { id: "week", label: "未来一周", value: examRange },
   { id: "month-end", label: "月底两天", value: { from: demoDate(30), to: demoDate(31) } },
   { id: "blocked-week", label: "含停用日", value: { from: demoDate(11), to: demoDate(13) } },
 ];
@@ -28,9 +29,8 @@ const calendar = {
 };
 const specimenCalendar = {
   ...calendar,
-  className: "sm:[--cell-size:var(--b-stage-date-cell-size)]",
+  className: "b-stage-date-calendar",
 };
-const minHeight = 224;
 
 export default function DateStage({ state }: { state: string }) {
   const disabled = state === "disabled";
@@ -39,17 +39,17 @@ export default function DateStage({ state }: { state: string }) {
   const paperContext = related ? "paperForcedLight" : undefined;
   const triggerId = `b-stage-date-${useId()}`;
   const hintId = `${triggerId}-hint`;
-  const canvas = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);
   const [date, setDate] = useState<Date | undefined>(() => state === "error" ? undefined : examDate);
-  const [range, setRange] = useState<DateRange>();
-  const [open, setOpen] = useState(state === "open");
-  const [height, setHeight] = useState(minHeight);
+  const [range, setRange] = useState<DateRange | undefined>(() => state === "range" ? examRange : undefined);
+  const [open, setOpen] = useState(state === "open" || state === "range");
+  const [popupSpace, setPopupSpace] = useState(0);
   const error = state === "error" && !date;
 
   useEffect(() => {
-    const surface = canvas.current;
-    if (!surface || !portal) return;
+    const anchor = field.current;
+    if (!anchor || !portal) return;
     let frame: number | undefined;
     const popupResize = new ResizeObserver(schedule);
     const tracked = new Set<HTMLElement>();
@@ -66,33 +66,33 @@ export default function DateStage({ state }: { state: string }) {
         popupResize.observe(popup);
         tracked.add(popup);
       }
-      const top = surface!.getBoundingClientRect().top;
-      const required = Math.max(minHeight, ...popups.map((popup) => Math.ceil(popup.getBoundingClientRect().bottom - top + 64)));
-      setHeight(required);
+      // Reserve the portion after the field within the measured specimen.
+      // The shared viewport margins already provide clearance below it.
+      const fieldBottom = anchor!.getBoundingClientRect().bottom;
+      setPopupSpace(Math.max(0, ...popups.map((popup) => Math.ceil(popup.getBoundingClientRect().bottom - fieldBottom))));
     }
     function schedule() {
       if (frame === undefined) frame = requestAnimationFrame(measure);
     }
     const popups = new MutationObserver(schedule);
-    popups.observe(portal, { childList: true, subtree: true, attributes: true });
-    window.addEventListener("scroll", schedule, { passive: true, capture: true });
-    window.addEventListener("resize", schedule);
-    popupResize.observe(surface);
+    popups.observe(portal, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ["data-ending-style", "data-side", "style"],
+    });
+    popupResize.observe(anchor);
     schedule();
     return () => {
       popupResize.disconnect();
       popups.disconnect();
-      window.removeEventListener("scroll", schedule, true);
-      window.removeEventListener("resize", schedule);
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [portal]);
 
   const label = isRange ? "考试日期范围" : "考试日期";
   const help = disabled ? "当前日程已锁定，无法修改日期。"
-    : isRange ? "先选开始日期，再选结束日期。"
+    : isRange ? "先选开始日期，再选结束日期。清除后可以重新选择。"
     : error ? "考试日期为必填项。"
-    : "用方向键移动，Home/End 跳到周首或周末，PgUp/PgDn 翻月。按 Esc 或点击空白处关闭。";
+    : "用方向键移动，按 Esc 关闭日历。";
   const hintClassName = open ? "sr-only" : undefined;
   const pickerProps = {
     id: triggerId,
@@ -107,7 +107,7 @@ export default function DateStage({ state }: { state: string }) {
   return (
     <div data-date-stage="" data-ole-context={paperContext}>
       <PortalScope container={portal} oleContext={paperContext}>
-        <div ref={canvas} className="b-stage-date-surface" style={{ minHeight: height }}>
+        <div className="b-stage-date-surface">
           {related && <div className="b-stage-date-related">
             <Field readOnly className="b-stage-date-field">
               <FieldLabel>已确认日期</FieldLabel>
@@ -126,8 +126,8 @@ export default function DateStage({ state }: { state: string }) {
               </Popover>
             </div>
           </div>}
-          <div data-stage-specimen="" className="b-stage-date-specimen">
-            <Field className="b-stage-date-field" disabled={disabled} invalid={error}>
+          <div data-stage-specimen="" className="b-stage-date-specimen" style={{ paddingBlockEnd: popupSpace }}>
+            <Field ref={field} className="b-stage-date-field" disabled={disabled} invalid={error}>
               <FieldLabel>{label}</FieldLabel>
               {isRange
                 ? <DateRangePicker {...pickerProps} value={range} onValueChange={setRange}

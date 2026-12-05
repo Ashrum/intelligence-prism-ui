@@ -174,7 +174,7 @@ test("form companion fields keep readonly and nested Escape behavior in the pape
   }, "dark",
 ));
 
-test("date open/disabled presets share blocked days with range selection", () => scenario(
+test("desktop date presets show the calendar beside shortcuts and share blocked days with range selection", () => scenario(
   "date-picker?state=open&width=720", { width: 1440, height: 1000 }, async (page) => {
     const stage = page.locator("[data-date-stage]");
     const overlay = popup(stage);
@@ -185,12 +185,18 @@ test("date open/disabled presets share blocked days with range selection", () =>
     assert.equal(await overlay.locator('[data-day="2026-12-05"][data-today]').count(), 1);
     assert.equal(await overlay.locator('[data-day="2026-12-10"][data-selected]').count(), 1);
     await assertDateAlignment(trigger, overlay);
+    const grid = await overlay.getByRole("grid").boundingBox();
+    const today = await overlay.getByRole("button", { name: "今天", exact: true }).boundingBox();
+    assert.ok(today.x + today.width <= grid.x + 1, JSON.stringify({ today, grid }));
+    const specimen = await stage.locator("[data-stage-specimen]").boundingBox();
+    const calendar = await overlay.boundingBox();
+    assert.ok(Math.abs(specimen.y + specimen.height - calendar.y - calendar.height) <= 2,
+      JSON.stringify({ specimen, calendar }));
     const hint = stage.getByText("用方向键移动", { exact: false });
     assert.equal(await hint.evaluate((element) => element.getBoundingClientRect().width), 1);
-    await page.getByRole("button", { name: "日期范围", exact: true }).click();
-    await overlay.waitFor({ state: "hidden" });
-    await trigger.press("Enter");
-    await overlay.waitFor();
+    await page.locator('[data-preset="range"]').click();
+    await overlay.getByRole("button", { name: "月底两天" }).waitFor();
+    assert.equal(await overlay.locator("[data-day][data-selected]").count(), 7);
     await assertDateAlignment(trigger, overlay);
     assert.equal(await overlay.getByRole("button", { name: "含停用日", exact: true }).isEnabled(), false);
     assert.equal(await overlay.locator('[data-day="2026-12-12"] button').isEnabled(), false);
