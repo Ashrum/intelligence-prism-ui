@@ -73,11 +73,11 @@
 .gallery-command-input-row > div {
   flex: 1;
   min-inline-size: 0;
+  margin-inline-start: calc(-1 * var(--ole-spacing-8));
   padding: 0;
 }
 
 .gallery-command-input {
-  margin-inline-start: calc(-1 * var(--ole-spacing-8));
   min-inline-size: 0;
   font-size: .90625rem;
 }
@@ -104,13 +104,16 @@
   color: var(--ole-text-muted);
   font-size: .6875rem;
   font-weight: 650;
+  line-height: 1.35;
 }
+
+.gallery-command-group { margin-block-start: 0; }
 
 .gallery-command-option {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: var(--ole-spacing-8) 10px;
+  padding: 7px 10px;
   border-radius: var(--ole-radius-md);
   cursor: pointer;
 }
@@ -129,6 +132,7 @@
   flex: 1;
   min-inline-size: 0;
   gap: var(--ole-spacing-2);
+  line-height: 1.25;
 }
 
 .gallery-command-option-title,

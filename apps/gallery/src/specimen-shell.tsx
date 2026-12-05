@@ -8,10 +8,10 @@ import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "luc
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
+import { featuredSpecimen, type FeaturedSpecimen } from "./gallery-featured";
 import { ExampleDetails } from "./gallery-index";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
 import StagePreview from "./b-stage-preview";
-import { isStageId, type StageId } from "./b-stage-routes";
 import { galleryHref, goldenSpecimenId, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
@@ -97,12 +97,6 @@ function SpecimenCodeExample({ example }: { example: GalleryExample }) {
   </div>;
 }
 
-const stageApis: Record<StageId, string> = {
-  "ai-teaching-input": "@ole/ui/ai · Composer",
-  "date-picker": "@ole/ui · DateRangePicker",
-  "exam-stepper": "@ole/ui · FormWizard + Stepper",
-};
-
 function AcceptanceDetails({ entry }: { entry: GalleryEntry }) {
   return <dl className="specimen-metadata">
     <div><dt>成熟度</dt><dd>未登记</dd></div>
@@ -113,13 +107,14 @@ function AcceptanceDetails({ entry }: { entry: GalleryEntry }) {
   </dl>;
 }
 
-function StageSpecimen({ id, entry, theme, backHref }: {
-  id: StageId;
+function StageSpecimen({ featured, entry, theme, backHref }: {
+  featured: FeaturedSpecimen;
   entry: GalleryEntry;
   theme: GalleryDisplay["theme"];
   backHref: string;
 }) {
   const { example } = entry;
+  const { canonicalId: id, title, label, api, description } = featured;
   const inspectorId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [copyResult, setCopyResult] = useState<{ href: string; result: "copied" | "manual" }>();
@@ -162,7 +157,7 @@ function StageSpecimen({ id, entry, theme, backHref }: {
         <X aria-hidden="true" />
       </Button>
     </div>
-    <Tabs defaultValue="sources" className="specimen-inspector-tabs">
+    <Tabs defaultValue="usage" className="specimen-inspector-tabs">
       <TabsList variant="underline" size="sm" aria-label="单品资料" className="specimen-inspector-tablist">
         <TabsTab value="usage" className={docsTab}>使用方式</TabsTab>
         <TabsTab value="sources" className={docsTab} aria-label="公开 API 与来源">API 与来源</TabsTab>
@@ -198,18 +193,18 @@ function StageSpecimen({ id, entry, theme, backHref }: {
             <ArrowLeft aria-hidden="true" className="size-3.5" />返回画廊
           </BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
-          <BreadcrumbItem>{entry.group}</BreadcrumbItem>
+          <BreadcrumbItem>{label}</BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem><BreadcrumbPage className="font-mono">{id}</BreadcrumbPage></BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
       <div className="specimen-caption">
         <div className="specimen-caption-text">
-          <h1 id="specimen-title" tabIndex={-1} className="specimen-title">{example.label}</h1>
-          <p className="specimen-purpose">{example.action}</p>
+          <h1 id="specimen-title" tabIndex={-1} className="specimen-title">{title}</h1>
+          <p className="specimen-purpose">{description}</p>
         </div>
         <Badge size="sm" variant="outline" data-typography-role="metadata" className="specimen-detail-api font-mono text-muted-foreground">
-          {stageApis[id]}
+          {api}
         </Badge>
       </div>
     </header>
@@ -225,8 +220,9 @@ type SpecimenShellProps = GalleryDisplay & {
 
 export function SpecimenShell(props: SpecimenShellProps) {
   const { entry, theme, backHref = galleryHref() } = props;
-  return isStageId(entry.canonicalId)
-    ? <StageSpecimen id={entry.canonicalId} entry={entry} theme={theme} backHref={backHref} />
+  const featured = featuredSpecimen(entry.canonicalId);
+  return featured
+    ? <StageSpecimen featured={featured} entry={entry} theme={theme} backHref={backHref} />
     : <LegacySpecimen {...props} />;
 }
 

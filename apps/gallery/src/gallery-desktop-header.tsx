@@ -1,18 +1,13 @@
 import { Button, Dialog, DialogPopup, DialogTitle, DialogTrigger, Kbd } from "@ole/ui";
-import { CircleHelp, Moon, Sun } from "lucide-react";
+import { Keyboard, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { GalleryCommandButton } from "./gallery-command";
+import { featuredGalleryGroups } from "./gallery-featured";
 import { gallerySearchChord, hasOpenModal, isEditableShortcutTarget } from "./gallery-keyboard";
 import { entryForCanonicalId, type GalleryEntry } from "./gallery-routes";
 import type { GalleryTheme } from "./gallery-shell";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import "./gallery-desktop-header.css";
-
-const quickSamples = {
-  1: "ai-teaching-input",
-  2: "date-picker",
-  3: "exam-stepper",
-} as const;
 
 export function GalleryDesktopHeader({
   theme, onThemeChange, homeHref, onHomeClick, menuTrigger, searchRef,
@@ -46,7 +41,8 @@ export function GalleryDesktopHeader({
         return;
       }
       if (event.key !== "1" && event.key !== "2" && event.key !== "3") return;
-      const entry = entryForCanonicalId(quickSamples[event.key]);
+      const group = featuredGalleryGroups[Number(event.key) - 1];
+      const entry = group && entryForCanonicalId(group.canonicalId);
       if (!entry) return;
       event.preventDefault();
       onQuickSelect(entry);
@@ -77,17 +73,15 @@ export function GalleryDesktopHeader({
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogTrigger ref={helpTrigger} aria-label="工作台快捷键" aria-keyshortcuts="?" title="工作台快捷键 (?)"
           render={<Button size="icon-sm" variant="ghost" className="gallery-desktop-header-icon" />}>
-          <CircleHelp aria-hidden="true" />
+          <Keyboard aria-hidden="true" />
         </DialogTrigger>
         <DialogPopup className="gallery-shortcuts-popup" data-visual-scope="chrome" bottomStickOnMobile={false}
           closeProps={{ "aria-label": "关闭快捷键说明" }} finalFocus={helpTrigger}>
           <DialogTitle className="gallery-shortcuts-title">工作台快捷键</DialogTitle>
           <dl className="gallery-shortcuts-list">
             <div><dt>全局搜索</dt><dd><Kbd>{gallerySearchChord}</Kbd> 或 <Kbd>/</Kbd></dd></div>
-            {Object.entries(quickSamples).map(([key, id]) => {
-              const entry = entryForCanonicalId(id);
-              return entry && <div key={key}><dt>{entry.example.label}</dt><dd><Kbd>{key}</Kbd></dd></div>;
-            })}
+            {featuredGalleryGroups.map(({ canonicalId, title }, index) =>
+              <div key={canonicalId}><dt>{title}</dt><dd><Kbd>{index + 1}</Kbd></dd></div>)}
             <div><dt>打开快捷键说明</dt><dd><Kbd>?</Kbd></dd></div>
           </dl>
         </DialogPopup>

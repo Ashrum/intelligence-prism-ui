@@ -243,8 +243,9 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     }
   }
 
-  function selectCommandResult(entry: GalleryEntry) {
+  function selectCommandResult(entry: GalleryEntry, state?: string) {
     const target = new URL(specimenHref(entry.canonicalId, navigation.url.search), navigation.url);
+    if (state) target.searchParams.set("state", state);
     commandResultHref.current = target.href !== window.location.href ? target.href : null;
     setFocusRequest(null);
     navigation.navigate(target, "specimen");

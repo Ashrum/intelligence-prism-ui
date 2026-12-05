@@ -2,7 +2,7 @@ import { Button, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import { CalendarDays, ListOrdered, MessageSquare, Paperclip, Send, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import { isStageId } from "./b-stage-routes";
-import { featuredGalleryGroups, featuredGroupForUrl } from "./gallery-featured";
+import { featuredGalleryGroups, featuredGroupForUrl, featuredSpecimen, type FeaturedSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { gallerySearchChord } from "./gallery-keyboard";
@@ -46,52 +46,24 @@ function ExamMiniature() {
   </ol>;
 }
 
-type FeaturedId = (typeof featuredGalleryGroups)[number]["canonicalId"];
+const featuredPreviews = {
+  "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
+  "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
+  "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
+} satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
-type FeaturedCardDefinition = {
-  title: string;
-  description: string;
-  api: string;
-  Icon: LucideIcon;
-  Miniature: ComponentType;
-};
-
-const featuredCards = {
-  "ai-teaching-input": {
-    title: "Agent 输入与草稿",
-    description: "通用对话叠加教学、教研与教务上下文，支持附件重试、斜杠指令与中断流式响应。",
-    api: "@ole/ui/ai · AgentComposer",
-    Icon: MessageSquare,
-    Miniature: ComposerMiniature,
-  },
-  "date-picker": {
-    title: "日期选择器",
-    description: "在浮层日历中选择单日或日期范围，支持键盘导航和快捷预设。",
-    api: "@ole/ui · DatePicker",
-    Icon: CalendarDays,
-    Miniature: DateMiniature,
-  },
-  "exam-stepper": {
-    title: "考试创建向导",
-    description: "分三步填写考试信息、选择考试范围并确认创建，支持返回修改和保存草稿。",
-    api: "@ole/ui · Stepper + FormWizard",
-    Icon: ListOrdered,
-    Miniature: ExamMiniature,
-  },
-} satisfies Record<FeaturedId, FeaturedCardDefinition>;
-
-const featuredEntries = featuredGalleryGroups.map(({ id, canonicalId }, index) => ({
-  id, canonicalId, card: featuredCards[canonicalId], shortcut: index + 1,
+const featuredEntries = featuredGalleryGroups.map((specimen, index) => ({
+  specimen, shortcut: index + 1,
 }));
 
-function FeaturedCard({ canonicalId, card, shortcut, spotlight, search }: {
-  canonicalId: FeaturedId;
-  card: FeaturedCardDefinition;
+function FeaturedCard({ specimen, shortcut, spotlight, search }: {
+  specimen: FeaturedSpecimen;
   shortcut: number;
   spotlight: boolean;
   search: string;
 }) {
-  const { title, description, api, Icon, Miniature } = card;
+  const { canonicalId, title, description, api } = specimen;
+  const { Icon, Miniature } = featuredPreviews[canonicalId];
   const titleId = `library-title-${canonicalId}`;
   const descriptionId = `library-description-${canonicalId}`;
   return <a href={specimenHref(canonicalId, search)} className="gallery-library-card"
@@ -115,14 +87,15 @@ function FeaturedCard({ canonicalId, card, shortcut, spotlight, search }: {
 function LibraryResults({ entries, search }: { entries: readonly GalleryEntry[]; search: string }) {
   if (entries.length === 0) return <EmptyGalleryResults />;
   return <ul className="gallery-library-links">
-    {entries.map(({ canonicalId, example }) => (
-      <li key={canonicalId}>
+    {entries.map(({ canonicalId, example }) => {
+      const featured = featuredSpecimen(canonicalId);
+      return <li key={canonicalId}>
         <a href={specimenHref(canonicalId, search)}>
-          <span>{example.label}</span>
-          <span>{example.action}</span>
+          <span>{featured?.title ?? example.label}</span>
+          <span>{featured?.description ?? example.action}</span>
         </a>
-      </li>
-    ))}
+      </li>;
+    })}
   </ul>;
 }
 
@@ -148,7 +121,7 @@ export function GalleryLibrary() {
   </section>;
 
   const showFeatured = !selection.anchor && !query && !scenario;
-  const featured = featuredGroup ? featuredEntries.filter(({ id }) => id === featuredGroup.id) : featuredEntries;
+  const featured = featuredGroup ? featuredEntries.filter(({ specimen }) => specimen.id === featuredGroup.id) : featuredEntries;
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
     (!featuredGroup || canonicalId === featuredGroup.canonicalId));
   const collectionLabel = featuredGroup?.label ?? selection.label;
@@ -166,8 +139,8 @@ export function GalleryLibrary() {
       </p>
     </header>
     {showFeatured ? <div className="gallery-library-grid" data-library-grid="">
-      {featured.map(({ canonicalId, card, shortcut }) => <FeaturedCard key={canonicalId} canonicalId={canonicalId}
-        card={card} shortcut={shortcut} spotlight={!featuredGroup && canonicalId === "ai-teaching-input"} search={url.search} />)}
+      {featured.map(({ specimen, shortcut }) => <FeaturedCard key={specimen.canonicalId} specimen={specimen}
+        shortcut={shortcut} spotlight={!featuredGroup && specimen.canonicalId === "ai-teaching-input"} search={url.search} />)}
     </div> : <>
       <ToggleGroup size="sm" aria-label="组件类别" className="gallery-library-categories" value={[selection.group.id]}
         onValueChange={([next]) => { if (next) changeCategory(next); }}>

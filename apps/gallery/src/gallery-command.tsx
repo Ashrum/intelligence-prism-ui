@@ -2,10 +2,11 @@ import {
   Button, Command, CommandCollection, CommandDialog, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, DialogClose, DialogDescription, DialogPopup, DialogTitle, Kbd,
 } from "@ole/ui";
-import { LayoutList, Moon, PanelsTopLeft, Search, X } from "lucide-react";
+import { CalendarDays, ClipboardList, LayoutList, MessageSquare, Moon, PanelsTopLeft, Search, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
+import { featuredGalleryGroups, featuredSpecimen } from "./gallery-featured";
 import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryRouteGroups, galleryScenarios, type GalleryEntry } from "./gallery-routes";
 import { specimenProfiles } from "./specimen-profiles";
@@ -15,53 +16,77 @@ function normalize(value: string) {
   return value.normalize("NFKC").trim().toLowerCase();
 }
 
-type SpecimenResult = {
-  entry: GalleryEntry;
+type SearchResult = {
+  id: string;
   label: string;
-  api: string[];
-  names: string[];
-  keywords: string[];
+  description: string;
+  icon: LucideIcon;
+  primary: readonly string[];
+  keywords: readonly string[];
 };
+type SpecimenResult = SearchResult & { entry: GalleryEntry; state?: string };
+type WorkbenchCommand = SearchResult & { id: "theme" | "index" };
+type CommandResult = SpecimenResult | WorkbenchCommand;
+
+const featuredIcons = { agent: MessageSquare, component: CalendarDays, education: ClipboardList };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>
   entries.map((entry): SpecimenResult => {
     const { canonicalId, example, asset, flowAnchor } = entry;
-    const names = [example.label, canonicalId, asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor].map(normalize);
+    const featured = featuredSpecimen(canonicalId);
+    const title = featured?.title ?? example.label;
     const api = [...new Set([...(example.aiExports ?? []), ...example.exports, ...(example.subjectExports ?? [])])];
-    const presets = isStageId(canonicalId) ? Object.entries(stageStates[canonicalId]).flat() : [];
+    const primary = [title, example.label, canonicalId, asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor,
+      ...api, ...(featured?.api.split(/\s[·+]\s/) ?? [])].map(normalize);
     const scenarios = galleryScenarios.filter(({ hits }) => hits.includes(canonicalId)).map(({ label }) => label);
-    const keywords = [...names, id, label, collection ?? "", originalEnglishLabel ?? "", ...aliases, ...asset.aliases,
-      ...api, ...(specimenProfiles[canonicalId]?.components ?? []), ...presets, ...asset.scenario, ...scenarios,
-      example.action, example.states, example.extension ?? ""].map(normalize);
-    return { entry, label: example.label, api, names, keywords };
+    const keywords = [id, featured?.label ?? "", label, collection ?? "", originalEnglishLabel ?? "",
+      ...aliases, ...asset.aliases, ...(specimenProfiles[canonicalId]?.components ?? []), ...asset.scenario, ...scenarios,
+      example.action, example.states, example.extension ?? "", featured?.description ?? ""].map(normalize);
+    const apiLabel = featured?.api ?? (api.slice(0, 2).join(" / ") || canonicalId);
+    return { id: canonicalId, entry, label: title, description: `${featured?.label ?? entry.group} · ${apiLabel}`,
+      icon: featured ? featuredIcons[featured.id] : PanelsTopLeft, primary, keywords };
   }),
 );
 
+const featuredEntries = featuredGalleryGroups.flatMap(({ canonicalId }) => searchIndex.filter(({ id }) => id === canonicalId));
+const statePresets = featuredEntries.flatMap((sample): SpecimenResult[] => {
+  if (!isStageId(sample.id)) return [];
+  return Object.entries(stageStates[sample.id]).map(([state, stateLabel]) => {
+    const label = `${sample.label} · ${stateLabel}`;
+    return { ...sample, id: `${sample.id}:${state}`, state, label, description: `直达状态 (${state})`,
+      primary: [label, stateLabel, state].map(normalize), keywords: sample.primary };
+  });
+});
+
 const workbenchCommands = [
   { id: "theme", label: "切换浅色 / 深色主题", description: "外观设置", icon: Moon,
-    keywords: ["切换浅色 / 深色主题", "外观设置", "theme", "light", "dark"] },
+    primary: ["切换浅色 / 深色主题", "深色", "浅色", "外观设置", "theme", "light", "dark"], keywords: ["主题", "切换"] },
   { id: "index", label: "打开样例索引", description: `索引 · ${searchIndex.length} 个样例`, icon: LayoutList,
-    keywords: ["打开样例索引", "组件索引", "全部组件", "目录", "index", "catalog", "directory"] },
-] as const;
-type WorkbenchCommand = (typeof workbenchCommands)[number];
-type CommandResult = SpecimenResult | WorkbenchCommand;
+    primary: ["打开样例索引", "样例索引", "组件索引", "全部组件", "index", "catalog"], keywords: ["目录", "directory"] },
+] as const satisfies readonly WorkbenchCommand[];
 
-function matchesTerms(terms: string[], words: readonly string[]) {
-  return terms.every((term) => words.some((word) => word.includes(term)));
+type ResultGroup = { label: string; items: readonly CommandResult[] };
+
+function searchRank(result: CommandResult, query: string, terms: string[]) {
+  if (result.primary.includes(query)) return 0;
+  if (result.primary.some((name) => name.includes(query))) return 1;
+  const words = [...result.primary, ...result.keywords];
+  return terms.every((term) => words.some((word) => word.includes(term))) ? 2 : -1;
 }
 
-function searchEntries(query: string) {
-  if (!query) return searchIndex;
+function searchGroups(query: string): ResultGroup[] {
+  const groups = [
+    { label: "样例", items: query ? searchIndex : featuredEntries },
+    { label: "状态预设", items: query ? statePresets : statePresets.filter(({ state }) => state === "attachment-error") },
+    { label: "工作台命令", items: workbenchCommands },
+  ];
+  if (!query) return groups;
   const terms = query.split(/\s+/);
-  const exact: SpecimenResult[] = [];
-  const named: SpecimenResult[] = [];
-  const related: SpecimenResult[] = [];
-  for (const result of searchIndex) {
-    if (result.names.includes(query)) exact.push(result);
-    else if (result.names.some((name) => name.includes(query))) named.push(result);
-    else if (matchesTerms(terms, result.keywords)) related.push(result);
-  }
-  return [...exact, ...named, ...related];
+  return groups.map(({ label, items }) => {
+    const matches = items.map((item) => ({ item, rank: searchRank(item, query, terms) }))
+      .filter(({ rank }) => rank >= 0).sort((a, b) => a.rank - b.rank);
+    return { label, items: matches.map(({ item }) => item), rank: matches[0]?.rank ?? Infinity };
+  }).filter(({ items }) => items.length).sort((a, b) => a.rank - b.rank);
 }
 
 function markMatch(text: string, query: string) {
@@ -92,14 +117,14 @@ export function GalleryCommand({ open, onOpenChange, onClose, onSelect, onToggle
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onClose: () => void;
-  onSelect: (entry: GalleryEntry) => void;
+  onSelect: (entry: GalleryEntry, state?: string) => void;
   onToggleTheme: () => void;
   onOpenIndex: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   function select(result: CommandResult) {
     onOpenChange(false);
-    if ("entry" in result) onSelect(result.entry);
+    if ("entry" in result) onSelect(result.entry, result.state);
     else if (result.id === "theme") onToggleTheme();
     else onOpenIndex();
   }
@@ -119,13 +144,8 @@ export function GalleryCommand({ open, onOpenChange, onClose, onSelect, onToggle
 function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElement>; onSelect: (result: CommandResult) => void }) {
   const [query, setQuery] = useState("");
   const normalizedQuery = normalize(query);
-  const entries = useMemo(() => searchEntries(normalizedQuery), [normalizedQuery]);
-  const commands = workbenchCommands.filter(({ keywords }) => matchesTerms(normalizedQuery.split(/\s+/), keywords));
-  const groups = [
-    { label: "样例", items: entries },
-    { label: "工作台命令", items: commands },
-  ].filter(({ items }) => items.length);
-  const count = entries.length + commands.length;
+  const groups = useMemo(() => searchGroups(normalizedQuery), [normalizedQuery]);
+  const count = groups.reduce((sum, group) => sum + group.items.length, 0);
 
   return <Command items={groups} value={query} onValueChange={setQuery} filter={null}
     itemToStringValue={(item) => (item as CommandResult).label}>
@@ -140,22 +160,19 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
     <div className="gallery-command-results">
       <CommandEmpty className="gallery-command-empty">未找到匹配的样例。试试「Agent」「DatePicker」「失败」或「深色」。</CommandEmpty>
       <CommandList className="gallery-command-list" aria-label="匹配结果">
-        {({ label, items }: (typeof groups)[number]) => <CommandGroup key={label} items={items}>
+        {({ label, items }: ResultGroup) => <CommandGroup key={label} items={items} className="gallery-command-group">
           <CommandGroupLabel className="gallery-command-group-label">{label}</CommandGroupLabel>
           <CommandCollection>
             {(result: CommandResult) => {
-              const specimen = "entry" in result;
-              const id = specimen ? result.entry.canonicalId : result.id;
-              const Icon = specimen ? PanelsTopLeft : result.icon;
+              const { id, icon: Icon } = result;
+              const target = "entry" in result ? result : undefined;
               return <CommandItem key={id} value={result} onClick={() => onSelect(result)} className="gallery-command-option"
-                data-gallery-command-result={specimen ? id : undefined} data-gallery-command-action={specimen ? undefined : id}>
+                data-gallery-command-result={target && !target.state ? target.entry.canonicalId : undefined}
+                data-gallery-command-state={target?.state} data-gallery-command-action={target ? undefined : id}>
                 <Icon className="gallery-command-option-icon" aria-hidden="true" />
                 <span className="gallery-command-option-text">
                   <span className="gallery-command-option-title">{markMatch(result.label, normalizedQuery)}</span>
-                  <span className="gallery-command-option-meta">
-                    {specimen ? <>{result.entry.group} · <code>{markMatch(result.api.slice(0, 2).join(" / ") || id, normalizedQuery)}</code></>
-                      : result.description}
-                  </span>
+                  <span className="gallery-command-option-meta">{markMatch(result.description, normalizedQuery)}</span>
                 </span>
                 <Kbd className="gallery-command-option-enter gallery-command-key" aria-hidden="true">↵</Kbd>
               </CommandItem>;
