@@ -5,17 +5,21 @@ import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
 
 const publicPackages = [
-  { name: "@ole/ui", workspace: "packages/ui", manifestAnchor: "styles/theme-workbench.css" },
-  { name: "@ole/subject-tools", workspace: "packages/subject-tools", manifestAnchor: "styles.css" },
+  { name: "@ole/ui", workspace: "packages/ui" },
+  { name: "@ole/subject-tools", workspace: "packages/subject-tools" },
 ];
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 export function resolveGalleryPackages(root, importer) {
   const require = createRequire(importer);
-  return publicPackages.map(({ name, workspace, manifestAnchor }) => {
+  const styles = {
+    "@ole/ui": require.resolve("@ole/ui/styles/theme-workbench.css"),
+    "@ole/subject-tools": require.resolve("@ole/subject-tools/styles.css"),
+  };
+  return publicPackages.map(({ name, workspace }) => {
     const workspaceRoot = resolve(root, workspace);
-    const packageStyle = require.resolve(`${name}/${manifestAnchor}`);
+    const packageStyle = styles[name];
     const installedRoot = realpathSync(resolve(dirname(packageStyle), name === "@ole/ui" ? ".." : "."));
     const manifestPath = join(installedRoot, "package.json");
     const installedManifest = json(manifestPath);
