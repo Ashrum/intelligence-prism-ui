@@ -9,6 +9,8 @@ import type { GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
 import { ExampleDetails } from "./gallery-index";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
+import StagePreview from "./b-stage-preview";
+import { isStageId } from "./b-stage-routes";
 import { goldenSpecimenId, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
@@ -58,13 +60,14 @@ setDraft((current) =>
     current,
     request.identity,
     receipt,
+    request.mode ? { mode: request.mode } : undefined,
   ),
 );`;
 
 function SpecimenCodeExample({ example }: { example: GalleryExample }) {
   const [copy, setCopy] = useState<"copied" | "manual">();
   const teaching = example.id === goldenSpecimenId;
-  const snippet = teaching ? receiptExample : [specimenImport(example.exports, "@ole/ui"), specimenImport(example.aiExports, "@ole/ui/ai")]
+  const snippet = teaching ? receiptExample : [specimenImport(example.exports, "@ole/ui"), specimenImport(example.aiExports, "@ole/ui/ai"), specimenImport(example.subjectExports, "@ole/subject-tools")]
     .filter(Boolean).join("\n");
   if (!snippet) return null;
 
@@ -99,7 +102,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
 }) {
   const { canonicalId, example } = entry;
   const profile = specimenProfiles[canonicalId];
-  const layout = profile?.layout ?? "wide";
+  const layout = isStageId(canonicalId) ? "wide" : profile?.layout ?? "wide";
   const stageMode = profile?.stageMode ?? "auto";
   const golden = canonicalId === goldenSpecimenId;
   const inline = entry.kind === "sample";
@@ -158,8 +161,9 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
   );
 
   return <section id={entry.flowAnchor} className="specimen-shell" data-specimen-id={canonicalId} data-specimen-layout={layout}
+    data-engineering-stage={isStageId(canonicalId) || undefined}
     aria-labelledby="specimen-title" tabIndex={-1}>
-    <div className="specimen-stage-group rounded-xl border border-border/60 bg-muted/45" data-specimen-framed-stage=""
+    {isStageId(canonicalId) ? <StagePreview id={canonicalId} standaloneLink /> : <div className="specimen-stage-group rounded-xl border border-border/60 bg-muted/45" data-specimen-framed-stage=""
       data-visual-scope="stage" data-specimen-stage="" data-stage-mode={stageMode} data-stage-layout={layout}
       data-specimen-viewport={viewport} data-stage-inline-debug={profile?.inlineDebug || undefined}>
       <div className="specimen-toolbar" data-visual-scope="chrome" data-specimen-toolbar="" role="group" aria-label="单品工具栏">
@@ -192,7 +196,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
           ))}
         </ToggleGroup>
       </div> : manualPresets}
-    </div>
+    </div>}
 
     <header className="specimen-caption" data-specimen-caption="" data-visual-scope="chrome">
       <div className="specimen-caption-text">
@@ -217,7 +221,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
           <ExampleDetails example={example} fixture={entry.kind === "fixture"} specimen />
         </TabsPanel>
         <TabsPanel value="acceptance" className="specimen-docs-panel focus-visible:ring-2 focus-visible:ring-ring">
-          {golden && manualPresets}
+          {golden && !isStageId(canonicalId) && manualPresets}
           <dl className="specimen-metadata">
             <div><dt>成熟度</dt><dd>未登记</dd></div>
             <div><dt>业务验收</dt><dd>未验证</dd></div>

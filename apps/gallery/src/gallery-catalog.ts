@@ -10,6 +10,7 @@ export type GalleryExample = {
   sample: string;
   exports: string[];
   aiExports?: string[];
+  subjectExports?: string[];
   action: string;
   practice?: Reference;
   states: string;
@@ -109,9 +110,9 @@ export const componentGroups: GalleryGroup[] = [
       hosts: [workbenchReference("教材目录", "src/components/prism-next/textbook-directory-outline.tsx")],
       drivers: [{ label: "Headless Tree 1.8.1", href: "https://github.com/lukasbach/headless-tree/tree/800f3a95b816af41dfa906d06e40e477da8e0345" }],
       extension: "宿主持有教材版本、当前章节和展开状态，并按章节提供子目录。" },
-    { id: "exam-stepper", label: "考试创建向导", sample: demo("exam-stepper-demo"), exports: ["Stepper", "Button", "Field", "FieldLabel", "Fieldset", "Checkbox", "Input", "Select"],
+    { id: "exam-stepper", label: "考试创建向导", sample: demo("b-stage-exam"), subjectExports: ["ExamWizardPreset"], exports: ["FormWizard", "Stepper", "Button", "Field", "FieldLabel", "Fieldset", "Checkbox", "Input", "Select"],
       action: "填写考试信息、选择考试范围、返回修改并确认创建", states: "当前步骤、不可跳步、字段错误回焦、草稿保留、保存失败和重试",
-      implementation: [shared("particles/stepper"), "packages/ui/src/particles/SOURCE.md"],
+      implementation: ["packages/subject-tools/src/exam-wizard-preset.tsx", shared("particles/form-wizard"), shared("particles/stepper"), "packages/ui/src/particles/SOURCE.md"],
       recipes: [{ label: "ReUI Base Stepper · 交互参考", href: reuiBase("stepper") }, ...coss("button", "field")],
       hosts: [workbenchReference("步骤导航", "src/features/teacher/grading/GradingWorkflowChrome.tsx"),
         workbenchReference("批阅任务设置与校验", "src/features/teacher/grading/GradingSetupWorkbench.tsx")],
@@ -139,7 +140,7 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("combobox", "field"), implementation: [shared("coss/combobox")], extension: "筛选字段和姓名／学号列由 OLE 样例提供。" },
     { id: "sliders", label: "滑块与数值", sample: demo("control-demos"), exports: ["Slider", "SliderValue", "NumberField", "NumberFieldInput", "Field"],
       action: "拖动或键入速度、分数上下限", states: "单值、区间、禁用、步进边界及同步输入", recipes: coss("slider", "number-field", "field") },
-    { id: "date-picker", label: "日期选择器", sample: demo("wave-two-demos"), exports: ["DatePicker", "Calendar", "Popover", "Button"],
+    { id: "date-picker", label: "日期选择器", sample: demo("b-stage-date"), exports: ["DateRangePicker", "DatePicker", "Calendar", "RulerSheet", "Popover", "Button"],
       action: "翻月、选日期或跨月范围", states: "单日、区间端点及中段、今日、方向键。按 Esc 关闭并回到触发器。范围只选起点时会保留起点，重新打开可续选终点。",
       implementation: [shared("date-picker")], recipes: coss("date-picker", "calendar"), drivers: [dayPicker], extension: "默认中文和周一开周。提交完整范围后收起并回焦。" },
     { id: "tags-input", label: "标签输入", sample: demo("wave-two-demos"), exports: ["TagsInput", "InputGroup", "InputGroupInput", "Badge", "Button"],

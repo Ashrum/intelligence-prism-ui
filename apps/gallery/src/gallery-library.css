@@ -195,3 +195,17 @@ iframe.gallery-library-reused {
   justify-content: center;
   padding-block: var(--ole-spacing-8);
 }
+
+.library-mini {
+  display: grid; align-content: center; gap: var(--ole-spacing-12);
+  inline-size: min(100%, 19rem); min-block-size: 7rem; padding: var(--ole-spacing-16);
+  border: 1px solid var(--ole-border-subtle); border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1); font-size: var(--ole-typography-scale-ui-control-font-size);
+}
+.library-mini-api, .library-mini-steps { display: flex; flex-wrap: wrap; gap: var(--ole-spacing-8); }
+.library-mini-api code, .library-mini-tag, .library-mini-steps span {
+  inline-size: fit-content; padding: var(--ole-spacing-2) var(--ole-spacing-6);
+  border-radius: var(--ole-radius-sm); background: var(--ole-surface-layer-2);
+  overflow-wrap: anywhere;
+}
+.library-mini-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--ole-spacing-4); text-align: center; }

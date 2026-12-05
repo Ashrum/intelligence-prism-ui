@@ -1,3 +1,4 @@
+import { isStageId, stageOptions } from "./b-stage-routes";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
 
 type LockedAsset = {
@@ -122,6 +123,13 @@ export function entryForSample(anchor: string) {
 function sampleParameters(canonicalId: string, currentSearch: string) {
   const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams();
+  if (isStageId(canonicalId)) {
+    const location = new URL(window.location.href);
+    location.search = currentSearch;
+    const options = stageOptions(canonicalId, location);
+    if (current.has("state") || location.hash.includes("state=")) params.set("state", options.state);
+    if (options.width !== "auto") params.set("width", options.width);
+  }
   const parameterTarget = canonicalId === "workbench-search" ? "top-bar" : canonicalId;
   for (const { target, parameter } of manifest.compatibility) {
     if (target !== parameterTarget || params.has(parameter)) continue;
@@ -179,7 +187,9 @@ function decodeId(value: string) {
 }
 
 export function galleryAnchor(hash: string) {
-  const anchor = decodeId(hash.replace(/^#\/?/, ""));
+  const [path, query] = hash.replace(/^#\/?/, "").split("?");
+  const sample = path === "browse" ? new URLSearchParams(query).get("sample") : null;
+  const anchor = decodeId(sample && isStageId(sample) ? sample : path ?? "");
   return anchor === "top-bar" ? "teacher-topbar" : anchor;
 }
 
@@ -192,6 +202,7 @@ export type GalleryRoute =
   | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-contract" }
+  | { kind: "stage"; entry: GalleryEntry; embedded: boolean }
   | { kind: "preview"; entry: GalleryEntry }
   | { kind: "missing"; id: string };
 
@@ -212,6 +223,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const id = decodeId(rawId);
     const entry = entryForCanonicalId(id === "teacher-topbar" ? "top-bar" : id);
     const embedded = standalone[1] === "embedded";
+    if (entry && isStageId(id)) return { kind: "stage", entry, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
     return { kind: "missing", id: id || rawId };
   }
@@ -220,9 +232,20 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
   const entry = entriesByLegacyHref.get(fixture ? `?fixture=${fixture}` : `?component=${component ?? ""}`);
-  if (entry) return standaloneRoute(entry, false, false);
+  if (entry) {
+    if (isStageId(entry.canonicalId) && (url.searchParams.has("state") || url.searchParams.has("width"))) {
+      return { kind: "stage", entry, embedded: false };
+    }
+    return standaloneRoute(entry, false, false);
+  }
 
   const view = url.searchParams.get("view");
+  const stageId = galleryAnchor(url.hash);
+  if (url.hash.startsWith("#browse?") && isStageId(stageId)) return { kind: "gallery", view: "library" };
+  if (isStageId(stageId) && (!view && !path ||
+    view === "components" && (url.searchParams.has("state") || url.searchParams.has("width")))) {
+    return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(stageId)! };
+  }
   if (view === "library" || view === "overview" || view === "audit" || view === "components" || view === "agent" || view === "review") {
     return { kind: "gallery", view };
   }

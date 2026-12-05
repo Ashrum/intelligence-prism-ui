@@ -1,6 +1,7 @@
 @import "tailwindcss" source("./");
 @import "@ole/ui/styles/theme.css";
 @import "@ole/ui/styles/ruler.css";
+@import "@ole/subject-tools/styles.css";
 
 /* Shared by the document and its independently themed preview frames. */
 [data-ole-context="dark"] {

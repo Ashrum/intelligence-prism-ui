@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./app.js";
+import { App } from "./gallery-app.js";
 import "./styles.css";
 import "./gallery-harness.css";
 import "./gallery-shell.css";

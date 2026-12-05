@@ -18,7 +18,7 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
     const { canonicalId, example, asset, flowAnchor } = entry;
     const names = [example.label, canonicalId, asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor].map(normalize);
     const keywords = [...names, id, label, collection ?? "", originalEnglishLabel ?? "", ...aliases, ...asset.aliases,
-      ...example.exports, ...(example.aiExports ?? []), ...(specimenProfiles[canonicalId]?.components ?? [])].map(normalize);
+      ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? []), ...(specimenProfiles[canonicalId]?.components ?? [])].map(normalize);
     return { entry, names, keywords };
   }),
 );

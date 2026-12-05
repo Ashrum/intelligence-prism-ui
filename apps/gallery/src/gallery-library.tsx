@@ -1,36 +1,19 @@
-import { Button, Card, CardDescription, CardTitle, Skeleton, ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { Button, Card, CardDescription, CardTitle, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import { Maximize2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import type { GalleryDisplay } from "./gallery-embedded";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { isStageId } from "./b-stage-routes";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
-import {
-  AnswerPreview, ApprovalPreview, AttachmentPreview, ExternalLinkPreview, FieldsPreview, PaperPreview,
-  StatusPreview, TeachingInputPreview,
-} from "./gallery-library-previews";
 import { agentContractPath, galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
+const StagePreview = lazy(() => import("./b-stage-preview"));
 
-const ColdPreview = lazy(() => import("./gallery-library-secondary-previews"));
 const featured = [
-  "ai-teaching-input", "ai-external-link", "controls", "ai-generation-approval", "focus",
+  "ai-teaching-input", "date-picker", "exam-stepper", "ai-external-link", "controls", "ai-generation-approval", "focus",
   "ai-streamed-answer", "ai-original-attachment", "status-labels",
 ];
 
-type LibraryDisplay = GalleryDisplay & {
-  renderHomeSample: (entry: GalleryEntry, standalone?: boolean) => ReactNode;
-};
-const immediatePreviews: Readonly<Partial<Record<string, ComponentType>>> = {
-  "ai-teaching-input": TeachingInputPreview,
-  "ai-external-link": ExternalLinkPreview,
-  focus: PaperPreview,
-  controls: FieldsPreview,
-  "ai-generation-approval": ApprovalPreview,
-  "ai-streamed-answer": AnswerPreview,
-  "ai-original-attachment": AttachmentPreview,
-  "status-labels": StatusPreview,
-};
 const featuredCopy: Readonly<Partial<Record<string, { title?: string; description: string }>>> = {
   "ai-teaching-input": { title: "教学输入与草稿", description: "撰写教学指令，发送前保留可编辑的草稿。" },
   "ai-external-link": { title: "站外链接确认", description: "从 Agent 的消息打开站外资料前，先核对目标。" },
@@ -43,53 +26,42 @@ const featuredCopy: Readonly<Partial<Record<string, { title?: string; descriptio
 };
 const featureRank = (id: string) => featured.includes(id) ? featured.indexOf(id) : featured.length;
 
-function useNearStage() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const target = ref.current;
-    if (!target) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setVisible(entry.isIntersecting);
-    }, { rootMargin: "200px 0px" });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, visible };
-}
-
-function DeferredLibraryPreview({ entry, ...display }: LibraryDisplay & { entry: GalleryEntry }) {
-  const { ref, visible } = useNearStage();
-  const [focused, setFocused] = useState(false);
-  const placeholder = <Skeleton aria-hidden="true" className="gallery-library-preview-placeholder" />;
-  return <div ref={ref} className="gallery-library-deferred"
-    onFocus={() => setFocused(true)} onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-    }}>
-    {visible || focused ? <Suspense fallback={placeholder}><ColdPreview entry={entry} {...display} /></Suspense> : placeholder}
+function StaticSample({ entry }: { entry: GalleryEntry }) {
+  const id = entry.canonicalId;
+  if (id === "ai-teaching-input") return <div className="library-mini" aria-hidden="true">
+    <span className="text-ui-meta text-muted-foreground">教学备课</span>
+    <p>为一次函数复习课设计两道读图题。</p>
+    <span className="library-mini-tag">课堂练习.pdf</span>
+  </div>;
+  if (id === "date-picker") return <div className="library-mini" aria-hidden="true">
+    <strong>十二月</strong><div className="library-mini-week">{["一","二","三","四","五","六","日", "1","2","3","4","5","6","7"].map((v) => <span key={v}>{v}</span>)}</div>
+  </div>;
+  if (id === "exam-stepper") return <div className="library-mini" aria-hidden="true">
+    <strong>创建考试</strong><div className="library-mini-steps"><span>基本信息</span><span>班级范围</span><span>确认</span></div>
+  </div>;
+  return <div className="library-mini" aria-hidden="true">
+    <span className="text-ui-meta text-muted-foreground">{entry.group}</span>
+    <div className="library-mini-api">{[...entry.example.exports, ...(entry.example.aiExports ?? [])].slice(0,3)
+      .map((name) => <code key={name}>{name}</code>)}</div>
   </div>;
 }
 
-function LibraryCard({ entry, ...display }: LibraryDisplay & { entry: GalleryEntry }) {
+function LibraryCard({ entry }: { entry: GalleryEntry }) {
   const { canonicalId, example } = entry;
   const titleId = useId();
   const { title = example.label, description = example.action } = featuredCopy[canonicalId] ?? {};
-  const Preview = immediatePreviews[canonicalId];
+
 
   return <Card render={<article />} aria-labelledby={titleId} className="gallery-library-card"
     data-library-card={canonicalId} data-library-wide={canonicalId === "focus" ? "" : undefined}>
-    <div className="gallery-library-stage" data-library-stage="" data-library-stage-reused={Preview ? undefined : ""}
-      data-library-preview-ready={Preview ? "" : undefined}>
-      {Preview ? <Preview /> : <DeferredLibraryPreview entry={entry} {...display} />}
+    <div className="gallery-library-stage" data-library-stage="" data-library-preview-ready="">
+      <StaticSample entry={entry} />
     </div>
     <div className="gallery-library-caption">
       <div>
         <CardTitle id={titleId} render={<h3 />} className="text-ui-action">{title}</CardTitle>
         <CardDescription className="text-ui-body">{description}</CardDescription>
+        {isStageId(canonicalId) && <a className="text-ui-meta underline" href={galleryHref("#browse?sample=" + canonicalId)}>嵌入预览</a>}
       </div>
       <Button variant="ghost" size="icon-sm" className="gallery-library-expand"
         render={<a href={specimenHref(canonicalId)} aria-label={`展开样例：${title}`} />}>
@@ -99,7 +71,7 @@ function LibraryCard({ entry, ...display }: LibraryDisplay & { entry: GalleryEnt
   </Card>;
 }
 
-function LibraryResults({ entries, ...display }: LibraryDisplay & { entries: GalleryEntry[] }) {
+function LibraryResults({ entries }: { entries: GalleryEntry[] }) {
   const initialCount = 8;
   const batchSize = 8;
   const [limit, setLimit] = useState(initialCount);
@@ -135,7 +107,7 @@ function LibraryResults({ entries, ...display }: LibraryDisplay & { entries: Gal
   if (!entries.length) return <EmptyGalleryResults />;
   return <>
     <div ref={grid} data-library-grid="" className="gallery-library-grid">
-      {entries.slice(0, limit).map((entry) => <LibraryCard key={entry.canonicalId} entry={entry} {...display} />)}
+      {entries.slice(0, limit).map((entry) => <LibraryCard key={entry.canonicalId} entry={entry} />)}
     </div>
     {hasMore && <div className="gallery-library-more" ref={sentinel}>
       <Button variant="outline" size="sm" onClick={showMore}>加载更多样例</Button>
@@ -143,7 +115,7 @@ function LibraryResults({ entries, ...display }: LibraryDisplay & { entries: Gal
   </>;
 }
 
-export function GalleryLibrary(display: LibraryDisplay) {
+export function GalleryLibrary() {
   const { url, matchedCanonicalIds, navigate, query, scenario } = useGalleryNavigation();
   const selection = librarySelectionForAnchor(galleryAnchor(url.hash));
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId))
@@ -158,6 +130,12 @@ export function GalleryLibrary(display: LibraryDisplay) {
     if (next.hash) next.searchParams.set("view", "library");
     navigate(next, "library", "control");
   }
+
+  const browse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
+  if (browse && isStageId(browse)) return <section className="gallery-library" aria-label="嵌入预览">
+    <Button size="sm" variant="ghost" className="justify-self-start" render={<a href={galleryHref("?view=library")} />}>返回组件库</Button>
+    <Suspense fallback={<p role="status">正在加载样例…</p>}><StagePreview id={browse} standaloneLink /></Suspense>
+  </section>;
 
   return <section className="gallery-library" data-gallery-library="" aria-labelledby="gallery-library-heading">
     <h1 id="gallery-library-heading" className="sr-only">组件库</h1>
@@ -177,7 +155,7 @@ export function GalleryLibrary(display: LibraryDisplay) {
           Agent UI 0.7.0 候选
         </Button>}
       {(query || scenario) && <p className="directory-count" role="status">{entries.length} 个样例</p>}
-      <LibraryResults key={`${selection.anchor}:${query}:${scenario}`} entries={entries} {...display} />
+      <LibraryResults key={`${selection.anchor}:${query}:${scenario}`} entries={entries} />
     </div>
   </section>;
 }
