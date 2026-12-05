@@ -279,8 +279,8 @@ export function measureSurface(root, options) {
   });
   const headings = find(root, 'h1,h2,h3,h4,h5,h6,[role="heading"]').map(heading);
   const metadata = find(root, '[data-typography-role="metadata"], [data-slot="meta"] code, time').map(heading);
-  const toolbarRows = find(root, '[data-specimen-toolbar], .showcase-actions, [data-slot="workbench-focus-toolbar"], [data-slot="workbench-list-tools"], [role="toolbar"]').map((el) => ({
-    target: part(el), shell: el.matches("[data-specimen-toolbar]"), auditHeader: el.matches(".showcase-actions"),
+  const toolbarRows = find(root, '[data-specimen-toolbar], .b-stage-tools, .showcase-actions, [data-slot="workbench-focus-toolbar"], [data-slot="workbench-list-tools"], [role="toolbar"]').map((el) => ({
+    target: part(el), shell: el.matches("[data-specimen-toolbar], .b-stage-tools"), auditHeader: el.matches(".showcase-actions"),
     role: el.getAttribute("role"), heightPx: size(el).height, controls: find(el, controlSelector).filter(control).length,
   }));
   const cellPadding = [...new Set(find(root, '[data-slot="workbench-list-body"] tbody td').map((el) => {
@@ -398,11 +398,12 @@ export function measureLayoutBalance(main, { railSelector, primarySelector, cont
 }
 
 export function measureSpecimenSandwich(group) {
-  const toolbar = group.querySelector("[data-specimen-toolbar]");
-  const body = group.querySelector("[data-specimen-body]");
-  const presets = group.querySelector("[data-specimen-presets]");
-  const iframe = body?.querySelector("iframe[data-gallery-embedded-stage]");
-  if (!toolbar || !body || !iframe || !presets) throw new Error("Missing stage tools, component card, embedded component or presets");
+  const sheet = group.querySelector('[data-slot="ruler-sheet"]');
+  const toolbar = group.querySelector(sheet ? ".b-stage-tools" : "[data-specimen-toolbar]");
+  const body = group.querySelector(sheet ? "[data-stage-id]" : "[data-specimen-body]");
+  const presets = group.querySelector(sheet ? '[aria-label="场景预设"]' : "[data-specimen-presets]");
+  const content = body?.querySelector(sheet ? "[data-stage-state]" : "iframe[data-gallery-embedded-stage]");
+  if (!toolbar || !body || !content || !presets) throw new Error("Missing stage tools, component card, rendered component or presets");
   const document = group.ownerDocument;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
@@ -443,9 +444,31 @@ export function measureSpecimenSandwich(group) {
     left: Math.min(...tools.map(({ left }) => left)), right: Math.max(...tools.map(({ right }) => right)),
     top: Math.min(...tools.map(({ top }) => top)), bottom: Math.max(...tools.map(({ bottom }) => bottom)),
   };
+  if (sheet) {
+    const controlRow = group.querySelector(".b-stage-control-row");
+    const canvas = sheet.querySelector('[data-slot="ruler-sheet-canvas"]');
+    const top = sheet.querySelector('[data-slot="ruler-sheet-top"]');
+    const left = sheet.querySelector('[data-slot="ruler-sheet-left"]');
+    const projection = '[data-slot="ruler-sheet-projection"]';
+    const topProjection = top?.querySelector(projection);
+    const leftProjection = left?.querySelector(projection);
+    if (!controlRow || !canvas || !top || !left || !topProjection || !leftProjection) {
+      throw new Error("Missing engineering controls, ruler or specimen projection");
+    }
+    return {
+      type: "inline-ruler",
+      borders: { stage: border(sheet), body: border(body), content: border(content) },
+      backgrounds: { page: background(group.parentElement), stage: background(sheet), body: background(body),
+        component: background(content), presets: background(presets) },
+      bounds: { group: bounds(group), stage: bounds(sheet), body: bounds(body), content: bounds(content),
+        canvas: bounds(canvas), controlRow: bounds(controlRow), tools: toolUnion, presets: bounds(presets),
+        top: bounds(top), left: bounds(left),
+        topProjection: bounds(topProjection), leftProjection: bounds(leftProjection) },
+    };
+  }
   return {
-    borders: { stage: border(group), body: border(body), iframe: border(iframe) },
+    borders: { stage: border(group), body: border(body), iframe: border(content) },
     backgrounds: { page: background(group.parentElement), stage: background(group), body: background(body), presets: background(presets) },
-    bounds: { stage: bounds(group), body: bounds(body), iframe: bounds(iframe), tools: toolUnion, presets: bounds(presets) },
+    bounds: { stage: bounds(group), body: bounds(body), iframe: bounds(content), tools: toolUnion, presets: bounds(presets) },
   };
 }
