@@ -1,7 +1,5 @@
 # ole-ui-system
 
-`packages/ui` 面向 React 19，版本见 `packages/ui/package.json`，公开出口见 `packages/ui/src/index.ts`。`packages/ui/src/coss/` 的 COSS 原语基于 Base UI；`apps/gallery/` 用 Vite、React 与 Tailwind CSS v4 展示公开导出。
-
 视觉外参统一按 [DESIGN.md §1][external] 执行。公共组件源码配方准入按 [M1 来源与分层][m1]和[选型索引][selection]执行，保留移植代码的 `SOURCE.md` 与 `LICENSE`。
 
 ## 按任务读取
@@ -21,10 +19,10 @@
 ## 实施约束
 
 - 严禁绕过 `@ole/ui/ai` 公共状态原语自绘或夹带非标加载态，严禁在 `style` prop 中写入行内动画或动态 `animationDelay`；规则与反例见 [DESIGN.md][design]。
-- `@ole/ui` 与锁图禁用 `@radix-ui/*`、`radix-ui`、`@mui/*`、`@emotion/*`、`vaul`、`sonner`。`@assistant-ui/*` 永久禁入第一方源码、直接与传递依赖及构建产物。ESM 出口须附 TypeScript 5.9 兼容声明，生成文件与包缓存留在 Git 之外。
-- Gallery 示例、设置、测试工具栏及紧凑布局复用公开控件与槽位。可见有限选项用公共 `Select`，执行 `npm run check:gallery-select`。静态隐藏表单桥接允许使用。可见原生例外须在 `scripts/check-gallery-select.mjs` 登记文件、`data-ole-native-select`、技术原因及验证；变更说明写明能力缺口、宿主及复现方式，实测键盘、焦点、语义和主题。
+- 依赖禁用清单与源码、锁图及产物检查见 `scripts/check-no-radix.mjs` 和 MR CI；动态引入不得绕过。`@assistant-ui/*` 永久禁入第一方源码、直接与传递依赖及构建产物。ESM 出口须附 TypeScript 5.9 兼容声明，生成文件与包缓存留在 Git 之外。
+- Gallery 示例、设置、测试工具栏及紧凑布局复用公开控件与槽位。可见有限选项用公共 `Select`，静态隐藏表单桥接允许使用。可见原生例外依 `scripts/check-gallery-select.mjs` 登记；变更说明写明能力缺口、宿主及复现方式，实测键盘、焦点、语义和主题。
 - 明暗主题用 `packages/ui/styles/tokens.css` 的 `light` / `dark`。`data-ole-context` 与 `PortalScope` 跟随实际宿主，`paperForcedLight` 只作用于局部卷面。浮层挂在主题内、裁切及变换容器外，保留 Base UI 键盘、回焦和减弱动效。Token 变更和发包须独立授权，Gallery 限于展示。
-- Node 与 npm 分别按 `.nvmrc` 和 `packageManager` 锁定，执行 `npm ci --legacy-peer-deps=false --strict-peer-deps --engine-strict`。`npm run check` 覆盖依赖、产物、类型及生产构建，构建 `@ole/ui` 后运行 `npm test`。常规开发与预览用 `npm run dev` / `npm run preview` 的严格回环端口 5188，专项端口按派单。
+- Node/npm 使用 `.nvmrc` 与 `packageManager` 指定版本，安装参数依 MR CI；构建 `@ole/ui` 后运行 `npm test`。开发与预览使用脚本的回环地址和严格端口，专项端口按派单。
 
 [design]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md
 [anatomy]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/AGENTS.md#45-视觉施工与取证
