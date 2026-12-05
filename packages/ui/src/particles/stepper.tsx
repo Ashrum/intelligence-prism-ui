@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // OLE implementation based on the workbench's explicit step and eligibility model.
 // Interaction reference: ReUI Base Stepper by Keenthemes, commit 067aa0dc (MIT).
-import { Check, CircleAlert, Clock3 } from "lucide-react";
 import { useId, useRef, type KeyboardEvent } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
+import { Check, CircleAlert, Clock3 } from "../icons.js";
 
 export type StepperState = "upcoming" | "done" | "pending" | "error";
 export interface StepperStep {

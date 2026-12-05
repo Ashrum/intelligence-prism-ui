@@ -1,19 +1,30 @@
 "use client";
 
 import { Field as FieldPrimitive } from "@base-ui/react/field";
+import { createContext } from "react";
 import type React from "react";
 import { cn } from "../cn.js";
 
+export const FieldReadOnlyContext = createContext(false);
+
+export interface FieldProps extends FieldPrimitive.Root.Props {
+  readOnly?: boolean;
+}
+
 export function Field({
   className,
+  readOnly = false,
   ...props
-}: FieldPrimitive.Root.Props): React.ReactElement {
+}: FieldProps): React.ReactElement {
   return (
-    <FieldPrimitive.Root
-      className={cn("flex flex-col items-start gap-2", className)}
-      data-slot="field"
-      {...props}
-    />
+    <FieldReadOnlyContext.Provider value={readOnly}>
+      <FieldPrimitive.Root
+        className={cn("flex flex-col items-start gap-2", className)}
+        data-slot="field"
+        data-readonly={readOnly || undefined}
+        {...props}
+      />
+    </FieldReadOnlyContext.Provider>
   );
 }
 
