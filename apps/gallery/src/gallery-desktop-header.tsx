@@ -22,7 +22,7 @@ export function GalleryDesktopHeader({
   searchFocusReturned: boolean;
   onSearchBlur: () => void;
   onOpenSearch: () => void;
-  onQuickSelect: (entry: GalleryEntry) => void;
+  onQuickSelect?: (entry: GalleryEntry) => void;
 }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpTrigger = useRef<HTMLButtonElement>(null);
@@ -40,7 +40,7 @@ export function GalleryDesktopHeader({
         setHelpOpen(true);
         return;
       }
-      if (!/^[1-9]$/.test(event.key)) return;
+      if (!onQuickSelect || !/^[1-9]$/.test(event.key)) return;
       const group = shortcutSpecimens[Number(event.key) - 1];
       const entry = group && entryForCanonicalId(group.canonicalId);
       if (!entry) return;
@@ -80,7 +80,7 @@ export function GalleryDesktopHeader({
           <DialogTitle className="gallery-shortcuts-title">工作台快捷键</DialogTitle>
           <dl className="gallery-shortcuts-list">
             <div><dt>全局搜索</dt><dd><Kbd>{gallerySearchChord}</Kbd> 或 <Kbd>/</Kbd></dd></div>
-            {shortcutSpecimens.map(({ canonicalId, title }, index) =>
+            {onQuickSelect && shortcutSpecimens.map(({ canonicalId, title }, index) =>
               <div key={canonicalId}><dt>{title}</dt><dd><Kbd>{index + 1}</Kbd></dd></div>)}
             <div><dt>打开快捷键说明</dt><dd><Kbd>?</Kbd></dd></div>
           </dl>

@@ -312,7 +312,8 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           menuTrigger={!desktop && <SheetTrigger ref={directoryTrigger} aria-label="组件目录"
             render={<Button size="icon-sm" variant="ghost" />}><PanelLeftOpen aria-hidden="true" /></SheetTrigger>}
           searchRef={search} searchFocusReturned={searchFocusReturned}
-          onSearchBlur={() => setSearchFocusReturned(false)} onOpenSearch={openCommand} onQuickSelect={selectCommandResult} />
+          onSearchBlur={() => setSearchFocusReturned(false)} onOpenSearch={openCommand}
+          onQuickSelect={view === "library" ? selectCommandResult : undefined} />
         <div className="gallery-content gallery-document-content" data-directory={desktop ? "expanded" : undefined}>
           {desktop && <aside className="gallery-document-rail" aria-label="组件目录">{sidebar}</aside>}
           <main ref={main} id="gallery-main" className="gallery-main" data-gallery-view={view} tabIndex={-1} onClick={navigateInCanvas}>

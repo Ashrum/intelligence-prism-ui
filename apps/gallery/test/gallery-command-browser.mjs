@@ -71,6 +71,46 @@ async function stageAtEntry(page) {
   });
 }
 
+test("number shortcuts stay in the library when a publication code is edited twice", () =>
+  scenario({ viewport: { width: 1440, height: 960 } }, async (page) => {
+    const fieldUrl = new URL("?view=specimen&state=publication-code#field", base).href;
+    await page.goto(fieldUrl);
+    const preset = page.getByRole("button", { name: "发布编号校验", exact: true });
+    const form = page.locator("[data-stage-specimen] form");
+    const code = form.getByRole("textbox", { name: "发布编号", exact: true });
+    const publish = form.getByRole("button", { name: "发布资料", exact: true });
+    const receipt = form.getByRole("status");
+
+    for (const value of ["ZL-2026-001", "ZL-2026-012"]) {
+      await preset.click();
+      await code.click();
+      await page.keyboard.press("Control+a");
+      await page.keyboard.type(value);
+      await code.and(page.locator(":focus")).waitFor();
+      assert.equal(await code.inputValue(), value);
+      await publish.click();
+      assert.ok((await receipt.innerText()).includes(value));
+      await page.keyboard.press("2");
+      assert.equal(page.url(), fieldUrl, "2 on the submit button navigated out of the field");
+      await preset.click();
+      await page.keyboard.press("1");
+      assert.equal(page.url(), fieldUrl, "1 on the selected preset navigated out of the field");
+    }
+
+    await page.keyboard.press("?");
+    const help = page.getByRole("dialog", { name: "工作台快捷键" });
+    await help.waitFor();
+    assert.equal(await help.getByText("日期选择器", { exact: true }).count(), 0);
+    await page.keyboard.press("Escape");
+    await help.waitFor({ state: "hidden" });
+    for (const [key, id] of [["2", "date-picker"], ["1", "ai-teaching-input"]]) {
+      await page.getByRole("link", { name: "返回画廊" }).click();
+      await page.locator('main[data-gallery-view="library"]').waitFor();
+      await page.keyboard.press(key);
+      await isSpecimen(page, id);
+    }
+  }));
+
 test("Deep links and category navigation focus the stage, with one active specimen on the continuous rail", () =>
   scenario({ viewport: { width: 1440, height: 900 } }, async (page) => {
     await page.goto(new URL("?view=specimen#ai-teaching-input", base).href);
