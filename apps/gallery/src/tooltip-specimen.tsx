@@ -1,11 +1,12 @@
 import { Button, Kbd, Toolbar, ToolbarButton, ToolbarSeparator, Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@ole/ui";
 import { BookOpen, ListChecks, Maximize, MoveHorizontal, Scan, StickyNote } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 import coordinateImage from "./fixtures/coordinate-example.png";
 
 type TooltipPreset = "icon-short" | "grouped" | "keyboard";
-type TriggerProps = { id: string; "aria-describedby": string | undefined };
+type TriggerProps = Pick<ComponentProps<typeof TooltipTrigger>, "id" | "aria-describedby" | "onPointerEnter" | "onFocus">;
 type StageProps = { previewOnMount: boolean };
+const demonstrationDuration = 2200;
 
 function ResourcePreview({ preset, previewOnMount, initialTool, title, filename, tools, children, footer }: StageProps & {
   preset: TooltipPreset; initialTool: string; title: string; filename: string;
@@ -14,16 +15,36 @@ function ResourcePreview({ preset, previewOnMount, initialTool, title, filename,
   const id = useId();
   const popupId = `${id}-tooltip`;
   const initialTriggerId = `${id}-${initialTool}`;
-  const [popup, setPopup] = useState({ open: previewOnMount, triggerId: initialTriggerId });
+  const [popup, setPopup] = useState({ open: previewOnMount, triggerId: initialTriggerId, demonstrating: previewOnMount });
+
+  useEffect(() => {
+    if (!popup.demonstrating) return;
+
+    const timeout = window.setTimeout(() => {
+      setPopup((current) => current === popup ? { ...current, open: false, demonstrating: false } : current);
+    }, demonstrationDuration);
+    return () => window.clearTimeout(timeout);
+  }, [popup]);
+
+  function takeOverDemonstration(triggerId: string) {
+    setPopup((current) => current.demonstrating && current.triggerId === triggerId
+      ? { ...current, demonstrating: false }
+      : current);
+  }
 
   function triggerProps(tool: string): TriggerProps {
     const triggerId = `${id}-${tool}`;
-    return { id: triggerId, "aria-describedby": popup.open && popup.triggerId === triggerId ? popupId : undefined };
+    return {
+      id: triggerId,
+      "aria-describedby": popup.open && popup.triggerId === triggerId ? popupId : undefined,
+      onPointerEnter: (event) => { if (event.pointerType !== "touch") takeOverDemonstration(triggerId); },
+      onFocus: (event) => { if (event.currentTarget.matches(":focus-visible")) takeOverDemonstration(triggerId); },
+    };
   }
 
   return (
     <Tooltip<string> open={popup.open} triggerId={popup.triggerId}
-      onOpenChange={(open, { trigger }) => setPopup((current) => ({ open, triggerId: trigger?.id ?? current.triggerId }))}>
+      onOpenChange={(open, { trigger }) => setPopup((current) => ({ open, triggerId: trigger?.id ?? current.triggerId, demonstrating: false }))}>
       {({ payload }) => (
         <>
           <section aria-labelledby={`${id}-title`} data-stage-specimen="" data-visual-scope="component" data-tooltip-specimen={preset}
@@ -38,12 +59,14 @@ function ResourcePreview({ preset, previewOnMount, initialTool, title, filename,
             {children}
             <footer className="flex flex-wrap items-center justify-between gap-2 rounded-b-[inherit] border-t border-border px-4 py-1.5 text-ui-meta text-muted-foreground">
               {footer}
-              <Button size="xs" variant="ghost" onClick={() => setPopup({ open: true, triggerId: initialTriggerId })}>
+              <Button size="xs" variant="ghost" onClick={() => setPopup({ open: true, triggerId: initialTriggerId, demonstrating: true })}>
                 演示提示
               </Button>
             </footer>
           </section>
-          <TooltipPopup id={popupId} role="tooltip" side="bottom" sideOffset={6}>{payload}</TooltipPopup>
+          {/* Skip the coordinate transition from the Positioner's measuring origin. */}
+          <TooltipPopup id={popupId} role="tooltip" side="bottom" sideOffset={6}
+            portalProps={{ className: "[&>[data-slot=tooltip-positioner]]:transition-none" }}>{payload}</TooltipPopup>
         </>
       )}
     </Tooltip>

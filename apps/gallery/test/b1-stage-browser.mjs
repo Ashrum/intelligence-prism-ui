@@ -72,8 +72,12 @@ test("grouped Tooltip previews its anchor on entry and restores normal interacti
 
     await page.keyboard.press("Escape");
     await openTip.waitFor({ state: "hidden" });
-    await group.getByRole("button", { name: "演示提示" }).click();
+    const replay = group.getByRole("button", { name: "演示提示" });
+    await replay.click();
     await openTip.getByText("将讲义铺满预览宽度", { exact: true }).waitFor();
+    await openTip.waitFor({ state: "hidden", timeout: 4200 });
+    assert.equal(await wide.getAttribute("aria-pressed"), "false");
+    await replay.click();
     const full = group.getByRole("button", { name: "显示整页", exact: true });
     await full.hover();
     await openTip.getByText("完整显示这一页讲义", { exact: true }).waitFor();
