@@ -19,3 +19,10 @@ ui-color-tokens:
       npm run check:no-radix
       npm run check:gallery-select
       node --test scripts/check-no-radix.test.mjs scripts/check-gallery-select.test.mjs
+      # Refuse stale or linked outputs rather than deleting runner data.
+      if [ -e packages/ui/dist ] || [ -L packages/ui/dist ]; then
+        echo "packages/ui/dist must be absent before the UI build" >&2
+        exit 1
+      fi
+      npm run build -w @ole/ui
+      node scripts/check-no-radix.mjs --verify-dist
