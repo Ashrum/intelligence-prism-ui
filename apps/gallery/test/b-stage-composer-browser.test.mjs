@@ -1,0 +1,220 @@
+import assert from "node:assert/strict";
+import { createServer as createHttpServer } from "node:http";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright-core");
+const gallery = process.env.GALLERY_URL;
+let browser;
+let fixtureServer;
+let fixtureHttp;
+let fixtureBase;
+
+before(async () => {
+  fixtureServer = await createServer({
+    root: fileURLToPath(new URL("../", import.meta.url)),
+    server: { middlewareMode: true, hmr: false, watch: null },
+  });
+  fixtureHttp = createHttpServer(fixtureServer.middlewares);
+  await new Promise((resolve, reject) => fixtureHttp.once("error", reject).listen(0, "127.0.0.1", resolve));
+  fixtureBase = `http://127.0.0.1:${fixtureHttp.address().port}`;
+  browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
+});
+
+after(async () => {
+  await browser?.close();
+  await fixtureServer?.close();
+  if (fixtureHttp?.listening) await new Promise((resolve) => fixtureHttp.close(resolve));
+});
+
+const input = (page) => page.locator('[data-slot="composer-input"]');
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const state = (page) => page.locator("output[data-fixture-state]");
+const visible = (locator) => locator.waitFor({ state: "visible" });
+
+async function scenario(run, width = 1440) {
+  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  try {
+    await run(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
+async function fixture(page, mode) {
+  await page.goto(new URL(`/test/fixtures/agent-composer.html?scenario=${mode}`, fixtureBase).href,
+    { waitUntil: "domcontentloaded", timeout: 20_000 });
+  await visible(input(page));
+}
+
+async function teaching(page, mode) {
+  await page.goto(new URL(`/preview/ai-teaching-input?state=${mode}`, gallery).href);
+  await visible(input(page));
+}
+
+test("uncontrolled draft survives handoff, unknown receipt and remount; original accepted receipt applies once", () => scenario(async (page) => {
+  await fixture(page, "uncontrolled");
+  const textOnly = button(page, "忽略失败附件，仅发文本");
+  const before = await input(page).textContent();
+  await textOnly.click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  assert.equal(await input(page).textContent(), before);
+  assert.equal(await textOnly.isDisabled(), true);
+  await button(page, "标记未知").click();
+  await button(page, "恢复草稿与在途记录").click();
+  assert.equal(await input(page).textContent(), before);
+  assert.equal(await textOnly.isDisabled(), true);
+  await button(page, "应用异单回执").click();
+  assert.equal(await input(page).textContent(), before);
+  await button(page, "应用原单回执").click();
+  assert.equal(await input(page).textContent(), "");
+  assert.equal(await state(page).getAttribute("data-revision"), "1");
+  assert.equal(await state(page).getAttribute("data-attachments"), "1");
+  await button(page, "应用原单回执").click();
+  assert.equal(await state(page).getAttribute("data-revision"), "1");
+  assert.equal(await state(page).getAttribute("data-submissions"), "1");
+  await fixture(page, "uncontrolled");
+  await textOnly.click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  await input(page).fill("更晚写下的内容");
+  await button(page, "应用原单回执").click();
+  assert.equal(await input(page).textContent(), "更晚写下的内容");
+  assert.equal(await state(page).getAttribute("data-revision"), "1");
+}));
+
+test("admin guard denies unsafe handoff and Confirmation rechecks current permission, version and snapshot", () => scenario(async (page) => {
+  await fixture(page, "admin");
+  const submit = button(page, "发送");
+  await submit.click();
+  await visible(page.getByText("当前权限无法发送此操作", { exact: true }));
+  assert.equal(await state(page).getAttribute("data-submissions"), "0");
+  await button(page, "授予权限").click();
+  await button(page, "移除保护").click();
+  await submit.click();
+  await visible(page.getByText("无法核验此操作，请检查所选对象", { exact: true }));
+  await button(page, "恢复保护").click();
+  for (const change of ["撤回权限", "更改对象版本", "改写草稿"]) {
+    await submit.click();
+    await visible(button(page, "批准"));
+    if (change === "改写草稿") await input(page).fill("修改课程安排");
+    else await button(page, change).click();
+    await button(page, "批准").click();
+    await visible(page.getByText("确认未通过", { exact: true }));
+    assert.equal(await state(page).getAttribute("data-executions"), "0");
+    if (change === "撤回权限") await button(page, "授予权限").click();
+  }
+  await submit.click();
+  await button(page, "批准").click();
+  await visible(page.getByText("已执行", { exact: true }));
+  assert.equal(await state(page).getAttribute("data-executions"), "1");
+  assert.equal(await input(page).textContent(), "");
+}));
+
+test("asynchronous mentions discard old results, announce failures and preserve input for retry", () => scenario(async (page) => {
+  await fixture(page, "mentions");
+  const editor = input(page);
+  await editor.fill("@旧");
+  await visible(page.getByText("正在搜索引用", { exact: true }));
+  await editor.fill("@新");
+  await visible(page.getByRole("option", { name: "新资料", exact: true }));
+  await page.waitForTimeout(510);
+  assert.equal(await page.getByRole("option", { name: "旧资料", exact: true }).count(), 0);
+  assert.ok(Number(await state(page).getAttribute("data-aborts")) >= 1);
+  await editor.fill("@重试");
+  await visible(page.getByText("引用搜索失败", { exact: true }));
+  await editor.press("Enter");
+  await visible(page.getByRole("option", { name: "重试资料", exact: true }));
+  assert.equal(await editor.textContent(), "@重试");
+  await editor.press("Enter");
+  assert.equal(JSON.parse(await state(page).getAttribute("data-parts"))[0].id, "retry");
+}));
+
+test("long pure-text paste becomes one ordinary part at the selection and expand/collapse keeps its revision", () => scenario(async (page) => {
+  await fixture(page, "mentions");
+  const editor = input(page);
+  await editor.fill("前缀后缀");
+  const pasted = "课堂练习用语。".repeat(300);
+  await editor.evaluate((element, text) => {
+    document.getSelection().setBaseAndExtent(element.firstChild, 2, element.firstChild, 2);
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+  }, pasted);
+  const expand = page.getByRole("button", { name: /展开粘贴文本/ });
+  await visible(expand);
+  const revision = await state(page).getAttribute("data-revision");
+  assert.equal(revision, "2");
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-parts")), [
+    { type: "text", text: "前缀" }, { type: "text", text: pasted }, { type: "text", text: "后缀" },
+  ]);
+  await expand.click();
+  assert.equal(await editor.textContent(), `前缀${pasted}后缀`);
+  await page.getByRole("button", { name: /收起粘贴文本/ }).click();
+  await visible(expand);
+  assert.equal(await state(page).getAttribute("data-revision"), revision);
+}));
+
+test("controlled teaching demo retries both failed attachments; text-only waits for receipt and emits zero attachments", { skip: !gallery }, () => scenario(async (page) => {
+  await teaching(page, "attachment-error");
+  await button(page, "重试失败附件").click();
+  await visible(page.getByText("上传中", { exact: true }).nth(1));
+  await visible(page.getByText("已就绪", { exact: true }).nth(2));
+  await teaching(page, "attachment-error");
+  const before = await input(page).textContent();
+  await button(page, "忽略失败附件，仅发文本").click();
+  await visible(button(page, "接收原提交回执"));
+  assert.equal(await input(page).textContent(), before);
+  assert.equal(await button(page, "忽略失败附件，仅发文本").isDisabled(), true);
+  await button(page, "接收原提交回执").click();
+  await visible(page.locator('[data-slot="ai-message"][data-attachment-count="0"]'));
+  assert.equal(await input(page).getByText("单元复习提纲 · v3", { exact: true }).last().isVisible(), true);
+  assert.equal(await page.locator('[data-slot="attachment"]').count(), 3);
+  await button(page, "重投旧回执").click();
+  assert.equal(await page.locator('[data-slot="ai-message"][data-attachment-count="0"]').count(), 1);
+}, 390));
+
+test("same-page scene switching preserves editor and selection; composition cannot submit, select commands or stop a stream", { skip: !gallery }, () => scenario(async (page) => {
+  await teaching(page, "streaming");
+  const editor = input(page);
+  await editor.fill("给下节课准备一道题");
+  const before = await editor.evaluateHandle((element) => element);
+  await editor.evaluate((element) => document.getSelection().setBaseAndExtent(element.firstChild, 1, element.firstChild, 4));
+  await button(page, "教研").click();
+  assert.equal(await before.evaluate((element) => element === document.activeElement &&
+    document.getSelection().anchorOffset === 1 && document.getSelection().focusOffset === 4), true);
+  await button(page, "重投旧回执").click();
+  assert.equal(await editor.textContent(), "给下节课准备一道题");
+  await editor.dispatchEvent("compositionstart", { data: "讲" });
+  await editor.dispatchEvent("keydown", { key: "Escape", isComposing: true });
+  await visible(button(page, "停止生成"));
+  await editor.dispatchEvent("compositionend", { data: "讲" });
+  await button(page, "停止生成").click();
+  await visible(page.getByText("收到停止回执", { exact: true }));
+  await button(page, "编辑原消息").click();
+  assert.notEqual(await editor.textContent(), "给下节课准备一道题");
+  await button(page, "返回下一稿").click();
+  assert.equal(await editor.textContent(), "给下节课准备一道题");
+  await editor.fill("/讲");
+  await visible(page.getByRole("option", { name: "讲解步骤", exact: true }));
+  await editor.dispatchEvent("compositionstart", { data: "讲" });
+  await editor.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await editor.dispatchEvent("compositionend", { data: "讲" });
+  assert.equal(await editor.textContent(), "/讲");
+  assert.equal(await button(page, "接收原提交回执").count(), 0);
+  await teaching(page, "draft");
+  await button(page, "Enter 发送").click();
+  await input(page).fill("测试送出键");
+  await input(page).press("Enter");
+  assert.equal(await button(page, "接收原提交回执").count(), 0);
+  await input(page).press("Control+Enter");
+  await visible(button(page, "接收原提交回执"));
+  assert.equal(await button(page, "接收原提交回执").count(), 1);
+}));
