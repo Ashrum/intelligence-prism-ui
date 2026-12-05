@@ -154,12 +154,13 @@ export function GallerySurface({ theme, density, children, onSkipToContent, docu
   documentation?: boolean;
 }) {
   const portals = useRef<HTMLDivElement>(null);
-  const { revision, baseRevision, uiVersion } = sceneSource;
+  const { revision, baseRevision, uiVersion, packageProvenance } = sceneSource;
   const sha = revision ?? baseRevision;
   return <div className={documentation ? "gallery gallery-shell bg-background" : "gallery gallery-shell"}
     data-gallery-document={documentation ? "" : undefined} data-gallery-phase-one={documentation ? "" : undefined}
     data-visual-scope={documentation ? "chrome" : undefined} data-gallery-ui-version={uiVersion}
     data-gallery-revision={sha ?? undefined} data-gallery-revision-kind={revision ? "source" : sha ? "worktree-base" : undefined}
+    data-gallery-package-provenance={JSON.stringify(packageProvenance)}
     data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
     <PortalScope container={portals} oleContext={theme} oleDensity={density}>
       <a className="skip-link" href="#gallery-main" onClick={onSkipToContent}>跳转到内容</a>

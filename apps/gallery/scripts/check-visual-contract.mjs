@@ -40,6 +40,7 @@ const publicComponent = (id) => '[data-stage-id=' + quote(id) + '] > [data-stage
 const goldenRoute = new URL("?view=specimen#" + goldenId, base).href;
 const overviewRoute = new URL("?view=overview", base).href;
 const expectedSha = process.env.GALLERY_EXPECTED_SHA;
+const expectedArtifacts = process.env.GALLERY_EXPECTED_ARTIFACTS === "1";
 const referenceViewport = { width: 1440, height: 900 };
 const viewports = [referenceViewport, balance.standardViewport, { width: 1280, height: 800 }, { width: 390, height: 844 }];
 const balanceViewports = [...viewports, { width: 2560, height: 1440 }];
@@ -179,14 +180,23 @@ async function parentBox(locator) {
   return locator.evaluate((node) => {
     const r = node.getBoundingClientRect();
     return { left: r.left, right: r.right, width: r.width, height: r.height, top: r.top, bottom: r.bottom, position: getComputedStyle(node).position,
-      revision: node.getAttribute("data-gallery-revision"), revisionKind: node.getAttribute("data-gallery-revision-kind"), theme: node.getAttribute("data-gallery-theme"), text: node.textContent.trim() };
+      revision: node.getAttribute("data-gallery-revision"), revisionKind: node.getAttribute("data-gallery-revision-kind"),
+      packageProvenance: JSON.parse(node.getAttribute("data-gallery-package-provenance") ?? "null"),
+      theme: node.getAttribute("data-gallery-theme"), text: node.textContent.trim() };
   });
 }
 
 async function captureStatus(page) {
   const status = await parentBox(page.locator(".gallery-shell[data-gallery-revision]"));
   if (expectedSha && (status?.revision !== expectedSha || status?.revisionKind !== "source")) {
-    throw new Error("Served Gallery status revision mismatch: " + JSON.stringify(status));
+    throw new Error("Served Gallery status revision mismatch: " + JSON.stringify({
+      revision: status?.revision, revisionKind: status?.revisionKind, packageProvenance: status?.packageProvenance,
+    }));
+  }
+  if (expectedArtifacts && !["@ole/ui", "@ole/subject-tools"].every((name) => status?.packageProvenance?.some((entry) =>
+    entry.name === name && entry.mode === "artifact" && entry.verified === true
+    && entry.fileCount > 0 && /^[a-f0-9]{64}$/.test(entry.filesSha256)))) {
+    throw new Error("Served Gallery lacks verified artifact provenance: " + JSON.stringify(status?.packageProvenance));
   }
   return status;
 }
@@ -659,7 +669,7 @@ async function recordAudit() {
     }
     return {
       title: "Gallery Phase 1A M5 65 样例分布",
-      binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
+      binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.source?.revision ?? null, packageProvenance: chrome.source?.packageProvenance },
       route: auditRoute, viewport: viewports[0], theme: "light", sampling: "默认密度。先启用全部按需 iframe，逐卡等真实 frame stage 渲染后进入 contentFrame()。少数已知条件态另记录，分位数仅用初态。",
       limits: "Audit 旧流采样原有 9 项；M5-BALANCE-01 不适用，另测 Overview 与 Specimen。键盘按最初数个实际焦点抽样；未展开的旧样例分支和未滚入当前视口的点击位置没有被实点。重复接缝和标题角色仍需人工判断。",
       samples: {
@@ -911,7 +921,9 @@ async function goldenOne(viewport, theme) {
     if (drawer.required && (!drawer.opened || !drawer.returnedFocus)) value.rules[rules.FOCUS.id].findings.push("窄屏目录抽屉不可见或未回焦");
     if (drawer.required && (!drawer.opened || !drawer.returnedFocus)) value.rules[rules.FOCUS.id].status = "warn";
     return {
-      viewport, theme, route: goldenRoute, frameUrl: null, mounting: "synchronous-inline", binding: { ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
+      viewport, theme, route: goldenRoute, frameUrl: null, mounting: "synchronous-inline", binding: {
+        ...scenario.binding, statusRevision: chrome.source?.revision ?? null, packageProvenance: chrome.source?.packageProvenance,
+      },
       chrome, drawer, adaptive, business, seamProbe, mode, layout: await host.getAttribute("data-specimen-layout"),
       states: { initial: { headings: initial.headings, fill: initial.fillAreas }, pending: { headings: pending.headings, fill: pending.fillAreas }, accepted: { headings: accepted.headings, fill: accepted.fillAreas } },
       ...value, infrastructureFailures: [...value.missing, ...runtimeErrors],
