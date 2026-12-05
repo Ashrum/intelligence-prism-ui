@@ -7,7 +7,7 @@ import { featuredSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { galleryNumberFor } from "./gallery-numbering";
-import { galleryOverviewCategories, overviewCategoryUrl, readOverviewCategory, specimenHref } from "./gallery-routes";
+import { featuredSpecimenHref, galleryOverviewCategories, overviewCategoryUrl, readOverviewCategory } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { specimenProfiles } from "./specimen-profiles";
 import "./gallery-overview.css";
@@ -97,7 +97,7 @@ export function GalleryOverview() {
             return <TableRow key={canonicalId} data-specimen-id={canonicalId}>
               <TableCell className="gallery-overview-number">{galleryNumber}</TableCell>
               <th scope="row">
-                <a className="gallery-overview-link" href={specimenHref(canonicalId)}>
+                <a className="gallery-overview-link" href={featuredSpecimenHref(canonicalId)}>
                   <span>{title}<ArrowUpRight size={14} aria-hidden="true" /></span>
                   <code>{canonicalId}</code>
                 </a>

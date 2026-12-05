@@ -1,5 +1,6 @@
 import { bookmarkSearchAliases, isBookmarkSearch, stageStates } from "./b-stage-routes.ts";
 import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
+import { featuredSpecimen } from "./gallery-featured.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
 
@@ -471,10 +472,40 @@ export const fixtureExamples: GalleryExample[] = [
   ...legacyPackEExamples,
 ];
 
+const agentExperienceVariants: readonly GalleryExample[] = [
+  {
+    id: "ai-message-scroller", label: "Agent 对话线程", sample: demo("agent-experience-demos"), standalone: true,
+    exports: ["Button"], aiExports: ["AgentThread", "AgentMessage"],
+    action: "阅读展陈研究对话、追加复测记录，返回最新回复",
+    states: "读历史、接收新回复、回到最新位置",
+    implementation: [shared("ai/primitives/agent-thread")],
+  },
+  {
+    id: "ai-message", label: "Agent 消息", sample: demo("agent-experience-demos"), standalone: true,
+    exports: [], aiExports: ["AgentMessage"],
+    action: "查看展陈建议及其依据，复制或采纳当前建议",
+    states: "作者与时间、正文、宿主注入的内容、消息操作",
+    implementation: [shared("ai/primitives/agent-message")],
+  },
+];
+
+export function agentExperienceVariantFor(id: string) {
+  return agentExperienceVariants.find((example) => example.id === id);
+}
+
+export const agentExperienceExamples: readonly GalleryExample[] = [{
+  id: "ai-prompt-suggestions", label: "提问建议", sample: demo("agent-experience-demos"),
+  standalone: true, exports: ["Textarea"], aiExports: ["PromptSuggestions"],
+  action: "用键盘或鼠标选择建议，将文本填入可继续编辑的草稿",
+  states: "有建议、无建议、默认最多三项、选中后草稿保持可编辑",
+  recipes: coss("button", "textarea"), implementation: [shared("ai/primitives/prompt-suggestions")],
+  related: [{ label: "Agent 对话线程", href: "?view=specimen&demo=agent#ai-message-scroller" }],
+}];
+
 export const galleryGroups: GalleryGroup[] = [
   ...teacherActionGroups.map((group) => ({ ...group, fixture: true, collection: "教师动作" })),
   ...componentGroups,
-  { label: "Agent 组件", examples: [...packEComponentExamples, {
+  { label: "Agent 组件", examples: [...packEComponentExamples, ...agentExperienceExamples, {
     id: "tag-mentions", label: "协作教师提及", sample: demo("tag-mentions-specimen"),
     exports: ["Avatar", "AvatarImage", "AvatarFallback", "Badge", "Button", "Kbd"], aiExports: ["Composer"],
     action: "在备课便笺里连续提及协作教师，也可移除一位教师，继续编辑后提交本地演示回执。",
@@ -495,8 +526,10 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
   }
   return fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`;
 }
-export const catalogSourcePaths = [...new Set(galleryGroups.flatMap(({ examples }) =>
-  examples.flatMap(({ sample, implementation = [] }) => [sample, ...implementation])))].sort();
+export const catalogSourcePaths = [...new Set([
+  ...galleryGroups.flatMap(({ examples }) => examples),
+  ...agentExperienceVariants,
+].flatMap(({ sample, implementation = [] }) => [sample, ...implementation]))].sort();
 
 const searchText = (value: string) => value.normalize("NFKC").toLowerCase();
 const searchTerms = (query: string) => searchText(query).trim().split(/\s+/).filter(Boolean);
@@ -511,7 +544,9 @@ const searchIndex = galleryGroups.map((group) => ({
       values: values.map(searchText),
     }));
     const presetAliases = id === "controls" ? bookmarkSearchAliases : [];
+    const featured = featuredSpecimen(id);
     const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, ...presetAliases, example.practice?.label, action, states, extension,
+      featured?.title, featured?.api,
       ...controls.flatMap(({ values }) => values),
       ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" "));
     return { example, apiNames, text, controls };

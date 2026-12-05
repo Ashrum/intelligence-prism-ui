@@ -1,4 +1,3 @@
-import type { StageId } from "./b-stage-routes";
 import { galleryNumbers } from "./gallery-numbering.ts";
 
 const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景" } as const;
@@ -235,9 +234,21 @@ export const featuredSpecimens = ([
     id: "component", canonicalId: "toolbar", title: "资源工具栏",
     description: "在资源旁查看课堂图片的讲解、翻阅文档或核对卷面批注。", api: "@ole/ui · Toolbar + ToggleGroup",
   },
+  {
+    id: "agent", canonicalId: "ai-message-scroller", title: "Agent 对话线程",
+    description: "向上读历史时保留位置，回到底部继续接收新回复。", api: "@ole/ui/ai · AgentThread",
+  },
+  {
+    id: "agent", canonicalId: "ai-message", title: "Agent 消息",
+    description: "阅读正文、公式与结构化内容，按当前消息状态提供操作。", api: "@ole/ui/ai · AgentMessage",
+  },
+  {
+    id: "agent", canonicalId: "ai-prompt-suggestions", title: "提问建议",
+    description: "从最多三条建议选一条填入草稿，发送前仍可编辑。", api: "@ole/ui/ai · PromptSuggestions",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
-  canonicalId: StageId & keyof typeof galleryNumbers;
+  canonicalId: keyof typeof galleryNumbers;
   title: string;
   description: string;
   api: string;

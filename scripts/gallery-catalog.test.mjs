@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { ui, ai, subjectTools } from "../apps/gallery/test/package-exports.mjs";
-import { catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
+import { agentExperienceExamples, agentExperienceVariantFor, catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
 import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
 import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
 import { legacyPackEExamples, packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
@@ -20,6 +20,26 @@ test("the index and gallery cards share unique numbers and keep the original key
   assert.deepEqual(shortcutSpecimens.map(({ canonicalId }) => canonicalId), [
     "ai-teaching-input", "date-picker", "exam-stepper", "command", "card", "button", "tabs", "menu", "navigation",
   ]);
+});
+
+test("the B1 Agent cards share the prior two Agent entries and retain both existing fixture links", () => {
+  assert.deepEqual(featuredSpecimens.filter(({ id }) => id === "agent").map(({ canonicalId, galleryNumber }) =>
+    [canonicalId, galleryNumber]), [["ai-teaching-input", 1], ["tag-mentions", 22], ["ai-message-scroller", 71],
+    ["ai-message", 72], ["ai-prompt-suggestions", 91]]);
+  assert.deepEqual(agentExperienceExamples.map(({ id }) => id), ["ai-prompt-suggestions"]);
+  assert.deepEqual(agentExperienceVariantFor("ai-message-scroller")?.aiExports, ["AgentThread", "AgentMessage"]);
+  assert.deepEqual(agentExperienceVariantFor("ai-message")?.aiExports, ["AgentMessage"]);
+  assert.equal(agentExperienceVariantFor("ai-prompt-suggestions"), undefined);
+  for (const name of ["AgentThread", "AgentMessage", "PromptSuggestions"]) {
+    assert.ok(Object.hasOwn(ai, name));
+    assert.ok(!Object.hasOwn(ui, name));
+  }
+  for (const [label, id] of [["AgentThread", "ai-message-scroller"], ["AgentMessage", "ai-message"],
+    ["PromptSuggestions", "ai-prompt-suggestions"]]) {
+    const example = findGalleryExamples(label).flatMap(({ examples }) => examples).find((item) => item.id === id);
+    assert.ok(example, label);
+    assert.equal(exampleHref(example), `?component=${id}`);
+  }
 });
 
 test("Gallery examples name real package exports and checked-in source paths", () => {

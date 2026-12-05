@@ -9,7 +9,7 @@ import { GalleryDocumentationShell } from "./gallery-documentation-shell";
 import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import {
-  galleryLocationHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
+  galleryLocationHref, isAgentExperienceVariant, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
 import { isStageId } from "./b-stage-routes";
 const StagePreview = lazy(() => import("./b-stage-preview"));
@@ -122,6 +122,7 @@ export function App() {
   }
   if (route.kind === "fixture" || route.kind === "agent-example") {
     const { entry, preview } = route;
+    const agentExperience = isAgentExperienceVariant(entry.canonicalId, url.searchParams);
     const themeSelector = !embedded && <GallerySelect label="主题" options={themes} value={theme} onValueChange={changeTheme} />;
     const routeLink = !embedded && <Button type="button" size="sm" variant="ghost"
       render={<a href={preview ? specimenHref(entry.canonicalId) : previewHref(entry.canonicalId)} />}>
@@ -129,7 +130,8 @@ export function App() {
     </Button>;
     const host = route.kind === "fixture" ? <LayoutFixtures initialFixture={route.fixtureId}
       preview={preview} embedded={embedded} theme={theme} density={density} themeSelector={themeSelector} routeLink={routeLink} />
-      : <PackEFixtures key={entry.canonicalId} page={{ example: entry.example, fixture: entry.kind === "fixture" }}
+      : <PackEFixtures key={`${entry.canonicalId}:${agentExperience}`} agentExperience={agentExperience}
+        page={{ example: entry.example, fixture: entry.kind === "fixture" }}
         embedded={embedded} theme={theme} density={density} themeSelector={<>{themeSelector}{routeLink}</>} />;
     return <Suspense fallback={<p role="status">正在加载演示…</p>}>
       {embedded ? <EmbeddedDocument entry={entry} theme={theme} density={density}>{host}</EmbeddedDocument> : host}

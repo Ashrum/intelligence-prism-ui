@@ -27,7 +27,20 @@ export { GenerationControls, MessageActions, type GenerationControlsProps, type 
 export type {
   AgentActionView, AgentAnnouncement, AgentAttemptIdentity, AgentConfirmation, AgentConfirmationAction,
   AgentConfirmationIdentity, AgentDomainAction, AgentDomainContext, AgentDomainSlots, AgentGenerationAction,
-  AgentMessage, AgentMessageAction, AgentMessageContentSlots, AgentMessageIdentity, AgentMessagePart,
+  AgentMessageAction, AgentMessageContentSlots, AgentMessageIdentity, AgentMessagePart,
   AgentRunIdentity, AgentRunLifecycle, AgentRunProjection, AgentStatusLabel, AgentToolCall,
   AgentToolCallIdentity, AgentVisibilityFallback,
 } from "./agent-contract.js";
+
+export type { AgentPartRenderer } from "./contracts.js";
+export {
+  AgentThread, type AgentThreadProps, type AgentThreadEmptyProps, type AgentThreadScrollButtonProps,
+  type AgentThreadViewportProps,
+} from "./primitives/agent-thread.js";
+export {
+  AgentMessage, type AgentMessageProps, type AgentMessageHeaderProps, type AgentMessageBodyProps,
+  type AgentMessagePartsProps, type AgentMessageActionsProps,
+} from "./primitives/agent-message.js";
+export {
+  PromptSuggestions, type PromptSuggestion, type PromptSuggestionsProps, type PromptSuggestionsItemProps,
+} from "./primitives/prompt-suggestions.js";

@@ -4,6 +4,7 @@ import {
   Composer, Message, MessageScroller, clearAcceptedComposerDraft,
   type ComposerDraft, type ComposerReference, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
+import { AgentMessageExperience, AgentThreadExperience, PromptSuggestionsExperience } from "./agent-experience-demos";
 import { GallerySelect } from "./gallery-select";
 import { GallerySandbox, SandboxControls } from "./gallery-sandbox";
 import { hasEmbeddedSpecimenToolbar } from "./gallery-embedded";
@@ -11,7 +12,7 @@ import { EmbeddedPresets } from "./gallery-presets";
 import { ExampleDetails } from "./gallery-index";
 import { legacyPackEExamples } from "./gallery-pack-e-catalog";
 import { galleryHref, goldenSpecimenId } from "./gallery-routes";
-import type { GalleryExample } from "./gallery-catalog";
+import { agentExperienceVariantFor, type GalleryExample } from "./gallery-catalog";
 import { ToolsApproval } from "./pack-e-approval";
 import { OriginalAttachmentExample } from "./pack-e-attachments";
 import { CodeBlockExample, StreamedAnswer } from "./pack-e-answer";
@@ -412,18 +413,27 @@ const examples: Record<string, (portalReady: boolean, externalPresets: boolean) 
   "ai-state-chip": () => <StateChipExample />,
   "ai-inline-citation": (portalReady) => <InlineCitationExample portalReady={portalReady} />,
   "ai-code-block": () => <CodeBlockExample />,
+  "ai-prompt-suggestions": () => <PromptSuggestionsExperience />,
   "split-review-pane": () => <SplitReviewPaneExample />,
 };
 
-export function PackEFixtures({ page, theme, density, themeSelector, embedded = false }: {
-  page: PackEPage; theme: OleContext; density: OleDensity; themeSelector: ReactNode; embedded?: boolean;
+const agentExperiences: Partial<typeof examples> = {
+  "ai-message-scroller": () => <AgentThreadExperience />,
+  "ai-message": () => <AgentMessageExperience />,
+};
+
+export function PackEFixtures({ page, theme, density, themeSelector, embedded = false, agentExperience = false }: {
+  page: PackEPage; theme: OleContext; density: OleDensity; themeSelector: ReactNode;
+  embedded?: boolean; agentExperience?: boolean;
 }) {
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const [generation, setGeneration] = useState(0);
   const controlsHost = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const { example, fixture } = page;
-  const renderExample = examples[example.id];
+  const { fixture } = page;
+  const variant = agentExperience ? agentExperienceVariantFor(page.example.id) : undefined;
+  const example = variant ?? page.example;
+  const renderExample = (variant ? agentExperiences[example.id] : undefined) ?? examples[example.id];
   const specimenToolbar = embedded && hasEmbeddedSpecimenToolbar();
   const externalPresets = specimenToolbar && example.id === goldenSpecimenId;
   useLayoutEffect(() => {

@@ -10,7 +10,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, Circle, CircleDot, FileImage, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -22,7 +22,9 @@ import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
-import { galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
+import {
+  featuredSpecimenHref, galleryAnchor, galleryHref, type GalleryEntry,
+} from "./gallery-routes";
 import "./gallery-library.css";
 
 const StagePreview = lazy(() => import("./b-stage-preview"));
@@ -363,8 +365,54 @@ function SwitchMiniature() {
   </Card>;
 }
 
+function AgentThreadMiniature() {
+  return <Card className="w-full max-w-64 gap-0 overflow-hidden rounded-lg text-left text-ui-meta">
+    <div className="flex items-center gap-2 border-b border-border px-3 py-2 font-medium">
+      <MessagesSquare className="size-3.5 text-muted-foreground" />沿河生活 · 展陈研究
+    </div>
+    <div className="grid gap-1.5 px-3 py-2.5">
+      <p className="justify-self-end rounded-md bg-muted px-2 py-1">入口动线要怎么调整？</p>
+      <p className="text-card-foreground">入口只展示展名。河岸平面图移到木凳旁。</p>
+      <span className={cn(buttonVariants({ variant: "outline", size: "xs" }), "justify-self-end")}>
+        <ArrowDown />最新回复
+      </span>
+    </div>
+  </Card>;
+}
+
+function AgentMessageMiniature() {
+  return <Card className="w-full max-w-64 gap-0 rounded-lg text-left text-ui-meta">
+    <CardHeader className="gap-1.5 p-3">
+      <CardDescription className="flex items-center justify-between gap-2 text-ui-meta">
+        <span className="flex items-center gap-1.5"><MessageCircle className="size-3.5" />Agent</span>
+        <time className="font-mono tabular-nums">09:42</time>
+      </CardDescription>
+      <CardTitle className="text-ui-body">入口留白，阅读移入展厅</CardTitle>
+      <p className="text-card-foreground">把口述史照片从窗边移到短墙。</p>
+    </CardHeader>
+    <div className="flex items-center gap-3 border-t border-border px-3 py-2 text-muted-foreground">
+      <span className="flex items-center gap-1"><Copy className="size-3" />复制建议</span>
+      <span className="flex items-center gap-1"><Check className="size-3" />采纳建议</span>
+    </div>
+  </Card>;
+}
+
+function PromptSuggestionsMiniature() {
+  return <div className="grid w-full max-w-64 gap-1.5 text-left">
+    {["整理给布展团队的变更清单", "把入口动线做成现场复测表", "改写反光处的照片说明"].map((suggestion) => (
+      <span key={suggestion} className={cn(buttonVariants({ variant: "outline", size: "sm" }),
+        "min-w-0 justify-between bg-card font-normal")}>
+        <span className="truncate">{suggestion}</span><ArrowUpRight className="shrink-0 text-muted-foreground" />
+      </span>
+    ))}
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
+  "ai-message-scroller": { Icon: MessagesSquare, Miniature: AgentThreadMiniature },
+  "ai-message": { Icon: MessageCircle, Miniature: AgentMessageMiniature },
+  "ai-prompt-suggestions": { Icon: ListPlus, Miniature: PromptSuggestionsMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
@@ -420,7 +468,7 @@ function FeaturedCard({ specimen, spotlight, search }: {
   if (canonicalId === "group") entryParams.set("state", "handout");
   if (canonicalId === "toolbar") entryParams.set("state", "image");
   if (canonicalId === "menu") entryParams.set("state", "account");
-  return <a href={specimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
+  return <a href={featuredSpecimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
     data-library-card={canonicalId} data-library-featured={spotlight || undefined}
     aria-labelledby={titleId} aria-describedby={`${descriptionId} ${numberId}`} aria-keyshortcuts={shortcut}>
     <div className="gallery-library-card-header">
@@ -445,7 +493,7 @@ function LibraryResults({ entries, search }: { entries: readonly GalleryEntry[];
     {entries.map(({ canonicalId, example }) => {
       const featured = featuredSpecimen(canonicalId);
       return <li key={canonicalId}>
-        <a href={specimenHref(canonicalId, search)}>
+        <a href={featuredSpecimenHref(canonicalId, search)}>
           <span>{featured?.title ?? example.label}</span>
           <span>{featured?.description ?? example.action}</span>
         </a>

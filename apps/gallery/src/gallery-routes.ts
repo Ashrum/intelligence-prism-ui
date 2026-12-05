@@ -1,5 +1,6 @@
 import { hasStageOptions, isBookmarkSearch, isStageId, stageOptions, stageParameters } from "./b-stage-routes";
-import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
+import { agentExperienceExamples, agentExperienceVariantFor, exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
+import { featuredSpecimens } from "./gallery-featured";
 
 type LockedAsset = {
   canonicalId: string;
@@ -60,7 +61,11 @@ const addedAssets: LockedAsset[] = [
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],
 }));
-const activeAssets = [...manifest.assets, ...addedAssets];
+const agentExperienceAssets: LockedAsset[] = agentExperienceExamples.map(({ id }) => ({
+  canonicalId: id, bareId: id, kind: "component", group: "agent-components", legacyUrl: `?component=${id}`,
+  host: "PackEFixtures", aliases: [], scenario: [],
+}));
+const activeAssets = [...manifest.assets, ...addedAssets, ...agentExperienceAssets];
 const legacyParameters = new Set(["fixture", "component", "query", "scenario",
   ...manifest.compatibility.flatMap(({ parameter }) => parameter.split(","))]);
 const base = import.meta.env.BASE_URL;
@@ -174,6 +179,18 @@ const entriesByCanonicalId = new Map(galleryEntries.map((entry) => [entry.canoni
 const entriesByLegacyHref = new Map(galleryEntries.map((entry) => [entry.legacyHref, entry]));
 const entriesByFlowAnchor = new Map(galleryEntries.map((entry) => [entry.flowAnchor, entry]));
 
+for (const { canonicalId } of featuredSpecimens) {
+  if (!entriesByCanonicalId.has(canonicalId)) throw new Error(`Missing featured specimen route for ${canonicalId}`);
+}
+
+export function hasAgentExperienceVariant(canonicalId: string) {
+  return agentExperienceVariantFor(canonicalId) !== undefined;
+}
+
+export function isAgentExperienceVariant(canonicalId: string, params: URLSearchParams) {
+  return hasAgentExperienceVariant(canonicalId) && params.get("demo") === "agent";
+}
+
 export function entryForCanonicalId(canonicalId: string) {
   return entriesByCanonicalId.get(canonicalId);
 }
@@ -190,6 +207,7 @@ export function entryForSample(anchor: string) {
 function sampleParameters(canonicalId: string, currentSearch: string) {
   const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams();
+  if (isAgentExperienceVariant(canonicalId, current)) params.set("demo", "agent");
   if (canonicalId === "ruler" && current.has("ruler-task")) {
     params.set("ruler-task", current.get("ruler-task")!);
   }
@@ -236,6 +254,19 @@ export function specimenHref(canonicalId: string, currentSearch = window.locatio
     params.set("state", "bookmark-state");
   }
   return galleryHref(`?${params}#${encodeURIComponent(canonicalId)}`);
+}
+
+export function agentExperienceHref(canonicalId: string, enabled: boolean, currentSearch = window.location.search) {
+  const params = new URLSearchParams(currentSearch);
+  if (enabled) params.set("demo", "agent");
+  else params.delete("demo");
+  return specimenHref(canonicalId, params.toString());
+}
+
+export function featuredSpecimenHref(canonicalId: string, currentSearch = window.location.search) {
+  return hasAgentExperienceVariant(canonicalId)
+    ? agentExperienceHref(canonicalId, true, currentSearch)
+    : specimenHref(canonicalId, currentSearch);
 }
 
 export const embeddedHostParameter = "gallery-host";

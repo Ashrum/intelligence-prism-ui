@@ -5,7 +5,7 @@ import {
 import { CodeBlock } from "@ole/ui/ai";
 import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import type { GalleryExample } from "./gallery-catalog";
+import { agentExperienceVariantFor, type GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
 import { featuredSpecimen } from "./gallery-featured";
 import { ExampleDetails } from "./gallery-index";
@@ -13,7 +13,10 @@ import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets"
 import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
 import { isStageId } from "./b-stage-routes";
-import { galleryHref, galleryRouteGroups, goldenSpecimenId, previewHref, type GalleryEntry } from "./gallery-routes";
+import {
+  agentExperienceHref, galleryHref, galleryRouteGroups, goldenSpecimenId, hasAgentExperienceVariant,
+  isAgentExperienceVariant, previewHref, type GalleryEntry,
+} from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
 import { specimenProfiles } from "./specimen-profiles";
@@ -109,9 +112,13 @@ type SpecimenShellProps = GalleryDisplay & {
 };
 
 export function SpecimenShell({ entry, theme, density, renderHomeSample }: SpecimenShellProps) {
-  const { canonicalId: id, example } = entry;
+  const { canonicalId: id } = entry;
   const featured = featuredSpecimen(id);
-  const layout = featured ? "wide" : specimenProfiles[id]?.layout ?? "wide";
+  const hasVariant = hasAgentExperienceVariant(id);
+  const showingAgentExperience = isAgentExperienceVariant(id, new URLSearchParams(window.location.search));
+  const example = (showingAgentExperience ? agentExperienceVariantFor(id) : undefined) ?? entry.example;
+  const caption = !hasVariant || showingAgentExperience ? featured : undefined;
+  const layout = featured && isStageId(id) ? "wide" : specimenProfiles[id]?.layout ?? "wide";
   const category = galleryRouteGroups.find(({ id }) => id === entry.asset.group);
   const categoryHref = featured ? galleryHref(`?view=library&group=${featured.id}`)
     : category ? galleryHref(`?view=library#${category.anchor}`) : undefined;
@@ -138,6 +145,10 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   }
 
   const actions = <>
+    {hasVariant && <Button size="xs" variant="outline"
+      render={<a href={agentExperienceHref(id, !showingAgentExperience)} />}>
+      {showingAgentExperience ? "切回原样例" : "打开通用变体"}
+    </Button>}
     <GalleryTooltip description={copy === "copied" ? `已复制当前${copyTarget}` : `复制当前${copyTarget}`}
       trigger={<Button size="xs" variant="ghost" aria-label={`复制${copyTarget}`} onClick={() => void copyLink()} />}>
       {copy === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
@@ -206,16 +217,16 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
       </Breadcrumb>
       <div className="specimen-caption">
         <div className="specimen-caption-text">
-          <h1 id="specimen-title" tabIndex={-1} className="specimen-title">{featured?.title ?? example.label}</h1>
-          <p className="specimen-purpose">{featured?.description ?? example.action}</p>
+          <h1 id="specimen-title" tabIndex={-1} className="specimen-title">{caption?.title ?? example.label}</h1>
+          <p className="specimen-purpose">{caption?.description ?? example.action}</p>
         </div>
         <Badge size="sm" variant="outline" data-typography-role="metadata" className="specimen-detail-api font-mono text-muted-foreground">
-          {featured?.api ?? `@ole/ui@${source.uiVersion}`}
+          {caption?.api ?? `@ole/ui@${source.uiVersion}`}
         </Badge>
       </div>
     </header>
     {isStageId(id) ? <StagePreview id={id} standaloneLink detail={{ theme, actions, inspector, inspectorOpen }} /> :
-      <LegacySpecimenStage entry={entry} theme={theme} density={density} renderHomeSample={renderHomeSample}
+      <LegacySpecimenStage key={showingAgentExperience ? "agent" : "original"} entry={entry} theme={theme} density={density} renderHomeSample={renderHomeSample}
         layout={layout} actions={actions} inspector={inspector} inspectorOpen={inspectorOpen} />}
   </section>;
 }

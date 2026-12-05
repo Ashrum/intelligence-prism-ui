@@ -1,6 +1,6 @@
 import { ArrowDown } from "lucide-react";
 import {
-  useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref,
+  useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEventHandler, type ReactNode, type Ref,
 } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
@@ -33,20 +33,49 @@ export interface MessageScrollerProps<Row extends MessageScrollerRow> {
   ref?: Ref<MessageScrollerHandle>;
 }
 
+export interface MessageScrollerEndButtonProps {
+  label: string;
+  onClick: MouseEventHandler<HTMLButtonElement>;
+  className?: string;
+}
+
+export interface MessageScrollerSlots {
+  empty?: ReactNode;
+  renderScrollButton?: (props: MessageScrollerEndButtonProps) => ReactNode;
+}
+
+type SlottedMessageScrollerProps<Row extends MessageScrollerRow> = MessageScrollerProps<Row> & MessageScrollerSlots;
+
 const bottomThreshold = 8;
 const upwardKeys = new Set(["ArrowUp", "PageUp", "Home"]);
 const downwardKeys = new Set(["ArrowDown", "PageDown"]);
 
 export function MessageScroller<Row extends MessageScrollerRow>(props: MessageScrollerProps<Row>) {
+  return <MessageScrollerWithSlots {...props} />;
+}
+
+export function MessageScrollerWithSlots<Row extends MessageScrollerRow>(props: SlottedMessageScrollerProps<Row>) {
   return <MessageViewport key={props.conversationKey} {...props} />;
+}
+
+export function MessageScrollerEndButton({ label, onClick, className }: MessageScrollerEndButtonProps) {
+  return <Button type="button" variant="secondary" size="sm"
+    className={cn("absolute bottom-2 left-1/2 -translate-x-1/2 border border-border shadow-sm", className)}
+    onClick={onClick}>
+    <ArrowDown aria-hidden="true" /> {label}
+  </Button>;
+}
+
+function renderEndButton(props: MessageScrollerEndButtonProps) {
+  return <MessageScrollerEndButton {...props} />;
 }
 
 // First visible row and offset follow the Workbench TeacherHistoryWindow's
 // capture/restore behavior. This viewport owns following, reading and resize corrections.
 function MessageViewport<Row extends MessageScrollerRow>({
   rows, renderRow, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
-  endLabel = "回到最新消息", className, ref,
-}: MessageScrollerProps<Row>) {
+  endLabel = "回到最新消息", className, ref, empty, renderScrollButton = renderEndButton,
+}: SlottedMessageScrollerProps<Row>) {
   const viewport = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -238,6 +267,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
       >
         <div ref={content} className="min-h-full min-w-0">
           {header}
+          {rows.length === 0 ? empty : null}
           <div ref={list} role="log" aria-relevant="additions" aria-busy={busy} aria-live={announcement}
             data-slot="message-scroller-content" className="grid min-w-0 gap-3 p-2 pb-12">
             {rows.map((row, index) => (
@@ -252,13 +282,13 @@ function MessageViewport<Row extends MessageScrollerRow>({
           </div>
         </div>
       </div>
-      {showEnd && <Button type="button" variant="secondary" size="sm" className="absolute bottom-2 left-1/2 -translate-x-1/2 border border-border shadow-sm"
-        onClick={(event) => {
+      {showEnd && rows.length > 0 && renderScrollButton({
+        label: endLabel,
+        onClick: (event) => {
           if (event.currentTarget === event.currentTarget.ownerDocument.activeElement) viewport.current?.focus({ preventScroll: true });
           scrollToEnd();
-        }}>
-        <ArrowDown aria-hidden="true" /> {endLabel}
-      </Button>}
+        },
+      })}
     </div>
   );
 }
