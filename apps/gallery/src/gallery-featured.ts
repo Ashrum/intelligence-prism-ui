@@ -288,8 +288,8 @@ export const featuredSpecimens = ([
     description: "比较首次添加资料、清除筛选和暂无通知时的说明与操作。", api: "@ole/ui · Empty",
   },
   {
-    id: "education", canonicalId: "classroom-question", title: "单选题讲评",
-    description: "课堂先展示题面，再按讲评节奏揭示答案和解析。", api: "@ole/ui · Card + Button",
+    id: "education", canonicalId: "classroom-question", title: "题目卡片",
+    description: "按学科查看题库样题，展开答案与解析，或预览新建题目的学生题面。", api: "@ole/ui · Card + Tabs",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

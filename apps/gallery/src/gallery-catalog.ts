@@ -2,6 +2,7 @@ import { bookmarkSearchAliases, isBookmarkSearch, stageStates } from "./b-stage-
 import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
+import { specimenProfiles } from "./specimen-profiles.ts";
 
 type Reference = { label: string; href: string };
 
@@ -511,18 +512,28 @@ export const fixtureExamples: GalleryExample[] = [
 ];
 
 const classroomQuestionExample: GalleryExample = {
-  id: "classroom-question", label: "单选题讲评", sample: demo("classroom-question-specimen"), href: "./#classroom-question",
-  exports: ["Card", "CardHeader", "CardTitle", "CardPanel", "CardFooter", "Button"],
-  action: "阅读题干和选项，先揭示标准答案，再展开或收起解析。使用上一题或下一题切换题目。",
-  states: "题面、答案、解析；切题返回题面，首末题有翻题边界。",
-  implementation: [shared("coss/card"), shared("coss/button")],
-  recipes: coss("card", "button"),
+  id: "classroom-question", label: "题目卡片", sample: demo("question-bank-specimen"), href: "./#classroom-question",
+  exports: specimenProfiles["classroom-question"]!.components,
+  action: "按学科查看、收藏或加入试题篮，在题面下核对答案与解析、教学定位、题目档案。新建题目预览可切换学生和教师视角。",
+  states: "题库题卡覆盖单选、填空、解答。新建题目预览覆盖多选、判断、材料复合。课堂讲评可按学科切题，逐步揭示答案和解析。",
+  implementation: [
+    "apps/gallery/src/question-bank-examples.ts", "apps/gallery/src/question-bank-specimen.css", demo("question-bank-text"),
+    demo("question-create-preview-specimen"), demo("classroom-question-specimen"), demo("gallery-select"),
+    shared("coss/card"), shared("coss/tabs"), shared("coss/collapsible"), shared("coss/table"), shared("coss/button"),
+  ],
+  recipes: coss("card", "tabs", "collapsible", "button"),
   hosts: [
+    { label: "工作台题库卡", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/papers/PaperQuestionCard.tsx" },
+    { label: "题库详情与标签", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/components/prism-next/question-details.tsx" },
+    { label: "新建题目的师生预览", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/papers/question-create/CreateQuestionPreview.tsx" },
     { label: "工作台课堂讲评 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/post-exam/ClassroomDisplay.tsx#L91" },
     { label: "工作台讲评状态 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/post-exam/classroom-presentation.ts#L54" },
     { label: "工作台九年级样题 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/mocks/workspace/math-nine-questions.ts#L5" },
+    { label: "高中跨学科样题", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/mocks/workspace/high-school-subjects.ts" },
+    { label: "英语样题与题库生成入口", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/mocks/workspace/high-school-questions.ts" },
+    { label: "材料题原卷 · Word 导入样例", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/public/samples/word-intake-sample.docx" },
   ],
-  extension: "在画廊中组合公开控件，讲评与翻题使用两道本地样题。",
+  extension: "题库使用工作台自带的跨学科样题。新建预览另外展示草稿和材料小问。收藏、入篮和讲评操作仅在当前样例内生效。",
 };
 
 export const galleryGroups: GalleryGroup[] = [

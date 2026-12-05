@@ -411,7 +411,13 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "classroom-question": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["Card", "CardHeader", "CardTitle", "CardPanel", "CardFooter", "Button"],
+    components: [
+      "Badge", "Button", "Card", "CardFooter", "CardHeader", "CardPanel", "CardTitle",
+      "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Field", "FieldLabel",
+      "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "Table", "TableBody", "TableCell", "TableHead", "TableHeader", "TableRow",
+      "Tabs", "TabsList", "TabsPanel", "TabsTab", "Toolbar", "ToolbarButton", "ToolbarGroup",
+    ],
   },
   "grading-timeline": {
     layout: "wide", stageMode: "auto", inlineDebug: true,

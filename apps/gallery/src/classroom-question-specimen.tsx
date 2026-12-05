@@ -1,45 +1,51 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { lazy, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, Card, CardFooter, CardHeader, CardPanel, CardTitle } from "@ole/ui";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { bankQuestions, questionSubjects } from "./question-bank-examples";
+import { GallerySelect } from "./gallery-select";
+import { renderBankMathText } from "./question-bank-text";
+
+const QuestionBankSpecimen = lazy(() => import("./question-bank-specimen"));
+const QuestionCreatePreview = lazy(() => import("./question-create-preview-specimen"));
+
+export default function ClassroomQuestionSpecimen({ state = "bank" }: { state?: string }) {
+  if (state === "create") return <QuestionCreatePreview />;
+  if (state === "review") return <ClassroomReview />;
+  return <QuestionBankSpecimen />;
+}
 
 type Reveal = "prompt" | "answer" | "analysis";
 
-// Workbench mock question bank: src/mocks/workspace/math-nine-questions.ts.
-const questions = [
-  {
-    id: "q-nine-001",
-    stem: "方程 3x²−5x+2=0 的二次项系数是多少？",
-    points: 4,
-    options: [
-      { id: "A", content: "3" },
-      { id: "B", content: "4" },
-      { id: "C", content: "5" },
-      { id: "D", content: "6" },
-    ],
-    answer: "A",
-    explanation: "一般形式 ax²+bx+c=0 中，a=3。因此选 A。",
-  },
-  {
-    id: "q-nine-004",
-    stem: "方程 (x−2)²=25 的两根之和是多少？",
-    points: 4,
-    options: [
-      { id: "A", content: "5" },
-      { id: "B", content: "4" },
-      { id: "C", content: "6" },
-      { id: "D", content: "7" },
-    ],
-    answer: "B",
-    explanation: "x−2=±5，得 x=7 或 −3，两根和为 4。因此选 B。",
-  },
-];
+// Keep the original two-question projection sequence at the start of the math collection.
+// q-nine-004 is from the same workbench snapshot as the bank examples.
+const secondMathQuestion = {
+  id: "q-nine-004",
+  subject: "数学",
+  kind: "单选题",
+  stem: "方程 (x−2)²=25 的两根之和是多少？",
+  points: 4,
+  options: [
+    { id: "A", content: "5" },
+    { id: "B", content: "4" },
+    { id: "C", content: "6" },
+    { id: "D", content: "7" },
+  ],
+  answer: "B",
+  explanation: "x−2=±5，得 x=7 或 −3，两根和为4。因此选B。",
+};
+const projectionQuestions = bankQuestions.flatMap((question) =>
+  question.id === "q-nine-001" ? [question, secondMathQuestion] : [question]);
 
-export default function ClassroomQuestionSpecimen() {
+function ClassroomReview() {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const focusAfterNavigation = useRef(false);
+  const [subject, setSubject] = useState("数学");
   const [questionIndex, setQuestionIndex] = useState(0);
   const [reveal, setReveal] = useState<Reveal>("prompt");
+  const questions = projectionQuestions.filter((item) => item.subject === subject);
   const question = questions[questionIndex]!;
+  const formatText = subject === "数学" ? renderBankMathText : (text: string) => text;
   const answerVisible = reveal !== "prompt";
   const explanationVisible = reveal === "analysis";
   const answerId = `${id}-answer`;
@@ -60,35 +66,44 @@ export default function ClassroomQuestionSpecimen() {
   }
 
   return (
-    <Card render={<section />} aria-label="单选题讲评示例" data-stage-specimen=""
+    <Card render={<section />} aria-label="课堂讲评示例" data-stage-specimen=""
       data-classroom-question-specimen="" data-visual-scope="component"
       data-question-id={question.id} data-reveal={reveal}
-      className="mx-auto w-full min-w-0 max-w-2xl">
-      <CardHeader className="gap-3 px-5 pt-5 sm:px-7 sm:pt-7">
-        <p className="text-ui-meta tabular-nums text-muted-foreground">
-          第 {questionIndex + 1} / {questions.length} 题 · {question.points} 分
-        </p>
+      className="mx-auto w-full min-w-0 max-w-3xl overflow-hidden">
+      <CardHeader className="gap-5 px-5 pt-6 sm:px-8 sm:pt-8">
+        <div className="flex flex-wrap items-center gap-3 text-ui-meta text-muted-foreground">
+          <GallerySelect label="学科" size="sm" options={questionSubjects} value={subject} onValueChange={(value) => {
+            setSubject(value);
+            setQuestionIndex(0);
+            setReveal("prompt");
+          }} />
+          <span className="font-medium text-info-foreground">{question.kind}</span>
+          <span className="tabular-nums">第 {questionIndex + 1} / {questions.length} 题</span>
+          <span className="ms-auto tabular-nums">{question.points} 分</span>
+        </div>
         <CardTitle render={<h3 ref={heading} tabIndex={-1} />}
           className="rounded-sm text-read-title focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card">
-          <span className="sr-only">第 {questionIndex + 1} 题：</span>{question.stem}
+          <span className="sr-only">第 {questionIndex + 1} 题：</span><span lang={subject === "英语" ? "en" : undefined}>{formatText(question.stem)}</span>
         </CardTitle>
       </CardHeader>
-      <CardPanel className="px-5 sm:px-7">
-        <ul role="list" aria-label="选项" className="grid grid-cols-2 gap-x-6 gap-y-3 text-read-body tabular-nums">
+      <CardPanel className="px-5 sm:px-8">
+        {question.options && <ul role="list" aria-label="选项" className="grid grid-cols-2 gap-x-6 gap-y-2 text-read-body tabular-nums">
           {question.options.map((option) => (
-            <li key={option.id} className="flex gap-2">
-              <span className="min-w-5 font-medium text-muted-foreground">{option.id}.</span>
-              <span>{option.content}</span>
+            <li key={option.id} data-answer={answerVisible && option.id === question.answer || undefined}
+              className="flex items-center gap-3 rounded-lg px-2.5 py-1.5 data-[answer]:bg-success data-[answer]:text-success-foreground">
+              <span className="grid size-6 place-items-center rounded-md bg-muted font-mono text-ui-meta">{option.id}</span>
+              <span lang={subject === "英语" ? "en" : undefined}>{option.content}</span>
+              {answerVisible && option.id === question.answer && <Check aria-hidden="true" className="ms-auto size-4" />}
             </li>
           ))}
-        </ul>
+        </ul>}
         <div id={answerId} aria-live="polite"
-          className={answerVisible ? "mt-5 space-y-4 border-t border-border pt-4" : undefined}>
+          className={answerVisible ? "mt-5 space-y-3 rounded-lg bg-muted/50 px-4 py-3" : undefined}>
           {answerVisible && (
             <section className="space-y-1">
               <h4 className="text-ui-action text-muted-foreground">标准答案</h4>
               <p className="text-read-body font-medium tabular-nums">
-                {question.answer}. {question.options.find((option) => option.id === question.answer)?.content}
+                {question.options ? `${question.answer}. ${question.options.find((option) => option.id === question.answer)?.content}` : formatText(question.answer)}
               </p>
             </section>
           )}
@@ -96,7 +111,7 @@ export default function ClassroomQuestionSpecimen() {
             {explanationVisible && (
               <section className="space-y-1">
                 <h4 className="text-ui-action text-muted-foreground">答案解析</h4>
-                <p className="text-read-body">{question.explanation}</p>
+                <p className="text-read-body">{formatText(question.explanation)}</p>
               </section>
             )}
           </div>
@@ -105,9 +120,9 @@ export default function ClassroomQuestionSpecimen() {
       <CardFooter className="flex-wrap justify-between gap-x-4 gap-y-3 border-t border-border px-5 py-4 sm:px-7">
         <nav aria-label="讲评题目" className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={questionIndex === 0}
-            onClick={() => moveQuestion(questionIndex - 1)}>上一题</Button>
+            onClick={() => moveQuestion(questionIndex - 1)}><ChevronLeft aria-hidden="true" />上一题</Button>
           <Button size="sm" variant="outline" disabled={questionIndex === questions.length - 1}
-            onClick={() => moveQuestion(questionIndex + 1)}>下一题</Button>
+            onClick={() => moveQuestion(questionIndex + 1)}>下一题<ChevronRight aria-hidden="true" /></Button>
         </nav>
         <div role="group" aria-label="答案与解析" className="flex flex-wrap gap-2">
           <Button size="sm" variant={answerVisible ? "outline" : "default"}

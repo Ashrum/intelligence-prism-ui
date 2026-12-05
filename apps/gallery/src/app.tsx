@@ -466,7 +466,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "reui-data-table": () => <DataTableCandidateDemo />,
   "filter-list-bulk": () => <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>,
   "paper-sortable": () => <PaperSortableDemo />,
-  "classroom-question": () => <ShowcaseFrame id="classroom-question" title="单选题讲评" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
+  "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

@@ -449,13 +449,15 @@ function ExportRetryMiniature() {
 }
 
 function ClassroomQuestionMiniature() {
-  return <Card className="w-full max-w-64 gap-2 p-3 text-left">
-    <div className="flex items-center justify-between gap-2">
-      <Badge variant="secondary" size="sm">单选题</Badge>
-      <span className="text-ui-meta text-muted-foreground tabular-nums">第 1 / 2 题</span>
-    </div>
+  return <Card className="w-full max-w-72 gap-2 rounded-xl p-3.5 text-left">
+    <p className="flex items-center gap-2 text-ui-meta text-muted-foreground">
+      <span className="rounded bg-primary px-1 font-mono text-primary-foreground">01</span>
+      <span className="font-medium text-primary">单选题</span><span className="ms-auto">4 分</span>
+    </p>
     <p className="text-ui-hint font-medium">方程 3x²−5x+2=0 的二次项系数是多少？</p>
-    <p className="text-ui-meta text-muted-foreground tabular-nums">A. 3　 B. 4　 C. 5　 D. 6</p>
+    <div className="grid grid-cols-2 gap-1 text-ui-meta tabular-nums">{["3", "4", "5", "6"].map((value, index) =>
+      <span className="flex items-center gap-2" key={value}><span className="rounded bg-muted px-1 font-mono text-muted-foreground">{"ABCD"[index]}</span>{value}</span>)}</div>
+    <span className="flex items-center gap-1 text-ui-meta text-muted-foreground"><ChevronDown size={12} />详情</span>
   </Card>;
 }
 
