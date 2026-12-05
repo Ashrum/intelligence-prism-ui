@@ -7,7 +7,7 @@ import { cn } from "../cn.js";
 import { usePortalProps } from "../portal-scope.js";
 
 const menuItemStateClassName =
-  "outline-none focus-visible:outline-[length:var(--ole-border-focus-ring-width)] focus-visible:-outline-offset-2 focus-visible:outline-ring data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:text-disabled-foreground";
+  "outline-none focus-visible:outline-solid focus-visible:outline-[length:var(--ole-border-focus-ring-width)] focus-visible:-outline-offset-2 focus-visible:outline-ring data-highlighted:bg-accent data-disabled:pointer-events-none data-disabled:text-disabled-foreground";
 
 export const MenuCreateHandle: typeof MenuPrimitive.createHandle =
   MenuPrimitive.createHandle;

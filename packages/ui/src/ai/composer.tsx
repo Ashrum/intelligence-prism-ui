@@ -340,11 +340,13 @@ export function ComposerSurface({
         <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain" role="list">
           {draft.attachments.map(({ id, name, status, error, meta }) => (
             <li key={id} data-slot="attachment" className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-8) rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)">
-              <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <div className="min-w-0 flex-1 wrap-anywhere text-sm">
-                <span>{name}</span>
-                {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
-                {status === "failed" && error?.message && <p className="text-xs text-destructive-foreground">{error.message}</p>}
+              <div data-slot="composer-attachment-body" className="flex min-w-0 flex-[1_1_10rem] items-start gap-(--ole-spacing-8)">
+                <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <div className="min-w-0 flex-1 wrap-anywhere text-sm">
+                  <span>{name}</span>
+                  {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
+                  {status === "failed" && error?.message && <p className="text-xs text-destructive-foreground">{error.message}</p>}
+                </div>
               </div>
               <AiStateChip tone={status === "failed" ? "error" : status === "ready" ? "success" : "neutral"}>
                 {copy[status]}

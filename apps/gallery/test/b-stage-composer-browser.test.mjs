@@ -222,6 +222,27 @@ test("controlled teaching demo retries both failed attachments; text-only waits 
   assert.equal(await page.locator('[data-slot="ai-message"][data-attachment-count="0"]').count(), 1);
 }, 390));
 
+for (const width of [320, 390]) {
+  test(`failed attachment names and actions fit together at ${width}px`, { skip: !gallery }, () => scenario(async (page) => {
+    await page.addInitScript(() => localStorage.setItem("ole-gallery-theme", "dark"));
+    await teaching(page, "attachment-error");
+    const rows = page.locator('[data-slot="attachment"]').filter({ hasText: "上传失败" });
+    assert.equal(await rows.count(), 2);
+    for (const row of await rows.all()) {
+      const geometry = await row.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const body = element.querySelector('[data-slot="composer-attachment-body"]').lastElementChild.getBoundingClientRect();
+        const controls = [...element.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
+        return { textWidth: body.width, withinRow: controls.every((control) => control.left >= box.left && control.right <= box.right) };
+      });
+      assert.ok(geometry.textWidth >= 96, JSON.stringify({ width, ...geometry }));
+      assert.equal(geometry.withinRow, true);
+    }
+    await button(page, "重试 课堂练习.pdf").click();
+    await visible(page.getByText("上传中", { exact: true }));
+  }, width));
+}
+
 test("same-page scene switching preserves editor and selection; composition cannot submit, select commands or stop a stream", { skip: !gallery }, () => scenario(async (page) => {
   await teaching(page, "streaming");
   const editor = input(page);

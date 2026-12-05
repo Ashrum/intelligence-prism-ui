@@ -7,7 +7,7 @@ import {
 } from "@ole/ui/ai";
 import {
   Autocomplete, AutocompleteInput, AutocompleteItem, AutocompleteList, AutocompletePopup, Avatar, AvatarFallback,
-  Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, Kbd, PortalScope, ScrollArea, Separator,
+  Button, Calendar, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, Kbd, PortalScope, ScrollArea, Separator,
   Sidebar, SidebarContent, SidebarInset, SidebarProvider, SidebarTrigger, Spinner, Table, TableBody, TableCaption,
   TableCell, TableHead, TableHeader, TableRow, useSidebar,
 } from "@ole/ui";
@@ -210,14 +210,18 @@ function SidebarStatus() {
 
 function LegacyPrimitivesFixture() {
   const [hasResults, setHasResults] = useState(false);
-  return <PortalScope oleContext="light">
-    <main className="mx-auto grid max-w-3xl gap-4">
+  const settings = new URLSearchParams(location.search);
+  const theme = settings.get("theme") === "dark" ? "dark" : "light";
+  const density = settings.get("density") === "compact" ? "compact" : "default";
+  return <PortalScope oleContext={theme} oleDensity={density}>
+    <main data-ole-context={theme} data-ole-density={density} className="mx-auto grid max-w-3xl gap-4 bg-background text-foreground">
       <Autocomplete items={["Algebra", "Geometry", "Statistics"]}>
         <AutocompleteInput aria-label="Suggested topic" />
         <AutocompletePopup>
           <AutocompleteList>{(item: string) => <AutocompleteItem key={item} value={item}>{item}</AutocompleteItem>}</AutocompleteList>
         </AutocompletePopup>
       </Autocomplete>
+      <Calendar mode="single" defaultMonth={new Date(2026, 11, 1)} />
       <Table>
         <TableCaption>Assignment scores</TableCaption>
         <TableHeader><TableRow><TableHead scope="col">Assignment</TableHead><TableHead scope="col">Score</TableHead></TableRow></TableHeader>
@@ -225,7 +229,7 @@ function LegacyPrimitivesFixture() {
       </Table>
       <Avatar><AvatarFallback aria-label="Teacher initials">OL</AvatarFallback></Avatar>
       <Kbd>Esc</Kbd>
-      <Separator orientation="vertical" />
+      <Separator orientation="vertical" style={{ height: 24 }} />
       <ScrollArea aria-label="Assignment result history" style={{ height: 80 }}>
         <ol>{Array.from({ length: 20 }, (_, index) => <li key={index}>Entry {index + 1}</li>)}</ol>
       </ScrollArea>
