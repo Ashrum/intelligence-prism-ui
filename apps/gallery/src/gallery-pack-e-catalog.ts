@@ -141,8 +141,8 @@ const conversationExamples = [
   {
     id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("b-stage-teaching"), exports: [...draftExports, "ToggleGroup", "ToggleGroupItem"],
     aiExports: ["Composer", "AgentComposer", "TeachingComposer", "ResearchComposer", "AdminComposer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
-    action: "继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发、只补登记",
-    states: "会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败、撤权待核对",
+    action: "编辑教学草稿、重试失败附件、仅发送正文，按原提交回执清稿",
+    states: "草稿、附件失败、生成中、已发送；可切换领域预设、筛选 / 指令、插入固定版本引用并保留下一稿",
     options: [
       controlOptions("ToggleGroup", { variant: ["default"], size: ["sm"] }),
       controlOptions("Composer", { submitVariant: ["ai", "default"] }),
@@ -152,7 +152,7 @@ const conversationExamples = [
     implementation: [...composerSource, shared("particles/file-upload"), shared("coss/scroll-area")],
     recipes: [cossComposer, coss("input#file", "File Input"), coss("scroll-area")], hosts: [draft, entry], drivers: [query],
     fidelity: simulated, related: [inputDemo, related("文件选择", "./#file-upload")],
-    extension: "Gallery 注入 onCommand、资源核对和请求回执。各草稿按投递目标保存到当前标签页，迟到回执匹配原提交。",
+    extension: "生成期间可起草下一条。点击「编辑原消息」后可返回已另存的下一稿；迟到回执按原提交身份核对。",
   },
   {
     id: "ai-streamed-answer", label: "长回答、Markdown 与代码", sample: demo("pack-e-answer"), exports: ["Button", "PortalScope"],
