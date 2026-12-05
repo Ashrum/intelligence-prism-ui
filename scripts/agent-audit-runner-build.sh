@@ -6,9 +6,11 @@ baseline=a66eb13de81ae55c6d36eead0c8e23cd4554ad41
 results="$project/.audit-results"
 scratch=$(mktemp -d /tmp/ole-agent-build.XXXXXXXX)
 trap 'rm -rf -- "$scratch"' EXIT
-export HOME="$scratch/home" NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null
+export HOME="$scratch/home" NPM_CONFIG_USERCONFIG="$scratch/npm-user.conf" NPM_CONFIG_GLOBALCONFIG="$scratch/npm-global.conf"
 export NPM_CONFIG_CACHE="$scratch/npm-cache"
 mkdir -p "$HOME" "$results"
+: >"$NPM_CONFIG_USERCONFIG"
+: >"$NPM_CONFIG_GLOBALCONFIG"
 
 test "$(node --version)" = v24.22.3 || { echo NODE_VERSION_MISMATCH; exit 1; }
 git -C "$project" cat-file -e "$baseline^{commit}"
