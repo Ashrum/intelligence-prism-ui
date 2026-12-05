@@ -467,7 +467,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("ToggleGroup", { variant: ["outline"], size: ["default"] }),
         controlOptions("Button", { variant: ["secondary"], size: ["default"] }),
       ],
-      implementation: [shared("resizable-panels"), demo("wave-two-demos"), "packages/ui/SOURCE.md"], recipes: [...coss("number-field", "toggle-group"), ...shadcn("resizable", "Resizable")], drivers: [panels],
+      implementation: [shared("resizable-panels"), demo("wave-two-demos"), "apps/gallery/src/resizable-specimen.css", "packages/ui/SOURCE.md"], recipes: [...coss("number-field", "toggle-group"), ...shadcn("resizable", "Resizable")], drivers: [panels],
       extension: "可见把手采用 Base Resizable 的 withHandle 配方。OLE 保留触控热区、键盘步进、复位和自定义内容；预设用 COSS 单选组。" },
   ] },
 ];

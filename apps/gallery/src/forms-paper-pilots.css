@@ -72,6 +72,11 @@
   color: var(--ole-text-primary);
 }
 
+/* Snap the formula guide to its measured anchor while the popup fades and scales in. */
+[data-paper-owner="foundations"][data-paper-portals="inside"] [data-slot="popover-positioner"]:has(> .paper-reading-popover) {
+  transition-property: none;
+}
+
 .paper-reading-popover {
   inline-size: min(18rem, var(--available-width));
 }

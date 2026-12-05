@@ -26,6 +26,8 @@ export const stageStates = {
   "page-states": { retry: "批量导出", examples: "页面状态一览" },
   "resizable-panels": { reading: "讲义对照阅读", examples: "分栏比例" },
   foundations: { typography: "字体与排版", examples: "色彩与纸面" },
+  focus: { paper: "纸面标尺" },
+  "data-textures": { results: "进度与柱状图" },
   "tags-input": { filter: "关键词筛选", examples: "标签录入" },
   tooltip: { "icon-short": "图片工具", grouped: "文档工具组", keyboard: "键盘焦点" },
   field: { publish: "发布资料", invalid: "必填校验", readonly: "已发布", "publication-code": "发布编号校验" },
@@ -83,7 +85,8 @@ export function isStageId(id: string): id is StageId {
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {
-  return { state: Object.keys(stageStates[id])[0]!, width: "auto", background: id === "ruler" ? "clean" : "ruler", canvasTheme: "auto" };
+  const background = id === "ruler" || id === "focus" ? "clean" : "ruler";
+  return { state: Object.keys(stageStates[id])[0]!, width: "auto", background, canvasTheme: "auto" };
 }
 
 function stageHashOptions(id: StageId, url: URL) {

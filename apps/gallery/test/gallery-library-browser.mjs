@@ -131,9 +131,10 @@ test("Library teaching, PaperStage and navigation use real controls at desktop a
       assert.match(await openPaper.getAttribute("href"), /view=specimen#focus$/);
       await openPaper.click();
       await page.waitForURL(/view=specimen#focus$/);
-      const paperFrame = page.locator('[data-specimen-id="focus"] iframe').contentFrame();
-      const sheet = paperFrame.locator('[data-paper-body][data-ole-context="paperForcedLight"]');
+      const paperStage = page.locator('[data-stage-scene="focus"]');
+      const sheet = paperStage.locator('[data-paper-body][data-ole-context="paperForcedLight"]');
       await sheet.waitFor();
+      assert.equal(await paperStage.locator("iframe").count(), 0);
       const paperContrast = await sheet.evaluate((node) => {
         const context = document.createElement("canvas").getContext("2d");
         function luminance(color) {

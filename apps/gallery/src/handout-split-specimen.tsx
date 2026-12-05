@@ -1,6 +1,7 @@
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import { FileText } from "lucide-react";
 import { useId, useState } from "react";
+import "./resizable-specimen.css";
 
 const handouts = [
   {
@@ -59,7 +60,8 @@ export default function HandoutSplitSpecimen({ state }: { state: string }) {
             </ToggleGroup>
           </div>
         </ResizablePanel>
-        <ResizableHandle withHandle aria-label="调整目录和正文宽度" aria-describedby={resizeHint} />
+        <ResizableHandle withHandle className="resizable-specimen-handle"
+          aria-label="调整目录和正文宽度" aria-describedby={resizeHint} />
         <ResizablePanel id={`${id}-body`} defaultSize="65%" minSize="45%">
           <article key={handout.id} id={`${id}-reading`} tabIndex={0} aria-labelledby={readingHeading}
             data-handout-reading={handout.id} className="@container h-full overflow-auto rounded-e-(--ole-radius-floating)

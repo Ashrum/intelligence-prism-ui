@@ -57,17 +57,22 @@ export function PaperPilotFrame({ kind, dark, portals, children }: {
 
 const paperReadingModes = { standard: "常规阅读", step: "逐项阅读" };
 
-export function PaperReadingHelp({ label, title, description, triggerRef }: {
+export function PaperReadingHelp({ label, title, description, triggerRef, preventInitialFocusScroll }: {
   label: string; title: string; description: string; triggerRef?: RefObject<HTMLButtonElement | null>;
+  preventInitialFocusScroll?: boolean;
 }) {
   const internalTrigger = useRef<HTMLButtonElement>(null);
   const openButton = triggerRef ?? internalTrigger;
   const modeButton = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<keyof typeof paperReadingModes>("standard");
+  const initialFocus = preventInitialFocusScroll ? () => {
+    modeButton.current?.focus({ preventScroll: true });
+    return false;
+  } : modeButton;
   return (
     <Popover>
       <PopoverTrigger ref={openButton} render={<Button variant="outline" size="sm" className="justify-self-start" />}>{label}</PopoverTrigger>
-      <PopoverPopup initialFocus={modeButton} finalFocus={openButton} className="paper-reading-popover">
+      <PopoverPopup initialFocus={initialFocus} finalFocus={openButton} className="paper-reading-popover">
         <div className="paper-reading-options">
           <PopoverTitle>{title}</PopoverTitle>
           <PopoverDescription>{description}</PopoverDescription>
@@ -80,7 +85,7 @@ export function PaperReadingHelp({ label, title, description, triggerRef }: {
   );
 }
 
-function PaperStageDemo({ dark, focusHref }: { dark: boolean; focusHref: string }) {
+function PaperStageDemo({ dark }: { dark: boolean }) {
   const inlineFormula = createElement("math", null,
     createElement("mfrac", null, createElement("mi", null, "a"), createElement("mi", null, "b")),
   );
@@ -113,7 +118,7 @@ function PaperStageDemo({ dark, focusHref }: { dark: boolean; focusHref: string 
         <div className="pilot-paper-actions">
           <PaperReadingHelp label="纸外阅读选项" title="纸面工作区"
             description="在外框查看阅读选项，纸面继续使用固定浅色。" />
-          <Button variant="link" size="sm" render={<a href={focusHref} />}>纸面标尺夹具</Button>
+          <Button variant="link" size="sm" render={<a href={specimenHref("focus", "")} />}>纸面标尺夹具</Button>
         </div>
         <PortalScope container={paperPortal} oleContext="paperForcedLight">
           <PaperStage edgeToEdge>
@@ -127,7 +132,7 @@ function PaperStageDemo({ dark, focusHref }: { dark: boolean; focusHref: string 
               </div>
               <div className="foundation-paper-actions">
                 <SubjectSelect label="Paper subject" />
-                <PaperReadingHelp label="Paper formula guide" title="Formula guide"
+                <PaperReadingHelp label="Paper formula guide" title="Formula guide" preventInitialFocusScroll
                   description="Scroll the series formula horizontally to read the remaining terms." />
               </div>
             </article>
@@ -228,7 +233,7 @@ export function Foundations({ brandOnly = false, inCanvas = false }: { brandOnly
   </FieldLabel></Field>;
   const content = <>
     <Fragment key={generation}>
-      <PaperStageDemo dark={darkPaper} focusHref={inCanvas ? specimenHref("focus", "") : galleryHref("?fixture=focus")} />
+      <PaperStageDemo dark={darkPaper} />
       <StructuralRulerDemo />
     </Fragment>
     <h3 className="text-ui-title">Surfaces</h3>
@@ -241,7 +246,7 @@ export function Foundations({ brandOnly = false, inCanvas = false }: { brandOnly
     </div>
     {colorSamples}
     <Button variant="link" size="sm" className="justify-self-start"
-      render={<a href={inCanvas ? specimenHref("data-textures", "") : galleryHref("#data-textures")} />}>进度与柱状图</Button>
+      render={<a href={specimenHref("data-textures", "")} />}>进度与柱状图</Button>
   </>;
 
   if (inCanvas) return <>{backdropControl}{content}</>;

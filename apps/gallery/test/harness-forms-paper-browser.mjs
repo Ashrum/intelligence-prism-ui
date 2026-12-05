@@ -688,13 +688,40 @@ for (const width of [1440, 390]) {
       await dark.press("Space");
       await selected.focus();
     }
-    assert.equal(await stage.getByRole("link", { name: "纸面标尺夹具", exact: true }).getAttribute("href"), "/?fixture=focus");
-    assert.equal(await stage.getByRole("link", { name: "进度与柱状图", exact: true }).getAttribute("href"), "/#data-textures");
+    assert.equal(await stage.getByRole("link", { name: "纸面标尺夹具", exact: true }).getAttribute("href"), "/?view=specimen#focus");
+    assert.equal(await stage.getByRole("link", { name: "进度与柱状图", exact: true }).getAttribute("href"), "/?view=specimen#data-textures");
     assert.equal(await page.locator('#data-textures > [data-slot="stage"]').count(), 1);
     await noOverflow(frame, "Foundations frame");
     await noOverflow(stage, "Foundations stage");
   }));
 }
+
+test("Foundations opens the formula guide in place and links to interactive specimen canvases", () => scenario(1440, async (page) => {
+  const origin = new URL("?view=specimen&state=examples#foundations", base);
+  await page.goto(origin.href);
+  const guide = page.getByRole("button", { name: "Paper formula guide", exact: true });
+  await guide.scrollIntoViewIfNeeded();
+  const scroll = await page.evaluate(() => window.scrollY);
+  await guide.click();
+  const mode = page.getByRole("combobox", { name: "阅读方式", exact: true });
+  await focused(page, mode);
+  assert.equal(await page.evaluate(() => window.scrollY), scroll);
+  await page.keyboard.press("Escape");
+  await focused(page, guide);
+
+  for (const [name, id, content] of [
+    ["纸面标尺夹具", "focus", "[data-paper-body]"],
+    ["进度与柱状图", "data-textures", ".foundation-retest-bars [data-series]"],
+  ]) {
+    await page.getByRole("link", { name, exact: true }).click();
+    const canvas = page.locator(`[data-stage-scene="${id}"]`);
+    await canvas.locator(content).first().waitFor();
+    assert.equal(page.frames().length, 1);
+    await page.goBack();
+    await guide.waitFor();
+    assert.equal(page.url(), origin.href);
+  }
+}));
 
 for (const [route, width] of [[legacy("focus"), 1440], ["/preview/focus", 390]]) {
   test(`G6 Focus backdrop, coordinates, inspector, nested paper portals and resets on ${route}`, () => scenario(width, async (page) => {
