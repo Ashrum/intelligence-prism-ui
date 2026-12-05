@@ -35,22 +35,52 @@ function clickTwice(locator) {
   return locator.evaluate((element) => { element.click(); element.click(); });
 }
 
-test("multi-class Select keeps its trigger and open list anchored as classes change", () => scenario(
+test("multi-class Select updates the named tasks and keeps the open list anchored", () => scenario(
   "select?state=multi", { width: 1440, height: 960 }, async (page) => {
     const specimen = page.locator('[data-select-specimen="multi"]');
     const trigger = specimen.getByRole("combobox", { name: "班级筛选" });
     const tasks = specimen.getByRole("listitem");
+    const gradeSevenOne = "七年级（1）班";
+    const gradeSevenTwo = "七年级（2）班";
+    const gradeEightTwo = "八年级（2）班";
+    const rationalNumbers = ["有理数运算周测", gradeSevenOne];
+    const parallelLines = ["平行线性质随堂练习", gradeSevenTwo];
+    const gradeEightTasks = [["一次函数单元测验", gradeEightTwo], ["整式乘法随堂练习", gradeEightTwo]];
+    const allTasks = [rationalNumbers, parallelLines, ...gradeEightTasks];
+
+    async function assertTasks(expected) {
+      assert.equal(await tasks.count(), expected.length);
+      for (const [title, className] of expected) {
+        const row = tasks.filter({ has: page.getByText(title, { exact: true }) });
+        assert.equal(await row.getByText(className, { exact: true }).count(), 1, `${title} · ${className}`);
+      }
+    }
+
+    await trigger.waitFor();
+    await assertTasks(allTasks);
     await trigger.click();
     const popup = page.getByRole("listbox");
     await popup.waitFor();
     const start = await trigger.boundingBox();
     const popupStart = await popup.boundingBox();
-    const [first, second, third] = ["七年级（1）班", "八年级（2）班", "七年级（2）班"];
+    assert.ok(start && popupStart);
+    const steps = [
+      [gradeSevenTwo, true, [parallelLines]],
+      [gradeSevenOne, true, [rationalNumbers, parallelLines]],
+      [gradeSevenTwo, false, [rationalNumbers]],
+      [gradeEightTwo, true, [rationalNumbers, ...gradeEightTasks]],
+      [gradeSevenTwo, true, allTasks],
+      [gradeSevenTwo, false, [rationalNumbers, ...gradeEightTasks]],
+    ];
 
-    for (const [label, count] of [[first, 1], [second, 3], [third, 3], [first, 2], [second, 0], [third, 3]]) {
-      await page.getByRole("option", { name: label, exact: true }).click();
-      assert.equal(await tasks.count(), count);
+    for (const [label, selected, expectedTasks] of steps) {
+      const option = popup.getByRole("option", { name: label, exact: true });
+      await option.click();
+      assert.equal(await option.getAttribute("aria-selected"), String(selected), label);
+      await option.locator('svg[aria-hidden="true"]').waitFor({ state: selected ? "visible" : "hidden" });
+      await assertTasks(expectedTasks);
       const box = await trigger.boundingBox();
+      assert.ok(box, "The multi-class filter disappeared");
       assert.ok(Math.abs(box.x - start.x) <= 1 && Math.abs(box.y - start.y) <= 1,
         `Toggling ${label} moved the multi-class filter from (${start.x}, ${start.y}) to (${box.x}, ${box.y})`);
       const popupBox = await popup.boundingBox();
@@ -58,6 +88,12 @@ test("multi-class Select keeps its trigger and open list anchored as classes cha
         `Toggling ${label} moved the open listbox`);
     }
     await page.keyboard.press("Escape");
+    await popup.waitFor({ state: "hidden" });
+    await focused(page, trigger);
+    const clear = specimen.getByRole("button", { name: "清空筛选" });
+    await clear.press("Enter");
+    await assertTasks(allTasks);
+    assert.equal(await trigger.innerText(), "全部班级");
     await focused(page, trigger);
   },
 ));

@@ -37,6 +37,10 @@ const tasks = [
   { id: "rational-numbers", title: "有理数运算周测", classId: "grade-7-1", remaining: 6 },
   { id: "polynomials", title: "整式乘法随堂练习", classId: "grade-8-2", remaining: 4 },
 ];
+const multiTasks = [
+  ...tasks,
+  { id: "parallel-lines", title: "平行线性质随堂练习", classId: "grade-7-2", remaining: 5 },
+];
 
 function renderClassOption({ value, label, disabledReason }: ClassOption) {
   return (
@@ -66,7 +70,10 @@ function GradingClassFilter({ preset }: { preset: SelectPreset }) {
   const multi = preset === "multi";
   const activeClasses = multi ? selectedClasses : classId && classId !== allClasses.value ? [classId] : [];
   const activeClassLabel = activeClasses.map((value) => classLabels.get(value)).join("、") || allClasses.label;
-  const results = activeClasses.length === 0 ? tasks : tasks.filter((task) => activeClasses.includes(task.classId));
+  const availableTasks = multi ? multiTasks : tasks;
+  const results = activeClasses.length === 0
+    ? availableTasks
+    : availableTasks.filter((task) => activeClasses.includes(task.classId));
   const groupedOptions = classGroups.map(({ label, options }, index) => (
     <Fragment key={label}>
       {(grouped || index > 0) && <SelectSeparator />}
