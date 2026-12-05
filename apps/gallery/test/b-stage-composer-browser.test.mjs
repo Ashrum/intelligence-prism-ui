@@ -100,6 +100,37 @@ test("named composers supply their own preset to the host render slot", () => sc
   }
 }));
 
+test("remaining legacy public primitives mount and support their representative interactions", () => scenario(async (page) => {
+  await page.goto(new URL("/test/fixtures/agent-composer.html?scenario=legacy-primitives", fixtureBase).href,
+    { waitUntil: "domcontentloaded", timeout: 20_000 });
+  const autocomplete = page.getByRole("combobox", { name: "Suggested topic" });
+  await autocomplete.fill("Geo");
+  await visible(page.getByRole("option", { name: "Geometry", exact: true }));
+  assert.equal(await page.getByRole("option", { name: "Statistics", exact: true }).count(), 0);
+  await autocomplete.press("ArrowDown");
+  await autocomplete.press("Enter");
+  assert.equal(await autocomplete.inputValue(), "Geometry");
+  const table = page.getByRole("table", { name: "Assignment scores" });
+  await visible(table.getByRole("columnheader", { name: "Score" }));
+  await visible(table.getByRole("cell", { name: "9", exact: true }));
+  await visible(page.locator('[data-slot="avatar-fallback"]').getByText("OL", { exact: true }));
+  assert.equal(await page.locator("kbd").textContent(), "Esc");
+  assert.equal(await page.getByRole("separator").getAttribute("aria-orientation"), "vertical");
+  const scroll = page.locator('[aria-label="Assignment result history"] [data-slot="scroll-area-viewport"]');
+  await scroll.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  assert.ok(await scroll.evaluate((element) => element.scrollTop > 0));
+  await visible(page.getByRole("status", { name: "Loading assignments" }));
+  await visible(page.getByText("No assignments", { exact: true }));
+  await button(page, "Refresh assignments").click();
+  await visible(page.getByText("Assignment found", { exact: true }));
+  const sidebar = button(page, "Toggle teacher tools");
+  const sidebarState = page.getByLabel("Sidebar state", { exact: true });
+  await sidebar.press("Enter");
+  assert.equal(await sidebarState.textContent(), "collapsed");
+  await sidebar.press("Space");
+  assert.equal(await sidebarState.textContent(), "expanded");
+}));
+
 test("admin guard denies unsafe handoff and Confirmation rechecks current permission, version and snapshot", () => scenario(async (page) => {
   await fixture(page, "admin");
   const submit = button(page, "发送");

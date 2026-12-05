@@ -5,7 +5,12 @@ import {
   type AgentComposerPreset, type AgentComposerReceiptHandle, type AgentDomainContext, type AgentDomainSlots,
   type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
-import { Button, PortalScope } from "@ole/ui";
+import {
+  Autocomplete, AutocompleteInput, AutocompleteItem, AutocompleteList, AutocompletePopup, Avatar, AvatarFallback,
+  Button, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, Kbd, PortalScope, ScrollArea, Separator,
+  Sidebar, SidebarContent, SidebarInset, SidebarProvider, SidebarTrigger, Spinner, Table, TableBody, TableCaption,
+  TableCell, TableHead, TableHeader, TableRow, useSidebar,
+} from "@ole/ui";
 import "../../src/styles.css";
 
 const initial: ComposerDraft = {
@@ -197,4 +202,45 @@ function ImeFixture() {
 
 const isIme = new URLSearchParams(location.search).get("scenario") === "ime";
 if (isIme) document.title = "OLE Composer Windows IME";
-createRoot(document.getElementById("root")!).render(isIme ? <ImeFixture /> : <ContractFixture />);
+
+function SidebarStatus() {
+  const { state } = useSidebar();
+  return <output aria-label="Sidebar state">{state}</output>;
+}
+
+function LegacyPrimitivesFixture() {
+  const [hasResults, setHasResults] = useState(false);
+  return <PortalScope oleContext="light">
+    <main className="mx-auto grid max-w-3xl gap-4">
+      <Autocomplete items={["Algebra", "Geometry", "Statistics"]}>
+        <AutocompleteInput aria-label="Suggested topic" />
+        <AutocompletePopup>
+          <AutocompleteList>{(item: string) => <AutocompleteItem key={item} value={item}>{item}</AutocompleteItem>}</AutocompleteList>
+        </AutocompletePopup>
+      </Autocomplete>
+      <Table>
+        <TableCaption>Assignment scores</TableCaption>
+        <TableHeader><TableRow><TableHead scope="col">Assignment</TableHead><TableHead scope="col">Score</TableHead></TableRow></TableHeader>
+        <TableBody><TableRow><TableCell>Geometry</TableCell><TableCell>9</TableCell></TableRow></TableBody>
+      </Table>
+      <Avatar><AvatarFallback aria-label="Teacher initials">OL</AvatarFallback></Avatar>
+      <Kbd>Esc</Kbd>
+      <Separator orientation="vertical" />
+      <ScrollArea aria-label="Assignment result history" style={{ height: 80 }}>
+        <ol>{Array.from({ length: 20 }, (_, index) => <li key={index}>Entry {index + 1}</li>)}</ol>
+      </ScrollArea>
+      <Spinner aria-label="Loading assignments" />
+      {hasResults ? <p>Assignment found</p> : <Empty>
+        <EmptyHeader><EmptyTitle>No assignments</EmptyTitle><EmptyDescription>Refresh to try again</EmptyDescription></EmptyHeader>
+        <EmptyContent><Button onClick={() => setHasResults(true)}>Refresh assignments</Button></EmptyContent>
+      </Empty>}
+      <SidebarProvider defaultOpen className="min-h-0">
+        <Sidebar collapsible="icon"><SidebarContent>Teacher tools</SidebarContent></Sidebar>
+        <SidebarInset><SidebarTrigger aria-label="Toggle teacher tools" /><SidebarStatus /></SidebarInset>
+      </SidebarProvider>
+    </main>
+  </PortalScope>;
+}
+
+const legacyPrimitives = new URLSearchParams(location.search).get("scenario") === "legacy-primitives";
+createRoot(document.getElementById("root")!).render(isIme ? <ImeFixture /> : legacyPrimitives ? <LegacyPrimitivesFixture /> : <ContractFixture />);
