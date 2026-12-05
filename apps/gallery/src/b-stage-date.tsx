@@ -19,19 +19,7 @@ const rangePresets = [
   { id: "month-end", label: "月底两天", value: { from: demoDate(30), to: demoDate(31) } },
   { id: "blocked-week", label: "周末（含停用日）", value: { from: demoDate(11), to: demoDate(13) } },
 ];
-const calendar = {
-  today,
-  defaultMonth: today,
-  showOutsideDays: false,
-  className: "b-stage-date-calendar",
-  classNames: {
-    month: "b-stage-date-month",
-    month_grid: "b-stage-date-month-grid",
-  },
-  formatters: {
-    formatCaption: (month: Date) => `${month.getFullYear()} 年 ${month.getMonth() + 1} 月`,
-  },
-};
+const calendar = { today, defaultMonth: today };
 const minHeight = 224;
 
 export default function DateStage({ state }: { state: string }) {
@@ -152,7 +140,7 @@ export default function DateStage({ state }: { state: string }) {
             </Popover>
           </div>
         </div>
-        <div ref={setPortal} data-date-stage-portal="" className="b-stage-date-portal"
+        <div ref={setPortal} data-date-stage-portal=""
           data-ole-context="paperForcedLight" data-ole-density="compact" />
       </PortalScope>
     </div>

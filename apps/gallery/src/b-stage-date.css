@@ -66,29 +66,6 @@
   inline-size: 100%;
 }
 
-.b-stage-date-paper [data-date-picker-trigger] {
-  min-block-size: 38px;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.b-stage-date-paper [data-date-picker-trigger]::after {
-  content: "";
-  flex: none;
-  inline-size: 7px;
-  block-size: 7px;
-  margin-inline: auto 2px;
-  border-inline-end: 1.5px solid var(--ole-text-muted);
-  border-block-end: 1.5px solid var(--ole-text-muted);
-  rotate: 45deg;
-  translate: 0 -2px;
-}
-
-.b-stage-date-paper [data-date-picker-trigger][aria-expanded="true"]::after {
-  rotate: 225deg;
-  translate: 0 2px;
-}
-
 .b-stage-date-tools {
   display: flex;
   align-items: center;
@@ -113,52 +90,4 @@
 
 .b-stage-date-tools > button {
   color: var(--ole-text-secondary);
-}
-
-.b-stage-date-portal [data-slot="popover-popup"][aria-label="考试日期"] {
-  inline-size: min(320px, var(--anchor-width, 320px), var(--available-width, 100vw));
-}
-
-.b-stage-date-portal [data-slot="popover-popup"][aria-label="考试日期"] > [data-slot="popover-viewport"] {
-  --viewport-inline-padding: 12px;
-}
-
-.b-stage-date-portal div:has(> [data-slot="calendar"] > .b-stage-date-calendar):has(> [data-slot="calendar"] + div) {
-  display: flex;
-  flex-direction: column;
-}
-
-.b-stage-date-portal [data-slot="calendar"]:has(> .b-stage-date-calendar) + div {
-  order: -1;
-  margin-block: 0 8px;
-  padding-block: 0 8px;
-  border-block-start: 0;
-  border-block-end: 1px solid var(--ole-border-subtle);
-}
-
-.b-stage-date-portal [data-slot="calendar"]:has(> .b-stage-date-calendar) + div > button:last-child {
-  margin-inline-start: auto;
-}
-
-.b-stage-date-calendar {
-  --cell-size: clamp(26px, (100vw - 120px) / 7, 32px);
-  inline-size: 100%;
-}
-
-.b-stage-date-calendar .b-stage-date-month,
-.b-stage-date-calendar .b-stage-date-month-grid {
-  inline-size: 100%;
-}
-
-.b-stage-date-calendar .b-stage-date-month-grid {
-  table-layout: fixed;
-}
-
-.b-stage-date-calendar .b-stage-date-month-grid :is(th, td) {
-  inline-size: auto;
-}
-
-.b-stage-date-calendar [data-day] > button {
-  inline-size: 100%;
-  font-size: 12.5px;
 }
