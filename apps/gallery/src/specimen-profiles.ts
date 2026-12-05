@@ -1,4 +1,4 @@
-// Phase 0 inventory for the 65 registered specimens at 26bfeed0. Component names
+// The original 65 specimens were registered at 26bfeed0. Component names
 // reflect the public JSX used by each specimen, including its own preset controls.
 export interface SpecimenProfile {
   layout: "reading" | "wide" | "full-stage";
@@ -8,6 +8,14 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  command: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Command", "CommandInput", "CommandList", "CommandDialog", "CommandFooter", "CommandItem", "Card", "Kbd"],
+  },
+  card: {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Card", "CardFrame", "Frame", "Tabs", "Field", "Input", "Select", "Table", "Checkbox", "Pagination", "Empty"],
+  },
   "ai-conversation-directory": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [

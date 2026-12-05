@@ -18,6 +18,7 @@ const sha = process.env.GALLERY_EXPECTED_COMMIT ?? execFileSync("git", ["rev-par
 assert.match(sha, /^[0-9a-f]{40}$/);
 const uiVersion = JSON.parse(execFileSync("git", ["show", `${sha}:packages/ui/package.json`], { cwd: gallery, encoding: "utf8" })).version;
 const bStageIds = new Set(["ai-teaching-input", "date-picker", "exam-stepper"]);
+const specimenCount = Object.keys(specimenProfiles).length;
 const sizes = [[1920, 1080], [1440, 900], [390, 844]];
 const themes = ["light", "dark"];
 const results = [];
@@ -328,13 +329,13 @@ for (const [width, height] of sizes) for (const theme of themes) {
       await nav.getByRole("link", { name: "总览", exact: true }).click();
       const rows = page.locator("[data-specimen-index] tbody tr");
       await rows.first().waitFor();
-      assert.equal(await rows.count(), 65);
+      assert.equal(await rows.count(), specimenCount);
       assert.deepEqual(await rows.first().locator("td").first().evaluate((node) => {
         const style = getComputedStyle(node);
         return [parseFloat(style.paddingBlockStart), parseFloat(style.paddingBlockEnd)];
       }), [8, 8]);
       const ids = await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.specimenId));
-      assert.equal(new Set(ids).size, 65);
+      assert.equal(new Set(ids).size, specimenCount);
       assert.equal(await page.locator("main iframe").count(), 0);
       await settle(page);
       const overviewOverflow = await overflow(page);
@@ -349,10 +350,10 @@ for (const [width, height] of sizes) for (const theme of themes) {
       }
       const debug = page.getByRole("group", { name: "内联调试筛选" });
       await debug.getByRole("button", { name: "含内联调试" }).click();
-      assert.ok(await rows.count() < 65 && await rows.count() > 0);
+      assert.ok(await rows.count() < specimenCount && await rows.count() > 0);
       await debug.getByRole("button", { name: "全部", exact: true }).click();
       await choose(page, "样例类别", "会话与输入");
-      assert.ok(await rows.count() < 65 && await rows.count() > 0);
+      assert.ok(await rows.count() < specimenCount && await rows.count() > 0);
       await page.goto(new URL("?view=overview", base).href);
       await rows.filter({ hasText: "ai-generation-approval" }).getByRole("link").click();
       const approval = page.locator('[data-specimen-id="ai-generation-approval"]');
@@ -520,7 +521,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
     const links = page.locator("[data-specimen-index] tr[data-specimen-id] a");
     await links.first().waitFor();
     const urls = await links.evaluateAll((anchors) => anchors.map((el) => el.href));
-    assert.equal(urls.length, 65);
+    assert.equal(urls.length, specimenCount);
     const mounted = [];
     for (const url of urls) {
       await page.goto(url);
