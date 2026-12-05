@@ -1,171 +1,218 @@
 import { Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Textarea } from "@ole/ui";
-import { ChevronDown, FileText, Plus } from "@ole/ui/icons";
+import { ChevronDown, Paperclip } from "@ole/ui/icons";
 import {
-  AgentMessage, AgentThread, PromptSuggestions,
+  AgentMessage, AgentThread, AiStateChip, PromptSuggestions, Trace,
   type AgentActionView, type AgentMessageAction, type AgentMessagePart,
 } from "@ole/ui/ai";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 import "./agent-experience-demos.css";
 
-interface ResearchRow {
-  id: string;
-  author: "林岚" | "研究助手";
-  dateTime: string;
-  time: string;
-  paragraphs: readonly string[];
-}
-
-const decision = {
-  summary: "入口只展示展名。把河岸平面图移到木凳旁，把口述史照片从窗边移到短墙。",
-  entrance: "周四三组访客在门内停下读图，后面的人要绕行。进门先看见展名，走到木凳旁再停下来读图。",
-  wall: "周六下午，西窗反光刚好盖住照片说明。短墙避开直射反光，移动后用原来的观展距离复查字号。",
-} as const;
-
-const fieldNotes = [
-  {
-    id: "first-observation", author: "林岚", dateTime: "2026-11-26T14:20:00+08:00", time: "11 月 26 日 14:20",
-    paragraphs: ["周四现场笔记。四组访客中有三组刚进门就停下读平面图，后面的人只能从木凳旁绕过。"],
-  },
-  {
-    id: "second-observation", author: "林岚", dateTime: "2026-11-28T15:10:00+08:00", time: "11 月 28 日 15:10",
-    paragraphs: ["周六现场笔记。从木凳旁能读到照片标题，但西窗的反光会盖住下面两行说明。靠内的短墙读得清楚。"],
-  },
-] as const satisfies readonly ResearchRow[];
-
-const history: readonly ResearchRow[] = [
-  {
-    id: "research-brief", author: "林岚", dateTime: "2026-11-26T10:05:00+08:00", time: "11 月 26 日 10:05",
-    paragraphs: ["「沿河生活」只有一间小展厅。展名、河岸平面图和口述史照片都得留，先帮我找哪一处最影响进门。"],
-  },
-  fieldNotes[0],
-  {
-    id: "next-observation", author: "研究助手", dateTime: "2026-11-26T14:24:00+08:00", time: "11 月 26 日 14:24",
-    paragraphs: ["把停下来读图的位置移到木凳旁，入口只留展名。周六再从门口和木凳两处看照片说明，记录哪一处会反光。"],
-  },
-  {
-    id: "bench-constraint", author: "林岚", dateTime: "2026-11-28T13:50:00+08:00", time: "11 月 28 日 13:50",
-    paragraphs: ["木凳本身不能挪。平面图的纸样先贴在它背后的墙上，看看坐下等候的人会不会挡住读图。"],
-  },
-  fieldNotes[1],
-  {
-    id: "placement-summary", author: "研究助手", dateTime: "2026-11-28T15:18:00+08:00", time: "11 月 28 日 15:18",
-    paragraphs: [decision.summary, "先用纸样标出平面图的新位置，周一下午按原来的观展距离复测，再决定照片是否上墙。"],
-  },
+const projectPrompt = "梳理这份项目材料的重点，列出待确认事项。";
+const projectFile = "项目材料.pdf";
+const findings = [
+  { id: "scope", title: "项目范围", text: "聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。" },
+  { id: "risk", title: "关键风险", text: "弱网下附件上传失败不能丢失已编辑草稿，需支持就地重试。" },
+  { id: "decision", title: "待确认事项", text: "请确认是否采用 ⌘/Ctrl + Enter 作为默认发送快捷键。" },
 ];
 
-const followUp: readonly ResearchRow[] = [
-  {
-    id: "entrance-recheck", author: "林岚", dateTime: "2026-11-30T14:35:00+08:00", time: "11 月 30 日 14:35",
-    paragraphs: ["入口复测完成。平面图纸样移到木凳旁后，两组访客都先走进展厅再停下读图，门口没有积人。"],
-  },
-  {
-    id: "wall-recheck", author: "林岚", dateTime: "2026-11-30T15:20:00+08:00", time: "11 月 30 日 15:20",
-    paragraphs: ["短墙复测完成。照片说明从木凳旁可以连续读完。周二先装一组照片，按这次的位置再检查一遍。"],
-  },
-];
+const replyParts: readonly AgentMessagePart[] = findings.map(({ id, text }) => ({
+  key: id, type: "text", format: "plain", visibility: "readable", text,
+}));
 
-function ResearchTimestamp({ dateTime, time }: Pick<ResearchRow, "dateTime" | "time">) {
-  return <time dateTime={dateTime} className="text-xs font-normal text-muted-foreground tabular-nums">{time}</time>;
+function ProjectFile({ withSize = false }: { withSize?: boolean }) {
+  return <span className="agent-experience-file text-xs">
+    <Paperclip className="size-3.5 shrink-0" />
+    <span>{projectFile}</span>
+    {withSize && <span className="text-muted-foreground tabular-nums">2.4 MB · 14 页</span>}
+  </span>;
 }
 
-function ResearchMessage({ row }: { row: ResearchRow }) {
-  return <AgentMessage align={row.author === "林岚" ? "end" : "start"}
-    author={<AgentMessage.Header>
-      <span className="agent-experience-author">{row.author}</span>
-      <ResearchTimestamp dateTime={row.dateTime} time={row.time} />
-    </AgentMessage.Header>}>
+function ProjectQuestion({ text, attachment = false }: { text: string; attachment?: boolean }) {
+  return <AgentMessage variant="conversation" align="end" aria-label="我的消息" author={<AgentMessage.Header>你</AgentMessage.Header>}>
     <AgentMessage.Body>
-      {row.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      <p className="whitespace-pre-wrap">{text}</p>
+      {attachment && <ProjectFile withSize />}
     </AgentMessage.Body>
   </AgentMessage>;
 }
 
-const threadScenes = { history: "有现场笔记", empty: "空线程" } as const;
+function ProjectSource() {
+  return <Collapsible className="agent-experience-citation">
+    <CollapsibleTrigger className="group" render={<Button size="xs" variant="outline" />}>
+      <Paperclip />{projectFile}
+      <ChevronDown className="transition-transform ease-(--ole-motion-easing-standard) group-aria-expanded:rotate-180 motion-reduce:transition-none" />
+    </CollapsibleTrigger>
+    <CollapsiblePanel className="ease-(--ole-motion-easing-standard) motion-reduce:transition-none">
+      <p className="agent-experience-source-note text-xs text-muted-foreground">
+        资料摘要 · 桌面端先完成通用对话、编辑与发送，再接入业务上下文。
+      </p>
+    </CollapsiblePanel>
+  </Collapsible>;
+}
+
+type ReplyPhase = "generating" | "stopped" | "completed";
+
+const replyStatus = {
+  generating: { label: "生成中", tone: "ai" },
+  stopped: { label: "已停止", tone: "neutral" },
+  completed: { label: "已完成", tone: "success" },
+} as const;
+
+function ProjectReply({ phase = "completed", partCount = findings.length, text, traceOpen, onTraceOpenChange, statusActions,
+  messageActions }: {
+  phase?: ReplyPhase;
+  partCount?: number;
+  text?: string;
+  traceOpen?: boolean;
+  onTraceOpenChange?: (open: boolean) => void;
+  statusActions?: ReactNode;
+  messageActions?: ReactNode;
+}) {
+  const status = replyStatus[phase];
+  return <AgentMessage variant="conversation" className="agent-experience-reply" data-project-reply={phase}
+    author={<AgentMessage.Header><span>OLE Agent</span><span className="text-xs font-normal text-muted-foreground">通用对话</span></AgentMessage.Header>}
+    status={<div className="agent-experience-status">
+      <AiStateChip tone={status.tone}>{status.label}</AiStateChip>
+      {statusActions}
+    </div>}
+    messageActions={messageActions}>
+    <AgentMessage.Body className="agent-experience-response">
+      {!text && <>
+        <Trace title="思考与规则校验轨迹" open={traceOpen} onOpenChange={onTraceOpenChange}>
+          <ol className="agent-experience-trace">
+            <li>明确桌面端交付范围</li>
+            <li>核对弱网下的草稿与附件恢复</li>
+            <li>{phase === "generating" ? "正在整理" : "确认待复核的"}发送快捷键</li>
+          </ol>
+        </Trace>
+        <h2 className="text-base font-semibold">核心要点梳理</h2>
+      </>}
+      {text ? <p>{text}</p> : <AgentMessage.Parts parts={replyParts.slice(0, partCount)}
+        isStreaming={phase === "generating"} renderPart={({ part }) => {
+          if (part.type !== "text") return null;
+          const finding = findings.find(({ id }) => id === part.key);
+          return <div className="agent-experience-finding" data-project-finding={part.key}>
+            <p><strong>{finding?.title}。</strong>{part.text}</p>
+            {part.key === "scope" && <ProjectSource />}
+          </div>;
+        }} />}
+    </AgentMessage.Body>
+  </AgentMessage>;
+}
+
+type ThreadRow =
+  | { id: string; role: "user"; text: string; attachment?: boolean }
+  | { id: string; role: "assistant"; text?: string };
+
+const firstTurns: readonly ThreadRow[] = [
+  { id: "project-request", role: "user", text: projectPrompt, attachment: true },
+  { id: "project-summary", role: "assistant" },
+  { id: "recovery-question", role: "user", text: "附件上传失败时，用户还能做什么？" },
+  { id: "recovery-answer", role: "assistant", text: "先保留正文与就绪附件。用户可对失败项就地重试，也可以移除失败项后再发送。" },
+];
+const moreTurns: readonly ThreadRow[] = [
+  { id: "shortcut-question", role: "user", text: "快捷键这项先列为待确认。请把发送和换行分开写。" },
+  { id: "shortcut-answer", role: "assistant", text: "普通 Enter 换行，⌘/Ctrl + Enter 发送。默认是否启用这个组合仍待确认。" },
+];
+
+const threadScenes = { history: "有会话记录", empty: "空线程" } as const;
 
 export function AgentThreadExperience() {
   const [scene, setScene] = useState<keyof typeof threadScenes>("history");
   const [received, setReceived] = useState(0);
   const title = useId();
-  const rows = scene === "empty" ? [] : [...history, ...followUp.slice(0, received)];
-  const latest = followUp[received - 1];
+  const rows = scene === "empty" ? [] : [...firstTurns, ...moreTurns.slice(0, received)];
+  const receivedAll = received === moreTurns.length;
 
-  return <section data-agent-experience="thread" aria-labelledby={title} className="agent-experience agent-experience-thread bg-card">
+  return <section data-agent-experience="thread" aria-labelledby={title} className="agent-experience agent-experience-thread">
     <SandboxControls><GallerySelect label="会话记录" options={threadScenes} value={scene}
       onValueChange={(next) => { setScene(next); setReceived(0); }} /></SandboxControls>
     <header className="agent-experience-thread-heading">
-      <h2 id={title} className="text-base font-semibold">沿河生活 · 展陈研究</h2>
-      <p className="text-sm text-muted-foreground">入口动线与照片展墙</p>
+      <h2 id={title} className="text-base font-semibold">项目材料梳理</h2>
+      <ProjectFile withSize />
     </header>
     <div className="agent-experience-history">
       <AgentThread>
-        <AgentThread.Viewport conversationKey={scene} ariaLabel="展陈研究对话" rows={rows} announcement="off"
-          empty={<AgentThread.Empty className="agent-experience-empty text-muted-foreground">还没有展陈研究记录</AgentThread.Empty>}
-          renderRow={(row) => <ResearchMessage row={row} />} renderScrollButton={(props) => <AgentThread.ScrollButton {...props} />} />
+        <AgentThread.Viewport variant="conversation" conversationKey={scene} ariaLabel="项目材料对话"
+          rows={rows} announcement="off"
+          empty={<AgentThread.Empty className="text-sm text-muted-foreground">还没有对话记录</AgentThread.Empty>}
+          renderRow={(row) => row.role === "user"
+            ? <ProjectQuestion text={row.text} attachment={row.attachment} />
+            : <ProjectReply text={row.text} />}
+          renderScrollButton={(props) => <AgentThread.ScrollButton {...props} />} />
       </AgentThread>
     </div>
     <footer className="agent-experience-thread-footer">
-      <p role="status" className="text-sm text-muted-foreground tabular-nums">
-        {scene === "empty" ? "尚未载入现场笔记" : latest ? "已载入 " + latest.time + " 的复测记录" : "11 月 26–28 日 · 两份现场笔记"}
+      <p role="status" className="text-xs text-muted-foreground">
+        {scene === "empty" ? "" : receivedAll ? "已载入此前记录和两条后续消息" : received ? "已载入一条后续消息" : "对话记录"}
       </p>
-      {scene === "empty"
-        ? <Button size="sm" variant="outline" onClick={() => setScene("history")}>载入现场笔记</Button>
-        : <Button size="sm" variant="outline" disabled={received === followUp.length}
-            onClick={() => setReceived((count) => count + 1)}><Plus />载入复测记录</Button>}
+      <Button size="sm" variant="outline" disabled={scene === "history" && receivedAll} onClick={() => {
+        if (scene === "empty") setScene("history");
+        else setReceived((count) => Math.min(count + 1, moreTurns.length));
+      }}>{scene === "empty" ? "载入对话记录" : "载入后续消息"}</Button>
     </footer>
   </section>;
 }
 
-const messageSource = {
-  conversationId: "riverside-exhibition",
-  branchId: "site-research",
-  messageId: "placement-recommendation",
-};
-
-const decisionParts: readonly AgentMessagePart[] = Object.entries(decision).map(([key, text]) => ({
-  key, type: "text", format: "plain", visibility: "readable", text,
-}));
-
-const copyAction = { label: "复制建议", intent: { kind: "copy", source: messageSource } } as const;
+const messageSource = { conversationId: "project-material", branchId: "review", messageId: "project-summary" };
+const copyAction = { label: "复制回复", intent: { kind: "copy", source: messageSource } } as const;
+const regenerateAction = {
+  availability: "enabled", label: "重新生成",
+  intent: { kind: "regenerate-message", source: messageSource, sourceVersion: "v1" },
+} as const;
 const actionScenes = { ready: "可用动作", reading: "无动作", copying: "动作处理中", unavailable: "动作不可用" } as const;
-
-const decisionTitles: Readonly<Record<string, string>> = { entrance: "入口", wall: "短墙" };
-
-function FieldNoteReferences() {
-  return <Collapsible className="agent-experience-references">
-    <CollapsibleTrigger className="group" render={<Button size="sm" variant="ghost" />}>
-      <FileText />现场笔记<span className="text-muted-foreground tabular-nums">2 份</span>
-      <ChevronDown className="transition-transform ease-(--ole-motion-easing-standard) group-aria-expanded:rotate-180 motion-reduce:transition-none" />
-    </CollapsibleTrigger>
-    <CollapsiblePanel className="ease-(--ole-motion-easing-standard) motion-reduce:transition-none">
-      <dl className="agent-experience-note-list text-ui-body">
-        {fieldNotes.map((note) => <div key={note.id}>
-          <dt><ResearchTimestamp dateTime={note.dateTime} time={note.time} /></dt>
-          <dd>{note.paragraphs[0]}</dd>
-        </div>)}
-      </dl>
-    </CollapsiblePanel>
-  </Collapsible>;
-}
 
 export function AgentMessageExperience() {
   const [scene, setScene] = useState<keyof typeof actionScenes>("ready");
+  const [traceOpen, setTraceOpen] = useState(false);
+  const [reply, setReply] = useState<{ phase: ReplyPhase; partCount: number }>({ phase: "completed", partCount: findings.length });
   const [status, setStatus] = useState("");
-  const [adopted, setAdopted] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [nextDraft, setNextDraft] = useState("");
+  const [editedDraft, setEditedDraft] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [original, setOriginal] = useState({ text: projectPrompt, attachment: true });
+  const [latestQuestion, setLatestQuestion] = useState<{ text: string; attachment: boolean }>();
+  const draftField = useRef<HTMLTextAreaElement>(null);
+  const draftId = useId();
+  const draft = editing ? editedDraft : nextDraft;
+  const generating = reply.phase === "generating";
+
+  useEffect(() => {
+    if (reply.phase !== "generating") return;
+    const timer = window.setTimeout(() => {
+      setReply((current) => {
+        if (current !== reply) return current;
+        const partCount = Math.min(current.partCount + 1, findings.length);
+        return { phase: partCount === findings.length ? "completed" : "generating", partCount };
+      });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [reply]);
+
   const copyView: AgentActionView<AgentMessageAction> = scene === "unavailable"
     ? { ...copyAction, availability: "disabled", reason: "此会话未授予复制权限" }
     : scene === "copying" || copying
       ? { ...copyAction, availability: "in-progress", busyLabel: "正在复制" }
       : { ...copyAction, availability: "enabled" };
 
-  async function handleAction(intent: AgentMessageAction) {
-    if (intent.kind !== "copy") return;
+  function startReply() {
+    setStatus("");
+    setReply({ phase: "generating", partCount: 1 });
+  }
+
+  async function handleMessageAction(intent: AgentMessageAction) {
+    if (intent.kind === "regenerate-message") {
+      startReply();
+      return;
+    }
     setCopying(true);
     try {
-      await navigator.clipboard.writeText(Object.values(decision).join("\n\n"));
-      setStatus("已复制布局建议");
+      const text = findings.slice(0, reply.partCount).map(({ title, text }) => title + "：" + text).join("\n");
+      await navigator.clipboard.writeText(text);
+      setStatus("已复制回复");
     } catch {
       setStatus("剪贴板不可用，可选中正文复制");
     } finally {
@@ -173,39 +220,71 @@ export function AgentMessageExperience() {
     }
   }
 
-  return <section data-agent-experience="message" aria-label="展陈布局建议" className="agent-experience agent-experience-message">
+  function editOriginal() {
+    setEditing(true);
+    setEditedDraft(original.text);
+    setStatus(nextDraft.trim() ? "下一稿已保留，可随时返回。" : "正在编辑原消息。");
+    draftField.current?.focus({ preventScroll: true });
+  }
+
+  function submitDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (generating || !draft.trim()) return;
+    const text = draft.trim();
+    const question = { text, attachment: editing && original.attachment };
+    setLatestQuestion(question);
+    setOriginal(question);
+    if (editing) {
+      setEditing(false);
+      setEditedDraft("");
+    } else setNextDraft("");
+    startReply();
+    draftField.current?.focus({ preventScroll: true });
+  }
+
+  return <section data-agent-experience="message" aria-label="项目材料回复" className="agent-experience agent-experience-message">
     <SandboxControls><GallerySelect label="消息操作状态" options={actionScenes} value={scene}
       onValueChange={(next) => { setScene(next); setStatus(""); }} /></SandboxControls>
-    <AgentMessage author={<AgentMessage.Header>
-      <span className="agent-experience-author">研究助手</span>
-      <ResearchTimestamp dateTime="2026-11-28T15:18:00+08:00" time="11 月 28 日 15:18" />
-    </AgentMessage.Header>} messageActions={scene === "reading" ? undefined
-      : <AgentMessage.Actions actions={[copyView]} onAction={handleAction}
-          domainActions={scene !== "unavailable" && <Button size="sm" variant="ghost" aria-pressed={adopted}
-            onClick={() => {
-              setAdopted(!adopted);
-              setStatus(adopted ? "已撤回布展决定" : "已记入布展决定");
-            }}>{adopted ? "撤回采纳" : "采纳建议"}</Button>} />}>
-      <AgentMessage.Body>
-        <h2 className="agent-experience-message-title text-base font-semibold">入口留白，阅读移入展厅</h2>
-        <AgentMessage.Parts parts={decisionParts} isStreaming={false} renderPart={({ part }) => {
-          if (part.type !== "text") return null;
-          const partTitle = decisionTitles[part.key];
-          return partTitle
-            ? <p className="agent-experience-decision"><strong>{partTitle}</strong><span>{part.text}</span></p>
-            : <p>{part.text}</p>;
-        }} />
-        <FieldNoteReferences />
-      </AgentMessage.Body>
-    </AgentMessage>
-    <p role="status" className="agent-experience-feedback text-sm text-muted-foreground">{status}</p>
+    {latestQuestion && <ProjectQuestion text={latestQuestion.text} attachment={latestQuestion.attachment} />}
+    <ProjectReply phase={reply.phase} partCount={reply.partCount} traceOpen={traceOpen} onTraceOpenChange={setTraceOpen}
+      statusActions={generating
+        ? <Button size="xs" variant="outline" onClick={() => {
+            setReply((current) => ({ ...current, phase: "stopped" }));
+            setStatus("已停止生成，保留当前回复。");
+          }}>停止生成</Button>
+        : reply.phase === "stopped"
+          ? <Button size="xs" variant="outline" onClick={() => {
+              setReply((current) => ({ ...current, phase: "generating" }));
+              setStatus("");
+            }}>继续生成</Button>
+          : undefined}
+      messageActions={scene === "reading" || generating ? undefined : <AgentMessage.Actions
+        actions={scene === "ready" && reply.phase === "completed" ? [copyView, regenerateAction] : [copyView]}
+        onAction={handleMessageAction}
+        domainActions={scene === "ready" && <Button size="sm" variant="ghost" disabled={editing}
+          onClick={editOriginal}>编辑原消息</Button>} />} />
+
+    <form className="agent-experience-draft" onSubmit={submitDraft}>
+      <label htmlFor={draftId} className="text-sm font-medium">{editing ? "编辑原消息草稿" : "下一条消息"}</label>
+      <Textarea ref={draftField} id={draftId} rows={2} value={draft} placeholder={editing ? undefined : "继续追问这份材料…"}
+        onChange={(event) => (editing ? setEditedDraft : setNextDraft)(event.target.value)} />
+      <div className="agent-experience-draft-footer">
+        <p role="status" className="text-xs text-muted-foreground">{status}</p>
+        {editing && <Button size="sm" variant="ghost" onClick={() => {
+          setEditing(false);
+          setStatus(nextDraft.trim() ? "已返回下一稿。" : "");
+          draftField.current?.focus({ preventScroll: true });
+        }}>返回下一稿</Button>}
+        <Button type="submit" size="sm" disabled={generating || !draft.trim()}>{editing ? "发送修改" : "发送"}</Button>
+      </div>
+    </form>
   </section>;
 }
 
 const prompts = [
-  { id: "brief", label: "整理给布展团队的变更清单", draft: "请根据两份现场笔记列一张布展变更清单，按入口、木凳旁和短墙分组，并标出需要复测的事项。" },
-  { id: "checklist", label: "把入口动线做成现场复测表", draft: "请做一张入口动线复测表，记录访客停留位置、门口是否积人，以及平面图移位前后的区别。" },
-  { id: "rewrite", label: "改写反光处的照片说明", draft: "请把口述史照片说明改成两行易读文字，保留受访者和拍摄地点，供短墙纸样试排。" },
+  { id: "scope", label: "梳理项目范围", draft: projectPrompt },
+  { id: "risk", label: "提炼附件失败风险", draft: "请提炼项目材料中有关弱网、附件上传失败与草稿恢复的风险。" },
+  { id: "decision", label: "列出发送键待确认项", draft: "请列出默认发送快捷键的待确认事项，并区分发送和换行。" },
 ];
 
 export function PromptSuggestionsExperience() {
@@ -215,9 +294,9 @@ export function PromptSuggestionsExperience() {
   const draftField = useRef<HTMLTextAreaElement>(null);
   const draftId = useId();
 
-  return <section data-agent-experience="suggestions" aria-label="展陈研究建议" className="agent-experience agent-experience-suggestions">
-    <p className="text-ui-body text-muted-foreground">沿河生活 · 布展前的下一步</p>
-    <PromptSuggestions ariaLabel="研究建议" items={prompts} onSelect={(item) => {
+  return <section data-agent-experience="suggestions" aria-label="项目材料的提问建议" className="agent-experience agent-experience-suggestions">
+    {sent && <div aria-label="已加入对话的消息" role="region"><ProjectQuestion text={sent} attachment /></div>}
+    <PromptSuggestions ariaLabel="提问建议" items={prompts} onSelect={(item) => {
       const prompt = prompts.find(({ id }) => id === item.id);
       if (!prompt) return;
       setDraft(prompt.draft);
@@ -226,28 +305,22 @@ export function PromptSuggestionsExperience() {
     }} />
     <form className="agent-experience-draft" onSubmit={(event) => {
       event.preventDefault();
-      const next = draft.trim();
-      if (!next) return;
-      setSent(next);
+      if (!draft.trim()) return;
+      setSent(draft.trim());
       setDraft("");
       setSelected("");
       draftField.current?.focus({ preventScroll: true });
     }}>
-      <label htmlFor={draftId} className="text-sm font-medium">问题草稿</label>
-      <Textarea id={draftId} ref={draftField} rows={3} value={draft} onChange={(event) => {
-        setDraft(event.target.value);
-        setSelected("");
-      }} />
+      <label htmlFor={draftId} className="text-sm font-medium">消息草稿</label>
+      <Textarea id={draftId} ref={draftField} rows={3} value={draft} placeholder="围绕项目材料提问…"
+        onChange={(event) => { setDraft(event.target.value); setSelected(""); }} />
       <div className="agent-experience-draft-footer">
-        <p role="status" className="text-sm text-muted-foreground">
-          {selected ? "已填入「" + selected + "」" : sent && !draft ? "问题已发送" : ""}
-        </p>
-        <Button type="submit" size="sm" disabled={!draft.trim()}>发送问题</Button>
+        <ProjectFile withSize />
+        <Button type="submit" size="sm" disabled={!draft.trim()}>发送</Button>
       </div>
+      <p role="status" className="agent-experience-feedback text-xs text-muted-foreground">
+        {selected ? "已填入「" + selected + "」" : sent && !draft ? "问题已加入当前对话" : ""}
+      </p>
     </form>
-    {sent && <article className="agent-experience-sent" aria-label="已发送的问题">
-      <p className="text-xs text-muted-foreground">林岚</p>
-      <p className="text-ui-body">{sent}</p>
-    </article>}
   </section>;
 }

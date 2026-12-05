@@ -14,7 +14,7 @@ import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
 import { isStageId } from "./b-stage-routes";
 import {
-  agentExperienceHref, galleryHref, galleryRouteGroups, goldenSpecimenId, hasAgentExperienceVariant,
+  agentContractPath, agentExperienceHref, galleryHref, galleryRouteGroups, goldenSpecimenId, hasAgentExperienceVariant,
   isAgentExperienceVariant, previewHref, type GalleryEntry,
 } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
@@ -145,10 +145,6 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   }
 
   const actions = <>
-    {hasVariant && <Button size="xs" variant="outline"
-      render={<a href={agentExperienceHref(id, !showingAgentExperience)} />}>
-      {showingAgentExperience ? "切回原样例" : "打开通用变体"}
-    </Button>}
     <GalleryTooltip description={copy === "copied" ? `已复制当前${copyTarget}` : `复制当前${copyTarget}`}
       trigger={<Button size="xs" variant="ghost" aria-label={`复制${copyTarget}`} onClick={() => void copyLink()} />}>
       {copy === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
@@ -199,7 +195,12 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
     </Tabs>
   </aside>;
 
+  const apiBadge = <Badge size="sm" variant="outline" data-typography-role="metadata" className="specimen-detail-api font-mono text-muted-foreground">
+    {caption?.api ?? `@ole/ui@${source.uiVersion}`}
+  </Badge>;
+
   return <section id={entry.flowAnchor} className="specimen-shell" data-specimen-id={id} data-specimen-layout={layout}
+    data-agent-specimen={showingAgentExperience || id === "ai-prompt-suggestions" ? "" : undefined}
     data-engineering-stage="" aria-labelledby="specimen-title" tabIndex={-1}>
     <header className="specimen-detail-header" data-specimen-caption="" data-visual-scope="chrome">
       <Breadcrumb aria-label="样例所在位置">
@@ -220,9 +221,15 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
           <h1 id="specimen-title" tabIndex={-1} className="specimen-title">{caption?.title ?? example.label}</h1>
           <p className="specimen-purpose">{caption?.description ?? example.action}</p>
         </div>
-        <Badge size="sm" variant="outline" data-typography-role="metadata" className="specimen-detail-api font-mono text-muted-foreground">
-          {caption?.api ?? `@ole/ui@${source.uiVersion}`}
-        </Badge>
+        {hasVariant || id === goldenSpecimenId ? <div className="specimen-agent-caption-actions">
+          {apiBadge}
+          {hasVariant && <Button size="xs" variant="outline" render={<a href={agentExperienceHref(id, !showingAgentExperience)} />}>
+            {showingAgentExperience ? "切回原样例" : "打开通用变体"}
+          </Button>}
+          {id === goldenSpecimenId && <Button size="xs" variant="outline" render={<a href={galleryHref(agentContractPath)} />}>
+            打开 Agent 对话
+          </Button>}
+        </div> : apiBadge}
       </div>
     </header>
     {isStageId(id) ? <StagePreview id={id} standaloneLink detail={{ theme, actions, inspector, inspectorOpen }} /> :

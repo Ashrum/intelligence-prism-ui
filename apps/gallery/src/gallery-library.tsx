@@ -10,7 +10,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { ArrowDown, ArrowUpRight, Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, RotateCcw, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -23,7 +23,7 @@ import { EmptyGalleryResults } from "./gallery-index";
 import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
 import {
-  featuredSpecimenHref, galleryAnchor, galleryHref, type GalleryEntry,
+  agentContractPath, featuredSpecimenHref, galleryAnchor, galleryHref, type GalleryEntry,
 } from "./gallery-routes";
 import "./gallery-library.css";
 
@@ -366,45 +366,57 @@ function SwitchMiniature() {
 }
 
 function AgentThreadMiniature() {
-  return <Card className="w-full max-w-64 gap-0 overflow-hidden rounded-lg text-left text-ui-meta">
-    <div className="flex items-center gap-2 border-b border-border px-3 py-2 font-medium">
-      <MessagesSquare className="size-3.5 text-muted-foreground" />沿河生活 · 展陈研究
+  return <div className="library-mini-composer library-mini-agent">
+    <div className="library-mini-modes"><span className="library-mini-mode library-mini-mode-active">通用对话</span></div>
+    <div className="library-mini-message library-mini-thread">
+      <div className="library-mini-thread-user">
+        <span className="library-mini-agent-byline">你</span>
+        <p>梳理这份项目材料的重点，列出待确认事项。</p>
+        <span className="library-mini-attachment"><Paperclip size={14} />项目材料.pdf · 2.4 MB · 14 页</span>
+      </div>
+      <div className="library-mini-thread-reply">
+        <span className="library-mini-agent-byline"><MessageCircle size={13} /> OLE Agent</span>
+        <p><strong>核心要点梳理</strong></p>
+        <p>聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。</p>
+      </div>
     </div>
-    <div className="grid gap-1.5 px-3 py-2.5">
-      <p className="justify-self-end rounded-md bg-muted px-2 py-1">入口动线要怎么调整？</p>
-      <p className="text-card-foreground">入口只展示展名。河岸平面图移到木凳旁。</p>
-      <span className={cn(buttonVariants({ variant: "outline", size: "xs" }), "justify-self-end")}>
-        <ArrowDown />最新回复
-      </span>
-    </div>
-  </Card>;
+    <div className="library-mini-toolbar library-mini-agent-actions"><span><ArrowDown size={14} />返回最新消息</span></div>
+  </div>;
 }
 
 function AgentMessageMiniature() {
-  return <Card className="w-full max-w-64 gap-0 rounded-lg text-left text-ui-meta">
-    <CardHeader className="gap-1.5 p-3">
-      <CardDescription className="flex items-center justify-between gap-2 text-ui-meta">
-        <span className="flex items-center gap-1.5"><MessageCircle className="size-3.5" />Agent</span>
-        <time className="font-mono tabular-nums">09:42</time>
-      </CardDescription>
-      <CardTitle className="text-ui-body">入口留白，阅读移入展厅</CardTitle>
-      <p className="text-card-foreground">把口述史照片从窗边移到短墙。</p>
-    </CardHeader>
-    <div className="flex items-center gap-3 border-t border-border px-3 py-2 text-muted-foreground">
-      <span className="flex items-center gap-1"><Copy className="size-3" />复制建议</span>
-      <span className="flex items-center gap-1"><Check className="size-3" />采纳建议</span>
+  return <div className="library-mini-composer library-mini-agent">
+    <div className="library-mini-modes library-mini-message-meta">
+      <span className="library-mini-agent-byline"><MessageCircle size={13} /> OLE Agent</span>
+      <span className="library-mini-mode library-mini-mode-active">通用对话</span>
+      <span className="library-mini-message-status">已完成</span>
     </div>
-  </Card>;
+    <div className="library-mini-message library-mini-response">
+      <div className="library-mini-trace"><span>思考与规则校验轨迹</span><ChevronDown size={13} /></div>
+      <p><strong>核心要点梳理</strong></p>
+      <p><strong>项目范围。</strong>聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。</p>
+    </div>
+    <div className="library-mini-toolbar library-mini-agent-actions">
+      <span><Copy size={13} />复制回复</span>
+      <span><RotateCcw size={13} />重新生成</span>
+      <span><PencilLine size={13} />编辑原消息</span>
+    </div>
+  </div>;
 }
 
 function PromptSuggestionsMiniature() {
-  return <div className="grid w-full max-w-64 gap-1.5 text-left">
-    {["整理给布展团队的变更清单", "把入口动线做成现场复测表", "改写反光处的照片说明"].map((suggestion) => (
-      <span key={suggestion} className={cn(buttonVariants({ variant: "outline", size: "sm" }),
-        "min-w-0 justify-between bg-card font-normal")}>
-        <span className="truncate">{suggestion}</span><ArrowUpRight className="shrink-0 text-muted-foreground" />
-      </span>
-    ))}
+  return <div className="library-mini-composer library-mini-agent">
+    <div className="library-mini-modes"><span className="library-mini-mode library-mini-mode-active">通用对话</span></div>
+    <ul className="library-mini-message library-mini-suggestions">
+      {["梳理项目范围", "提炼附件失败风险", "列出发送键待确认项"].map((suggestion) => (
+        <li key={suggestion}><span>{suggestion}</span><ArrowUpRight size={13} /></li>
+      ))}
+    </ul>
+    <div className="library-mini-toolbar library-mini-suggestion-draft">
+      <span>消息草稿</span>
+      <span className="library-mini-draft-file"><Paperclip size={13} />项目材料.pdf · 2.4 MB · 14 页</span>
+      <span className="library-mini-draft-send">发送</span>
+    </div>
   </div>;
 }
 
@@ -532,6 +544,7 @@ export function GalleryLibrary() {
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
     (!featuredGroup || featuredSpecimen(canonicalId)?.id === featuredGroup.id));
   const collectionLabel = featuredGroup?.label ?? selection.label;
+  const agentCollection = featuredGroup?.id === "agent" && showFeatured;
   const inCategory = Boolean(featuredGroup || selection.anchor);
   const parentGroup = !featuredGroup && selection.anchor !== selection.group.anchor ? selection.group : undefined;
 
@@ -545,7 +558,7 @@ export function GalleryLibrary() {
       <div>
         <Breadcrumb aria-label="画廊所在位置">
           <BreadcrumbList className="gap-y-1 text-ui-meta">
-            {inCategory && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件画廊</BreadcrumbLink></BreadcrumbItem>}
+            {inCategory && !agentCollection && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件画廊</BreadcrumbLink></BreadcrumbItem>}
             {parentGroup && <>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
@@ -554,7 +567,7 @@ export function GalleryLibrary() {
             </>}
             <BreadcrumbItem className="basis-full">
               <h1 id="gallery-library-heading" tabIndex={-1}>
-                <BreadcrumbPage className="font-[weight:inherit]">{inCategory ? collectionLabel : "组件画廊"}</BreadcrumbPage>
+                <BreadcrumbPage className="font-[weight:inherit]">{inCategory && !agentCollection ? collectionLabel : "组件画廊"}</BreadcrumbPage>
               </h1>
             </BreadcrumbItem>
           </BreadcrumbList>
@@ -563,9 +576,14 @@ export function GalleryLibrary() {
           按 <Kbd>1</Kbd> 至 <Kbd>{shortcutSpecimens.length}</Kbd> 打开对应样例，按 <Kbd>{gallerySearchChord}</Kbd> 搜索组件。
         </p>}
       </div>
-      <p className="gallery-library-count" role="status">
-        {!inCategory && `${collectionLabel} · `}<strong>{showFeatured ? featured.length : entries.length}</strong> 个样例
-      </p>
+      <div className="gallery-library-summary">
+        <p className="gallery-library-count" role="status">
+          {(!inCategory || agentCollection) && `${collectionLabel} · `}<strong>{showFeatured ? featured.length : entries.length}</strong> 个样例
+        </p>
+        {agentCollection && <Button size="sm" variant="outline" render={<a href={galleryHref(agentContractPath)} />}>
+          打开 Agent 对话
+        </Button>}
+      </div>
     </header>
     {showFeatured ? <div className="gallery-library-grid" data-library-grid="" data-library-group={featuredGroup?.id}>
       {firstRow.length > 0 && <div className="gallery-library-grid gallery-library-first-row">

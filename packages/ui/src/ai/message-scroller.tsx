@@ -44,7 +44,9 @@ export interface MessageScrollerSlots {
   renderScrollButton?: (props: MessageScrollerEndButtonProps) => ReactNode;
 }
 
-type SlottedMessageScrollerProps<Row extends MessageScrollerRow> = MessageScrollerProps<Row> & MessageScrollerSlots;
+type SlottedMessageScrollerProps<Row extends MessageScrollerRow> = MessageScrollerProps<Row> & MessageScrollerSlots & {
+  layout?: "conversation" | "fill";
+};
 
 const bottomThreshold = 8;
 const upwardKeys = new Set(["ArrowUp", "PageUp", "Home"]);
@@ -74,8 +76,9 @@ function renderEndButton(props: MessageScrollerEndButtonProps) {
 // capture/restore behavior. This viewport owns following, reading and resize corrections.
 function MessageViewport<Row extends MessageScrollerRow>({
   rows, renderRow, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
-  endLabel = "回到最新消息", className, ref, empty, renderScrollButton = renderEndButton,
+  endLabel = "回到最新消息", className, ref, empty, renderScrollButton = renderEndButton, layout = "fill",
 }: SlottedMessageScrollerProps<Row>) {
+  const fitConversation = layout === "conversation";
   const viewport = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -240,14 +243,17 @@ function MessageViewport<Row extends MessageScrollerRow>({
   }
 
   return (
-    <div data-slot="message-scroller" className={cn("relative flex size-full min-h-0 min-w-0 flex-col overflow-hidden", className)}>
+    <div data-slot="message-scroller" data-layout={fitConversation ? layout : undefined}
+      className={cn("relative flex min-h-0 min-w-0 flex-col overflow-hidden",
+        fitConversation ? "max-h-[22.5rem] w-full" : "size-full", className)}>
       <div
         ref={viewport}
         data-slot="message-scroller-viewport"
         role="region"
         aria-label={ariaLabel}
         tabIndex={0}
-        className="size-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className={cn("min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          fitConversation ? "w-full" : "size-full")}
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         onWheel={(event) => {
@@ -265,11 +271,12 @@ function MessageViewport<Row extends MessageScrollerRow>({
           if (event.target === event.currentTarget) direction.current = undefined;
         }}
       >
-        <div ref={content} className="min-h-full min-w-0">
+        <div ref={content} className={cn("min-w-0", !fitConversation && "min-h-full")}>
           {header}
           {rows.length === 0 ? empty : null}
           <div ref={list} role="log" aria-relevant="additions" aria-busy={busy} aria-live={announcement}
-            data-slot="message-scroller-content" className="grid min-w-0 gap-3 p-2 pb-12">
+            data-slot="message-scroller-content" className={cn("grid min-w-0",
+              fitConversation ? rows.length > 0 && "gap-4 px-4 pt-4 pb-2" : "gap-3 p-2 pb-12")}>
             {rows.map((row, index) => (
               <div key={row.id} data-slot="message-scroller-item" data-message-id={row.id} className="min-w-0"
                 ref={(element) => {

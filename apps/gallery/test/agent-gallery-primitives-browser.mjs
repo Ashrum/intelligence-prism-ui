@@ -86,11 +86,11 @@ async function visibleAnchor(viewport) {
   });
 }
 
-test("AgentThread appends outside the reader's position and resumes following by keyboard", () =>
+test("AgentThread keeps the reading anchor while receiving new project messages", () =>
   visit("thread", desktop, async (surface, page, frame, frameHost) => {
-    const viewport = surface.getByRole("region", { name: "展陈研究对话" });
+    const viewport = surface.getByRole("region", { name: "项目材料对话" });
     const back = surface.getByRole("button", { name: "回到最新消息" });
-    const load = surface.getByRole("button", { name: "载入复测记录" });
+    const load = surface.getByRole("button", { name: "载入后续消息" });
     assert.ok((await visibleAnchor(viewport)).distance <= 1);
     await viewport.focus();
     await viewport.press("Home");
@@ -103,9 +103,12 @@ test("AgentThread appends outside the reader's position and resumes following by
       }
       requestAnimationFrame(waitForStart);
     }));
+    const initialRequest = viewport.locator('[data-message-id="project-request"]');
+    await initialRequest.getByText("项目材料.pdf", { exact: true }).waitFor();
     const before = await visibleAnchor(viewport);
+    assert.equal(before.id, "project-request");
     await load.click();
-    await surface.getByText("入口复测完成。", { exact: false }).waitFor({ state: "attached" });
+    await viewport.locator('[data-message-id="shortcut-question"]').waitFor({ state: "attached" });
     const after = await visibleAnchor(viewport);
     assert.equal(after.id, before.id);
     assert.ok(Math.abs(after.offset - before.offset) <= 1);
@@ -114,62 +117,103 @@ test("AgentThread appends outside the reader's position and resumes following by
     await back.waitFor({ state: "hidden" });
     assert.ok(await viewport.evaluate((element) => document.activeElement === element));
     await load.click();
-    await surface.getByText("短墙复测完成。", { exact: false }).waitFor();
+    await viewport.getByText("普通 Enter 换行", { exact: false }).waitFor();
     assert.ok((await visibleAnchor(viewport)).distance <= 1);
     assert.equal(await load.isDisabled(), true);
     await selectPreset(page, frame, "会话记录", "空线程");
-    await surface.getByText("还没有展陈研究记录").waitFor();
+    await surface.getByText("还没有对话记录").waitFor();
     assert.equal(await viewport.locator("[data-message-id]").count(), 0);
-    await surface.getByRole("button", { name: "载入现场笔记" }).click();
-    await viewport.locator("[data-message-id='placement-summary']").waitFor();
+    await surface.getByRole("button", { name: "载入对话记录" }).click();
+    await viewport.locator('[data-message-id="project-summary"]').waitFor();
     await switchVariant(page, frame, frameHost, "thread", "会话");
   }));
 
-test("AgentMessage reveals concrete evidence and records actions on a narrow touch viewport", () =>
+test("AgentMessage exposes project evidence, preserves partial output, and protects the next draft", () =>
   visit("message", mobile, async (surface, page, frame, frameHost) => {
-    const evidence = surface.getByRole("button", { name: /现场笔记/ });
-    const entrance = surface.getByText("四组访客中有三组", { exact: false });
-    assert.equal(await evidence.getAttribute("aria-expanded"), "false");
-    await evidence.tap();
-    await entrance.waitFor();
-    await surface.getByText("西窗的反光会盖住", { exact: false }).waitFor();
-    assert.equal(await evidence.getAttribute("aria-expanded"), "true");
-    await evidence.press("Enter");
-    await entrance.waitFor({ state: "hidden" });
-    await surface.getByRole("button", { name: "复制建议" }).click();
-    await surface.getByRole("status").getByText("已复制布局建议").waitFor();
-    assert.match(await surface.evaluate(() => navigator.clipboard.readText()), /入口只展示展名/);
-    await surface.getByRole("button", { name: "采纳建议" }).tap();
-    assert.equal(await surface.getByRole("button", { name: "撤回采纳" }).getAttribute("aria-pressed"), "true");
-    await surface.getByRole("status").getByText("已记入布展决定").waitFor();
+    const reply = surface.locator("[data-project-reply]");
+    const trace = reply.getByRole("button", { name: "思考与规则校验轨迹" });
+    const source = reply.getByRole("button", { name: "项目材料.pdf", exact: true });
+    const excerpt = reply.getByText("资料摘要", { exact: false });
+    const draft = surface.getByRole("textbox", { name: "下一条消息" });
+    const footer = reply.locator("footer");
+    await reply.getByRole("heading", { name: "核心要点梳理" }).waitFor();
+    assert.equal(await source.getAttribute("aria-expanded"), "false");
+    await source.tap();
+    await excerpt.waitFor();
+    assert.equal(await source.getAttribute("aria-expanded"), "true");
+    await source.press("Enter");
+    await excerpt.waitFor({ state: "hidden" });
+    await trace.press("Enter");
+    await reply.getByText("明确桌面端交付范围").waitFor();
+    await reply.getByRole("button", { name: "复制回复" }).tap();
+    await surface.getByRole("status").getByText("已复制回复").waitFor();
+    assert.match(await surface.evaluate(() => navigator.clipboard.readText()), /弱网下附件上传失败/);
+
+    const next = "下一稿：先比较两种快捷键。";
+    await draft.fill(next);
+    await reply.getByRole("button", { name: "编辑原消息" }).tap();
+    const edit = surface.getByRole("textbox", { name: "编辑原消息草稿" });
+    assert.equal(await edit.inputValue(), "梳理这份项目材料的重点，列出待确认事项。");
+    await edit.fill("这次只比较快捷键。");
+    await surface.getByRole("button", { name: "返回下一稿" }).tap();
+    assert.equal(await draft.inputValue(), next);
+
+    await reply.getByRole("button", { name: "重新生成" }).tap();
+    await reply.getByText("生成中", { exact: true }).waitFor();
+    assert.equal(await footer.count(), 0);
+    await reply.getByRole("button", { name: "停止生成" }).tap();
+    await reply.getByText("已停止", { exact: true }).waitFor();
+    const partial = await reply.locator("[data-project-finding]").allTextContents();
+    assert.ok(partial.length > 0 && partial.length < 3);
+    assert.equal(await draft.inputValue(), next);
+    assert.equal(await trace.getAttribute("aria-expanded"), "true");
+    await reply.getByRole("button", { name: "继续生成" }).tap();
+    await reply.getByText("已完成", { exact: true }).waitFor();
+    const completed = await reply.locator("[data-project-finding]").allTextContents();
+    assert.equal(completed.length, 3);
+    assert.deepEqual(completed.slice(0, partial.length), partial);
+    assert.equal(await draft.inputValue(), next);
     await selectPreset(page, frame, "消息操作状态", "无动作");
-    assert.equal(await surface.locator('[data-slot="ai-message-actions"]').count(), 0);
+    assert.equal(await footer.count(), 0);
     await selectPreset(page, frame, "消息操作状态", "动作处理中");
-    const busy = surface.getByRole("button", { name: "正在复制" });
+    const busy = reply.getByRole("button", { name: "正在复制" });
     assert.equal(await busy.getAttribute("aria-busy"), "true");
     assert.equal(await busy.getAttribute("aria-disabled"), "true");
     await selectPreset(page, frame, "消息操作状态", "动作不可用");
-    assert.equal(await surface.getByRole("button", { name: "复制建议" }).getAttribute("aria-disabled"), "true");
-    await surface.getByText("此会话未授予复制权限").waitFor();
+    assert.equal(await reply.getByRole("button", { name: "复制回复" }).getAttribute("aria-disabled"), "true");
+    await reply.getByText("此会话未授予复制权限").waitFor();
     await switchVariant(page, frame, frameHost, "message", "消息变体");
   }));
 
-test("PromptSuggestions creates a focused draft, then separately records the sent question", () =>
+test("PromptSuggestions fills the editor and adds a message only after explicit send", () =>
   visit("suggestions", mobile, async (surface) => {
-    const suggestions = surface.getByRole("list", { name: "研究建议" });
-    const draft = surface.getByRole("textbox", { name: "问题草稿" });
-    const send = surface.getByRole("button", { name: "发送问题" });
-    const sent = surface.getByRole("article", { name: "已发送的问题" });
+    const suggestions = surface.getByRole("list", { name: "提问建议" });
+    const draft = surface.getByRole("textbox", { name: "消息草稿" });
+    const send = surface.getByRole("button", { name: "发送", exact: true });
+    const sent = surface.getByRole("region", { name: "已加入对话的消息" });
     assert.equal(await suggestions.getByRole("button").count(), 3);
     assert.equal(await send.isDisabled(), true);
-    await suggestions.getByRole("button", { name: "把入口动线做成现场复测表" }).press("Enter");
+    await suggestions.getByRole("button", { name: "提炼附件失败风险" }).press("Enter");
     assert.ok(await draft.evaluate((element) => document.activeElement === element));
-    assert.match(await draft.inputValue(), /门口是否积人/);
+    assert.match(await draft.inputValue(), /弱网、附件上传失败与草稿恢复/);
     assert.equal(await sent.count(), 0);
     await surface.getByRole("status").getByText("已填入", { exact: false }).waitFor();
     await send.tap();
-    await sent.getByText("门口是否积人", { exact: false }).waitFor();
+    await sent.getByText("弱网、附件上传失败与草稿恢复", { exact: false }).waitFor();
+    await sent.getByText("项目材料.pdf", { exact: true }).waitFor();
     assert.equal(await draft.inputValue(), "");
     assert.equal(await send.isDisabled(), true);
-    await surface.getByRole("status").getByText("问题已发送").waitFor();
+    await surface.getByRole("status").getByText("问题已加入当前对话").waitFor();
   }));
+
+test("The three project specimens reflow at 320 CSS pixels in Dark", async () => {
+  const compact = { width: 320, height: 750, theme: "dark", hasTouch: true };
+  for (const kind of ["thread", "message", "suggestions"]) {
+    await visit(kind, compact, async (surface) => {
+      const button = surface.getByRole("button").first();
+      await button.waitFor();
+      const bounds = await button.boundingBox();
+      assert.ok(bounds?.width >= 24 && bounds.height >= 24);
+    });
+  }
+});

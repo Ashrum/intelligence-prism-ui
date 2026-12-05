@@ -476,15 +476,15 @@ const agentExperienceVariants: readonly GalleryExample[] = [
   {
     id: "ai-message-scroller", label: "Agent 对话线程", sample: demo("agent-experience-demos"), standalone: true,
     exports: ["Button"], aiExports: ["AgentThread", "AgentMessage"],
-    action: "阅读展陈研究对话、追加复测记录，返回最新回复",
-    states: "读历史、接收新回复、回到最新位置",
+    action: "翻看项目材料的对话记录、载入后续消息，返回最新回复",
+    states: "空会话与历史记录、接收后续消息、回到最新位置",
     implementation: [shared("ai/primitives/agent-thread")],
   },
   {
     id: "ai-message", label: "Agent 消息", sample: demo("agent-experience-demos"), standalone: true,
     exports: [], aiExports: ["AgentMessage"],
-    action: "查看展陈建议及其依据，复制或采纳当前建议",
-    states: "作者与时间、正文、宿主注入的内容、消息操作",
+    action: "查看项目材料回复与规则校验轨迹，复制回复、重新生成或编辑原消息",
+    states: "已完成的正文、可展开的校验轨迹、重新生成与下一稿保留",
     implementation: [shared("ai/primitives/agent-message")],
   },
 ];
@@ -496,8 +496,8 @@ export function agentExperienceVariantFor(id: string) {
 export const agentExperienceExamples: readonly GalleryExample[] = [{
   id: "ai-prompt-suggestions", label: "提问建议", sample: demo("agent-experience-demos"),
   standalone: true, exports: ["Textarea"], aiExports: ["PromptSuggestions"],
-  action: "用键盘或鼠标选择建议，将文本填入可继续编辑的草稿",
-  states: "有建议、无建议、默认最多三项、选中后草稿保持可编辑",
+  action: "用键盘或鼠标把项目材料提问填入草稿，编辑后手动发送",
+  states: "默认最多三项、填入可编辑草稿、发送后显示在对话中",
   recipes: coss("button", "textarea"), implementation: [shared("ai/primitives/prompt-suggestions")],
   related: [{ label: "Agent 对话线程", href: "?view=specimen&demo=agent#ai-message-scroller" }],
 }];

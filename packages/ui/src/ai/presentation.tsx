@@ -35,21 +35,54 @@ export interface MessageProps extends ComponentProps<"article"> {
   messageActions?: ReactNode;
 }
 
-export function Message({ align = "start", author, avatar, footer, messageActions, children, className, ...props }: MessageProps) {
+type MessageFrameProps = MessageProps & {
+  conversation?: boolean;
+  status?: ReactNode;
+};
+
+export function Message(props: MessageProps) {
+  return <MessageFrame {...props} />;
+}
+
+export function MessageFrame({
+  align = "start", author, avatar, footer, messageActions, children, className, conversation = false, status, ...props
+}: MessageFrameProps) {
   const hasActions = messageActions != null && typeof messageActions !== "boolean";
+  const hasStatus = status != null && typeof status !== "boolean";
+  const isUser = align === "end";
   return (
-    <article data-slot="ai-message" data-align={align} className={cn(
+    <article data-slot="ai-message" data-align={align} data-variant={conversation ? "conversation" : undefined} className={cn(
       "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
       className,
     )} {...props}>
       {avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end">
-        {author && <header className="min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground">{author}</header>}
-        <div data-slot="ai-message-body" className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">
+      <div className={cn("flex min-w-0 flex-col",
+        conversation
+          ? cn("gap-2.5 rounded-lg border border-border",
+              isUser ? "max-w-[86%] rounded-ee-sm bg-muted px-3.5 py-2.5"
+                : "flex-1 rounded-es-sm bg-card px-4 py-3.5")
+          : "flex-1 gap-1.5 group-data-[align=end]/message:items-end",
+      )}>
+        {(author || hasStatus) && <header className={cn("min-w-0 wrap-anywhere",
+          conversation
+            ? cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-ui-hint",
+                isUser ? "text-muted-foreground" : "font-semibold text-card-foreground")
+            : "text-sm font-medium text-muted-foreground",
+        )}>
+          {author}
+          {hasStatus && <div data-slot="ai-message-status" className="ms-auto min-w-0 max-w-full">{status}</div>}
+        </header>}
+        <div data-slot="ai-message-body" className={cn("min-w-0 max-w-full wrap-anywhere",
+          conversation
+            ? "text-ui-body whitespace-pre-wrap text-foreground"
+            : "group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
+        )}>
           {children}
         </div>
         {footer || hasActions
-          ? <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>
+          ? <footer className={cn("flex max-w-full min-w-0 flex-wrap items-center gap-2",
+              conversation && "text-ui-hint", conversation && hasActions && "border-t border-border pt-2",
+            )}>{footer}{messageActions}</footer>
           : footer}
       </div>
     </article>

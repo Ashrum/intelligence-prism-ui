@@ -45,11 +45,38 @@
 }
 
 .specimen-shell[data-specimen-id="ai-teaching-input"] { --specimen-component-width: 43rem; }
+
+.specimen-shell[data-agent-specimen] {
+  --specimen-component-width: 46.25rem;
+}
+
+.specimen-agent-caption-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+}
+
+@container specimen-workspace (min-width: 52rem) {
+  .specimen-shell[data-agent-specimen] .specimen-stage {
+    min-block-size: 28.75rem;
+    padding-block: var(--ole-spacing-32) var(--ole-spacing-48);
+  }
+}
 .specimen-stage-group[data-specimen-viewport="tablet"] { --specimen-viewport-limit: 768px; }
 .specimen-stage-group[data-specimen-viewport="mobile"] { --specimen-viewport-limit: 390px; }
 
 [data-ole-context="dark"] .specimen-stage-group .specimen-stage { background: var(--gallery-polish-stage); }
 [data-ole-context="dark"] .specimen-viewport { background: var(--gallery-polish-body); }
+
+.specimen-shell[data-agent-specimen] .specimen-viewport {
+  border-color: transparent;
+  background: transparent;
+}
+
+.specimen-shell[data-agent-specimen] .b-stage-tools {
+  flex-wrap: wrap;
+}
 
 .specimen-viewport:has(> .specimen-inline-component) {
   padding: var(--ole-spacing-12);

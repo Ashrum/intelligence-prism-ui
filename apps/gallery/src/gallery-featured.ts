@@ -236,15 +236,15 @@ export const featuredSpecimens = ([
   },
   {
     id: "agent", canonicalId: "ai-message-scroller", title: "Agent 对话线程",
-    description: "向上读历史时保留位置，回到底部继续接收新回复。", api: "@ole/ui/ai · AgentThread",
+    description: "翻看项目材料的对话记录，载入后续消息并返回最新回复。", api: "@ole/ui/ai · AgentThread",
   },
   {
     id: "agent", canonicalId: "ai-message", title: "Agent 消息",
-    description: "阅读正文、公式与结构化内容，按当前消息状态提供操作。", api: "@ole/ui/ai · AgentMessage",
+    description: "阅读项目材料的回复和校验轨迹，复制、重新生成或编辑原消息。", api: "@ole/ui/ai · AgentMessage",
   },
   {
     id: "agent", canonicalId: "ai-prompt-suggestions", title: "提问建议",
-    description: "从最多三条建议选一条填入草稿，发送前仍可编辑。", api: "@ole/ui/ai · PromptSuggestions",
+    description: "从项目材料的提问建议中选一条填入草稿，编辑后再发送。", api: "@ole/ui/ai · PromptSuggestions",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

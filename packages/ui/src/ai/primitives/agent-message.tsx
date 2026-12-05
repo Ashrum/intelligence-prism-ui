@@ -7,10 +7,13 @@ import type {
   AgentMessage as AgentMessageModel, AgentMessageContentSlots, AgentMessagePart,
 } from "../agent-contract.js";
 import type { AgentPartRenderer } from "../contracts.js";
-import { Message, type MessageProps } from "../presentation.js";
+import { MessageFrame, type MessageProps } from "../presentation.js";
 
 export type AgentMessage = AgentMessageModel;
-export type AgentMessageProps = MessageProps;
+export interface AgentMessageProps extends MessageProps {
+  variant?: "conversation" | "default";
+  status?: ReactNode;
+}
 export type AgentMessageHeaderProps = ComponentProps<"div">;
 export type AgentMessageBodyProps = ComponentProps<"div">;
 export type AgentMessageActionsProps = MessageActionsProps;
@@ -43,9 +46,10 @@ function normalizeActionSlot(slot: ReactNode): ReactNode {
   return actions.length ? actions : null;
 }
 
-function AgentMessageView({ messageActions, className, ...props }: AgentMessageProps) {
-  return <Message
+function AgentMessageView({ variant = "conversation", messageActions, className, ...props }: AgentMessageProps) {
+  return <MessageFrame
     {...props}
+    conversation={variant === "conversation"}
     className={cn("tabular-nums", className)}
     messageActions={normalizeActionSlot(messageActions)}
   />;
