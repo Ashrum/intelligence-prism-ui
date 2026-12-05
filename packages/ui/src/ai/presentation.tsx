@@ -177,6 +177,15 @@ function ToolCallContent({ label, value }: { label: string; value: NonNullable<A
   </div>;
 }
 
+const toolStatusForeground: Record<AiStateTone, string> = {
+  neutral: "text-muted-foreground",
+  ai: "text-[color:var(--ole-accent-blue-text)]",
+  info: "text-info-text",
+  success: "text-success-text",
+  warning: "text-warning-text",
+  error: "text-destructive-foreground",
+};
+
 export function Tool(props: ToolProps) {
   return <ToolPresentation {...props} />;
 }
@@ -196,7 +205,7 @@ export function ToolPresentation({
   return <div data-slot="ai-tool" className="min-w-0">
     <Trace icon={icon} status={status && (statusAppearance === "badge"
       ? <AiStateChip tone={status.tone}>{status.label}</AiStateChip>
-      : <span className={cn("text-ui-hint", status.tone === "error" && "text-error-foreground")}>{status.label}</span>)} {...props}>{details}</Trace>
+      : <span className={cn("text-ui-hint", toolStatusForeground[status.tone ?? "neutral"])}>{status.label}</span>)} {...props}>{details}</Trace>
   </div>;
 }
 

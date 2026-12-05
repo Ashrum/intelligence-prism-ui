@@ -1,11 +1,11 @@
 import {
-  Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Menu, MenuItem, MenuPopup, MenuTrigger, PortalScope,
-  Tooltip, TooltipPopup, TooltipTrigger, type OleDensity,
+  Badge, Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, FocusTopBar, Menu, MenuItem, MenuPopup,
+  MenuTrigger, PortalScope, ToastPrimitive, ToastProvider, Tooltip, TooltipPopup, TooltipTrigger, type OleDensity,
 } from "@ole/ui";
-import { ArrowLeft, FileText, X } from "@ole/ui/icons";
-import { Ellipsis, Pencil } from "lucide-react";
+import { ArrowLeft, Ellipsis, FileText, X } from "@ole/ui/icons";
+import { Pencil } from "lucide-react";
 import {
-  AgentMessage, AgentThread, ApprovalGate, ConfidenceBadge, ExecutionTrace, PromptComposer, ToolCallCard,
+  AgentMessage, AgentThread, ApprovalGate, Attachment, ConfidenceBadge, ExecutionTrace, PromptComposer, ToolCallCard,
   type AgentActionView, type AgentAttemptIdentity, type AgentConfirmationIdentity, type AgentMessageAction,
   type ApprovalDecision, type ApprovalGateIntent, type BlastRadiusItem, type MessageScrollerHandle,
 } from "@ole/ui/ai";
@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import {
   advanceRun, attemptFor, decisionText, isActivePhase, makeSnapshot, makeSubmission,
   materialName, phaseFacts, projectFindings, resumeRun, samplePhases, stepDelay, stopRun,
-  type ProjectAttachment, type ProjectRun, type SamplePhase,
+  type ProjectAttachment, type ProjectPhase, type ProjectRun, type SamplePhase,
 } from "./agent-project-flow";
 import { ProjectEvidence } from "./agent-evidence-demo";
 import { AgentPlanDemo, projectPlanSteps } from "./agent-plan-demo";
@@ -29,6 +29,16 @@ const commands = [
 const sampleAttachment = { id: "project-material", name: materialName };
 const replyTitle = "桌面端首期交付";
 const replyIntro = "这份材料建议先聚焦桌面端核心链路，收口通用交互，再接入业务上下文。";
+
+const traceTitles = {
+  thinking: "梳理待回答事项",
+  retrieving: "正在检索项目材料",
+  analyzing: "正在核对交付范围与风险",
+  generating: "正在整理核心要点",
+  awaiting_human: "等待确认发送规则",
+  completed: "已整理项目材料",
+  stopped: "已停止，保留当前进度",
+} satisfies Record<ProjectPhase, string>;
 
 const approvalDecisions = [
   { id: "adopt-shortcut", label: "采用组合键", intent: "primary" },
@@ -50,18 +60,17 @@ function shortcutConfirmation(attempt: AgentAttemptIdentity): AgentConfirmationI
   return { run: attempt.run, confirmationId: "project-send-shortcut", version: "v1" };
 }
 
-function FileChip({ file, remove }: { file: ProjectAttachment; remove?: () => void }) {
-  return <span className="project-file-chip">
-    <FileText className="size-3.5 shrink-0" /><span>{file.name}</span>
-    {remove && <Button type="button" size="icon-xs" variant="ghost" aria-label={"移除 " + file.name}
-      onClick={remove}><X /></Button>}
-  </span>;
+function DraftAttachment({ file, remove }: { file: ProjectAttachment; remove: () => void }) {
+  return <Badge variant="outline" className="h-auto min-w-0 max-w-full justify-start whitespace-normal px-1.5 sm:h-auto">
+    <FileText className="size-3.5 shrink-0" /><span className="min-w-0 wrap-anywhere text-ui-meta">{file.name}</span>
+    <Button type="button" size="icon-xs" variant="ghost" aria-label={"移除 " + file.name} onClick={remove}><X /></Button>
+  </Badge>;
 }
 
 function ProjectResult({ count }: { count: number }) {
   const points = projectFindings.slice(1, count);
-  return <div className="project-response" data-project-response="">
-    <h2>{replyTitle}</h2>
+  return <div className="project-response text-read-body" data-project-response="">
+    <h2 className="text-ui-title">{replyTitle}</h2>
     <p data-project-finding="scope">{replyIntro}{" "}<ProjectEvidence /></p>
     {!!points.length && <ul>
       {points.map(({ id, label, text }) => <li key={id} data-project-finding={id}>
@@ -74,15 +83,13 @@ function ProjectResult({ count }: { count: number }) {
 }
 
 function ProjectTool({ run }: { run: ProjectRun }) {
-  if (run.phase === "thinking" || (!run.partCount && run.phase === "stopped")) return null;
-  if (run.phase === "generating") return <div className="project-tool">
-    <ToolCallCard state="error" title="附件重试记录" stateLabel="缺少记录" variant="subtle"
-      error={<ToolCallCard.Error>样例没有提供重试记录。已保留项目材料中的恢复要求。</ToolCallCard.Error>} />
-  </div>;
-  if (run.phase === "retrieving") return <div className="project-tool">
-    <ToolCallCard state="running" title="读取项目材料" stateLabel="读取中" variant="subtle"
-      input={<ToolCallCard.Input>{materialName}</ToolCallCard.Input>} />
-  </div>;
+  const materialPhase = run.phase === "stopped" ? run.resumePhase : run.phase;
+  if (!materialPhase || materialPhase === "thinking") return null;
+  if (materialPhase === "retrieving") {
+    if (run.phase === "stopped") return null;
+    return <ToolCallCard className="project-tool" state="running" title="读取项目材料"
+      stateLabel="读取中" variant="subtle" input={<ToolCallCard.Input>{materialName}</ToolCallCard.Input>} />;
+  }
   return <ToolCallCard className="project-tool" state="output-available" title="读取项目材料"
     stateLabel="资料摘要" tone="neutral" variant="subtle"
     output={<ToolCallCard.Output label={materialName}>
@@ -92,20 +99,18 @@ function ProjectTool({ run }: { run: ProjectRun }) {
 }
 
 function Question({ run }: { run: ProjectRun }) {
+  const { conversationId } = attemptFor(run).run;
   return <AgentMessage variant="conversation" align="end" aria-label="提问">
     <AgentMessage.Body>
       <p className="whitespace-pre-wrap">{run.request}</p>
       {!!run.attachments.length && <div className="project-question-files">
-        {run.attachments.map((file) => <FileChip file={file} key={file.id} />)}
+        {run.attachments.map((file) => <Attachment key={file.id} state="preview-unavailable" name={file.name}
+          identity={{ conversationId, messageId: "person-" + run.id,
+            fileId: file.id, version: file.id }} versionLabel="本地附件" />)}
       </div>}
-      {run.steer && <p className="text-sm whitespace-pre-wrap">{run.steer}</p>}
+      {run.steer && <p className="text-read-caption whitespace-pre-wrap">{run.steer}</p>}
     </AgentMessage.Body>
   </AgentMessage>;
-}
-
-function phaseTitle(run: ProjectRun) {
-  if (run.phase === "completed" || run.phase === "awaiting_human") return "查看过程";
-  return phaseFacts[run.phase].label;
 }
 
 function ProjectResponse({ run, actions, onResume, children }: {
@@ -115,12 +120,16 @@ function ProjectResponse({ run, actions, onResume, children }: {
   children?: ReactNode;
 }) {
   const display = run.phase === "completed" || run.phase === "stopped" ? run.phase : "running";
+  const traceTitle = traceTitles[run.phase];
   const plan = projectPlanSteps(run.phase, run.resumePhase);
   return <AgentMessage variant="conversation" align="start" aria-label="回复" messageActions={actions}>
     <AgentMessage.Body className="project-agent-body">
       <div className="project-trace-strip">
-        <ExecutionTrace state={display} title={phaseTitle(run)} variant="subtle" showState={false}>
-          <ExecutionTrace.Reasoning>先区分已给出的范围与风险，再单独记录需要用户决定的发送规则。</ExecutionTrace.Reasoning>
+        <ExecutionTrace state={display} title={traceTitle} variant="subtle" showState={false}
+          primary={isActivePhase(run.phase) ? { key: String(run.id), props: {
+            state: run.phase, label: traceTitle, motion: "static", announcement: "off",
+          } } : undefined}>
+          <ExecutionTrace.Reasoning>{phaseFacts[run.phase].detail}</ExecutionTrace.Reasoning>
           <ExecutionTrace.Plan><AgentPlanDemo steps={plan} /></ExecutionTrace.Plan>
         </ExecutionTrace>
         {run.phase === "stopped" && onResume && <Button type="button" size="xs" variant="outline"
@@ -146,7 +155,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
   const [history, setHistory] = useState<readonly ProjectRun[]>([]);
   const [draft, setDraft] = useState<ProjectDraft>({ text: "", attachments: [sampleAttachment] });
   const [edit, setEdit] = useState<ProjectDraft>();
-  const [feedback, setFeedback] = useState("");
+  const [toast] = useState(ToastPrimitive.createToastManager);
   const [sendKey, setSendKey] = useState<"desktop" | "mod-enter">("desktop");
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const nextRun = useRef(0);
@@ -197,7 +206,6 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
 
   function chooseSample(phase: SamplePhase) {
     setRun({ ...makeSnapshot(++nextRun.current, phase), playing: isActivePhase(phase) });
-    setFeedback("");
   }
 
   function addFiles(list: FileList | null) {
@@ -213,7 +221,6 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     setRun(makeSubmission(++nextRun.current, request, composing.attachments));
     if (edit) setEdit(undefined);
     else setDraft((current) => current.text === text ? { text: "", attachments: [] } : current);
-    setFeedback("");
     input.current?.focus({ preventScroll: true });
   }
 
@@ -243,6 +250,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     setRun((current) => current.id === run.id && current.phase === "awaiting_human"
       ? { ...current, decision: adopt ? "approve" : "deny", phase: "completed" } : current);
     if (adopt) setSendKey("mod-enter");
+    input.current?.focus({ preventScroll: true });
   }
 
   function messageActions(entry: ProjectRun) {
@@ -261,13 +269,12 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
         try {
           const points = projectFindings.slice(1, entry.partCount).map(({ label, text }) => label + "：" + text);
           await navigator.clipboard.writeText([replyTitle, replyIntro, ...points].join("\n"));
-          setFeedback("已复制回复");
+          toast.add({ title: "已复制回复", type: "success" });
         } catch {
-          setFeedback("复制失败");
+          toast.add({ title: "复制失败", description: "可选择回复文字手动复制。", type: "error" });
         }
       } else if (current && !waiting) {
         setRun(makeSubmission(++nextRun.current, entry.request, entry.attachments));
-        setFeedback("");
       }
     }} domainActions={current && !waiting && <Tooltip>
       <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label="编辑原消息"
@@ -275,15 +282,15 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
           setEdit({ text: entry.request, attachments: entry.attachments });
           input.current?.focus({ preventScroll: true });
         }} />}>
-        <Pencil className="size-4" />
+        <Pencil aria-hidden="true" focusable="false" strokeWidth={1.75} className="size-4" />
       </TooltipTrigger>
       <TooltipPopup>编辑原消息</TooltipPopup>
     </Tooltip>} />;
   }
 
-  const approval = (waiting || run.decision) && <ApprovalGate title="采用 ⌘/Ctrl + Enter 发送？"
+  const approval = (waiting || run.decision) && <ApprovalGate title={waiting ? "采用 ⌘/Ctrl + Enter 发送？" : "发送规则"}
     state={waiting ? "pending" : run.decision === "approve" ? "accepted" : "rejected"}
-    statusLabel={waiting ? "待确认" : "已记录"} target={confirmation} blastRadius={waiting ? approvalImpact : undefined}
+    target={confirmation} blastRadius={waiting ? approvalImpact : undefined}
     decisions={approvalDecisions} onDecision={decide} announcement="off">
     {waiting ? <Collapsible>
       <CollapsibleTrigger render={<Button size="xs" variant="ghost" />}>查看前后差异</CollapsibleTrigger>
@@ -299,69 +306,74 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
   return <div data-agent-project-workspace="" data-project-phase={run.phase} data-ole-context={theme}
     data-ole-density={density} className="project-chat">
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
-      <header className="project-chat-bar">
-        <div className="project-chat-title">
-          <Button size="icon-sm" variant="ghost" aria-label="返回画廊" render={<a href="/?group=agent" />}><ArrowLeft /></Button>
-          <h1>项目材料</h1>
+      <ToastProvider toastManager={toast}>
+        <div className="project-chat-header">
+          <div className="project-chat-column project-chat-bar">
+            <FocusTopBar back={<Button className="project-chat-back" size="icon-sm" variant="ghost"
+              aria-label="返回画廊" render={<a href="/?group=agent" />}><ArrowLeft /></Button>}
+              identity={<h1 className="text-read-title">项目材料</h1>}
+              actions={<div className="project-chat-menu">
+                {themeSelector}
+                <Menu>
+                  <MenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label="阶段样例" />}>
+                    <Ellipsis />
+                  </MenuTrigger>
+                  <MenuPopup align="end" aria-label="选择任务样例">
+                    {samplePhases.map((phase) => <MenuItem key={phase} onClick={() => chooseSample(phase)}>
+                      {phaseFacts[phase].label}
+                    </MenuItem>)}
+                  </MenuPopup>
+                </Menu>
+                <Button size="xs" variant="ghost" render={<a href={checkHref} />}>契约检查</Button>
+              </div>} />
+          </div>
         </div>
-        <div className="project-chat-menu">
-          {themeSelector}
-          <Menu>
-            <MenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label="阶段样例" />}>
-              <Ellipsis aria-hidden="true" />
-            </MenuTrigger>
-            <MenuPopup align="end" aria-label="选择任务样例">
-              {samplePhases.map((phase) => <MenuItem key={phase} onClick={() => chooseSample(phase)}>
-                {phaseFacts[phase].label}
-              </MenuItem>)}
-            </MenuPopup>
-          </Menu>
-          <Button size="xs" variant="ghost" render={<a href={checkHref} />}>契约检查</Button>
-        </div>
-      </header>
-      <main id="contract-flow" className="project-chat-thread" tabIndex={-1}>
-        <AgentThread className="h-full">
-          <AgentThread.Viewport ref={thread} variant="fill" conversationKey="project-material" ariaLabel="项目材料对话"
-            announcement="off" rows={rows} renderRow={(row) => <div className="project-chat-column" data-project-turn={row.speaker}>
-              {row.speaker === "person" ? <Question run={row.run} /> :
-                <ProjectResponse run={row.run} actions={messageActions(row.run)}
-                  onResume={row.run.id === run.id ? () => setRun(resumeRun) : undefined}>
-                  {row.run.id === run.id ? approval : row.run.decision && <p className="text-sm text-muted-foreground">{decisionText(row.run.decision)}</p>}
-                </ProjectResponse>}
-            </div>} />
-        </AgentThread>
-      </main>
-      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {feedback || (run.decision ? decisionText(run.decision) : phaseFacts[run.phase].label)}
-      </p>
-      <section id="contract-composer" tabIndex={-1} aria-label="消息输入" className="project-chat-composer">
-        <div className="project-chat-column">
-          <PromptComposer value={composing.text}
-            onValueChange={(text) => changeDraft((current) => ({ ...current, text }))} onSubmit={submit}
-            mentions={mentions} commands={commands} submitOnEnter={waiting ? "never" : sendKey}
-            generation={active ? { attempt, onStop: stop, onSteer: steer } : undefined}>
-            {!!composing.attachments.length && <PromptComposer.Attachments className="project-draft-files">
-              {composing.attachments.map((file) => <FileChip key={file.id} file={file}
-                remove={() => changeDraft((current) => ({ ...current, attachments: current.attachments.filter(({ id }) => id !== file.id) }))} />)}
-            </PromptComposer.Attachments>}
-            <PromptComposer.Input ref={input} aria-label="消息草稿" rows={2} placeholder="继续追问…" />
-            <PromptComposer.CommandMenu />
-            <PromptComposer.Toolbar className="project-input-tools">
-              <input type="file" multiple hidden ref={upload} aria-label="选择附件"
-                onChange={(event) => { addFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
-              <PromptComposer.AttachmentTrigger aria-label="添加附件" onClick={() => upload.current?.click()} />
-              <PromptComposer.CommandTrigger kind="mention" aria-label="引用资料" title="引用资料" />
-              <PromptComposer.CommandTrigger kind="command" aria-label="打开指令" title="打开指令" />
-              <div className="project-input-send">
-                {edit ? <Button size="xs" type="button" variant="ghost" onClick={() => setEdit(undefined)}>取消编辑</Button>
-                  : active && draft.text.trim() && <PromptComposer.Steer>补充方向</PromptComposer.Steer>}
-                <PromptComposer.Submit disabled={waiting} />
-              </div>
-            </PromptComposer.Toolbar>
-          </PromptComposer>
-        </div>
-      </section>
-      <div ref={setPortalHost} />
+        <main id="contract-flow" className="project-chat-thread" tabIndex={-1}>
+          <AgentThread className="h-full">
+            <AgentThread.Viewport ref={thread} variant="fill" conversationKey="project-material" ariaLabel="项目材料对话"
+              announcement="off" rows={rows} renderRow={(row) => <div className="project-chat-column" data-project-turn={row.speaker}>
+                {row.speaker === "person" ? <Question run={row.run} /> :
+                  <ProjectResponse run={row.run} actions={messageActions(row.run)}
+                    onResume={row.run.id === run.id ? () => setRun(resumeRun) : undefined}>
+                    {row.run.id === run.id ? approval : row.run.decision && <p className="text-ui-meta text-muted-foreground">{decisionText(row.run.decision)}</p>}
+                  </ProjectResponse>}
+              </div>} />
+          </AgentThread>
+        </main>
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          {run.decision ? decisionText(run.decision) : phaseFacts[run.phase].label}
+        </p>
+        <section id="contract-composer" tabIndex={-1} aria-label="消息输入" className="project-chat-composer">
+          <div className="project-chat-column">
+            <PromptComposer value={composing.text}
+              onValueChange={(text) => changeDraft((current) => ({ ...current, text }))} onSubmit={submit}
+              mentions={mentions} commands={commands} submitOnEnter={waiting ? "never" : sendKey}
+              generation={active ? { attempt, onStop: stop, onSteer: steer } : undefined}>
+              {!!composing.attachments.length && <PromptComposer.Attachments className="project-draft-files">
+                {composing.attachments.map((file) => <DraftAttachment key={file.id} file={file} remove={() => {
+                  changeDraft((current) => ({ ...current, attachments: current.attachments.filter(({ id }) => id !== file.id) }));
+                  input.current?.focus({ preventScroll: true });
+                }} />)}
+              </PromptComposer.Attachments>}
+              <PromptComposer.Input ref={input} aria-label="消息草稿" rows={2} placeholder="继续追问…" />
+              <PromptComposer.CommandMenu />
+              <PromptComposer.Toolbar className="project-input-tools">
+                <input type="file" multiple hidden ref={upload} aria-label="选择附件"
+                  onChange={(event) => { addFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
+                <PromptComposer.AttachmentTrigger aria-label="添加附件" onClick={() => upload.current?.click()} />
+                <PromptComposer.CommandTrigger kind="mention" aria-label="引用资料" title="引用资料" />
+                <PromptComposer.CommandTrigger kind="command" aria-label="打开指令" title="打开指令" />
+                <div className="project-input-send">
+                  {edit ? <Button size="xs" type="button" variant="ghost" onClick={() => setEdit(undefined)}>取消编辑</Button>
+                    : active && draft.text.trim() && <PromptComposer.Steer>补充方向</PromptComposer.Steer>}
+                  <PromptComposer.Submit variant={active ? "default" : "ai"} disabled={waiting} />
+                </div>
+              </PromptComposer.Toolbar>
+            </PromptComposer>
+          </div>
+        </section>
+        <div ref={setPortalHost} />
+      </ToastProvider>
     </PortalScope>
   </div>;
 }

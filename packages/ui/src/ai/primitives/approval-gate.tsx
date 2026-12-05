@@ -180,7 +180,7 @@ function ApprovalGateView({
   return <ApprovalContext.Provider value={{ decisions, actionable, busy, confirmDestructive, reasonLabel, decide }}>
     <ConfirmationFrame title={title} slot="ai-approval-gate" statusLabel={statusLabel ?? status.label}
       announcement={announcement} tone={status.tone} busy={busy}
-      className={cn(state === "pending" && "border-s-2 border-s-warning-foreground", className)}
+      className={cn(state === "pending" && "border-s-2 border-s-warning-border", className)}
       actions={actions === undefined ? <Actions /> : actions}>
       {children}
       {blastRadius?.length ? <BlastRadius items={blastRadius} /> : null}

@@ -17,14 +17,14 @@ function Trigger({
 }: EvidencePopoverTriggerProps) {
   return <PopoverTrigger data-slot="ai-evidence-trigger" openOnHover={openOnHover} delay={delay} closeDelay={closeDelay}
     className={className} render={render ?? <Button type="button" variant="secondary" size="xs"
-      className="h-auto min-h-6 max-w-full min-w-0 whitespace-normal wrap-anywhere text-start" />} {...props} />;
+      className="h-auto min-h-6 min-w-6 max-w-full whitespace-normal wrap-anywhere text-start" />} {...props} />;
 }
 
 function Content({ title, description, children, className, align = "start", ...props }: EvidencePopoverContentProps) {
   return <PopoverPopup data-slot="ai-evidence-popover" align={align}
     className={cn("w-64 max-w-(--available-width) motion-reduce:transition-none", className)} {...props}>
     <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-      <PopoverTitle className="text-ui-body">{title}</PopoverTitle>
+      <PopoverTitle className="text-ui-body leading-[var(--ole-typography-scale-ui-control-line-height)]">{title}</PopoverTitle>
       {description != null && <PopoverDescription className="text-ui-hint">{description}</PopoverDescription>}
       {children}
     </div>

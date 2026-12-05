@@ -2,12 +2,26 @@ import { Button, Dialog, DialogPopup, DialogTitle, DialogTrigger, Kbd } from "@o
 import { Keyboard, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { GalleryCommandButton } from "./gallery-command";
+import { GalleryTooltip } from "./gallery-tooltip";
 import { shortcutSpecimens } from "./gallery-featured";
 import { gallerySearchChord, hasOpenModal, isEditableShortcutTarget } from "./gallery-keyboard";
 import { entryForCanonicalId, type GalleryEntry } from "./gallery-routes";
 import type { GalleryTheme } from "./gallery-shell";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import "./gallery-desktop-header.css";
+
+export function GalleryThemeButton({ theme, onThemeChange }: {
+  theme: GalleryTheme;
+  onThemeChange: (theme: GalleryTheme) => void;
+}) {
+  const nextTheme = theme === "light" ? "dark" : "light";
+  const ThemeIcon = theme === "light" ? Moon : Sun;
+  const label = nextTheme === "dark" ? "切换深色主题" : "切换浅色主题";
+  return <GalleryTooltip description={label} trigger={<Button size="icon-sm" variant="ghost"
+    className="gallery-desktop-header-icon" aria-label={label} onClick={() => onThemeChange(nextTheme)} />}>
+    <ThemeIcon aria-hidden="true" />
+  </GalleryTooltip>;
+}
 
 export function GalleryDesktopHeader({
   theme, onThemeChange, homeHref, onHomeClick, menuTrigger, searchRef,
@@ -26,8 +40,6 @@ export function GalleryDesktopHeader({
 }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const helpTrigger = useRef<HTMLButtonElement>(null);
-  const nextTheme = theme === "light" ? "dark" : "light";
-  const ThemeIcon = theme === "light" ? Moon : Sun;
   const { uiVersion, revision, baseRevision } = sceneSource;
   const sha = revision ?? baseRevision;
 
@@ -86,10 +98,7 @@ export function GalleryDesktopHeader({
           </dl>
         </DialogPopup>
       </Dialog>
-      <Button size="icon-sm" variant="ghost" className="gallery-desktop-header-icon"
-        aria-label={nextTheme === "dark" ? "切换深色主题" : "切换浅色主题"}
-        title={nextTheme === "dark" ? "切换深色主题" : "切换浅色主题"}
-        onClick={() => onThemeChange(nextTheme)}><ThemeIcon aria-hidden="true" /></Button>
+      <GalleryThemeButton theme={theme} onThemeChange={onThemeChange} />
     </div>
   </header>;
 }

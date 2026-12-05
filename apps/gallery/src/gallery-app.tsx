@@ -5,11 +5,12 @@ import { GallerySelect } from "./gallery-select";
 import { GalleryReview } from "./gallery-index";
 import { GalleryLibrary } from "./gallery-library";
 import { GalleryOverview } from "./gallery-overview";
+import { GalleryThemeButton } from "./gallery-desktop-header";
 import { GalleryDocumentationShell } from "./gallery-documentation-shell";
 import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import {
-  galleryLocationHref, isAgentExperienceVariant, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
+  galleryLocationChange, galleryLocationHref, isAgentExperienceVariant, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
 import { isStageId } from "./b-stage-routes";
 const StagePreview = lazy(() => import("./b-stage-preview"));
@@ -63,8 +64,11 @@ export function App() {
   const url = new URL(href);
   const route = readGalleryRoute(url);
   const embedded = (route.kind === "fixture" || route.kind === "agent-example" || route.kind === "stage") && route.embedded;
-  const [theme, setTheme] = useState(() => embedded || route.kind === "agent-contract" && url.searchParams.has("theme")
-    ? readEmbeddedDisplay(url.searchParams).theme : initialTheme());
+  const routeTheme = route.kind === "agent-contract" ? url.searchParams.get("theme") : null;
+  const [theme, setTheme] = useState(() => {
+    if (embedded) return readEmbeddedDisplay(url.searchParams).theme;
+    return routeTheme === "light" || routeTheme === "dark" ? routeTheme : initialTheme();
+  });
   const [density, setDensity] = useState<OleDensity>(() => embedded ? readEmbeddedDisplay(url.searchParams).density
     : readPreference(densityKey) === "compact" ? "compact" : "default");
 
@@ -91,6 +95,12 @@ export function App() {
   function changeTheme(next: Theme) {
     setTheme(next);
     savePreference(themeKey, next);
+    if (routeTheme !== null && routeTheme !== next) {
+      const nextUrl = new URL(url);
+      nextUrl.searchParams.set("theme", next);
+      window.history.replaceState(window.history.state, "", nextUrl);
+      window.dispatchEvent(new Event(galleryLocationChange));
+    }
   }
   function changeDensity(next: OleDensity) {
     setDensity(next);
@@ -123,7 +133,7 @@ export function App() {
     if (!checking) {
       return <Suspense fallback={<p role="status">正在加载对话…</p>}>
         <AgentProjectWorkspace theme={theme} density={density} checkHref={modeHref}
-          themeSelector={<GallerySelect label="主题" size="sm" options={themes} value={theme} onValueChange={changeTheme} />} />
+          themeSelector={<GalleryThemeButton theme={theme} onThemeChange={changeTheme} />} />
       </Suspense>;
     }
     return <GalleryPreview theme={theme} density={density} title="契约检查" preferences={<>

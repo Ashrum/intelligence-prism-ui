@@ -143,19 +143,19 @@
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/message.tsx",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "b57f3c9921ceb0695cb8164c7be8ce229519f2b485b95923bb980a5e39e11c72",
-      "targetSha256": "941c0943f569c677cfb64027dcc44090e72be665eb04d9f8cb1999db7a48ad71"
+      "targetSha256": "ff1f20909c5bba8568db5b9f8700fdce4e3c6489d11fb564c78296177062f5fa"
     },
     {
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/trace.tsx",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "39aa939c4845029793d98bb9f4d9814686be0198ccee257cc198da276294ca79",
-      "targetSha256": "941c0943f569c677cfb64027dcc44090e72be665eb04d9f8cb1999db7a48ad71"
+      "targetSha256": "ff1f20909c5bba8568db5b9f8700fdce4e3c6489d11fb564c78296177062f5fa"
     },
     {
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/code-block.tsx",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "66ae50e6a08ca54a0ffd8be7f71cb4f60002a0e0cb592910d85e8e2d839cca0a",
-      "targetSha256": "941c0943f569c677cfb64027dcc44090e72be665eb04d9f8cb1999db7a48ad71"
+      "targetSha256": "ff1f20909c5bba8568db5b9f8700fdce4e3c6489d11fb564c78296177062f5fa"
     },
     {
       "origin": "https://raw.githubusercontent.com/shadcn-ui/ui/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/message-scroller.tsx",
@@ -167,19 +167,19 @@
       "origin": "https://ui.shadcn.com/docs/ai-elements/base/tool.md",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "480b8a44505a7ecd953377628b25e5aea34a3127ef0610d8b5b1a57fdac2696e",
-      "targetSha256": "941c0943f569c677cfb64027dcc44090e72be665eb04d9f8cb1999db7a48ad71"
+      "targetSha256": "ff1f20909c5bba8568db5b9f8700fdce4e3c6489d11fb564c78296177062f5fa"
     },
     {
       "origin": "https://ui.shadcn.com/docs/ai-elements/base/confirmation.md",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "2b09743e1fa7e3a4861cf013e5dff68653348a8cce580b3c5e268da344cb6e6d",
-      "targetSha256": "941c0943f569c677cfb64027dcc44090e72be665eb04d9f8cb1999db7a48ad71"
+      "targetSha256": "ff1f20909c5bba8568db5b9f8700fdce4e3c6489d11fb564c78296177062f5fa"
     },
     {
       "origin": "https://ui.shadcn.com/docs/ai-elements/base/inline-citation.md",
       "target": "packages/ui/src/ai/presentation.tsx",
       "sourceSha256": "7c251ee6b5b9a8f35dc44f102a43af35f79c6c7171889e1b76211c45206ddcf2",
-      "targetSha256": "941c0943f569c677cfb64027dcc44090e72be665eb04d9f8cb1999db7a48ad71"
+      "targetSha256": "ff1f20909c5bba8568db5b9f8700fdce4e3c6489d11fb564c78296177062f5fa"
     }
   ]
 }

@@ -8,23 +8,52 @@
   font-family: var(--ole-typography-font-family-sans);
 }
 
-.project-chat-bar,
-.project-chat-title,
+.project-chat-header,
+.project-chat-composer {
+  /* Match the thread viewport’s reserved scrollbar gutter. */
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.project-chat-header {
+  position: relative;
+  block-size: 3.25rem;
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  background: var(--ole-surface-layer-1);
+}
+
+.project-chat-bar {
+  position: relative;
+  block-size: 100%;
+}
+
+.project-chat-bar > header {
+  position: static;
+  block-size: 100%;
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+}
+
 .project-chat-menu {
   display: flex;
   align-items: center;
   gap: var(--ole-spacing-8);
+  padding-block: var(--ole-spacing-4);
 }
 
-.project-chat-bar {
-  justify-content: space-between;
-  min-block-size: 3.25rem;
-  padding-inline: var(--ole-spacing-16);
-}
+@media (min-width: 54rem) {
+  .project-chat-bar > header {
+    gap: 0;
+  }
 
-.project-chat-title h1 {
-  font-size: var(--ole-typography-scale-ui-control-font-size);
-  font-weight: 600;
+  .project-chat-back {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: calc(100% - var(--ole-spacing-16) + var(--ole-spacing-8));
+    translate: 0 -50%;
+  }
 }
 
 .project-chat-thread {
@@ -67,21 +96,11 @@
 .project-tool {
   min-inline-size: 0;
   max-inline-size: 100%;
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-md);
 }
 
 .project-response {
   display: grid;
   gap: var(--ole-spacing-12);
-  font-size: var(--ole-typography-scale-reading-body-font-size);
-  line-height: var(--ole-typography-scale-reading-body-line-height);
-}
-
-.project-response h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.4;
 }
 
 .project-response ul {
@@ -99,18 +118,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--ole-spacing-6);
-}
-
-.project-file-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ole-spacing-4);
-  max-inline-size: 100%;
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-md);
-  padding: var(--ole-spacing-2) var(--ole-spacing-6);
-  font-size: var(--ole-typography-scale-metadata-font-size);
-  overflow-wrap: anywhere;
 }
 
 .project-input-tools {
