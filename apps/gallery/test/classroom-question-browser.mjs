@@ -73,14 +73,18 @@ test("the default question bank shows six subjects and preserves question action
     await superscript.waitFor();
     assert.equal(await superscript.evaluate((element) => element.namespaceURI), "http://www.w3.org/1998/Math/MathML");
     assert.equal(await details(first).getAttribute("aria-expanded"), "false");
+    assert.equal(await first.locator("[data-correct-option]").count(), 0);
 
     await details(first).press("Enter");
     await first.getByRole("tab", { name: "答案与解析", selected: true }).waitFor();
     await panel.getByText("参考答案", { exact: true }).waitFor();
     await panel.getByText("A", { exact: true }).waitFor();
+    await panel.getByText("3", { exact: true }).waitFor();
+    await first.locator("[data-correct-option]").getByText("3", { exact: true }).waitFor();
     await panel.getByText(/一般形式/).waitFor();
 
     await first.getByRole("tab", { name: "教学定位" }).click();
+    assert.equal(await first.locator("[data-correct-option]").count(), 0);
     await panel.getByText("一元二次方程的概念", { exact: true }).waitFor();
     await panel.getByText("21.1 一元二次方程", { exact: true }).waitFor();
 
@@ -113,6 +117,10 @@ test("the default question bank shows six subjects and preserves question action
       await selectOption(page, bank, "学科", subject);
       await card(ids[0]).waitFor();
       assert.deepEqual(await cards.evaluateAll((items) => items.map((item) => item.dataset.questionId)), ids);
+      if (subject === "英语") {
+        await card(ids[0]).getByText("Why did Mia join the club?", { exact: true }).waitFor();
+        assert.match(await card(ids[0]).locator("[data-question-material]").innerText(), /^Read: Mia joined/);
+      }
       assert.equal(await bank.getByRole("button", { name: /^移出试题篮/, pressed: true }).count(), 0);
     }
     await more(card("hs-geography-12-q1")).click();

@@ -5,12 +5,13 @@ import {
 } from "@ole/ui";
 import { Check, ChevronDown, MoreHorizontal, Plus, Star } from "lucide-react";
 import { GallerySelect } from "./gallery-select";
-import { bankQuestions, questionSubjects, type BankQuestion } from "./question-bank-examples";
+import { bankQuestions, bankReadingParts, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { renderBankMathText } from "./question-bank-text";
 import "./question-bank-specimen.css";
 
-function QuestionBankDetails({ question, tab, onTabChange, renderText }: {
+function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderText }: {
   question: BankQuestion;
+  answerOption?: NonNullable<BankQuestion["options"]>[number];
   tab: string;
   onTabChange: (tab: string) => void;
   renderText: (text: string) => ReactNode;
@@ -27,7 +28,14 @@ function QuestionBankDetails({ question, tab, onTabChange, renderText }: {
         <dl className="question-bank-specimen__solution grid min-w-0 gap-4">
           <div className="question-bank-specimen__answer grid min-w-0 gap-x-4 gap-y-1 rounded-lg bg-success px-3.5 py-2.5 text-success-foreground">
             <dt className="text-ui-meta font-medium text-success-foreground">参考答案</dt>
-            <dd className="whitespace-pre-wrap wrap-anywhere text-read-body font-semibold">{renderText(question.answer)}</dd>
+            <dd className="min-w-0 whitespace-pre-wrap wrap-anywhere text-read-body font-semibold">
+              {answerOption ? (
+                <span className="flex min-w-0 items-baseline gap-3">
+                  <span className="shrink-0 font-mono">{answerOption.id}</span>
+                  <span className="min-w-0" lang={question.subject === "英语" ? "en" : undefined}>{renderText(answerOption.content)}</span>
+                </span>
+              ) : renderText(question.answer)}
+            </dd>
           </div>
           <div className="grid min-w-0 gap-0.5 px-0.5">
             <dt className="text-ui-meta text-muted-foreground">解析</dt>
@@ -72,6 +80,11 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
   const accessibleTitle = `第 ${index + 1} 题 · ${question.title}`;
   const bodyLanguage = question.subject === "英语" ? "en" : undefined;
   const renderText = question.subject === "数学" ? renderBankMathText : String;
+  const { prompt, passage } = bankReadingParts(question);
+  const answerId = question.answer.trim().normalize("NFKC").toUpperCase();
+  const answerOption = question.response === "single" ? question.options?.find(({ id }) => id === answerId) : undefined;
+  const showAnswer = open && tab === "answer";
+  const compactOptions = question.options?.length === 4 && question.options.every(({ content }) => /^[-+−]?\d+(?:\.\d+)?$/.test(content.trim()));
 
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} className="min-w-0">
@@ -80,10 +93,10 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
         <header className="question-bank-specimen__header min-w-0 text-ui-meta text-muted-foreground">
           <h3 id={headingId} className="sr-only">{accessibleTitle}</h3>
           <div className="flex min-w-0 items-center gap-2.5">
-            <span aria-hidden="true" className="question-bank-specimen__index rounded-md bg-primary font-mono font-medium text-primary-foreground tabular-nums">
+            <span aria-hidden="true" className="question-bank-specimen__index rounded-md font-mono font-medium tabular-nums">
               {String(index + 1).padStart(2, "0")}
             </span>
-            <span className="font-semibold whitespace-nowrap text-primary">{question.kind}</span>
+            <span className="question-bank-specimen__kind font-semibold whitespace-nowrap">{question.kind}</span>
           </div>
           <div className="question-bank-specimen__metadata flex shrink-0 items-center gap-2.5 whitespace-nowrap sm:gap-4">
             <span>{question.difficulty}</span>
@@ -92,15 +105,23 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
           <span className="question-bank-specimen__topic min-w-0 wrap-anywhere">{question.knowledge}</span>
         </header>
         <div className="question-bank-specimen__copy min-w-0 text-read-body text-foreground">
-          <p lang={bodyLanguage} className="question-bank-specimen__stem whitespace-pre-wrap wrap-anywhere text-ui-title">{renderText(question.stem)}</p>
+          <p lang={bodyLanguage} className="question-bank-specimen__stem whitespace-pre-wrap wrap-anywhere font-sans text-ui-title">{renderText(prompt)}</p>
+          {passage && <p lang={bodyLanguage} data-question-material=""
+            className="question-bank-specimen__material mt-2.5 border-s-2 border-border py-0.5 ps-3 font-sans text-read-body whitespace-pre-wrap wrap-anywhere">
+            {renderText(passage)}
+          </p>}
           {question.options && (
-            <ol aria-label="题目选项（只读）" className="question-bank-specimen__options mt-4 grid list-none gap-x-7 gap-y-2">
-              {question.options.map(({ id, content }) => (
-                <li key={id} className="flex min-w-0 items-start gap-3">
-                  <span className="question-bank-specimen__option-key shrink-0 rounded-md bg-muted font-mono text-ui-meta font-medium text-muted-foreground">{id}</span>
-                  <span lang={bodyLanguage} className="min-w-0 whitespace-pre-wrap wrap-anywhere">{content}</span>
-                </li>
-              ))}
+            <ol aria-label="题目选项（只读）" data-compact={compactOptions || undefined}
+              className="question-bank-specimen__options mt-4 grid list-none gap-x-5 gap-y-1.5">
+              {question.options.map(({ id, content }) => {
+                const correct = showAnswer && answerOption?.id === id;
+
+                return <li key={id} data-correct-option={correct || undefined} className="question-bank-specimen__option min-w-0 rounded-md">
+                  <span className="question-bank-specimen__option-key rounded-sm font-mono text-ui-meta font-medium text-muted-foreground">{id}</span>
+                  <span lang={bodyLanguage} className="min-w-0 whitespace-pre-wrap wrap-anywhere">{renderText(content)}</span>
+                  {correct && <><Check aria-hidden="true" className="size-3.5 self-center" /><span className="sr-only">正确答案</span></>}
+                </li>;
+              })}
             </ol>
           )}
         </div>
@@ -108,7 +129,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
           <ToolbarGroup>
             <CollapsibleTrigger render={<ToolbarButton render={<Button variant="ghost" size="sm" />} />}
               aria-label={`${accessibleTitle}详情`}>
-              <ChevronDown aria-hidden="true" className={open ? "rotate-180" : undefined} />详情
+              <ChevronDown aria-hidden="true" className={open ? "rotate-180" : undefined} />{open ? "收起详情" : "查看详情"}
             </CollapsibleTrigger>
           </ToolbarGroup>
           <ToolbarGroup className="ms-auto min-w-0 flex-wrap justify-end">
@@ -134,7 +155,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
         </Toolbar>
         <CollapsiblePanel className="motion-reduce:transition-none">
           <div className="question-bank-specimen__details mt-3 min-w-0 rounded-xl bg-background px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
-            <QuestionBankDetails question={question} tab={tab} onTabChange={setTab} renderText={renderText} />
+            <QuestionBankDetails question={question} answerOption={answerOption} tab={tab} onTabChange={setTab} renderText={renderText} />
           </div>
         </CollapsiblePanel>
       </Card>

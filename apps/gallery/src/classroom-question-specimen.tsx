@@ -1,7 +1,7 @@
 import { lazy, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, Card, CardFooter, CardHeader, CardPanel, CardTitle } from "@ole/ui";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { bankQuestions, questionSubjects } from "./question-bank-examples";
+import { bankQuestions, bankReadingParts, questionSubjects } from "./question-bank-examples";
 import { GallerySelect } from "./gallery-select";
 import { renderBankMathText } from "./question-bank-text";
 
@@ -45,6 +45,7 @@ function ClassroomReview() {
   const [reveal, setReveal] = useState<Reveal>("prompt");
   const questions = projectionQuestions.filter((item) => item.subject === subject);
   const question = questions[questionIndex]!;
+  const { prompt, passage } = bankReadingParts(question);
   const formatText = subject === "数学" ? renderBankMathText : (text: string) => text;
   const answerVisible = reveal !== "prompt";
   const explanationVisible = reveal === "analysis";
@@ -77,14 +78,16 @@ function ClassroomReview() {
             setQuestionIndex(0);
             setReveal("prompt");
           }} />
-          <span className="font-medium text-info-foreground">{question.kind}</span>
+          <span className="font-medium text-[var(--ole-accent-blue-subtle-fg)]">{question.kind}</span>
           <span className="tabular-nums">第 {questionIndex + 1} / {questions.length} 题</span>
           <span className="ms-auto tabular-nums">{question.points} 分</span>
         </div>
         <CardTitle render={<h3 ref={heading} tabIndex={-1} />}
           className="rounded-sm text-read-title focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card">
-          <span className="sr-only">第 {questionIndex + 1} 题：</span><span lang={subject === "英语" ? "en" : undefined}>{formatText(question.stem)}</span>
+          <span className="sr-only">第 {questionIndex + 1} 题：</span><span lang={subject === "英语" ? "en" : undefined}>{formatText(prompt)}</span>
         </CardTitle>
+        {passage && <p lang={subject === "英语" ? "en" : undefined}
+          className="max-w-prose border-s-2 border-[var(--ole-accent-blue-ui)] ps-4 text-read-body">{passage}</p>}
       </CardHeader>
       <CardPanel className="px-5 sm:px-8">
         {question.options && <ul role="list" aria-label="选项" className="grid grid-cols-2 gap-x-6 gap-y-2 text-read-body tabular-nums">

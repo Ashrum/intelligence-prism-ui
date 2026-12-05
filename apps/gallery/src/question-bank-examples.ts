@@ -6,6 +6,7 @@ export type BankQuestion = {
   kind: string
   response: 'single' | 'fill' | 'long'
   stem: string
+  promptStartsAt?: string
   points: number
   difficulty: string
   source: string
@@ -68,6 +69,7 @@ export const bankQuestions: readonly BankQuestion[] = [
     kind: '解答题',
     response: 'long',
     stem: '调查材料：图书室有 80 个座位，晚间平均到馆 50 人；受访学生中 70% 希望周末开放。写一条有边界的建议。',
+    promptStartsAt: '写一条',
     points: 5,
     difficulty: '巩固',
     source: 'OLE 原创题目 · 非教材原题',
@@ -85,6 +87,7 @@ export const bankQuestions: readonly BankQuestion[] = [
     kind: '单选题',
     response: 'single',
     stem: 'Read: Mia joined the reading club because she wanted to discuss books with other students. Why did Mia join the club?',
+    promptStartsAt: 'Why did',
     points: 5,
     difficulty: '基础',
     source: 'OLE 原创题目 · 非教材原题',
@@ -142,6 +145,7 @@ export const bankQuestions: readonly BankQuestion[] = [
     kind: '单选题',
     response: 'single',
     stem: '材料甲描述“主要依据血缘继承官位”，材料乙描述“通过规定考试选拔官员”。比较时最直接可见的差异是',
+    promptStartsAt: '比较时',
     points: 5,
     difficulty: '基础',
     source: 'OLE 原创题目 · 非教材原题',
@@ -182,3 +186,11 @@ export const bankQuestions: readonly BankQuestion[] = [
 ]
 
 export const questionSubjects = Object.fromEntries(bankQuestions.map(({ subject }) => [subject, subject]))
+
+// The workbench stores the reading passage and the task in a single string.
+// Only split at an explicit editorial boundary, so notation and punctuation survive intact.
+export function bankReadingParts(question: Pick<BankQuestion, 'stem' | 'promptStartsAt'>): { prompt: string; passage?: string } {
+  const boundary = question.promptStartsAt ? question.stem.indexOf(question.promptStartsAt) : -1
+  if (boundary <= 0) return { prompt: question.stem }
+  return { prompt: question.stem.slice(boundary), passage: question.stem.slice(0, boundary).trimEnd() }
+}

@@ -14,12 +14,17 @@
   gap: .5rem 1rem;
 }
 
-.question-bank-specimen__index,
-.question-bank-specimen__option-key {
+.question-bank-specimen__index {
   display: inline-grid;
   place-items: center;
   inline-size: 1.5rem;
   block-size: 1.5rem;
+  background: var(--ole-accent-blue-subtle-bg);
+  color: var(--ole-accent-blue-subtle-fg);
+}
+
+.question-bank-specimen__kind {
+  color: var(--ole-accent-blue-subtle-fg);
 }
 
 .question-bank-specimen__metadata {
@@ -39,13 +44,36 @@
   text-wrap: pretty;
 }
 
+.question-bank-specimen__material {
+  max-inline-size: 37rem;
+  text-wrap: pretty;
+}
+
 .question-bank-specimen__options {
   max-inline-size: 37rem;
   grid-template-columns: minmax(0, 1fr);
 }
 
+.question-bank-specimen__option {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr) .875rem;
+  align-items: baseline;
+  column-gap: .5rem;
+  padding: .125rem .375rem;
+}
+
 .question-bank-specimen__option-key {
-  margin-block-start: .125rem;
+  text-align: center;
+}
+
+.question-bank-specimen__option[data-correct-option] {
+  background: var(--ole-feedback-success-subtle-bg);
+  color: var(--ole-feedback-success-subtle-fg);
+}
+
+.question-bank-specimen__option[data-correct-option] .question-bank-specimen__option-key {
+  background: var(--ole-surface-layer-1);
+  color: inherit;
 }
 
 .question-bank-specimen__actions {
@@ -95,6 +123,14 @@
   line-height: var(--ole-typography-scale-reading-body-line-height);
 }
 
+@container question-bank-card (min-width: 15rem) {
+  .question-bank-specimen__options[data-compact] {
+    inline-size: fit-content;
+    grid-template-columns: repeat(2, minmax(4.25rem, max-content));
+    column-gap: .5rem;
+  }
+}
+
 @container question-bank-card (min-width: 28rem) {
   .question-bank-specimen__header {
     grid-template-columns: max-content minmax(0, 1fr) auto;
@@ -111,6 +147,10 @@
 
   .question-bank-specimen__options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .question-bank-specimen__options[data-compact] {
+    grid-template-columns: repeat(4, minmax(4.25rem, max-content));
   }
 }
 

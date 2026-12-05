@@ -515,7 +515,7 @@ const classroomQuestionExample: GalleryExample = {
   id: "classroom-question", label: "题目卡片", sample: demo("question-bank-specimen"), href: "./#classroom-question",
   exports: specimenProfiles["classroom-question"]!.components,
   action: "按学科查看、收藏或加入试题篮，在题面下核对答案与解析、教学定位、题目档案。新建题目预览可切换学生和教师视角。",
-  states: "题库题卡覆盖单选、填空、解答。新建题目预览覆盖多选、判断、材料复合。课堂讲评可按学科切题，逐步揭示答案和解析。",
+  states: "题库题卡覆盖单选、填空、解答。新建题目预览覆盖多选、判断、材料复合。单选题讲评可就地标出正确选项，填空和解答题可分步揭示答案与解析。",
   implementation: [
     "apps/gallery/src/question-bank-examples.ts", "apps/gallery/src/question-bank-specimen.css", demo("question-bank-text"),
     demo("question-create-preview-specimen"), demo("classroom-question-specimen"), demo("gallery-select"),

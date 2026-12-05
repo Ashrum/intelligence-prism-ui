@@ -90,7 +90,7 @@ const questions = {
 function AnswerDetails({ answer, explanation, math = false }: Solution & { math?: boolean }) {
   return (
     <dl data-question-create-answer="" className="grid min-w-0 gap-3 pt-1">
-      <div className="rounded-lg bg-info px-4 py-3 text-info-foreground">
+      <div className="rounded-lg bg-success px-4 py-3 text-success-foreground">
         <dt className="text-ui-meta">参考答案</dt>
         <dd className="mt-1 wrap-anywhere text-read-body font-medium">{math ? renderBankMathText(answer) : answer}</dd>
       </div>
@@ -109,12 +109,12 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
     return (
       <div className="grid min-w-0 gap-6">
         <section data-question-create-material="" aria-label="公共材料"
-          className="grid min-w-0 gap-3 rounded-lg border border-border px-4 py-4 sm:px-5">
+          className="grid min-w-0 gap-3 rounded-lg bg-muted px-4 py-4 sm:px-5">
           <h4 className="text-ui-action font-semibold">公共材料</h4>
           <p className="wrap-anywhere text-read-body">{renderBankMathText(question.material)}</p>
           <Table aria-label="售价提高与每天销售量" className="max-w-md tabular-nums">
             <TableHeader>
-              <TableRow className="bg-muted hover:bg-muted">
+              <TableRow className="bg-card hover:bg-card">
                 <TableHead scope="col" className="whitespace-normal first:ps-3">售价提高（元）</TableHead>
                 <TableHead scope="col" className="whitespace-normal">每天销售量（件）</TableHead>
               </TableRow>
@@ -148,7 +148,7 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
   if (question.kind === "boolean") {
     return (
       <div className="grid min-w-0 gap-4">
-        <p lang="en" className="rounded-lg border border-border bg-muted px-4 py-3 text-read-body">{question.passage}</p>
+        <p lang="en" className="rounded-lg bg-muted px-4 py-3 text-read-body">{question.passage}</p>
         <div className="grid gap-1">
           <p lang="en" className="text-ui-title font-medium">{question.stem}（　）</p>
           <p className="text-ui-meta text-muted-foreground">请判断正误（√ / ×）</p>
@@ -163,23 +163,23 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
   return (
     <div className="grid min-w-0 gap-5">
       <p className="text-ui-title font-medium">{question.stem}</p>
-      <ol role="list" aria-label="选项" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3 text-read-body">
+      <ol role="list" aria-label="选项"
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-1 rounded-lg bg-muted p-2 text-read-body">
         {question.options.map(({ id, content }) => {
           const correct = showSolution && question.answerIds.includes(id);
           return (
             <li key={id} data-question-create-correct-option={correct ? id : undefined}
-              className="flex min-w-0 items-start gap-3 rounded-lg border border-border px-3.5 py-3">
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-border font-mono text-component-label text-muted-foreground">
+              className="flex min-w-0 items-start gap-3 rounded-md px-3 py-2.5 data-[question-create-correct-option]:bg-success data-[question-create-correct-option]:text-success-foreground">
+              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-card font-mono text-ui-meta font-medium text-muted-foreground">
                 {id}
               </span>
-              <div className="min-w-0">
-                <span className="wrap-anywhere">{content}</span>
-                {correct && (
-                  <p className="text-ui-meta font-medium text-success-text">
-                    <span aria-hidden="true">✓ </span>正确选项
-                  </p>
-                )}
-              </div>
+              <span className="min-w-0 flex-1 wrap-anywhere">{content}</span>
+              {correct && (
+                <span className="shrink-0 font-semibold">
+                  <span aria-hidden="true">✓</span>
+                  <span className="sr-only">正确选项</span>
+                </span>
+              )}
             </li>
           );
         })}
@@ -201,24 +201,25 @@ export default function QuestionCreatePreviewSpecimen() {
   }
 
   return (
-    <Card render={<section />} aria-labelledby={titleId} className="mx-auto w-full min-w-0 max-w-3xl"
+    <Card render={<section />} aria-labelledby={titleId} className="mx-auto w-full min-w-0 max-w-3xl font-sans"
       data-stage-specimen="" data-visual-scope="component" data-question-create-preview=""
       data-preview-kind={kind} data-preview-viewer={viewer}>
       <Tabs value={viewer} onValueChange={setViewer} className="min-w-0 gap-0">
-        <CardHeader className="gap-3 border-b border-border px-5 py-5 sm:px-7">
-          <CardTitle render={<h3 id={titleId} />} className="text-ui-title">新建题目预览</CardTitle>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <GallerySelect label="题型" showLabel size="sm" options={questionKinds} value={kind}
-              onValueChange={changeKind} />
-            <TabsList aria-label="预览视角" size="sm">
-              <TabsTab value="student">学生预览</TabsTab>
-              <TabsTab value="teacher">教师预览</TabsTab>
-            </TabsList>
-          </div>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3 sm:px-7">
+          <CardTitle render={<h3 id={titleId} />} className="sr-only">新建题目预览</CardTitle>
+          <GallerySelect label="题型" showLabel size="sm" options={questionKinds} value={kind}
+            onValueChange={changeKind} />
+          <TabsList aria-label="预览视角" size="sm">
+            <TabsTab value="student">学生预览</TabsTab>
+            <TabsTab value="teacher">教师预览</TabsTab>
+          </TabsList>
         </CardHeader>
         <CardPanel className="grid min-w-0 gap-4 px-5 py-5 sm:px-7 sm:py-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <Badge variant="info">{questionKinds[kind]}</Badge>
+            <Badge variant="outline"
+              className="border-transparent bg-[color:var(--ole-accent-blue-subtle-bg)] text-[color:var(--ole-accent-blue-subtle-fg)]">
+              {questionKinds[kind]}
+            </Badge>
             <p className="text-ui-meta text-muted-foreground tabular-nums">{question.subject} · {question.points} 分</p>
           </div>
           <TabsPanel value="student" className="min-w-0">
