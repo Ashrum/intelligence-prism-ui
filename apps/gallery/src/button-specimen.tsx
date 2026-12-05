@@ -23,7 +23,7 @@ const actions: readonly {
   { variant: "destructive-outline", label: "清空选择", receipt: "已清空所选作业。", particle: "p-button-5" },
   { variant: "ai", label: "生成复核摘要", receipt: "已选择生成复核摘要。" },
   { variant: "magenta", label: "接管复核", receipt: "示例已转为教师复核。" },
-  { variant: "outline", label: "发布讲评", disabled: true, particle: "p-button-12" },
+  { variant: "default", label: "发布讲评", disabled: true, particle: "p-button-12" },
 ];
 
 const textSizes = [
@@ -84,7 +84,7 @@ function ButtonOverview() {
           <dl className={sizeGrid}>
             {iconSizes.map(({ size, particle }) => <div key={size} className="grid min-w-0 gap-1">
               <dt className={specLabel}>{size}</dt>
-              <dd className="flex min-h-12 items-end"><Button size={size} variant="outline" data-coss-particle={particle}
+              <dd className="flex min-h-12 items-end"><Button size={size} data-coss-particle={particle}
                 aria-label={`添加作业 · ${size}`} onClick={() => setReceipt(`已选择 ${size} 图标按钮。`)}>
                 <Plus aria-hidden="true" />
               </Button></dd>

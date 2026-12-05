@@ -123,7 +123,7 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
 test("Gallery search keeps shown variant and size values associated with their public controls", () => {
   assert.ok(ids("Button ghost").includes("navigation-buttons"));
   assert.deepEqual(ids("Button icon-xs"), ["button", "controls"]);
-  assert.deepEqual(ids("Ｂｕｔｔｏｎ OUTLINE icon-xs"), ["button", "controls"]);
+  assert.deepEqual(ids("Ｂｕｔｔｏｎ OUTLINE icon-xs"), ["controls"]);
   assert.deepEqual(ids("Badge ai-suggested"), ["status-labels", "ai-state-chip"]);
   assert.deepEqual(ids("Badge default lg"), ["status-labels"]);
   assert.deepEqual(ids("Combobox subtle"), ["searchable-picker"]);

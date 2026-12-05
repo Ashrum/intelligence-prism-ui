@@ -52,9 +52,8 @@ export const componentGroups: GalleryGroup[] = [
       action: "比较按钮变体和尺寸，复制作业链接，或导出班级复核结果。",
       states: "复制后显示反馈。模拟导出可观察进度、取消并重新开始。",
       options: [
-        controlOptions("Button", { variant: ["default", "secondary", "ghost", "link", "ai", "magenta", "destructive", "destructive-outline"], size: ["default"] }),
-        controlOptions("Button", { variant: ["default"], size: ["xs", "sm", "default", "lg", "xl"] }),
-        controlOptions("Button", { variant: ["outline"], size: ["default", "icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"] }),
+        controlOptions("Button", { variant: ["outline", "secondary", "ghost", "link", "ai", "magenta", "destructive", "destructive-outline"], size: ["default"] }),
+        controlOptions("Button", { variant: ["default"], size: ["xs", "sm", "default", "lg", "xl", "icon-xs", "icon-sm", "icon", "icon-lg", "icon-xl"] }),
       ],
       related: [{ label: "按钮与字段", href: "?view=specimen&controls=buttons#controls" }, { label: "保存与提交", href: "?view=specimen#inline-submission" }],
       recipes: [...coss("button"), { label: "COSS Button Particles", href: "https://coss.com/ui/particles?tags=button" }],
