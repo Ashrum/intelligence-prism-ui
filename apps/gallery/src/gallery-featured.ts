@@ -56,7 +56,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "menu",
     title: "操作菜单",
-    description: "从试卷菜单执行操作，在成绩表中选择显示列、调整排序。",
+    description: "打开教师账户、执行试卷操作，或调整成绩表的显示列与排序。",
     api: "@ole/ui · Menu",
   },
   {
@@ -154,7 +154,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "group",
     title: "控件组",
-    description: "用卷面缩放条调节答卷比例或适合宽度，也可查看翻页、纵向缩放和数值输入。",
+    description: "放大教学图片、适宽阅读讲义，或用同一组控件调整卷面比例。",
     api: "@ole/ui · Group",
   },
   {
@@ -210,8 +210,8 @@ export const featuredSpecimens = ([
     description: "在教师通知预览中查看待处理事项，打开详情或将通知标为已读。", api: "@ole/ui · Popover + Badge",
   },
   {
-    id: "component", canonicalId: "toolbar", title: "文档工具栏",
-    description: "用卷面旁的批阅工具切换原稿与标注、定位作答区，也可切换到文档预览工具。", api: "@ole/ui · Toolbar + ToggleGroup",
+    id: "component", canonicalId: "toolbar", title: "资源工具栏",
+    description: "在资源旁查看课堂图片的讲解、翻阅文档或核对卷面批注。", api: "@ole/ui · Toolbar + ToggleGroup",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

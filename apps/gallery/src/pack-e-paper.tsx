@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls, useNextFrame } from "./gallery-sandbox";
 import { questionDifficultyDistribution } from "./pack-e-paper-statistics";
+import { PreviewToolbar, PreviewToolbarPager } from "./preview-toolbar";
 
 const questions = [
   {
@@ -261,6 +262,7 @@ type FixedVersion = { number: number; order: readonly QuestionId[]; linked: bool
 
 export function PaperVersionsExample() {
   const nextFrame = useNextFrame();
+  const questionContentId = useId();
   const [order, setOrder] = useState<QuestionId[]>(questions.map(({ id }) => id));
   const [versions, setVersions] = useState<FixedVersion[]>([]);
   const [loseLink, setLoseLink] = useState(false);
@@ -371,12 +373,14 @@ export function PaperVersionsExample() {
             <Button size="sm" variant="outline" onClick={back}>{activeQuestion ? "返回固定版" : "返回原消息"}</Button>
           </header>
           {activeQuestion && questionIndex !== undefined ? <>
-            <p className="text-sm text-muted-foreground tabular-nums">V{active.number} · 第 {questionIndex + 1} / {active.order.length} 题</p>
-            <QuestionContent question={activeQuestion} />
-            <div className="agent-controls">
-              <Button size="sm" variant="outline" disabled={questionIndex === 0} onClick={() => readQuestion(questionIndex - 1)}>上一题</Button>
-              <Button size="sm" variant="outline" disabled={questionIndex >= active.order.length - 1} onClick={() => readQuestion(questionIndex + 1)}>下一题</Button>
+            <div id={questionContentId}>
+              <QuestionContent question={activeQuestion} />
             </div>
+            <PreviewToolbar label="固定试卷工具栏" orientation="horizontal">
+              <PreviewToolbarPager groupLabel="相邻题导航" previousLabel="上一题" nextLabel="下一题"
+                current={questionIndex} count={active.order.length} controls={questionContentId} onChange={readQuestion}
+                status={`V${active.number} · 第 ${questionIndex + 1} / ${active.order.length} 题`} />
+            </PreviewToolbar>
           </> : <ol className="grid gap-2">
             {active.order.map((id, index) => <li key={id}>
               <Button ref={(element) => { if (element) questionLink.current.set(index, element); else questionLink.current.delete(index); }}

@@ -1,7 +1,7 @@
 import {
   Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn,
-  Group, GroupSeparator, GroupText, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
+  Group, GroupSeparator, GroupText, Input, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
 import {
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Bell, FileImage, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
+import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
@@ -99,12 +100,17 @@ function BasketMiniature() {
   </Card>;
 }
 
+// Gallery cards are links. Keep Input's frame and text metrics without nesting a focusable field.
+function MiniatureInput({ value }: { value: string }) {
+  return <Input size="sm" readOnly render={({ className }) => <span className={cn(className, "block truncate")}>{value}</span>} />;
+}
+
 function ControlsMiniature() {
-  return <div className="grid w-full max-w-64 gap-2 rounded-lg border border-border bg-card p-3 text-left">
+  return <Card className="w-full max-w-64 gap-2 border-border p-3 text-left">
     <span className="text-ui-meta text-muted-foreground">作业名称</span>
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-      <span className="truncate rounded-md border border-input px-2 py-1 text-ui-body">一次函数练习</span>
-      <span className={buttonVariants({ size: "sm" })}>保存</span>
+      <MiniatureInput value="一次函数练习" />
+      <span className={buttonVariants({ size: "sm", variant: "outline" })}>保存</span>
     </div>
     <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
       <span className="truncate text-ui-body">课堂讲义</span>
@@ -113,7 +119,7 @@ function ControlsMiniature() {
         <Bookmark fill="currentColor" />已收藏
       </span>
     </div>
-  </div>;
+  </Card>;
 }
 
 function TabsMiniature() {
@@ -125,9 +131,9 @@ function TabsMiniature() {
 
 function MenuMiniature() {
   return <div className="grid w-full max-w-44 gap-1 rounded-lg border border-border bg-popover p-1.5 text-left text-xs text-popover-foreground">
-    <span className="px-2 py-1 text-muted-foreground">成绩排序</span>
-    <span className="flex items-center justify-between rounded-md bg-muted px-2 py-1.5">分数从高到低<Check size={14} /></span>
-    <span className="px-2 py-1.5">按座号</span>
+    <span className="flex items-center gap-2 border-b border-border px-2 py-1.5"><Avatar className="size-7"><AvatarFallback>王</AvatarFallback></Avatar>王建国</span>
+    <span className="px-2 py-1.5">个人信息</span>
+    <span className="px-2 py-1.5">切换工作空间</span>
   </div>;
 }
 
@@ -166,7 +172,7 @@ function AlertDialogMiniature() {
 function InputMiniature() {
   return <div className="library-mini-form">
     <span className="library-mini-form-label">考试名称</span>
-    <span className="library-mini-field">九年级数学单元测验</span>
+    <MiniatureInput value="九年级数学单元测验" />
   </div>;
 }
 
@@ -267,24 +273,23 @@ function GroupMiniature() {
 }
 
 function RemindersMiniature() {
-  return <div className="w-full max-w-56 overflow-hidden rounded-lg border bg-popover text-left text-popover-foreground">
-    <div className="flex items-center justify-between gap-3 border-b px-3 py-2">
+  return <Card className="w-full max-w-56 gap-0 overflow-hidden border-border text-left">
+    <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
       <strong className="text-ui-body">最近通知</strong><Bell size={14} className="text-muted-foreground" />
     </div>
     <div className="flex items-center justify-between gap-2 p-3">
       <span className="truncate text-ui-body">答卷材料待核对</span><Badge variant="info" size="sm">未读</Badge>
     </div>
-  </div>;
+  </Card>;
 }
 
 function ToolbarMiniature() {
   return <div className="flex items-center justify-center gap-2">
-    <div className="grid gap-2 rounded-lg border bg-card p-1.5 text-muted-foreground">
+    <div className="grid gap-2 rounded-lg border border-border bg-card p-1.5 text-muted-foreground">
       <FileImage size={14} /><PencilLine size={14} className="text-primary" /><LocateFixed size={14} />
     </div>
-    <div data-ole-context="paperForcedLight" className="w-32 space-y-2 rounded-sm border bg-background p-3 text-left text-foreground">
-      <strong className="text-ui-meta">数学答卷</strong>
-      <p className="border-t pt-2 font-mono text-ui-meta">y = 2x + 1</p>
+    <div data-ole-context="paperForcedLight" className="w-32 overflow-hidden rounded-sm border border-border bg-background p-2 text-foreground">
+      <img src={coordinateImage} alt="" width={480} height={240} className="block h-auto w-full" />
     </div>
   </div>;
 }
@@ -379,7 +384,9 @@ function FeaturedCard({ specimen, shortcut, spotlight, search }: {
   const descriptionId = `library-description-${canonicalId}`;
   const entryParams = new URLSearchParams(search);
   if (canonicalId === "button") entryParams.set("state", "download");
-  if (canonicalId === "group") entryParams.set("state", "zoom-bar");
+  if (canonicalId === "group") entryParams.set("state", "handout");
+  if (canonicalId === "toolbar") entryParams.set("state", "image");
+  if (canonicalId === "menu") entryParams.set("state", "account");
   return <a href={specimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
     data-library-card={canonicalId} data-library-featured={spotlight || undefined}
     aria-labelledby={titleId} aria-describedby={descriptionId} aria-keyshortcuts={shortcut?.toString()}>

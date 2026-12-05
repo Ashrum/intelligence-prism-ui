@@ -1,10 +1,12 @@
-import {
-  Button, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator,
-  Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger,
-} from "@ole/ui";
-import { ChevronLeft, ChevronRight, FileImage, LocateFixed, PencilLine } from "lucide-react";
+import { BookOpen, FileImage, LocateFixed, Maximize, MoveHorizontal, PencilLine } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { ToolbarStage } from "./navigation-demos";
+import { ExamPaper, examPages, examPaperHeight, examPaperWidth } from "./exam-preview";
+import coordinateImage from "./fixtures/coordinate-example.png";
+import {
+  PreviewToolbar, PreviewToolbarButton, PreviewToolbarDivider, PreviewToolbarOptions, PreviewToolbarPager,
+  PreviewToolbarReset, PreviewToolbarToggle,
+} from "./preview-toolbar";
+import { usePreviewZoom } from "./preview-zoom";
 
 const questions = [
   {
@@ -26,6 +28,12 @@ const questions = [
 type PreviewMode = "marked" | "original";
 const noAnnotations = "这份答卷尚无标注，当前显示扫描原稿。";
 
+function locateInPreview(scroller: HTMLElement | null, target: HTMLElement | null) {
+  if (!scroller || !target) return;
+  scroller.scrollTop += target.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  target.focus({ preventScroll: true });
+}
+
 function ReviewStage({ hasAnnotations }: { hasAnnotations: boolean }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [mode, setMode] = useState<PreviewMode>(hasAnnotations ? "marked" : "original");
@@ -43,14 +51,6 @@ function ReviewStage({ hasAnnotations }: { hasAnnotations: boolean }) {
     if (viewport.current) viewport.current.scrollTop = 0;
   }
 
-  function locateAnswer() {
-    const scroller = viewport.current;
-    const target = answerRegion.current;
-    if (!scroller || !target) return;
-    scroller.scrollTop += target.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-    target.focus({ preventScroll: true });
-  }
-
   return (
     <section aria-label="答卷批阅" data-stage-specimen="" data-toolbar-specimen={hasAnnotations ? "review" : "unavailable"}
       className="mx-auto w-full min-w-0 max-w-[45rem] rounded-(--ole-radius-floating) border border-border bg-card text-card-foreground">
@@ -59,57 +59,26 @@ function ReviewStage({ hasAnnotations }: { hasAnnotations: boolean }) {
           <h3 className="text-item-title font-semibold">一次函数单元检测</h3>
           <p className="text-ui-meta text-muted-foreground tabular-nums">八年级（2）班 · 答卷 012</p>
         </div>
-        <Toolbar aria-label="试题导航" className="gap-1 rounded-lg">
-          <ToolbarButton render={<Button variant="ghost" size="icon-sm" />} aria-label="上一题" aria-controls={paperId}
-            disabled={questionIndex === 0} focusableWhenDisabled={false} onClick={() => showQuestion(questionIndex - 1)}>
-            <ChevronLeft aria-hidden="true" />
-          </ToolbarButton>
-          <span aria-live="polite" className="self-center whitespace-nowrap px-1 text-ui-meta tabular-nums">第 {question.number} 题</span>
-          <ToolbarButton render={<Button variant="ghost" size="icon-sm" />} aria-label="下一题" aria-controls={paperId}
-            disabled={questionIndex === questions.length - 1} focusableWhenDisabled={false} onClick={() => showQuestion(questionIndex + 1)}>
-            <ChevronRight aria-hidden="true" />
-          </ToolbarButton>
-        </Toolbar>
+        <PreviewToolbar label="试题导航" orientation="horizontal">
+          <PreviewToolbarPager groupLabel="答卷试题" previousLabel="上一题" nextLabel="下一题" current={questionIndex}
+            count={questions.length} status={`第 ${question.number} 题`} controls={paperId} onChange={showQuestion} />
+        </PreviewToolbar>
       </header>
 
-      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-y border-border bg-(--ole-surface-layer-2) p-2 sm:gap-3 sm:p-4">
-        <TooltipProvider>
-          <Toolbar orientation="vertical" aria-label="批阅工具" data-review-toolbar="" className="flex-col gap-1 rounded-lg">
-            <ToolbarGroup aria-label="作答定位" className="justify-center">
-              <Tooltip>
-                <TooltipTrigger render={<ToolbarButton render={<Button size="icon-sm" variant="ghost" />} />}
-                  aria-label="定位作答区" aria-controls={answerId} onClick={locateAnswer}>
-                  <LocateFixed aria-hidden="true" />
-                </TooltipTrigger>
-                <TooltipPopup side="right">定位作答区</TooltipPopup>
-              </Tooltip>
-            </ToolbarGroup>
-            <ToolbarSeparator orientation="horizontal" />
-            <ToggleGroup aria-label="答卷图层" orientation="vertical" size="sm" value={[mode]}
-              onValueChange={([next]) => {
-                if (next === "marked" || next === "original") setMode(next);
-              }}>
-              {hasAnnotations ? (
-                <Tooltip>
-                  <TooltipTrigger render={<ToggleGroupItem value="marked" />} aria-label="标注效果" aria-controls={paperId}>
-                    <PencilLine aria-hidden="true" />
-                  </TooltipTrigger>
-                  <TooltipPopup side="right">标注效果</TooltipPopup>
-                </Tooltip>
-              ) : (
-                <ToggleGroupItem value="marked" disabled aria-label="标注效果" aria-describedby={unavailableId} aria-controls={paperId}>
-                  <PencilLine aria-hidden="true" />
-                </ToggleGroupItem>
-              )}
-              <Tooltip>
-                <TooltipTrigger render={<ToggleGroupItem value="original" />} aria-label="扫描原稿" aria-controls={paperId}>
-                  <FileImage aria-hidden="true" />
-                </TooltipTrigger>
-                <TooltipPopup side="right">扫描原稿</TooltipPopup>
-              </Tooltip>
-            </ToggleGroup>
-          </Toolbar>
-        </TooltipProvider>
+      <div className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-border bg-(--ole-surface-layer-2) p-2 sm:gap-3 sm:p-4 ${hasAnnotations ? "rounded-b-[inherit]" : "border-b"}`}>
+        <PreviewToolbar label="批阅工具" data-review-toolbar="">
+          <PreviewToolbarButton label="定位作答区" Icon={LocateFixed} controls={answerId}
+            onClick={() => locateInPreview(viewport.current, answerRegion.current)} />
+          <PreviewToolbarDivider />
+          <PreviewToolbarOptions aria-label="答卷图层" value={[mode]}
+            onValueChange={([next]) => {
+              if (next === "marked" || next === "original") setMode(next);
+            }}>
+            <PreviewToolbarToggle value="marked" label="标注效果" Icon={PencilLine} controls={paperId}
+              disabled={!hasAnnotations} describedBy={hasAnnotations ? undefined : unavailableId} />
+            <PreviewToolbarToggle value="original" label="扫描原稿" Icon={FileImage} controls={paperId} />
+          </PreviewToolbarOptions>
+        </PreviewToolbar>
 
         <div ref={viewport} data-review-viewport="" className="h-[19rem] min-w-0 overflow-auto rounded-lg border border-border sm:h-[21rem]">
           <article id={paperId} aria-label={`第 ${question.number} 题答卷`} data-review-paper="" data-review-mode={mode}
@@ -147,27 +116,115 @@ function ReviewStage({ hasAnnotations }: { hasAnnotations: boolean }) {
         </div>
       </div>
 
-      <div role="status" className="flex items-center gap-1.5 px-3 py-2 text-ui-meta text-muted-foreground sm:px-4">
-        {hasAnnotations ? (
-          <>
-            {marked ? <PencilLine aria-hidden="true" className="size-3.5 shrink-0" /> : <FileImage aria-hidden="true" className="size-3.5 shrink-0" />}
-            <span>{marked ? "标注效果" : "扫描原稿"}</span>
-          </>
-        ) : <span id={unavailableId}>{noAnnotations}</span>}
+      {!hasAnnotations && <p role="status" id={unavailableId} className="px-3 py-2 text-ui-meta text-muted-foreground sm:px-4">
+        {noAnnotations}
+      </p>}
+    </section>
+  );
+}
+
+type FitMode = "width" | "page";
+
+function PreviewFitTools({ mode, onChange, controls, wholeLabel, wholeText }: {
+  mode: FitMode | "manual"; onChange: (mode: FitMode) => void; controls: string;
+  wholeLabel: string; wholeText?: string;
+}) {
+  return (
+    <PreviewToolbarOptions aria-label="缩放模式" value={mode === "manual" ? [] : [mode]}
+      onValueChange={([next]) => {
+        if (next === "width" || next === "page") onChange(next);
+      }}>
+      <PreviewToolbarToggle value="width" label="适合宽度" Icon={MoveHorizontal} controls={controls}>
+        {wholeText && <span>适宽</span>}
+      </PreviewToolbarToggle>
+      <PreviewToolbarToggle value="page" label={wholeLabel} Icon={Maximize} controls={controls}>
+        {wholeText && <span>{wholeText}</span>}
+      </PreviewToolbarToggle>
+    </PreviewToolbarOptions>
+  );
+}
+
+function DocumentStage() {
+  const [page, setPage] = useState(0);
+  const zoom = usePreviewZoom({ width: examPaperWidth, height: examPaperHeight, initialMode: "width" });
+  const documentId = useId();
+
+  function showPage(index: number) {
+    setPage(index);
+    if (zoom.viewportRef.current) zoom.viewportRef.current.scrollTop = 0;
+  }
+
+  return (
+    <section aria-label="文档工具栏" data-stage-specimen="" data-toolbar-specimen="document"
+      className="mx-auto grid w-full min-w-0 max-w-[45rem] gap-3">
+      <PreviewToolbar label="答卷预览工具栏" orientation="horizontal">
+        <PreviewToolbarPager groupLabel="答卷翻页" previousLabel="上一张答卷" nextLabel="下一张答卷" current={page}
+          count={examPages.length} status={`${page + 1} / ${examPages.length} · ${zoom.percent}%`} controls={documentId} onChange={showPage} />
+        <PreviewToolbarDivider />
+        <PreviewFitTools mode={zoom.mode} onChange={zoom.setMode} controls={documentId} wholeLabel="显示整页" wholeText="整页" />
+        <PreviewToolbarReset onReset={() => { showPage(0); zoom.setMode("width"); }} />
+      </PreviewToolbar>
+      <div className="rounded-lg border border-border bg-(--ole-surface-layer-2) p-2 sm:p-4">
+        <div id={documentId} ref={zoom.viewportRef} role="region" aria-label="答卷预览" tabIndex={0}
+          className="h-[26rem] min-w-0 overflow-auto rounded-lg focus-visible:outline-2 focus-visible:outline-ring sm:h-[34rem]">
+          <div className="flex w-max min-w-full justify-center">
+            <ExamPaper page={page} scale={zoom.scale} mode={zoom.mode} />
+          </div>
+        </div>
       </div>
     </section>
   );
 }
 
-export default function ToolbarSpecimen({ state }: { state: string }) {
-  if (state === "document") {
-    return (
-      <section aria-label="文档工具栏" data-stage-specimen="" data-toolbar-specimen="document"
-        className="mx-auto grid w-full min-w-0 max-w-[45rem] gap-3">
-        <ToolbarStage />
-      </section>
-    );
-  }
+const imageSize = { width: 480, height: 240 };
 
+function ImageStage() {
+  const [showLesson, setShowLesson] = useState(false);
+  const zoom = usePreviewZoom({ ...imageSize, initialMode: "page" });
+  const imageRegion = useRef<HTMLElement>(null);
+  const imageId = useId();
+  const lessonId = useId();
+
+  return (
+    <section aria-label="课堂图片" data-stage-specimen="" data-toolbar-specimen="image"
+      className="mx-auto grid w-full min-w-0 max-w-[45rem] gap-3 rounded-(--ole-radius-floating) border border-border bg-card px-3 py-3 text-card-foreground sm:px-4">
+      <header>
+        <h3 className="text-item-title font-semibold">一次函数的图像</h3>
+        <p className="mt-0.5 text-ui-meta text-muted-foreground">八年级数学 · 课堂读图</p>
+      </header>
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 rounded-lg border border-border bg-(--ole-surface-layer-2) p-2 sm:gap-3 sm:p-4">
+        <PreviewToolbar label="课堂图片工具">
+          <PreviewToolbarButton label="定位图像" Icon={LocateFixed} controls={imageId}
+            onClick={() => locateInPreview(zoom.viewportRef.current, imageRegion.current)} />
+          <PreviewToolbarDivider />
+          <PreviewFitTools mode={zoom.mode} onChange={zoom.setMode} controls={imageId} wholeLabel="显示整张图" />
+          <PreviewToolbarDivider />
+          <PreviewToolbarOptions aria-label="课堂讲解" value={showLesson ? ["lesson"] : []}
+            onValueChange={(values) => setShowLesson(values.includes("lesson"))}>
+            <PreviewToolbarToggle value="lesson" label="显示读图提示" Icon={BookOpen} controls={lessonId} />
+          </PreviewToolbarOptions>
+        </PreviewToolbar>
+        <div ref={zoom.viewportRef} role="region" aria-label="课堂图片预览" tabIndex={0}
+          className="h-48 min-w-0 overflow-auto rounded-lg focus-visible:outline-2 focus-visible:outline-ring sm:h-60">
+          <div className="flex min-h-full w-max min-w-full flex-col items-center justify-center">
+            <figure id={imageId} ref={imageRegion} tabIndex={-1} aria-label="一次函数坐标图"
+              className="shrink-0 rounded-md focus:outline-2 focus:-outline-offset-2 focus:outline-ring">
+              <img {...imageSize} src={coordinateImage} className="h-auto max-w-none rounded-md"
+                style={{ width: imageSize.width * zoom.scale }} alt="坐标平面上的上升直线经过 A、B、C 三点，A 在纵轴上。" />
+            </figure>
+          </div>
+        </div>
+      </div>
+      <aside id={lessonId} hidden={!showLesson} aria-label="读图提示" className="border-s-2 border-border ps-3 text-ui-body leading-relaxed">
+        <h4 className="font-semibold">读图提示</h4>
+        <p>A 点是直线与纵轴的交点。比较 A、B、C 的位置，观察横坐标增大时纵坐标怎样变化。</p>
+      </aside>
+    </section>
+  );
+}
+
+export default function ToolbarSpecimen({ state }: { state: string }) {
+  if (state === "document") return <DocumentStage />;
+  if (state === "image") return <ImageStage />;
   return <ReviewStage key={state} hasAnnotations={state !== "unavailable"} />;
 }

@@ -1,18 +1,20 @@
 import {
-  Alert, AlertAction, AlertDescription, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
-  BreadcrumbPage, BreadcrumbSeparator, Button, Menu, MenuItem, MenuPopup, MenuTrigger, Pagination,
+  Alert, AlertAction, AlertDescription, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
+  BreadcrumbPage, BreadcrumbSeparator, Button, Pagination,
   PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
   Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Toggle, ToggleGroup, ToggleGroupItem, Toolbar, ToolbarButton, ToolbarGroup,
+  Toggle,
 } from "@ole/ui";
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, CircleAlert, ClipboardCheck, Ellipsis, Maximize, MoveHorizontal } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { ArrowLeft, BookOpen, CircleAlert, ClipboardCheck } from "lucide-react";
+import { lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 import { galleryHref, specimenHref } from "./gallery-routes";
 import { GradingRecordsTabs, ReviewPeriodTabs } from "./tabs-specimen";
 import { GradingReminderDot } from "./teacher-topbar-demo";
+
+const ToolbarSpecimen = lazy(() => import("./toolbar-specimen"));
 
 type WorkbenchDestination = "question-bank" | "papers" | "review";
 
@@ -318,49 +320,10 @@ export function PaginationStage({ specimen }: {
   );
 }
 
-const previewPages = ["试卷封面", "选择题答卷", "解答题答卷"];
-
 export function ToolbarDemo() {
-  return <DemoSection id="toolbar" title="文档工具栏 · Toolbar、ToggleGroup" lang="zh"><ToolbarStage /></DemoSection>;
-}
-
-export function ToolbarStage() {
-  const [page, setPage] = useState(1);
-  const [fit, setFit] = useState("width");
-
   return (
-    <>
-      <Toolbar aria-label="答卷预览工具栏" className="w-fit max-w-full flex-wrap">
-        <ToolbarGroup aria-label="答卷翻页">
-          <ToolbarButton render={<Button variant="ghost" size="icon-sm" />} aria-label="上一张答卷"
-            disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft aria-hidden="true" /></ToolbarButton>
-          <span role="status" className="px-1 text-ui-meta tabular-nums">{page} / {previewPages.length}</span>
-          <ToolbarButton render={<Button variant="ghost" size="icon-sm" />} aria-label="下一张答卷"
-            disabled={page === previewPages.length} onClick={() => setPage(page + 1)}><ChevronRight aria-hidden="true" /></ToolbarButton>
-        </ToolbarGroup>
-        <ToggleGroup aria-label="缩放模式" size="sm" value={[fit]}
-          onValueChange={(values) => { if (values[0]) setFit(values[0]); }}>
-          <ToolbarButton render={<ToggleGroupItem value="width" />} aria-label="适合宽度">
-            <MoveHorizontal aria-hidden="true" /><span>适宽</span>
-          </ToolbarButton>
-          <ToolbarButton render={<ToggleGroupItem value="page" />} aria-label="显示整页">
-            <Maximize aria-hidden="true" /><span>整页</span>
-          </ToolbarButton>
-        </ToggleGroup>
-        <Menu>
-          <MenuTrigger render={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />} />}
-            aria-label="更多预览操作"><Ellipsis aria-hidden="true" /></MenuTrigger>
-          <MenuPopup align="end">
-            <MenuItem onClick={() => { setPage(1); setFit("width"); }}>还原预览</MenuItem>
-          </MenuPopup>
-        </Menu>
-      </Toolbar>
-      <div className="rounded-lg border border-border bg-muted p-(--ole-panel-padding)">
-        <div className={`mx-auto rounded-md border border-border bg-card p-(--ole-panel-padding) text-ui-body ${fit === "width" ? "w-full max-w-lg" : "w-3/4 max-w-64"}`}>
-          {previewPages[page - 1]}
-          <Badge variant="outline" size="sm" className="ms-2">{fit === "width" ? "适宽" : "整页"}</Badge>
-        </div>
-      </div>
-    </>
+    <DemoSection id="toolbar" title="文档工具栏 · Toolbar、ToggleGroup" lang="zh">
+      <ToolbarSpecimen state="document" />
+    </DemoSection>
   );
 }

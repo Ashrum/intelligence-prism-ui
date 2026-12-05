@@ -1,14 +1,109 @@
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
-  AlertDialogPopup, AlertDialogTitle, Badge, Button, Menu, MenuCheckboxItem, MenuGroup,
-  MenuGroupLabel, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger,
+  AlertDialogPopup, AlertDialogTitle, Avatar, AvatarFallback, Badge, Button, Dialog,
+  DialogDescription, DialogHeader, DialogPanel, DialogPopup, DialogTitle, Menu, MenuCheckboxItem,
+  MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger,
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
-import { Archive, ArchiveRestore, ArrowDownUp, ChevronDown, Columns3, Eye, Flag } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowDownUp, Check, ChevronDown, Columns3, Eye, Flag, School, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
 
 const specimenClassName =
   "mx-auto grid w-full min-w-0 max-w-lg gap-4 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground";
+
+const account = {
+  name: "王建国",
+  initials: "王",
+  institution: "启明实验学校",
+  workspaces: [
+    { id: "teacher", name: "教师工作台", role: "数学教师", scope: "教学任务、教学资源、批阅与学习支持" },
+    { id: "school-admin", name: "学校管理员", role: "学校管理员", scope: "本校人员、组织与运行" },
+  ],
+} as const;
+
+type AccountPanel = "profile" | "workspace";
+
+function AccountMenu() {
+  const [workspace, setWorkspace] = useState<(typeof account.workspaces)[number]>(account.workspaces[0]);
+  const [panel, setPanel] = useState<AccountPanel>("profile");
+  const [open, setOpen] = useState(false);
+  const requestedPanel = useRef<AccountPanel | null>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const menuLabel = `${account.name} · 个人菜单`;
+
+  return (
+    <section aria-label="个人菜单示例" data-stage-specimen="" data-visual-scope="component" className={specimenClassName}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="grid min-w-0 gap-1">
+          <h3 className="text-ui-action font-semibold"><span role="status">{workspace.name}</span></h3>
+          <p className="text-ui-meta text-muted-foreground">{account.institution}</p>
+        </div>
+        <Menu onOpenChangeComplete={(menuOpen) => {
+          if (menuOpen || !requestedPanel.current) return;
+          setPanel(requestedPanel.current);
+          requestedPanel.current = null;
+          setOpen(true);
+        }}>
+          <MenuTrigger ref={menuTrigger} aria-label={menuLabel} render={<Button variant="ghost" size="icon-sm" />}>
+            <Avatar className="size-7" aria-hidden="true"><AvatarFallback>{account.initials}</AvatarFallback></Avatar>
+          </MenuTrigger>
+          <MenuPopup align="end" aria-label={menuLabel} className="w-72 max-w-[calc(100vw-2rem)]" data-visual-scope="component">
+            <div className="flex items-center gap-3 px-2 py-2">
+              <Avatar className="size-10" aria-hidden="true"><AvatarFallback>{account.initials}</AvatarFallback></Avatar>
+              <div className="grid min-w-0 gap-0.5">
+                <p className="text-ui-action font-semibold">{account.name}</p>
+                <p className="text-ui-meta text-muted-foreground">{account.institution} · {workspace.role}</p>
+              </div>
+            </div>
+            <MenuSeparator />
+            <MenuItem closeOnClick onClick={() => { requestedPanel.current = "profile"; }}>
+              <UserRound aria-hidden="true" />个人信息
+            </MenuItem>
+            <MenuItem closeOnClick onClick={() => { requestedPanel.current = "workspace"; }}>
+              <School aria-hidden="true" />切换工作空间
+            </MenuItem>
+          </MenuPopup>
+        </Menu>
+      </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogPopup data-visual-scope="component" closeProps={{ "aria-label": "关闭对话框", ref: close }}
+          initialFocus={close} finalFocus={menuTrigger}>
+          <DialogHeader className="shrink-0 pe-14">
+            <DialogTitle>{panel === "profile" ? "个人信息" : "切换工作空间"}</DialogTitle>
+            <DialogDescription>{account.institution} · {account.name}</DialogDescription>
+          </DialogHeader>
+          <DialogPanel>
+            {panel === "profile" ? (
+              <dl className="grid gap-3 text-ui-body">
+                <div><dt className="text-ui-meta text-muted-foreground">当前职责</dt><dd>{workspace.role}</dd></div>
+                <div><dt className="text-ui-meta text-muted-foreground">工作范围</dt><dd>{workspace.scope}</dd></div>
+              </dl>
+            ) : (
+              <div className="grid gap-2">
+                {account.workspaces.map((choice) => {
+                  const current = choice.id === workspace.id;
+                  return (
+                    <Button key={choice.id} type="button" variant="outline" aria-current={current || undefined}
+                      className="h-auto justify-start whitespace-normal py-2 text-start"
+                      onClick={() => { setWorkspace(choice); setOpen(false); }}>
+                      <School aria-hidden="true" />
+                      <span className="grid flex-1 gap-0.5">
+                        <span>{choice.name}</span>
+                        <span className="text-ui-meta text-muted-foreground">{choice.scope}</span>
+                      </span>
+                      {current && <Check aria-hidden="true" />}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
+          </DialogPanel>
+        </DialogPopup>
+      </Dialog>
+    </section>
+  );
+}
 
 function PaperActions() {
   const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -202,6 +297,7 @@ function ScoreSort() {
 }
 
 export default function MenuSpecimen({ state }: { state: string }) {
+  if (state === "account") return <AccountMenu />;
   if (state === "columns") return <ScoreColumns />;
   if (state === "sort") return <ScoreSort />;
   return <PaperActions />;
