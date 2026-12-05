@@ -6,7 +6,7 @@
 
 视觉小修按影响读取 [DESIGN][design] 和[施工解剖 §4.5][anatomy]相关章节；其他视觉任务读首行。可见外观变化验 [Gate A/B][gates] 及适用的 M5。按行点读，派单或门禁报错时扩展；治理候选按 `git -C <治理仓> show <核定提交>:<仓内路径>` 读取。
 
-组件修改、选型、新增及 Gallery 页面改动执行 `npm run check`；构建 `@ole/ui` 后（含前述检查）运行 `npm test`。
+组件修改、选型、新增、Agent 组件实现及 Gallery 页面改动执行 `npm run check`；构建 `@ole/ui` 后（含前述检查）运行 `npm test`。
 
 | 任务 | 必读项 | 校验入口 |
 | --- | --- | --- |
