@@ -150,7 +150,7 @@ type SuggestionsContextValue = {
   registerItem: (id: string, item: RegisteredItem | null) => void;
   registerList: (element: HTMLElement | null) => void;
   highlightItem: (value: ComposerItemValue) => void;
-  selectItem: (value: ComposerItemValue) => void;
+  selectItem: (value: ComposerItemValue, shiftKey: boolean) => void;
 };
 const ComposerSuggestionsContext: Context<SuggestionsContextValue | null> =
   createContext<SuggestionsContextValue | null>(null);
@@ -166,6 +166,7 @@ function ComposerSuggestions({
   enabled,
   items,
   open,
+  keepOpenOnShift,
   onOpenChange,
   onItemSelect,
   getSuggestionsAnnouncement = defaultAnnouncement,
@@ -180,8 +181,9 @@ function ComposerSuggestions({
   submitOnEnter: ComposerSubmitKey;
   items: readonly ComposerItemValue[];
   open: boolean;
+  keepOpenOnShift: boolean;
   onOpenChange: (open: boolean) => void;
-  onItemSelect: (item: ComposerItemValue) => boolean;
+  onItemSelect: (item: ComposerItemValue, shiftKey: boolean) => "close" | "keep" | undefined;
   getSuggestionsAnnouncement?: (count: number) => string;
   children?: ReactNode;
 }): ReactElement {
@@ -212,11 +214,12 @@ function ComposerSuggestions({
     enabledItems.find((item) => item.id === highlightedValue)?.id ??
     enabledItems[0]?.id;
 
-  function selectItem(value: ComposerItemValue): void {
+  function selectItem(value: ComposerItemValue, shiftKey: boolean): void {
     const item = enabledItems.find((item) => item.id === value.id);
     if (!open || !item) return;
-    if (!onItemSelect(item)) return;
-    onOpenChange(false);
+    const result = onItemSelect(item, shiftKey);
+    if (!result) return;
+    if (result === "close") onOpenChange(false);
     setHighlightedValue(undefined);
   }
 
@@ -237,7 +240,7 @@ function ComposerSuggestions({
       setHighlightedValue(undefined);
     } else if (
       event.key === "Tab" ||
-      (event.key === "Enter" && event.shiftKey)
+      (event.key === "Enter" && event.shiftKey && !keepOpenOnShift)
     ) {
       onOpenChange(false);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -252,11 +255,11 @@ function ComposerSuggestions({
       if (!item) return;
       setHighlightedValue(item.id);
       registered.get(item.id)?.element.scrollIntoView({ block: "nearest" });
-    } else if (event.key === "Enter" && !event.shiftKey) {
-      if (!enabledItems.length && submitOnEmptySuggestions) return;
+    } else if (event.key === "Enter") {
+      if (!enabledItems.length && (event.shiftKey || submitOnEmptySuggestions)) return;
       event.preventDefault();
       const item = enabledItems.find((item) => item.id === highlightedId);
-      if (item) selectItem(item);
+      if (item) selectItem(item, event.shiftKey);
     }
   }
 
@@ -349,8 +352,8 @@ function useComposerItem(
       onPointerMove: () => {
         if (!disabled && value) suggestions?.highlightItem(value);
       },
-      onClick: () => {
-        if (!disabled && value) suggestions?.selectItem(value);
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
+        if (!disabled && value) suggestions?.selectItem(value, event.shiftKey);
       },
       onMouseDown: (event: MouseEvent<HTMLButtonElement>) => {
         if (suggestions) event.preventDefault();

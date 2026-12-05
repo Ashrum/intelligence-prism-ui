@@ -106,15 +106,15 @@ function AcceptanceDetails({ entry }: { entry: GalleryEntry }) {
 type SpecimenShellProps = GalleryDisplay & {
   entry: GalleryEntry;
   renderHomeSample: (entry: GalleryEntry, standalone?: boolean) => ReactNode;
-  backHref?: string;
 };
 
-export function SpecimenShell({ entry, theme, density, renderHomeSample, backHref = galleryHref() }: SpecimenShellProps) {
+export function SpecimenShell({ entry, theme, density, renderHomeSample }: SpecimenShellProps) {
   const { canonicalId: id, example } = entry;
   const featured = featuredSpecimen(id);
   const layout = featured ? "wide" : specimenProfiles[id]?.layout ?? "wide";
   const category = galleryRouteGroups.find(({ id }) => id === entry.asset.group);
-  const returnHref = featured ? backHref : galleryHref(category ? `?view=library#${category.anchor}` : "?view=overview");
+  const categoryHref = featured ? galleryHref(`?view=library&group=${featured.id}`)
+    : category ? galleryHref(`?view=library#${category.anchor}`) : undefined;
   const inspectorId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [copyResult, setCopyResult] = useState<{ href: string; result: "copied" | "manual" }>();
@@ -193,11 +193,13 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample, backHre
     <header className="specimen-detail-header" data-specimen-caption="" data-visual-scope="chrome">
       <Breadcrumb aria-label="样例所在位置">
         <BreadcrumbList className="specimen-detail-crumbs">
-          <BreadcrumbItem><BreadcrumbLink href={returnHref} className="gap-1.5">
+          <BreadcrumbItem><BreadcrumbLink href={galleryHref()} className="gap-1.5">
             <ArrowLeft aria-hidden="true" className="size-3.5" />返回画廊
           </BreadcrumbLink></BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>{featured?.label ?? entry.group}</BreadcrumbItem>
+          {categoryHref && <>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem><BreadcrumbLink href={categoryHref}>{featured?.label ?? entry.group}</BreadcrumbLink></BreadcrumbItem>
+          </>}
           <BreadcrumbSeparator />
           <BreadcrumbItem><BreadcrumbPage className="font-mono">{id}</BreadcrumbPage></BreadcrumbItem>
         </BreadcrumbList>

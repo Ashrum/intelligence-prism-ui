@@ -106,6 +106,8 @@ import SelectSpecimen from "./select-specimen";
 import AutocompleteSpecimen from "./autocomplete-specimen";
 import AvatarSpecimen from "./avatar-specimen";
 import AccordionSpecimen from "./accordion-specimen";
+import TagMentionsSpecimen from "./tag-mentions-specimen";
+import ProgressSpecimen from "./progress-specimen";
 
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -420,6 +422,8 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   autocomplete: () => <ShowcaseFrame id="autocomplete" title="自动补全" resettable><AutocompleteSpecimen state="grouped" /></ShowcaseFrame>,
   avatar: () => <ShowcaseFrame id="avatar" title="头像" resettable><AvatarSpecimen state="members" /></ShowcaseFrame>,
   accordion: () => <ShowcaseFrame id="accordion" title="折叠面板" resettable><AccordionSpecimen state="single" /></ShowcaseFrame>,
+  "tag-mentions": () => <ShowcaseFrame id="tag-mentions" title="协作教师提及" resettable><TagMentionsSpecimen state="compose" /></ShowcaseFrame>,
+  progress: () => <ShowcaseFrame id="progress" title="进度条" resettable><ProgressSpecimen state="basic" /></ShowcaseFrame>,
   button: () => <ShowcaseFrame id="button" title="按钮" resettable><ButtonSpecimen state="overview" /></ShowcaseFrame>,
   menu: () => <ShowcaseFrame id="menu" title="操作菜单" resettable><MenuSpecimen state="actions" /></ShowcaseFrame>,
   "alert-dialog": () => <ShowcaseFrame id="alert-dialog" title="确认弹窗" resettable><AlertDialogSpecimen state="delete" /></ShowcaseFrame>,

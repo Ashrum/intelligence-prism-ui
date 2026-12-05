@@ -405,8 +405,9 @@ function insertItem(
   input: HTMLDivElement,
   query: ActiveQuery,
   suggestion: ComposerItemValue,
-): void {
-  if (suggestion.type === "retry") return;
+  keepQuery = false,
+): Text | null {
+  if (suggestion.type === "retry") return null;
   const range = document.createRange();
   range.setStart(query.node, query.start);
   range.setEnd(query.node, query.end);
@@ -427,18 +428,21 @@ function insertItem(
           ...(suggestion.text !== undefined ? { text: suggestion.text } : {}),
         });
   const hasSeparator = /^\s/u.test(query.node.data.slice(query.end));
-  const trailingSpace = hasSeparator ? "" : " ";
+  const trailingText = keepQuery
+    ? ` ${query.node.data.slice(query.start, query.end)}`
+    : hasSeparator ? "" : " ";
   range.deleteContents();
-  const space = trailingSpace ? document.createTextNode(trailingSpace) : null;
-  if (space) range.insertNode(space);
+  const trailing = trailingText ? document.createTextNode(trailingText) : null;
+  if (trailing) range.insertNode(trailing);
   range.insertNode(node);
-  if (space) range.setStart(space, 1);
+  if (trailing) range.setStart(trailing, trailing.length);
   else range.setStartAfter(node);
   range.collapse(true);
   selection?.removeAllRanges();
   selection?.addRange(range);
-  placeCaretAfterToken(input, selection);
+  if (!keepQuery) placeCaretAfterToken(input, selection);
   input.focus({ preventScroll: true });
+  return keepQuery ? trailing : null;
 }
 
 type ComposerSelection = { anchor: number; focus: number };

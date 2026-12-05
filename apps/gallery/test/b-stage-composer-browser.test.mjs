@@ -243,6 +243,70 @@ test("asynchronous mentions discard old results, announce failures and preserve 
   assert.equal(JSON.parse(await state(page).getAttribute("data-parts"))[0].id, "retry");
 }));
 
+test("opt-in Shift selects consecutive mentions at the same caret, then ordinary confirmation closes the list", () => scenario(async (page) => {
+  await fixture(page, "mention-sequence");
+  const editor = input(page);
+  const option = (name) => page.getByRole("option", { name, exact: true });
+  const parts = async () => JSON.parse(await state(page).getAttribute("data-parts"));
+  const text = (text) => ({ type: "text", text });
+  const reference = (id) => ({ type: "reference", id, version: "v1" });
+  await editor.fill("请 @资料 稍后复核");
+  await editor.evaluate((element) => element.ownerDocument.getSelection().collapse(element.firstChild, 5));
+  await visible(option("旧资料"));
+  const listId = await editor.getAttribute("aria-controls");
+
+  await editor.press("Shift+Enter");
+  await visible(option("新资料"));
+  assert.equal(await editor.getAttribute("aria-controls"), listId);
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" @资料 稍后复核")]);
+  assert.equal(await editor.evaluate((element) => {
+    const selection = element.ownerDocument.getSelection();
+    return selection.anchorNode.data.slice(0, selection.anchorOffset);
+  }), " @资料");
+
+  await option("新资料").click({ modifiers: ["Shift"] });
+  await visible(option("重试资料"));
+  assert.equal(await editor.getAttribute("aria-controls"), listId);
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" "), reference("new"), text(" @资料 稍后复核")]);
+
+  await option("重试资料").click();
+  await page.getByRole("listbox", { name: "建议" }).waitFor({ state: "hidden" });
+  const confirmed = [text("请 "), reference("old"), text(" "), reference("new"), text(" "), reference("retry"), text(" 稍后复核")];
+  assert.deepEqual(await parts(), confirmed);
+  await page.keyboard.insertText("一起");
+  assert.deepEqual((await parts()).at(-1), text(" 一起稍后复核"));
+  await editor.press("Control+z");
+  assert.deepEqual(await parts(), confirmed);
+  await editor.press("Control+z");
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" "), reference("new"), text(" @资料 稍后复核")]);
+  assert.equal(await state(page).getAttribute("data-submissions"), "0");
+
+  await editor.fill("请 @资料");
+  await visible(option("旧资料"));
+  await editor.press("Shift+Enter");
+  await visible(option("新资料"));
+  await editor.press("Escape");
+  await option("新资料").waitFor({ state: "hidden" });
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" ")]);
+
+  await editor.fill("请 @资料");
+  await visible(option("旧资料"));
+  await editor.press("Shift+Enter");
+  await visible(option("新资料"));
+  await button(page, "发送").click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-submitted-parts")), [
+    text("请 "), reference("old"), text(" "),
+  ]);
+
+  await fixture(page, "mentions");
+  await editor.fill("@新");
+  await visible(option("新资料"));
+  await editor.press("Shift+Enter");
+  await option("新资料").waitFor({ state: "hidden" });
+  assert.ok((await parts()).every((part) => part.type === "text"));
+}));
+
 test("long pure-text paste becomes one ordinary part at the selection and expand/collapse keeps its revision", () => scenario(async (page) => {
   await fixture(page, "mentions");
   const editor = input(page);

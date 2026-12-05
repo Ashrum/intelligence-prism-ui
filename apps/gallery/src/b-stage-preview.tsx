@@ -26,6 +26,9 @@ const scenes = {
   autocomplete: lazy(() => import("./autocomplete-specimen")),
   avatar: lazy(() => import("./avatar-specimen")),
   accordion: lazy(() => import("./accordion-specimen")),
+  breadcrumbs: lazy(() => import("./breadcrumb-specimen")),
+  "tag-mentions": lazy(() => import("./tag-mentions-specimen")),
+  progress: lazy(() => import("./progress-specimen")),
 };
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
@@ -63,6 +66,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   function navigate(nextOptions: StageOptions, resetSection = false) {
     const next = stageOptionsUrl(url, id, nextOptions);
     if (resetSection && id === "navigation") next.searchParams.delete("nav-section");
+    if (id === "breadcrumbs" && (resetSection || state !== nextOptions.state)) next.searchParams.delete("breadcrumb-resource");
     if (next.href === href) return;
     history.pushState(history.state, "", next);
     window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
@@ -85,7 +89,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     data-ole-context={theme} data-prism-theme={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<p role="status">正在加载样例…</p>}>
-        <div data-stage-state={state} data-visual-scope="component" key={state + generation}>
+        <div data-stage-state={state} data-visual-scope="component" key={id === "progress" ? generation : state + generation}>
           <Scene state={state} onRestart={restartExam} />
         </div>
       </Suspense>

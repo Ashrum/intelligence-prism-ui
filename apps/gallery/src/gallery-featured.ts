@@ -122,6 +122,27 @@ export const featuredSpecimens = ([
     description: "逐题查看评分细则，同时核对多题的给分点，或直接定位待补充的题目。",
     api: "@ole/ui · Accordion",
   },
+  {
+    id: "component",
+    canonicalId: "breadcrumbs",
+    title: "面包屑",
+    description: "沿试卷路径返回上级，展开折叠的目录，或切换到同级资源。",
+    api: "@ole/ui · Breadcrumb",
+  },
+  {
+    id: "agent",
+    canonicalId: "tag-mentions",
+    title: "协作教师提及",
+    description: "在同一条备课留言中连续 @ 多位教师，编辑正文并核对接收人。",
+    api: "@ole/ui/ai · Composer",
+  },
+  {
+    id: "component",
+    canonicalId: "progress",
+    title: "进度条",
+    description: "推进同一批答卷的批阅进度，切换基础条、百分比和已完成份数。",
+    api: "@ole/ui · Progress",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;

@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  AdminComposer, AgentComposer, Confirmation, ResearchComposer, TeachingComposer, captureComposerSubmission, clearAcceptedComposerDraft,
+  AdminComposer, AgentComposer, Composer, Confirmation, ResearchComposer, TeachingComposer, captureComposerSubmission, clearAcceptedComposerDraft,
   type AgentComposerPreset, type AgentComposerReceiptHandle, type AgentDomainContext, type AgentDomainSlots,
   type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
@@ -30,8 +30,11 @@ function ContractFixture() {
   const scenario = new URLSearchParams(location.search).get("scenario");
   const admin = scenario === "admin";
   const mentions = scenario === "mentions";
+  const mentionSequence = scenario === "mention-sequence";
   const ComposerEntry = scenario === "teaching" ? TeachingComposer : scenario === "research" ? ResearchComposer : AgentComposer;
-  const restoredDraft = admin || mentions ? { ...initial, attachments: [], parts: admin ? initial.parts : [] } : initial;
+  const restoredDraft = admin || mentions || mentionSequence
+    ? { ...initial, attachments: [], parts: admin ? initial.parts : [] }
+    : initial;
   const [draft, setDraft] = useState(restoredDraft);
   const [mount, setMount] = useState(0);
   const [pending, setPending] = useState<ComposerSubmitIntent>();
@@ -93,17 +96,24 @@ function ContractFixture() {
     submitOnEnter: "mod-enter",
     render: (preset: AgentComposerPreset) => <output data-fixture-preset={preset}>{preset}</output>,
   } as const;
+  function changeParts(parts: readonly ComposerPart[]) {
+    setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }));
+  }
 
   return <PortalScope oleContext="light">
     <main className="mx-auto grid max-w-3xl gap-2">
-      {admin
+      {mentionSequence
+        ? <Composer draft={draft} resolveReference={resolveReference} references={choices} portalReady
+          keepMentionsOpenOnShift onPartsChange={changeParts} onSubmit={handleSubmit} />
+        : admin
         ? <AdminComposer {...shared} draft={draft} domainContext={context} domainSlots={guardPresent ? authority : undefined}
-          onPartsChange={(parts: readonly ComposerPart[]) => setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }))} />
+          onPartsChange={changeParts} />
         : <ComposerEntry {...shared} key={mount} defaultDraft={draft} onDraftChange={setDraft}
           allowTextOnlySubmit mentionSources={mentions ? search : undefined} />}
       <output data-fixture-state={handoff} data-submissions={submissionCount} data-executions={executionCount}
         data-revision={draft.revision} data-parts={JSON.stringify(draft.parts)}
-        data-aborts={aborts} data-attachments={draft.attachments.length}>{handoff}</output>
+        data-aborts={aborts} data-attachments={draft.attachments.length}
+        data-submitted-parts={pending ? JSON.stringify(pending.parts) : undefined}>{handoff}</output>
       {admin ? <>
         <Button onClick={() => setPermission((current) => current === "allowed" ? "denied" : "allowed")}>
           {permission === "allowed" ? "撤回权限" : "授予权限"}

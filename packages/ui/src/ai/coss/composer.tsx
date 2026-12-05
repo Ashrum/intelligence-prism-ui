@@ -119,6 +119,7 @@ export function Composer({
   validateItem,
   pasteAsFileThreshold,
   submitOnEmptySuggestions,
+  keepMentionsOpenOnShift,
   triggers,
   disabled,
   readOnly,
@@ -142,6 +143,7 @@ export function Composer({
       validateItem={validateItem}
       pasteAsFileThreshold={pasteAsFileThreshold}
       submitOnEmptySuggestions={submitOnEmptySuggestions}
+      keepMentionsOpenOnShift={keepMentionsOpenOnShift}
       triggers={triggers}
       disabled={disabled}
       readOnly={readOnly}

@@ -43,6 +43,8 @@ const addedAssets: LockedAsset[] = [
   { id: "autocomplete", group: "navigation-and-selection" },
   { id: "avatar", group: "foundations" },
   { id: "accordion", group: "data-and-layout" },
+  { id: "tag-mentions", group: "agent-components" },
+  { id: "progress", group: "feedback-and-overlays" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],
@@ -163,6 +165,9 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   const params = new URLSearchParams();
   if (canonicalId === "navigation" && current.has("nav-section")) {
     params.set("nav-section", current.get("nav-section")!);
+  }
+  if (canonicalId === "breadcrumbs" && current.has("breadcrumb-resource")) {
+    params.set("breadcrumb-resource", current.get("breadcrumb-resource")!);
   }
   if (isStageId(canonicalId)) {
     const location = new URL(window.location.href);

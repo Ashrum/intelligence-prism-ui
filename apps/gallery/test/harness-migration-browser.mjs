@@ -58,6 +58,7 @@ const retryList = pressButton("重试", seeText("Requested the assignment list a
 const approve = pressButton("批准", seeText(/已批准/));
 const message = enterText((area) => role(area, "textbox", "消息").first(), "课堂复核草稿");
 const bStageSources = {
+  breadcrumbs: "apps/gallery/src/breadcrumb-specimen.tsx",
   "searchable-picker": "apps/gallery/src/combobox-specimen.tsx",
   "ai-teaching-input": "apps/gallery/src/b-stage-teaching.tsx",
   "date-picker": "apps/gallery/src/b-stage-date.tsx",
@@ -65,6 +66,10 @@ const bStageSources = {
 };
 const bStageArea = (page, id) => page.locator(`[data-stage-id="${id}"]`);
 const bStageActions = {
+  breadcrumbs: click("link", "试卷库", async (page, area) => {
+    await page.waitForURL((url) => url.searchParams.get("breadcrumb-resource") === "papers");
+    await role(area, "heading", "试卷库").waitFor();
+  }),
   "searchable-picker": async (page, area) => {
     await button(role(page, "group", "场景预设"), "学生名单").click();
     await actions["searchable-picker"](page, area);

@@ -1,4 +1,5 @@
 export const directoryShortLabels: Readonly<Partial<Record<string, string>>> = {
+  "tag-mentions": "Tag",
   "ai-conversation-directory": "会话与重试",
   "ai-teaching-input": "教学输入与草稿",
   "ai-streamed-answer": "长回答与代码",

@@ -66,6 +66,8 @@ export interface ComposerProps {
   createSubmissionId?: (draft: ComposerDraft) => string;
   references?: readonly ComposerReference[];
   mentionSources?: ComposerMentionSources;
+  /** Let Shift+Enter and Shift+click insert an @ mention and keep its search open. */
+  keepMentionsOpenOnShift?: boolean;
   commands?: readonly ComposerCommand[];
   resolveReference: ComposerReferenceResolver;
   canCopyReference?: (key: ComposerReferenceKey) => boolean;
@@ -110,7 +112,7 @@ interface ComposerSurfaceProps extends ComposerProps {
 }
 
 export function ComposerSurface({
-  draft, onPartsChange, onSubmit, createSubmissionId, references = [], mentionSources, commands = [],
+  draft, onPartsChange, onSubmit, createSubmissionId, references = [], mentionSources, keepMentionsOpenOnShift, commands = [],
   resolveReference, canCopyReference, onCommand, onAddFiles, onRejectFiles, onRemoveAttachment, onRetryAttachment,
   onReplaceAttachment, renderAttachments,
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
@@ -268,6 +270,7 @@ export function ComposerSurface({
       clipboard={clipboard}
       triggers={triggers}
       onQueryChange={mentions.setQuery}
+      keepMentionsOpenOnShift={keepMentionsOpenOnShift}
       validateItem={(item) => {
         const key = item.kind !== undefined && item.data !== undefined ? { id: item.kind, version: item.data } : null;
         return !key || resolveFixedReference(key, resolveReference) !== null;

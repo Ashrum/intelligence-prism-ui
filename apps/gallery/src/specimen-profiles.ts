@@ -8,6 +8,14 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "tag-mentions": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Composer", "Avatar", "AvatarImage", "AvatarFallback", "Badge", "Button", "Kbd"],
+  },
+  progress: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Progress", "ProgressTrack", "ProgressIndicator", "ProgressLabel", "ProgressValue", "Button", "Card"],
+  },
   autocomplete: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Autocomplete", "AutocompleteInput", "AutocompletePopup", "AutocompleteList", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteCollection", "AutocompleteItem", "AutocompleteEmpty", "Field", "FieldLabel", "FieldDescription", "Button"],
@@ -175,9 +183,10 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     ],
   },
   "breadcrumbs": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Breadcrumb", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbList", "BreadcrumbPage", "BreadcrumbSeparator",
+      "Breadcrumb", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbList", "BreadcrumbPage", "BreadcrumbSeparator", "BreadcrumbEllipsis",
+      "Button", "Menu", "MenuLinkItem", "MenuPopup", "MenuTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
   "tabs": {

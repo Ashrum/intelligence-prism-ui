@@ -18,6 +18,9 @@ export const stageStates = {
   autocomplete: { grouped: "分组建议", free: "自由输入", empty: "无匹配", disabled: "禁用" },
   avatar: { members: "备课成员", fallback: "姓名回退", group: "头像组" },
   accordion: { single: "单项展开", multiple: "多项对照", review: "定位待补充项" },
+  breadcrumbs: { path: "资源路径", collapsed: "折叠层级", siblings: "同级切换" },
+  "tag-mentions": { compose: "连续提及", multiple: "多人草稿", empty: "无匹配" },
+  progress: { basic: "基础进度", percent: "百分比", count: "已完成份数" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

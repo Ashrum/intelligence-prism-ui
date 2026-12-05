@@ -9,9 +9,8 @@ import { GalleryDocumentationShell } from "./gallery-documentation-shell";
 import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import {
-  galleryHref, galleryLocationHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
+  galleryLocationHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
-import { featuredGroupForUrl } from "./gallery-featured";
 import { isStageId } from "./b-stage-routes";
 const StagePreview = lazy(() => import("./b-stage-preview"));
 const SpecimenShell = lazy(async () => ({ default: (await import("./specimen-shell")).SpecimenShell }));
@@ -153,9 +152,7 @@ export function App() {
   let content: ReactNode;
   switch (route.view) {
     case "specimen": {
-      const group = featuredGroupForUrl(url);
-      const backHref = galleryHref(group ? `?view=library&group=${group.id}` : "");
-      content = <Suspense fallback={<p role="status">正在加载样例…</p>}><SpecimenShell key={route.entry.canonicalId} entry={route.entry} backHref={backHref} theme={theme} density={density} renderHomeSample={renderHomeSample} /></Suspense>;
+      content = <Suspense fallback={<p role="status">正在加载样例…</p>}><SpecimenShell key={route.entry.canonicalId} entry={route.entry} theme={theme} density={density} renderHomeSample={renderHomeSample} /></Suspense>;
       break;
     }
     case "overview":

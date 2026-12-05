@@ -1,5 +1,14 @@
-import { Avatar, AvatarFallback, AvatarImage, Badge, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListCollapse, ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip, Search, Send, CircleAlert, TextCursorInput, Users, type LucideIcon } from "lucide-react";
+import {
+  Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
+  BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle,
+  Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
+} from "@ole/ui";
+import {
+  AtSign, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
+  CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListChecks, ListCollapse,
+  ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
+  Route, Search, Send, TextCursorInput, Users, type LucideIcon,
+} from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
@@ -165,6 +174,37 @@ function AccordionMiniature() {
   </div>;
 }
 
+function BreadcrumbMiniature() {
+  return <Breadcrumb>
+    <BreadcrumbList className="gap-1 text-xs sm:gap-1">
+      <BreadcrumbItem>教学资源</BreadcrumbItem>
+      <BreadcrumbSeparator className="[&>svg]:size-3" />
+      <BreadcrumbItem>试卷库</BreadcrumbItem>
+      <BreadcrumbSeparator className="[&>svg]:size-3" />
+      <BreadcrumbItem><BreadcrumbPage>阶段复习试卷</BreadcrumbPage></BreadcrumbItem>
+    </BreadcrumbList>
+  </Breadcrumb>;
+}
+
+function MentionsMiniature() {
+  return <div className="flex max-w-64 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-left text-xs text-card-foreground">
+    <Badge size="sm" variant="secondary">@李明远</Badge>
+    <Badge size="sm" variant="secondary">@何予安</Badge>
+    <span>请一起复核一次函数的例题。</span>
+  </div>;
+}
+
+function ProgressMiniature() {
+  const totalPapers = 24;
+  return <Progress className="max-w-56" value={16} max={totalPapers}>
+    <div className="flex items-baseline justify-between gap-2">
+      <ProgressLabel className="text-xs">答卷批阅进度</ProgressLabel>
+      <ProgressValue className="text-xs">{(_formatted, value) => `${value} / ${totalPapers}`}</ProgressValue>
+    </div>
+    <ProgressTrack><ProgressIndicator /></ProgressTrack>
+  </Progress>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -183,6 +223,9 @@ const featuredPreviews = {
   autocomplete: { Icon: Search, Miniature: AutocompleteMiniature },
   avatar: { Icon: Users, Miniature: AvatarMiniature },
   accordion: { Icon: ListCollapse, Miniature: AccordionMiniature },
+  breadcrumbs: { Icon: Route, Miniature: BreadcrumbMiniature },
+  "tag-mentions": { Icon: AtSign, Miniature: MentionsMiniature },
+  progress: { Icon: ListChecks, Miniature: ProgressMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
 const featuredEntries = featuredSpecimens.map((specimen, index) => ({
@@ -259,6 +302,8 @@ export function GalleryLibrary() {
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
     (!featuredGroup || featuredSpecimen(canonicalId)?.id === featuredGroup.id));
   const collectionLabel = featuredGroup?.label ?? selection.label;
+  const inCategory = Boolean(featuredGroup || selection.anchor);
+  const parentGroup = !featuredGroup && selection.anchor !== selection.group.anchor ? selection.group : undefined;
 
   function renderFeaturedCard({ specimen, shortcut }: (typeof featuredEntries)[number]) {
     return <FeaturedCard key={specimen.canonicalId} specimen={specimen} shortcut={shortcut}
@@ -268,13 +313,28 @@ export function GalleryLibrary() {
   return <section className="gallery-library" data-gallery-library="" aria-labelledby="gallery-library-heading">
     <header className="gallery-library-header">
       <div>
-        <h1 id="gallery-library-heading">组件画廊</h1>
+        <Breadcrumb aria-label="画廊所在位置">
+          <BreadcrumbList className="gap-y-1 text-ui-meta">
+            {inCategory && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件画廊</BreadcrumbLink></BreadcrumbItem>}
+            {parentGroup && <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink href={galleryHref(`?view=library#${parentGroup.anchor}`)}>{parentGroup.label}</BreadcrumbLink>
+              </BreadcrumbItem>
+            </>}
+            <BreadcrumbItem className="basis-full">
+              <h1 id="gallery-library-heading" tabIndex={-1}>
+                <BreadcrumbPage className="font-[weight:inherit]">{inCategory ? collectionLabel : "组件画廊"}</BreadcrumbPage>
+              </h1>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
         {showFeatured && !featuredGroup && <p className="gallery-library-shortcuts">
           按 <Kbd>1</Kbd> 至 <Kbd>{shortcutSpecimens.length}</Kbd> 打开对应样例，按 <Kbd>{gallerySearchChord}</Kbd> 搜索组件。
         </p>}
       </div>
       <p className="gallery-library-count" role="status">
-        {collectionLabel} · <strong>{showFeatured ? featured.length : entries.length}</strong> 个样例
+        {!inCategory && `${collectionLabel} · `}<strong>{showFeatured ? featured.length : entries.length}</strong> 个样例
       </p>
     </header>
     {showFeatured ? <div className="gallery-library-grid" data-library-grid="" data-library-group={featuredGroup?.id}>
