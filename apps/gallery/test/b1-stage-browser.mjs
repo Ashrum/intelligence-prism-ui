@@ -38,6 +38,13 @@ function clickTwice(locator) {
 const popup = (stage) => stage.locator('[data-slot="popover-popup"]:has([data-slot="calendar"])');
 const dateTrigger = (stage) => stage.locator('[data-stage-specimen] [data-date-picker-trigger]');
 
+async function assertDateAlignment(trigger, popup) {
+  const field = await trigger.boundingBox();
+  const panel = await popup.boundingBox();
+  assert.ok(Math.abs(field.x - panel.x) <= 1, JSON.stringify({ field, panel }));
+  assert.ok(Math.abs(field.width - panel.width) <= 1, JSON.stringify({ field, panel }));
+}
+
 for (const width of [1920, 1440, 390, 320]) {
   test(`date stage ${width}px restores focus and keeps the ruler aligned`, (context) => scenario(
     "date-picker?state=ready&width=720", { width, height: 1000 }, async (page) => {
@@ -177,17 +184,15 @@ test("date open/disabled presets share blocked days with range selection", () =>
     await overlay.getByRole("grid", { name: "2026 年 12 月" }).waitFor();
     assert.equal(await overlay.locator('[data-day="2026-12-05"][data-today]').count(), 1);
     assert.equal(await overlay.locator('[data-day="2026-12-10"][data-selected]').count(), 1);
-    const anchorBox = await trigger.boundingBox();
-    const popupBox = await overlay.boundingBox();
-    assert.ok(Math.abs(anchorBox.width - popupBox.width) <= 1, JSON.stringify({ anchorBox, popupBox }));
-    assert.ok(Math.abs(anchorBox.x - popupBox.x) <= 1, JSON.stringify({ anchorBox, popupBox }));
+    await assertDateAlignment(trigger, overlay);
     const hint = stage.getByText("用方向键移动", { exact: false });
     assert.equal(await hint.evaluate((element) => element.getBoundingClientRect().width), 1);
     await page.getByRole("button", { name: "日期范围", exact: true }).click();
     await overlay.waitFor({ state: "hidden" });
     await trigger.press("Enter");
     await overlay.waitFor();
-    assert.equal(await overlay.getByRole("button", { name: "周末（含停用日）", exact: true }).isEnabled(), false);
+    await assertDateAlignment(trigger, overlay);
+    assert.equal(await overlay.getByRole("button", { name: "含停用日", exact: true }).isEnabled(), false);
     assert.equal(await overlay.locator('[data-day="2026-12-12"] button').isEnabled(), false);
     await overlay.locator('[data-day="2026-12-11"] button').click();
     await overlay.locator('[data-day="2026-12-13"] button').click();

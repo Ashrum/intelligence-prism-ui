@@ -15,9 +15,9 @@ const singlePresets = [
   { id: "month-end", label: "本月末", value: demoDate(31) },
 ];
 const rangePresets = [
-  { id: "week", label: "接下来一周", value: { from: today, to: demoDate(11) } },
+  { id: "week", label: "未来一周", value: { from: today, to: demoDate(11) } },
   { id: "month-end", label: "月底两天", value: { from: demoDate(30), to: demoDate(31) } },
-  { id: "blocked-week", label: "周末（含停用日）", value: { from: demoDate(11), to: demoDate(13) } },
+  { id: "blocked-week", label: "含停用日", value: { from: demoDate(11), to: demoDate(13) } },
 ];
 const formatMonth = (month: Date) => `${month.getFullYear()} 年 ${month.getMonth() + 1} 月`;
 const calendar = {

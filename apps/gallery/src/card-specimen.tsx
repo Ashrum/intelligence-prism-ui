@@ -131,7 +131,7 @@ function ScheduleCards({ layout, onLayoutChange }: { layout: ScheduleLayout; onL
             {!recipe.footer && <div className="flex justify-end">{save}</div>}
           </CardPanel>
         </Card>
-        {recipe.footer && <Footer className="flex justify-end">{save}</Footer>}
+        {recipe.footer && <Footer className="relative flex justify-end">{save}</Footer>}
       </Wrapper>
     </form>
     {saved && <p role="status" className="text-ui-meta text-muted-foreground">{saved}</p>}
@@ -258,7 +258,7 @@ function RecordsCard({ layout, onLayoutChange }: { layout: RecordsLayout; onLayo
           <TableCell className="text-end tabular-nums">{records.reduce((total, row) => total + row.submitted, 0)}</TableCell>
         </TableRow></TableFooter>}
       </Table>
-      {paged && <CardFrameFooter className="flex flex-wrap items-center justify-between gap-2">
+      {paged && <CardFrameFooter className="relative flex flex-wrap items-center justify-between gap-2">
         <span role="status" className="text-ui-meta text-muted-foreground">第 {page + 1} / {pageCount} 页 · 已选 {selection} 项</span>
         <div className="flex flex-wrap items-center gap-2">
           <GallerySelect label="每页记录数" size="sm" options={pageSizes} value={pageSize} onValueChange={(value) => {

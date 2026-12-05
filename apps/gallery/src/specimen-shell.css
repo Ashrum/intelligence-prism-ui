@@ -55,6 +55,16 @@
   padding: var(--ole-spacing-12);
 }
 
+.specimen-shell:is([data-specimen-id="card"], [data-specimen-id="command"]) .specimen-stage {
+  padding-block: clamp(24px, 3cqi, 44px);
+}
+
+.specimen-shell:is([data-specimen-id="card"], [data-specimen-id="command"]) .specimen-viewport {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
 .specimen-stage-group .gallery-embedded-frame {
   --gallery-embedded-frame-height: var(--gallery-embedded-content-height, 1px);
   border: 0;

@@ -16,6 +16,7 @@ export type { DateRange } from "react-day-picker";
 export type CalendarProps = Extract<DayPickerProps, { mode: "single" | "range" }>;
 
 const calendarFocus = "focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]";
+const presetButtonClassName = "max-w-full whitespace-normal wrap-anywhere";
 
 export function Calendar({ locale = zhCN, weekStartsOn = 1, className, classNames, labels, lang, ...props }: CalendarProps): ReactElement {
   const navigationLabels = locale.code === "zh-CN" ? {
@@ -239,13 +240,14 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
           />
         )}
         {showActions && (
-          <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-border pt-2">
+          // The calendar sets the popup width. The actions can grow vertically as labels wrap.
+          <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-border pt-2 [contain:inline-size]">
             {singlePresets?.map((preset) => (
-              <Button key={preset.id} type="button" variant="ghost" size="sm"
+              <Button key={preset.id} type="button" variant="ghost" size="sm" className={presetButtonClassName}
                 disabled={constraints.isDisabled(preset.value)} onClick={() => changeDate(preset.value)}>{preset.label}</Button>
             ))}
             {rangePresets?.map((preset) => (
-              <Button key={preset.id} type="button" variant="ghost" size="sm"
+              <Button key={preset.id} type="button" variant="ghost" size="sm" className={presetButtonClassName}
                 disabled={!constraints.allowsRange(preset.value, min, max)} onClick={() => changeRange(preset.value)}>{preset.label}</Button>
             ))}
             {picker.clearable && (

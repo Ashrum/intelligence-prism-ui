@@ -120,7 +120,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample, backHre
   const [copyResult, setCopyResult] = useState<{ href: string; result: "copied" | "manual" }>();
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const copy = copyResult?.href === window.location.href ? copyResult.result : undefined;
-  const copyTarget = featured ? "预设链接" : "样例链接";
+  const copyTarget = isStageId(id) || id === "card" ? "预设链接" : "样例链接";
 
   async function copyLink() {
     const href = window.location.href;
