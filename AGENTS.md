@@ -4,14 +4,16 @@
 
 ## 按任务读取
 
-视觉改动含小修，先读视觉行全项，再补所涉业务条款。其余按行点读，派单指定或门禁报错时扩展。链接为治理主干路径，候选按 `git -C <治理仓> show <核定提交>:<仓内路径>` 读取。
+视觉小修按影响读取 [DESIGN][design] 和[施工解剖 §4.5][anatomy]相关章节；其他视觉任务读首行。可见外观变化验 [Gate A/B][gates] 及适用的 M5。按行点读，派单或门禁报错时扩展；治理候选按 `git -C <治理仓> show <核定提交>:<仓内路径>` 读取。
+
+组件修改、选型、新增、Agent 组件实现及 Gallery 页面改动执行 `npm run check`；构建 `@ole/ui` 后（含前述检查）运行 `npm test`。
 
 | 任务 | 必读项 | 校验入口 |
 | --- | --- | --- |
-| Gallery 新增、重构、视觉小修或评审，公共组件外观或变体 | [DESIGN 全文（外参 §1、GAL-01 画廊范例与唯一产品样板 GR-01 §6）][design]、[施工解剖与审计 §4.5][anatomy]、[协同手册 §一（主审核确认开工边界）][dispatch]、[协同手册 §四（Gate A/B、M5）][gates] | 按手册 §四 |
-| 修改现有组件 / 选型或新增 | [手册 §0][router]、对应组件 Spec / [选型索引][selection]。涉及可见外观变化时加读首行视觉必读项 | `npm run check`、`npm test`，可见外观变化另验 Gate A/B |
-| Gallery 非视觉页面改动 | [手册 §0][router]、`OLE_工作台前端布局契约_v1.0.md` | `npm run check`、`npm test` |
-| Agent 组件 / 契约 / RFC / 1B 准入 | [手册 §0][router]、按任务读 `docs/agent/OLE_AGENT_FRONTEND_ARCHITECTURE_v1.2.md`、[契约与封板基线][baseline] 或 `docs/agent/plans/OLE_AGENT_ADMISSION_EVIDENCE.md`。可见外观变化加读首行 | 校验受影响引用与契约。组件实现跑 `npm run check`、`npm test`，可见外观变化另验 Gate A/B，1B 准入加专项验收 |
+| Gallery 新增、重构或视觉评审，公共组件外观或变体（视觉小修除外） | [DESIGN 全文（§1、GAL-01、GR-01 §6）][design]、[施工解剖 §4.5][anatomy]、[手册 §一（主审核确认开工边界）][dispatch]、[手册 §四][gates] | 按手册 §四 |
+| 修改现有组件 / 选型或新增 | [手册 §0][router]、对应组件 Spec / [选型索引][selection] | 见通用检查 |
+| Gallery 非视觉页面改动 | [手册 §0][router]、`OLE_工作台前端布局契约_v1.0.md` | 见通用检查 |
+| Agent 组件 / 契约 / RFC / 1B 准入 | [手册 §0][router]、按任务读 `docs/agent/OLE_AGENT_FRONTEND_ARCHITECTURE_v1.2.md`、[契约与封板基线][baseline] 或 `docs/agent/plans/OLE_AGENT_ADMISSION_EVIDENCE.md` | 校验受影响引用与契约，1B 准入加专项验收 |
 | 跨机接管或验收闭环 | `AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md`、对应轨道账本 | 核验检查点与队列 |
 
 未写 `docs/` 的路径相对治理仓 `docs/governance/`。搜索默认排除 `docs/agent-interaction/evidence/`、`stages/`，Spec 与账本按对象点读。
@@ -22,7 +24,7 @@
 - 依赖禁用清单与源码、锁图及产物检查见 `scripts/check-no-radix.mjs` 和 MR CI；动态引入不得绕过。`@assistant-ui/*` 永久禁入第一方源码、直接与传递依赖及构建产物。ESM 出口须附 TypeScript 5.9 兼容声明，生成文件与包缓存留在 Git 之外。
 - Gallery 示例、设置、测试工具栏及紧凑布局复用公开控件与槽位。可见有限选项用公共 `Select`，静态隐藏表单桥接允许使用。可见原生例外依 `scripts/check-gallery-select.mjs` 登记；变更说明写明能力缺口、宿主及复现方式，实测键盘、焦点、语义和主题。
 - 明暗主题用 `packages/ui/styles/tokens.css` 的 `light` / `dark`。`data-ole-context` 与 `PortalScope` 跟随实际宿主，`paperForcedLight` 只作用于局部卷面。浮层挂在主题内、裁切及变换容器外，保留 Base UI 键盘、回焦和减弱动效。Token 变更和发包须独立授权，Gallery 限于展示。
-- Node/npm 使用 `.nvmrc` 与 `packageManager` 指定版本，安装参数依 MR CI；构建 `@ole/ui` 后运行 `npm test`。开发与预览使用脚本的回环地址和严格端口，专项端口按派单。
+- Node/npm 使用 `.nvmrc` 与 `packageManager` 指定版本，安装参数依 MR CI。开发与预览使用脚本的回环地址和严格端口，专项端口按派单。
 
 [design]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md
 [anatomy]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/AGENTS.md#45-视觉施工与取证
