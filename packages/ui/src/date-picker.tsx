@@ -1,77 +1,44 @@
 "use client";
 
 import { useContext, useId, useRef, useState, type ComponentProps, type ReactElement } from "react";
-import { DayPicker, type ClassNames, type DateRange, type DayPickerProps } from "react-day-picker";
+import type { DateRange, DayPickerProps } from "react-day-picker";
 import { zhCN } from "react-day-picker/locale";
 import { cn } from "./cn.js";
 import { Button } from "./coss/button.js";
+import { Calendar as CossCalendar } from "./coss/calendar.js";
 import { FieldControl, FieldReadOnlyContext } from "./coss/field.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "./coss/popover.js";
 import { getDatePickerConstraints } from "./date-picker-constraints.js";
-import { CalendarDays, ChevronLeft, ChevronRight, ChevronsUpDown } from "./icons.js";
+import { CalendarDays } from "./icons.js";
 
 export type { DateRange } from "react-day-picker";
 
 export type CalendarProps = Extract<DayPickerProps, { mode: "single" | "range" }>;
 
-// COSS Calendar, adapted for the package's DayPicker 9 API and Geist tokens. See SOURCE.md.
-const calendarButton = "relative flex size-(--cell-size) items-center justify-center rounded-md text-base text-foreground outline-none not-in-data-selected:not-aria-disabled:enabled:hover:bg-accent disabled:pointer-events-none disabled:text-disabled-foreground aria-disabled:text-disabled-foreground focus-visible:z-1 focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring [&_svg]:pointer-events-none [&_svg]:size-4.5 [&_svg]:shrink-0 sm:text-sm sm:[&_svg]:size-4";
-const calendarClasses: Partial<ClassNames> = {
-  button_next: calendarButton,
-  button_previous: calendarButton,
-  caption_label: "flex h-full items-center gap-2 text-base font-medium sm:text-sm",
-  day: "size-(--cell-size) py-px text-center",
-  day_button: cn(calendarButton,
-    "in-data-disabled:line-through in-data-outside:text-muted-foreground in-data-selected:bg-primary in-data-selected:font-semibold in-data-selected:text-primary-foreground in-[[data-selected].range-middle]:rounded-none in-[[data-selected].range-middle]:bg-accent in-[[data-selected].range-middle]:text-foreground in-[[data-selected].range-end:not(.range-start)]:rounded-s-none in-[[data-selected].range-start:not(.range-end)]:rounded-e-none forced-colors:in-data-selected:outline forced-colors:in-data-selected:outline-[Highlight]"),
-  dropdown: "absolute inset-0 bg-popover opacity-0",
-  dropdown_root: "relative flex h-(--cell-size) items-center gap-1 rounded-md border border-input px-2 has-focus-visible:border-ring has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-ring [&_svg]:size-4",
-  dropdowns: "flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm",
-  hidden: "invisible",
-  month: "max-w-full",
-  month_caption: "relative z-2 mx-(--cell-size) mb-1 flex h-(--cell-size) items-center justify-center px-1",
-  month_grid: "w-full border-separate border-spacing-0",
-  months: "relative flex flex-col gap-2 sm:flex-row sm:flex-wrap",
-  nav: "absolute top-0 z-1 flex w-full justify-between",
-  outside: "text-muted-foreground",
-  range_end: "range-end",
-  range_middle: "range-middle",
-  range_start: "range-start",
-  today: "[&>button]:after:pointer-events-none [&>button]:after:absolute [&>button]:after:bottom-1 [&>button]:after:start-1/2 [&>button]:after:size-[3px] [&>button]:after:-translate-x-1/2 [&>button]:after:rounded-full [&>button]:after:bg-primary [&[data-selected]:not(.range-middle)>button]:after:bg-primary-foreground [&[data-disabled]>button]:after:bg-muted-foreground",
-  weekday: "size-(--cell-size) p-0 text-xs font-medium text-muted-foreground",
-  week_number: "size-(--cell-size) p-0 text-xs font-medium text-muted-foreground",
-};
+const calendarFocus = "focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]";
 
-const calendarComponents: DayPickerProps["components"] = {
-  Chevron: ({ orientation, className, ...props }) => {
-    const Icon = orientation === "left" ? ChevronLeft : orientation === "right" ? ChevronRight : ChevronsUpDown;
-    return <Icon {...props} className={cn(className, "rtl:rotate-180")} aria-hidden="true" />;
-  },
-};
-
-export function Calendar({ locale = zhCN, weekStartsOn = 1, showOutsideDays = true, className, classNames, labels, components, ...props }: CalendarProps): ReactElement {
+export function Calendar({ locale = zhCN, weekStartsOn = 1, className, classNames, labels, lang, ...props }: CalendarProps): ReactElement {
   const navigationLabels = locale.code === "zh-CN" ? {
     labelNav: () => "月份导航",
     labelPrevious: () => "上个月",
     labelNext: () => "下个月",
   } : undefined;
-  const mergedClassNames = { ...classNames };
-  for (const slot of Object.keys(calendarClasses) as (keyof ClassNames)[]) {
-    mergedClassNames[slot] = cn(calendarClasses[slot], classNames?.[slot]);
-  }
   return (
-    <div data-slot="calendar" className="max-w-full" lang={locale.code}>
-      <DayPicker
-        {...props}
-        animate={false}
-        locale={locale}
-        weekStartsOn={weekStartsOn}
-        showOutsideDays={showOutsideDays}
-        className={cn("w-fit max-w-full tabular-nums [--cell-size:--spacing(10)] sm:[--cell-size:--spacing(9)]", className)}
-        labels={{ ...navigationLabels, ...labels }}
-        classNames={mergedClassNames}
-        components={{ ...calendarComponents, ...components }}
-      />
-    </div>
+    <CossCalendar
+      {...props}
+      animate={false}
+      locale={locale}
+      lang={lang ?? locale.code}
+      weekStartsOn={weekStartsOn}
+      className={cn("max-w-full tabular-nums", className)}
+      classNames={{
+        ...classNames,
+        button_next: cn(calendarFocus, classNames?.button_next),
+        button_previous: cn(calendarFocus, classNames?.button_previous),
+        day_button: cn(calendarFocus, "forced-colors:in-data-selected:outline forced-colors:in-data-selected:outline-[Highlight]", classNames?.day_button),
+      }}
+      labels={{ ...navigationLabels, ...labels }}
+    />
   );
 }
 
@@ -231,7 +198,7 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
           if (!open && !readOnly) event.currentTarget.click();
         }}
         render={<Button variant="outline" className={cn(
-          "max-w-full justify-start hover:bg-accent data-pressed:bg-accent aria-invalid:border-field-invalid",
+          "max-w-full justify-start text-left aria-invalid:border-field-invalid",
           "data-readonly:aria-disabled:cursor-default data-readonly:aria-disabled:bg-card data-readonly:aria-disabled:text-foreground",
           className,
         )} />}

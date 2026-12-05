@@ -48,6 +48,12 @@ const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
+    { id: "card", label: "卡片", sample: demo("card-specimen"),
+      exports: ["Card", "CardHeader", "CardTitle", "CardDescription", "CardPanel", "CardFooter", "CardFrame", "Frame", "Table"],
+      action: "查看任务、填写排考表单、整理教学资源和班级清单。",
+      states: "卡片标题、正文与页脚，内外框组合，头部操作、空态、表格选择与分页。",
+      recipes: [...coss("card"), { label: "COSS Card Particles", href: "https://coss.com/ui/particles?tags=card" }],
+      implementation: [shared("coss/card")] },
     { id: "foundations", label: "色彩、材质与纸面", sample: demo("pack-a-demos"), exports: ["PrismRulerShell", "PaperStage", "Meter", "MeterTrack", "Switch", "Button"],
       action: "读纸面坐标、切换密度和斜纹", states: "明暗表面、嵌套浅色纸面、常规／紧凑、近完成／细轨", recipes: coss("meter", "switch"),
       options: [
@@ -84,6 +90,11 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("badge"), implementation: [shared("coss/badge")], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "导航与选择", examples: [
+    { id: "command", label: "命令面板", sample: demo("command-specimen"),
+      exports: ["Command", "CommandInput", "CommandList", "CommandGroup", "CommandItem", "CommandDialog", "CommandDialogPopup"],
+      action: "在行内或弹窗中检索并执行教学命令。",
+      states: "分组、键盘高亮、无结果、执行回执和关闭回焦。",
+      recipes: coss("command"), implementation: [shared("coss/command")] },
     { id: "teacher-topbar", label: "教师工作台顶栏", sample: demo("teacher-topbar-demo"), exports: ["TopBar", "Button", "Badge", "ToggleGroup", "ToggleGroupItem", "Sheet", "Popover", "Command", "CommandDialog", "CommandDialogTrigger", "CommandDialogPopup", "Kbd"],
       action: "进入功能模块、筛选批阅状态、读取通知", states: "当前入口、互斥选择、批阅提醒、通知未读、窄屏导航",
       options: [
@@ -142,7 +153,7 @@ export const componentGroups: GalleryGroup[] = [
       action: "拖动或键入速度、分数上下限", states: "单值、区间、禁用、步进边界及同步输入", recipes: coss("slider", "number-field", "field") },
     { id: "date-picker", label: "日期选择器", sample: demo("b-stage-date"), exports: ["DatePicker", "DateRangePicker", "Calendar", "Field", "Popover", "Button", "Input", "RulerSheet"],
       action: "翻月、选日期或跨月范围", states: "默认显示单日。使用画布工具栏切换至日期范围、禁用、校验错误或表单联动。按 Esc 关闭并回到触发器，已选的范围起点保留。",
-      implementation: [shared("date-picker")], recipes: coss("date-picker", "calendar"), drivers: [dayPicker], extension: "默认中文和周一开周。提交完整范围后收起并回焦。" },
+      implementation: [shared("date-picker"), shared("coss/calendar")], recipes: coss("date-picker", "calendar"), drivers: [dayPicker], extension: "默认中文和周一开周。提交完整范围后收起并回焦。" },
     { id: "tags-input", label: "标签输入", sample: demo("wave-two-demos"), exports: ["TagsInput", "InputGroup", "InputGroupInput", "Badge", "Button"],
       action: "输入可自由命名的标签，按回车或逗号添加", states: "中文 IME、去重、粘贴、上限、退格、删除后回焦",
       implementation: [shared("particles/tags-input")], recipes: coss("combobox#multiple-selection", "input-group", "badge"), history: dice("tags-input"),

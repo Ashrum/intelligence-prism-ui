@@ -12,6 +12,7 @@ import { ExampleDetails } from "./gallery-index";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
 import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
+import { isStageId } from "./b-stage-routes";
 import { galleryHref, galleryRouteGroups, goldenSpecimenId, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
@@ -211,7 +212,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample, backHre
         </Badge>
       </div>
     </header>
-    {featured ? <StagePreview id={featured.canonicalId} standaloneLink detail={{ theme, actions, inspector, inspectorOpen }} /> :
+    {isStageId(id) ? <StagePreview id={id} standaloneLink detail={{ theme, actions, inspector, inspectorOpen }} /> :
       <LegacySpecimenStage entry={entry} theme={theme} density={density} renderHomeSample={renderHomeSample}
         layout={layout} actions={actions} inspector={inspector} inspectorOpen={inspectorOpen} />}
   </section>;

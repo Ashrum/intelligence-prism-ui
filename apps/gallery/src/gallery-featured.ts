@@ -1,9 +1,10 @@
 import type { StageId } from "./b-stage-routes";
 
-export const featuredGalleryGroups = [
+const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景" } as const;
+
+export const featuredSpecimens = ([
   {
     id: "agent",
-    label: "通用 Agent",
     canonicalId: "ai-teaching-input",
     title: "Agent 输入与草稿",
     description: "通用对话叠加教学、教研与教务上下文，支持附件重试、斜杠指令与中断流式响应。",
@@ -11,7 +12,6 @@ export const featuredGalleryGroups = [
   },
   {
     id: "component",
-    label: "基础组件",
     canonicalId: "date-picker",
     title: "日期选择器",
     description: "在浮层日历中选择单日或日期范围，支持键盘导航和快捷预设。",
@@ -19,25 +19,41 @@ export const featuredGalleryGroups = [
   },
   {
     id: "education",
-    label: "教育场景",
     canonicalId: "exam-stepper",
     title: "考试创建向导",
     description: "分三步填写考试信息、选择考试范围并确认创建，支持返回修改和保存草稿。",
     api: "@ole/ui · Stepper + FormWizard",
   },
+  {
+    id: "component",
+    canonicalId: "command",
+    title: "命令面板",
+    description: "通过关键词检索教学操作，用键盘选择并执行命令。",
+    api: "@ole/ui · Command",
+  },
+  {
+    id: "component",
+    canonicalId: "card",
+    title: "卡片",
+    description: "比较教学任务、排考表单、资源清单中的卡片结构与操作位置。",
+    api: "@ole/ui · Card",
+  },
 ] as const satisfies readonly {
-  id: string;
-  label: string;
-  canonicalId: StageId;
+  id: keyof typeof categoryLabels;
+  canonicalId: StageId | "command" | "card";
   title: string;
   description: string;
   api: string;
-}[];
+}[]).map(specimen => ({ ...specimen, label: categoryLabels[specimen.id] }));
 
-export type FeaturedSpecimen = (typeof featuredGalleryGroups)[number];
+export type FeaturedSpecimen = (typeof featuredSpecimens)[number];
+
+export const featuredGalleryGroups = (Object.keys(categoryLabels) as (keyof typeof categoryLabels)[]).map(id => ({
+  id, label: categoryLabels[id], count: featuredSpecimens.filter(specimen => specimen.id === id).length,
+}));
 
 export function featuredSpecimen(id: string): FeaturedSpecimen | undefined {
-  return featuredGalleryGroups.find(({ canonicalId }) => canonicalId === id);
+  return featuredSpecimens.find(({ canonicalId }) => canonicalId === id);
 }
 
 export function featuredGroupForUrl(url: URL) {

@@ -3,7 +3,7 @@ import { CalendarDays, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { GalleryCommand } from "./gallery-command";
 import { GalleryDesktopHeader } from "./gallery-desktop-header";
-import { featuredGalleryGroups, featuredGroupForUrl } from "./gallery-featured";
+import { featuredGalleryGroups, featuredSpecimens, featuredSpecimen, featuredGroupForUrl } from "./gallery-featured";
 import { GalleryNavigationContext, galleryLinkHref, linkToGalleryView, useGalleryFilters } from "./gallery-filters";
 import { EmptyGalleryResults, GalleryScenarioFilters } from "./gallery-index";
 import { gallerySearchRequest, isGallerySearchAvailable } from "./gallery-keyboard";
@@ -29,7 +29,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [restoration, setRestoration] = useState(0);
   const currentGroup = view === "specimen"
-    ? featuredGalleryGroups.find((item) => item.canonicalId === navigation.activeCanonicalId)
+    ? featuredSpecimen(navigation.activeCanonicalId ?? "")
     : featuredGroupForUrl(navigation.url);
   const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLButtonElement>(null);
@@ -255,7 +255,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const library = linkToGalleryView(navigation.url, "library");
   const indexUrl = new URL(galleryHref("?view=overview"), navigation.url);
   const topLinks = [
-    { label: "组件画廊", view: "library", count: featuredGalleryGroups.length, target: library, icon: Grid2X2 },
+    { label: "组件画廊", view: "library", count: featuredSpecimens.length, target: library, icon: Grid2X2 },
     { label: "样例索引", view: "overview", count: galleryEntries.length, target: indexUrl, icon: List },
   ] as const;
   const sidebar = <div className="gallery-sidebar gal-rail" data-gallery-sidebar="" data-visual-scope="chrome">
@@ -277,7 +277,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           return <a key={group.id} href={galleryLinkHref(target)} className="gal-rail-link"
             aria-current={currentGroup?.id === group.id ? "location" : undefined}
             onClick={(event) => followLink(event, target, "library")}>
-            <Icon aria-hidden="true" /><span>{group.label}</span><span className="gal-rail-count">1</span>
+            <Icon aria-hidden="true" /><span>{group.label}</span><span className="gal-rail-count">{group.count}</span>
           </a>;
         })}
       </nav>

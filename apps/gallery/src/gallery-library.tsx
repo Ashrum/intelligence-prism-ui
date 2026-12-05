@@ -1,8 +1,8 @@
-import { Button, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { CalendarDays, ListOrdered, MessageSquare, Paperclip, Send, type LucideIcon } from "lucide-react";
+import { Button, Card, CardDescription, CardHeader, CardTitle, Kbd, ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { CalendarDays, Command as CommandIcon, ListOrdered, MessageSquare, PanelsTopLeft, Paperclip, Search, Send, type LucideIcon } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import { isStageId } from "./b-stage-routes";
-import { featuredGalleryGroups, featuredGroupForUrl, featuredSpecimen, type FeaturedSpecimen } from "./gallery-featured";
+import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, type FeaturedSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { gallerySearchChord } from "./gallery-keyboard";
@@ -46,13 +46,31 @@ function ExamMiniature() {
   </ol>;
 }
 
+function CommandMiniature() {
+  return <div className="library-mini-palette">
+    <div><Search size={15} />搜索教学命令…</div>
+    <p><ListOrdered size={14} />班级学情<Kbd>↵</Kbd></p>
+  </div>;
+}
+
+function CardMiniature() {
+  return <Card className="w-full max-w-64 gap-0 rounded-xl text-left">
+    <CardHeader className="p-4">
+      <CardTitle className="text-sm">单元复习任务</CardTitle>
+      <CardDescription className="text-xs">九年级数学 · 教学任务</CardDescription>
+    </CardHeader>
+  </Card>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
+  command: { Icon: CommandIcon, Miniature: CommandMiniature },
+  card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
-const featuredEntries = featuredGalleryGroups.map((specimen, index) => ({
+const featuredEntries = featuredSpecimens.map((specimen, index) => ({
   specimen, shortcut: index + 1,
 }));
 
@@ -123,7 +141,7 @@ export function GalleryLibrary() {
   const showFeatured = !selection.anchor && !query && !scenario;
   const featured = featuredGroup ? featuredEntries.filter(({ specimen }) => specimen.id === featuredGroup.id) : featuredEntries;
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
-    (!featuredGroup || canonicalId === featuredGroup.canonicalId));
+    (!featuredGroup || featuredSpecimen(canonicalId)?.id === featuredGroup.id));
   const collectionLabel = featuredGroup?.label ?? selection.label;
 
   return <section className="gallery-library" data-gallery-library="" aria-labelledby="gallery-library-heading">
@@ -131,14 +149,14 @@ export function GalleryLibrary() {
       <div>
         <h1 id="gallery-library-heading">组件画廊</h1>
         {showFeatured && !featuredGroup && <p className="gallery-library-shortcuts">
-          按 <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd> 打开精选样例，按 <Kbd>{gallerySearchChord}</Kbd> 搜索组件。
+          按 <Kbd>1</Kbd> 至 <Kbd>{featuredEntries.length}</Kbd> 打开精选样例，按 <Kbd>{gallerySearchChord}</Kbd> 搜索组件。
         </p>}
       </div>
       <p className="gallery-library-count" role="status">
         {collectionLabel} · <strong>{showFeatured ? featured.length : entries.length}</strong> 个样例
       </p>
     </header>
-    {showFeatured ? <div className="gallery-library-grid" data-library-grid="">
+    {showFeatured ? <div className="gallery-library-grid" data-library-grid="" data-library-group={featuredGroup?.id}>
       {featured.map(({ specimen, shortcut }) => <FeaturedCard key={specimen.canonicalId} specimen={specimen}
         shortcut={shortcut} spotlight={!featuredGroup && specimen.canonicalId === "ai-teaching-input"} search={url.search} />)}
     </div> : <>

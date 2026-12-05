@@ -30,6 +30,15 @@ declare const __GALLERY_MANIFEST__: {
 };
 
 const manifest = __GALLERY_MANIFEST__;
+// The original 65 routes stay frozen in the compatibility manifest.
+const addedAssets: LockedAsset[] = [
+  { id: "command", group: "navigation-and-selection" },
+  { id: "card", group: "foundations" },
+].map(({ id, group }) => ({
+  canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
+  host: "GalleryShell", aliases: [], scenario: [],
+}));
+const activeAssets = [...manifest.assets, ...addedAssets];
 const legacyParameters = new Set(["fixture", "component", "query", "scenario",
   ...manifest.compatibility.flatMap(({ parameter }) => parameter.split(","))]);
 const base = import.meta.env.BASE_URL;
@@ -86,7 +95,7 @@ const catalogByLegacyHref = new Map(galleryGroups.flatMap(({ examples, fixture }
 
 export const galleryRouteGroups = [...manifest.groups].sort((left, right) => left.order - right.order).map((group) => ({
   ...group,
-  entries: manifest.assets.filter((asset) => asset.group === group.id).map((asset): GalleryEntry => {
+  entries: activeAssets.filter((asset) => asset.group === group.id).map((asset): GalleryEntry => {
     const example = catalogByLegacyHref.get(asset.legacyUrl);
     if (!example) throw new Error(`Missing Gallery catalog entry for ${asset.legacyUrl}`);
     return {
@@ -123,6 +132,10 @@ export function entryForSample(anchor: string) {
 function sampleParameters(canonicalId: string, currentSearch: string) {
   const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams();
+  const cardVariant = current.get("variant");
+  if (canonicalId === "card" && cardVariant && /^(p-card-([1-9]|10|11)|p-table-[678])$/.test(cardVariant)) {
+    params.set("variant", cardVariant);
+  }
   if (isStageId(canonicalId)) {
     const location = new URL(window.location.href);
     location.search = currentSearch;

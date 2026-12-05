@@ -95,6 +95,8 @@ import { PaperSortableDemo } from "./paper-sortable-demo";
 import { DataTableCandidateDemo } from "./reui-data-table-demo";
 import { DatePickerDemo, EditableDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
 import { ShowcaseFrame } from "./showcase-frame";
+import { CardSpecimen } from "./card-specimen";
+import { CommandSpecimen } from "./command-specimen";
 
 const subjects = [
   { value: "math", label: "Mathematics" },
@@ -404,6 +406,8 @@ function DataDisplayContent() {
 }
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  card: () => <ShowcaseFrame id="card" title="卡片" resettable><CardSpecimen /></ShowcaseFrame>,
+  command: () => <ShowcaseFrame id="command" title="命令面板" resettable><CommandSpecimen /></ShowcaseFrame>,
   foundations: () => <Foundations />,
   controls: () => <Controls />,
   "status-labels": () => <StatusLabelsDemo />,

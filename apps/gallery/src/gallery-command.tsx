@@ -2,11 +2,11 @@ import {
   Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
-import { CalendarDays, ClipboardList, LayoutList, MessageSquare, Moon, PanelsTopLeft, Search, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, Command as CommandIcon, LayoutList, MessageSquare, Moon, PanelsTopLeft, Search, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
-import { featuredGalleryGroups, featuredSpecimen } from "./gallery-featured";
+import { featuredSpecimens, featuredSpecimen } from "./gallery-featured";
 import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryRouteGroups, galleryScenarios, type GalleryEntry } from "./gallery-routes";
 import { specimenProfiles } from "./specimen-profiles";
@@ -28,7 +28,7 @@ type SpecimenResult = SearchResult & { entry: GalleryEntry; state?: string };
 type WorkbenchCommand = SearchResult & { id: "theme" | "index" };
 type CommandResult = SpecimenResult | WorkbenchCommand;
 
-const featuredIcons = { agent: MessageSquare, component: CalendarDays, education: ClipboardList };
+const featuredIcons = { "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList, command: CommandIcon, card: PanelsTopLeft };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>
   entries.map((entry): SpecimenResult => {
@@ -44,11 +44,11 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
       example.action, example.states, example.extension ?? "", featured?.description ?? ""].map(normalize);
     const apiLabel = featured?.api ?? (api.slice(0, 2).join(" / ") || canonicalId);
     return { id: canonicalId, entry, label: title, description: `${featured?.label ?? entry.group} · ${apiLabel}`,
-      icon: featured ? featuredIcons[featured.id] : PanelsTopLeft, primary, keywords };
+      icon: featured ? featuredIcons[featured.canonicalId] : PanelsTopLeft, primary, keywords };
   }),
 );
 
-const featuredEntries = featuredGalleryGroups.flatMap(({ canonicalId }) => searchIndex.filter(({ id }) => id === canonicalId));
+const featuredEntries = featuredSpecimens.flatMap(({ canonicalId }) => searchIndex.filter(({ id }) => id === canonicalId));
 const statePresets = featuredEntries.flatMap((sample): SpecimenResult[] => {
   if (!isStageId(sample.id)) return [];
   return Object.entries(stageStates[sample.id]).map(([state, stateLabel]) => {
