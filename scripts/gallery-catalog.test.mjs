@@ -3,9 +3,20 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { ui, ai, subjectTools } from "../apps/gallery/test/package-exports.mjs";
 import { catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
+import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
 import { legacyPackEExamples, packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
 
 const ids = (query) => findGalleryExamples(query).flatMap(({ examples }) => examples.map(({ id }) => id));
+
+test("gallery cards have unique positive numbers and keep the original keyboard shortcuts", () => {
+  const numbers = featuredSpecimens.map(({ galleryNumber }) => galleryNumber);
+  assert.ok(numbers.every((number) => Number.isSafeInteger(number) && number > 0));
+  assert.equal(new Set(numbers).size, numbers.length);
+  assert.deepEqual(shortcutSpecimens.map(({ galleryNumber }) => galleryNumber), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(shortcutSpecimens.map(({ canonicalId }) => canonicalId), [
+    "ai-teaching-input", "date-picker", "exam-stepper", "command", "card", "button", "tabs", "menu", "navigation",
+  ]);
+});
 
 test("Gallery examples name real package exports and checked-in source paths", () => {
   const examples = galleryGroups.flatMap(({ examples }) => examples);
