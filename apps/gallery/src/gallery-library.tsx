@@ -256,15 +256,13 @@ function CheckboxGroupMiniature() {
 }
 
 function GroupMiniature() {
-  const sizeButton = buttonVariants({ variant: "outline", size: "icon-sm" });
-  return <Group aria-hidden="true" className="pointer-events-none tabular-nums">
+  const sizeButton = buttonVariants({ variant: "ghost", size: "icon-sm" });
+  return <Group aria-hidden="true" className="pointer-events-none items-center rounded-lg border border-border bg-card p-0.5 tabular-nums">
     <span data-slot="button" className={sizeButton}><Minus /></span>
-    <GroupSeparator className="bg-border" />
-    <GroupText className="justify-center bg-background text-ui-meta text-foreground sm:text-ui-meta">100%</GroupText>
-    <GroupSeparator className="bg-border" />
+    <GroupText className="justify-center border-0 bg-transparent text-ui-meta text-foreground sm:text-ui-meta">100%</GroupText>
     <span data-slot="button" className={sizeButton}><Plus /></span>
     <GroupSeparator className="bg-border" />
-    <span data-slot="button" className={buttonVariants({ variant: "outline", size: "sm" })}>适宽</span>
+    <span data-slot="button" className={buttonVariants({ variant: "ghost", size: "sm" })}>适宽</span>
   </Group>;
 }
 

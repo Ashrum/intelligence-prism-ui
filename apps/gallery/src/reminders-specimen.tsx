@@ -2,7 +2,7 @@ import {
   Badge, Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle,
   Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
-import { ArrowLeft, Bell, BellDot, ChevronRight, Inbox, X } from "lucide-react";
+import { ArrowLeft, Bell, BellDot, Inbox, X } from "lucide-react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { ReminderExamples } from "./feedback-demos";
 
@@ -41,6 +41,7 @@ const notices = [
 
 type Notice = (typeof notices)[number];
 type NoticeId = Notice["id"];
+const popupGap = 6;
 
 function NoticeTime({ notice }: { notice: Notice }) {
   return <time dateTime={notice.dateTime} className="text-ui-meta font-normal text-muted-foreground tabular-nums">{notice.time}</time>;
@@ -49,10 +50,11 @@ function NoticeTime({ notice }: { notice: Notice }) {
 function NotificationsPreview({ state }: { state: string }) {
   const triggerId = useId();
   const anchor = useRef<HTMLDivElement>(null);
-  const popup = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const returnTo = useRef<NoticeId | null>(null);
+  const [popup, setPopup] = useState<HTMLDivElement | null>(null);
+  const [popupSpace, setPopupSpace] = useState<{ side: "top" | "bottom"; height: number }>();
   const [readIds, setReadIds] = useState(() => new Set<NoticeId>(state === "read" ? notices.map(({ id }) => id) : ["published"]));
   const [detail, setDetail] = useState<Notice | null>(null);
   const visibleNotices = state === "empty" ? [] : notices;
@@ -62,8 +64,27 @@ function NotificationsPreview({ state }: { state: string }) {
   const BellIcon = unreadCount ? BellDot : Bell;
 
   function focusNotice(id: NoticeId) {
-    popup.current?.querySelector<HTMLButtonElement>(`[data-notice-open="${id}"]`)?.focus();
+    popup?.querySelector<HTMLButtonElement>(`[data-notice-open="${id}"]`)?.focus();
   }
+
+  useLayoutEffect(() => {
+    const panel = popup;
+    if (!panel) return;
+
+    // Reserve the portaled panel on the side where Base UI places it.
+    const measure = () => {
+      const side = panel.dataset.side === "top" ? "top" : "bottom";
+      const height = panel.offsetHeight + popupGap;
+      setPopupSpace((current) => current?.side === side && current.height === height ? current : { side, height });
+    };
+
+    const sizes = new ResizeObserver(measure);
+    const placement = new MutationObserver(measure);
+    sizes.observe(panel, { box: "border-box" });
+    placement.observe(panel, { attributes: true, attributeFilter: ["data-side"] });
+    measure();
+    return () => { sizes.disconnect(); placement.disconnect(); };
+  }, [popup]);
 
   useLayoutEffect(() => {
     if (detail) back.current?.focus();
@@ -79,7 +100,10 @@ function NotificationsPreview({ state }: { state: string }) {
 
   return (
     <section aria-label="教师通知预览" data-stage-specimen="" data-reminders-specimen={state}
-      className="mx-auto min-h-[24rem] w-full min-w-0 max-w-lg sm:min-h-[22rem]">
+      className="mx-auto w-full min-w-0 max-w-lg" style={popup && popupSpace ? {
+        paddingBlockStart: popupSpace.side === "top" ? popupSpace.height : undefined,
+        paddingBlockEnd: popupSpace.side === "bottom" ? popupSpace.height : undefined,
+      } : undefined}>
       <div ref={anchor}>
         <Card className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-(--ole-radius-lg) px-4 py-3">
           <div className="min-w-0">
@@ -94,10 +118,10 @@ function NotificationsPreview({ state }: { state: string }) {
               <BellIcon aria-hidden="true" />通知
               <Badge variant={unreadCount ? "info" : "secondary"} aria-hidden="true" data-notice-bell-count="">{unreadCount}</Badge>
             </PopoverTrigger>
-            <PopoverPopup anchor={anchor} sideOffset={6} align="start" collisionPadding={12}
+            <PopoverPopup anchor={anchor} sideOffset={popupGap} align="start" collisionPadding={12}
               collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
               initialFocus={(method) => method ? close.current : false}
-              ref={popup} data-visual-scope="component" data-notice-popup="" className="w-(--anchor-width) max-w-(--available-width)">
+              ref={setPopup} data-visual-scope="component" data-notice-popup="" className="w-(--anchor-width) max-w-(--available-width)">
               <header className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 border-b border-border pb-2">
                 <div className="min-w-0">
                   <PopoverTitle className="text-ui-action">{detail ? "通知详情" : "最近通知"}</PopoverTitle>
@@ -146,29 +170,30 @@ function NotificationsPreview({ state }: { state: string }) {
                     const statusId = `${triggerId}-${notice.id}-status`;
                     return (
                       <li key={notice.id} data-notice-row={notice.id} data-notice-read={read}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1 py-1">
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 py-1">
                         <Button variant="ghost" size={null} focusMode="inset" aria-label={`查看${notice.title}`} aria-describedby={statusId}
                           data-notice-open={notice.id}
-                          className="w-full min-w-0 justify-between whitespace-normal px-2 py-2 text-start"
+                          className="group/notice w-full min-w-0 items-start justify-start gap-2 whitespace-normal px-2 py-2 text-start"
                           onClick={() => { markRead(notice.id); setDetail(notice); }}>
+                          <span aria-hidden="true" className="grid w-2 shrink-0 place-items-center pt-1.5">
+                            {!read && <span className="size-1.5 rounded-full bg-(--ole-feedback-info-ui)" />}
+                          </span>
                           <span className="grid min-w-0 gap-1">
-                            <span className="text-ui-body font-semibold">{notice.title}</span>
+                            <span className={`text-ui-body underline-offset-2 group-hover/notice:underline ${read ? "font-medium" : "font-semibold"}`}>{notice.title}</span>
                             <span className="text-ui-meta font-normal text-muted-foreground">{notice.summary}</span>
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               <Badge variant={notice.tone}>{notice.status}</Badge>
                               <NoticeTime notice={notice} />
                             </span>
                           </span>
-                          <ChevronRight aria-hidden="true" className="text-muted-foreground" />
                         </Button>
-                        <div className="grid justify-items-end gap-1 pt-2 pr-1">
-                          <Badge id={statusId} variant={read ? "outline" : "info"}>{read ? "已读" : "未读"}</Badge>
-                          {!read && <Button variant="ghost" size="xs" data-notice-mark-read={notice.id}
+                        <span id={statusId} className="sr-only">{read ? "已读" : "未读"}</span>
+                        {!read && <Button variant="ghost" size="xs" data-notice-mark-read={notice.id}
+                            className="text-muted-foreground hover:text-foreground focus-visible:text-foreground"
                             aria-label={`将${notice.title}标为已读`} onClick={() => {
                               focusNotice(notice.id);
                               markRead(notice.id);
                             }}>标为已读</Button>}
-                        </div>
                       </li>
                     );
                   })}

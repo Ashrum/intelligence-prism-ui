@@ -38,6 +38,7 @@ const paperWidth = 448;
 
 const groupedButtonClassName = "border-input aria-disabled:not-data-loading:border-input";
 const readoutClassName = "justify-center border-input bg-background text-ui-body text-foreground tabular-nums sm:text-ui-body";
+const zoomBarButtonClassName = "border-0 hover:bg-muted not-aria-disabled:active:bg-accent aria-disabled:not-data-loading:hover:bg-muted";
 
 function clampZoom(value: number) {
   return Math.max(minZoom, Math.min(maxZoom, value));
@@ -124,25 +125,26 @@ function PaperZoomBarSpecimen() {
         </div>
 
         <div className="flex justify-end py-(--ole-spacing-12)">
-          <Group aria-label="卷面缩放" orientation="horizontal" className="rounded-md shadow-(--ole-shadow-sticky-bar)">
+          <Group aria-label="卷面缩放" orientation="horizontal"
+            className="overflow-hidden rounded-md border border-border bg-card shadow-(--ole-shadow-sticky-bar) contrast-more:border-input forced-colors:border-[CanvasText] forced-colors:*:focus-visible:outline-2 forced-colors:*:focus-visible:-outline-offset-2 forced-colors:*:focus-visible:outline-[Highlight]">
             <Button aria-label="缩小" aria-controls={paperId} aria-disabled={smallerZoom === undefined}
-              data-group-zoom-action="out" size="icon-sm" variant="outline" focusMode="inset" className={groupedButtonClassName}
+              data-group-zoom-action="out" size="icon-sm" variant="ghost" focusMode="inset" className={zoomBarButtonClassName}
               onClick={() => { if (smallerZoom !== undefined) setManualZoom(smallerZoom); }}>
               <Minus aria-hidden="true" />
             </Button>
             <Button aria-label={`当前 ${percent}%，重置为 100%`} aria-controls={paperId}
-              data-group-zoom-action="reset" size="sm" variant="outline" focusMode="inset" className="min-w-14 tabular-nums"
+              data-group-zoom-action="reset" size="sm" variant="ghost" focusMode="inset" className={`${zoomBarButtonClassName} min-w-14 tabular-nums`}
               onClick={() => setManualZoom(initialZoom)}>
               {percent}%
             </Button>
             <Button aria-label="放大" aria-controls={paperId} aria-disabled={largerZoom === undefined}
-              data-group-zoom-action="in" size="icon-sm" variant="outline" focusMode="inset" className={groupedButtonClassName}
+              data-group-zoom-action="in" size="icon-sm" variant="ghost" focusMode="inset" className={zoomBarButtonClassName}
               onClick={() => { if (largerZoom !== undefined) setManualZoom(largerZoom); }}>
               <Plus aria-hidden="true" />
             </Button>
-            <GroupSeparator className="bg-border" />
+            <GroupSeparator className="my-1 bg-border" />
             <Toggle aria-controls={paperId} pressed={fitToWidth} onPressedChange={setFitToWidth} data-group-zoom-action="fit"
-              size="sm" variant="outline" className="gap-1.5 px-2.5 focus-visible:ring-inset focus-visible:ring-offset-0">
+              size="sm" variant="default" className="gap-1.5 border-0 px-2.5 focus-visible:ring-inset focus-visible:ring-offset-0 forced-colors:aria-pressed:underline">
               <MoveHorizontal aria-hidden="true" />
               适宽
             </Toggle>

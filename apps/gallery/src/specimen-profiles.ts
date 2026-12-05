@@ -26,7 +26,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   group: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Group", "GroupSeparator", "GroupText", "Button", "Input", "ScrollArea"],
+    components: ["Group", "GroupSeparator", "GroupText", "Button", "Toggle", "Input", "ScrollArea"],
   },
   "context-menu": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
@@ -232,7 +232,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
       "Badge", "Button", "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "ToggleGroup", "ToggleGroupItem",
-      "Toolbar", "ToolbarButton", "ToolbarGroup",
+      "Toolbar", "ToolbarButton", "ToolbarGroup", "ToolbarSeparator", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
     ],
   },
   "searchable-picker": {
@@ -277,7 +277,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "reminders": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
-      "Button", "Field", "FieldLabel", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
+      "Badge", "Button", "Card", "Empty", "EmptyDescription", "EmptyHeader", "EmptyMedia", "EmptyTitle",
+      "Field", "FieldLabel", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
       "PopoverTitle", "PopoverTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
       "ToastProvider", "Toggle", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
     ],
