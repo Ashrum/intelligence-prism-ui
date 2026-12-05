@@ -79,7 +79,7 @@ test("the default question bank shows six subjects and preserves question action
     await first.getByRole("tab", { name: "答案与解析", selected: true }).waitFor();
     await panel.getByText("参考答案", { exact: true }).waitFor();
     await panel.getByText("A", { exact: true }).waitFor();
-    await panel.getByText("3", { exact: true }).waitFor();
+    await panel.getByText("参考答案", { exact: true }).locator("+ dd").getByText("3", { exact: true }).waitFor();
     await first.locator("[data-correct-option]").getByText("3", { exact: true }).waitFor();
     await panel.getByText(/一般形式/).waitFor();
 
