@@ -4,7 +4,8 @@ import {
 } from "@ole/ui";
 import { CodeBlock } from "@ole/ui/ai";
 import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "lucide-react";
-import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { agentSpecimenUsages } from "./gallery-agent-specimen-usages";
 import { agentSpecimenPresetFor, agentSpecimenPresetMessage, applyAgentSpecimenState, readAgentSpecimenState } from "./gallery-agent-presets";
 import { agentExperienceExamples, agentExperienceVariantFor, type GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
@@ -66,11 +67,13 @@ setDraft((current) =>
   ),
 );`;
 
-function SpecimenCodeExample({ example }: { example: GalleryExample }) {
+function SpecimenCodeExample({ example, agentSpecimen }: { example: GalleryExample; agentSpecimen: boolean }) {
   const [copy, setCopy] = useState<"copied" | "manual">();
   const teaching = example.id === goldenSpecimenId;
-  const snippet = teaching ? receiptExample : [specimenImport(example.exports, "@ole/ui"), specimenImport(example.aiExports, "@ole/ui/ai"), specimenImport(example.subjectExports, "@ole/subject-tools")]
-    .filter(Boolean).join("\n");
+  const usage = agentSpecimen ? agentSpecimenUsages[example.id] : undefined;
+  const snippet = usage?.code ?? (teaching ? receiptExample
+    : [specimenImport(example.exports, "@ole/ui"), specimenImport(example.aiExports, "@ole/ui/ai"), specimenImport(example.subjectExports, "@ole/subject-tools")]
+      .filter(Boolean).join("\n"));
   if (!snippet) return null;
 
   async function copyImports(code: string) {
@@ -83,7 +86,7 @@ function SpecimenCodeExample({ example }: { example: GalleryExample }) {
   }
 
   return <div className="specimen-imports" data-specimen-imports="">
-    <h2>{teaching ? "收到回执后更新草稿" : "导入"}</h2>
+    <h2>{usage?.title ?? (teaching ? "收到回执后更新草稿" : "导入")}</h2>
     <div className="specimen-code rounded-lg border border-border/80">
       <div className="specimen-code-header">
         <span>{teaching ? "TypeScript" : "TSX"}</span>
@@ -130,6 +133,12 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [copyResult, setCopyResult] = useState<{ href: string; result: "copied" | "manual" }>();
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
+  const inspectorPanel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (agentSpecimen && inspectorOpen) {
+      inspectorPanel.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+    }
+  }, [agentSpecimen, inspectorOpen]);
   const copy = copyResult?.href === window.location.href ? copyResult.result : undefined;
   const copyTarget = isStageId(id) || agentSpecimenPresetFor(id, new URLSearchParams(window.location.search)) ? "预设链接" : "样例链接";
 
@@ -164,8 +173,13 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
     </span>
   </>;
 
-  const inspector = <aside id={inspectorId} className="specimen-inspector" data-specimen-docs="" data-visual-scope="chrome"
-    aria-label="检定面板" hidden={!inspectorOpen}>
+  const inspector = <aside ref={inspectorPanel} id={inspectorId} className="specimen-inspector" data-specimen-docs="" data-visual-scope="chrome"
+    aria-label="检定面板" hidden={!inspectorOpen} onKeyDown={agentSpecimen ? (event) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeInspector();
+    } : undefined}>
     <div className="specimen-inspector-heading">
       <h2>检定面板</h2>
       <Button size="icon-xs" variant="ghost" aria-label="收起检定面板" onClick={closeInspector}>
@@ -188,7 +202,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
       <TabsPanel value="sources" className="specimen-inspector-source-panel focus-visible:ring-2 focus-visible:ring-ring">
         <ScrollArea>
           <div className="specimen-docs-panel specimen-inspector-panel">
-            <SpecimenCodeExample example={example} />
+            <SpecimenCodeExample example={example} agentSpecimen={agentSpecimen} />
             <ExampleDetails example={example} fixture={entry.kind === "fixture"} specimen />
           </div>
         </ScrollArea>
@@ -251,7 +265,7 @@ function LegacySpecimenStage({ entry, theme, density, renderHomeSample, layout, 
 }) {
   const { canonicalId } = entry;
   const profile = specimenProfiles[canonicalId];
-  const stageMode = profile?.stageMode ?? "auto";
+  const stageMode = agentSpecimen && canonicalId === "ai-inline-citation" ? "auto" : profile?.stageMode ?? "auto";
   const inline = entry.kind === "sample";
   const [viewport, setViewport] = useState<keyof typeof viewportPresets>("auto");
   const [background, setBackground] = useState<StageBackground>("ruler");

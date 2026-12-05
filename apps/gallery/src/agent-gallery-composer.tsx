@@ -1,6 +1,7 @@
 import { Button } from "@ole/ui";
 import { ArrowRight, FileText, X } from "@ole/ui/icons";
 import { PromptComposer, type PromptComposerProps } from "@ole/ui/ai";
+import { Square } from "lucide-react";
 import { useRef, type RefObject } from "react";
 import "./agent-gallery-composer.css";
 
@@ -36,11 +37,13 @@ type GalleryComposerProps = Pick<PromptComposerProps, "value" | "onValueChange" 
   sendLabel?: string;
   onCancelEdit?: () => void;
   onResume?: () => void;
+  showAttachmentStatus?: boolean;
+  showRunContext?: boolean;
 };
 
 export function GalleryComposer({
   attachment, attachments, onAttachmentChange, onRemoveAttachment, attachmentFailure,
-  fieldRef, portalReady, label = "消息草稿", sendLabel, onCancelEdit, onResume, ...props
+  fieldRef, portalReady, label = "消息草稿", sendLabel, onCancelEdit, onResume, showAttachmentStatus, showRunContext, ...props
 }: GalleryComposerProps) {
   const internalField = useRef<HTMLTextAreaElement>(null);
   const input = fieldRef ?? internalField;
@@ -49,14 +52,23 @@ export function GalleryComposer({
   const failed = attachmentFailure?.attachment;
 
   return <PromptComposer {...props} className="agent-gallery-composer" mentions={portalReady ? mentions : []} commands={portalReady ? commands : []}>
+    {showRunContext && (props.generation || onResume) && <PromptComposer.ScopeBar className="agent-composer-run-context">
+      <span className="text-ui-action font-medium text-foreground">下一条草稿</span>
+      <span className="text-ui-meta text-muted-foreground">
+        {props.generation ? "停止仅影响当前回复" : "继续生成会接回原回复"}
+      </span>
+    </PromptComposer.ScopeBar>}
     {(files.length > 0 || failed) && <PromptComposer.Attachments>
-      {files.map((file) => <div key={file.id ?? file.name} className="agent-gallery-file-chip">
+      {files.map((file) => <div key={file.id ?? file.name} className="agent-gallery-file-chip" data-agent-file-state={showAttachmentStatus ? "ready" : undefined}>
         <ProjectAttachmentLabel attachment={file} />
+        {showAttachmentStatus && <span className="agent-composer-file-status text-ui-meta text-success-text">已就绪</span>}
         <Button type="button" size="icon-xs" variant="ghost" aria-label={"移除" + file.name}
           title={"移除" + file.name} onClick={() => onRemoveAttachment ? onRemoveAttachment(file) : onAttachmentChange(undefined)}><X /></Button>
       </div>)}
-      {failed && attachmentFailure && <div className="agent-gallery-file-chip" data-agent-attachment-failed="">
-        <ProjectAttachmentLabel attachment={{ ...failed, detail: attachmentFailure.message }} />
+      {failed && attachmentFailure && <div className="agent-gallery-file-chip" data-agent-attachment-failed=""
+        data-agent-file-state={showAttachmentStatus ? "failed" : undefined}>
+        <ProjectAttachmentLabel attachment={showAttachmentStatus ? failed : { ...failed, detail: attachmentFailure.message }} />
+        {showAttachmentStatus && <span className="agent-composer-file-status text-ui-meta">{attachmentFailure.message}</span>}
         <Button type="button" size="xs" variant="outline" onClick={attachmentFailure.onRetry}
           aria-label={"重试" + failed.name}>重试</Button>
         <Button type="button" size="icon-xs" variant="ghost" onClick={attachmentFailure.onRemove}
@@ -82,7 +94,9 @@ export function GalleryComposer({
         aria-label="追问" title="追问"><ArrowRight /></PromptComposer.Steer>}
       {onResume && <Button type="button" size="sm" variant="outline" className="ms-auto" onClick={onResume}>继续生成</Button>}
       <PromptComposer.Submit className={props.generation?.onSteer || onResume ? "ms-0" : undefined} aria-label={sendLabel}
-        title={props.generation ? "停止生成" : (sendLabel ?? "发送")} />
+        title={props.generation ? "停止生成" : (sendLabel ?? "发送")}>
+        {showRunContext && props.generation ? <><Square aria-hidden="true" className="size-3 fill-current" />停止生成</> : undefined}
+      </PromptComposer.Submit>
     </PromptComposer.Toolbar>
   </PromptComposer>;
 }

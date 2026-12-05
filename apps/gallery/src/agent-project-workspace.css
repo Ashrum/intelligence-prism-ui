@@ -117,6 +117,10 @@
   gap: var(--ole-spacing-4);
 }
 
+.project-input-context {
+  justify-content: space-between;
+}
+
 .project-input-send {
   display: flex;
   align-items: center;

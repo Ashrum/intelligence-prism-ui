@@ -30,6 +30,12 @@ export interface ApprovalGateProps {
   blastRadius?: readonly BlastRadiusItem[];
   onDecision?: (intent: ApprovalGateIntent) => void;
   confirmDestructive?: boolean;
+  /** Overrides the text for a decision that requires destructive confirmation. */
+  destructiveConfirmation?: (decision: ApprovalDecision) => {
+    title?: string;
+    description?: string;
+    confirmLabel?: string;
+  } | undefined;
   reasonLabel?: string;
   announcement?: ConfirmationProps["announcement"];
   children?: ReactNode;
@@ -99,6 +105,7 @@ interface ApprovalContextValue {
   actionable: boolean;
   busy: boolean;
   confirmDestructive?: boolean;
+  destructiveConfirmation?: ApprovalGateProps["destructiveConfirmation"];
   reasonLabel: string;
   decide: (decision: ApprovalDecision, reason: string) => void;
 }
@@ -106,11 +113,12 @@ interface ApprovalContextValue {
 const ApprovalContext = createContext<ApprovalContextValue | null>(null);
 
 function DecisionButton({
-  decision, disabled, confirmDestructive, onChoose,
+  decision, disabled, confirmDestructive, destructiveConfirmation, onChoose,
 }: {
   decision: ApprovalDecision;
   disabled: boolean;
   confirmDestructive?: boolean;
+  destructiveConfirmation?: ApprovalGateProps["destructiveConfirmation"];
   onChoose: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -122,12 +130,13 @@ function DecisionButton({
       data-decision-id={decision.id} onClick={onChoose}>{decision.label}</Button>;
   }
 
+  const confirmation = destructiveConfirmation?.(decision);
   return <AlertDialog open={open && !disabled} onOpenChange={setOpen}>
     <AlertDialogTrigger disabled={disabled} render={button} />
     <AlertDialogPopup>
       <AlertDialogHeader>
-        <AlertDialogTitle>确认此决定</AlertDialogTitle>
-        <AlertDialogDescription>{decision.label}</AlertDialogDescription>
+        <AlertDialogTitle>{confirmation?.title ?? "确认此决定"}</AlertDialogTitle>
+        <AlertDialogDescription>{confirmation?.description ?? decision.label}</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogClose render={<Button type="button" size="sm" variant="outline" />}>取消</AlertDialogClose>
@@ -136,7 +145,7 @@ function DecisionButton({
             setOpen(false);
             onChoose();
           }
-        }}>确认</Button>
+        }}>{confirmation?.confirmLabel ?? "确认"}</Button>
       </AlertDialogFooter>
     </AlertDialogPopup>
   </AlertDialog>;
@@ -159,13 +168,14 @@ function Actions({ className, ...props }: ComponentProps<"div">) {
     <div className="flex min-w-0 flex-wrap justify-end gap-2">
       {gate.decisions.map((decision) => <DecisionButton key={decision.id} decision={decision}
         disabled={!gate.actionable || (!!decision.requiresReason && !reason.trim())}
-        confirmDestructive={gate.confirmDestructive} onChoose={() => gate.decide(decision, reason)} />)}
+        confirmDestructive={gate.confirmDestructive} destructiveConfirmation={gate.destructiveConfirmation}
+        onChoose={() => gate.decide(decision, reason)} />)}
     </div>
   </div>;
 }
 
 function ApprovalGateView({
-  title, state, statusLabel, target, decisions = [], blastRadius, onDecision, confirmDestructive,
+  title, state, statusLabel, target, decisions = [], blastRadius, onDecision, confirmDestructive, destructiveConfirmation,
   reasonLabel = "处理理由（部分决定必填）", announcement, children, actions, className,
 }: ApprovalGateProps) {
   const status = states[state];
@@ -177,7 +187,9 @@ function ApprovalGateView({
     onDecision?.({ id: decision.id, ...(target && { target }), ...(reason && { reason }) });
   }
 
-  return <ApprovalContext.Provider value={{ decisions, actionable, busy, confirmDestructive, reasonLabel, decide }}>
+  return <ApprovalContext.Provider value={{
+    decisions, actionable, busy, confirmDestructive, destructiveConfirmation, reasonLabel, decide,
+  }}>
     <ConfirmationFrame title={title} slot="ai-approval-gate" statusLabel={statusLabel ?? status.label}
       announcement={announcement} tone={status.tone} busy={busy}
       className={cn(state === "pending" && "border-s-2 border-s-warning-border", className)}

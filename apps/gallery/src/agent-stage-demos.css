@@ -4,7 +4,7 @@
   block-size: 32rem;
 }
 
-.agent-stage-layout-demo [data-mode="primary"] > [data-slot="ai-agent-stage-toolbar"] {
+.agent-stage-layout-demo [data-slot="ai-agent-stage-layout"] > [data-slot="ai-agent-stage-toolbar"] {
   display: none;
 }
 
@@ -24,6 +24,53 @@
 
 .agent-stage-thread {
   gap: var(--ole-spacing-20);
+}
+
+.agent-sources-summary,
+.agent-source-file-name,
+.agent-stage-checklist-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+}
+
+.agent-source-files {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  padding: var(--ole-spacing-4);
+}
+
+.agent-source-file {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-6);
+}
+
+.agent-source-file-name {
+  font-weight: 500;
+  color: var(--ole-text-primary);
+}
+
+.agent-source-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-6) var(--ole-spacing-16);
+  padding-inline-start: var(--ole-spacing-20);
+}
+
+.agent-stage-current-source {
+  background: var(--ole-accent-blue-subtle-bg);
+  border-color: var(--ole-accent-blue-ui);
+  color: var(--ole-accent-blue-text);
+}
+
+.agent-checklist-items {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  margin-block-start: var(--ole-spacing-12);
+  padding-inline-start: var(--ole-spacing-20);
+  list-style: decimal;
 }
 
 .agent-stage-reading,
@@ -46,6 +93,19 @@
 
 .agent-stage-work-pane {
   padding-inline: var(--ole-spacing-8);
+}
+
+.agent-stage-work-actions {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ole-spacing-4);
+  padding-block-end: var(--ole-spacing-8);
+  background: var(--gallery-embedded-surface, var(--ole-surface-layer-1));
 }
 
 .agent-stage-composer {

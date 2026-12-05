@@ -109,9 +109,14 @@ test("AgentThread keeps the reading anchor while receiving new project messages"
     const back = surface.getByRole("button", { name: "回到最新消息" });
     const load = frame.getByRole("button", { name: "载入后续消息" });
     assert.ok((await visibleAnchor(viewport)).distance <= 1);
+    const context = surface.locator("[data-project-thread-footer]");
+    await context.getByText("项目材料.pdf", { exact: true }).waitFor();
     await viewport.focus();
     await viewport.press("Home");
     await back.waitFor();
+    const [readingBox, backBox] = await Promise.all([viewport.boundingBox(), back.boundingBox()]);
+    assert.ok(readingBox && backBox && backBox.y >= readingBox.y + readingBox.height - 1,
+      "the return button does not cover the reading surface");
     await viewport.evaluate((element) => new Promise((resolve) => {
       let attempts = 0;
       function waitForStart() {
@@ -141,7 +146,7 @@ test("AgentThread keeps the reading anchor while receiving new project messages"
     await selectPreset(page, frame, "会话记录", "空线程");
     await surface.getByText("还没有对话记录").waitFor();
     assert.equal(await viewport.locator("[data-message-id]").count(), 0);
-    await frame.getByRole("button", { name: "载入对话记录" }).click();
+    await surface.getByRole("button", { name: "载入对话记录" }).click();
     await viewport.locator('[data-message-id="project-summary"]').waitFor();
     await switchVariant(page, frame, frameHost, "thread", "会话");
   }));
@@ -149,7 +154,7 @@ test("AgentThread keeps the reading anchor while receiving new project messages"
 test("AgentMessage exposes project evidence, preserves partial output, and protects the next draft", () =>
   visit("message", mobile, async (surface, page, frame, frameHost) => {
     const reply = surface.locator("[data-project-reply]");
-    const trace = reply.getByRole("button", { name: "思考与规则校验轨迹" });
+    const trace = reply.locator('[data-slot="ai-trace-trigger"]');
     const source = reply.getByRole("button", { name: "项目材料.pdf", exact: true });
     const excerpt = frame.getByText("首期交付范围 · 资料摘录", { exact: true });
     const composer = surface.locator('[data-slot="ai-prompt-composer"]');
@@ -159,7 +164,7 @@ test("AgentMessage exposes project evidence, preserves partial output, and prote
     await request.getByText("项目材料.pdf", { exact: true }).waitFor();
     assert.equal(await draft.inputValue(), "");
     const footer = reply.locator("footer");
-    await reply.getByRole("heading", { name: "核心要点梳理" }).waitFor();
+    await reply.getByRole("heading", { name: "桌面端首期交付" }).waitFor();
     assert.equal(await source.getAttribute("aria-expanded"), "false");
     await source.tap();
     await excerpt.waitFor();
@@ -185,6 +190,7 @@ test("AgentMessage exposes project evidence, preserves partial output, and prote
     await surface.locator('[data-project-reply="generating"]').waitFor();
     assert.equal(await footer.count(), 0);
     const fragment = reply.locator("[data-project-fragment]");
+    await reply.locator('[data-writing="active"] [data-project-fragment]').waitFor();
     const beforeStop = await fragment.textContent();
     assert.ok(beforeStop);
     await composer.getByRole("button", { name: "停止生成" }).tap();
@@ -193,8 +199,9 @@ test("AgentMessage exposes project evidence, preserves partial output, and prote
     const partial = await reply.locator("[data-project-finding]").allTextContents();
     assert.ok(partial.length > 0 && partial.length < 3);
     assert.equal(await draft.inputValue(), next);
-    assert.equal(await trace.getAttribute("aria-expanded"), "true");
+    assert.equal(await trace.getAttribute("aria-expanded"), "false");
     assert.equal(await fragment.textContent(), beforeStop);
+    await reply.locator('[data-writing="paused"] [data-project-fragment]').waitFor();
     assert.ok(await draft.evaluate((element) => document.activeElement === element));
     await composer.getByRole("button", { name: "继续生成" }).tap();
     await surface.locator('[data-project-reply="completed"]').waitFor();
@@ -216,6 +223,26 @@ test("AgentMessage exposes project evidence, preserves partial output, and prote
     assert.equal(await copyDenied.evaluate((button) =>
       button.ownerDocument.getElementById(button.getAttribute("aria-describedby"))?.textContent), "此会话未授予复制权限");
     await switchVariant(page, frame, frameHost, "message", "消息变体");
+  }));
+
+test("AgentMessage keeps both turns and scopes editing and copying to the right reply", () =>
+  visit("message", desktop, async (surface) => {
+    const draft = surface.getByRole("textbox", { name: "下一条消息" });
+    const questions = surface.getByRole("article", { name: "我的消息" });
+    const replies = surface.getByRole("article", { name: "回复" });
+    await draft.fill("默认发送快捷键应该怎么核对？");
+    await surface.getByRole("button", { name: "发送", exact: true }).click();
+    await questions.nth(1).getByText("默认发送快捷键应该怎么核对？").waitFor();
+    await replies.nth(1).getByText(/如果采用|若采用/).waitFor();
+    await replies.nth(0).getByText(/这份材料建议先聚焦桌面端核心链路/).waitFor();
+    assert.equal(await replies.nth(0).getByRole("button", { name: "编辑原消息" }).count(), 0);
+    assert.equal(await replies.nth(0).getByRole("button", { name: "重新生成" }).count(), 0);
+    await replies.nth(0).hover();
+    await replies.nth(0).getByRole("button", { name: "复制回复" }).click();
+    assert.match(await surface.evaluate(() => navigator.clipboard.readText()), /这份材料建议先聚焦桌面端核心链路/);
+    await replies.nth(1).hover();
+    await replies.nth(1).getByRole("button", { name: "编辑原消息" }).click();
+    assert.equal(await surface.getByRole("textbox", { name: "编辑原消息草稿" }).inputValue(), "默认发送快捷键应该怎么核对？");
   }));
 
 test("AgentMessage shares a genuine preset from the Agent card through standalone and back", () =>
@@ -293,12 +320,17 @@ test("PromptSuggestions fills the editor and adds a message only after explicit 
     assert.equal(await composer.count(), 1);
     assert.equal(await suggestions.getByRole("button").count(), 3);
     assert.equal(await send.isDisabled(), true);
-    await suggestions.getByRole("button", { name: "提炼附件失败风险" }).press("Enter");
+    const risk = suggestions.getByRole("button", { name: "提炼附件失败风险" });
+    await risk.press("Enter");
+    assert.equal(await risk.getAttribute("aria-current"), "true");
     assert.ok(await draft.evaluate((element) => document.activeElement === element));
     assert.match(await draft.inputValue(), /弱网、附件上传失败与草稿恢复/);
     assert.equal(await sent.count(), 0);
     await surface.getByRole("status").getByText("已填入", { exact: false }).waitFor();
+    await draft.fill((await draft.inputValue()) + " 请列出恢复步骤。");
+    assert.equal(await risk.getAttribute("aria-current"), null);
     await send.tap();
+    assert.equal(await risk.getAttribute("aria-current"), null);
     await sent.getByText("弱网、附件上传失败与草稿恢复", { exact: false }).waitFor();
     await sent.getByText("项目材料.pdf", { exact: true }).waitFor();
     assert.equal(await draft.inputValue(), "");
@@ -340,7 +372,10 @@ test("PromptComposer presets retain the draft, retry attachments, and pause gene
     const partial = surface.locator("[data-project-fragment]");
     await partial.waitFor();
     const shown = await partial.textContent();
+    await composer.getByText("下一条草稿", { exact: true }).waitFor();
+    assert.equal(await composer.getByRole("button", { name: "追问" }).count(), 0);
     await input.fill("下一条消息还没发送");
+    await composer.getByRole("button", { name: "追问" }).waitFor();
     await composer.getByRole("button", { name: "停止生成" }).click();
     assert.equal(await partial.textContent(), shown);
     assert.equal(await input.inputValue(), "下一条消息还没发送");
@@ -423,12 +458,37 @@ test("ExecutionTrace shows counted project steps and separately collapsible queu
     await surface.getByRole("button", { name: /执行计划.*已完成 3\/3/ }).waitFor();
     await surface.getByRole("button", { name: "已完成 3 项" }).waitFor();
     assert.equal(await surface.getByRole("button", { name: /^待办 .* 项$/ }).count(), 0);
+    assert.equal(await surface.locator("[data-trace-send-rule-decision]").count(), 0);
+
+    await selectAgentPreset(page, "运行快照", "等待人工处理");
+    const waiting = surface.getByRole("region", { name: "采用 ⌘/Ctrl + Enter 发送？" });
+    const chooseKeep = waiting.getByRole("button", { name: "保持现状" });
+    await chooseKeep.waitFor();
+    assert.equal(await surface.locator('[data-slot="ai-execution-trace"]').getAttribute("data-state"), "running");
+    await chooseKeep.click();
+    const kept = surface.locator('[data-trace-send-rule-decision="deny"]');
+    await kept.waitFor();
+    assert.match(await kept.textContent(), /保留现有发送规则/);
+    const afterChoice = surface.getByRole("button", { name: /已确认完成.*保持现状/ });
+    assert.equal(await afterChoice.getAttribute("aria-expanded"), "false");
+    assert.equal(await chooseKeep.count(), 0);
+
+    await selectAgentPreset(page, "运行快照", "历史回复已完成");
+    await surface.getByRole("button", { name: /历史回复已完成/ }).waitFor();
+    assert.equal(await surface.locator("[data-trace-send-rule-decision]").count(), 0);
+    await selectAgentPreset(page, "运行快照", "等待人工处理");
+    await waiting.getByRole("button", { name: "采用组合键" }).click();
+    const adopted = surface.locator('[data-trace-send-rule-decision="approve"]');
+    await adopted.waitFor();
+    assert.match(await adopted.textContent(), /已采用.*Enter/);
+    await surface.getByRole("button", { name: /已确认完成.*采用组合键/ }).waitFor();
   }));
 
 test("ToolCallCard separates tool state, page four evidence, and the proposed change", () =>
   visit("tool", desktop, async (surface, page) => {
     const tool = surface.locator('[data-slot="ai-tool-call-card"]');
     const trigger = tool.getByRole("button", { name: /读取项目材料/ });
+    assert.match(await trigger.innerText(), /项目材料[.]pdf · 第 3–4 页 · 已取得 2 页摘录/);
     assert.equal(await trigger.getAttribute("aria-expanded"), "false");
     await trigger.click();
     await tool.getByRole("button", { name: "查看第 4 页原文摘录" }).click();
@@ -440,8 +500,15 @@ test("ToolCallCard separates tool state, page four evidence, and the proposed ch
 
     await selectAgentPreset(page, "工具状态", "调用失败");
     await surface.locator('[data-slot="ai-tool-call-card"][data-state="error"]').waitFor();
+    assert.match(await trigger.innerText(), /读取超时 · 项目材料[.]pdf · 第 3–4 页 · 可重试/);
     await trigger.click();
     await tool.getByRole("button", { name: "重试读取" }).click();
     await surface.locator('[data-slot="ai-tool-call-card"][data-state="running"]').waitFor();
     assert.equal(await tool.locator('[data-slot="ai-tool-call-output"]').count(), 0);
+    assert.match(await trigger.innerText(), /正在读取 项目材料[.]pdf · 第 3–4 页/);
+
+    await selectAgentPreset(page, "工具状态", "等待确认");
+    await tool.getByRole("button", { name: /等待读取授权.*第 3–4 页/ }).waitFor();
+    await selectAgentPreset(page, "工具状态", "正在接收输入");
+    await tool.getByRole("button", { name: /已收到文件名.*页码待接收/ }).waitFor();
   }));

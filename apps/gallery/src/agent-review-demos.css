@@ -43,6 +43,20 @@
   padding-block-start: var(--ole-spacing-8);
 }
 
+.agent-review-submission {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--ole-spacing-12);
+  row-gap: var(--ole-spacing-4);
+  align-items: baseline;
+  min-inline-size: 0;
+}
+
+.agent-review-submission dd {
+  overflow-wrap: anywhere;
+  color: var(--ole-text-primary);
+}
+
 .agent-review-confidence {
   gap: var(--ole-spacing-8);
 }
@@ -54,10 +68,18 @@
 
 .agent-review-judgment {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: var(--ole-spacing-16);
+  min-inline-size: 0;
+  padding-block: var(--ole-spacing-12);
+}
+
+.agent-review-judgment-content {
+  display: grid;
   min-inline-size: 0;
   gap: var(--ole-spacing-6);
   justify-items: start;
-  padding-block: var(--ole-spacing-12);
 }
 
 .agent-review-judgment + .agent-review-judgment {

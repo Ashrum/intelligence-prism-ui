@@ -1,14 +1,15 @@
 import { Button } from "@ole/ui";
 import { FileText } from "@ole/ui/icons";
 import {
-  AgentMessage, CodeBlock, EvidencePopover, ExecutionTrace, SourcesBar, ToolCallCard, Trace,
-  type AgentAttemptIdentity, type AgentRunProjection, type ToolCallState,
+  AgentMessage, ApprovalGate, CodeBlock, EvidencePopover, ExecutionTrace, SourcesBar, ToolCallCard, Trace,
+  type AgentAttemptIdentity, type AgentRunProjection, type ApprovalDecision, type ApprovalGateIntent,
+  type ConfirmationDecision, type ToolCallState,
 } from "@ole/ui/ai";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GalleryComposer, ProjectAttachmentLabel, projectAttachment, type GalleryAttachment } from "./agent-gallery-composer";
-import { ProjectEvidenceReview, ProjectResult, ProjectRetrieval, ProjectThinking } from "./agent-project-content";
+import { ProjectEvidenceReview, ProjectResult, ProjectRetrieval, ProjectThinking, projectSendRuleQuestion } from "./agent-project-content";
 import {
-  advanceRun, attemptFor, isActivePhase, makeSnapshot, makeSubmission, phaseFacts, projectEvidence, projectOutput,
+  advanceRun, attemptFor, decisionText, isActivePhase, makeSnapshot, makeSubmission, phaseFacts, projectEvidence, projectOutput,
   projectRequest, projectRetrievalTarget, resumeRun, stepDelay, stopRun, type ProjectRun,
 } from "./agent-project-flow";
 import { projectRecoveryRule } from "./agent-stage-demos";
@@ -48,14 +49,17 @@ function ExecutionSources({ portalReady }: { portalReady: boolean }) {
   </SourcesBar>;
 }
 
-function ProjectPhaseContent({ run, showScopePage }: { run: ProjectRun; showScopePage?: boolean }) {
+function ProjectPhaseContent({ run, showScopePage, decisionInGate }: {
+  run: ProjectRun; showScopePage?: boolean; decisionInGate?: boolean;
+}) {
   const phase = run.phase === "stopped" ? run.resumePhase : run.phase;
   const output = projectOutput(run);
+  const completed = decisionInGate ? output.completed.filter(({ id }) => id !== "decision") : output.completed;
   if (phase === "thinking") return <ProjectThinking />;
   if (run.phase === "retrieving") return <ProjectRetrieval />;
   if (phase === "analyzing") return <ProjectEvidenceReview />;
-  return output.completed.length || output.partial
-    ? <ProjectResult output={output} paused={run.phase === "stopped"} showScopePage={showScopePage} />
+  return completed.length || output.partial
+    ? <ProjectResult output={{ completed, partial: output.partial }} paused={run.phase === "stopped"} showScopePage={showScopePage} />
     : null;
 }
 
@@ -177,7 +181,8 @@ function ComposerScenario({ scene, portalReady }: { scene: ComposerScene; portal
       submitPending={failed}
       attachmentFailure={failed ? { attachment: supplement, message: "网络超时 · 草稿已完整保留",
         onRetry: () => resolveFailure(true), onRemove: () => resolveFailure(false) } : undefined}
-      generation={attempt ? { attempt, onStop: stop, onSteer: steer } : undefined}
+      showAttachmentStatus showRunContext
+      generation={attempt ? { attempt, onStop: stop, onSteer: draft.trim() ? steer : undefined } : undefined}
       onResume={run?.phase === "stopped" ? resume : undefined} />
     <p role="status" aria-atomic="true" className="agent-execution-receipt text-ui-meta text-muted-foreground" data-agent-execution-receipt>
       {receipt || (run ? phaseFacts[run.phase].detail : "")}
@@ -195,23 +200,50 @@ export function PromptComposerExperience({ portalReady }: { portalReady: boolean
   </section>;
 }
 
+const sendRuleDecisions = [
+  { id: "adopt-shortcut", label: "采用组合键", intent: "primary" },
+  { id: "keep-current", label: "保持现状", intent: "secondary" },
+] as const satisfies readonly ApprovalDecision[];
+
 export function ExecutionTraceExperience({ portalReady }: { portalReady: boolean }) {
   const [scene, setScene] = useAgentSpecimenState("ai-trace", "retrieving");
   const [open, setOpen] = useState(false);
-  const completed = scene === "completed" || scene === "history";
+  const [chosenRule, setChosenRule] = useState<ConfirmationDecision>();
+  const decisionReceipt = useRef<HTMLParagraphElement>(null);
+  const decision = scene === "awaiting_human" ? chosenRule : undefined;
+  const waiting = scene === "awaiting_human" && !decision;
+  const completed = scene === "completed" || scene === "history" || decision !== undefined;
   const displayState = completed ? "completed" : scene === "stopped" ? "stopped" : "running";
   const run = scene === "running" ? undefined : scene === "stopped" ? stopRun(makeSnapshot(0, "generating"))
-    : makeSnapshot(0, scene === "history" ? "completed" : scene);
-  const label = agentTraceScenes[scene];
+    : makeSnapshot(0, completed ? "completed" : scene);
+  const label = decision ? agentTraceScenes.completed : agentTraceScenes[scene];
+  const confirmation = { run: attemptFor(makeSnapshot(0, "awaiting_human")).run, confirmationId: "project-send-shortcut", version: "v1" };
   const primary: AgentRunProjection["primary"] = run && isActivePhase(run.phase)
     ? { key: "read-project-material", props: { state: run.phase, label, motion: "static", announcement: "off" } } : null;
-  const detail = scene === "history" ? "此前的项目梳理结果。"
+  const detail = scene === "history" ? "此前的项目梳理记录。这里仅回看结果。"
+    : scene === "completed" ? "已完成的项目梳理快照。这个快照没有执行发送规则选择。"
     : run ? phaseFacts[run.phase].detail : "已确认运行，当前阶段还没有信息。";
   const allowsEvidence = run?.phase === "analyzing" || run?.phase === "generating" || run?.phase === "awaiting_human" || completed;
 
   useEffect(() => {
+    if (scene !== "awaiting_human") setChosenRule(undefined);
     if (completed) setOpen(false);
   }, [scene, completed]);
+
+  useLayoutEffect(() => {
+    if (decision) decisionReceipt.current?.focus({ preventScroll: true });
+  }, [decision]);
+
+  function decide({ id, target }: ApprovalGateIntent) {
+    if (!waiting || !target || target.confirmationId !== confirmation.confirmationId || target.version !== confirmation.version ||
+      target.run.conversationId !== confirmation.run.conversationId || target.run.branchId !== confirmation.run.branchId ||
+      target.run.runId !== confirmation.run.runId || (id !== "adopt-shortcut" && id !== "keep-current")) return;
+    setChosenRule((current) => current ?? (id === "adopt-shortcut" ? "approve" : "deny"));
+    setOpen(false);
+  }
+
+  const summary = decision ? (decision === "approve" ? "采用组合键" : "保持现状")
+    : completed ? "项目材料梳理" : undefined;
 
   return <section className="agent-execution" data-agent-execution="trace" aria-label="项目材料执行轨迹">
     {!hasEmbeddedSpecimenToolbar() && <SandboxControls>
@@ -221,16 +253,24 @@ export function ExecutionTraceExperience({ portalReady }: { portalReady: boolean
     <AgentMessage variant="conversation" aria-label="回复">
       <AgentMessage.Body className="agent-execution-assistant">
         <ExecutionTrace state={displayState} variant="subtle" showState={false} history={scene === "history"}
-          open={open} onOpenChange={setOpen} title={label} primary={primary} summary={completed ? "项目材料梳理" : undefined}>
+          open={open} onOpenChange={setOpen} title={label} primary={primary} summary={summary}>
           <ExecutionTrace.Reasoning label="过程">
             <p className="mb-2">{detail}</p>
             {allowsEvidence && <Trace title="查阅项目材料" icon={<FileText />}>
               <ExecutionSources portalReady={portalReady} />
             </Trace>}
           </ExecutionTrace.Reasoning>
-          <ExecutionTrace.Plan label="计划"><AgentPlanDemo steps={projectPlanSteps(scene, run?.resumePhase)} /></ExecutionTrace.Plan>
+          <ExecutionTrace.Plan label="计划"><AgentPlanDemo steps={projectPlanSteps(decision ? "completed" : scene, run?.resumePhase)} /></ExecutionTrace.Plan>
         </ExecutionTrace>
-        {run ? <ProjectPhaseContent run={run} showScopePage /> : <p className="text-ui-body text-muted-foreground">{detail}</p>}
+        {run ? <ProjectPhaseContent run={run} showScopePage decisionInGate={waiting || !!decision} />
+          : <p className="text-ui-body text-muted-foreground">{detail}</p>}
+        {(waiting || decision) && <ApprovalGate title={waiting ? projectSendRuleQuestion : "发送规则"}
+          state={waiting ? "pending" : decision === "approve" ? "accepted" : "rejected"}
+          statusLabel={waiting ? "待确认" : decision === "approve" ? "已采用组合键" : "已保持现状"}
+          target={confirmation} decisions={sendRuleDecisions} onDecision={decide} announcement="off">
+          {waiting ? <p>采用后使用 ⌘/Ctrl + Enter 发送，普通 Enter 换行。保持现状会沿用当前发送规则。</p>
+            : decision && <p ref={decisionReceipt} tabIndex={-1} data-trace-send-rule-decision={decision}>{decisionText(decision)}</p>}
+        </ApprovalGate>}
       </AgentMessage.Body>
     </AgentMessage>
     <p className="sr-only" role="status" aria-atomic="true">{label}</p>
@@ -240,7 +280,16 @@ export function ExecutionTraceExperience({ portalReady }: { portalReady: boolean
   </section>;
 }
 
-const toolInput = JSON.stringify({ file: projectRetrievalTarget.fileName, pages: projectRetrievalTarget.pages, fields: ["scope", "risks"] }, null, 2);
+const { fileName, pages } = projectRetrievalTarget;
+const toolTarget = fileName + " · 第 " + pages.join("–") + " 页";
+const toolInput = JSON.stringify({ file: fileName, pages, fields: ["scope", "risks"] }, null, 2);
+const toolSummaries: Record<ToolCallState, string> = {
+  "input-streaming": "已收到文件名 " + fileName + "，页码待接收",
+  running: "正在读取 " + toolTarget,
+  "approval-required": "等待读取授权 · " + toolTarget,
+  "output-available": toolTarget + " · 已取得 " + pages.length + " 页摘录",
+  error: "读取超时 · " + toolTarget + " · 可重试",
+};
 
 function ToolScenario({ state, onStateChange, portalReady }: {
   state: ToolCallState; onStateChange: (state: ToolCallState) => void; portalReady: boolean;
@@ -250,7 +299,7 @@ function ToolScenario({ state, onStateChange, portalReady }: {
   const { scope, risk } = projectEvidence;
   return <div className="agent-execution-assistant">
     <ToolCallCard state={state} tone={state === "output-available" ? "neutral" : undefined} title="读取项目材料"
-      icon={<FileText />} variant="subtle" stateLabel={agentToolScenes[state]} open={open} onOpenChange={setOpen}
+      icon={<FileText />} variant="subtle" stateLabel={toolSummaries[state]} open={open} onOpenChange={setOpen}
       input={<ToolCallCard.Input label="读取参数">
         <CodeBlock code={state === "input-streaming" ? "{\n  \"file\": \"" + scope.fileName + "\",\n  \"pages\":" : toolInput} language="json" />
       </ToolCallCard.Input>}
@@ -282,7 +331,7 @@ function ToolScenario({ state, onStateChange, portalReady }: {
         <Button size="sm" variant="outline" onClick={() => onStateChange("output-available")}>接收读取结果</Button>
       </div>}
     </ToolCallCard>
-    <p className="sr-only" role="status" aria-atomic="true">{agentToolScenes[state]}</p>
+    <p className="sr-only" role="status" aria-atomic="true">{toolSummaries[state]}</p>
   </div>;
 }
 

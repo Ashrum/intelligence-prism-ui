@@ -50,3 +50,17 @@
 .agent-execution [data-agent-attachment-failed] small {
   color: inherit;
 }
+
+.agent-execution .agent-composer-run-context {
+  justify-content: space-between;
+}
+
+.agent-execution [data-agent-file-state] {
+  inline-size: 100%;
+  flex-wrap: wrap;
+}
+
+.agent-execution .agent-composer-file-status {
+  margin-inline-start: auto;
+  text-align: end;
+}

@@ -25,7 +25,7 @@ export const projectRetrievalTarget = {
 } as const;
 
 export interface ProjectFinding {
-  id: "scope" | "risk" | "decision";
+  id: "scope" | "risk" | "decision" | "clarification";
   label: string;
   text: string;
   sourceId?: ProjectEvidenceId;
@@ -41,7 +41,25 @@ const partialText: Record<ProjectFinding["id"], string> = {
   scope: scopeReply[0],
   risk: riskReply[0],
   decision: decisionReply[0],
+  clarification: "这部分需要补充资料。",
 };
+
+const focusedReplies = {
+  scope: { label: "首期范围", sourceId: "scope",
+    parts: ["材料建议先交付桌面端的核心链路。", "其余业务范围和移动端安排需要另行确认。"] },
+  risk: { label: "附件恢复", sourceId: "risk",
+    parts: ["先保留正文与就绪附件。", "可就地重试失败项，也可以移除失败项后再发送。"] },
+  decision: { label: "发送规则", sourceId: "risk",
+    parts: ["材料只要求单独确认默认发送键。", "若采用 ⌘/Ctrl + Enter，普通 Enter 就用来换行；确认前维持现状。"] },
+  clarification: { label: "需要补充资料", sourceId: undefined,
+    parts: ["这部分需要补充资料。", "当前示例只覆盖首期范围、附件恢复和发送快捷键。"] },
+} as const;
+
+const topicMatchers = [
+  { id: "scope", pattern: /首期|项目范围|交付范围|桌面|移动端/u },
+  { id: "risk", pattern: /附件|上传|失败|重试|弱网|恢复|保留.*稿/u },
+  { id: "decision", pattern: /快捷键|发送键|组合键|enter|换行|发送规则/iu },
+] as const;
 
 type ActivePhase = "thinking" | "retrieving" | "analyzing" | "generating";
 export type ProjectPhase = ActivePhase | "awaiting_human" | "completed" | "stopped";
@@ -61,6 +79,7 @@ export interface ProjectRun {
   resumePhase?: ActivePhase;
   steer?: string;
   decision?: ConfirmationDecision;
+  replyTopics?: readonly ProjectFinding["id"][];
 }
 
 export const phaseFacts = {
@@ -119,16 +138,31 @@ export function makeSubmission(id: number, request: string, attachments: readonl
   return { id, request, attachments, phase: "thinking", partCount: 0, playing: true };
 }
 
+export function makeConversationSubmission(id: number, request: string, attachments: readonly ProjectAttachment[] = []): ProjectRun {
+  const run = makeSubmission(id, request, attachments);
+  if (request === projectRequest || /(?:梳理|总结|概括|概述).{0,10}材料.{0,6}(?:重点|要点|内容)/u.test(request)) return run;
+  const topics = topicMatchers.filter(({ pattern }) => pattern.test(request)).map(({ id }) => id);
+  return { ...run, replyTopics: topics.length ? topics : ["clarification"] };
+}
+
+function findingsForRun(run: ProjectRun): readonly ProjectFinding[] {
+  return run.replyTopics ? run.replyTopics.map((id) => {
+    const reply = focusedReplies[id];
+    return { id, label: reply.label, text: reply.parts.join(""), sourceId: reply.sourceId };
+  }) : projectFindings;
+}
+
 export function advanceRun(run: ProjectRun): ProjectRun {
   if (!run.playing) return run;
   switch (run.phase) {
     case "thinking": return { ...run, phase: "retrieving" };
     case "retrieving": return { ...run, phase: "analyzing" };
-    case "analyzing": return { ...run, phase: "generating", partCount: 1 };
+    case "analyzing": return { ...run, phase: "generating", partCount: run.replyTopics ? 0 : 1 };
     case "generating": {
-      const partCount = Math.min(run.partCount + 1, projectFindings.length);
-      return partCount === projectFindings.length
-        ? { ...run, phase: "awaiting_human", partCount, playing: false }
+      const count = run.replyTopics?.length ?? projectFindings.length;
+      const partCount = Math.min(run.partCount + 1, count);
+      return partCount === count
+        ? { ...run, phase: run.replyTopics ? "completed" : "awaiting_human", partCount, playing: false }
         : { ...run, partCount };
     }
     default: return run;
@@ -146,20 +180,21 @@ export function resumeRun(run: ProjectRun): ProjectRun {
 }
 
 export function projectOutput(run: ProjectRun): { completed: readonly ProjectFinding[]; partial?: ProjectFinding } {
-  const completed = projectFindings.slice(0, run.partCount);
+  const findings = findingsForRun(run);
+  const completed = findings.slice(0, run.partCount);
   const phase = run.phase === "stopped" ? run.resumePhase : run.phase;
-  const next = phase === "generating" ? projectFindings[run.partCount] : undefined;
+  const next = phase === "generating" ? findings[run.partCount] : undefined;
   if (!next) return { completed };
 
   const { id, label } = next;
-  return { completed, partial: { id, label, text: partialText[id] } };
+  return { completed, partial: { id, label, text: run.replyTopics ? focusedReplies[id].parts[0] : partialText[id] } };
 }
 
 export function projectOutputText(run: ProjectRun) {
   const { completed, partial } = projectOutput(run);
   const lines = completed.map(({ label, text }) => label + "：" + text);
   if (partial) lines.push(partial.label + "：" + partial.text);
-  return lines.length ? [projectReplyTitle, ...lines].join("\n") : "";
+  return (lines.length && !run.replyTopics ? [projectReplyTitle, ...lines] : lines).join("\n");
 }
 
 export function attemptFor(run: ProjectRun): AgentAttemptIdentity {

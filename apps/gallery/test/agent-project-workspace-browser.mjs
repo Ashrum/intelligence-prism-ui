@@ -70,7 +70,7 @@ for (const theme of ["light", "dark"]) {
         "header, reply and dock share the same reading edge");
       const typography = await surface.evaluate((element) => {
         const size = (selector) => Number.parseFloat(getComputedStyle(element.querySelector(selector)).fontSize);
-        return ["h1", "h2", "[data-project-response] p", "[data-slot=ai-prompt-attachments] [data-slot=badge] > span"].map(size);
+        return ["h1", "h2", "[data-project-response] p", ".project-question-files .agent-gallery-attachment"].map(size);
       });
       assert.deepEqual(typography, [26, 20, 16, 12]);
       assert.ok(input.y + input.height <= 900 && input.y > 680);
@@ -88,7 +88,10 @@ for (const theme of ["light", "dark"]) {
       assert.ok(Math.abs(emptyField.height - 56) <= 1, "empty input is 56 CSS pixels high");
       assert.ok(Math.abs(sendControl.width - 32) <= 1 && Math.abs(sendControl.height - 32) <= 1,
         "send control is 32 × 32 CSS pixels");
-      await composer.getByText("项目材料.pdf", { exact: true }).waitFor();
+      await question.getByText("项目材料.pdf", { exact: true }).waitFor();
+      await question.getByText("2.4 MB · 14 页", { exact: true }).waitFor();
+      assert.doesNotMatch(await question.innerText(), /本地附件|暂不可预览/);
+      assert.equal(await composer.getByText("项目材料.pdf", { exact: true }).count(), 0);
       assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
       if (evidenceDirectory) {
@@ -160,13 +163,14 @@ test("trace, source, attachment, composer menus and editing operate within the c
     const plan = surface.getByRole("tab", { name: "计划" });
     await plan.click();
     await surface.getByRole("region", { name: "执行计划和任务队列" }).getByText("已完成 3/3").waitFor();
-    await trace.click();
+    await surface.getByRole("tab", { name: "处理记录" }).click();
     const tool = surface.locator('[data-slot="ai-tool-call-card"][data-state="output-available"]');
     const disclosure = tool.getByRole("button", { name: /读取项目材料/ });
     assert.equal(await disclosure.getAttribute("aria-expanded"), "false");
     await disclosure.click();
     await tool.getByText(/附件恢复：弱网下附件上传失败/).waitFor();
     await disclosure.click();
+    await trace.click();
     const source = surface.getByRole("button", { name: "项目材料.pdf", exact: true });
     await source.click();
     await page.getByText("首期交付范围 · 资料摘录").waitFor();
@@ -245,6 +249,8 @@ test("active snapshot retrieving names the file and page range without returning
 test("active snapshot analyzing shows two sourced excerpts with keyboard and themed popovers", () =>
   visit("dark", "/preview/agent-ui-contract?state=analyzing", async (page, surface) => {
     await currentPhaseTrace(surface, "analyzing");
+    await surface.getByRole("article", { name: "提问" }).getByText("2.4 MB · 14 页", { exact: true }).waitFor();
+    assert.equal(await surface.locator("#contract-composer").getByText("项目材料.pdf", { exact: true }).count(), 0);
     const review = surface.locator("[data-project-evidence-review]");
     await review.waitFor();
     const scope = review.locator('[data-project-excerpt="scope"]');
@@ -334,8 +340,28 @@ test("regeneration, stop and approval share the dock without consuming the next 
     await surface.locator('[data-project-decision="approve"]').waitFor();
     assert.ok(await draft.evaluate((element) => element === document.activeElement),
       "the dock regains focus when the decision actions are removed");
+    await reply.getByRole("button", { name: "已整理项目材料" }).click();
+    await reply.getByRole("tab", { name: "处理记录" }).click();
     const materialTool = reply.locator('[data-slot="ai-tool-call-card"][data-state="output-available"]');
     await materialTool.getByRole("button", { name: /读取项目材料/ }).click();
     await materialTool.getByText(/附件恢复：弱网下附件上传失败/).waitFor();
     assert.equal(await draft.inputValue(), "请保留这一稿");
+  }));
+
+test("full-height follow-up keeps the previous turn and answers the next question directly", () =>
+  visit("light", "/preview/agent-ui-contract", async (page, surface) => {
+    const draft = surface.getByRole("textbox", { name: "消息草稿" });
+    const questions = surface.getByRole("article", { name: "提问" });
+    const replies = surface.getByRole("article", { name: "回复" });
+    await draft.fill("附件上传失败时，用户还能做什么？");
+    await surface.getByRole("button", { name: "发送", exact: true }).click();
+    await questions.nth(1).getByText("附件上传失败时，用户还能做什么？").waitFor();
+    await replies.nth(1).getByText(/可就地重试失败项/).waitFor();
+    await replies.nth(0).getByText(/这份材料建议先聚焦桌面端核心链路/).waitFor();
+    assert.equal(await replies.nth(0).getByRole("button", { name: "编辑原消息" }).count(), 0);
+    assert.equal(await replies.nth(0).getByRole("button", { name: "重新生成" }).count(), 0);
+    assert.equal(await replies.nth(1).getByRole("heading", { name: "桌面端首期交付" }).count(), 0);
+    await replies.nth(0).hover();
+    await replies.nth(0).getByRole("button", { name: "复制回复" }).click();
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /这份材料建议先聚焦桌面端核心链路/);
   }));

@@ -3,21 +3,22 @@ import {
   MenuTrigger, PortalScope, ToastPrimitive, ToastProvider, Tooltip, TooltipPopup, TooltipTrigger, type OleDensity,
 } from "@ole/ui";
 import { ArrowLeft, Ellipsis, FileText, X } from "@ole/ui/icons";
-import { Pencil } from "lucide-react";
+import { Pencil, Square } from "lucide-react";
 import {
-  AgentMessage, AgentThread, ApprovalGate, Attachment, ExecutionTrace, PromptComposer, ToolCallCard,
+  AgentMessage, AgentThread, ApprovalGate, ExecutionTrace, PromptComposer, ToolCallCard,
   type AgentActionView, type AgentAttemptIdentity, type AgentConfirmationIdentity, type AgentMessageAction,
   type ApprovalDecision, type ApprovalGateIntent, type BlastRadiusItem, type MessageScrollerHandle,
 } from "@ole/ui/ai";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  advanceRun, attemptFor, decisionText, isActivePhase, makeSnapshot, makeSubmission,
-  materialName, phaseFacts, projectEvidence, projectOutput, projectOutputText,
+  advanceRun, attemptFor, decisionText, isActivePhase, makeConversationSubmission, makeSnapshot,
+  materialName, materialSize, phaseFacts, projectEvidence, projectOutput, projectOutputText,
   resumeRun, samplePhases, stepDelay, stopRun,
   type ProjectAttachment, type ProjectPhase, type ProjectRun, type SamplePhase,
 } from "./agent-project-flow";
 import { ProjectEvidenceReview, ProjectResult, ProjectRetrieval, ProjectThinking, projectSendRuleQuestion as sendRuleQuestion } from "./agent-project-content";
 import { AgentPlanDemo, projectPlanSteps } from "./agent-plan-demo";
+import { ProjectAttachmentLabel } from "./agent-gallery-composer";
 import "./agent-project-workspace.css";
 
 // Layout reference: shadcn/ui Base AI Elements, apps/v4/examples/base/chat-demo.tsx
@@ -28,6 +29,10 @@ const commands = [
   { id: "compare", label: "对比", insertText: "请对比 Enter 与 ⌘/Ctrl + Enter 两种发送方式：" },
 ];
 const sampleAttachment = { id: "project-material", name: materialName };
+
+function workspaceSnapshot(id: number, phase: SamplePhase): ProjectRun {
+  return { ...makeSnapshot(id, phase), attachments: [sampleAttachment] };
+}
 
 const traceTitles = {
   thinking: "梳理待回答事项",
@@ -76,32 +81,31 @@ function ProjectTool() {
 }
 
 function Question({ run }: { run: ProjectRun }) {
-  const { conversationId } = attemptFor(run).run;
   return <AgentMessage variant="conversation" align="end" aria-label="提问">
     <AgentMessage.Body>
       <p className="whitespace-pre-wrap">{run.request}</p>
       {!!run.attachments.length && <div className="project-question-files">
-        {run.attachments.map((file) => <Attachment key={file.id} state="preview-unavailable" name={file.name}
-          identity={{ conversationId, messageId: "person-" + run.id,
-            fileId: file.id, version: file.id }} versionLabel="本地附件" />)}
+        {run.attachments.map((file) => <ProjectAttachmentLabel key={file.id}
+          attachment={file.id === sampleAttachment.id ? { ...file, detail: materialSize } : file} />)}
       </div>}
       {run.steer && <p className="text-read-caption whitespace-pre-wrap">{run.steer}</p>}
     </AgentMessage.Body>
   </AgentMessage>;
 }
 
-function ProjectResponse({ run, actions, onResume, children }: {
+function ProjectResponse({ run, actions, children }: {
   run: ProjectRun;
   actions?: ReactNode;
-  onResume?: () => void;
   children?: ReactNode;
 }) {
   const display = run.phase === "completed" || run.phase === "stopped" ? run.phase : "running";
   const traceTitle = traceTitles[run.phase];
   const contentPhase = run.phase === "stopped" ? run.resumePhase : run.phase;
-  const detailsOwnTool = contentPhase === "analyzing" || contentPhase === "generating";
+  const focused = !!run.replyTopics;
+  const evidenceAvailable = !focused && (contentPhase === "analyzing" || contentPhase === "generating" ||
+    contentPhase === "awaiting_human" || contentPhase === "completed");
   const output = projectOutput(run);
-  const plan = projectPlanSteps(run.phase, run.resumePhase);
+  const plan = focused ? undefined : projectPlanSteps(run.phase, run.resumePhase);
   return <AgentMessage variant="conversation" align="start" aria-label="回复" messageActions={actions}>
     <AgentMessage.Body className="project-agent-body">
       <div className="project-trace-strip">
@@ -110,19 +114,16 @@ function ProjectResponse({ run, actions, onResume, children }: {
             state: run.phase, label: traceTitle, motion: "static", announcement: "off",
           } } : undefined}>
           <ExecutionTrace.Reasoning label="处理记录" className="project-processing-record">
-            <p>{phaseFacts[run.phase].detail}</p>
-            {detailsOwnTool && <ProjectTool />}
+            <p>{focused ? "按这条问题核对示例材料中的相关内容。" : phaseFacts[run.phase].detail}</p>
+            {evidenceAvailable && <ProjectTool />}
           </ExecutionTrace.Reasoning>
-          <ExecutionTrace.Plan><AgentPlanDemo steps={plan} /></ExecutionTrace.Plan>
+          {!focused && <ExecutionTrace.Plan><AgentPlanDemo steps={plan} /></ExecutionTrace.Plan>}
         </ExecutionTrace>
-        {run.phase === "stopped" && onResume && <Button type="button" size="xs" variant="outline"
-          onClick={onResume}>继续生成</Button>}
-        {(run.phase === "completed" || run.phase === "awaiting_human") && <ProjectTool />}
       </div>
-      {contentPhase === "thinking" && <ProjectThinking />}
-      {run.phase === "retrieving" && <ProjectRetrieval />}
-      {contentPhase === "analyzing" && <ProjectEvidenceReview />}
-      {(output.completed.length > 0 || output.partial) && <ProjectResult output={output} paused={run.phase === "stopped"} />}
+      {!focused && contentPhase === "thinking" && <ProjectThinking />}
+      {!focused && run.phase === "retrieving" && <ProjectRetrieval />}
+      {!focused && contentPhase === "analyzing" && <ProjectEvidenceReview />}
+      {(output.completed.length > 0 || output.partial) && <ProjectResult output={output} paused={run.phase === "stopped"} focused={focused} />}
       {children}
     </AgentMessage.Body>
   </AgentMessage>;
@@ -136,11 +137,11 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
 }) {
   const [run, setRun] = useState(() => {
     const state = new URLSearchParams(window.location.search).get("state");
-    return makeSnapshot(0, samplePhases.find((phase) => phase === state) ?? "completed");
+    return workspaceSnapshot(0, samplePhases.find((phase) => phase === state) ?? "completed");
   });
   const [history, setHistory] = useState<readonly ProjectRun[]>([]);
-  const [draft, setDraft] = useState<ProjectDraft>({ text: "", attachments: [sampleAttachment] });
-  const [edit, setEdit] = useState<ProjectDraft>();
+  const [draft, setDraft] = useState<ProjectDraft>({ text: "", attachments: [] });
+  const [edit, setEdit] = useState<ProjectDraft & { sourceRun: number }>();
   const [toast] = useState(ToastPrimitive.createToastManager);
   const [sendKey, setSendKey] = useState<"desktop" | "mod-enter">("desktop");
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
@@ -186,12 +187,13 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
   useLayoutEffect(() => { thread.current?.scrollToEnd(); }, [run.id]);
 
   function changeDraft(update: (current: ProjectDraft) => ProjectDraft) {
-    if (edit) setEdit((current) => current && update(current));
+    if (edit) setEdit((current) => current && { ...update(current), sourceRun: current.sourceRun });
     else setDraft(update);
   }
 
   function chooseSample(phase: SamplePhase) {
-    setRun({ ...makeSnapshot(++nextRun.current, phase), playing: isActivePhase(phase) });
+    setEdit(undefined);
+    setRun({ ...workspaceSnapshot(++nextRun.current, phase), playing: isActivePhase(phase) });
   }
 
   function addFiles(list: FileList | null) {
@@ -202,11 +204,16 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
 
   function submit(text: string) {
     const request = text.trim();
-    if (!request || active || waiting) return;
-    if (!edit) setHistory((entries) => [...entries, run]);
-    setRun(makeSubmission(++nextRun.current, request, composing.attachments));
-    if (edit) setEdit(undefined);
-    else setDraft((current) => current.text === text ? { text: "", attachments: [] } : current);
+    if (!request || active || waiting || (edit && edit.sourceRun !== run.id)) return;
+    const next = makeConversationSubmission(++nextRun.current, request, composing.attachments);
+    if (edit) {
+      setRun((current) => current.id === edit.sourceRun ? next : current);
+      setEdit(undefined);
+    } else {
+      setHistory((entries) => [...entries, run]);
+      setRun(next);
+      setDraft((current) => current.text === text ? { text: "", attachments: [] } : current);
+    }
     input.current?.focus({ preventScroll: true });
   }
 
@@ -218,6 +225,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
 
   function stop(target: AgentAttemptIdentity) {
     setRun((current) => targetMatches(current, target) ? stopRun(current) : current);
+    input.current?.focus({ preventScroll: true });
   }
 
   function steer(text: string, target: AgentAttemptIdentity) {
@@ -246,7 +254,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     const actions: AgentActionView<AgentMessageAction>[] = [
       { intent: { kind: "copy", source }, label: "复制回复", availability: "enabled" },
     ];
-    if (current && !waiting) actions.push({
+    if (current && !waiting && !edit) actions.push({
       intent: { kind: "regenerate-message", source, sourceVersion: "1" }, label: "重新生成", availability: "enabled",
     });
     return <AgentMessage.Actions actions={actions} onAction={async (intent) => {
@@ -258,13 +266,14 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
         } catch {
           toast.add({ title: "复制失败", description: "可选择回复文字手动复制。", type: "error" });
         }
-      } else if (current && !waiting) {
-        setRun(makeSubmission(++nextRun.current, entry.request, entry.attachments));
+      } else if (current && !waiting && !edit && intent.sourceVersion === "1") {
+        const next = makeConversationSubmission(++nextRun.current, entry.request, entry.attachments);
+        setRun((prior) => prior.id === entry.id && !isActivePhase(prior.phase) && prior.phase !== "awaiting_human" ? next : prior);
       }
-    }} domainActions={current && !waiting && <Tooltip>
+    }} domainActions={current && !waiting && !edit && <Tooltip>
       <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label="编辑原消息"
         onClick={() => {
-          setEdit({ text: entry.request, attachments: entry.attachments });
+          setEdit({ text: entry.request, attachments: entry.attachments, sourceRun: entry.id });
           input.current?.focus({ preventScroll: true });
         }} />}>
         <Pencil aria-hidden="true" focusable="false" strokeWidth={1.75} className="size-4" />
@@ -318,8 +327,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
             <AgentThread.Viewport ref={thread} variant="fill" conversationKey="project-material" ariaLabel="项目材料对话"
               announcement="off" rows={rows} renderRow={(row) => <div className="project-chat-column" data-project-turn={row.speaker}>
                 {row.speaker === "person" ? <Question run={row.run} /> :
-                  <ProjectResponse run={row.run} actions={messageActions(row.run)}
-                    onResume={row.run.id === run.id ? () => setRun(resumeRun) : undefined}>
+                  <ProjectResponse run={row.run} actions={messageActions(row.run)}>
                     {row.run.id === run.id ? approval : row.run.decision && <p className="text-ui-meta text-muted-foreground">{decisionText(row.run.decision)}</p>}
                   </ProjectResponse>}
               </div>} />
@@ -334,6 +342,10 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
               onValueChange={(text) => changeDraft((current) => ({ ...current, text }))} onSubmit={submit}
               mentions={mentions} commands={commands} submitOnEnter={waiting ? "never" : sendKey}
               generation={active ? { attempt, onStop: stop, onSteer: steer } : undefined}>
+              {(active || run.phase === "stopped") && !edit && <PromptComposer.ScopeBar className="project-input-context">
+                <span className="text-ui-action font-medium text-foreground">下一条草稿</span>
+                <span className="text-ui-meta text-muted-foreground">{active ? "停止仅影响当前回复" : "继续生成会接回原回复"}</span>
+              </PromptComposer.ScopeBar>}
               {!!composing.attachments.length && <PromptComposer.Attachments className="project-draft-files">
                 {composing.attachments.map((file) => <DraftAttachment key={file.id} file={file} remove={() => {
                   changeDraft((current) => ({ ...current, attachments: current.attachments.filter(({ id }) => id !== file.id) }));
@@ -349,9 +361,19 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
                 <PromptComposer.CommandTrigger kind="mention" aria-label="引用资料" title="引用资料" />
                 <PromptComposer.CommandTrigger kind="command" aria-label="打开指令" title="打开指令" />
                 <div className="project-input-send">
-                  {edit ? <Button size="xs" type="button" variant="ghost" onClick={() => setEdit(undefined)}>取消编辑</Button>
-                    : active && draft.text.trim() && <PromptComposer.Steer>补充方向</PromptComposer.Steer>}
-                  <PromptComposer.Submit variant={active ? "default" : "ai"} disabled={waiting} />
+                  {edit ? <Button size="xs" type="button" variant="ghost" onClick={() => {
+                    setEdit(undefined);
+                    input.current?.focus({ preventScroll: true });
+                  }}>取消编辑</Button> : <>
+                    {active && draft.text.trim() && <PromptComposer.Steer>补充方向</PromptComposer.Steer>}
+                    {run.phase === "stopped" && <Button size="sm" type="button" variant="outline" onClick={() => {
+                      setRun((current) => current.id === run.id ? resumeRun(current) : current);
+                      input.current?.focus({ preventScroll: true });
+                    }}>继续生成</Button>}
+                  </>}
+                  <PromptComposer.Submit variant={active ? "default" : "ai"} disabled={waiting}>
+                    {active ? <><Square aria-hidden="true" className="size-3 fill-current" />停止生成</> : undefined}
+                  </PromptComposer.Submit>
                 </div>
               </PromptComposer.Toolbar>
             </PromptComposer>

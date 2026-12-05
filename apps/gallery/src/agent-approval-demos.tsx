@@ -7,10 +7,12 @@ import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 import "./agent-review-demos.css";
 
+const checklistVersion = { id: "checklist-v1", label: "V1" } as const;
+
 const target = {
   run: { conversationId: "project-material", branchId: "main", runId: "review-project-material" },
   confirmationId: "confirm-project-checklist",
-  version: "checklist-v1",
+  version: checklistVersion.id,
 };
 
 const previousChecklist = [
@@ -30,6 +32,13 @@ const decisions = [
   { id: "replace", label: "替换原清单", intent: "destructive", requiresReason: true },
 ] as const;
 
+const replacementConfirmation = {
+  title: "替换项目核对清单？",
+  description: "将覆盖项目核对清单 " + checklistVersion.label + " 的 " + previousChecklist.length
+    + " 项，替换为拟加入的 " + proposedChecklist.length + " 项。",
+  confirmLabel: "确认替换清单",
+};
+
 const blastRadius = [
   { id: "source", target: projectEvidence.scope.fileName, effect: "只读材料第 3–4 页，原文件保持原样。", severity: "info" },
   { id: "draft", target: "项目核对清单", effect: "追加保留原有 2 项；替换后只留下拟加入的 3 项。", severity: "caution" },
@@ -46,10 +55,17 @@ const confirmationModes = { confirm: "替换前再次确认", direct: "替换直
 type ApprovalState = "pending" | "submitting" | "approved" | "denied" | "failed" | "unknown" | "unavailable";
 type ApprovalIntent = Parameters<NonNullable<ComponentProps<typeof ApprovalGate>["onDecision"]>>[0];
 
+interface SubmittedApproval {
+  intent: ApprovalIntent;
+  actionLabel: string;
+  versionLabel: string;
+}
+
 interface ChecklistReceipt {
   summary: string;
   reason?: string;
   items?: readonly string[];
+  submitted?: SubmittedApproval;
 }
 
 const stateLabels: Record<ApprovalState, string> = {
@@ -71,11 +87,11 @@ function ChecklistDiff() {
         <ApprovalGate.Diff>
           <div className="agent-review-comparison">
             <section>
-              <h4 className="text-ui-action">当前清单 · 2 项</h4>
+              <h4 className="text-ui-action">当前清单 {checklistVersion.label} · {previousChecklist.length} 项</h4>
               <Checklist items={previousChecklist} />
             </section>
             <section>
-              <h4 className="text-ui-action">拟加入 · 3 项</h4>
+              <h4 className="text-ui-action">拟加入 · {proposedChecklist.length} 项</h4>
               <Checklist items={proposedChecklist} />
             </section>
           </div>
@@ -92,7 +108,6 @@ export function ApprovalGateExperience() {
   const [state, setState] = useState<ApprovalState>("pending");
   const [receipt, setReceipt] = useState<ChecklistReceipt>();
   const timer = useRef<number | undefined>(undefined);
-  const sent = useRef<ApprovalIntent | null>(null);
   const receiptText = useRef<HTMLParagraphElement>(null);
   const pendingSummary = useRef<HTMLParagraphElement>(null);
   const restorePendingFocus = useRef(false);
@@ -111,7 +126,6 @@ export function ApprovalGateExperience() {
   function reset(next: keyof typeof responseModes) {
     window.clearTimeout(timer.current);
     timer.current = undefined;
-    sent.current = null;
     setMode(next);
     setState(next === "unavailable" ? "unavailable" : "pending");
     setReceipt(undefined);
@@ -123,7 +137,6 @@ export function ApprovalGateExperience() {
   }
 
   function settle(intent: ApprovalIntent) {
-    sent.current = null;
     if (intent.id === "return") {
       setState("denied");
       setReceipt({ summary: "已退回，原清单保留。", reason: intent.reason, items: previousChecklist });
@@ -147,18 +160,17 @@ export function ApprovalGateExperience() {
       requested.run.conversationId !== target.run.conversationId || requested.run.branchId !== target.run.branchId ||
       requested.run.runId !== target.run.runId) return;
 
-    sent.current = intent;
+    const submitted: SubmittedApproval = { intent, actionLabel: decision.label, versionLabel: checklistVersion.label };
     setState("submitting");
     setReceipt(undefined);
     timer.current = window.setTimeout(() => {
       timer.current = undefined;
       if (mode === "failed") {
-        sent.current = null;
         setState("failed");
         setReceipt({ summary: "请求明确失败，清单未变更。" });
       } else if (mode === "unknown") {
         setState("unknown");
-        setReceipt({ summary: "提交结果待核对。请先查询这次审批回执。" });
+        setReceipt({ summary: "提交结果待核对。请先查询这次审批回执。", submitted });
       } else {
         settle(intent);
       }
@@ -175,7 +187,8 @@ export function ApprovalGateExperience() {
     <ApprovalGate title={pending ? "更新项目核对清单" : unavailable ? "项目审批" : "项目核对清单回执"}
       target={unavailable ? undefined : target} state={state} statusLabel={stateLabels[state]}
       decisions={pending ? decisions : []} onDecision={pending ? decide : undefined}
-      reasonLabel="退回或替换的理由（必填）" announcement="off" confirmDestructive={escalation === "confirm"}>
+      reasonLabel="退回或替换的理由（必填）" announcement="off" confirmDestructive={escalation === "confirm"}
+      destructiveConfirmation={(decision) => decision.id === "replace" ? replacementConfirmation : undefined}>
       {pending && <div className="agent-review-pending">
         <p ref={pendingSummary} tabIndex={-1} className="text-read-body text-foreground">
           材料第 3–4 页整理出 3 条待确认项。追加保留原有 2 项，替换将覆盖原清单。
@@ -185,6 +198,13 @@ export function ApprovalGateExperience() {
       {receipt && <div className="agent-review-receipt" data-project-approval-receipt={state}>
         <p ref={receiptText} tabIndex={-1} className="text-read-body text-foreground">{receipt.summary}</p>
         {receipt.reason && <p><strong>补充要求：</strong>{receipt.reason}</p>}
+        {receipt.submitted && <dl className="agent-review-submission" data-project-submitted-approval="">
+          <dt>已提交动作</dt><dd>{receipt.submitted.actionLabel}</dd>
+          <dt>提交版本</dt><dd>{receipt.submitted.versionLabel}</dd>
+          {receipt.submitted.intent.reason && <>
+            <dt>已提交理由</dt><dd>{receipt.submitted.intent.reason}</dd>
+          </>}
+        </dl>}
         {receipt.items && <section aria-label="当前项目核对清单" className="agent-review-result">
           <h4 className="text-ui-action text-foreground">当前清单 · {receipt.items.length} 项</h4>
           <Checklist items={receipt.items} />
@@ -192,8 +212,8 @@ export function ApprovalGateExperience() {
         {state === "failed" && <Button type="button" size="sm" variant="outline" onClick={() => restart("normal")}>
           重新作出决定
         </Button>}
-        {state === "unknown" && <Button type="button" size="sm" variant="outline" onClick={() => {
-          if (sent.current) settle(sent.current);
+        {receipt.submitted && <Button type="button" size="sm" variant="outline" onClick={() => {
+          if (receipt.submitted) settle(receipt.submitted.intent);
         }}>核对原审批回执</Button>}
         {(state === "approved" || state === "denied") && <Button type="button" size="sm" variant="ghost" onClick={() => restart(mode)}>
           重新查看待审批清单
@@ -207,13 +227,13 @@ export function ApprovalGateExperience() {
 }
 
 const confidenceExamples = [
-  { level: "fact", label: "事实", sourceId: "risk",
+  { level: "fact", label: "事实", sourceId: "risk", sourceContext: "查看草稿保留要求的依据",
     text: "材料要求附件上传失败时保留已编辑的草稿。",
     detail: "这是材料中的明确要求。现有摘录没有给出弱网测试结果。" },
-  { level: "hypothesis", label: "假设", sourceId: "scope",
+  { level: "hypothesis", label: "假设", sourceId: "scope", sourceContext: "查看桌面端首期范围的依据",
     text: "首期评审可先按桌面端核心链路安排。",
     detail: "材料写明桌面优先。移动端排期及最终验收范围仍待负责人确认。" },
-  { level: "warning", label: "警告", sourceId: "risk",
+  { level: "warning", label: "警告", sourceId: "risk", sourceContext: "查看重发遗漏附件风险的依据",
     text: "直接重发可能遗漏失败的附件。",
     detail: "先核对文件状态，保留原草稿，再决定就地重试或移除失败项。" },
 ] as const;
@@ -222,14 +242,15 @@ export function ConfidenceBadgeExperience({ portalReady }: { portalReady: boolea
   return <section className="agent-review-specimen agent-review-confidence" data-agent-experience="confidence" aria-label="项目材料信心标">
     <h2 className="text-ui-title">项目材料的核对要点</h2>
     <ul className="agent-review-judgments">
-      {confidenceExamples.map(({ level, label, text, detail, sourceId }) => {
+      {confidenceExamples.map(({ level, label, text, detail, sourceId, sourceContext }) => {
         const source = projectEvidence[sourceId];
         return <li key={level} className="agent-review-judgment">
-          <p className="text-read-body">{text}{" "}
-            <ConfidenceBadge level={level} label={label} detail={portalReady ? detail : undefined} />
-          </p>
-          {portalReady ? <ProjectEvidence sourceId={sourceId} showPage /> :
-            <span className="text-ui-meta text-muted-foreground">{source.fileName} · 第 {source.page} 页</span>}
+          <div className="agent-review-judgment-content">
+            <p className="text-read-body">{text}</p>
+            {portalReady ? <ProjectEvidence sourceId={sourceId} showPage sourceContext={sourceContext} /> :
+              <span className="text-ui-meta text-muted-foreground">{source.fileName} · 第 {source.page} 页</span>}
+          </div>
+          <ConfidenceBadge level={level} label={label} detail={portalReady ? detail : undefined} />
         </li>;
       })}
     </ul>

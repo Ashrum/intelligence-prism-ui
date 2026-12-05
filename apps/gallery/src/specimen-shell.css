@@ -50,6 +50,24 @@
   --specimen-component-width: 46.25rem;
 }
 
+.specimen-shell[data-agent-specimen]:is(
+  [data-specimen-id="ai-inline-citation"],
+  [data-specimen-id="ai-confidence-badge"],
+  [data-specimen-id="ai-stage-artifact-shell"]
+) {
+  --specimen-component-width: 38rem;
+}
+
+@container specimen-workspace (min-width: 52rem) {
+  .specimen-shell[data-agent-specimen]:is([data-specimen-id="ai-inline-citation"], [data-specimen-id="ai-confidence-badge"])
+    .gallery-embedded-frame {
+    --gallery-embedded-frame-height: max(
+      var(--gallery-embedded-content-height, 1px),
+      min(24rem, var(--gallery-embedded-viewport-height))
+    );
+  }
+}
+
 .specimen-shell[data-agent-specimen][data-specimen-id="split-review-pane"] {
   --specimen-component-width: 68rem;
 }

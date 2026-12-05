@@ -14,13 +14,16 @@ export function ProjectThinking() {
   </dl>;
 }
 
-export function ProjectResult({ output, paused, showScopePage }: { output: ReturnType<typeof projectOutput>; paused: boolean; showScopePage?: boolean }) {
+export function ProjectResult({ output, paused, showScopePage, focused }: {
+  output: ReturnType<typeof projectOutput>; paused: boolean; showScopePage?: boolean; focused?: boolean;
+}) {
   const [scope, ...points] = output.completed;
   const { partial } = output;
   return <div className="project-response text-read-body" data-project-response="">
-    <h2 className="text-ui-title">{projectReplyTitle}</h2>
+    {!focused && <h2 className="text-ui-title">{projectReplyTitle}</h2>}
     {scope && <p data-project-finding={scope.id} data-project-output="complete">
-      <strong>{scope.label}：</strong>{scope.text}{" "}<ProjectEvidence sourceId={scope.sourceId} showPage={showScopePage} />
+      <strong>{scope.label}：</strong>{scope.text}
+      {scope.sourceId && <>{" "}<ProjectEvidence sourceId={scope.sourceId} showPage={showScopePage || focused} /></>}
     </p>}
     {points.length > 0 && <ul>
       {points.map(({ id, label, text, sourceId }) => <li key={id} data-project-finding={id} data-project-output="complete">
@@ -37,7 +40,7 @@ export function ProjectResult({ output, paused, showScopePage }: { output: Retur
         {paused ? "已暂停" : "正在写"}{" · "}{partial.label}
       </p>
       <p><span data-project-fragment="">{partial.text}</span>
-        {partial.id === "risk" && <>{" "}<ProjectEvidence sourceId="risk" showPage /></>}
+        {!focused && partial.id === "risk" && <>{" "}<ProjectEvidence sourceId="risk" showPage /></>}
       </p>
     </div>}
   </div>;
