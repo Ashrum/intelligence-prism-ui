@@ -3,7 +3,7 @@ import {
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
 import { AppWindow, AtSign, BadgeCheck, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
-import { Bell, Bookmark, CircleDot, Info, PanelLeft, Palette, Ruler, ShoppingBasket, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { Bell, Bookmark, CircleDot, FormInput, Inbox, Info, ListMinus, PanelLeft, Palette, Ruler, ShoppingBasket, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
@@ -42,6 +42,7 @@ const featuredIcons = {
   input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,
   textarea: TextAlignStart, "radio-group": CircleDot, switch: ToggleRight,
   "inline-alerts": CircleAlert, sliders: SlidersHorizontal, tooltip: Info,
+  field: FormInput, "loading-states": ListMinus, empty: Inbox,
   autocomplete: Search, avatar: Users, accordion: ListCollapse,
   breadcrumbs: Route, "tag-mentions": AtSign, progress: ListChecks,
   "checkbox-group": SquareCheck, group: GroupIcon, "context-menu": MousePointer2,

@@ -43,6 +43,8 @@ const addedAssets: LockedAsset[] = [
   { id: "radio-group", group: "navigation-and-selection" },
   { id: "switch", group: "foundations" },
   { id: "tooltip", group: "feedback-and-overlays" },
+  { id: "field", group: "foundations" },
+  { id: "empty", group: "feedback-and-overlays" },
   { id: "select", group: "navigation-and-selection" },
   { id: "autocomplete", group: "navigation-and-selection" },
   { id: "avatar", group: "foundations" },
@@ -137,7 +139,7 @@ export const galleryRouteGroups = [...manifest.groups].sort((left, right) => lef
 
 export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
 const basicControlIds = new Set([
-  "textarea", "radio-group", "switch",
+  "textarea", "radio-group", "switch", "field",
   "card", "command", "button", "input", "select", "autocomplete", "accordion", "breadcrumbs", "progress", "group",
   "controls", "navigation-buttons", "searchable-picker", "sliders", "date-picker", "tags-input", "editable", "file-upload",
 ]);
@@ -215,7 +217,7 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   return params;
 }
 
-const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "sliders"]);
+const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "sliders", "loading-states"]);
 const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {

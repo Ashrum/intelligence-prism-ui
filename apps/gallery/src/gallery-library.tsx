@@ -7,12 +7,15 @@ import {
 } from "@ole/ui";
 import {
   AppWindow, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
-  CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, FileSpreadsheet, ListChecks, ListCollapse,
+  CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, FileSpreadsheet, FormInput, Inbox, ListChecks, ListCollapse, ListMinus,
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { Bell, Circle, CircleDot, FileImage, Info, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
+import { EmptyMiniature } from "./empty-specimen";
+import { FieldMiniature } from "./field-specimen";
+import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
@@ -414,6 +417,9 @@ const featuredPreviews = {
   "inline-alerts": { Icon: CircleAlert, Miniature: InlineAlertMiniature },
   sliders: { Icon: SlidersHorizontal, Miniature: SliderMiniature },
   tooltip: { Icon: Info, Miniature: TooltipMiniature },
+  field: { Icon: FormInput, Miniature: FieldMiniature },
+  "loading-states": { Icon: ListMinus, Miniature: SkeletonMiniature },
+  empty: { Icon: Inbox, Miniature: EmptyMiniature },
   select: { Icon: ChevronsUpDown, Miniature: SelectMiniature },
   "searchable-picker": { Icon: ListFilter, Miniature: ComboboxMiniature },
   autocomplete: { Icon: Search, Miniature: AutocompleteMiniature },
@@ -435,7 +441,7 @@ const featuredPreviews = {
   dialog: { Icon: AppWindow, Miniature: DialogMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
-const firstRowSpecimenIds: readonly FeaturedSpecimen["canonicalId"][] = ["inline-alerts", "sliders", "tooltip"];
+const firstRowSpecimenIds: readonly FeaturedSpecimen["canonicalId"][] = ["field", "loading-states", "empty"];
 
 function FeaturedCard({ specimen, spotlight, search }: {
   specimen: FeaturedSpecimen;

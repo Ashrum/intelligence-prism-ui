@@ -247,6 +247,18 @@ export const featuredSpecimens = ([
     id: "component", canonicalId: "tooltip", title: "工具提示",
     description: "悬停或用键盘聚焦图片、文档工具，查看每个图标的操作说明。", api: "@ole/ui · Tooltip",
   },
+  {
+    id: "component", canonicalId: "field", title: "表单字段",
+    description: "发布教学资料，检查必填名称的校验提示，查看已发布资料的只读字段。", api: "@ole/ui · Field",
+  },
+  {
+    id: "component", canonicalId: "loading-states", title: "骨架屏",
+    description: "对照教学资料读取前后的行布局，或查看批阅队列的加载与恢复。", api: "@ole/ui · Skeleton",
+  },
+  {
+    id: "component", canonicalId: "empty", title: "空状态",
+    description: "比较首次添加资料、清除筛选和暂无通知时的说明与操作。", api: "@ole/ui · Empty",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId & keyof typeof galleryNumbers;

@@ -91,6 +91,8 @@ export const galleryNumbers = {
   "ai-tool-approval": 88,
   "ai-document-basket": 89,
   tooltip: 90,
+  field: 91,
+  empty: 92,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

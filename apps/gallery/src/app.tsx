@@ -99,6 +99,8 @@ import TextareaSpecimen from "./textarea-specimen";
 import RadioGroupSpecimen from "./radio-group-specimen";
 import SwitchSpecimen from "./switch-specimen";
 import TooltipSpecimen from "./tooltip-specimen";
+import EmptySpecimen from "./empty-specimen";
+import FieldSpecimen from "./field-specimen";
 import SelectSpecimen from "./select-specimen";
 import AutocompleteSpecimen from "./autocomplete-specimen";
 import AvatarSpecimen from "./avatar-specimen";
@@ -403,6 +405,8 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "radio-group": () => <ShowcaseFrame id="radio-group" title="单选组" resettable><RadioGroupSpecimen state="basic" /></ShowcaseFrame>,
   switch: () => <ShowcaseFrame id="switch" title="开关" resettable><SwitchSpecimen state="texture" /></ShowcaseFrame>,
   tooltip: () => <ShowcaseFrame id="tooltip" title="工具提示" resettable><TooltipSpecimen state="icon-short" /></ShowcaseFrame>,
+  field: () => <ShowcaseFrame id="field" title="表单字段" resettable><FieldSpecimen state="publish" /></ShowcaseFrame>,
+  empty: () => <ShowcaseFrame id="empty" title="空状态" resettable><EmptySpecimen state="materials" /></ShowcaseFrame>,
   table: () => <ShowcaseFrame id="table" title="表格" resettable><TableSpecimen state="summary" /></ShowcaseFrame>,
   "prism-colors": () => <ShowcaseFrame id="color-specimen" title="颜色" resettable><PrismColorsSpecimen state="light" /></ShowcaseFrame>,
   ruler: () => <ShowcaseFrame id="ruler" title="内容区标尺" resettable><RulerSpecimen state="compare" /></ShowcaseFrame>,

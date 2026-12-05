@@ -8,6 +8,14 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  field: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Field", "FieldLabel", "FieldDescription", "FieldError", "Input", "Textarea", "Button", "Card"],
+  },
+  empty: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Empty", "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription", "EmptyContent", "Card", "Button", "Field", "FieldLabel", "Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem"],
+  },
   tooltip: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Toolbar", "ToolbarButton", "ToolbarSeparator", "Button", "Kbd"],
@@ -338,7 +346,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "loading-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
-      "Badge", "Button", "Progress", "ProgressIndicator", "ProgressLabel", "ProgressTrack", "Skeleton",
+      "Skeleton", "Badge", "Button", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Progress", "ProgressIndicator", "ProgressLabel", "ProgressTrack",
     ],
   },
   "agent-loading": {
