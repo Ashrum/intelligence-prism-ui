@@ -1,0 +1,10 @@
+diff --git a/.gitlab-ci.yml b/.gitlab-ci.yml
+index ab384e5..aa0f8da 100644
+--- a/.gitlab-ci.yml
++++ b/.gitlab-ci.yml
+@@ -19,3 +19,5 @@ ui-color-tokens:
+       npm run check:no-radix
+       npm run check:gallery-select
+       node --test scripts/check-no-radix.test.mjs scripts/check-gallery-select.test.mjs
++      npm run build -w @ole/ui
++      node scripts/check-no-radix.mjs --verify-dist
