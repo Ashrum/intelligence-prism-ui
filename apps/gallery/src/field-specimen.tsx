@@ -1,5 +1,5 @@
 import { Button, Card, Field, FieldDescription, FieldError, FieldLabel, Input, Textarea } from "@ole/ui";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
 
 const exampleName = "一次函数读图练习";
 const exampleNotes = "请在讲评课前完成前两题，并在图上标出截距。";
@@ -31,7 +31,9 @@ function FieldPublication({ preset }: { preset: "publish" | "invalid" | "readonl
     setPublished(true);
   }
 
-  function startAnother() {
+  function startAnother(event: MouseEvent<HTMLButtonElement>) {
+    // This click can finish after React has changed the button back to type="submit".
+    event.preventDefault();
     setName("");
     setNotes("");
     setShowNameError(false);

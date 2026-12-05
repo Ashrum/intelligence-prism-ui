@@ -58,6 +58,21 @@ test("textarea presets share the saved note and reset to the example", () => sce
   },
 ));
 
+test("starting another publication clears the form without submitting the new draft", () => scenario(
+  "field", { width: 1440, height: 900 }, async (page) => {
+    const form = page.locator("[data-stage-specimen] form");
+    const name = form.getByRole("textbox", { name: "资料名称", exact: true });
+    await name.fill("课堂讲义");
+    await name.press("Enter");
+    await form.getByRole("button", { name: "发布另一份" }).press("Enter");
+    await focused(page, name);
+    assert.equal(await name.inputValue(), "");
+    assert.equal(await form.getByRole("alert").count(), 0);
+    await name.press("Enter");
+    await form.getByRole("alert").waitFor();
+  },
+));
+
 test("grouped Tooltip stays closed on entry and reload until explicitly triggered", () => scenario(
   "tooltip?state=grouped&background=clean", { width: 1440, height: 900 }, async (page) => {
     const group = page.locator('[data-tooltip-specimen="grouped"]');
