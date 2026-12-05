@@ -40,3 +40,13 @@
 .agent-execution-diff > div + div {
   margin-block-start: var(--ole-spacing-4);
 }
+
+.agent-execution [data-agent-attachment-failed] {
+  border: var(--ole-border-width) solid var(--ole-feedback-danger-ui);
+  background: var(--ole-feedback-danger-subtle-bg);
+  color: var(--ole-feedback-danger-subtle-fg);
+}
+
+.agent-execution [data-agent-attachment-failed] small {
+  color: inherit;
+}

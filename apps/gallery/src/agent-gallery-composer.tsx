@@ -15,7 +15,7 @@ export function ProjectAttachmentLabel({ attachment = projectAttachment }: { att
   </span>;
 }
 
-export type GalleryAttachment = { name: string; detail?: string };
+export type GalleryAttachment = { id?: string; name: string; detail?: string };
 
 const mentions = [{ id: "project-material", label: projectAttachment.name }];
 const commands = [
@@ -26,28 +26,42 @@ const commands = [
 
 type GalleryComposerProps = Pick<PromptComposerProps, "value" | "onValueChange" | "onSubmit" | "generation" | "submitPending"> & {
   attachment?: GalleryAttachment;
+  attachments?: readonly GalleryAttachment[];
   onAttachmentChange: (attachment: GalleryAttachment | undefined) => void;
+  onRemoveAttachment?: (attachment: GalleryAttachment) => void;
+  attachmentFailure?: { attachment: GalleryAttachment; message: string; onRetry: () => void; onRemove: () => void };
   fieldRef?: RefObject<HTMLTextAreaElement | null>;
   portalReady: boolean;
   label?: string;
   sendLabel?: string;
   onCancelEdit?: () => void;
+  onResume?: () => void;
 };
 
 export function GalleryComposer({
-  attachment, onAttachmentChange, fieldRef, portalReady, label = "消息草稿", sendLabel, onCancelEdit, ...props
+  attachment, attachments, onAttachmentChange, onRemoveAttachment, attachmentFailure,
+  fieldRef, portalReady, label = "消息草稿", sendLabel, onCancelEdit, onResume, ...props
 }: GalleryComposerProps) {
   const internalField = useRef<HTMLTextAreaElement>(null);
   const input = fieldRef ?? internalField;
   const fileInput = useRef<HTMLInputElement>(null);
+  const files = attachments ?? (attachment ? [attachment] : []);
+  const failed = attachmentFailure?.attachment;
 
   return <PromptComposer {...props} className="agent-gallery-composer" mentions={portalReady ? mentions : []} commands={portalReady ? commands : []}>
-    {attachment && <PromptComposer.Attachments>
-      <div className="agent-gallery-file-chip">
-        <ProjectAttachmentLabel attachment={attachment} />
-        <Button type="button" size="icon-xs" variant="ghost" aria-label={"移除" + attachment.name}
-          title={"移除" + attachment.name} onClick={() => onAttachmentChange(undefined)}><X /></Button>
-      </div>
+    {(files.length > 0 || failed) && <PromptComposer.Attachments>
+      {files.map((file) => <div key={file.id ?? file.name} className="agent-gallery-file-chip">
+        <ProjectAttachmentLabel attachment={file} />
+        <Button type="button" size="icon-xs" variant="ghost" aria-label={"移除" + file.name}
+          title={"移除" + file.name} onClick={() => onRemoveAttachment ? onRemoveAttachment(file) : onAttachmentChange(undefined)}><X /></Button>
+      </div>)}
+      {failed && attachmentFailure && <div className="agent-gallery-file-chip" data-agent-attachment-failed="">
+        <ProjectAttachmentLabel attachment={{ ...failed, detail: attachmentFailure.message }} />
+        <Button type="button" size="xs" variant="outline" onClick={attachmentFailure.onRetry}
+          aria-label={"重试" + failed.name}>重试</Button>
+        <Button type="button" size="icon-xs" variant="ghost" onClick={attachmentFailure.onRemove}
+          aria-label={"移除" + failed.name}><X /></Button>
+      </div>}
     </PromptComposer.Attachments>}
     <PromptComposer.Input ref={input} aria-label={label} placeholder="围绕项目材料提问…" rows={2} />
     {portalReady && <PromptComposer.CommandMenu />}
@@ -66,7 +80,8 @@ export function GalleryComposer({
       {onCancelEdit && <Button type="button" size="sm" variant="ghost" onClick={onCancelEdit}>返回下一稿</Button>}
       {props.generation?.onSteer && <PromptComposer.Steer size="icon-sm" variant="ghost" className="ms-auto rounded-full"
         aria-label="追问" title="追问"><ArrowRight /></PromptComposer.Steer>}
-      <PromptComposer.Submit className={props.generation?.onSteer ? "ms-0" : undefined} aria-label={sendLabel}
+      {onResume && <Button type="button" size="sm" variant="outline" className="ms-auto" onClick={onResume}>继续生成</Button>}
+      <PromptComposer.Submit className={props.generation?.onSteer || onResume ? "ms-0" : undefined} aria-label={sendLabel}
         title={props.generation ? "停止生成" : (sendLabel ?? "发送")} />
     </PromptComposer.Toolbar>
   </PromptComposer>;

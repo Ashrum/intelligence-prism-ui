@@ -383,12 +383,14 @@ function AgentThreadMiniature() {
 
 function AgentMessageMiniature() {
   return <div className="library-mini-agent-reading">
-    <MiniatureTrace>思考与规则校验轨迹</MiniatureTrace>
+    <AgentQuestionMiniature fileDetails />
     <div className="library-mini-thread-reply">
+      <MiniatureTrace>思考与规则校验轨迹</MiniatureTrace>
       <p><strong>核心要点梳理</strong></p>
       <p><strong>项目范围。</strong>聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。</p>
+      <div className="library-mini-agent-toolbar"><Copy size={14} /><RotateCcw size={14} /><PencilLine size={14} /></div>
     </div>
-    <div className="library-mini-agent-toolbar"><Copy size={14} /><RotateCcw size={14} /><PencilLine size={14} /></div>
+    <AgentComposerMiniature attachment={false} disabled />
   </div>;
 }
 

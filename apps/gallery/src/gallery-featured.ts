@@ -276,7 +276,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "agent", canonicalId: "split-review-pane", title: "Agent 工作面",
-    description: "从引用或清单打开右侧工作面，调整分栏并保留阅读位置。", api: "@ole/ui/ai · AgentStageLayout",
+    description: "从原文或清单打开右侧工作面，调整分栏，并继续编辑和发送草稿。", api: "@ole/ui/ai · AgentStageLayout",
   },
   {
     id: "agent", canonicalId: "ai-stage-artifact-shell", title: "制品工作面",

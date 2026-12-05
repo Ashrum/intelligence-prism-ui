@@ -35,3 +35,52 @@
 .agent-experience-feedback:empty {
   position: absolute;
 }
+
+.agent-experience-project {
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+}
+
+.agent-experience-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ole-spacing-4) var(--ole-spacing-12);
+  padding: var(--ole-spacing-12) var(--ole-spacing-16);
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.agent-experience-project .agent-experience-history,
+.agent-experience-conversation,
+.agent-experience-dock {
+  padding-inline: var(--ole-spacing-16);
+}
+
+.agent-experience-project .agent-experience-history {
+  padding-block: var(--ole-spacing-12);
+}
+
+.agent-experience-conversation,
+.agent-experience-dock {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-12);
+  padding-block: var(--ole-spacing-12);
+}
+
+.agent-experience-conversation + .agent-experience-dock {
+  padding-block-start: 0;
+}
+
+.agent-experience-partial {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  padding-inline-start: var(--ole-spacing-12);
+  border-inline-start: 2px solid var(--ole-border-subtle);
+}
+
+.agent-experience-partial[data-writing="active"] {
+  border-inline-start-color: var(--ole-accent-blue-ui);
+}

@@ -1,5 +1,6 @@
 import { hasStageOptions, isBookmarkSearch, isStageId, stageOptions, stageParameters } from "./b-stage-routes";
 import { agentExperienceExamples, agentExperienceVariantFor, exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
+import { galleryLocationChange, readAgentSpecimenState } from "./gallery-agent-presets";
 import { featuredSpecimens } from "./gallery-featured";
 
 type LockedAsset = {
@@ -69,7 +70,7 @@ const activeAssets = [...manifest.assets, ...addedAssets, ...agentExperienceAsse
 const legacyParameters = new Set(["fixture", "component", "query", "scenario",
   ...manifest.compatibility.flatMap(({ parameter }) => parameter.split(","))]);
 const base = import.meta.env.BASE_URL;
-export const galleryLocationChange = "gallery-location-change";
+export { galleryLocationChange };
 export const componentDirectorySearchId = "component-directory-search";
 export const agentContractPath = "preview/agent-ui-contract";
 export const galleryScenarios = manifest.scenarios;
@@ -208,6 +209,8 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams();
   if (isAgentExperienceVariant(canonicalId, current)) params.set("demo", "agent");
+  const agentState = readAgentSpecimenState(canonicalId, current);
+  if (agentState) params.set("state", agentState);
   if (canonicalId === "ruler" && current.has("ruler-task")) {
     params.set("ruler-task", current.get("ruler-task")!);
   }

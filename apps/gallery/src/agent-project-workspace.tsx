@@ -5,18 +5,18 @@ import {
 import { ArrowLeft, Ellipsis, FileText, X } from "@ole/ui/icons";
 import { Pencil } from "lucide-react";
 import {
-  AgentMessage, AgentThread, ApprovalGate, Attachment, ConfidenceBadge, ExecutionTrace, PromptComposer, ToolCallCard,
+  AgentMessage, AgentThread, ApprovalGate, Attachment, ExecutionTrace, PromptComposer, ToolCallCard,
   type AgentActionView, type AgentAttemptIdentity, type AgentConfirmationIdentity, type AgentMessageAction,
   type ApprovalDecision, type ApprovalGateIntent, type BlastRadiusItem, type MessageScrollerHandle,
 } from "@ole/ui/ai";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   advanceRun, attemptFor, decisionText, isActivePhase, makeSnapshot, makeSubmission,
-  materialName, phaseFacts, projectEvidence, projectOutput, projectOutputText, projectReplyTitle, projectRetrievalTarget,
+  materialName, phaseFacts, projectEvidence, projectOutput, projectOutputText,
   resumeRun, samplePhases, stepDelay, stopRun,
   type ProjectAttachment, type ProjectPhase, type ProjectRun, type SamplePhase,
 } from "./agent-project-flow";
-import { ProjectEvidence } from "./agent-evidence-demo";
+import { ProjectEvidenceReview, ProjectResult, ProjectRetrieval, ProjectThinking, projectSendRuleQuestion as sendRuleQuestion } from "./agent-project-content";
 import { AgentPlanDemo, projectPlanSteps } from "./agent-plan-demo";
 import "./agent-project-workspace.css";
 
@@ -28,7 +28,6 @@ const commands = [
   { id: "compare", label: "对比", insertText: "请对比 Enter 与 ⌘/Ctrl + Enter 两种发送方式：" },
 ];
 const sampleAttachment = { id: "project-material", name: materialName };
-const sendRuleQuestion = "采用 ⌘/Ctrl + Enter 发送？";
 
 const traceTitles = {
   thinking: "梳理待回答事项",
@@ -65,64 +64,6 @@ function DraftAttachment({ file, remove }: { file: ProjectAttachment; remove: ()
     <FileText className="size-3.5 shrink-0" /><span className="min-w-0 wrap-anywhere text-ui-meta">{file.name}</span>
     <Button type="button" size="icon-xs" variant="ghost" aria-label={"移除 " + file.name} onClick={remove}><X /></Button>
   </Badge>;
-}
-
-function ProjectResult({ output, paused }: { output: ReturnType<typeof projectOutput>; paused: boolean }) {
-  const [scope, ...points] = output.completed;
-  const { partial } = output;
-  return <div className="project-response text-read-body" data-project-response="">
-    <h2 className="text-ui-title">{projectReplyTitle}</h2>
-    {scope && <p data-project-finding={scope.id} data-project-output="complete">
-      <strong>{scope.label}：</strong>{scope.text}{" "}<ProjectEvidence sourceId={scope.sourceId} />
-    </p>}
-    {points.length > 0 && <ul>
-      {points.map(({ id, label, text, sourceId }) => <li key={id} data-project-finding={id} data-project-output="complete">
-        <strong>{label}：</strong>{text}
-        {sourceId && <>{" "}<ProjectEvidence sourceId={sourceId} showPage /></>}
-        {id === "risk" && <>{" "}<ConfidenceBadge level="hypothesis" label="待实测"
-          detail="样例没有提供弱网重试记录。" /></>}
-      </li>)}
-    </ul>}
-    {partial && <div className="project-writing" data-project-finding={partial.id} data-project-output="partial"
-      data-writing={paused ? "paused" : "active"}>
-      <p className="project-writing-status text-ui-meta">
-        {!paused && <Pencil aria-hidden="true" focusable="false" strokeWidth={1.75} className="size-3" />}
-        {paused ? "已暂停" : "正在写"}{" · "}{partial.label}
-      </p>
-      <p><span data-project-fragment="">{partial.text}</span>
-        {partial.id === "risk" && <>{" "}<ProjectEvidence sourceId="risk" showPage /></>}
-      </p>
-    </div>}
-  </div>;
-}
-
-function ProjectRetrieval() {
-  const { fileName, pages } = projectRetrievalTarget;
-  const pageSpan = "第 " + pages.join("–") + " 页";
-  return <div className="project-retrieval" data-project-retrieval="">
-    <ToolCallCard className="project-tool" state="running" icon={<FileText />}
-      title={<span className="project-retrieval-name text-ui-action">{fileName}</span>}
-      stateLabel={"查找" + pageSpan + "的交付与恢复条款"} tone="neutral" variant="subtle"
-      input={<ToolCallCard.Input label="检索范围">{fileName} · {pageSpan}</ToolCallCard.Input>} />
-  </div>;
-}
-
-function ProjectEvidenceReview() {
-  return <section className="project-evidence-review" data-project-evidence-review="" aria-label="已取得的材料依据">
-    <h2 className="text-ui-action">已取得的原文依据</h2>
-    <ul className="project-excerpt-list">
-      {Object.values(projectEvidence).map(({ id, title, excerpt }) => <li key={id} data-project-excerpt={id}>
-        <div className="project-excerpt-heading">
-          <h3 className="text-ui-action">{title}</h3>
-          <ProjectEvidence sourceId={id} showPage />
-        </div>
-        <blockquote className="text-ui-body">{excerpt}</blockquote>
-      </li>)}
-    </ul>
-    <p className="project-review-question text-ui-body" data-project-review-question="">
-      <strong>待核对</strong>{sendRuleQuestion}
-    </p>
-  </section>;
 }
 
 function ProjectTool() {
@@ -178,10 +119,7 @@ function ProjectResponse({ run, actions, onResume, children }: {
           onClick={onResume}>继续生成</Button>}
         {(run.phase === "completed" || run.phase === "awaiting_human") && <ProjectTool />}
       </div>
-      {contentPhase === "thinking" && <dl className="project-thinking" data-project-thinking="">
-        <dt className="text-ui-meta text-muted-foreground">处理范围</dt>
-        <dd className="text-ui-body">交付范围 · 附件恢复 · 待确认项</dd>
-      </dl>}
+      {contentPhase === "thinking" && <ProjectThinking />}
       {run.phase === "retrieving" && <ProjectRetrieval />}
       {contentPhase === "analyzing" && <ProjectEvidenceReview />}
       {(output.completed.length > 0 || output.partial) && <ProjectResult output={output} paused={run.phase === "stopped"} />}

@@ -312,6 +312,11 @@
   color: var(--ole-surface-layer-1);
 }
 
+[data-mini-composer-disabled] .library-mini-send {
+  background-color: var(--ole-surface-layer-2);
+  color: var(--ole-text-disabled);
+}
+
 .library-mini-agent-trace {
   padding-block: var(--ole-spacing-4);
 }

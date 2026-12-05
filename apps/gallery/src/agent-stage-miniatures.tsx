@@ -1,41 +1,48 @@
-import { FileText } from "lucide-react";
-import { MiniatureTrace } from "./agent-execution-miniatures";
-import "./agent-stage-miniatures.css";
+import { Download, FileText, PanelRightOpen } from "lucide-react";
+import { AgentComposerMiniature, AgentQuestionMiniature } from "./agent-execution-miniatures";
+import { projectEvidence, projectFindings, projectReplyTitle, type ProjectEvidenceId } from "./agent-project-flow";
+import { projectChecklistName, projectChecklistVersions, projectEvidenceGroups } from "./agent-stage-data";
 
-function ProjectFile({ page }: { page?: number }) {
-  return <span className="library-mini-agent-file"><FileText size={13} />项目材料.pdf{page && " · 第 " + page + " 页"}</span>;
+function ProjectFile({ sourceId }: { sourceId: ProjectEvidenceId }) {
+  const source = projectEvidence[sourceId];
+  return <span className="library-mini-agent-file"><FileText size={13} />{source.fileName} · 第 {source.page} 页</span>;
+}
+
+function SourceGroupsMiniature() {
+  return <div className="flex flex-wrap gap-2">
+    {Object.values(projectEvidence).map(({ id }) => <div key={id} className="grid gap-0.5">
+      <small className="library-mini-agent-caption">{projectEvidenceGroups[id]}</small>
+      <ProjectFile sourceId={id} />
+    </div>)}
+  </div>;
 }
 
 export function SourcesBarMiniature() {
   return <div className="library-mini-agent-reading">
-    <p><strong>核心要点梳理</strong></p>
-    <p>聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。</p>
-    <MiniatureTrace>资料摘录</MiniatureTrace>
-    <div className="flex flex-wrap gap-1.5"><ProjectFile page={3} /><ProjectFile page={4} /></div>
+    <p><strong>{projectReplyTitle}</strong></p>
+    <p>{projectEvidence.scope.excerpt} <span className="library-mini-agent-file">第 {projectEvidence.scope.page} 页</span></p>
+    <SourceGroupsMiniature />
   </div>;
 }
 
 export function AgentStageLayoutMiniature() {
   return <div className="library-mini-agent-reading">
-    <div className="library-mini-agent-stage">
-      <div className="library-mini-message library-mini-response">
-        <p><strong>核心要点梳理</strong></p>
-        <ProjectFile />
-      </div>
-      <div className="library-mini-message library-mini-response">
-        <p><strong>项目核对清单</strong></p>
-        <p className="library-mini-agent-caption">V2 已确认</p>
-        <p>首期交付聚焦桌面端核心链路。</p>
-      </div>
+    <AgentQuestionMiniature fileDetails />
+    <div className="library-mini-thread-reply">
+      <p><strong>{projectReplyTitle}</strong></p>
+      <p>{projectFindings[0]?.text}</p>
+      <span className="library-mini-agent-file"><PanelRightOpen size={13} />打开项目核对清单</span>
     </div>
+    <AgentComposerMiniature attachment={false} disabled />
   </div>;
 }
 
 export function StageArtifactMiniature() {
+  const { draft, reviewed } = projectChecklistVersions;
   return <div className="library-mini-agent-reading">
-    <div className="library-mini-agent-trace"><strong>项目核对清单</strong><span>已同步</span></div>
-    <p className="library-mini-agent-caption">V1 草稿 · V2 已确认</p>
-    <p>首期交付聚焦桌面端核心链路。</p>
-    <p>附件上传失败后保留草稿，并支持就地重试。</p>
+    <div className="library-mini-agent-trace"><strong>{projectChecklistName}</strong><span>{reviewed.statusLabel}</span></div>
+    <p className="library-mini-agent-caption">{draft.label} · {reviewed.label}</p>
+    {reviewed.items.slice(0, 2).map((item) => <p key={item}>{item}</p>)}
+    <div className="library-mini-agent-toolbar"><Download size={13} />导出文本</div>
   </div>;
 }

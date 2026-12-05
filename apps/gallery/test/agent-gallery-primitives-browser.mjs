@@ -10,9 +10,10 @@ const routes = {
   suggestions: "?view=specimen#ai-prompt-suggestions",
   composer: "?view=specimen&demo=agent#ai-composer",
   trace: "?view=specimen&demo=agent#ai-trace",
+  tool: "?view=specimen&demo=agent#ai-tool",
 };
 const canonicalIds = { thread: "ai-message-scroller", message: "ai-message", suggestions: "ai-prompt-suggestions",
-  composer: "ai-composer", trace: "ai-trace" };
+  composer: "ai-composer", trace: "ai-trace", tool: "ai-tool" };
 const desktop = { width: 1280, height: 800, theme: "light" };
 const mobile = { width: 390, height: 844, theme: "dark", hasTouch: true };
 let browser;
@@ -23,7 +24,7 @@ before(async () => {
 
 after(async () => { await browser?.close(); });
 
-async function visit(kind, display, run) {
+async function visit(kind, display, run, { fromLibrary = false } = {}) {
   const context = await browser.newContext({
     viewport: { width: display.width, height: display.height },
     colorScheme: display.theme, hasTouch: display.hasTouch,
@@ -40,10 +41,12 @@ async function visit(kind, display, run) {
         wrongRequests.push({ url: request.url(), method: request.method() });
       }
     });
-    await page.goto(new URL(routes[kind], base).href);
+    const entry = fromLibrary ? "?view=library&group=agent" : routes[kind];
+    await page.goto(new URL(entry, base).href);
+    if (fromLibrary) await page.locator(`a[data-library-card="${canonicalIds[kind]}"]`).click();
     const frameHost = page.locator('iframe[data-gallery-embedded-stage="' + canonicalIds[kind] + '"]');
     const frame = frameHost.contentFrame();
-    const kindAttribute = kind === "composer" || kind === "trace" ? "execution" : "experience";
+    const kindAttribute = ["composer", "trace", "tool"].includes(kind) ? "execution" : "experience";
     const surface = frame.locator(`[data-agent-${kindAttribute}="${kind}"]`);
     await surface.waitFor();
     await run(surface, page, frame, frameHost);
@@ -59,10 +62,20 @@ async function visit(kind, display, run) {
 }
 
 async function selectPreset(page, frame, label, value) {
+  if (label === "运行快照" || label === "工具状态") {
+    await page.getByRole("combobox", { name: label }).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+    return;
+  }
   const trigger = page.getByRole("button", { name: "场景预置" });
   if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click();
   await frame.getByRole("combobox", { name: label }).click();
   await frame.getByRole("option", { name: value, exact: true }).click();
+}
+
+async function selectAgentPreset(page, label, value) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: value, exact: true }).click();
 }
 
 async function switchVariant(page, frame, frameHost, kind, originalControl) {
@@ -139,7 +152,12 @@ test("AgentMessage exposes project evidence, preserves partial output, and prote
     const trace = reply.getByRole("button", { name: "思考与规则校验轨迹" });
     const source = reply.getByRole("button", { name: "项目材料.pdf", exact: true });
     const excerpt = frame.getByText("首期交付范围 · 资料摘录", { exact: true });
-    const draft = surface.getByRole("textbox", { name: "下一条消息" });
+    const composer = surface.locator('[data-slot="ai-prompt-composer"]');
+    const draft = composer.getByRole("textbox", { name: "下一条消息" });
+    const request = surface.getByRole("article", { name: "我的消息" });
+    await request.getByText("梳理这份项目材料的重点，列出待确认事项。").waitFor();
+    await request.getByText("项目材料.pdf", { exact: true }).waitFor();
+    assert.equal(await draft.inputValue(), "");
     const footer = reply.locator("footer");
     await reply.getByRole("heading", { name: "核心要点梳理" }).waitFor();
     assert.equal(await source.getAttribute("aria-expanded"), "false");
@@ -166,26 +184,32 @@ test("AgentMessage exposes project evidence, preserves partial output, and prote
     await reply.getByRole("button", { name: "重新生成" }).tap();
     await surface.locator('[data-project-reply="generating"]').waitFor();
     assert.equal(await footer.count(), 0);
-    await reply.getByRole("button", { name: "停止生成" }).tap();
+    const fragment = reply.locator("[data-project-fragment]");
+    const beforeStop = await fragment.textContent();
+    assert.ok(beforeStop);
+    await composer.getByRole("button", { name: "停止生成" }).tap();
     await surface.locator('[data-project-reply="stopped"]').waitFor();
     await surface.getByRole("status").getByText("已停止生成，保留当前回复。").waitFor();
     const partial = await reply.locator("[data-project-finding]").allTextContents();
     assert.ok(partial.length > 0 && partial.length < 3);
     assert.equal(await draft.inputValue(), next);
     assert.equal(await trace.getAttribute("aria-expanded"), "true");
-    await reply.getByRole("button", { name: "继续生成" }).tap();
+    assert.equal(await fragment.textContent(), beforeStop);
+    assert.ok(await draft.evaluate((element) => document.activeElement === element));
+    await composer.getByRole("button", { name: "继续生成" }).tap();
     await surface.locator('[data-project-reply="completed"]').waitFor();
     const completed = await reply.locator("[data-project-finding]").allTextContents();
     assert.equal(completed.length, 3);
     assert.deepEqual(completed.slice(0, partial.length), partial);
     assert.equal(await draft.inputValue(), next);
-    await selectPreset(page, frame, "消息操作状态", "无动作");
-    assert.equal(await footer.count(), 0);
-    await selectPreset(page, frame, "消息操作状态", "动作处理中");
+    await page.getByRole("button", { name: "无动作", exact: true }).click();
+    await footer.waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "动作处理中", exact: true }).click();
     const busy = reply.getByRole("button", { name: "正在复制" });
     assert.equal(await busy.getAttribute("aria-busy"), "true");
     assert.equal(await busy.getAttribute("aria-disabled"), "true");
-    await selectPreset(page, frame, "消息操作状态", "动作不可用");
+    await page.getByRole("button", { name: "动作不可用", exact: true }).click();
+    await reply.getByRole("button", { name: "复制回复" }).waitFor();
     assert.equal(await reply.getByRole("button", { name: "复制回复" }).getAttribute("aria-disabled"), "true");
     const copyDenied = reply.getByRole("button", { name: "复制回复" });
     assert.ok(await copyDenied.getAttribute("aria-describedby"));
@@ -193,6 +217,71 @@ test("AgentMessage exposes project evidence, preserves partial output, and prote
       button.ownerDocument.getElementById(button.getAttribute("aria-describedby"))?.textContent), "此会话未授予复制权限");
     await switchVariant(page, frame, frameHost, "message", "消息变体");
   }));
+
+test("AgentMessage shares a genuine preset from the Agent card through standalone and back", () =>
+  visit("message", desktop, async (surface, page, frame, frameHost) => {
+    const sheet = page.locator('[data-agent-specimen] .specimen-agent-sheet[data-slot="ruler-sheet"]');
+    assert.equal(await sheet.getAttribute("data-stage-background"), "ruler");
+    const ruler = sheet.locator('[data-slot="ruler-sheet-top"]');
+    await ruler.waitFor();
+    const viewport = await sheet.locator("[data-specimen-body]").boundingBox();
+    assert.ok(viewport && Math.abs(viewport.width - 740) <= 1);
+    assert.equal(await frame.locator('[data-slot="ruler-sheet"]').count(), 0);
+    await page.getByRole("group", { name: "画布背景" }).getByRole("button", { name: "纯净" }).click();
+    assert.equal(await sheet.getAttribute("data-stage-background"), "clean");
+    await ruler.waitFor({ state: "hidden" });
+
+    const draft = surface.getByRole("textbox", { name: "下一条消息" });
+    await draft.fill("局部主题试阅的草稿应保留");
+    const frameUrl = await frameHost.getAttribute("src");
+    await page.getByRole("group", { name: "画布局部主题" }).getByRole("button", { name: "深色" }).click();
+    await frame.locator('.gallery-embedded-document[data-ole-context="dark"]').waitFor();
+    assert.equal(await frameHost.getAttribute("src"), frameUrl);
+    assert.equal(await draft.inputValue(), "局部主题试阅的草稿应保留");
+    await surface.getByRole("button", { name: "项目材料.pdf", exact: true }).press("Enter");
+    const source = frame.locator('[data-slot="ai-evidence-popover"]:visible');
+    await source.waitFor();
+    assert.equal(await source.evaluate((element) => getComputedStyle(element).colorScheme), "dark");
+    await page.keyboard.press("Escape");
+    await source.waitFor({ state: "hidden" });
+
+    const presets = page.getByRole("group", { name: "消息操作状态" });
+    await presets.getByRole("button", { name: "可用动作", exact: true }).waitFor();
+    assert.equal(await presets.getByRole("button", { name: "可用动作", exact: true }).getAttribute("aria-pressed"), "true");
+    await presets.getByRole("button", { name: "动作不可用", exact: true }).click();
+    const unavailable = surface.getByRole("button", { name: "复制回复", exact: true });
+    await unavailable.waitFor();
+    assert.equal(await unavailable.getAttribute("aria-disabled"), "true");
+    assert.equal(new URL(page.url()).searchParams.get("state"), "unavailable");
+
+    const copy = page.getByRole("button", { name: "复制预设链接" });
+    await copy.click();
+    await page.locator("[data-specimen-toolbar]").getByRole("status").filter({ hasText: "已复制当前预设链接。" })
+      .waitFor({ state: "attached" });
+    await copy.locator("svg.lucide-check").waitFor();
+    const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+    assert.equal(copied.searchParams.get("demo"), "agent");
+    assert.equal(copied.searchParams.get("state"), "unavailable");
+    assert.equal(copied.hash, "#ai-message");
+
+    const previewLink = page.getByRole("link", { name: "在新窗口打开独立预览" });
+    const [preview] = await Promise.all([page.waitForEvent("popup"), previewLink.click()]);
+    try {
+      const standalone = preview.locator('[data-agent-experience="message"]');
+      await standalone.waitFor();
+      assert.equal(new URL(preview.url()).searchParams.get("state"), "unavailable");
+      assert.equal(await standalone.getByRole("button", { name: "复制回复", exact: true }).getAttribute("aria-disabled"), "true");
+      const back = new URL(await preview.getByRole("link", { name: "返回样例详情" }).getAttribute("href"), base);
+      assert.equal(back.searchParams.get("state"), "unavailable");
+    } finally {
+      await preview.close();
+    }
+
+    await switchVariant(page, frame, frameHost, "message", "消息变体");
+    assert.equal(new URL(page.url()).searchParams.has("state"), false);
+    const returnHref = await page.getByRole("link", { name: "返回画廊", exact: true }).getAttribute("href");
+    assert.equal(new URL(returnHref, base).searchParams.get("group"), "agent");
+  }, { fromLibrary: true }));
 
 test("PromptSuggestions fills the editor and adds a message only after explicit send", () =>
   visit("suggestions", mobile, async (surface) => {
@@ -229,11 +318,45 @@ test("The three project specimens reflow at 320 CSS pixels in Dark", async () =>
   }
 });
 
-test("PromptComposer uses one surface for attachments, references, commands, and send", () =>
-  visit("composer", desktop, async (surface) => {
+test("PromptComposer presets retain the draft, retry attachments, and pause generation", () =>
+  visit("composer", desktop, async (surface, page) => {
     const composer = surface.locator('[data-slot="ai-prompt-composer"]');
     const input = composer.getByRole("textbox", { name: "消息草稿" });
     assert.equal(await composer.count(), 1);
+    assert.match(await input.inputValue(), /梳理这份项目材料/);
+
+    await page.locator('[data-preset="error"]').click();
+    const retry = composer.getByRole("button", { name: "重试项目补充说明.pdf" });
+    await retry.waitFor();
+    const failedDraft = await input.inputValue();
+    assert.equal(await composer.getByRole("button", { name: "发送", exact: true }).isDisabled(), true);
+    await retry.click();
+    await surface.getByRole("status").getByText(/原草稿已保留/).waitFor();
+    assert.equal(await input.inputValue(), failedDraft);
+    await composer.getByRole("button", { name: "移除项目材料.pdf" }).waitFor();
+    await composer.getByRole("button", { name: "移除项目补充说明.pdf" }).waitFor();
+
+    await page.locator('[data-preset="streaming"]').click();
+    const partial = surface.locator("[data-project-fragment]");
+    await partial.waitFor();
+    const shown = await partial.textContent();
+    await input.fill("下一条消息还没发送");
+    await composer.getByRole("button", { name: "停止生成" }).click();
+    assert.equal(await partial.textContent(), shown);
+    assert.equal(await input.inputValue(), "下一条消息还没发送");
+    await composer.getByRole("button", { name: "继续生成" }).waitFor();
+
+    await page.locator('[data-preset="sent"]').click();
+    await surface.getByRole("article", { name: "我的追问" }).waitFor();
+    const turns = surface.getByRole("region", { name: "项目材料对话" }).getByRole("article");
+    assert.deepEqual(await turns.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))),
+      ["我的消息", "回复", "我的追问", "回复"]);
+    await turns.last().getByText(/确认前沿用现有发送规则/).waitFor();
+    assert.equal(await turns.last().getByRole("heading", { name: "桌面端首期交付" }).count(), 0);
+    assert.ok(await input.isEditable());
+    assert.equal(await surface.getByRole("button", { name: "停止生成" }).count(), 0);
+    await page.locator('[data-preset="draft"]').click();
+    await input.waitFor();
     await composer.getByRole("button", { name: "选择指令" }).click();
     await composer.getByRole("textbox", { name: "消息草稿" }).press("Enter");
     assert.match(await input.inputValue(), /请梳理项目范围/);
@@ -250,9 +373,11 @@ test("PromptComposer uses one surface for attachments, references, commands, and
   }));
 
 test("ExecutionTrace shows counted project steps and separately collapsible queues", () =>
-  visit("trace", desktop, async (surface, page, frame) => {
+  visit("trace", desktop, async (surface, page) => {
     const live = surface.getByRole("button", { name: "正在检索" });
     const plan = surface.getByRole("tab", { name: "计划", exact: true });
+    await surface.locator("[data-project-retrieval]").getByText(/查找第 3–4 页/).waitFor();
+    assert.equal(await surface.locator("[data-project-excerpt],[data-project-response]").count(), 0);
     const planSteps = surface.getByRole("list", { name: "计划步骤" });
     await live.click();
     await plan.click();
@@ -262,7 +387,9 @@ test("ExecutionTrace shows counted project steps and separately collapsible queu
     assert.equal(await planSteps.locator('[data-plan-step-status="pending"]').count(), 2);
     assert.equal(await surface.getByText("OLE Agent", { exact: true }).count(), 0);
 
-    await selectPreset(page, frame, "运行快照", "正在分析");
+    await selectAgentPreset(page, "运行快照", "正在分析");
+    await surface.locator('[data-project-excerpt="risk"]').getByText(/默认发送快捷键需要单独确认/).waitFor();
+    assert.equal(await surface.locator("[data-project-response]").count(), 0);
     await surface.getByRole("button", { name: /执行计划.*已完成 1\/3/ }).waitFor();
     const pending = surface.getByRole("button", { name: "待办 2 项" });
     const done = surface.getByRole("button", { name: "已完成 1 项" });
@@ -277,11 +404,17 @@ test("ExecutionTrace shows counted project steps and separately collapsible queu
     assert.equal(await pending.getAttribute("aria-expanded"), "false");
     assert.equal(await done.getAttribute("aria-expanded"), "true");
 
-    await selectPreset(page, frame, "运行快照", "运行中，阶段待确认");
+    await selectAgentPreset(page, "运行快照", "运行中，阶段待确认");
     await surface.getByText("这个运行快照的计划进度待确认。").waitFor();
     assert.equal(await surface.getByRole("button", { name: /执行计划.*已完成/ }).count(), 0);
 
-    await selectPreset(page, frame, "运行快照", "已确认完成");
+    await selectAgentPreset(page, "运行快照", "正在生成");
+    const fragment = surface.locator("[data-project-fragment]");
+    await fragment.waitFor();
+    assert.match(await fragment.textContent(), /弱网下附件上传失败/);
+    assert.equal(await surface.locator("[data-project-response]").getByText(/需支持就地重试/).count(), 0);
+
+    await selectAgentPreset(page, "运行快照", "已确认完成");
     const completed = surface.getByRole("button", { name: /已确认完成/ });
     assert.equal(await completed.getAttribute("aria-expanded"), "false");
     await surface.getByRole("button", { name: "项目材料.pdf · 第 3 页" }).waitFor();
@@ -290,4 +423,25 @@ test("ExecutionTrace shows counted project steps and separately collapsible queu
     await surface.getByRole("button", { name: /执行计划.*已完成 3\/3/ }).waitFor();
     await surface.getByRole("button", { name: "已完成 3 项" }).waitFor();
     assert.equal(await surface.getByRole("button", { name: /^待办 .* 项$/ }).count(), 0);
+  }));
+
+test("ToolCallCard separates tool state, page four evidence, and the proposed change", () =>
+  visit("tool", desktop, async (surface, page) => {
+    const tool = surface.locator('[data-slot="ai-tool-call-card"]');
+    const trigger = tool.getByRole("button", { name: /读取项目材料/ });
+    assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+    await trigger.click();
+    await tool.getByRole("button", { name: "查看第 4 页原文摘录" }).click();
+    const quote = tool.locator("blockquote");
+    await quote.getByText(/默认发送快捷键需要单独确认/).waitFor();
+    assert.doesNotMatch(await quote.textContent(), /支持就地重试/);
+    await tool.getByRole("button", { name: "对照核对清单版本" }).click();
+    await tool.getByText("附件上传失败后保留草稿，并支持就地重试。").waitFor();
+
+    await selectAgentPreset(page, "工具状态", "调用失败");
+    await surface.locator('[data-slot="ai-tool-call-card"][data-state="error"]').waitFor();
+    await trigger.click();
+    await tool.getByRole("button", { name: "重试读取" }).click();
+    await surface.locator('[data-slot="ai-tool-call-card"][data-state="running"]').waitFor();
+    assert.equal(await tool.locator('[data-slot="ai-tool-call-output"]').count(), 0);
   }));

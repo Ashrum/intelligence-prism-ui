@@ -1,9 +1,13 @@
 import { ArrowUp, ChevronDown, FileText, Plus } from "@ole/ui/icons";
 
-export function AgentComposerMiniature() {
-  return <div className="library-mini-agent-input">
-    <span className="library-mini-agent-file"><FileText size={16} /><span>项目材料.pdf<small>2.4 MB · 14 页</small></span></span>
-    <p>围绕项目材料提问…</p>
+export function AgentComposerMiniature({ attachment = true, placeholder = "围绕项目材料提问…", disabled = false }: {
+  attachment?: boolean;
+  placeholder?: string;
+  disabled?: boolean;
+}) {
+  return <div className="library-mini-agent-input" data-mini-composer-disabled={disabled || undefined}>
+    {attachment && <span className="library-mini-agent-file"><FileText size={16} /><span>项目材料.pdf<small>2.4 MB · 14 页</small></span></span>}
+    <p>{placeholder}</p>
     <div className="library-mini-agent-toolbar">
       <Plus size={16} /><span>@</span><span>/</span>
       <span className="library-mini-send"><ArrowUp size={16} /></span>
@@ -11,10 +15,10 @@ export function AgentComposerMiniature() {
   </div>;
 }
 
-export function AgentQuestionMiniature() {
+export function AgentQuestionMiniature({ fileDetails = false }: { fileDetails?: boolean }) {
   return <div className="library-mini-thread-user">
     <p>梳理这份项目材料的重点，列出待确认事项。</p>
-    <span className="library-mini-agent-file"><FileText size={14} />项目材料.pdf</span>
+    <span className="library-mini-agent-file"><FileText size={14} />项目材料.pdf{fileDetails && " · 2.4 MB · 14 页"}</span>
   </div>;
 }
 

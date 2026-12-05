@@ -1,10 +1,11 @@
 import {
   Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
-  Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, ScrollArea, Tabs, TabsList, TabsPanel, TabsTab,
+  Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, RulerSheet, ScrollArea, Tabs, TabsList, TabsPanel, TabsTab, ToggleGroup, ToggleGroupItem,
 } from "@ole/ui";
 import { CodeBlock } from "@ole/ui/ai";
 import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { agentSpecimenPresetFor, agentSpecimenPresetMessage, applyAgentSpecimenState, readAgentSpecimenState } from "./gallery-agent-presets";
 import { agentExperienceExamples, agentExperienceVariantFor, type GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
 import { featuredSpecimen } from "./gallery-featured";
@@ -12,11 +13,12 @@ import { ExampleDetails } from "./gallery-index";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
 import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
-import { isStageId } from "./b-stage-routes";
+import { isStageId, type StageBackground, type StageCanvasTheme } from "./b-stage-routes";
 import {
   agentContractPath, agentExperienceHref, galleryHref, galleryRouteGroups, goldenSpecimenId, hasAgentExperienceVariant,
   isAgentExperienceVariant, previewHref, type GalleryEntry,
 } from "./gallery-routes";
+import { StageCanvasControls } from "./gallery-stage-canvas";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
 import { specimenProfiles } from "./specimen-profiles";
@@ -116,18 +118,20 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   const featured = featuredSpecimen(id);
   const hasVariant = hasAgentExperienceVariant(id);
   const showingAgentExperience = isAgentExperienceVariant(id, new URLSearchParams(window.location.search));
+  const agentSpecimen = showingAgentExperience || agentExperienceExamples.some((entry) => entry.id === id);
   const example = (showingAgentExperience ? agentExperienceVariantFor(id) : undefined) ?? entry.example;
   const caption = !hasVariant || showingAgentExperience ? featured : undefined;
   const layout = featured && isStageId(id) ? "wide" : specimenProfiles[id]?.layout ?? "wide";
   const category = galleryRouteGroups.find(({ id }) => id === entry.asset.group);
   const categoryHref = featured ? galleryHref(`?view=library&group=${featured.id}`)
     : category ? galleryHref(`?view=library#${category.anchor}`) : undefined;
+  const returnHref = agentSpecimen && featured?.id === "agent" ? categoryHref ?? galleryHref() : galleryHref();
   const inspectorId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [copyResult, setCopyResult] = useState<{ href: string; result: "copied" | "manual" }>();
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const copy = copyResult?.href === window.location.href ? copyResult.result : undefined;
-  const copyTarget = isStageId(id) ? "预设链接" : "样例链接";
+  const copyTarget = isStageId(id) || agentSpecimenPresetFor(id, new URLSearchParams(window.location.search)) ? "预设链接" : "样例链接";
 
   async function copyLink() {
     const href = window.location.href;
@@ -200,12 +204,12 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   </Badge>;
 
   return <section id={entry.flowAnchor} className="specimen-shell" data-specimen-id={id} data-specimen-layout={layout}
-    data-agent-specimen={showingAgentExperience || agentExperienceExamples.some((entry) => entry.id === id) ? "" : undefined}
+    data-agent-specimen={agentSpecimen ? "" : undefined}
     data-engineering-stage="" aria-labelledby="specimen-title" tabIndex={-1}>
     <header className="specimen-detail-header" data-specimen-caption="" data-visual-scope="chrome">
       <Breadcrumb aria-label="样例所在位置">
         <BreadcrumbList className="specimen-detail-crumbs">
-          <BreadcrumbItem><BreadcrumbLink href={galleryHref()} className="gap-1.5">
+          <BreadcrumbItem><BreadcrumbLink href={returnHref} className="gap-1.5">
             <ArrowLeft aria-hidden="true" className="size-3.5" />返回画廊
           </BreadcrumbLink></BreadcrumbItem>
           {categoryHref && <>
@@ -234,28 +238,45 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
     </header>
     {isStageId(id) ? <StagePreview id={id} standaloneLink detail={{ theme, actions, inspector, inspectorOpen }} /> :
       <LegacySpecimenStage key={showingAgentExperience ? "agent" : "original"} entry={entry} theme={theme} density={density} renderHomeSample={renderHomeSample}
-        layout={layout} actions={actions} inspector={inspector} inspectorOpen={inspectorOpen} />}
+        layout={layout} actions={actions} inspector={inspector} inspectorOpen={inspectorOpen} agentSpecimen={agentSpecimen} />}
   </section>;
 }
 
-function LegacySpecimenStage({ entry, theme, density, renderHomeSample, layout, actions, inspector, inspectorOpen }: SpecimenShellProps & {
+function LegacySpecimenStage({ entry, theme, density, renderHomeSample, layout, actions, inspector, inspectorOpen, agentSpecimen }: SpecimenShellProps & {
   layout: string;
   actions: ReactNode;
   inspector: ReactNode;
   inspectorOpen: boolean;
+  agentSpecimen: boolean;
 }) {
   const { canonicalId } = entry;
   const profile = specimenProfiles[canonicalId];
   const stageMode = profile?.stageMode ?? "auto";
   const inline = entry.kind === "sample";
   const [viewport, setViewport] = useState<keyof typeof viewportPresets>("auto");
+  const [background, setBackground] = useState<StageBackground>("ruler");
+  const [canvasTheme, setCanvasTheme] = useState<StageCanvasTheme>("auto");
+  const specimenViewport = useRef<HTMLDivElement>(null);
+  const stageTheme = canvasTheme === "auto" ? theme : canvasTheme;
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [generation, setGeneration] = useState(0);
   const inlineReset = useRef<(() => void) | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const legacyPresetsButton = useRef<HTMLButtonElement>(null);
-  const embeddedPresets = useEmbeddedPresetHost(frame, legacyPresetsButton, !inline, generation);
+  const embeddedPresets = useEmbeddedPresetHost(frame, legacyPresetsButton, !inline, generation,
+    agentSpecimen ? canonicalId : undefined);
   const standaloneHref = previewHref(canonicalId);
+  const params = new URLSearchParams(window.location.search);
+  const agentPreset = agentSpecimen && agentSpecimenPresetFor(canonicalId, params);
+  const directAgentPresets = agentPreset && Object.keys(agentPreset.options).length <= 4;
+  const activeAgentState = agentPreset ? readAgentSpecimenState(canonicalId, params) ?? agentPreset.initial : undefined;
+
+  function selectAgentState(state: string) {
+    if (!applyAgentSpecimenState(canonicalId, state)) return;
+    frame.current?.contentWindow?.postMessage({
+      type: agentSpecimenPresetMessage, id: canonicalId, state,
+    }, window.location.origin);
+  }
   // Keep the sample's one set of preset controls mounted while the popup is closed.
   const inlineHosts = useMemo(() => inline ? Array.from({ length: 2 }, () => {
     const host = document.createElement("div");
@@ -274,12 +295,15 @@ function LegacySpecimenStage({ entry, theme, density, renderHomeSample, layout, 
 
   function reset() {
     setViewport("auto");
+    setBackground("ruler");
+    setCanvasTheme("auto");
     setPresetsOpen(false);
+    if (agentPreset) applyAgentSpecimenState(canonicalId, agentPreset.initial);
     if (inlineReset.current) inlineReset.current();
     else setGeneration((value) => value + 1);
   }
 
-  const manualPresets = (inlinePresetAvailable || embeddedPresets.available) && (
+  const manualPresets = !agentPreset && (inlinePresetAvailable || embeddedPresets.available) && (
     <div data-specimen-manual-presets="" data-specimen-presets="">
       {inlinePresetAvailable && <Popover open={presetsOpen} onOpenChange={setPresetsOpen}>
         <PopoverTrigger render={<Button size="xs" variant="ghost" />}>场景预置</PopoverTrigger>
@@ -293,13 +317,34 @@ function LegacySpecimenStage({ entry, theme, density, renderHomeSample, layout, 
     </div>
   );
 
+  const stage = <div className="specimen-stage">
+    <div ref={specimenViewport} className="specimen-viewport rounded-lg border border-border/80 bg-card"
+      data-specimen-body="" key={generation}>
+      {inline ? <SpecimenShowcaseMount.Provider value={inlineMount}>
+        {renderHomeSample(entry, true)}
+      </SpecimenShowcaseMount.Provider> : <EmbeddedSpecimenStage entry={entry} theme={stageTheme} density={density} frame={frame} />}
+    </div>
+  </div>;
+
   return <div className="b-stage specimen-stage-group" data-specimen-framed-stage=""
     data-visual-scope="stage" data-specimen-stage="" data-stage-mode={stageMode} data-stage-layout={layout}
     data-specimen-viewport={viewport} data-stage-inline-debug={profile?.inlineDebug || undefined} data-inspector-open={inspectorOpen}>
     <div className="b-stage-control-row" data-visual-scope="chrome" data-specimen-toolbar="" role="group" aria-label="单品工具栏">
       <div className="b-stage-controls">
         {manualPresets}
+        {agentPreset && embeddedPresets.agentReady && (directAgentPresets
+          ? <ToggleGroup size="sm" aria-label={agentPreset.label} className="b-stage-segmented"
+              data-specimen-presets="" value={activeAgentState ? [activeAgentState] : []}
+              onValueChange={([value]) => { if (value) selectAgentState(value); }}>
+              {Object.entries(agentPreset.options).map(([value, label]) =>
+                <ToggleGroupItem key={value} value={value} data-preset={value} className="b-stage-segment">{label}</ToggleGroupItem>)}
+            </ToggleGroup>
+          : <div data-specimen-presets=""><GallerySelect<string> size="sm" label={agentPreset.label}
+              options={agentPreset.options} value={activeAgentState} onValueChange={selectAgentState} /></div>)}
         <GallerySelect label="视口预设" size="sm" options={viewportPresets} value={viewport} onValueChange={setViewport} />
+        {agentSpecimen && <div className="b-stage-view-options" role="group" aria-label="画布设置">
+          <StageCanvasControls background={background} onBackgroundChange={setBackground} theme={canvasTheme} onThemeChange={setCanvasTheme} />
+        </div>}
       </div>
       <div className="b-stage-tools" role="group" aria-label="样例设置">
         <Button size="xs" variant="ghost" className={toolbarButton} onClick={reset}>
@@ -313,13 +358,9 @@ function LegacySpecimenStage({ entry, theme, density, renderHomeSample, layout, 
         {actions}
       </div>
     </div>
-    <div className="specimen-stage">
-      <div className="specimen-viewport rounded-lg border border-border/80 bg-card" data-specimen-body="" key={generation}>
-        {inline ? <SpecimenShowcaseMount.Provider value={inlineMount}>
-          {renderHomeSample(entry, true)}
-        </SpecimenShowcaseMount.Provider> : <EmbeddedSpecimenStage entry={entry} theme={theme} density={density} frame={frame} />}
-      </div>
-    </div>
+    {agentSpecimen ? <RulerSheet className="b-stage-sheet specimen-agent-sheet" specimenRef={specimenViewport}
+      showReadout={background === "ruler"} data-stage-background={background}
+      data-ole-context={stageTheme} data-prism-theme={stageTheme}>{stage}</RulerSheet> : stage}
     {inspector}
   </div>;
 }

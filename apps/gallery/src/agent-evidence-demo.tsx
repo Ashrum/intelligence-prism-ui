@@ -1,10 +1,10 @@
 import { EvidencePopover } from "@ole/ui/ai";
 import { Paperclip } from "@ole/ui/icons";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
-import { materialName, projectEvidence, type ProjectEvidenceId } from "./agent-project-flow";
-import "./agent-experience-demos.css";
+import { projectEvidence, type ProjectEvidenceId } from "./agent-project-flow";
+import "./agent-review-demos.css";
 
 const evidenceAccess = { readable: "可阅读", revoked: "已撤回" } as const;
 
@@ -31,18 +31,40 @@ export function ProjectEvidence({ sourceId = "scope", showPage, open, onOpenChan
 export function EvidencePopoverExperience({ portalReady }: { portalReady: boolean }) {
   const [access, setAccess] = useState<keyof typeof evidenceAccess>("readable");
   const [open, setOpen] = useState(false);
+  const evidence = useRef<HTMLElement>(null);
+  const revokedStatus = useRef<HTMLParagraphElement>(null);
+  const focusRevocation = useRef(false);
+  const readable = access === "readable";
+  const source = projectEvidence.scope;
 
-  return <section data-agent-experience="evidence" className="agent-experience agent-experience-message" aria-label="项目材料依据">
+  useLayoutEffect(() => {
+    if (access === "revoked" && focusRevocation.current) {
+      focusRevocation.current = false;
+      revokedStatus.current?.focus({ preventScroll: true });
+    }
+  }, [access]);
+
+  function changeAccess(next: keyof typeof evidenceAccess) {
+    const focused = document.activeElement;
+    focusRevocation.current = next === "revoked" &&
+      (evidence.current?.contains(focused) === true || (open && !!focused?.closest('[data-slot="ai-evidence-popover"]')));
+    setAccess(next);
+    setOpen(false);
+  }
+
+  return <section data-agent-experience="evidence" className="agent-review-specimen" aria-label="材料证据">
     <SandboxControls><GallerySelect label="证据读取权限" options={evidenceAccess} value={access}
-      onValueChange={(next) => { setAccess(next); setOpen(false); }} /></SandboxControls>
-    <article className="grid min-w-0 gap-2">
-      <h2 className="text-base font-semibold">先收口桌面端核心链路</h2>
-      <p className="text-read-body">
-        聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。{" "}
-        {access === "readable"
-          ? portalReady ? <ProjectEvidence open={open} onOpenChange={setOpen} /> : <span className="text-xs text-muted-foreground">{materialName}</span>
-          : <span role="status" className="text-xs text-muted-foreground">来源访问已撤回</span>}
+      onValueChange={changeAccess} /></SandboxControls>
+    {readable && <article ref={evidence} className="agent-review-evidence" data-project-evidence-readable="">
+      <h2 className="text-ui-title">先收口桌面端核心链路</h2>
+      <p className="text-read-body">{source.excerpt}{" "}
+        {portalReady ? <ProjectEvidence open={open} onOpenChange={setOpen} /> :
+          <span className="text-ui-meta text-muted-foreground">{source.fileName}</span>}
       </p>
-    </article>
+    </article>}
+    <p ref={revokedStatus} role="status" aria-atomic="true" tabIndex={readable ? undefined : -1}
+      className="agent-review-revoked text-ui-body text-muted-foreground">
+      {readable ? "" : "来源访问已撤回"}
+    </p>
   </section>;
 }

@@ -1,0 +1,69 @@
+.agent-review-specimen {
+  display: grid;
+  inline-size: min(100%, 44rem);
+  min-inline-size: 0;
+  margin-inline: auto;
+}
+
+.agent-review-pending,
+.agent-review-detail,
+.agent-review-receipt,
+.agent-review-result,
+.agent-review-evidence {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-8);
+  justify-items: start;
+}
+
+.agent-review-detail {
+  padding-block-start: var(--ole-spacing-8);
+}
+
+.agent-review-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--ole-spacing-12) var(--ole-spacing-16);
+  min-inline-size: 0;
+}
+
+.agent-review-comparison h4 {
+  margin-block-end: var(--ole-spacing-4);
+}
+
+.agent-review-checklist {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  padding-inline-start: var(--ole-spacing-20);
+  list-style-type: decimal;
+}
+
+.agent-review-result {
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-block-start: var(--ole-spacing-8);
+}
+
+.agent-review-confidence {
+  gap: var(--ole-spacing-8);
+}
+
+.agent-review-judgments {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.agent-review-judgment {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-6);
+  justify-items: start;
+  padding-block: var(--ole-spacing-12);
+}
+
+.agent-review-judgment + .agent-review-judgment {
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.agent-review-revoked:empty {
+  position: absolute;
+}

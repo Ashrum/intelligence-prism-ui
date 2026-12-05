@@ -54,6 +54,12 @@
   --specimen-component-width: 68rem;
 }
 
+.specimen-shell[data-agent-specimen] .specimen-agent-sheet .specimen-stage {
+  position: relative;
+  min-block-size: 0;
+  background: transparent;
+}
+
 .specimen-agent-caption-actions {
   display: flex;
   flex-wrap: wrap;

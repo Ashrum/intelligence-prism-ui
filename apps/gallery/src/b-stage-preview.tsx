@@ -2,9 +2,10 @@ import { Button, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type Ole
 import { ExternalLink, RotateCcw } from "lucide-react";
 import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { GallerySelect } from "./gallery-select";
+import { StageCanvasControls } from "./gallery-stage-canvas";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
-import { defaultStageOptions, stageOptions, stageOptionsUrl, stageStates, type StageBackground, type StageCanvasTheme, type StageId, type StageOptions } from "./b-stage-routes";
+import { defaultStageOptions, stageOptions, stageOptionsUrl, stageStates, type StageId, type StageOptions } from "./b-stage-routes";
 import "./b-stage-preview.css";
 import "./b-stage-ruler.css";
 
@@ -48,9 +49,6 @@ const scenes = {
 };
 const sharedStatePresets = new Set<StageId>(["progress", "group", "dialog", "textarea"]);
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
-const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
-const canvasThemes = { auto: "跟随", light: "浅色", dark: "深色" } as const;
-
 type StageDetail = {
   theme: Exclude<OleContext, "paperForcedLight">;
   actions: ReactNode;
@@ -132,16 +130,8 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
         </ToggleGroup>
         {fullCanvas && <div className="b-stage-view-options" role="group" aria-label="画布设置">
           {widthSetting}
-          <ToggleGroup aria-label="画布背景" size="sm" className="b-stage-segmented" value={[background]}
-            onValueChange={([value]) => { if (value) navigate({ ...options, background: value as StageBackground }); }}>
-            {Object.entries(backgrounds).map(([value, label]) =>
-              <ToggleGroupItem key={value} value={value} data-stage-bg={value} className="b-stage-segment">{label}</ToggleGroupItem>)}
-          </ToggleGroup>
-          <ToggleGroup aria-label="画布局部主题" size="sm" className="b-stage-segmented" value={[canvasTheme]}
-            onValueChange={([value]) => { if (value) navigate({ ...options, canvasTheme: value as StageCanvasTheme }); }}>
-            {Object.entries(canvasThemes).map(([value, label]) =>
-              <ToggleGroupItem key={value} value={value} data-canvas-theme-btn={value} className="b-stage-segment">{label}</ToggleGroupItem>)}
-          </ToggleGroup>
+          <StageCanvasControls background={background} onBackgroundChange={(background) => navigate({ ...options, background })}
+            theme={canvasTheme} onThemeChange={(canvasTheme) => navigate({ ...options, canvasTheme })} />
         </div>}
       </div>
       <div className="b-stage-tools" role="group" aria-label="样例设置">

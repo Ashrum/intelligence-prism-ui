@@ -1,13 +1,55 @@
 .agent-stage-layout-demo {
   min-inline-size: 0;
   inline-size: 100%;
+  block-size: 32rem;
+}
+
+.agent-stage-layout-demo [data-mode="primary"] > [data-slot="ai-agent-stage-toolbar"] {
+  display: none;
 }
 
 .agent-stage-thread,
-.agent-stage-artifact-demo {
-  display: grid;
-  gap: var(--ole-spacing-16);
+.agent-stage-artifact-demo,
+.agent-stage-composer {
   inline-size: min(100%, 44rem);
   min-inline-size: 0;
   margin-inline: auto;
+}
+
+.agent-stage-thread,
+.agent-stage-claims {
+  display: grid;
+  gap: var(--ole-spacing-12);
+}
+
+.agent-stage-thread {
+  gap: var(--ole-spacing-20);
+}
+
+.agent-stage-reading,
+.agent-stage-work-pane {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.agent-stage-reading {
+  flex: 1 1 auto;
+  padding: var(--ole-spacing-8) var(--ole-spacing-12) var(--ole-spacing-16);
+}
+
+.agent-stage-reading:focus-visible,
+.agent-stage-work-pane:focus-visible {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: calc(-1 * var(--ole-border-focus-ring-width));
+}
+
+.agent-stage-work-pane {
+  padding-inline: var(--ole-spacing-8);
+}
+
+.agent-stage-composer {
+  flex: none;
+  padding: var(--ole-spacing-8) var(--ole-spacing-12);
+  background: var(--ole-surface-layer-1);
 }

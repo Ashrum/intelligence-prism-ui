@@ -1,4 +1,5 @@
 import { Button } from "@ole/ui";
+import { agentSpecimenPresetMessage, agentSpecimenPresetReady, applyAgentSpecimenState } from "./gallery-agent-presets";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 
 const interactiveControl = "button, input:not([type=hidden]), select, textarea, a[href], summary, [role=button], [role=combobox]";
@@ -23,8 +24,9 @@ export function usePresetAvailability(hosts: readonly HTMLElement[], enabled: bo
 }
 
 export function useEmbeddedPresetHost(frame: RefObject<HTMLIFrameElement | null>, button: RefObject<HTMLButtonElement | null>,
-  enabled: boolean, generation: number) {
+  enabled: boolean, generation: number, agentPresetId?: string) {
   const [snapshot, setSnapshot] = useState<{ generation: number; available: boolean; open: boolean }>();
+  const [agentReadyGeneration, setAgentReadyGeneration] = useState<number>();
   useEffect(() => {
     const target = enabled ? frame.current?.contentWindow : null;
     if (!target) return;
@@ -36,14 +38,20 @@ export function useEmbeddedPresetHost(frame: RefObject<HTMLIFrameElement | null>
         setSnapshot({ generation, available, open });
       }
       if (type === closeMessage) button.current?.focus();
+      if (!agentPresetId || event.data?.id !== agentPresetId) return;
+      if (type === agentSpecimenPresetReady) setAgentReadyGeneration(generation);
+      if (type === agentSpecimenPresetMessage && typeof event.data.state === "string") {
+        applyAgentSpecimenState(agentPresetId, event.data.state);
+      }
     }
     window.addEventListener("message", onMessage);
     target.postMessage({ type: requestMessage }, origin);
     return () => window.removeEventListener("message", onMessage);
-  }, [button, enabled, frame, generation]);
+  }, [agentPresetId, button, enabled, frame, generation]);
 
   return {
     available: enabled && snapshot?.generation === generation && snapshot.available,
+    agentReady: enabled && agentReadyGeneration === generation,
     open: snapshot?.generation === generation && snapshot.open,
     toggle() {
       frame.current?.contentWindow?.postMessage({ type: toggleMessage }, window.location.origin);
