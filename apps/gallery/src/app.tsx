@@ -402,7 +402,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
   "radio-group": () => <ShowcaseFrame id="radio-group" title="单选组" resettable><RadioGroupSpecimen state="basic" /></ShowcaseFrame>,
   switch: () => <ShowcaseFrame id="switch" title="开关" resettable><SwitchSpecimen state="texture" /></ShowcaseFrame>,
-  tooltip: () => <ShowcaseFrame id="tooltip" title="工具提示" resettable><TooltipSpecimen state="icon-short" /></ShowcaseFrame>,
+  tooltip: () => <ShowcaseFrame id="tooltip" title="工具提示" resettable><TooltipSpecimen state="icon-short" previewOnMount={false} /></ShowcaseFrame>,
   table: () => <ShowcaseFrame id="table" title="表格" resettable><TableSpecimen state="summary" /></ShowcaseFrame>,
   "prism-colors": () => <ShowcaseFrame id="color-specimen" title="颜色" resettable><PrismColorsSpecimen state="light" /></ShowcaseFrame>,
   ruler: () => <ShowcaseFrame id="ruler" title="内容区标尺" resettable><RulerSpecimen state="compare" /></ShowcaseFrame>,

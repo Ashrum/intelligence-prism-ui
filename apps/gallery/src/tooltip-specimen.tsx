@@ -1,53 +1,67 @@
 import { Button, Kbd, Toolbar, ToolbarButton, ToolbarSeparator, Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@ole/ui";
 import { BookOpen, ListChecks, Maximize, MoveHorizontal, Scan, StickyNote } from "lucide-react";
-import { useId, useState, type ReactElement, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import coordinateImage from "./fixtures/coordinate-example.png";
 
 type TooltipPreset = "icon-short" | "grouped" | "keyboard";
+type TriggerProps = { id: string; "aria-describedby": string | undefined };
+type StageProps = { previewOnMount: boolean };
 
-function ResourceTip({ trigger, description, children }: {
-  trigger: ReactElement; description: string; children: ReactNode;
+function ResourcePreview({ preset, previewOnMount, initialTool, title, filename, tools, children, footer }: StageProps & {
+  preset: TooltipPreset; initialTool: string; title: string; filename: string;
+  tools: (triggerProps: (tool: string) => TriggerProps) => ReactNode; children: ReactNode; footer: ReactNode;
 }) {
+  const id = useId();
+  const popupId = `${id}-tooltip`;
+  const initialTriggerId = `${id}-${initialTool}`;
+  const [popup, setPopup] = useState({ open: previewOnMount, triggerId: initialTriggerId });
+
+  function triggerProps(tool: string): TriggerProps {
+    const triggerId = `${id}-${tool}`;
+    return { id: triggerId, "aria-describedby": popup.open && popup.triggerId === triggerId ? popupId : undefined };
+  }
+
   return (
-    <Tooltip>
-      <TooltipTrigger render={trigger}>{children}</TooltipTrigger>
-      <TooltipPopup side="bottom" sideOffset={6}>{description}</TooltipPopup>
+    <Tooltip<string> open={popup.open} triggerId={popup.triggerId}
+      onOpenChange={(open, { trigger }) => setPopup((current) => ({ open, triggerId: trigger?.id ?? current.triggerId }))}>
+      {({ payload }) => (
+        <>
+          <section aria-labelledby={`${id}-title`} data-stage-specimen="" data-visual-scope="component" data-tooltip-specimen={preset}
+            className="mx-auto w-full min-w-0 max-w-xl rounded-(--ole-radius-floating) border border-border bg-card text-card-foreground">
+            <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="grid min-w-0 gap-0.5">
+                <h3 id={`${id}-title`} className="text-item-title font-semibold">{title}</h3>
+                <p className="text-ui-meta break-all text-muted-foreground">{filename}</p>
+              </div>
+              {tools(triggerProps)}
+            </header>
+            {children}
+            <footer className="flex flex-wrap items-center justify-between gap-2 rounded-b-[inherit] border-t border-border px-4 py-1.5 text-ui-meta text-muted-foreground">
+              {footer}
+              <Button size="xs" variant="ghost" onClick={() => setPopup({ open: true, triggerId: initialTriggerId })}>
+                演示提示
+              </Button>
+            </footer>
+          </section>
+          <TooltipPopup id={popupId} role="tooltip" side="bottom" sideOffset={6}>{payload}</TooltipPopup>
+        </>
+      )}
     </Tooltip>
   );
 }
 
-function ResourcePreview({ preset, title, filename, tools, children, footer }: {
-  preset: TooltipPreset; title: string; filename: string; tools: ReactNode; children: ReactNode; footer?: ReactNode;
-}) {
-  const titleId = useId();
-
-  return (
-    <section aria-labelledby={titleId} data-stage-specimen="" data-visual-scope="component" data-tooltip-specimen={preset}
-      className="mx-auto w-full min-w-0 max-w-xl rounded-(--ole-radius-floating) border border-border bg-card text-card-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="grid min-w-0 gap-0.5">
-          <h3 id={titleId} className="text-item-title font-semibold">{title}</h3>
-          <p className="text-ui-meta break-all text-muted-foreground">{filename}</p>
-        </div>
-        {tools}
-      </header>
-      {children}
-      {footer && <footer className="rounded-b-[inherit] border-t border-border px-4 py-2 text-ui-meta text-muted-foreground">{footer}</footer>}
-    </section>
-  );
-}
-
-function ImageTipStage() {
+function ImageTipStage({ previewOnMount }: StageProps) {
   const [original, setOriginal] = useState(false);
   const previewId = useId();
 
   return (
-    <ResourcePreview preset="icon-short" title="课堂图片" filename="一次函数坐标图.png"
-      tools={<ResourceTip trigger={<Button size="icon-sm" variant="outline" aria-label="原始大小"
+    <ResourcePreview preset="icon-short" previewOnMount={previewOnMount} initialTool="original" title="课堂图片" filename="一次函数坐标图.png"
+      tools={(triggerProps) => <TooltipTrigger {...triggerProps("original")}
+        render={<Button size="icon-sm" variant="outline" aria-label="原始大小"
         aria-controls={previewId} aria-pressed={original} onClick={() => setOriginal((value) => !value)} />}
-        description={original ? "适应预览区" : "按原始大小查看"}>
+        payload={original ? "适应预览区" : "按原始大小查看"}>
         <Scan aria-hidden="true" />
-      </ResourceTip>}
+      </TooltipTrigger>}
       footer={<p role="status">{original ? "原始大小 · 480 × 240 像素" : "适合窗口"}</p>}>
       <div id={previewId} role="region" aria-label="坐标图预览" tabIndex={original ? 0 : undefined}
         data-image-size={original ? "original" : "fit"}
@@ -71,34 +85,34 @@ function Handout({ children }: { children?: ReactNode }) {
   );
 }
 
-function GroupedTipsStage() {
+function GroupedTipsStage({ previewOnMount }: StageProps) {
   const [fitWidth, setFitWidth] = useState(false);
   const [notes, setNotes] = useState(false);
   const previewId = useId();
   const notesId = useId();
 
   return (
-    <ResourcePreview preset="grouped" title="讲义预览" filename="一次函数课堂练习.pdf"
-      tools={
+    <ResourcePreview preset="grouped" previewOnMount={previewOnMount} initialTool="width" title="讲义预览" filename="一次函数课堂练习.pdf"
+      tools={(triggerProps) => (
         <Toolbar aria-label="讲义预览工具" className="gap-1 rounded-lg border-border">
-          <ResourceTip trigger={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
+          <TooltipTrigger {...triggerProps("page")} render={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
             aria-label="显示整页" aria-pressed={!fitWidth} aria-controls={previewId} onClick={() => setFitWidth(false)} />}
-            description="显示整页">
+            payload="完整显示这一页讲义">
             <Maximize aria-hidden="true" />
-          </ResourceTip>
-          <ResourceTip trigger={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
+          </TooltipTrigger>
+          <TooltipTrigger {...triggerProps("width")} render={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
             aria-label="适合宽度" aria-pressed={fitWidth} aria-controls={previewId} onClick={() => setFitWidth(true)} />}
-            description="适合宽度">
+            payload="将讲义铺满预览宽度">
             <MoveHorizontal aria-hidden="true" />
-          </ResourceTip>
+          </TooltipTrigger>
           <ToolbarSeparator orientation="vertical" />
-          <ResourceTip trigger={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
+          <TooltipTrigger {...triggerProps("notes")} render={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
             aria-label="课堂讲解" aria-pressed={notes} aria-controls={notesId} onClick={() => setNotes((value) => !value)} />}
-            description={notes ? "隐藏课堂讲解" : "显示课堂讲解"}>
+            payload={notes ? "隐藏课堂讲解" : "显示课堂讲解"}>
             <StickyNote aria-hidden="true" />
-          </ResourceTip>
+          </TooltipTrigger>
         </Toolbar>
-      }
+      )}
       footer={<p role="status">{fitWidth ? "适合宽度" : "整页"} · {notes ? "显示讲解" : "隐藏讲解"}</p>}>
       <div className="min-w-0 border-t border-border bg-muted p-4">
         <article id={previewId} data-document-fit={fitWidth ? "width" : "page"} data-ole-context="paperForcedLight"
@@ -114,26 +128,26 @@ function GroupedTipsStage() {
   );
 }
 
-function KeyboardTipsStage() {
+function KeyboardTipsStage({ previewOnMount }: StageProps) {
   const [hint, setHint] = useState(false);
   const [answer, setAnswer] = useState(false);
   const hintId = useId();
   const answerId = useId();
 
   return (
-    <ResourcePreview preset="keyboard" title="备课讲义" filename="一次函数课堂练习.pdf"
-      tools={
+    <ResourcePreview preset="keyboard" previewOnMount={previewOnMount} initialTool="hint" title="备课讲义" filename="一次函数课堂练习.pdf"
+      tools={(triggerProps) => (
         <div className="flex flex-wrap gap-2">
-          <ResourceTip trigger={<Button size="sm" variant="outline" aria-pressed={hint} aria-controls={hintId}
-            onClick={() => setHint((value) => !value)} />} description="查看求斜率的第一步">
+          <TooltipTrigger {...triggerProps("hint")} render={<Button size="sm" variant="outline" aria-pressed={hint} aria-controls={hintId}
+            onClick={() => setHint((value) => !value)} />} payload="查看求斜率的第一步">
             <BookOpen aria-hidden="true" />解题提示
-          </ResourceTip>
-          <ResourceTip trigger={<Button size="sm" variant="outline" aria-pressed={answer} aria-controls={answerId}
-            onClick={() => setAnswer((value) => !value)} />} description="核对斜率计算结果">
+          </TooltipTrigger>
+          <TooltipTrigger {...triggerProps("answer")} render={<Button size="sm" variant="outline" aria-pressed={answer} aria-controls={answerId}
+            onClick={() => setAnswer((value) => !value)} />} payload="核对斜率计算结果">
             <ListChecks aria-hidden="true" />参考答案
-          </ResourceTip>
+          </TooltipTrigger>
         </div>
-      }
+      )}
       footer={<p><Kbd>Tab</Kbd> 查看提示，<Kbd>Esc</Kbd> 关闭，<Kbd>Enter</Kbd> 执行。</p>}>
       <div className="min-w-0 border-t border-border bg-muted p-4">
         <article data-ole-context="paperForcedLight"
@@ -154,8 +168,8 @@ function KeyboardTipsStage() {
   );
 }
 
-export default function TooltipSpecimen({ state }: { state: string }) {
+export default function TooltipSpecimen({ state, previewOnMount = true }: { state: string; previewOnMount?: boolean }) {
   const Stage = state === "grouped" ? GroupedTipsStage : state === "keyboard" ? KeyboardTipsStage : ImageTipStage;
 
-  return <TooltipProvider><Stage /></TooltipProvider>;
+  return <TooltipProvider><Stage previewOnMount={previewOnMount} /></TooltipProvider>;
 }
