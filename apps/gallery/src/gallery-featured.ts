@@ -199,7 +199,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "education", canonicalId: "ai-question-basket", title: "加入题篮",
-    description: "从题卡加入或移除试题，核对题数与分值，再把选中的题目送入编排。", api: "@ole/ui · Button + BasketTrigger",
+    description: "从题卡加入试题，在题篮中核对或移除，再把选中的题目送入编排。", api: "@ole/ui · Button + DrawerChannelHost",
   },
   {
     id: "component", canonicalId: "controls", title: "收藏切换",

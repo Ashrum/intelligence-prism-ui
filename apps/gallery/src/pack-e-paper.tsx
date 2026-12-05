@@ -1,11 +1,11 @@
 import {
-  Badge, BasketTrigger, Button, Card, CardFooter, CardHeader, CardPanel, CardTitle, Checkbox,
+  Badge, Button, Card, Checkbox,
   DrawerChannelHost, DrawerChannelProvider, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle,
   SplitReviewPane, useBasketDrawer, useDrawerChannel,
 } from "@ole/ui";
 import { AiStateChip, Confirmation, InlineCitation, Message } from "@ole/ui/ai";
 import { Check, Plus, ShoppingBasket } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls, useNextFrame } from "./gallery-sandbox";
 import { questionDifficultyDistribution } from "./pack-e-paper-statistics";
@@ -67,6 +67,8 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
   preset?: BasketPreset;
   showVersionControl?: boolean;
 } = {}) {
+  const titleId = useId();
+  const basketTotalId = useId();
   const nextFrame = useNextFrame();
   const basket = useBasketDrawer({ id: basketId, title: "题篮", size: "md" });
   const drawer = useDrawerChannel();
@@ -123,13 +125,19 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
       { focusTarget: () => trigger });
   }
 
-  return <div className="agent-fixture-stack @container mx-auto" data-stage-specimen="">
-    <header className="agent-controls justify-between gap-3">
-      <p className="text-sm text-muted-foreground tabular-nums" role="status">
-        题篮合计 <span className="font-semibold text-foreground">{items.length} 题 · {basketTotal} 分</span>
-      </p>
-      <BasketTrigger ref={basketTrigger} label="题篮" count={items.length} aria-expanded={basket.open}
-        onClick={() => basket.onOpenChange(true)} />
+  return <Card render={<section />} aria-labelledby={titleId}
+    className="@container mx-auto w-full min-w-0 max-w-2xl rounded-(--ole-radius-floating) border-border" data-stage-specimen="">
+    <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+      <div>
+        <h3 id={titleId} className="text-ui-title font-semibold">一次函数选题</h3>
+        <p className="text-ui-meta text-muted-foreground">八年级数学</p>
+      </div>
+      <Button ref={basketTrigger} size="sm" aria-label={`题篮（${items.length}）`} aria-describedby={basketTotalId}
+        aria-haspopup="dialog" aria-expanded={basket.open} onClick={() => basket.onOpenChange(true)}>
+        <ShoppingBasket aria-hidden="true" />
+        题篮 <span className="tabular-nums">{items.length} 题 · {basketTotal} 分</span>
+      </Button>
+      <p id={basketTotalId} className="sr-only" role="status">题篮合计 {items.length} 题 · {basketTotal} 分</p>
     </header>
     {showVersionControl && <SandboxControls>
       <Button size="sm" variant="outline" onClick={() => {
@@ -139,48 +147,42 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
     </SandboxControls>}
     <div className="min-w-0">
       <SplitReviewPane mode={detail ? "secondary" : "primary"}
-        primary={<div className="grid min-w-0 gap-3 p-1">
-          <div className="grid min-w-0 gap-3 @xl:grid-cols-2">
-            {questions.map((question) => <Card key={question.id} render={<article />} className="min-w-0">
-              <CardHeader className="gap-2 p-4">
+        primary={<div className="min-w-0">
+          <div className="grid min-w-0 divide-y divide-border @lg:grid-cols-2 @lg:divide-x @lg:divide-y-0">
+            {questions.map((question) => <article key={question.id} className="flex min-w-0 flex-col gap-3 px-3 py-3 sm:px-4">
+              <header className="grid min-w-0 gap-1">
+                <h4>
+                  <InlineCitation className="-ms-1 min-h-7 justify-start border-transparent bg-transparent px-1 text-start text-ui-body font-semibold hover:underline"
+                    label={question.title} ref={(element) => { messageLink.current[question.id] = element; }}
+                    onOpen={() => openQuestion(question)} />
+                </h4>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{question.level}</Badge>
-                  <span className="text-sm text-muted-foreground tabular-nums">{question.points} 分</span>
+                  <Badge variant="secondary">{question.level}</Badge>
+                  <span className="text-ui-meta text-muted-foreground tabular-nums">{question.points} 分</span>
                 </div>
-                <CardTitle render={<h2 />}>
-                  <InlineCitation className="text-sm font-semibold" label={question.title}
-                    ref={(element) => { messageLink.current[question.id] = element; }} onOpen={() => openQuestion(question)} />
-                </CardTitle>
-              </CardHeader>
-              <CardPanel className="p-4"><QuestionContent compact question={question} /></CardPanel>
-              <CardFooter className="p-4">
+              </header>
+              <QuestionContent compact question={question} />
+              <footer className="mt-auto pt-1">
                 {isAvailable(question.id) ? <BasketAddButton questionTitle={question.title} added={inBasket(question.id)}
                   onAdd={() => add(question.id)} /> : <AiStateChip tone="warning">题版失效</AiStateChip>}
-              </CardFooter>
-            </Card>)}
+              </footer>
+            </article>)}
           </div>
-          {receipt && <p role="status" className="text-sm">{receipt}</p>}
+          {receipt && <p role="status" className="border-t border-border px-3 py-2.5 text-sm sm:px-4">{receipt}</p>}
         </div>}
-        secondary={detail && <section className="grid min-w-0 gap-3 p-1" aria-label="题目详情">
-          <Card>
-            <CardHeader className="p-4">
-              <header className="agent-controls justify-between gap-3">
-                <h2 ref={heading} tabIndex={-1} className="text-block-title">{detail.title}</h2>
-                <Button size="sm" variant="outline" onClick={() => {
-                  const id = detail.id;
-                  setDetail(undefined);
-                  nextFrame(() => messageLink.current[id]?.focus({ preventScroll: true }));
-                }}>返回原消息</Button>
-              </header>
-            </CardHeader>
-            <CardPanel className="p-4">
-              {isAvailable(detail.id) ? <QuestionContent compact question={detail} /> :
-                <p role="status">该固定题版已失效。请先核对当前可用题版。</p>}
-            </CardPanel>
-            {isAvailable(detail.id) && <CardFooter className="p-4">
-              <BasketAddButton added={inBasket(detail.id)} onAdd={() => add(detail.id)} />
-            </CardFooter>}
-          </Card>
+        secondary={detail && <section className="grid min-w-0 gap-3 px-3 py-3 sm:px-4" aria-label="题目详情">
+          <header className="agent-controls justify-between gap-3">
+            <h4 ref={heading} tabIndex={-1} className="text-ui-body font-semibold">{detail.title}</h4>
+            <Button size="sm" variant="outline" onClick={() => {
+              const id = detail.id;
+              setDetail(undefined);
+              nextFrame(() => messageLink.current[id]?.focus({ preventScroll: true }));
+            }}>返回原消息</Button>
+          </header>
+          {isAvailable(detail.id) ? <>
+            <QuestionContent compact question={detail} />
+            <footer className="pt-1"><BasketAddButton added={inBasket(detail.id)} onAdd={() => add(detail.id)} /></footer>
+          </> : <p role="status">该固定题版已失效。请先核对当前可用题版。</p>}
         </section>} />
     </div>
     <DrawerChannelHost closeLabel="关闭题篮" backLabel="返回题篮" returnFocus={() => basketTrigger.current} renderView={(view) => {
@@ -252,7 +254,7 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
         }}>进入编排</Button>
       </div>
     </div>} />
-  </div>;
+  </Card>;
 }
 
 type FixedVersion = { number: number; order: readonly QuestionId[]; linked: boolean };

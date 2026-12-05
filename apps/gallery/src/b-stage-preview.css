@@ -109,6 +109,10 @@
   .b-stage-action-label { display: none; }
 }
 
+@container specimen-workspace (62rem <= inline-size < 76rem) {
+  .b-stage[data-many-presets] .b-stage-action-label { display: none; }
+}
+
 .b-stage[data-inspector-open] .b-stage-sheet {
   display: grid;
   min-inline-size: 0;

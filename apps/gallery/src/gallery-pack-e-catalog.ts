@@ -188,7 +188,7 @@ const messageExamples = [
 
 const workSurfaceExamples = [
   {
-    id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["BasketTrigger", "Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
+    id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
     aiExports: ["InlineCitation", "AiStateChip"], action: "从题卡加入题篮、核对题数和分值，打开完整题目、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
     history: [{ label: "加入状态交互参考 · Opensource UI", href: "https://opensourceui.in/components/add-to-cart-button" }],
     states: "空篮、全选、部分选择、题版失效、总分与按题数统计的难度分布、详情返回保留选集并回焦",

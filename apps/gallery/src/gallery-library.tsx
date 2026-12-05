@@ -6,7 +6,7 @@ import {
 } from "@ole/ui";
 import {
   AppWindow, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
-  CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListChecks, ListCollapse,
+  CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, FileSpreadsheet, ListChecks, ListCollapse,
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
@@ -77,9 +77,12 @@ function CardMiniature() {
 }
 
 function ButtonMiniature() {
-  return <div className="flex flex-wrap items-center justify-center gap-2">
-    <span className={buttonVariants({ size: "sm" })}><Copy />复制作业链接</span>
-    <span className={buttonVariants({ size: "sm", variant: "outline" })}><Download />下载成绩文件</span>
+  return <div className="grid w-full max-w-64 gap-3 rounded-lg border border-border bg-card p-4 text-left">
+    <span className="flex items-center gap-2 text-ui-body font-medium"><FileSpreadsheet size={16} />sample-grades.csv</span>
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-ui-meta text-muted-foreground">3 条成绩记录</span>
+      <span className={buttonVariants({ size: "sm", variant: "outline" })}><Download />下载</span>
+    </div>
   </div>;
 }
 
