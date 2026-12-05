@@ -1,0 +1,36 @@
+.ole-ai-task-state-chip[data-presentation="activity"][data-state] {
+  display: inline-grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ole-spacing-12);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: start;
+}
+
+.ole-ai-task-state-chip[data-presentation="activity"][data-state] > canvas {
+  inline-size: 64px;
+  block-size: 64px;
+  margin-block-start: 0;
+  color: var(--ole-text-primary);
+}
+
+.ole-ai-task-activity-copy {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  min-inline-size: 0;
+}
+
+.ole-ai-task-activity-label {
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.ole-ai-task-activity-detail {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+}

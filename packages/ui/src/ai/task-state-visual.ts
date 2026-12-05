@@ -6,19 +6,30 @@ import {
 export { chipDurations, chipSizes, chipStates, chipTransition };
 
 type State = typeof chipStates[number];
-type Size = keyof typeof chipSizes;
+export type TaskRenderSize = keyof typeof chipSizes | "activity";
 export type Point = { x: number; y: number; radius: number; alpha: number };
 type Rgba = readonly [number, number, number, number];
 
 const side = chipGridSide;
 const circle = 2 * Math.PI;
 const motion = chipMotion;
-const sizes = Object.keys(chipSizes) as Size[];
+const activitySide = 64;
+const activityGeometry = { origin: 8, step: 12, radius: 4.2, wave: 2, limit: 4 } as const;
+const activityAlphaFloor = 0.5;
+const sizes = ["sm", "md", "activity"] as const;
+
+export function taskRenderSide(size: TaskRenderSize) {
+  return size === "activity" ? activitySide : chipSizes[size];
+}
+
+function geometryFor(size: TaskRenderSize) {
+  return size === "activity" ? activityGeometry : chipGeometry[size];
+}
 const inUnit = (value: number) => Number.isFinite(value) && value >= 0 && value <= 1;
 const positive = (value: number) => Number.isFinite(value) && value > 0;
 const bounds = sizes.map((size) => {
-  const { origin, step, radius, wave, limit } = chipGeometry[size];
-  const box = chipSizes[size];
+  const { origin, step, radius, wave, limit } = geometryFor(size);
+  const box = taskRenderSide(size);
   const last = origin + (side - 1) * step;
   const margin = Math.min(origin, box - last);
   const excursion = (box / 2 - margin) * Math.max(motion.thinkingScale, motion.analyzingScale);
@@ -41,9 +52,9 @@ export const motionOk = chipStates.slice(0, 4).every((state) => positive(chipDur
     motion.generatingFloor, motion.generatingFloor + motion.generatingGain,
   ].every(inUnit) && bounds.every((size) => size.motion);
 
-export function makeFrame(state: State, size: Size, phase: number | null): Point[] {
-  const { origin, step, radius, wave } = chipGeometry[size];
-  const center = chipSizes[size] / 2;
+export function makeFrame(state: State, size: TaskRenderSize, phase: number | null): Point[] {
+  const { origin, step, radius, wave } = geometryFor(size);
+  const center = taskRenderSide(size) / 2;
   const active = motionOk && phase !== null && inUnit(phase);
   const p = active ? phase : 0;
   const q = (1 - Math.cos(circle * p)) / 2;
@@ -79,7 +90,9 @@ export function makeFrame(state: State, size: Size, phase: number | null): Point
     return {
       x: center + (origin + col * step - center) * scale,
       y: center + (origin + row * step - center) * scale + displacement,
-      radius, alpha,
+      radius,
+      // Preserve the inherited wave, with more visible body dots at presentation scale.
+      alpha: size === "activity" && alpha > 0 ? activityAlphaFloor + (1 - activityAlphaFloor) * alpha : alpha,
     };
   });
 }
@@ -137,13 +150,14 @@ export function parseColor(value: string): Rgba | undefined {
   if (channels.every(inUnit) && channels[3] > 0) return channels;
 }
 
-export function resolveInk(canvas: HTMLCanvasElement, state: State): string | undefined {
+export function resolveInk(canvas: HTMLCanvasElement, state: State, size: TaskRenderSize = "sm"): string | undefined {
   const view = canvas.ownerDocument.defaultView;
   if (!view?.CSS?.supports) return;
   const scope = canvas.closest('[data-ole-context="light"],[data-ole-context="dark"],[data-ole-context="paperForcedLight"]')
     ?.getAttribute("data-ole-context") as keyof typeof chipColors | null | undefined;
   const palette = chipColors[scope ?? "root"];
-  const role = state === "completed" ? "success" : state === "awaiting_human" ? "foreground" : "accent";
+  const role = size === "activity" || state === "awaiting_human" ? "foreground"
+    : state === "completed" ? "success" : "accent";
   const style = view.getComputedStyle(canvas);
   const matches = (value: string, expected: Rgba) => view.CSS.supports("color", value) &&
     parseColor(value)?.every((channel, i) => Math.abs(channel - expected[i]! / (i === 3 ? 1 : 255)) <= 1 / 255 + Number.EPSILON);

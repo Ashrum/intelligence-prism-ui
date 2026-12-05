@@ -22,6 +22,7 @@ export type ExecutionTraceSectionProps = ComponentProps<"div"> & { label?: React
 export interface ExecutionTraceProps extends ExecutionTraceStripProps {
   state: ExecutionTraceState;
   variant?: TraceProps["variant"];
+  showState?: boolean;
   children?: ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
@@ -57,7 +58,7 @@ function TracePlan({ label: _label, ...props }: ExecutionTraceSectionProps) {
 }
 
 function ExecutionTraceView({
-  state, title, primary, status, history, summary, children, variant = "card",
+  state, title, primary, status, history, summary, children, variant = "card", showState = true,
   open: controlledOpen, defaultOpen, onOpenChange, className,
 }: ExecutionTraceProps) {
   const [localOpen, setLocalOpen] = useState(defaultOpen ?? false);
@@ -98,7 +99,7 @@ function ExecutionTraceView({
   return <section data-slot="ai-execution-trace" data-state={state} className={cn("min-w-0", className)}>
     <Trace variant={variant} open={open} onOpenChange={changeOpen}
       title={<Strip title={title} primary={primary} history={history}
-        status={status ?? (primary ? undefined : stateLabels[state])}
+        status={status ?? (primary || !showState ? undefined : stateLabels[state])}
         summary={state === "completed" ? summary : undefined} />}>
       {sections.length ? panels : null}
     </Trace>

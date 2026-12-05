@@ -1,7 +1,7 @@
 import { Button } from "@ole/ui";
 import { FileText, Paperclip, X } from "@ole/ui/icons";
 import {
-  AgentMessage, AiStateChip, ExecutionTrace, PromptComposer, ToolCallCard,
+  AgentMessage, AiStateChip, AiTaskStateChip, ExecutionTrace, PromptComposer, ToolCallCard,
   type AgentAttemptIdentity, type AgentRunProjection, type AiTaskStateChipState, type ToolCallState,
 } from "@ole/ui/ai";
 import { useRef, useState } from "react";
@@ -119,6 +119,17 @@ const traceLabels = {
   stopped: "已停止",
 } as const;
 type TraceScenario = keyof typeof traceLabels;
+const traceDetails: Record<TraceScenario, string> = {
+  thinking: "明确项目要点与待确认事项的交付范围。",
+  retrieving: "查找项目材料里有关桌面交互和附件恢复的段落。",
+  analyzing: "区分已知的交付要求和待决定的发送规则。",
+  generating: "把已找到的项目范围与风险写入当前回复。",
+  awaiting_human: "默认发送键需要负责人确认，已整理内容可读。",
+  completed: "已梳理项目范围、附件失败风险及发送键待确认项。",
+  running: "已确认运行，当前阶段还没有信息。",
+  history: "此前的项目梳理结果。",
+  stopped: "已停止推进，保留当前回复。",
+};
 
 function primaryState(scenario: TraceScenario): AiTaskStateChipState | null {
   if (scenario === "history") return "completed";
@@ -138,7 +149,7 @@ function projectTrace(scenario: TraceScenario): AgentRunProjection {
 }
 
 export function ExecutionTraceExperience() {
-  const [scene, setScene] = useState<TraceScenario>("generating");
+  const [scene, setScene] = useState<TraceScenario>("retrieving");
   const [open, setOpen] = useState(false);
   const projection = projectTrace(scene);
   const completed = scene === "completed" || scene === "history";
@@ -155,9 +166,16 @@ export function ExecutionTraceExperience() {
       <AgentMessage.Body><p>{projectPrompt}</p><ProjectAttachment /></AgentMessage.Body>
     </AgentMessage>
     <div className="agent-execution-assistant">
-      <ExecutionTrace state={displayState} primary={projection.primary} open={open} onOpenChange={setOpen}
-        title={projection.primary ? "执行过程" : traceLabels[scene]}
-        summary={completed ? "已梳理项目范围、附件失败风险及发送键待确认项。" : undefined}>
+      <div data-agent-trace-activity="">
+        {projection.primary ? <AiTaskStateChip key={projection.primary.key} {...projection.primary.props}
+          presentation={scene === "history" ? "chip" : "activity"}
+          detail={scene === "history" ? undefined : traceDetails[scene]} /> : <div className="grid gap-1">
+            <p className="font-medium">{traceLabels[scene]}</p>
+            <p className="text-sm text-muted-foreground">{traceDetails[scene]}</p>
+          </div>}
+      </div>
+      <ExecutionTrace state={displayState} variant="subtle" showState={false}
+        open={open} onOpenChange={setOpen} title={open ? "收起过程" : "查看过程"}>
         <ExecutionTrace.Reasoning>
           <p>先读取附件中的任务边界，再区分已明确的要求和需要负责人确认的选择。</p>
         </ExecutionTrace.Reasoning>

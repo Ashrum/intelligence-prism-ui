@@ -4,7 +4,7 @@ import {
 } from "@ole/ui";
 import { ArrowLeft, ChevronDown, Paperclip } from "@ole/ui/icons";
 import {
-  AgentMessage, ApprovalGate, ConfidenceBadge, ExecutionTrace, PromptComposer, PromptSuggestions, ToolCallCard,
+  AgentMessage, AiTaskStateChip, ApprovalGate, ConfidenceBadge, ExecutionTrace, PromptComposer, PromptSuggestions, ToolCallCard,
   type AgentAttemptIdentity, type AgentConfirmationIdentity, type ApprovalDecision, type ApprovalGateIntent, type BlastRadiusItem,
 } from "@ole/ui/ai";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -113,7 +113,10 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
   density: OleDensity;
   themeSelector: ReactNode;
 }) {
-  const [run, setRun] = useState(() => makeSnapshot(0, "completed"));
+  const [run, setRun] = useState(() => {
+    const state = new URLSearchParams(window.location.search).get("state");
+    return makeSnapshot(0, samplePhases.find((phase) => phase === state) ?? "retrieving");
+  });
   const [previous, setPrevious] = useState<readonly ProjectRun[]>([]);
   const [draft, setDraft] = useState("");
   const [sendKey, setSendKey] = useState<"desktop" | "mod-enter">("desktop");
@@ -233,10 +236,17 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
           <div className="project-workspace-answer">
             <AgentMessage variant="default" author={<AgentMessage.Header>OLE Agent</AgentMessage.Header>}>
               <AgentMessage.Body className="project-workspace-answer-body">
-                <ExecutionTrace state={traceState} variant="subtle" title="执行过程" primary={projection.primary}
-                  status={run.phase === "completed" ? undefined : run.phase === "stopped" ? "已停止 · " + description : description}
-                  summary={run.phase === "completed" && !run.decision ? "三项要点" : undefined}
-                  open={traceOpen} onOpenChange={setTraceOpen}>
+                <div data-project-activity="" className="project-workspace-activity">
+                  {projection.primary
+                    ? <AiTaskStateChip key={projection.primary.key} {...projection.primary.props} presentation="activity"
+                        detail={run.decision ? undefined : description} />
+                    : <div className="grid gap-1">
+                        <p className="font-medium">{phaseFacts[run.phase].label}</p>
+                        <p className="text-sm text-muted-foreground">{description}</p>
+                      </div>}
+                </div>
+                <ExecutionTrace state={traceState} variant="subtle" title={traceOpen ? "收起过程" : "查看过程"}
+                  showState={false} open={traceOpen} onOpenChange={setTraceOpen}>
                   <ExecutionTrace.Reasoning>
                     项目材料将桌面端通用交互列为首期。附件恢复是实施风险，默认快捷键属于需要人工确认的偏好。
                   </ExecutionTrace.Reasoning>

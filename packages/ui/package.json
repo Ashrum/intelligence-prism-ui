@@ -40,7 +40,8 @@
     "./styles/tokens.css": "./styles/tokens.css",
     "./styles/theme-workbench.css": "./styles/theme-workbench.css",
     "./styles/ruler.css": "./styles/ruler.css",
-    "./styles/ai-task-state-chip.css": "./styles/ai-task-state-chip.css"
+    "./styles/ai-task-state-chip.css": "./styles/ai-task-state-chip.css",
+    "./styles/ai-task-state-activity.css": "./styles/ai-task-state-activity.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

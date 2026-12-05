@@ -1,7 +1,7 @@
 import { ChipClock } from "./task-state-clock.js";
 import {
-  blendFrame, chipDurations, chipSizes, chipTransition, geometryOk, makeFrame, motionOk, resolveInk,
-  type chipStates,
+  blendFrame, chipDurations, chipTransition, geometryOk, makeFrame, motionOk, resolveInk, taskRenderSide,
+  type chipSizes, type chipStates, type TaskRenderSize,
 } from "./task-state-visual.js";
 
 export type TaskState = (typeof chipStates)[number];
@@ -16,7 +16,7 @@ export class TaskStateRenderer {
 
   intersecting = false;
   private state: TaskState | undefined;
-  private size: ChipSize = "sm";
+  private size: TaskRenderSize = "sm";
   private auto = false;
   private origin = 0;
   private pausedAt: number | undefined;
@@ -42,12 +42,12 @@ export class TaskStateRenderer {
     return this.auto && motionOk && this.clock.motionAllowed;
   }
 
-  update(state: TaskState | undefined, size: ChipSize, auto: boolean) {
+  update(state: TaskState | undefined, size: TaskRenderSize, auto: boolean) {
     const time = this.clock.now();
     const stationary = this.auto !== auto;
     this.auto = auto;
     if (this.size !== size) {
-      const ratio = chipSizes[size] / chipSizes[this.size];
+      const ratio = taskRenderSide(size) / taskRenderSide(this.size);
       const scale = (frame: Frame) => frame.map(({ x, y, radius, alpha }) =>
         ({ x: x * ratio, y: y * ratio, radius: radius * ratio, alpha }));
       if (this.last) this.last = scale(this.last);
@@ -94,11 +94,11 @@ export class TaskStateRenderer {
       return;
     }
     try {
-      const side = chipSizes[this.size];
+      const side = taskRenderSide(this.size);
       const context = this.context ??= canvas.getContext("2d") ?? undefined;
       if (!context || context.isContextLost?.()) return this.fail();
       if (this.setup) {
-        const ink = resolveInk(canvas, state);
+        const ink = resolveInk(canvas, state, this.size);
         if (!ink) return this.fail();
         const pixels = Math.round(side * this.clock.dpr);
         if (canvas.width !== pixels) canvas.width = pixels;
