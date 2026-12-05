@@ -114,7 +114,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   </RulerSheet>;
 
   return <div className="b-stage" data-specimen-stage="" data-visual-scope="stage"
-    data-many-presets={Object.keys(stageStates[id]).length > 6 || undefined}
+    data-many-presets={Object.keys(stageStates[id]).length >= 6 || undefined}
     data-inspector-open={detail?.inspectorOpen}>
     <div className="b-stage-control-row" data-visual-scope="chrome" data-specimen-toolbar=""
       role="group" aria-label="预览画布工具栏">
