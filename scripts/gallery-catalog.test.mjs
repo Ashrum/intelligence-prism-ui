@@ -31,11 +31,15 @@ test("the Agent cards retain the original routes while each batch adds its inten
   assert.deepEqual(agentExperienceExamples.map(({ id }) => id),
     ["ai-prompt-suggestions", "ai-confidence-badge", "ai-sources-bar", "ai-stage-artifact-shell"]);
   assert.deepEqual(agentExperienceVariantFor("ai-message-scroller")?.aiExports, ["AgentThread", "AgentMessage"]);
-  assert.deepEqual(agentExperienceVariantFor("ai-message")?.aiExports, ["AgentMessage"]);
+  assert.deepEqual(agentExperienceVariantFor("ai-message")?.aiExports, ["AgentMessage", "Trace", "EvidencePopover", "PromptComposer"]);
   assert.equal(agentExperienceVariantFor("ai-prompt-suggestions"), undefined);
-  assert.equal(agentExperienceVariantFor("ai-composer")?.aiExports?.[0], "PromptComposer");
-  assert.equal(agentExperienceVariantFor("ai-trace")?.aiExports?.[0], "ExecutionTrace");
-  assert.deepEqual(agentExperienceVariantFor("ai-tool")?.aiExports, ["ToolCallCard"]);
+  assert.deepEqual(agentExperienceExamples.find(({ id }) => id === "ai-prompt-suggestions")?.aiExports,
+    ["PromptSuggestions", "PromptComposer"]);
+  assert.deepEqual(agentExperienceVariantFor("ai-composer")?.aiExports, ["PromptComposer", "AgentMessage"]);
+  assert.deepEqual(agentExperienceVariantFor("ai-trace")?.aiExports,
+    ["ExecutionTrace", "Trace", "SourcesBar", "EvidencePopover", "AgentMessage"]);
+  assert.deepEqual(agentExperienceVariantFor("ai-tool")?.aiExports,
+    ["ToolCallCard", "CodeBlock", "Trace", "SourcesBar", "EvidencePopover"]);
   assert.ok(agentExperienceVariantFor("ai-confirmation")?.aiExports?.includes("ApprovalGate"));
   assert.ok(agentExperienceVariantFor("ai-inline-citation")?.aiExports?.includes("EvidencePopover"));
   assert.equal(agentExperienceVariantFor("ai-confidence-badge"), undefined);

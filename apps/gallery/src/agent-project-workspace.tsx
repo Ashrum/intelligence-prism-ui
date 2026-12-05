@@ -1,110 +1,136 @@
 import {
   Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Menu, MenuItem, MenuPopup, MenuTrigger, PortalScope,
-  type OleDensity,
+  Tooltip, TooltipPopup, TooltipTrigger, type OleDensity,
 } from "@ole/ui";
-import { ArrowLeft, ChevronDown, Paperclip } from "@ole/ui/icons";
+import { ArrowLeft, FileText, X } from "@ole/ui/icons";
+import { Ellipsis, Pencil } from "lucide-react";
 import {
-  AgentMessage, AiTaskStateChip, ApprovalGate, ConfidenceBadge, ExecutionTrace, PromptComposer, PromptSuggestions, ToolCallCard,
-  type AgentAttemptIdentity, type AgentConfirmationIdentity, type ApprovalDecision, type ApprovalGateIntent, type BlastRadiusItem,
+  AgentMessage, AgentThread, ApprovalGate, ConfidenceBadge, ExecutionTrace, PromptComposer, ToolCallCard,
+  type AgentActionView, type AgentAttemptIdentity, type AgentConfirmationIdentity, type AgentMessageAction,
+  type ApprovalDecision, type ApprovalGateIntent, type BlastRadiusItem, type MessageScrollerHandle,
 } from "@ole/ui/ai";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   advanceRun, attemptFor, decisionText, isActivePhase, makeSnapshot, makeSubmission,
-  materialName, materialSize, phaseFacts, projectFindings, projectRunView, resumeRun, samplePhases, stepDelay, stopRun,
-  type ProjectRun, type SamplePhase,
+  materialName, phaseFacts, projectFindings, resumeRun, samplePhases, stepDelay, stopRun,
+  type ProjectAttachment, type ProjectRun, type SamplePhase,
 } from "./agent-project-flow";
 import { ProjectEvidence } from "./agent-evidence-demo";
+import { AgentPlanDemo, projectPlanSteps } from "./agent-plan-demo";
 import "./agent-project-workspace.css";
 
-const mentions = [{ id: "project-material", label: materialName, insertText: "@" + materialName + " " }];
+// Layout reference: shadcn/ui Base AI Elements, apps/v4/examples/base/chat-demo.tsx
+// and prompt-input-demo.tsx at 28ec0d7ad085fac9a03605318684cc8faa29917b (MIT).
+const mentions = [{ id: "project-material", label: materialName, insertText: "@" + materialName }];
 const commands = [
   { id: "summary", label: "总结", insertText: "请总结项目材料中的关键范围并列出待确认事项：" },
   { id: "compare", label: "对比", insertText: "请对比 Enter 与 ⌘/Ctrl + Enter 两种发送方式：" },
 ];
-const starter = [{ id: "shortcut", label: "复核发送与换行规则" }];
+const sampleAttachment = { id: "project-material", name: materialName };
+const replyTitle = "桌面端首期交付";
+const replyIntro = "这份材料建议先聚焦桌面端核心链路，收口通用交互，再接入业务上下文。";
+
 const approvalDecisions = [
   { id: "adopt-shortcut", label: "采用组合键", intent: "primary" },
   { id: "keep-current", label: "保持现状", intent: "secondary" },
 ] as const satisfies readonly ApprovalDecision[];
 
 const approvalImpact = [
-  { id: "draft-editor", target: "当前演示会话的使用者", effect: "输入框改用组合键发送；普通 Enter 换行。", severity: "info" },
-  { id: "editing-content", target: "草稿与历史消息", effect: "内容保留，其他会话仍按自己的发送设置运行。", severity: "info" },
+  { id: "draft-editor", target: "当前演示会话", effect: "仅改变发送热键，历史和草稿保留。", severity: "info" },
 ] as const satisfies readonly BlastRadiusItem[];
+
+interface ProjectDraft {
+  text: string;
+  attachments: readonly ProjectAttachment[];
+}
+
+type ConversationRow = { id: string; speaker: "person" | "agent"; run: ProjectRun };
 
 function shortcutConfirmation(attempt: AgentAttemptIdentity): AgentConfirmationIdentity {
   return { run: attempt.run, confirmationId: "project-send-shortcut", version: "v1" };
 }
 
-function MaterialLabel({ metadata = false }: { metadata?: boolean }) {
-  return <span className="project-material-label">
-    <Paperclip className="size-3.5 shrink-0" /><span>{materialName}</span>
-    {metadata && <span className="text-muted-foreground tabular-nums">{materialSize}</span>}
+function FileChip({ file, remove }: { file: ProjectAttachment; remove?: () => void }) {
+  return <span className="project-file-chip">
+    <FileText className="size-3.5 shrink-0" /><span>{file.name}</span>
+    {remove && <Button type="button" size="icon-xs" variant="ghost" aria-label={"移除 " + file.name}
+      onClick={remove}><X /></Button>}
   </span>;
 }
 
-function ProjectResult({ count, references = false }: { count: number; references?: boolean }) {
-  return <div className="project-workspace-findings">
-    {projectFindings.slice(0, count).map(({ id, label, text }) => <div key={id} data-project-finding={id}>
-      <p className="project-workspace-result-line">
+function ProjectResult({ count }: { count: number }) {
+  const points = projectFindings.slice(1, count);
+  return <div className="project-response" data-project-response="">
+    <h2>{replyTitle}</h2>
+    <p data-project-finding="scope">{replyIntro}{" "}<ProjectEvidence /></p>
+    {!!points.length && <ul>
+      {points.map(({ id, label, text }) => <li key={id} data-project-finding={id}>
         <strong>{label}。</strong>{text}{" "}
-        {references && id === "scope" && <ProjectEvidence />}
-        {references && id === "risk" && <ConfidenceBadge level="hypothesis" label="待实测"
-          detail="材料明确要求支持重试，但样例未提供实际弱网重试记录。" />}
-      </p>
-    </div>)}
+        {id === "risk" && <ConfidenceBadge level="hypothesis" label="待实测"
+          detail="样例没有提供弱网重试记录。" />}
+      </li>)}
+    </ul>}
   </div>;
 }
 
-function ProjectTool({ phase }: Pick<ProjectRun, "phase">) {
-  const source = <ToolCallCard.Input>{materialName}</ToolCallCard.Input>;
-  if (phase === "retrieving") {
-    return <ToolCallCard state="running" title="查阅项目资料" stateLabel="读取样例摘要"
-      input={source} />;
-  }
-  if (phase === "analyzing") {
-    return <ToolCallCard state="output-available" title="项目资料" stateLabel="两项线索可读"
-      input={source}
-      output={<ToolCallCard.Output>已定位桌面首期范围与弱网附件恢复要求。</ToolCallCard.Output>} />;
-  }
-  if (phase === "generating") {
-    return <ToolCallCard state="error" title="附件重试记录" stateLabel="缺少记录"
-      input={<ToolCallCard.Input>用于核对弱网下实际的就地重试结果。</ToolCallCard.Input>}
-      error={<ToolCallCard.Error>例中没有重试记录，回复仅引用项目材料的恢复要求。</ToolCallCard.Error>} />;
-  }
-  return null;
+function ProjectTool({ run }: { run: ProjectRun }) {
+  if (run.phase === "thinking" || (!run.partCount && run.phase === "stopped")) return null;
+  if (run.phase === "generating") return <div className="project-tool">
+    <ToolCallCard state="error" title="附件重试记录" stateLabel="缺少记录" variant="subtle"
+      error={<ToolCallCard.Error>样例没有提供重试记录。已保留项目材料中的恢复要求。</ToolCallCard.Error>} />
+  </div>;
+  if (run.phase === "retrieving") return <div className="project-tool">
+    <ToolCallCard state="running" title="读取项目材料" stateLabel="读取中" variant="subtle"
+      input={<ToolCallCard.Input>{materialName}</ToolCallCard.Input>} />
+  </div>;
+  return <ToolCallCard className="project-tool" state="output-available" title="读取项目材料"
+    stateLabel="资料摘要" tone="neutral" variant="subtle"
+    output={<ToolCallCard.Output label={materialName}>
+      <p>交付范围：{projectFindings[0]!.text}</p>
+      <p>附件恢复：{projectFindings[1]!.text}</p>
+    </ToolCallCard.Output>} />;
 }
 
-function Question({ request, steer }: Pick<ProjectRun, "request" | "steer">) {
-  return <AgentMessage variant="conversation" align="end" aria-label="你的问题"
-    author={<AgentMessage.Header>你</AgentMessage.Header>}>
-    <AgentMessage.Body className="project-workspace-question">
-      <p className="whitespace-pre-wrap">{request}</p>
-      <MaterialLabel metadata />
-      {steer && <p className="text-xs text-muted-foreground">补充方向　{steer}</p>}
+function Question({ run }: { run: ProjectRun }) {
+  return <AgentMessage variant="conversation" align="end" aria-label="提问">
+    <AgentMessage.Body>
+      <p className="whitespace-pre-wrap">{run.request}</p>
+      {!!run.attachments.length && <div className="project-question-files">
+        {run.attachments.map((file) => <FileChip file={file} key={file.id} />)}
+      </div>}
+      {run.steer && <p className="text-sm whitespace-pre-wrap">{run.steer}</p>}
     </AgentMessage.Body>
   </AgentMessage>;
 }
 
-function PreviousReplies({ history }: { history: readonly ProjectRun[] }) {
-  if (!history.length) return null;
-  return <Collapsible className="project-workspace-history">
-    <CollapsibleTrigger render={<Button size="sm" variant="ghost" />}>历史回复（{history.length}）</CollapsibleTrigger>
-    <CollapsiblePanel className="ease-(--ole-motion-easing-standard) motion-reduce:transition-none">
-      {history.map((entry) => <article key={entry.id} className="project-workspace-previous">
-        <p className="text-sm font-medium">{entry.request}</p>
-        <ExecutionTrace.Strip title="核心要点梳理" primary={projectRunView(entry, true).primary}
-          status={entry.phase === "stopped" ? "已停止" : undefined} history />
-        <ProjectResult count={entry.partCount} />
-      </article>)}
-    </CollapsiblePanel>
-  </Collapsible>;
+function phaseTitle(run: ProjectRun) {
+  if (run.phase === "completed" || run.phase === "awaiting_human") return "查看过程";
+  return phaseFacts[run.phase].label;
 }
 
-function phaseDescription(run: ProjectRun) {
-  if (run.phase === "completed" && run.decision) return decisionText(run.decision);
-  if (run.phase === "stopped" && run.partCount) return "已保留部分回复，可从原进度继续。";
-  return phaseFacts[run.phase].detail;
+function ProjectResponse({ run, actions, onResume, children }: {
+  run: ProjectRun;
+  actions?: ReactNode;
+  onResume?: () => void;
+  children?: ReactNode;
+}) {
+  const display = run.phase === "completed" || run.phase === "stopped" ? run.phase : "running";
+  const plan = projectPlanSteps(run.phase, run.resumePhase);
+  return <AgentMessage variant="conversation" align="start" aria-label="回复" messageActions={actions}>
+    <AgentMessage.Body className="project-agent-body">
+      <div className="project-trace-strip">
+        <ExecutionTrace state={display} title={phaseTitle(run)} variant="subtle" showState={false}>
+          <ExecutionTrace.Reasoning>先区分已给出的范围与风险，再单独记录需要用户决定的发送规则。</ExecutionTrace.Reasoning>
+          <ExecutionTrace.Plan><AgentPlanDemo steps={plan} /></ExecutionTrace.Plan>
+        </ExecutionTrace>
+        {run.phase === "stopped" && onResume && <Button type="button" size="xs" variant="outline"
+          onClick={onResume}>继续生成</Button>}
+        <ProjectTool run={run} />
+      </div>
+      {run.partCount > 0 && <ProjectResult count={run.partCount} />}
+      {children}
+    </AgentMessage.Body>
+  </AgentMessage>;
 }
 
 export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector }: {
@@ -115,23 +141,29 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
 }) {
   const [run, setRun] = useState(() => {
     const state = new URLSearchParams(window.location.search).get("state");
-    return makeSnapshot(0, samplePhases.find((phase) => phase === state) ?? "retrieving");
+    return makeSnapshot(0, samplePhases.find((phase) => phase === state) ?? "completed");
   });
-  const [previous, setPrevious] = useState<readonly ProjectRun[]>([]);
-  const [draft, setDraft] = useState("");
+  const [history, setHistory] = useState<readonly ProjectRun[]>([]);
+  const [draft, setDraft] = useState<ProjectDraft>({ text: "", attachments: [sampleAttachment] });
+  const [edit, setEdit] = useState<ProjectDraft>();
+  const [feedback, setFeedback] = useState("");
   const [sendKey, setSendKey] = useState<"desktop" | "mod-enter">("desktop");
-  const [traceOpen, setTraceOpen] = useState(false);
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const nextRun = useRef(0);
-  const inputRegion = useRef<HTMLElement>(null);
+  const nextFile = useRef(0);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const thread = useRef<MessageScrollerHandle>(null);
+  const upload = useRef<HTMLInputElement>(null);
 
   const active = isActivePhase(run.phase);
   const waiting = run.phase === "awaiting_human";
   const attempt = attemptFor(run);
   const confirmation = shortcutConfirmation(attempt);
-  const projection = projectRunView(run);
-  const description = phaseDescription(run);
-  const traceState = run.phase === "stopped" || run.phase === "completed" ? run.phase : "running";
+  const composing = edit ?? draft;
+  const rows = [...history, run].flatMap<ConversationRow>((entry) => [
+    { id: "person-" + entry.id, speaker: "person", run: entry },
+    { id: "reply-" + entry.id, speaker: "agent", run: entry },
+  ]);
 
   useEffect(() => {
     const delay = stepDelay(run);
@@ -145,9 +177,8 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
       const id = window.location.hash.slice(1);
       if (id !== "contract-flow" && id !== "contract-composer") return;
       const section = document.getElementById(id);
-      const target = id === "contract-composer" ? section?.querySelector("textarea") ?? section : section;
-      section?.scrollIntoView({ block: "start" });
-      target?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "nearest" });
+      (id === "contract-composer" ? input.current : section)?.focus({ preventScroll: true });
     }
     const frame = window.requestAnimationFrame(landOnSection);
     window.addEventListener("hashchange", landOnSection);
@@ -157,18 +188,33 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     };
   }, []);
 
+  useLayoutEffect(() => { thread.current?.scrollToEnd(); }, [run.id]);
+
+  function changeDraft(update: (current: ProjectDraft) => ProjectDraft) {
+    if (edit) setEdit((current) => current && update(current));
+    else setDraft(update);
+  }
+
   function chooseSample(phase: SamplePhase) {
-    setRun(makeSnapshot(++nextRun.current, phase));
-    setTraceOpen(false);
+    setRun({ ...makeSnapshot(++nextRun.current, phase), playing: isActivePhase(phase) });
+    setFeedback("");
+  }
+
+  function addFiles(list: FileList | null) {
+    if (!list?.length) return;
+    const attachments = Array.from(list, (file) => ({ id: "file-" + ++nextFile.current, name: file.name }));
+    changeDraft((current) => ({ ...current, attachments: [...current.attachments, ...attachments] }));
   }
 
   function submit(text: string) {
-    const question = text.trim();
-    if (!question || active || waiting) return;
-    if (run.partCount) setPrevious((entries) => [...entries, run]);
-    setRun(makeSubmission(++nextRun.current, question));
-    setDraft((current) => current === text || current.trim() === text ? "" : current);
-    setTraceOpen(false);
+    const request = text.trim();
+    if (!request || active || waiting) return;
+    if (!edit) setHistory((entries) => [...entries, run]);
+    setRun(makeSubmission(++nextRun.current, request, composing.attachments));
+    if (edit) setEdit(undefined);
+    else setDraft((current) => current.text === text ? { text: "", attachments: [] } : current);
+    setFeedback("");
+    input.current?.focus({ preventScroll: true });
   }
 
   function targetMatches(current: ProjectRun, target: AgentAttemptIdentity) {
@@ -185,7 +231,7 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     if (!text.trim() || !active || !targetMatches(run, target)) return;
     setRun((current) => targetMatches(current, target) && isActivePhase(current.phase)
       ? { ...current, steer: text.trim() } : current);
-    setDraft((current) => current === text || current.trim() === text ? "" : current);
+    setDraft((current) => current.text === text ? { ...current, text: "" } : current);
   }
 
   function decide({ id, target }: ApprovalGateIntent) {
@@ -199,124 +245,122 @@ export function AgentProjectWorkspace({ checkHref, theme, density, themeSelector
     if (adopt) setSendKey("mod-enter");
   }
 
+  function messageActions(entry: ProjectRun) {
+    if (isActivePhase(entry.phase) || !entry.partCount) return undefined;
+    const current = entry.id === run.id;
+    const source = { conversationId: attempt.run.conversationId, branchId: attempt.run.branchId, messageId: "reply-" + entry.id };
+    const actions: AgentActionView<AgentMessageAction>[] = [
+      { intent: { kind: "copy", source }, label: "复制回复", availability: "enabled" },
+    ];
+    if (current && !waiting) actions.push({
+      intent: { kind: "regenerate-message", source, sourceVersion: "1" }, label: "重新生成", availability: "enabled",
+    });
+    return <AgentMessage.Actions actions={actions} onAction={async (intent) => {
+      if (intent.source.messageId !== source.messageId) return;
+      if (intent.kind === "copy") {
+        try {
+          const points = projectFindings.slice(1, entry.partCount).map(({ label, text }) => label + "：" + text);
+          await navigator.clipboard.writeText([replyTitle, replyIntro, ...points].join("\n"));
+          setFeedback("已复制回复");
+        } catch {
+          setFeedback("复制失败");
+        }
+      } else if (current && !waiting) {
+        setRun(makeSubmission(++nextRun.current, entry.request, entry.attachments));
+        setFeedback("");
+      }
+    }} domainActions={current && !waiting && <Tooltip>
+      <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" aria-label="编辑原消息"
+        onClick={() => {
+          setEdit({ text: entry.request, attachments: entry.attachments });
+          input.current?.focus({ preventScroll: true });
+        }} />}>
+        <Pencil className="size-4" />
+      </TooltipTrigger>
+      <TooltipPopup>编辑原消息</TooltipPopup>
+    </Tooltip>} />;
+  }
+
+  const approval = (waiting || run.decision) && <ApprovalGate title="采用 ⌘/Ctrl + Enter 发送？"
+    state={waiting ? "pending" : run.decision === "approve" ? "accepted" : "rejected"}
+    statusLabel={waiting ? "待确认" : "已记录"} target={confirmation} blastRadius={waiting ? approvalImpact : undefined}
+    decisions={approvalDecisions} onDecision={decide} announcement="off">
+    {waiting ? <Collapsible>
+      <CollapsibleTrigger render={<Button size="xs" variant="ghost" />}>查看前后差异</CollapsibleTrigger>
+      <CollapsiblePanel className="motion-reduce:transition-none">
+        <ApprovalGate.Diff>
+          <p>当前：{sendKey === "desktop" ? "桌面 Enter 发送，Shift + Enter 换行。" : "⌘/Ctrl + Enter 发送，Enter 换行。"}</p>
+          <p>拟采用：⌘/Ctrl + Enter 发送，Enter 换行。</p>
+        </ApprovalGate.Diff>
+      </CollapsiblePanel>
+    </Collapsible> : run.decision && <p data-project-decision={run.decision}>{decisionText(run.decision)}</p>}
+  </ApprovalGate>;
+
   return <div data-agent-project-workspace="" data-project-phase={run.phase} data-ole-context={theme}
-    data-ole-density={density} className="project-workspace">
+    data-ole-density={density} className="project-chat">
     <PortalScope container={portalHost} oleContext={theme} oleDensity={density}>
-      <header className="project-workspace-bar">
-        <div className="project-workspace-bar-inner">
-          <Button size="sm" variant="ghost" render={<a href="/?group=agent" />}>
-            <ArrowLeft />返回画廊
-          </Button>
-          <div className="project-workspace-tools">
-            <Menu>
-              <MenuTrigger render={<Button size="sm" variant="ghost" />}>阶段样例<ChevronDown /></MenuTrigger>
-              <MenuPopup align="end" aria-label="选择任务样例">
-                {samplePhases.map((phase) => <MenuItem key={phase} onClick={() => chooseSample(phase)}>
-                  {phaseFacts[phase].label}
-                </MenuItem>)}
-              </MenuPopup>
-            </Menu>
-            {themeSelector}
-            <Button size="sm" variant="ghost" render={<a href={checkHref} />}>契约检查</Button>
-          </div>
+      <header className="project-chat-bar">
+        <div className="project-chat-title">
+          <Button size="icon-sm" variant="ghost" aria-label="返回画廊" render={<a href="/?group=agent" />}><ArrowLeft /></Button>
+          <h1>项目材料</h1>
+        </div>
+        <div className="project-chat-menu">
+          {themeSelector}
+          <Menu>
+            <MenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label="阶段样例" />}>
+              <Ellipsis aria-hidden="true" />
+            </MenuTrigger>
+            <MenuPopup align="end" aria-label="选择任务样例">
+              {samplePhases.map((phase) => <MenuItem key={phase} onClick={() => chooseSample(phase)}>
+                {phaseFacts[phase].label}
+              </MenuItem>)}
+            </MenuPopup>
+          </Menu>
+          <Button size="xs" variant="ghost" render={<a href={checkHref} />}>契约检查</Button>
         </div>
       </header>
-
-      <main className="project-workspace-reading">
-        <header className="project-workspace-heading">
-          <div>
-            <h1>项目材料梳理</h1>
-            <p>提炼首期范围、附件失败风险和待决的发送快捷键。</p>
-          </div>
-        </header>
-
-        <PreviousReplies history={previous} />
-        <section id="contract-flow" tabIndex={-1} aria-label="项目材料对话" className="project-workspace-flow">
-          <Question request={run.request} steer={run.steer} />
-          <div className="project-workspace-answer">
-            <AgentMessage variant="default" author={<AgentMessage.Header>OLE Agent</AgentMessage.Header>}>
-              <AgentMessage.Body className="project-workspace-answer-body">
-                <div data-project-activity="" className="project-workspace-activity">
-                  {projection.primary
-                    ? <AiTaskStateChip key={projection.primary.key} {...projection.primary.props} presentation="activity"
-                        detail={run.decision ? undefined : description} />
-                    : <div className="grid gap-1">
-                        <p className="font-medium">{phaseFacts[run.phase].label}</p>
-                        <p className="text-sm text-muted-foreground">{description}</p>
-                      </div>}
-                </div>
-                <ExecutionTrace state={traceState} variant="subtle" title={traceOpen ? "收起过程" : "查看过程"}
-                  showState={false} open={traceOpen} onOpenChange={setTraceOpen}>
-                  <ExecutionTrace.Reasoning>
-                    项目材料将桌面端通用交互列为首期。附件恢复是实施风险，默认快捷键属于需要人工确认的偏好。
-                  </ExecutionTrace.Reasoning>
-                  <ExecutionTrace.Plan>
-                    读取固定项目材料，整理交付范围和失败恢复约束，提交发送规则供确认。
-                  </ExecutionTrace.Plan>
-                </ExecutionTrace>
-                {run.phase === "stopped" && <div className="project-workspace-next">
-                  <Button size="sm" variant="outline" onClick={() => setRun(resumeRun)}>继续原任务</Button>
-                </div>}
-                {active && !run.playing && <Button size="sm" variant="outline" className="justify-self-start"
-                  onClick={() => setRun((current) => ({ ...current, playing: true }))}>继续演示</Button>}
-                {run.partCount > 0 && <>
-                  <h2>核心要点梳理</h2>
-                  <ProjectResult count={run.partCount} references />
-                </>}
-                <ProjectTool phase={run.phase} />
-                {(waiting || run.decision) && <ApprovalGate title="采用 ⌘/Ctrl + Enter 作为默认发送键？"
-                  state={waiting ? "pending" : run.decision === "approve" ? "accepted" : "rejected"}
-                  statusLabel={waiting ? "待你决定" : "决定已记录"}
-                  target={confirmation} blastRadius={waiting ? approvalImpact : undefined}
-                  decisions={approvalDecisions} onDecision={decide} announcement="off">
-                  {waiting ? <>
-                    <p>发送改用组合键，减少编辑多行消息时误发。</p>
-                    <Collapsible>
-                      <CollapsibleTrigger render={<Button size="xs" variant="ghost" />} className="group">
-                        查看前后差异<ChevronDown className="transition-transform ease-(--ole-motion-easing-standard) group-aria-expanded:rotate-180 motion-reduce:transition-none" />
-                      </CollapsibleTrigger>
-                      <CollapsiblePanel className="ease-(--ole-motion-easing-standard) motion-reduce:transition-none">
-                        <ApprovalGate.Diff>
-                          <div className="project-workspace-approval-diff">
-                            <div><strong>当前</strong><p>{sendKey === "desktop" ? "桌面按 Enter 发送，Shift + Enter 换行。" : "⌘/Ctrl + Enter 发送，Enter 换行。"}</p></div>
-                            <div><strong>拟采用</strong><p>⌘/Ctrl + Enter 发送，Enter 换行。</p></div>
-                          </div>
-                        </ApprovalGate.Diff>
-                      </CollapsiblePanel>
-                    </Collapsible>
-                  </> : run.decision && <p className="text-sm" data-project-decision={run.decision}>{decisionText(run.decision)}</p>}
-                </ApprovalGate>}
-              </AgentMessage.Body>
-            </AgentMessage>
-          </div>
-        </section>
-
-        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-          {run.decision ? description : projection.announcements[0]?.text}
-        </p>
-
-        <section id="contract-composer" ref={inputRegion} tabIndex={-1} aria-label="消息输入" className="project-workspace-composer">
-          {!draft && run.phase === "completed" && <PromptSuggestions items={starter} ariaLabel="下一步"
-            onSelect={() => {
-              setDraft("请复核项目材料中的发送快捷键，并说明普通 Enter 何时换行。");
-              inputRegion.current?.querySelector("textarea")?.focus();
-            }} />}
-          <PromptComposer className="project-workspace-prompt" value={draft} onValueChange={setDraft} onSubmit={submit}
-            mentions={mentions} commands={commands} submitOnEnter={sendKey}
+      <main id="contract-flow" className="project-chat-thread" tabIndex={-1}>
+        <AgentThread className="h-full">
+          <AgentThread.Viewport ref={thread} variant="fill" conversationKey="project-material" ariaLabel="项目材料对话"
+            announcement="off" rows={rows} renderRow={(row) => <div className="project-chat-column" data-project-turn={row.speaker}>
+              {row.speaker === "person" ? <Question run={row.run} /> :
+                <ProjectResponse run={row.run} actions={messageActions(row.run)}
+                  onResume={row.run.id === run.id ? () => setRun(resumeRun) : undefined}>
+                  {row.run.id === run.id ? approval : row.run.decision && <p className="text-sm text-muted-foreground">{decisionText(row.run.decision)}</p>}
+                </ProjectResponse>}
+            </div>} />
+        </AgentThread>
+      </main>
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {feedback || (run.decision ? decisionText(run.decision) : phaseFacts[run.phase].label)}
+      </p>
+      <section id="contract-composer" tabIndex={-1} aria-label="消息输入" className="project-chat-composer">
+        <div className="project-chat-column">
+          <PromptComposer value={composing.text}
+            onValueChange={(text) => changeDraft((current) => ({ ...current, text }))} onSubmit={submit}
+            mentions={mentions} commands={commands} submitOnEnter={waiting ? "never" : sendKey}
             generation={active ? { attempt, onStop: stop, onSteer: steer } : undefined}>
-            <PromptComposer.Input aria-label="消息草稿" rows={2} placeholder="继续追问这份材料…"
-              className="border-0 bg-transparent ring-0 not-has-disabled:hover:bg-transparent has-focus-visible:ring-0 has-focus-visible:ring-offset-0" />
+            {!!composing.attachments.length && <PromptComposer.Attachments className="project-draft-files">
+              {composing.attachments.map((file) => <FileChip key={file.id} file={file}
+                remove={() => changeDraft((current) => ({ ...current, attachments: current.attachments.filter(({ id }) => id !== file.id) }))} />)}
+            </PromptComposer.Attachments>}
+            <PromptComposer.Input ref={input} aria-label="消息草稿" rows={2} placeholder="继续追问…" />
             <PromptComposer.CommandMenu />
-            <PromptComposer.Toolbar>
-              <span className="project-workspace-input-state text-xs text-muted-foreground">
-                {waiting ? "可先起草，决定后发送" : sendKey === "mod-enter" ? "⌘/Ctrl + Enter 发送" : "本地演示"}
-              </span>
-              {active && draft.trim() && <PromptComposer.Steer>补充方向</PromptComposer.Steer>}
-              {!waiting && <PromptComposer.Submit />}
+            <PromptComposer.Toolbar className="project-input-tools">
+              <input type="file" multiple hidden ref={upload} aria-label="选择附件"
+                onChange={(event) => { addFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
+              <PromptComposer.AttachmentTrigger aria-label="添加附件" onClick={() => upload.current?.click()} />
+              <PromptComposer.CommandTrigger kind="mention" aria-label="引用资料" title="引用资料" />
+              <PromptComposer.CommandTrigger kind="command" aria-label="打开指令" title="打开指令" />
+              <div className="project-input-send">
+                {edit ? <Button size="xs" type="button" variant="ghost" onClick={() => setEdit(undefined)}>取消编辑</Button>
+                  : active && draft.text.trim() && <PromptComposer.Steer>补充方向</PromptComposer.Steer>}
+                <PromptComposer.Submit disabled={waiting} />
+              </div>
             </PromptComposer.Toolbar>
           </PromptComposer>
-        </section>
-      </main>
+        </div>
+      </section>
       <div ref={setPortalHost} />
     </PortalScope>
   </div>;

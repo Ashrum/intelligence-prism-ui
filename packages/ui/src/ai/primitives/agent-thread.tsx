@@ -22,7 +22,7 @@ function Thread({ className, ...props }: AgentThreadProps) {
 function ThreadViewport<Row extends MessageScrollerRow>({
   variant = "conversation", ...props
 }: AgentThreadViewportProps<Row>) {
-  return <MessageScrollerWithSlots {...props} layout={variant} />;
+  return <MessageScrollerWithSlots {...props} layout={variant} thinScrollbar />;
 }
 
 function ThreadEmpty({ className, ...props }: AgentThreadEmptyProps) {

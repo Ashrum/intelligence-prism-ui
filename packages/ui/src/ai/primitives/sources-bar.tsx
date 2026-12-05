@@ -1,17 +1,33 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { Globe } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "../../cn.js";
 import { Button, type ButtonProps } from "../../coss/button.js";
 
-export type SourcesBarProps = ComponentProps<"div"> & { ariaLabel?: string };
+import { Trace } from "../presentation.js";
+
+export type SourcesBarProps = ComponentProps<"div"> & {
+  ariaLabel?: string;
+  count?: number;
+  summary?: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
 export type SourcesBarGroupProps = ComponentProps<"div"> & { label?: string };
 export type SourcesBarPillProps = ButtonProps;
 
-function SourcesBarView({ ariaLabel = "来源", className, ...props }: SourcesBarProps) {
-  return <div data-slot="ai-sources-bar" role="region" aria-label={ariaLabel} tabIndex={0}
-    className={cn("flex min-w-0 max-w-full items-center gap-3 overflow-x-auto overscroll-x-contain pb-1 focus-visible:outline-2 focus-visible:outline-ring", className)}
+function SourcesBarView({
+  ariaLabel = "来源", count, summary, open, defaultOpen, onOpenChange, className, ...props
+}: SourcesBarProps) {
+  if (count === 0) return null;
+  const list = <div data-slot="ai-sources-bar" role="region" aria-label={ariaLabel} tabIndex={0}
+    className={cn("flex min-w-0 max-w-full items-center gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:thin] pb-1 focus-visible:outline-2 focus-visible:outline-ring", className)}
     {...props} />;
+  if (count === undefined && summary == null) return list;
+  return <Trace icon={<Globe />} title={summary ?? "引用 " + count + " 个来源"}
+    open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>{list}</Trace>;
 }
 
 function Group({ label, children, className, ...props }: SourcesBarGroupProps) {
@@ -22,7 +38,7 @@ function Group({ label, children, className, ...props }: SourcesBarGroupProps) {
   </div>;
 }
 
-function Pill({ className, variant = "outline", size = "xs", ...props }: SourcesBarPillProps) {
+function Pill({ className, variant = "secondary", size = "xs", ...props }: SourcesBarPillProps) {
   return <Button data-slot="ai-sources-pill" type="button" variant={variant} size={size}
     className={cn("shrink-0 rounded-full whitespace-nowrap", className)} {...props} />;
 }

@@ -438,7 +438,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "ai-prompt-suggestions": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["PromptSuggestions", "Textarea"],
+    components: ["PromptSuggestions", "PromptComposer", "Button"],
   },
   "ai-message-scroller": {
     layout: "reading", stageMode: "fixed-stage", inlineDebug: true,

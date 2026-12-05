@@ -13,10 +13,13 @@ export type AgentMessage = AgentMessageModel;
 export interface AgentMessageProps extends MessageProps {
   variant?: "conversation" | "default";
   status?: ReactNode;
+  showHeader?: boolean;
 }
 export type AgentMessageHeaderProps = ComponentProps<"div">;
 export type AgentMessageBodyProps = ComponentProps<"div">;
-export type AgentMessageActionsProps = MessageActionsProps;
+export interface AgentMessageActionsProps extends MessageActionsProps {
+  appearance?: "icons" | "label";
+}
 
 type ReadablePart = Extract<AgentMessagePart, { visibility: "readable" }>;
 
@@ -46,10 +49,14 @@ function normalizeActionSlot(slot: ReactNode): ReactNode {
   return actions.length ? actions : null;
 }
 
-function AgentMessageView({ variant = "conversation", messageActions, className, ...props }: AgentMessageProps) {
+function AgentMessageView({
+  variant = "conversation", messageActions, className, author, status, showHeader = variant === "default", ...props
+}: AgentMessageProps) {
   return <MessageFrame
     {...props}
     conversation={variant === "conversation"}
+    author={showHeader ? author : undefined}
+    status={showHeader ? status : undefined}
     className={cn("tabular-nums", className)}
     messageActions={normalizeActionSlot(messageActions)}
   />;
@@ -76,10 +83,11 @@ function AgentParts({
   });
 }
 
-function AgentActions({ domainActions, ...props }: AgentMessageActionsProps) {
+function AgentActions({ domainActions, appearance = "icons", className, ...props }: AgentMessageActionsProps) {
   const domainContent = normalizeActionSlot(domainActions);
   if (!props.actions.length && domainContent === null) return null;
-  return <MessageActions {...props} domainActions={domainContent} />;
+  return <MessageActions {...props} domainActions={domainContent} iconOnly={appearance === "icons"}
+    className={cn(appearance === "icons" && "pointer-fine:opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100 transition-opacity duration-[var(--ole-motion-duration-fast)] motion-reduce:transition-none", className)} />;
 }
 
 export const AgentMessage = Object.assign(AgentMessageView, {

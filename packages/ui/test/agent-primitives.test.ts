@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Fragment, createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AgentMessage, AgentThread, Message, MessageActions, MessageScroller, PromptSuggestions, type AgentMessagePart } from "@ole/ui/ai";
+import { AgentMessage, AgentThread, CodeBlock, Message, MessageActions, MessageScroller, PromptSuggestions, type AgentMessagePart } from "@ole/ui/ai";
 
 const noop = () => {};
 
@@ -39,8 +39,9 @@ test("a compound message keeps disabled, busy and supplied domain actions", () =
   const html = renderToStaticMarkup(createElement(AgentMessage, {
     messageActions: createElement(Fragment, null, false, actionSlot),
   }, createElement(AgentMessage.Body, null, 0)));
-  assert.match(html, /<footer.*aria-disabled="true".*>Copy<\/button>.*Await permission/);
-  assert.match(html, /<button(?=[^>]*aria-busy="true")(?=[^>]*aria-disabled="true")[^>]*>Regenerating<\/button>/);
+  assert.match(html, /<footer.*<button(?=[^>]*aria-label="Copy")(?=[^>]*aria-disabled="true")(?=[^>]*aria-describedby=)[^>]*>.*Await permission/);
+  assert.match(html, /<button(?=[^>]*aria-label="Regenerating")(?=[^>]*aria-busy="true")(?=[^>]*aria-disabled="true")[^>]*>/);
+  assert.match(html, /group-hover\/message:opacity-100.*group-focus-within\/message:opacity-100/);
   assert.match(html, /<button type="button">Open details<\/button>/);
   assert.doesNotMatch(html, />0<button/);
 });
@@ -109,21 +110,24 @@ test("prompt suggestions default to three and preserve button and disabled seman
   assert.equal(renderToStaticMarkup(createElement(PromptSuggestions, { items: [], onSelect: noop })), "");
 });
 
-test("golden message pairs use distinct conversation surfaces and preserve the legacy variant", () => {
+test("flat conversation messages retain opt-in metadata and the legacy message variant", () => {
   const status = createElement("span", null, "Completed");
   const action = createElement("button", { type: "button" }, "Copy");
   const assistant = renderToStaticMarkup(createElement(AgentMessage, {
     author: "Agent", status, messageActions: action,
   }, "Answer"));
   assert.match(assistant, /<article[^>]+data-align="start"[^>]+data-variant="conversation"/);
-  assert.match(assistant, /rounded-es-sm bg-card/);
-  assert.match(assistant, /<header[^>]*text-ui-hint[^>]*>Agent.*data-slot="ai-message-status"[^>]*><span>Completed/);
+  assert.doesNotMatch(assistant, /<header|>Agent|>Completed|bg-card|<footer[^>]*border-t/);
   assert.match(assistant, /data-slot="ai-message-body"[^>]*text-ui-body[^>]*>Answer/);
-  assert.match(assistant, /<footer[^>]*border-t[^>]*>.*Copy/);
+  assert.match(assistant, /<footer[^>]*>.*Copy/);
+
+  const withHeader = renderToStaticMarkup(createElement(AgentMessage, { author: "Agent", status, showHeader: true }, "Answer"));
+  assert.match(withHeader, /<header[^>]*text-ui-hint[^>]*>Agent.*data-slot="ai-message-status"[^>]*><span>Completed/);
 
   const user = renderToStaticMarkup(createElement(AgentMessage, { align: "end", author: "You", footer: "12:00" }, "Question"));
   assert.match(user, /data-align="end"[^>]+data-variant="conversation"/);
-  assert.match(user, /max-w-\[86%\] rounded-ee-sm bg-muted/);
+  assert.match(user, /max-w-\[86%\][^"]*bg-muted/);
+  assert.doesNotMatch(user, /<header|>You/);
   assert.match(user, /<footer[^>]*>12:00<\/footer>/);
   assert.doesNotMatch(user, /<footer[^>]*border-t/);
 
@@ -141,7 +145,8 @@ test("conversation threads can shrink to their rows while the legacy scroller st
   const props = { conversationKey: "thread", rows: [{ id: "first" }], renderRow: (row: { id: string }) => row.id };
   const fit = renderToStaticMarkup(createElement(AgentThread.Viewport, props));
   assert.match(fit, /data-slot="message-scroller" data-layout="conversation"[^>]*max-h-\[22\.5rem\]/);
-  assert.match(fit, /data-slot="message-scroller-content"[^>]*gap-4 px-4 pt-4 pb-2/);
+  assert.match(fit, /data-slot="message-scroller-viewport"[^>]*\[scrollbar-width:thin\]/);
+  assert.match(fit, /data-slot="message-scroller-content"[^>]*gap-6 px-4 pt-4 pb-2/);
   const empty = renderToStaticMarkup(createElement(AgentThread.Viewport, { ...props, rows: [] }));
   assert.doesNotMatch(empty, /data-slot="message-scroller-content"[^>]*pt-4/);
 
@@ -152,4 +157,22 @@ test("conversation threads can shrink to their rows while the legacy scroller st
     assert.match(html, /data-slot="message-scroller-content"[^>]*gap-3 p-2 pb-12/);
     assert.doesNotMatch(html, /data-layout="conversation"|max-h-\[22\.5rem\]/);
   }
+});
+
+test("code block offers accessible icon copying only when enabled by the host", () => {
+  const code = "const value = 1;";
+  const readOnly = renderToStaticMarkup(createElement(CodeBlock, { code }));
+  assert.match(readOnly, /<pre[^>]+dir="ltr"[^>]+tabindex="0"[^>]*><code>const value = 1;<\/code>/);
+  assert.doesNotMatch(readOnly, /<button|<figcaption/);
+
+  const labeled = renderToStaticMarkup(createElement(CodeBlock, {
+    code, language: "JavaScript", highlighted: createElement("strong", null, "const"), onCopy: noop, copyLabel: "Copy sample",
+  }));
+  assert.match(labeled, /<figcaption[^>]+data-slot="ai-code-block-header"[^>]*>.*JavaScript.*<button(?=[^>]*type="button")(?=[^>]*aria-label="Copy sample")[^>]*><svg[^>]*aria-hidden="true"/);
+  assert.match(labeled, /<code><strong>const<\/strong><\/code>/);
+  assert.doesNotMatch(labeled, />Copy sample<\/button>|border-b border-border/);
+
+  const unlabeled = renderToStaticMarkup(createElement(CodeBlock, { code, onCopy: noop }));
+  assert.match(unlabeled, /data-slot="ai-code-block-actions"[^>]*group-focus-within\/code-block:opacity-100/);
+  assert.doesNotMatch(unlabeled, /<figcaption/);
 });

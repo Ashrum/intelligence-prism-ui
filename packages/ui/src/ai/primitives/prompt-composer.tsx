@@ -4,10 +4,12 @@ import {
   createContext, useCallback, useContext, useId, useLayoutEffect, useRef, useState,
   type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject,
 } from "react";
+import { ArrowUp, AtSign, Plus, Slash, Square } from "lucide-react";
 import { cn } from "../../cn.js";
 import { Button } from "../../coss/button.js";
 import { Popover, PopoverPopup } from "../../coss/popover.js";
-import { Textarea, type TextareaProps } from "../../coss/textarea.js";
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from "../../coss/input-group.js";
+import type { TextareaProps } from "../../coss/textarea.js";
 import type { AgentAttemptIdentity } from "../agent-contract.js";
 import type { ComposerSubmitKey } from "../coss/use-composer-editor.js";
 
@@ -47,10 +49,14 @@ export interface PromptComposerProps {
 export type PromptComposerInputProps = Omit<TextareaProps, "value" | "defaultValue">;
 export type PromptComposerSlotProps = ComponentProps<"div">;
 export type PromptComposerButtonProps = Omit<ComponentProps<typeof Button>, "type" | "onClick" | "render">;
+export type PromptComposerCommandTriggerProps = Omit<ComponentProps<typeof Button>, "type" | "render"> & {
+  kind: PromptComposerOptionKind;
+};
 
 type Selection = { value: string; start: number; end: number };
 const boundary = /[\s()[\]{}，。！？；、：]/u;
 const delimiter = /[\s@\/()[\]{}，。！？；、：]/u;
+const toolbarIconClassName = "min-h-8 min-w-8 duration-150 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none";
 
 function queryAt({ value, start, end }: Selection) {
   if (start !== end) return null;
@@ -85,6 +91,7 @@ interface PromptState {
   record: (input: HTMLTextAreaElement) => void;
   change: (input: HTMLTextAreaElement) => void;
   dismiss: () => void;
+  activateCommand: (kind: PromptComposerOptionKind) => void;
   choose: (item: PromptComposerOption) => void;
   keyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
   stop: () => void;
@@ -145,6 +152,34 @@ function PromptComposerView({
     setDismissed(key);
   }
 
+  function activateCommand(kind: PromptComposerOptionKind) {
+    const input = field.current;
+    if (!input || disabled || readOnly || input.disabled || input.readOnly || composing.current || input.value !== value) return;
+
+    const current = textareaSelection(input);
+    input.focus({ preventScroll: true });
+    setDismissed(undefined);
+    setHighlight(undefined);
+    if (queryAt(current)?.kind === kind) {
+      setSelection(current);
+      return;
+    }
+
+    const { start, end } = current;
+    const separatorBefore = start > 0 && !boundary.test(value.charAt(start - 1)) ? " " : "";
+    const separatorAfter = end < value.length && !delimiter.test(value.charAt(end)) ? " " : "";
+    const marker = kind === "mention" ? "@" : "/";
+    const position = start + separatorBefore.length + marker.length;
+    const next = value.slice(0, start) + separatorBefore + marker + separatorAfter + value.slice(end);
+    setSelection({ value: next, start: position, end: position });
+    if (next === value) {
+      input.setSelectionRange(position, position);
+      return;
+    }
+    restoreCaret.current = { value: next, position };
+    onValueChange(next);
+  }
+
   function choose(item: PromptComposerOption) {
     const input = field.current;
     if (!input || input.value !== value || !query || !menuOpen || item.disabled || composing.current) return;
@@ -202,14 +237,16 @@ function PromptComposerView({
 
   const context: PromptState = {
     value, field, composing, disabled, readOnly, canSend, canStop, canSteer, generation,
-    listId, options, active, menuOpen, record, change, dismiss, choose, keyDown,
+    listId, options, active, menuOpen, record, change, dismiss, activateCommand, choose, keyDown,
     stop: () => { if (canStop && generation && !composing.current) generation.onStop(generation.attempt); },
     steer: () => { if (canSteer && generation && !composing.current) generation.onSteer?.(value, generation.attempt); },
   };
   return <PromptContext.Provider value={context}>
-    <form data-slot="ai-prompt-composer" className={cn("relative grid min-w-0 gap-2 rounded-lg border border-border bg-card p-2", className)}
+    <form data-slot="ai-prompt-composer" className={cn("relative min-w-0", className)}
       onSubmit={(event) => { event.preventDefault(); if (!menuOpen) send(); }}>
-      {children}
+      <InputGroup className="rounded-(--ole-radius-floating) duration-150 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none **:[textarea]:min-h-14 **:[textarea]:max-sm:min-h-14 **:[textarea]:max-h-[min(12rem,30dvh)] **:[textarea]:overflow-y-auto **:[textarea]:overscroll-y-contain">
+        {children}
+      </InputGroup>
     </form>
   </PromptContext.Provider>;
 }
@@ -227,7 +264,7 @@ function PromptInput({
   }, [field, ref]);
   const activeIndex = composer.active ? composer.options.indexOf(composer.active) : -1;
 
-  return <Textarea {...props} ref={attach} data-slot="ai-prompt-composer-input"
+  return <InputGroupTextarea {...props} ref={attach} data-slot="ai-prompt-composer-input"
     value={composer.value} disabled={composer.disabled || disabled} readOnly={composer.readOnly || readOnly}
     aria-autocomplete="list" aria-controls={composer.menuOpen ? composer.listId : undefined}
     aria-activedescendant={composer.menuOpen && activeIndex >= 0 ? composer.listId + "-" + activeIndex : undefined}
@@ -264,30 +301,65 @@ function CommandMenu({ className }: { className?: string }) {
 }
 
 function ScopeBar({ className, ...props }: PromptComposerSlotProps) {
-  return <div data-slot="ai-prompt-scope-bar" className={cn("flex min-w-0 flex-wrap items-center gap-2", className)} {...props} />;
+  return <InputGroupAddon align="block-start" data-slot="ai-prompt-scope-bar" className={cn("min-w-0 flex-wrap", className)} {...props} />;
 }
 
-function Attachments({ className, ...props }: PromptComposerSlotProps) {
-  return <div data-slot="ai-prompt-attachments" className={cn("grid min-w-0 gap-2", className)} {...props} />;
+function Attachments({ className, children, ...props }: PromptComposerSlotProps) {
+  if (children == null || typeof children === "boolean") return null;
+  return <InputGroupAddon align="block-start" data-slot="ai-prompt-attachments"
+    className={cn("min-w-0 flex-wrap", className)} {...props}>{children}</InputGroupAddon>;
+}
+
+function AttachmentTrigger({ children, className, "aria-label": label, ...props }: ComponentProps<typeof Button>) {
+  return <Button variant="outline" size="icon-sm" {...props} type="button" data-slot="ai-prompt-attachment-trigger"
+    aria-label={label ?? (children == null ? "添加附件" : undefined)} className={cn("rounded-full", toolbarIconClassName, className)}>
+    {children ?? <Plus aria-hidden="true" />}
+  </Button>;
+}
+
+function CommandTrigger({
+  kind, children, disabled, className, "aria-label": label, onMouseDown, onClick, ...props
+}: PromptComposerCommandTriggerProps) {
+  const composer = usePrompt();
+  const isMention = kind === "mention";
+  const Icon = isMention ? AtSign : Slash;
+  return <Button variant="ghost" size="icon-sm" {...props} type="button"
+    data-slot="ai-prompt-command-trigger" data-kind={kind} className={cn(toolbarIconClassName, className)}
+    aria-label={label ?? (children == null ? (isMention ? "插入引用" : "插入命令") : undefined)}
+    disabled={disabled || composer.disabled || composer.readOnly}
+    onMouseDown={(event) => {
+      onMouseDown?.(event);
+      if (event.button === 0) event.preventDefault();
+    }}
+    onClick={(event) => {
+      onClick?.(event);
+      if (!event.defaultPrevented) composer.activateCommand(kind);
+    }}>
+    {children ?? <Icon aria-hidden="true" />}
+  </Button>;
 }
 
 function Toolbar({ className, ...props }: PromptComposerSlotProps) {
-  return <div data-slot="ai-prompt-toolbar" className={cn("flex min-w-0 flex-wrap items-center gap-2", className)} {...props} />;
+  return <InputGroupAddon align="block-end" data-slot="ai-prompt-toolbar" className={cn("min-w-0 flex-wrap", className)} {...props} />;
 }
 
-function Submit({ children, disabled, ...props }: PromptComposerButtonProps) {
+function Submit({ children, disabled, className, "aria-label": label, ...props }: PromptComposerButtonProps) {
   const composer = usePrompt();
-  if (composer.generation) return <Button size="sm" variant="outline" {...props} type="button"
+  const iconOnly = children == null;
+  const classes = cn("ms-auto rounded-full", iconOnly && toolbarIconClassName, className);
+  if (composer.generation) return <Button size={iconOnly ? "icon-sm" : "sm"} {...props} type="button"
+    className={classes} aria-label={label ?? (iconOnly ? "停止生成" : undefined)}
     data-slot="ai-prompt-stop" disabled={disabled || !composer.canStop}
     onClick={(event) => {
       // The host may synchronously switch this button back to submit.
       event.preventDefault();
       composer.stop();
     }}>
-    {children ?? "停止生成"}
+    {children ?? <Square aria-hidden="true" className="size-3 fill-current" />}
   </Button>;
-  return <Button size="sm" {...props} type="submit" data-slot="ai-prompt-submit" disabled={disabled || !composer.canSend}>
-    {children ?? "发送"}
+  return <Button size={iconOnly ? "icon-sm" : "sm"} {...props} type="submit" className={classes}
+    aria-label={label ?? (iconOnly ? "发送" : undefined)} data-slot="ai-prompt-submit" disabled={disabled || !composer.canSend}>
+    {children ?? <ArrowUp aria-hidden="true" />}
   </Button>;
 }
 
@@ -299,5 +371,5 @@ function Steer({ children, disabled, ...props }: PromptComposerButtonProps) {
 }
 
 export const PromptComposer = Object.assign(PromptComposerView, {
-  ScopeBar, Input: PromptInput, Attachments, CommandMenu, Toolbar, Submit, Steer,
+  ScopeBar, Input: PromptInput, Attachments, AttachmentTrigger, CommandTrigger, CommandMenu, Toolbar, Submit, Steer,
 });

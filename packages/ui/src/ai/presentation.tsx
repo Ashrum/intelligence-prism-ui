@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Wrench } from "lucide-react";
+import { ChevronRight, Copy, FileCode, Wrench } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
@@ -52,15 +52,14 @@ export function MessageFrame({
   const isUser = align === "end";
   return (
     <article data-slot="ai-message" data-align={align} data-variant={conversation ? "conversation" : undefined} className={cn(
-      "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
+      "group/message relative flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
+      conversation && "w-full",
       className,
     )} {...props}>
       {avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
       <div className={cn("flex min-w-0 flex-col",
         conversation
-          ? cn("gap-2.5 rounded-lg border border-border",
-              isUser ? "max-w-[86%] rounded-ee-sm bg-muted px-3.5 py-2.5"
-                : "flex-1 rounded-es-sm bg-card px-4 py-3.5")
+          ? cn("w-full gap-2 wrap-break-word", isUser && "items-end")
           : "flex-1 gap-1.5 group-data-[align=end]/message:items-end",
       )}>
         {(author || hasStatus) && <header className={cn("min-w-0 wrap-anywhere",
@@ -74,14 +73,15 @@ export function MessageFrame({
         </header>}
         <div data-slot="ai-message-body" className={cn("min-w-0 max-w-full wrap-anywhere",
           conversation
-            ? "text-ui-body whitespace-pre-wrap text-foreground"
+            ? cn("text-ui-body whitespace-pre-wrap text-foreground",
+                isUser && "w-fit max-w-[86%] rounded-(--ole-radius-lg) bg-muted px-4 py-2")
             : "group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
         )}>
           {children}
         </div>
         {footer || hasActions
           ? <footer className={cn("flex max-w-full min-w-0 flex-wrap items-center gap-2",
-              conversation && "text-ui-hint", conversation && hasActions && "border-t border-border pt-2",
+              conversation && "text-ui-hint group-data-[align=end]/message:justify-end",
             )}>{footer}{messageActions}</footer>
           : footer}
       </div>
@@ -104,28 +104,31 @@ export interface TraceProps {
 
 // Retain the single focusable disclosure row from the shadcn Base Trace recipe.
 export function Trace({ title, icon, status, actions, children, variant = "subtle", open, defaultOpen, onOpenChange, className }: TraceProps) {
+  const compact = variant === "subtle";
   const summary = <>
-    {icon && <span aria-hidden="true" className="shrink-0 [&_svg]:size-4">{icon}</span>}
-    <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
+    {icon && <span aria-hidden="true" className="flex shrink-0 items-center justify-center [&_svg]:size-4">{icon}</span>}
+    <span className="min-w-0 truncate">{title}</span>
     {status}
   </>;
   return (
-    <Collapsible data-slot="ai-trace" className={cn("min-w-0", variant === "card" && "rounded-lg border border-border bg-card", className)}
+    <Collapsible data-slot="ai-trace" className={cn("flex w-full min-w-0 flex-col", !compact && "rounded-lg border border-border bg-card", className)}
       open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <div className={cn("flex min-w-0 items-center gap-1.5", variant === "card" && "p-1.5")}>
         {children == null
-          ? <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-sm">{summary}</div>
+          ? <div className={cn("flex max-w-full min-w-0 items-center gap-2 text-ui-hint text-muted-foreground",
+              compact ? "w-fit" : "flex-1 px-2 py-1")}>{summary}</div>
           : <CollapsibleTrigger render={<Button variant="ghost" size="sm" />} data-slot="ai-trace-trigger"
-              className="group/trace h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal">
+              className={cn("group/trace h-auto max-w-full min-w-0 justify-start gap-2 text-start whitespace-normal",
+                compact ? "w-fit px-1 text-ui-hint font-normal text-muted-foreground hover:text-foreground" : "min-h-8 flex-1 px-2 py-1")}>
               {summary}
-              <ChevronDown aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-aria-expanded/trace:rotate-180 motion-reduce:transition-none" />
+              <ChevronRight aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-aria-expanded/trace:rotate-90 motion-reduce:transition-none" />
             </CollapsibleTrigger>}
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
       {children != null && <CollapsiblePanel className="motion-reduce:transition-none">
         <div className={cn(
-          "min-w-0 border-t border-border",
-          variant === "card" ? "px-3 py-2.5 text-sm" : "mx-2 py-2 text-ui-body text-muted-foreground",
+          "min-w-0 wrap-anywhere",
+          compact ? "ps-2 py-1 text-ui-hint text-muted-foreground" : "border-t border-border px-3 py-2.5 text-sm",
         )}>{children}</div>
       </CollapsiblePanel>}
     </Collapsible>
@@ -179,8 +182,8 @@ export function Tool(props: ToolProps) {
 }
 
 export function ToolPresentation({
-  icon = <Wrench />, state, toolCall, children, statusOverride, ...props
-}: ToolProps & { statusOverride?: ToolProps["state"] }) {
+  icon = <Wrench />, state, toolCall, children, statusOverride, statusAppearance = "badge", ...props
+}: ToolProps & { statusOverride?: ToolProps["state"]; statusAppearance?: "plain" | "badge" }) {
   const status = statusOverride ?? (toolCall ? toolStatus[toolCall.status] : state);
   const details = toolCall && (toolCall.input || toolCall.output || toolCall.detail != null)
     ? <div className="grid min-w-0 gap-(--ole-spacing-8)">
@@ -191,7 +194,9 @@ export function ToolPresentation({
       </div>
     : children;
   return <div data-slot="ai-tool" className="min-w-0">
-    <Trace icon={icon} status={status && <AiStateChip tone={status.tone}>{status.label}</AiStateChip>} {...props}>{details}</Trace>
+    <Trace icon={icon} status={status && (statusAppearance === "badge"
+      ? <AiStateChip tone={status.tone}>{status.label}</AiStateChip>
+      : <span className={cn("text-ui-hint", status.tone === "error" && "text-error-foreground")}>{status.label}</span>)} {...props}>{details}</Trace>
   </div>;
 }
 
@@ -291,10 +296,11 @@ export function InlineCitation({ ref, label, preview, onOpen, disabled, portalRe
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" render={<Button type="button" variant="outline" size="xs" className={classes} />}>
+      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" openOnHover delay={180} closeDelay={150}
+      render={<Button type="button" variant="secondary" size="xs" className={classes} />}>
         {label}
       </PopoverTrigger>
-      <PopoverPopup align="start" className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">
+      <PopoverPopup align="start" className="w-64 max-w-(--available-width) gap-1 wrap-anywhere">
         <div className="text-sm">{preview}</div>
         {onOpen && <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); onOpen(); }}>{openLabel}</Button>}
       </PopoverPopup>
@@ -311,15 +317,37 @@ export interface CodeBlockProps {
   className?: string;
 }
 
+// Header, actions and readable content follow the shadcn Base Code Block recipe.
 export function CodeBlock({ code, language, highlighted, onCopy, copyLabel = "复制代码", className }: CodeBlockProps) {
+  const actions = onCopy && (
+    <span data-slot="ai-code-block-actions" className={cn("ms-auto flex shrink-0 items-center",
+      !language && "absolute end-3 top-3 z-10 pointer-fine:opacity-0 group-hover/code-block:opacity-100 group-focus-within/code-block:opacity-100 transition-opacity duration-150 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+    )}>
+      <Button type="button" size="icon-xs" variant="ghost" aria-label={copyLabel} title={copyLabel}
+        className={cn(!language && "bg-background ring-1 ring-foreground/10")} onClick={() => onCopy(code)}>
+        <Copy aria-hidden="true" />
+      </Button>
+    </span>
+  );
+
   return (
-    <figure data-slot="ai-code-block" className={cn("min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-muted", className)}>
-      {(language || onCopy) && <figcaption className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
-        {language && <span className="min-w-0 wrap-anywhere">{language}</span>}
-        {onCopy && <Button type="button" size="xs" variant="ghost" className="ms-auto" onClick={() => onCopy(code)}>{copyLabel}</Button>}
-      </figcaption>}
-      <pre tabIndex={0} aria-label={language ? `${language} 代码` : "代码"}
-        className="min-w-0 overflow-x-auto overscroll-x-contain px-3 py-2.5 font-mono text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+    <figure data-slot="ai-code-block" className={cn(
+      "group/code-block relative flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-(--ole-radius-floating) bg-muted text-foreground ring-1 ring-foreground/5 dark:ring-foreground/10",
+      className,
+    )}>
+      {language ? <figcaption data-slot="ai-code-block-header" className="flex min-w-0 items-center gap-2 px-4 pt-3">
+        <span className="flex min-w-0 items-center gap-1.5 text-ui-hint font-medium">
+          <FileCode className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{language}</span>
+        </span>
+        {actions}
+      </figcaption> : actions}
+      <pre data-slot="ai-code-block-content" dir="ltr" tabIndex={0} aria-label={language ? `${language} 代码` : "代码"}
+        className={cn(
+          "min-w-0 overflow-x-auto overscroll-x-contain px-4 py-4 font-mono text-sm leading-relaxed [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          language && "pt-2",
+          !language && onCopy && "pe-12",
+        )}>
         <code>{highlighted ?? code}</code>
       </pre>
     </figure>

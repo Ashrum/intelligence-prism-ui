@@ -95,7 +95,7 @@ export function ApprovalGateExperience() {
       <GallerySelect label="审批回执" options={responseModes} value={mode} onValueChange={reset} />
       <GallerySelect label="高风险确认" options={confirmationModes} value={escalation} onValueChange={setEscalation} />
     </SandboxControls>
-    <AgentMessage variant="conversation" align="end" author="你">
+    <AgentMessage variant="conversation" align="end" aria-label="我的消息">
       <AgentMessage.Body><p>用项目材料的重点整理核对清单，提交前让我确认。</p></AgentMessage.Body>
     </AgentMessage>
     <ApprovalGate title={readable ? "更新项目核对清单" : "项目审批"} target={target} state={state} statusLabel={stateLabels[state]}
@@ -133,7 +133,7 @@ const confidenceExamples = [
 
 export function ConfidenceBadgeExperience({ portalReady }: { portalReady: boolean }) {
   return <section className="mx-auto grid w-full min-w-0 max-w-[44rem] gap-4" data-agent-experience="confidence" aria-label="项目材料信心标">
-    <AgentMessage variant="conversation" author="OLE Agent">
+    <AgentMessage variant="conversation" aria-label="回复">
       <AgentMessage.Body>
         <h2 className="font-semibold">项目材料的核对要点</h2>
         <ul className="mt-3 grid divide-y divide-border">

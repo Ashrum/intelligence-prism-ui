@@ -417,7 +417,7 @@ const examples: Record<string, (portalReady: boolean, externalPresets: boolean) 
   "ai-state-chip": () => <StateChipExample />,
   "ai-inline-citation": (portalReady) => <InlineCitationExample portalReady={portalReady} />,
   "ai-code-block": () => <CodeBlockExample />,
-  "ai-prompt-suggestions": () => <PromptSuggestionsExperience />,
+  "ai-prompt-suggestions": (portalReady) => <PromptSuggestionsExperience portalReady={portalReady} />,
   "ai-confidence-badge": (portalReady) => <ConfidenceBadgeExperience portalReady={portalReady} />,
   "ai-sources-bar": (portalReady) => <SourcesBarExperience portalReady={portalReady} />,
   "ai-stage-artifact-shell": () => <StageArtifactShellExperience />,
@@ -425,11 +425,11 @@ const examples: Record<string, (portalReady: boolean, externalPresets: boolean) 
 };
 
 const agentExperiences: Partial<typeof examples> = {
-  "ai-message-scroller": () => <AgentThreadExperience />,
-  "ai-message": () => <AgentMessageExperience />,
+  "ai-message-scroller": (portalReady) => <AgentThreadExperience portalReady={portalReady} />,
+  "ai-message": (portalReady) => <AgentMessageExperience portalReady={portalReady} />,
   "ai-composer": (portalReady) => <PromptComposerExperience portalReady={portalReady} />,
-  "ai-trace": () => <ExecutionTraceExperience />,
-  "ai-tool": () => <ToolCallExperience />,
+  "ai-trace": (portalReady) => <ExecutionTraceExperience portalReady={portalReady} />,
+  "ai-tool": (portalReady) => <ToolCallExperience portalReady={portalReady} />,
   "ai-confirmation": () => <ApprovalGateExperience />,
   "ai-inline-citation": (portalReady) => <EvidencePopoverExperience portalReady={portalReady} />,
   "split-review-pane": (portalReady) => <AgentStageLayoutExperience portalReady={portalReady} />,

@@ -16,14 +16,19 @@ const sources = [
 ] as const;
 type ProjectSource = (typeof sources)[number];
 
+export const projectRecoveryRule = {
+  draft: "请确认附件失败后是否继续保留编辑草稿。",
+  reviewed: "附件上传失败后保留草稿，并支持就地重试。",
+} as const;
+
 const versions = {
   draft: { label: "V1 草稿", state: "unsynced", statusLabel: "待同步", filename: "项目核对清单-V1.txt", items: [
     "请确认首期是否只覆盖桌面端核心链路。",
-    "请确认附件失败后是否继续保留编辑草稿。",
+    projectRecoveryRule.draft,
   ] },
   reviewed: { label: "V2 已确认", state: "synced", statusLabel: "已同步", filename: "项目核对清单-V2.txt", items: [
     "首期交付聚焦桌面端核心链路。",
-    "附件上传失败后保留草稿，并支持就地重试。",
+    projectRecoveryRule.reviewed,
     "默认发送快捷键仍待确认，暂保留手动发送。",
   ] },
 } as const;
@@ -68,7 +73,7 @@ function ProjectThread({ portalReady, onOpenSource, onOpenChecklist }: {
   onOpenChecklist?: (opener: HTMLButtonElement) => void;
 }) {
   return <div className="agent-stage-thread">
-    <AgentMessage variant="conversation" align="end" author="你">
+    <AgentMessage variant="conversation" align="end" aria-label="我的消息">
       <AgentMessage.Body>
         <p>{projectPrompt}</p>
         <span className="inline-flex items-center gap-1.5 text-ui-meta text-muted-foreground">
@@ -76,7 +81,7 @@ function ProjectThread({ portalReady, onOpenSource, onOpenChecklist }: {
         </span>
       </AgentMessage.Body>
     </AgentMessage>
-    <AgentMessage variant="conversation" author="OLE Agent">
+    <AgentMessage variant="conversation" aria-label="回复">
       <AgentMessage.Body>
         <h2 className="font-semibold">核心要点梳理</h2>
         <p>{sources[0].excerpt}</p>

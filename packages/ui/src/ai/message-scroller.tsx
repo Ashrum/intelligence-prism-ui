@@ -46,6 +46,7 @@ export interface MessageScrollerSlots {
 
 type SlottedMessageScrollerProps<Row extends MessageScrollerRow> = MessageScrollerProps<Row> & MessageScrollerSlots & {
   layout?: "conversation" | "fill";
+  thinScrollbar?: boolean;
 };
 
 const bottomThreshold = 8;
@@ -76,7 +77,7 @@ function renderEndButton(props: MessageScrollerEndButtonProps) {
 // capture/restore behavior. This viewport owns following, reading and resize corrections.
 function MessageViewport<Row extends MessageScrollerRow>({
   rows, renderRow, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
-  endLabel = "回到最新消息", className, ref, empty, renderScrollButton = renderEndButton, layout = "fill",
+  endLabel = "回到最新消息", className, ref, empty, renderScrollButton = renderEndButton, layout = "fill", thinScrollbar,
 }: SlottedMessageScrollerProps<Row>) {
   const fitConversation = layout === "conversation";
   const viewport = useRef<HTMLDivElement>(null);
@@ -253,7 +254,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
         aria-label={ariaLabel}
         tabIndex={0}
         className={cn("min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-          fitConversation ? "w-full" : "size-full")}
+          fitConversation ? "w-full" : "size-full", thinScrollbar && "[scrollbar-width:thin]")}
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         onWheel={(event) => {
@@ -276,7 +277,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
           {rows.length === 0 ? empty : null}
           <div ref={list} role="log" aria-relevant="additions" aria-busy={busy} aria-live={announcement}
             data-slot="message-scroller-content" className={cn("grid min-w-0",
-              fitConversation ? rows.length > 0 && "gap-4 px-4 pt-4 pb-2" : "gap-3 p-2 pb-12")}>
+              fitConversation ? rows.length > 0 && "gap-6 px-4 pt-4 pb-2" : "gap-3 p-2 pb-12")}>
             {rows.map((row, index) => (
               <div key={row.id} data-slot="message-scroller-item" data-message-id={row.id} className="min-w-0"
                 ref={(element) => {

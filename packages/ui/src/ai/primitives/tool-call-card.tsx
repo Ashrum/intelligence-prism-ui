@@ -50,12 +50,13 @@ function ErrorDetails(props: ToolCallCardSectionProps) {
 }
 
 function ToolCallCardView({
-  state, stateLabel, tone, title, input, output, error, children, className, variant = "card", ...props
+  state, stateLabel, tone, title, input, output, error, children, className, variant = "subtle", ...props
 }: ToolCallCardProps) {
   const status = toolStates[state];
   const details = [input, output, error, children].filter((part) => part != null && typeof part !== "boolean");
   return <div data-slot="ai-tool-call-card" data-state={state} className={cn("min-w-0", className)}>
     <ToolPresentation {...props} variant={variant} title={<Header>{title}</Header>}
+      statusAppearance={variant === "subtle" ? "plain" : "badge"}
       statusOverride={{ label: stateLabel ?? status.label, tone: tone ?? status.tone }}>
       {details.length ? <div className="grid min-w-0 gap-2">{input}{output}{error}{children}</div> : null}
     </ToolPresentation>

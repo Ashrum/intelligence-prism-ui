@@ -1,49 +1,64 @@
 import { Button } from "@ole/ui";
-import { FileText, Paperclip, X } from "@ole/ui/icons";
+import { FileText } from "@ole/ui/icons";
 import {
-  AgentMessage, AiStateChip, AiTaskStateChip, ExecutionTrace, PromptComposer, ToolCallCard,
-  type AgentAttemptIdentity, type AgentRunProjection, type AiTaskStateChipState, type ToolCallState,
+  AgentMessage, CodeBlock, EvidencePopover, ExecutionTrace, SourcesBar, ToolCallCard, Trace,
+  type AgentAttemptIdentity, type AgentRunProjection, type ToolCallState,
 } from "@ole/ui/ai";
 import { useRef, useState } from "react";
+import { GalleryComposer, ProjectAttachmentLabel, projectAttachment, type GalleryAttachment } from "./agent-gallery-composer";
+import { projectRecoveryRule } from "./agent-stage-demos";
+import { AgentPlanDemo, projectPlanSteps } from "./agent-plan-demo";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 import { galleryHref } from "./gallery-routes";
 import "./agent-execution-demos.css";
 
-const projectFile = "项目材料.pdf";
 const projectPrompt = "梳理这份项目材料的重点，列出待确认事项。";
 const projectSummary = "聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。";
 const projectRisk = "弱网下附件上传失败不能丢失已编辑草稿，需支持就地重试。";
 const projectDecision = "请确认是否采用 ⌘/Ctrl + Enter 作为默认发送快捷键。";
 const projectRun = { conversationId: "project-material", branchId: "main", runId: "review-project-material" };
-const mentionItems = [{ id: "project-material-v1", label: projectFile, insertText: `@${projectFile} ` }];
-const commandItems = [
-  { id: "summary", label: "梳理项目范围", insertText: "请梳理项目范围，" },
-  { id: "risks", label: "提炼附件失败风险", insertText: "请提炼附件失败风险，" },
-];
+const findings = [
+  { title: "首期交付范围", page: 3, excerpt: projectSummary },
+  { title: "弱网与附件恢复", page: 4, excerpt: projectRisk },
+] as const;
 
-function ProjectAttachment() {
-  return <span className="agent-execution-attachment">
-    <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
-    <span>{projectFile}</span><span className="text-muted-foreground tabular-nums">2.4 MB · 14 页</span>
-  </span>;
+type ProjectTurn = { id: number; text: string; kind: "question" | "steer"; attachment?: GalleryAttachment };
+
+function ProjectRequest({ text = projectPrompt, file, label = "我的消息" }: {
+  text?: string; file?: GalleryAttachment; label?: string;
+}) {
+  return <AgentMessage variant="conversation" align="end" aria-label={label}>
+    <AgentMessage.Body><p className="whitespace-pre-wrap">{text}</p>{file && <ProjectAttachmentLabel attachment={file} />}</AgentMessage.Body>
+  </AgentMessage>;
 }
 
-type ProjectTurn = { id: number; text: string; kind: "question" | "steer"; attachment: boolean };
+function ExecutionSources({ portalReady }: { portalReady: boolean }) {
+  return <SourcesBar ariaLabel="项目材料来源">
+    <SourcesBar.Group label="资料摘录">
+      {findings.map(({ title, page, excerpt }) => {
+        const label = `${projectAttachment.name} · 第 ${page} 页`;
+        return portalReady ? <EvidencePopover key={title}>
+          <EvidencePopover.Trigger render={<SourcesBar.Pill />}>{label}</EvidencePopover.Trigger>
+          <EvidencePopover.Content title={title} description={label} align="start"><p>{excerpt}</p></EvidencePopover.Content>
+        </EvidencePopover> : <span key={title} className="text-ui-meta text-muted-foreground">{label}</span>;
+      })}
+    </SourcesBar.Group>
+  </SourcesBar>;
+}
 
 export function PromptComposerExperience({ portalReady }: { portalReady: boolean }) {
   const [draft, setDraft] = useState("");
-  const [attached, setAttached] = useState(true);
+  const [attached, setAttached] = useState<GalleryAttachment | undefined>(projectAttachment);
   const [turns, setTurns] = useState<ProjectTurn[]>([]);
   const [attempt, setAttempt] = useState<AgentAttemptIdentity>();
   const [receipt, setReceipt] = useState("");
   const [stopped, setStopped] = useState(false);
   const ids = useRef(0);
 
-  function receive(text: string, kind: ProjectTurn["kind"], attachment: boolean) {
+  function receive(text: string, kind: ProjectTurn["kind"], attachment?: GalleryAttachment) {
     const id = ++ids.current;
     setTurns((history) => [...history, { id, text, kind, attachment }]);
-    // This local receipt matches only the submitted draft. An in-progress new draft survives.
     setDraft((current) => current.trim() === text.trim() ? "" : current);
     return id;
   }
@@ -51,7 +66,7 @@ export function PromptComposerExperience({ portalReady }: { portalReady: boolean
   function submit(text: string) {
     if (attempt) return;
     const id = receive(text, "question", attached);
-    setAttached(false);
+    setAttached(undefined);
     setAttempt({ run: projectRun, attemptId: `project-${id}` });
     setStopped(false);
     setReceipt("已发送问题，正在整理项目材料。");
@@ -66,44 +81,24 @@ export function PromptComposerExperience({ portalReady }: { portalReady: boolean
 
   function steer(text: string, target: AgentAttemptIdentity) {
     if (!attempt || target.attemptId !== attempt.attemptId || target.run.runId !== attempt.run.runId) return;
-    receive(text, "steer", false);
+    receive(text, "steer", attached);
+    setAttached(undefined);
     setReceipt("已发送追问，本次整理继续。");
   }
 
   return <section className="agent-execution" data-agent-execution="composer" aria-label="项目材料输入器">
     {turns.length > 0 && <div className="agent-execution-conversation" aria-label="项目材料对话" role="region">
-      {turns.map(({ id, text, kind, attachment }) => (
-        <AgentMessage key={id} variant="conversation" align="end" author={kind === "steer" ? "你 · 追问" : "你"}>
-          <AgentMessage.Body><p>{text}</p>{attachment && <ProjectAttachment />}</AgentMessage.Body>
-        </AgentMessage>
-      ))}
-      <AgentMessage variant="conversation" author="OLE Agent">
+      {turns.map(({ id, text, kind, attachment }) => <ProjectRequest key={id} text={text} file={attachment}
+        label={kind === "steer" ? "我的追问" : "我的消息"} />)}
+      <AgentMessage variant="conversation" aria-label="回复">
         <AgentMessage.Body><p>{projectSummary}</p></AgentMessage.Body>
         {stopped && <span className="text-ui-meta text-muted-foreground">回复已停止</span>}
       </AgentMessage>
     </div>}
-    <PromptComposer value={draft} onValueChange={setDraft} onSubmit={submit} mentions={mentionItems} commands={commandItems}
-      generation={attempt ? { attempt, onStop: stop, onSteer: steer } : undefined}>
-      <PromptComposer.ScopeBar><span className="font-medium">通用对话</span></PromptComposer.ScopeBar>
-      <PromptComposer.Input aria-label="消息草稿" placeholder="围绕项目材料提问…" />
-      {portalReady && <PromptComposer.CommandMenu />}
-      {attached && <PromptComposer.Attachments>
-        <div className="agent-execution-attachment-row">
-          <ProjectAttachment />
-          <Button size="icon-xs" variant="ghost" aria-label="移除项目材料.pdf" onClick={() => setAttached(false)}>
-            <X aria-hidden="true" />
-          </Button>
-        </div>
-      </PromptComposer.Attachments>}
-      <PromptComposer.Toolbar>
-        {!attached && !attempt && <Button size="sm" variant="ghost" onClick={() => setAttached(true)}>
-          <Paperclip aria-hidden="true" />添加项目材料
-        </Button>}
-        <PromptComposer.Steer>追问</PromptComposer.Steer>
-        <PromptComposer.Submit />
-      </PromptComposer.Toolbar>
-    </PromptComposer>
-    <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground" data-agent-execution-receipt>{receipt}</p>
+    <GalleryComposer value={draft} onValueChange={setDraft} onSubmit={submit} portalReady={portalReady}
+      attachment={attached} onAttachmentChange={setAttached}
+      generation={attempt ? { attempt, onStop: stop, onSteer: steer } : undefined} />
+    <p role="status" aria-atomic="true" className="agent-execution-receipt text-ui-meta text-muted-foreground" data-agent-execution-receipt>{receipt}</p>
   </section>;
 }
 
@@ -130,69 +125,41 @@ const traceDetails: Record<TraceScenario, string> = {
   history: "此前的项目梳理结果。",
   stopped: "已停止推进，保留当前回复。",
 };
-
-function primaryState(scenario: TraceScenario): AiTaskStateChipState | null {
-  if (scenario === "history") return "completed";
-  if (scenario === "running" || scenario === "stopped") return null;
-  return scenario;
-}
-
-function projectTrace(scenario: TraceScenario): AgentRunProjection {
-  const state = primaryState(scenario);
-  return {
-    primary: state ? {
-      key: scenario === "history" ? "project-history" : "project-current",
-      props: { state, label: traceLabels[scenario], motion: scenario === "history" ? "static" : "auto", announcement: "off" },
-    } : null,
-    labels: [], actions: [], announcements: [],
-  };
-}
-
-export function ExecutionTraceExperience() {
+export function ExecutionTraceExperience({ portalReady }: { portalReady: boolean }) {
   const [scene, setScene] = useState<TraceScenario>("retrieving");
   const [open, setOpen] = useState(false);
-  const projection = projectTrace(scene);
   const completed = scene === "completed" || scene === "history";
   const displayState = completed ? "completed" : scene === "stopped" ? "stopped" : "running";
+  const taskState = scene === "history" ? "completed" : scene === "running" || scene === "stopped" ? null : scene;
+  const primary: AgentRunProjection["primary"] = taskState ? {
+    key: "read-project-material",
+    props: { state: taskState, label: traceLabels[scene], motion: completed ? "static" : "auto", announcement: "off" },
+  } : null;
 
   return <section className="agent-execution" data-agent-execution="trace" aria-label="项目材料执行轨迹">
-    <SandboxControls>
-      <GallerySelect label="运行快照" options={traceLabels} value={scene} onValueChange={(next) => {
-        setScene(next);
-        if (next === "completed" || next === "history") setOpen(false);
-      }} />
-    </SandboxControls>
-    <AgentMessage variant="conversation" align="end" author="你">
-      <AgentMessage.Body><p>{projectPrompt}</p><ProjectAttachment /></AgentMessage.Body>
-    </AgentMessage>
+    <SandboxControls><GallerySelect label="运行快照" options={traceLabels} value={scene} onValueChange={(next) => {
+      setScene(next);
+      if (next === "completed" || next === "history") setOpen(false);
+    }} /></SandboxControls>
+    <ProjectRequest file={projectAttachment} />
     <div className="agent-execution-assistant">
-      <div data-agent-trace-activity="">
-        {projection.primary ? <AiTaskStateChip key={projection.primary.key} {...projection.primary.props}
-          presentation={scene === "history" ? "chip" : "activity"}
-          detail={scene === "history" ? undefined : traceDetails[scene]} /> : <div className="grid gap-1">
-            <p className="font-medium">{traceLabels[scene]}</p>
-            <p className="text-sm text-muted-foreground">{traceDetails[scene]}</p>
-          </div>}
-      </div>
-      <ExecutionTrace state={displayState} variant="subtle" showState={false}
-        open={open} onOpenChange={setOpen} title={open ? "收起过程" : "查看过程"}>
-        <ExecutionTrace.Reasoning>
-          <p>先读取附件中的任务边界，再区分已明确的要求和需要负责人确认的选择。</p>
+      <ExecutionTrace state={displayState} variant="subtle" showState={false} history={scene === "history"}
+        open={open} onOpenChange={setOpen} title={traceLabels[scene]} primary={primary} summary={completed ? "项目材料梳理" : undefined}>
+        <ExecutionTrace.Reasoning label="过程">
+          <p className="mb-2">{traceDetails[scene]}</p>
+          <Trace title="查阅项目材料" icon={<FileText />}>
+            <ExecutionSources portalReady={portalReady} />
+          </Trace>
         </ExecutionTrace.Reasoning>
-        <ExecutionTrace.Plan>
-          <ol className="list-decimal space-y-1 ps-5">
-            <li>从项目材料中提取范围和交付要求。</li>
-            <li>核对弱网、附件失败和草稿恢复的风险。</li>
-            <li>把默认发送键列为单独待确认事项。</li>
-          </ol>
-        </ExecutionTrace.Plan>
+        <ExecutionTrace.Plan label="计划"><AgentPlanDemo steps={projectPlanSteps(scene)} /></ExecutionTrace.Plan>
       </ExecutionTrace>
-      <AgentMessage variant="conversation" author="OLE Agent">
+      <AgentMessage variant="conversation" aria-label="回复">
         <AgentMessage.Body>
           <h2 className="font-semibold">核心要点梳理</h2>
           <p>{projectSummary}</p>
           {completed && <><p>{projectRisk}</p><p>{projectDecision}</p></>}
         </AgentMessage.Body>
+        {completed && <ExecutionSources portalReady={portalReady} />}
       </AgentMessage>
     </div>
     <p className="sr-only" role="status" aria-atomic="true">{traceLabels[scene]}</p>
@@ -209,49 +176,48 @@ const toolStates = {
   "output-available": "结果可用",
   error: "调用失败",
 } as const satisfies Record<ToolCallState, string>;
+const toolInput = JSON.stringify({ file: projectAttachment.name, pages: [3, 4], fields: ["scope", "risks"] }, null, 2);
 
-export function ToolCallExperience() {
+export function ToolCallExperience({ portalReady }: { portalReady: boolean }) {
   const [state, setState] = useState<ToolCallState>("output-available");
   const [open, setOpen] = useState(false);
   const [evidence, setEvidence] = useState(false);
 
   return <section className="agent-execution" data-agent-execution="tool" aria-label="项目材料工具调用">
-    <SandboxControls>
-      <GallerySelect label="工具状态" options={toolStates} value={state} onValueChange={(next) => {
-        setState(next);
-        setOpen(false);
-        setEvidence(false);
-      }} />
-    </SandboxControls>
-    <AgentMessage variant="conversation" align="end" author="你">
-      <AgentMessage.Body><p>{projectPrompt}</p><ProjectAttachment /></AgentMessage.Body>
-    </AgentMessage>
+    <SandboxControls><GallerySelect label="工具状态" options={toolStates} value={state} onValueChange={(next) => {
+      setState(next);
+      setOpen(false);
+      setEvidence(false);
+    }} /></SandboxControls>
+    <ProjectRequest file={projectAttachment} />
     <div className="agent-execution-assistant">
-      <div className="agent-execution-tool-heading">
-        <span className="font-medium">OLE Agent</span><AiStateChip tone="neutral">对话仍在整理</AiStateChip>
-      </div>
-      <ToolCallCard state={state} title="读取项目材料" stateLabel={toolStates[state]} open={open} onOpenChange={setOpen}
-        input={<ToolCallCard.Input>
-          <dl className="agent-execution-tool-detail">
-            <dt>文件</dt><dd>{projectFile}</dd>
-            <dt>读取范围</dt><dd>{state === "input-streaming" ? "正在接收范围参数" : "第 3–4 页 · 项目范围与风险"}</dd>
-          </dl>
+      <ToolCallCard state={state} tone={state === "output-available" ? "neutral" : undefined} title="读取项目材料"
+        icon={<FileText />} variant="subtle" stateLabel={toolStates[state]} open={open} onOpenChange={setOpen}
+        input={<ToolCallCard.Input label="读取参数">
+          <CodeBlock code={state === "input-streaming" ? `{\n  "file": "${projectAttachment.name}",\n  "pages":` : toolInput} language="json" />
         </ToolCallCard.Input>}
-        output={state === "output-available" && <ToolCallCard.Output>
+        output={state === "output-available" && <ToolCallCard.Output label="资料摘录">
           <p>{projectSummary}</p>
-          <Button size="sm" variant="ghost" aria-expanded={evidence} onClick={() => setEvidence(!evidence)}>
-            <FileText aria-hidden="true" />{evidence ? "收起原文摘录" : "查看原文摘录"}
+          <Button size="sm" variant="ghost" className="mt-1" aria-expanded={evidence} onClick={() => setEvidence(!evidence)}>
+            <FileText />{evidence ? "收起原文摘录" : "查看原文摘录"}
           </Button>
           {evidence && <blockquote className="agent-execution-excerpt"><p>{projectRisk}</p>
-            <cite className="text-ui-meta not-italic text-muted-foreground">{projectFile} · 第 4 页</cite>
+            <cite className="text-ui-meta not-italic text-muted-foreground">{projectAttachment.name} · 第 4 页</cite>
           </blockquote>}
+          <ExecutionSources portalReady={portalReady} />
+          <Trace title="对照核对清单版本">
+            <dl className="agent-execution-diff">
+              <div><dt>V1 草稿</dt><dd>{projectRecoveryRule.draft}</dd></div>
+              <div><dt>V2 已确认</dt><dd>{projectRecoveryRule.reviewed}</dd></div>
+            </dl>
+          </Trace>
         </ToolCallCard.Output>}
         error={state === "error" && <ToolCallCard.Error>
           <p>读取超时。判断项目范围前还需要这部分材料。</p>
           <Button size="sm" variant="outline" onClick={() => setState("running")}>重试读取</Button>
         </ToolCallCard.Error>}>
         {state === "approval-required" && <div className="agent-execution-tool-actions">
-          <p>读取第 3–4 页需要确认。仅使用这两页整理回复。</p>
+          <p>读取第 3–4 页需要确认。</p>
           <Button size="sm" variant="outline" onClick={() => setState("running")}>确认读取</Button>
         </div>}
         {state === "running" && <div className="agent-execution-tool-actions">

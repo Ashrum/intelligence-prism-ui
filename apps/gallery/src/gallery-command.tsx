@@ -6,6 +6,7 @@ import { AppWindow, AtSign, BadgeCheck, CalendarDays, ChevronsUpDown, ClipboardL
 import { Bell, Bookmark, BookOpen, CircleDot, ListPlus, MessageCircle, MessagesSquare, PanelLeft, Palette, Ruler, ShoppingBasket, TextAlignStart, ToggleRight } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
+import { agentExperienceVariantFor } from "./gallery-catalog";
 import { directoryShortLabels } from "./gallery-directory-labels";
 import { featuredSpecimens, featuredSpecimen } from "./gallery-featured";
 import { gallerySearchChord } from "./gallery-keyboard";
@@ -57,7 +58,10 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
     const { canonicalId, example, asset, flowAnchor } = entry;
     const featured = featuredSpecimen(canonicalId);
     const title = featured?.title ?? example.label;
-    const api = [...new Set([...(example.aiExports ?? []), ...example.exports, ...(example.subjectExports ?? [])])];
+    const agentExample = agentExperienceVariantFor(canonicalId);
+    const api = [...new Set([
+      ...(agentExample?.aiExports ?? []), ...(example.aiExports ?? []), ...example.exports, ...(example.subjectExports ?? []),
+    ])];
     const exactNames = [title, example.label, canonicalId, canonicalId.replaceAll("-", " ")].map(normalize);
     const featuredApi = featured?.api.split(/\s[·+]\s/) ?? [];
     const primary = [...exactNames, ...[asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor,
@@ -65,7 +69,8 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
     const scenarios = galleryScenarios.filter(({ hits }) => hits.includes(canonicalId)).map(({ label }) => label);
     const keywords = [id, featured?.label ?? "", label, collection ?? "", originalEnglishLabel ?? "",
       ...aliases, ...asset.aliases, ...(specimenProfiles[canonicalId]?.components ?? []), ...asset.scenario, ...scenarios,
-      example.action, example.states, example.extension ?? "", featured?.description ?? ""].map(normalize);
+      example.action, example.states, example.extension ?? "", featured?.description ?? "",
+      agentExample?.action ?? "", agentExample?.states ?? ""].map(normalize);
     const apiLabel = featured?.api ?? (api.slice(0, 2).join(" / ") || canonicalId);
     return { id: canonicalId, entry, label: title, description: `${featured?.label ?? entry.group} · ${apiLabel}`,
       icon: featured ? featuredIcons[featured.canonicalId] : PanelsTopLeft, primary, keywords,

@@ -1,0 +1,36 @@
+.agent-gallery-composer {
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+  min-inline-size: 0;
+}
+
+.agent-gallery-composer [data-slot="ai-prompt-composer-input"] {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  min-block-size: 3.25rem;
+  resize: none;
+}
+
+.agent-gallery-composer:focus-within {
+  border-color: var(--ole-focus-ring);
+}
+
+.agent-gallery-attachment {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-8);
+  line-height: 1.4;
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+
+.agent-gallery-file-chip {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-8);
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-2);
+}

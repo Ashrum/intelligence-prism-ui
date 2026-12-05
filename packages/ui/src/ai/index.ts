@@ -50,7 +50,7 @@ export {
 export {
   PromptComposer, type PromptComposerProps, type PromptComposerOption, type PromptComposerOptionKind,
   type PromptComposerGeneration, type PromptComposerInputProps, type PromptComposerSlotProps,
-  type PromptComposerButtonProps,
+  type PromptComposerButtonProps, type PromptComposerCommandTriggerProps,
 } from "./primitives/prompt-composer.js";
 export {
   ExecutionTrace, type ExecutionTraceProps, type ExecutionTraceStripProps, type ExecutionTraceSectionProps,

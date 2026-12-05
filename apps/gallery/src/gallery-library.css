@@ -250,6 +250,87 @@
 
 .library-mini-field > svg { color: var(--ole-text-muted); }
 
+.library-mini-agent-reading {
+  display: grid;
+  inline-size: min(100%, 450px);
+  min-inline-size: 0;
+  gap: var(--ole-spacing-8);
+  padding-inline: var(--ole-spacing-12);
+  color: var(--ole-text-primary);
+  text-align: start;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.library-mini-agent-input {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  padding: var(--ole-spacing-8);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background-color: var(--ole-surface-layer-1);
+}
+
+.library-mini-agent-input > p,
+.library-mini-agent-caption {
+  color: var(--ole-text-muted);
+}
+
+.library-mini-agent-file {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--ole-spacing-6);
+  padding: var(--ole-spacing-4) var(--ole-spacing-6);
+  border-radius: var(--ole-radius-md);
+  background-color: var(--ole-surface-layer-2);
+  font-size: .71875rem;
+}
+
+.library-mini-agent-file small {
+  display: block;
+  color: var(--ole-text-secondary);
+}
+
+.library-mini-agent-toolbar,
+.library-mini-agent-trace {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-8);
+  color: var(--ole-text-secondary);
+}
+
+.library-mini-agent-toolbar .library-mini-send,
+.library-mini-agent-trace > svg:last-child {
+  margin-inline-start: auto;
+}
+
+.library-mini-agent-toolbar .library-mini-send {
+  border-radius: 50%;
+  background-color: var(--ole-text-primary);
+  color: var(--ole-surface-layer-1);
+}
+
+.library-mini-agent-trace {
+  padding-block: var(--ole-spacing-4);
+}
+
+.library-mini-agent-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-6);
+  color: var(--ole-text-secondary);
+  font-size: .71875rem;
+}
+
+.library-mini-agent-suggestions > li {
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-pill);
+  padding: var(--ole-spacing-4) var(--ole-spacing-8);
+  white-space: nowrap;
+}
+
 .library-mini-composer {
   inline-size: min(100%, 450px);
   overflow: hidden;

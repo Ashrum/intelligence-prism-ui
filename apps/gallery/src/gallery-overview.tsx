@@ -3,6 +3,7 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { agentExperienceVariantFor } from "./gallery-catalog";
 import { featuredSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
@@ -91,8 +92,12 @@ export function GalleryOverview() {
             const featured = featuredSpecimen(canonicalId);
             const title = featured?.title ?? example.label;
             const categoryLabel = category === "all" ? group : selectedCategory.label;
+            const agentExample = agentExperienceVariantFor(canonicalId);
             const components = featured
-              ? [...new Set([...profile.components, ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? [])])]
+              ? [...new Set([
+                  ...(agentExample?.aiExports ?? []), ...profile.components,
+                  ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? []),
+                ])]
               : profile.components;
             return <TableRow key={canonicalId} data-specimen-id={canonicalId}>
               <TableCell className="gallery-overview-number">{galleryNumber}</TableCell>

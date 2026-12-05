@@ -10,9 +10,11 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { ArrowDown, ArrowUpRight, Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, RotateCcw, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, RotateCcw, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
 import { ApprovalGateMiniature, ConfidenceBadgeMiniature, EvidencePopoverMiniature } from "./agent-approval-miniatures";
-import { ComposerControlMiniature, ExecutionTraceMiniature, ToolCallMiniature } from "./agent-execution-miniatures";
+import {
+  AgentComposerMiniature, AgentQuestionMiniature, ComposerControlMiniature, ExecutionTraceMiniature, MiniatureTrace, ToolCallMiniature,
+} from "./agent-execution-miniatures";
 import { AgentStageLayoutMiniature, SourcesBarMiniature, StageArtifactMiniature } from "./agent-stage-miniatures";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
@@ -369,57 +371,33 @@ function SwitchMiniature() {
 }
 
 function AgentThreadMiniature() {
-  return <div className="library-mini-composer library-mini-agent">
-    <div className="library-mini-modes"><span className="library-mini-mode library-mini-mode-active">通用对话</span></div>
-    <div className="library-mini-message library-mini-thread">
-      <div className="library-mini-thread-user">
-        <span className="library-mini-agent-byline">你</span>
-        <p>梳理这份项目材料的重点，列出待确认事项。</p>
-        <span className="library-mini-attachment"><Paperclip size={14} />项目材料.pdf · 2.4 MB · 14 页</span>
-      </div>
-      <div className="library-mini-thread-reply">
-        <span className="library-mini-agent-byline"><MessageCircle size={13} /> OLE Agent</span>
-        <p><strong>核心要点梳理</strong></p>
-        <p>聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。</p>
-      </div>
+  return <div className="library-mini-agent-reading">
+    <AgentQuestionMiniature />
+    <div className="library-mini-thread-reply">
+      <MiniatureTrace>思考与规则校验轨迹</MiniatureTrace>
+      <p><strong>核心要点梳理</strong></p>
+      <p>聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。</p>
     </div>
-    <div className="library-mini-toolbar library-mini-agent-actions"><span><ArrowDown size={14} />返回最新消息</span></div>
   </div>;
 }
 
 function AgentMessageMiniature() {
-  return <div className="library-mini-composer library-mini-agent">
-    <div className="library-mini-modes library-mini-message-meta">
-      <span className="library-mini-agent-byline"><MessageCircle size={13} /> OLE Agent</span>
-      <span className="library-mini-mode library-mini-mode-active">通用对话</span>
-      <span className="library-mini-message-status">已完成</span>
-    </div>
-    <div className="library-mini-message library-mini-response">
-      <div className="library-mini-trace"><span>思考与规则校验轨迹</span><ChevronDown size={13} /></div>
+  return <div className="library-mini-agent-reading">
+    <MiniatureTrace>思考与规则校验轨迹</MiniatureTrace>
+    <div className="library-mini-thread-reply">
       <p><strong>核心要点梳理</strong></p>
       <p><strong>项目范围。</strong>聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。</p>
     </div>
-    <div className="library-mini-toolbar library-mini-agent-actions">
-      <span><Copy size={13} />复制回复</span>
-      <span><RotateCcw size={13} />重新生成</span>
-      <span><PencilLine size={13} />编辑原消息</span>
-    </div>
+    <div className="library-mini-agent-toolbar"><Copy size={14} /><RotateCcw size={14} /><PencilLine size={14} /></div>
   </div>;
 }
 
 function PromptSuggestionsMiniature() {
-  return <div className="library-mini-composer library-mini-agent">
-    <div className="library-mini-modes"><span className="library-mini-mode library-mini-mode-active">通用对话</span></div>
-    <ul className="library-mini-message library-mini-suggestions">
-      {["梳理项目范围", "提炼附件失败风险", "列出发送键待确认项"].map((suggestion) => (
-        <li key={suggestion}><span>{suggestion}</span><ArrowUpRight size={13} /></li>
-      ))}
+  return <div className="library-mini-agent-reading">
+    <ul className="library-mini-agent-suggestions">
+      {["梳理项目范围", "提炼附件失败风险", "列出发送键待确认项"].map((suggestion) => <li key={suggestion}>{suggestion}</li>)}
     </ul>
-    <div className="library-mini-toolbar library-mini-suggestion-draft">
-      <span>消息草稿</span>
-      <span className="library-mini-draft-file"><Paperclip size={13} />项目材料.pdf · 2.4 MB · 14 页</span>
-      <span className="library-mini-draft-send">发送</span>
-    </div>
+    <AgentComposerMiniature />
   </div>;
 }
 

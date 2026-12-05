@@ -1,141 +1,124 @@
-.project-workspace {
-  min-block-size: 100vh;
-  font-family: var(--ole-typography-font-family-sans);
-  color: var(--ole-text-primary);
+.project-chat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100dvh;
+  min-block-size: 0;
   background: var(--ole-surface-layer-0);
+  color: var(--ole-text-primary);
+  font-family: var(--ole-typography-font-family-sans);
 }
 
-.project-workspace-bar {
-  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
-  background: var(--ole-surface-layer-1);
-}
-
-.project-workspace-bar-inner {
+.project-chat-bar,
+.project-chat-title,
+.project-chat-menu {
   display: flex;
-  min-block-size: 3.25rem;
-  max-inline-size: 75rem;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--ole-spacing-12);
-  margin-inline: auto;
-  padding-inline: var(--ole-spacing-24);
+  gap: var(--ole-spacing-8);
 }
 
-.project-workspace-tools,
-.project-workspace-next,
-.project-material-label {
+.project-chat-bar {
+  justify-content: space-between;
+  min-block-size: 3.25rem;
+  padding-inline: var(--ole-spacing-16);
+}
+
+.project-chat-title h1 {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  font-weight: 600;
+}
+
+.project-chat-thread {
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.project-chat-column {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  padding-inline: var(--ole-spacing-16);
+}
+
+[data-project-turn="person"] {
+  margin-block-start: var(--ole-spacing-12);
+}
+
+[data-project-turn="agent"] {
+  margin-block: var(--ole-spacing-4) var(--ole-spacing-16);
+}
+
+.project-question-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-6);
+  margin-block-start: var(--ole-spacing-6);
+}
+
+.project-agent-body {
+  display: grid;
+  gap: var(--ole-spacing-16);
+}
+
+.project-trace-strip {
+  display: grid;
+  justify-items: start;
+  gap: var(--ole-spacing-4);
+}
+
+.project-tool {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+}
+
+.project-response {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  line-height: var(--ole-typography-scale-reading-body-line-height);
+}
+
+.project-response h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.project-response ul {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  padding-inline-start: var(--ole-spacing-20);
+  list-style-type: disc;
+}
+
+.project-chat-composer {
+  padding-block: var(--ole-spacing-6) var(--ole-spacing-16);
+}
+
+.project-draft-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-6);
+}
+
+.project-file-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--ole-spacing-8);
-}
-
-.project-workspace-reading {
-  display: grid;
-  min-inline-size: 0;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ole-spacing-20);
-  max-inline-size: 49rem;
-  margin-inline: auto;
-  padding: var(--ole-spacing-32) var(--ole-spacing-24);
-}
-
-.project-workspace-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--ole-spacing-16);
-  padding-block-end: var(--ole-spacing-16);
-  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
-}
-
-.project-workspace-heading h1 {
-  font-size: 1.5rem;
-  line-height: 1.25;
-  font-weight: 600;
-}
-
-.project-workspace-heading p {
-  margin-block-start: var(--ole-spacing-6);
-  font-size: .875rem;
-  color: var(--ole-text-muted);
-}
-
-.project-material-label {
-  flex-wrap: wrap;
   gap: var(--ole-spacing-4);
-  font-size: .75rem;
-  color: var(--ole-text-muted);
+  max-inline-size: 100%;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  padding: var(--ole-spacing-2) var(--ole-spacing-6);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  overflow-wrap: anywhere;
 }
 
-.project-workspace-flow {
-  display: grid;
-  gap: var(--ole-spacing-16);
-  min-inline-size: 0;
-  scroll-margin-block-start: var(--ole-spacing-16);
+.project-input-tools {
+  gap: var(--ole-spacing-4);
 }
 
-.project-workspace-question {
-  display: grid;
-  gap: var(--ole-spacing-8);
-}
-
-.project-workspace-answer {
-  padding-inline-end: var(--ole-spacing-16);
-}
-
-.project-workspace-answer-body,
-.project-workspace-findings {
-  display: grid;
-  gap: var(--ole-spacing-12);
-}
-
-.project-workspace-answer-body h2 {
-  font-weight: 600;
-}
-
-.project-workspace-findings {
-  line-height: 1.65;
-}
-
-.project-workspace-previous {
-  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
-  padding-block-start: var(--ole-spacing-12);
-}
-
-.project-workspace-previous {
-  display: grid;
-  gap: var(--ole-spacing-8);
-  margin-block: var(--ole-spacing-12);
-}
-
-.project-workspace-composer {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 1;
-  display: grid;
-  gap: var(--ole-spacing-8);
-  margin-block-start: var(--ole-spacing-4);
-  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
-  padding-block: var(--ole-spacing-12);
-  background: var(--ole-surface-layer-0);
-  scroll-margin-block-start: var(--ole-spacing-16);
-}
-
-.project-workspace-input-state {
-  margin-inline-end: auto;
-}
-
-.project-workspace-prompt:has(textarea:focus-visible) {
-  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
-  outline-offset: var(--ole-border-focus-ring-offset);
-}
-
-.project-workspace-approval-diff {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--ole-spacing-12);
-}
-
-.project-workspace-result-line {
-  min-inline-size: 0;
+.project-input-send {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
 }

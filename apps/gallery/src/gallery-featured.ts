@@ -236,27 +236,27 @@ export const featuredSpecimens = ([
   },
   {
     id: "agent", canonicalId: "ai-message-scroller", title: "Agent 对话线程",
-    description: "翻看项目材料的对话记录，载入后续消息并返回最新回复。", api: "@ole/ui/ai · AgentThread",
+    description: "翻看项目材料的对话记录。新消息到达时保留阅读位置，可主动回到最新回复。", api: "@ole/ui/ai · AgentThread",
   },
   {
     id: "agent", canonicalId: "ai-message", title: "Agent 消息",
-    description: "阅读项目材料的回复和校验轨迹，复制、重新生成或编辑原消息。", api: "@ole/ui/ai · AgentMessage",
+    description: "阅读回复与原文依据，用图标复制、重新生成或编辑原消息。", api: "@ole/ui/ai · AgentMessage",
   },
   {
     id: "agent", canonicalId: "ai-prompt-suggestions", title: "提问建议",
-    description: "从项目材料的提问建议中选一条填入草稿，编辑后再发送。", api: "@ole/ui/ai · PromptSuggestions",
+    description: "从三条建议中选一条填入输入区，修改草稿或附件后发送。", api: "@ole/ui/ai · PromptSuggestions",
   },
   {
     id: "agent", canonicalId: "ai-composer", title: "Agent 输入器",
-    description: "围绕项目材料输入或引用，运行时可以追问或停止。", api: "@ole/ui/ai · PromptComposer",
+    description: "在同一输入区添加附件、用 @ 引用资料或用 / 选指令，运行时可追问或停止。", api: "@ole/ui/ai · PromptComposer",
   },
   {
     id: "agent", canonicalId: "ai-trace", title: "执行轨迹",
-    description: "跟随当前运行阶段，按需查看计划与完成摘要。", api: "@ole/ui/ai · ExecutionTrace",
+    description: "展开运行状态查看过程、来源与计划待办，完成后回到回复。", api: "@ole/ui/ai · ExecutionTrace",
   },
   {
     id: "agent", canonicalId: "ai-tool", title: "工具调用",
-    description: "单独审阅一次工具调用的输入、待确认事项或结果。", api: "@ole/ui/ai · ToolCallCard",
+    description: "审阅工具调用的 JSON 参数、原文和规则对照，执行确认或重试。", api: "@ole/ui/ai · ToolCallCard",
   },
   {
     id: "agent", canonicalId: "ai-confirmation", title: "审批关卡",

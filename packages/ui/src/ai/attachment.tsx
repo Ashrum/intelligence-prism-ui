@@ -1,3 +1,4 @@
+import { FileText } from "lucide-react";
 import { useId } from "react";
 import { Button } from "../coss/button.js";
 
@@ -28,12 +29,22 @@ export function Attachment(props: AttachmentProps) {
   if (props.state === "unavailable") {
     return <span data-slot="ai-attachment" className="text-sm text-muted-foreground">附件不可用</span>;
   }
-  return <span data-slot="ai-attachment" className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2">
-    {props.state === "available" ? <Button type="button" variant="link" size="sm"
-      aria-describedby={versionId} className="h-auto min-h-8 min-w-0 max-w-full whitespace-normal text-start wrap-anywhere"
-      onClick={(event) => props.onPreview(props.identity, event.currentTarget)}>{props.name}</Button>
-      : <span className="min-w-0 text-sm wrap-anywhere">{props.name}</span>}
-    <span id={versionId} className="min-w-0 text-xs text-muted-foreground wrap-anywhere">{props.versionLabel ?? props.identity.version}</span>
-    {props.state === "preview-unavailable" && <span className="text-xs text-muted-foreground">暂不可预览</span>}
-  </span>;
+  const content = <>
+    <span data-slot="ai-attachment-media" className="grid size-6 shrink-0 place-items-center rounded-sm bg-muted">
+      <FileText aria-hidden="true" className="size-3.5" />
+    </span>
+    <span data-slot="ai-attachment-content" className="grid min-w-0 text-start">
+      <span className="min-w-0 wrap-anywhere">{props.name}</span>
+      <span id={versionId} className="text-ui-hint text-muted-foreground wrap-anywhere">{props.versionLabel ?? props.identity.version}</span>
+    </span>
+  </>;
+  const classes = "min-w-0 max-w-full items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-ui-hint text-card-foreground";
+  return props.state === "available"
+    ? <Button data-slot="ai-attachment" type="button" variant="ghost" size="sm"
+        aria-label={props.name} aria-describedby={versionId} className={classes}
+        onClick={(event) => props.onPreview(props.identity, event.currentTarget)}>{content}</Button>
+    : <span data-slot="ai-attachment" className={"inline-flex " + classes}>
+        {content}
+        <span className="text-ui-hint text-muted-foreground">暂不可预览</span>
+      </span>;
 }

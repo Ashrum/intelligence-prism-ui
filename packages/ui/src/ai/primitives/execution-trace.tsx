@@ -11,6 +11,7 @@ import { AiTaskStateChip } from "../task-state-chip.js";
 export interface ExecutionTraceStripProps {
   title: ReactNode;
   primary?: AgentRunProjection["primary"];
+  indicator?: "quiet" | "task-chip";
   status?: ReactNode;
   summary?: ReactNode;
   history?: boolean;
@@ -37,13 +38,19 @@ const stateLabels: Record<ExecutionTraceState, string> = {
   error: "执行失败",
 };
 
-function Strip({ title, primary, status, summary, history, className }: ExecutionTraceStripProps) {
+function Strip({ title, primary, status, summary, history, indicator = "quiet", className }: ExecutionTraceStripProps) {
+  const task = primary?.props;
+  const inProgress = task && task.state !== "completed" && task.state !== "awaiting_human";
+  const inlineStatus = status ?? (indicator === "quiet" && task && task.state !== "completed" && task.label !== title ? task.label : undefined);
+
   return <span data-slot="ai-execution-trace-strip"
     className={cn("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1", className)}>
-    {primary && <AiTaskStateChip key={primary.key} {...primary.props}
+    {primary && indicator === "task-chip" && <AiTaskStateChip key={primary.key} {...primary.props}
       motion={history ? "static" : primary.props.motion} announcement="off" />}
+    {indicator === "quiet" && task && <span aria-hidden="true" data-active={inProgress || undefined}
+      className="size-1.5 shrink-0 rounded-full bg-transparent transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] data-[active]:bg-muted-foreground motion-reduce:transition-none" />}
     <span className="min-w-0 wrap-anywhere">{title}</span>
-    {status != null && <span className="text-ui-hint text-muted-foreground">{status}</span>}
+    {inlineStatus != null && <span className="text-ui-hint text-muted-foreground">{inlineStatus}</span>}
     {summary != null && <span data-slot="ai-execution-trace-summary"
       className="min-w-0 flex-1 truncate text-ui-hint text-muted-foreground">{summary}</span>}
   </span>;
@@ -58,7 +65,7 @@ function TracePlan({ label: _label, ...props }: ExecutionTraceSectionProps) {
 }
 
 function ExecutionTraceView({
-  state, title, primary, status, history, summary, children, variant = "card", showState = true,
+  state, title, primary, status, history, summary, children, variant = "subtle", showState = true, indicator = "quiet",
   open: controlledOpen, defaultOpen, onOpenChange, className,
 }: ExecutionTraceProps) {
   const [localOpen, setLocalOpen] = useState(defaultOpen ?? false);
@@ -98,8 +105,8 @@ function ExecutionTraceView({
 
   return <section data-slot="ai-execution-trace" data-state={state} className={cn("min-w-0", className)}>
     <Trace variant={variant} open={open} onOpenChange={changeOpen}
-      title={<Strip title={title} primary={primary} history={history}
-        status={status ?? (primary || !showState ? undefined : stateLabels[state])}
+      title={<Strip title={title} primary={primary} history={history} indicator={indicator}
+        status={status ?? (primary || !showState || state === "completed" ? undefined : stateLabels[state])}
         summary={state === "completed" ? summary : undefined} />}>
       {sections.length ? panels : null}
     </Trace>

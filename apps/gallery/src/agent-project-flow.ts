@@ -1,4 +1,4 @@
-import type { AgentAttemptIdentity, AgentRunProjection, AiTaskStateChipState, ConfirmationDecision } from "@ole/ui/ai";
+import type { AgentAttemptIdentity, ConfirmationDecision } from "@ole/ui/ai";
 
 export const projectRequest = "梳理这份项目材料的重点，列出待确认事项。";
 export const materialName = "项目材料.pdf";
@@ -13,7 +13,13 @@ export const projectFindings = [
 type ActivePhase = "thinking" | "retrieving" | "analyzing" | "generating";
 export type ProjectPhase = ActivePhase | "awaiting_human" | "completed" | "stopped";
 
+export interface ProjectAttachment {
+  id: string;
+  name: string;
+}
+
 export interface ProjectRun {
+  attachments: readonly ProjectAttachment[];
   id: number;
   request: string;
   phase: ProjectPhase;
@@ -73,11 +79,11 @@ export function stepDelay({ phase, playing }: ProjectRun) {
 export function makeSnapshot(id: number, phase: SamplePhase): ProjectRun {
   const partCount = phase === "generating" ? 1
     : phase === "awaiting_human" || phase === "completed" ? projectFindings.length : 0;
-  return { id, request: projectRequest, phase, partCount, playing: false };
+  return { id, request: projectRequest, attachments: [], phase, partCount, playing: false };
 }
 
-export function makeSubmission(id: number, request: string): ProjectRun {
-  return { id, request, phase: "thinking", partCount: 0, playing: true };
+export function makeSubmission(id: number, request: string, attachments: readonly ProjectAttachment[] = []): ProjectRun {
+  return { id, request, attachments, phase: "thinking", partCount: 0, playing: true };
 }
 
 export function advanceRun(run: ProjectRun): ProjectRun {
@@ -110,22 +116,6 @@ export function attemptFor(run: ProjectRun): AgentAttemptIdentity {
   return {
     run: { conversationId: "project-material", branchId: "analysis", runId: "project-" + run.id },
     attemptId: "read-" + run.id,
-  };
-}
-
-function taskChipState(phase: ProjectPhase): AiTaskStateChipState | null {
-  return phase === "stopped" ? null : phase;
-}
-
-export function projectRunView(run: ProjectRun, history = false): AgentRunProjection {
-  const state = taskChipState(run.phase);
-  const note = phaseFacts[run.phase];
-  const key = attemptFor(run).attemptId;
-  return {
-    primary: state ? { key, props: { state, label: note.label, motion: history ? "static" : "auto", announcement: "off" } } : null,
-    labels: state ? [] : [{ key: "stopped", text: note.label, tone: "neutral" }],
-    actions: [],
-    announcements: history ? [] : [{ eventKey: key + ":" + run.phase, text: note.label + "。" + note.detail }],
   };
 }
 

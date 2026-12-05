@@ -40,6 +40,11 @@ const shadcn = (name: string, label: string): Reference[] => [
   { label: `shadcn/ui Base ${label}`, href: `https://ui.shadcn.com/docs/components/base/${name}` },
   { label: `Base ${label} 源码`, href: `https://github.com/shadcn-ui/ui/blob/0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4/apps/v4/registry/bases/base/ui/${name}.tsx` },
 ];
+const shadcnAiRevision = "28ec0d7ad085fac9a03605318684cc8faa29917b";
+const shadcnAi = (name: string): Reference[] => [
+  { label: `shadcn/ui Base · ${name}`, href: `https://ui.shadcn.com/docs/ai-elements/base/${name}` },
+  { label: `Base ${name} · 示例源码`, href: `https://github.com/shadcn-ui/ui/blob/${shadcnAiRevision}/apps/v4/content/docs/ai-elements/base/${name}.mdx` },
+];
 const workbenchRevision = "fce37fae19b90f567e509f237fd381a3253e4227";
 const workbenchReference = (label: string, path: string): Reference => ({
   label: `${label} · 工作台历史快照 ${workbenchRevision.slice(0, 8)}`,
@@ -479,40 +484,58 @@ const agentExperienceVariants: readonly GalleryExample[] = [
   {
     id: "ai-message-scroller", label: "Agent 对话线程", sample: demo("agent-experience-demos"), standalone: true,
     exports: ["Button"], aiExports: ["AgentThread", "AgentMessage"],
-    action: "翻看项目材料的对话记录、载入后续消息，返回最新回复",
-    states: "空会话与历史记录、接收后续消息、回到最新位置",
-    implementation: [shared("ai/primitives/agent-thread")],
+    action: "翻看项目材料的对话记录。在场景预置载入后续消息，阅读位置保留，可主动回到最新消息。",
+    states: "空会话、历史记录、接收后续消息、回到最新位置",
+    recipes: [...shadcnAi("chat"), { label: "shadcn/ui Base · Message Scroller", href: "https://ui.shadcn.com/docs/components/base/message-scroller" }],
+    implementation: [shared("ai/primitives/agent-thread"), shared("ai/message-scroller")],
   },
   {
     id: "ai-message", label: "Agent 消息", sample: demo("agent-experience-demos"), standalone: true,
-    exports: [], aiExports: ["AgentMessage"],
-    action: "查看项目材料回复与规则校验轨迹，复制回复、重新生成或编辑原消息",
-    states: "已完成的正文、可展开的校验轨迹、重新生成与下一稿保留",
-    implementation: [shared("ai/primitives/agent-message")],
+    exports: ["Button"], aiExports: ["AgentMessage", "Trace", "EvidencePopover", "PromptComposer"],
+    action: "展开规则校验轨迹和正文引用。用回复下方的图标复制、重新生成或编辑原消息。",
+    states: "正文、证据、复制权限、重新生成、停止、保留下一稿",
+    recipes: [...shadcnAi("message"), ...shadcnAi("inline-citation")],
+    implementation: [shared("ai/primitives/agent-message"), shared("ai/agent-actions")],
   },
   {
     id: "ai-composer", label: "Agent 输入器", sample: demo("agent-execution-demos"), standalone: true,
     exports: ["Button"], aiExports: ["PromptComposer", "AgentMessage"],
-    action: "输入或引用项目材料、发送问题，执行中追问或停止",
-    states: "可编辑草稿、键盘建议、运行、独立追问、停止和可读回执",
-    implementation: [shared("ai/primitives/prompt-composer")],
+    action: "在同一输入区中选择或移除附件、通过 @ 引用资料或通过 / 选择指令。发送后可追问或停止。",
+    states: "可编辑草稿、本机附件、键盘建议、运行、追问、停止和回执",
+    recipes: shadcnAi("prompt-input"),
+    implementation: [shared("ai/primitives/prompt-composer"), demo("agent-gallery-composer")],
   },
   {
     id: "ai-trace", label: "执行轨迹", sample: demo("agent-execution-demos"), standalone: true,
     exports: ["Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
-    aiExports: ["ExecutionTrace", "AiTaskStateChip"],
-    action: "跟随当前运行，打开计划或推理并查看已确证的完成摘要",
-    states: "思考、检索、分析、生成、待人工处理、完成、阶段未确认、历史完成",
-    implementation: [shared("ai/primitives/execution-trace"), shared("ai/task-state-chip")],
-    related: [{ label: "Agent 等待、输出与审批", href: "?view=specimen#agent-loading" }],
+    aiExports: ["ExecutionTrace", "Trace", "SourcesBar", "EvidencePopover", "AgentMessage"],
+    action: "展开运行状态行，在过程里查阅材料，在计划中查看完成计数，分别展开待办与已完成任务。",
+    states: "思考、检索、分析、生成、待人工处理、完成、阶段未确认、历史完成、停止",
+    recipes: [
+      { label: "shadcn/ui Base · Trace", href: "https://ui.shadcn.com/docs/components/base/trace" },
+      ...shadcnAi("plan"), ...shadcnAi("queue"), ...shadcnAi("sources"),
+      ...["plan", "queue"].map((name) => ({
+        label: `Base ${name} · 案例实现`,
+        href: `https://github.com/shadcn-ui/ui/blob/${shadcnAiRevision}/apps/v4/examples/base/${name}-demo.tsx`,
+      })),
+    ],
+    implementation: [shared("ai/primitives/execution-trace"), shared("ai/presentation")],
+    related: [
+      { label: "Agent 等待、输出与审批", href: "?view=specimen#agent-loading" },
+      { label: "来源栏", href: "?view=specimen#ai-sources-bar" },
+    ],
   },
   {
     id: "ai-tool", label: "工具调用", sample: demo("agent-execution-demos"), standalone: true,
     exports: ["Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"],
-    aiExports: ["ToolCallCard"],
-    action: "展开单次调用，查看输入、等待人工确认，读取结果或重试工具",
-    states: "接收参数、运行、待审批、结果可用、错误",
-    implementation: [shared("ai/primitives/tool-call-card")],
+    aiExports: ["ToolCallCard", "CodeBlock", "Trace", "SourcesBar", "EvidencePopover"],
+    action: "展开一次调用查看 JSON 参数、原文摘录及附件恢复规则对照。用预置进入待确认或错误状态即可继续操作。",
+    states: "接收参数、运行、待确认、结果可用、错误",
+    recipes: [
+      ...shadcnAi("tool"), { label: "shadcn/ui Base · Code Block", href: "https://ui.shadcn.com/docs/components/base/code-block" },
+      { label: "ChatCN · 界面结构参考", href: "https://chatcn.dev/docs/guides/coding-agent#5-render-tool-parts-yourself" },
+    ],
+    implementation: [shared("ai/primitives/tool-call-card"), shared("ai/presentation")],
   },
   {
     id: "ai-confirmation", label: "审批关卡", sample: demo("agent-approval-demos"), standalone: true,
@@ -545,10 +568,10 @@ export function agentExperienceVariantFor(id: string) {
 
 export const agentExperienceExamples: readonly GalleryExample[] = [{
   id: "ai-prompt-suggestions", label: "提问建议", sample: demo("agent-experience-demos"),
-  standalone: true, exports: ["Textarea"], aiExports: ["PromptSuggestions"],
-  action: "用键盘或鼠标把项目材料提问填入草稿，编辑后手动发送",
-  states: "默认最多三项、填入可编辑草稿、发送后显示在对话中",
-  recipes: coss("button", "textarea"), implementation: [shared("ai/primitives/prompt-suggestions")],
+  standalone: true, exports: ["Button"], aiExports: ["PromptSuggestions", "PromptComposer"],
+  action: "用键盘或鼠标把建议填入输入区，修改草稿或附件后手动发送。",
+  states: "三条建议、可编辑草稿、附件可添可删、已发送消息",
+  recipes: shadcnAi("prompt-input"), implementation: [shared("ai/primitives/prompt-suggestions"), demo("agent-gallery-composer")],
   related: [{ label: "Agent 对话线程", href: "?view=specimen&demo=agent#ai-message-scroller" }],
 }, {
   id: "ai-confidence-badge", label: "信心标", sample: demo("agent-approval-demos"), standalone: true,
