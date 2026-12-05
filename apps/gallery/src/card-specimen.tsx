@@ -6,7 +6,7 @@ import {
   PaginationContent, PaginationItem, Table, TableBody, TableCell, TableFooter, TableHead, TableHeader,
   TableRow, Tabs, TabsList, TabsPanel, TabsTab, Textarea, useDataTable, type ColumnDef,
 } from "@ole/ui";
-import { Archive, ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, Plus } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, Minus, Plus } from "lucide-react";
 import { useState, useSyncExternalStore, type SubmitEvent } from "react";
 import { galleryLocationChange, galleryLocationHref, readGalleryRoute, subscribeToGalleryLocation } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
@@ -22,6 +22,7 @@ function ParticleSource({ id }: { id: string }) {
 
 const classes = { "g8-1": "八年级（1）班", "g8-2": "八年级（2）班", "g8-3": "八年级（3）班" };
 const periods = { first: "周三第 2 节", second: "周三第 4 节", third: "周五第 3 节" };
+const cardSurface = "mx-auto grid w-full min-w-0 max-w-lg content-start gap-3";
 
 function TeachingCard() {
   const [name, setName] = useState("一次函数随堂练习");
@@ -34,58 +35,55 @@ function TeachingCard() {
   }
 
   return <div className={cardSurface}>
-      <form onSubmit={publish}>
-        <Card render={<article />} data-coss-particle="p-card-1">
-          <CardHeader>
-            <CardTitle render={<h3 />}>发布课堂任务</CardTitle>
-            <CardDescription>将练习加入指定班级的课堂活动。</CardDescription>
-          </CardHeader>
-          <CardPanel className="grid gap-4">
-            <Field name="assignment"><FieldLabel>任务名称</FieldLabel>
-              <Input value={name} required onChange={(event) => setName(event.target.value)} />
-            </Field>
-            <GallerySelect label="发布班级" showLabel options={classes} value={classId} onValueChange={setClassId} />
-          </CardPanel>
-          <CardFooter className="justify-end"><Button type="submit">加入课堂任务</Button></CardFooter>
-        </Card>
-      </form>
-      {assignment && <p role="status" className="text-ui-meta text-muted-foreground">{assignment}</p>}
-      <ParticleSource id="p-card-1" />
+    <form onSubmit={publish}>
+      <Card render={<article />} data-coss-particle="p-card-1">
+        <CardHeader>
+          <CardTitle render={<h3 />}>发布课堂任务</CardTitle>
+          <CardDescription>将练习加入指定班级的课堂活动。</CardDescription>
+        </CardHeader>
+        <CardPanel className="grid gap-4">
+          <Field name="assignment"><FieldLabel>任务名称</FieldLabel>
+            <Input value={name} required onChange={(event) => setName(event.target.value)} />
+          </Field>
+          <GallerySelect label="发布班级" showLabel options={classes} value={classId} onValueChange={setClassId} />
+        </CardPanel>
+        <CardFooter className="justify-end"><Button type="submit">加入课堂任务</Button></CardFooter>
+      </Card>
+    </form>
+    {assignment && <p role="status" className="text-ui-meta text-muted-foreground">{assignment}</p>}
+    <ParticleSource id="p-card-1" />
   </div>;
 }
 
 function ResourcesCard() {
-  const [resources, setResources] = useState<string[]>([]);
+  const [included, setIncluded] = useState(false);
+  const ActionIcon = included ? Minus : Plus;
 
   return <div className={cardSurface}>
-      <CardFrame render={<section />} data-coss-particle="p-card-11">
-        <CardFrameHeader>
-          <CardFrameTitle render={<h3 />}>教学资料</CardFrameTitle>
-          <CardFrameDescription>收集本次练习要用的示例。</CardFrameDescription>
-          <CardFrameAction>
-            <Button type="button" size="sm" variant="outline" onClick={() => setResources(["一次函数 · 课堂例题.pdf"])}
-              disabled={resources.length > 0}><Plus aria-hidden="true" />加入示例</Button>
-          </CardFrameAction>
-        </CardFrameHeader>
-        <Card><CardPanel>
-          {resources.length ? <ul aria-label="已加入的教学资料" className="grid gap-2 text-ui-body">
-            {resources.map((resource) => <li key={resource} className="flex flex-wrap items-center justify-between gap-2">
-              <span>{resource}</span>
-              <Button type="button" size="xs" variant="ghost" onClick={() => setResources([])}>移除示例</Button>
-            </li>)}
-          </ul> : <Empty className="min-w-0 p-3">
-            <EmptyHeader><EmptyMedia variant="icon"><Archive aria-hidden="true" /></EmptyMedia>
-              <EmptyTitle>还没有教学资料</EmptyTitle>
-              <EmptyDescription>加入示例后，可在课堂任务前核对资料。</EmptyDescription>
-            </EmptyHeader>
-          </Empty>}
-        </CardPanel></Card>
-      </CardFrame>
-      <ParticleSource id="p-card-11" />
+    <CardFrame render={<section />} data-coss-particle="p-card-11">
+      <CardFrameHeader>
+        <CardFrameTitle render={<h3 />}>教学资料</CardFrameTitle>
+        <CardFrameDescription>收集本次练习要用的示例。</CardFrameDescription>
+        <CardFrameAction>
+          <Button type="button" size="sm" variant="outline" onClick={() => setIncluded((current) => !current)}>
+            <ActionIcon aria-hidden="true" />{included ? "移除示例" : "加入示例"}
+          </Button>
+        </CardFrameAction>
+      </CardFrameHeader>
+      <Card><CardPanel>
+        {included ? <ul aria-label="已加入的教学资料" className="text-ui-body">
+          <li>一次函数 · 课堂例题.pdf</li>
+        </ul> : <Empty className="min-w-0 p-3">
+          <EmptyHeader><EmptyMedia variant="icon"><Archive aria-hidden="true" /></EmptyMedia>
+            <EmptyTitle>还没有教学资料</EmptyTitle>
+            <EmptyDescription>加入示例后，可在课堂任务前核对资料。</EmptyDescription>
+          </EmptyHeader>
+        </Empty>}
+      </CardPanel></Card>
+    </CardFrame>
+    <ParticleSource id="p-card-11" />
   </div>;
 }
-
-const cardSurface = "mx-auto grid w-full min-w-0 max-w-lg content-start gap-3";
 
 const scheduleLayouts = {
   "p-card-6": { label: "卡框 · 外置标题与操作", frame: "card", header: true, footer: true },
