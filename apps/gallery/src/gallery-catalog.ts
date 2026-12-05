@@ -335,7 +335,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Button", { variant: ["outline"], size: ["sm"] }),
       ] },
     { id: "tooltip", label: "工具提示", sample: demo("tooltip-specimen"), exports: ["Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Toolbar", "ToolbarButton", "ToolbarSeparator", "Button", "Kbd"],
-      action: "进入详情即可看到工具提示。悬停或聚焦其他工具可切换说明，点击「演示提示」可再次查看。",
+      action: "悬停工具或用键盘聚焦可查看提示。点击「演示提示」可短暂展示。",
       states: "图片工具、相邻文档工具、键盘焦点。Esc 关闭提示并保留当前焦点。",
       recipes: coss("tooltip#grouped-tooltips"), implementation: [shared("coss/tooltip")],
       related: [{ label: "资源工具栏", href: "?view=specimen&state=image#toolbar" }, { label: "备课成员头像", href: "?view=specimen&state=group#avatar" }] },

@@ -5,17 +5,16 @@ import coordinateImage from "./fixtures/coordinate-example.png";
 
 type TooltipPreset = "icon-short" | "grouped" | "keyboard";
 type TriggerProps = Pick<ComponentProps<typeof TooltipTrigger>, "id" | "aria-describedby" | "onPointerEnter" | "onFocus">;
-type StageProps = { previewOnMount: boolean };
 const demonstrationDuration = 2200;
 
-function ResourcePreview({ preset, previewOnMount, initialTool, title, filename, tools, children, footer }: StageProps & {
-  preset: TooltipPreset; initialTool: string; title: string; filename: string;
+function ResourcePreview({ preset, demonstrationTool, title, filename, tools, children, footer }: {
+  preset: TooltipPreset; demonstrationTool: string; title: string; filename: string;
   tools: (triggerProps: (tool: string) => TriggerProps) => ReactNode; children: ReactNode; footer: ReactNode;
 }) {
   const id = useId();
   const popupId = `${id}-tooltip`;
-  const initialTriggerId = `${id}-${initialTool}`;
-  const [popup, setPopup] = useState({ open: previewOnMount, triggerId: initialTriggerId, demonstrating: previewOnMount });
+  const demonstrationTriggerId = `${id}-${demonstrationTool}`;
+  const [popup, setPopup] = useState({ open: false, triggerId: demonstrationTriggerId, demonstrating: false });
 
   useEffect(() => {
     if (!popup.demonstrating) return;
@@ -59,7 +58,7 @@ function ResourcePreview({ preset, previewOnMount, initialTool, title, filename,
             {children}
             <footer className="flex flex-wrap items-center justify-between gap-2 rounded-b-[inherit] border-t border-border px-4 py-1.5 text-ui-meta text-muted-foreground">
               {footer}
-              <Button size="xs" variant="ghost" onClick={() => setPopup({ open: true, triggerId: initialTriggerId, demonstrating: true })}>
+              <Button size="xs" variant="ghost" onClick={() => setPopup({ open: true, triggerId: demonstrationTriggerId, demonstrating: true })}>
                 演示提示
               </Button>
             </footer>
@@ -73,12 +72,12 @@ function ResourcePreview({ preset, previewOnMount, initialTool, title, filename,
   );
 }
 
-function ImageTipStage({ previewOnMount }: StageProps) {
+function ImageTipStage() {
   const [original, setOriginal] = useState(false);
   const previewId = useId();
 
   return (
-    <ResourcePreview preset="icon-short" previewOnMount={previewOnMount} initialTool="original" title="课堂图片" filename="一次函数坐标图.png"
+    <ResourcePreview preset="icon-short" demonstrationTool="original" title="课堂图片" filename="一次函数坐标图.png"
       tools={(triggerProps) => <TooltipTrigger {...triggerProps("original")}
         render={<Button size="icon-sm" variant="outline" aria-label="原始大小"
         aria-controls={previewId} aria-pressed={original} onClick={() => setOriginal((value) => !value)} />}
@@ -108,14 +107,14 @@ function Handout({ children }: { children?: ReactNode }) {
   );
 }
 
-function GroupedTipsStage({ previewOnMount }: StageProps) {
+function GroupedTipsStage() {
   const [fitWidth, setFitWidth] = useState(false);
   const [notes, setNotes] = useState(false);
   const previewId = useId();
   const notesId = useId();
 
   return (
-    <ResourcePreview preset="grouped" previewOnMount={previewOnMount} initialTool="width" title="讲义预览" filename="一次函数课堂练习.pdf"
+    <ResourcePreview preset="grouped" demonstrationTool="width" title="讲义预览" filename="一次函数课堂练习.pdf"
       tools={(triggerProps) => (
         <Toolbar aria-label="讲义预览工具" className="gap-1 rounded-lg border-border">
           <TooltipTrigger {...triggerProps("page")} render={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
@@ -151,14 +150,14 @@ function GroupedTipsStage({ previewOnMount }: StageProps) {
   );
 }
 
-function KeyboardTipsStage({ previewOnMount }: StageProps) {
+function KeyboardTipsStage() {
   const [hint, setHint] = useState(false);
   const [answer, setAnswer] = useState(false);
   const hintId = useId();
   const answerId = useId();
 
   return (
-    <ResourcePreview preset="keyboard" previewOnMount={previewOnMount} initialTool="hint" title="备课讲义" filename="一次函数课堂练习.pdf"
+    <ResourcePreview preset="keyboard" demonstrationTool="hint" title="备课讲义" filename="一次函数课堂练习.pdf"
       tools={(triggerProps) => (
         <div className="flex flex-wrap gap-2">
           <TooltipTrigger {...triggerProps("hint")} render={<Button size="sm" variant="outline" aria-pressed={hint} aria-controls={hintId}
@@ -191,8 +190,8 @@ function KeyboardTipsStage({ previewOnMount }: StageProps) {
   );
 }
 
-export default function TooltipSpecimen({ state, previewOnMount = true }: { state: string; previewOnMount?: boolean }) {
+export default function TooltipSpecimen({ state }: { state: string }) {
   const Stage = state === "grouped" ? GroupedTipsStage : state === "keyboard" ? KeyboardTipsStage : ImageTipStage;
 
-  return <TooltipProvider><Stage previewOnMount={previewOnMount} /></TooltipProvider>;
+  return <TooltipProvider><Stage /></TooltipProvider>;
 }

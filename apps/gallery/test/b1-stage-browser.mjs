@@ -58,18 +58,24 @@ test("textarea presets share the saved note and reset to the example", () => sce
   },
 ));
 
-test("grouped Tooltip previews its anchor on entry and restores normal interactions", () => scenario(
+test("grouped Tooltip stays closed on entry and reload until explicitly triggered", () => scenario(
   "tooltip?state=grouped&background=clean", { width: 1440, height: 900 }, async (page) => {
     const group = page.locator('[data-tooltip-specimen="grouped"]');
     const wide = group.getByRole("button", { name: "适合宽度", exact: true });
     const openTip = page.locator('[data-slot="tooltip-popup"][data-open]');
+    await wide.waitFor();
+    assert.equal(await openTip.count(), 0);
+    await page.reload();
+    await wide.waitFor();
+    assert.equal(await openTip.count(), 0);
+    assert.equal(await group.locator(":focus").count(), 0);
+
+    await wide.hover();
     await openTip.getByText("将讲义铺满预览宽度", { exact: true }).waitFor();
     const [anchor, bubble] = await Promise.all([wide.boundingBox(), openTip.boundingBox()]);
     assert.ok(anchor && bubble);
     assert.ok(Math.abs((anchor.x + anchor.width / 2) - (bubble.x + bubble.width / 2)) < 2);
     assert.ok(bubble.y >= anchor.y + anchor.height && bubble.y < anchor.y + anchor.height + 16);
-    assert.equal(await group.locator(":focus").count(), 0);
-
     await page.keyboard.press("Escape");
     await openTip.waitFor({ state: "hidden" });
     const replay = group.getByRole("button", { name: "演示提示" });
@@ -86,6 +92,21 @@ test("grouped Tooltip previews its anchor on entry and restores normal interacti
     await group.locator('[data-document-fit="width"]').waitFor();
     await page.mouse.move(0, 0);
     await openTip.waitFor({ state: "hidden" });
+
+    const toolbar = page.getByRole("group", { name: "预览画布工具栏" });
+    await toolbar.locator('[data-preset="keyboard"]').click();
+    const keyboard = page.locator('[data-tooltip-specimen="keyboard"]');
+    await keyboard.waitFor();
+    assert.equal(await openTip.count(), 0);
+    await keyboard.getByRole("button", { name: "解题提示" }).press("Tab");
+    await openTip.getByText("核对斜率计算结果", { exact: true }).waitFor();
+    await page.keyboard.press("Escape");
+    await openTip.waitFor({ state: "hidden" });
+
+    const standalone = await toolbar.getByRole("link", { name: "独立预览" }).getAttribute("href");
+    await page.goto(new URL(standalone, page.url()).href);
+    await keyboard.waitFor();
+    assert.equal(await openTip.count(), 0);
   },
 ));
 
