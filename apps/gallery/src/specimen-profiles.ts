@@ -8,6 +8,19 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "checkbox-group": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["CheckboxGroup", "Checkbox", "Label"],
+  },
+  group: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Group", "GroupSeparator", "GroupText", "Button", "Input", "ScrollArea"],
+  },
+  "context-menu": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["ContextMenu", "ContextMenuTrigger", "ContextMenuPopup", "ContextMenuGroup", "ContextMenuGroupLabel", "ContextMenuItem",
+      "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubPopup", "ContextMenuSeparator", "Badge", "Button", "Kbd"],
+  },
   "tag-mentions": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Composer", "Avatar", "AvatarImage", "AvatarFallback", "Badge", "Button", "Kbd"],

@@ -1,13 +1,13 @@
 import {
   Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle,
-  Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
+  Group, GroupSeparator, GroupText, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
 } from "@ole/ui";
 import {
   AtSign, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
   CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListChecks, ListCollapse,
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
-  Route, Search, Send, TextCursorInput, Users, type LucideIcon,
+  Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, Square, SquareCheck, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
@@ -205,6 +205,31 @@ function ProgressMiniature() {
   </Progress>;
 }
 
+function CheckboxGroupMiniature() {
+  return <div className="grid gap-2 rounded-lg border border-border bg-card px-4 py-3 text-left text-xs text-card-foreground">
+    <span className="font-medium">选择参考班级</span>
+    <span className="flex items-center gap-2"><SquareCheck size={14} />八年级 1 班</span>
+    <span className="flex items-center gap-2"><Square size={14} className="text-muted-foreground" />八年级 2 班</span>
+  </div>;
+}
+
+function GroupMiniature() {
+  return <Group aria-hidden="true" className="text-xs tabular-nums">
+    <span data-slot="button" className={buttonVariants({ variant: "outline", size: "icon-sm" })}><ChevronLeft /></span>
+    <GroupSeparator />
+    <GroupText className="text-xs">1 / 3</GroupText>
+    <GroupSeparator />
+    <span data-slot="button" className={buttonVariants({ variant: "outline", size: "icon-sm" })}><ChevronRight /></span>
+  </Group>;
+}
+
+function ContextMenuMiniature() {
+  return <div className="grid w-full max-w-40 gap-0.5 rounded-lg border border-border bg-popover p-1.5 text-left text-xs text-popover-foreground">
+    <span className="flex items-center gap-2 rounded-sm bg-muted px-2 py-1"><Copy size={13} />复制作业</span>
+    <span className="flex items-center gap-2 px-2 py-1"><Pin size={13} />置顶作业</span>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -226,6 +251,9 @@ const featuredPreviews = {
   breadcrumbs: { Icon: Route, Miniature: BreadcrumbMiniature },
   "tag-mentions": { Icon: AtSign, Miniature: MentionsMiniature },
   progress: { Icon: ListChecks, Miniature: ProgressMiniature },
+  "checkbox-group": { Icon: SquareCheck, Miniature: CheckboxGroupMiniature },
+  group: { Icon: GroupIcon, Miniature: GroupMiniature },
+  "context-menu": { Icon: MousePointer2, Miniature: ContextMenuMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
 const featuredEntries = featuredSpecimens.map((specimen, index) => ({

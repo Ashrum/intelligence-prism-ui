@@ -143,6 +143,27 @@ export const featuredSpecimens = ([
     description: "推进同一批答卷的批阅进度，切换基础条、百分比和已完成份数。",
     api: "@ole/ui · Progress",
   },
+  {
+    id: "component",
+    canonicalId: "checkbox-group",
+    title: "复选框组",
+    description: "选择参考班级，查看锁定项，以及班级与年级全选之间的联动。",
+    api: "@ole/ui · CheckboxGroup",
+  },
+  {
+    id: "component",
+    canonicalId: "group",
+    title: "控件组",
+    description: "翻阅试卷，用纵向按钮或百分比输入调整卷面大小。",
+    api: "@ole/ui · Group",
+  },
+  {
+    id: "component",
+    canonicalId: "context-menu",
+    title: "右键菜单",
+    description: "在作业上打开菜单，复制、移动或置顶当前作业。",
+    api: "@ole/ui · ContextMenu",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;

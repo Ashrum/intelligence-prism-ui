@@ -6,7 +6,7 @@ import { ArrowUpRight, ChevronDown, X } from "lucide-react";
 import { featuredSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
-import { galleryEntries, galleryOverviewCategories, overviewCategoryUrl, readOverviewCategory, specimenHref } from "./gallery-routes";
+import { galleryOverviewCategories, overviewCategoryUrl, readOverviewCategory, specimenHref } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { specimenProfiles } from "./specimen-profiles";
 import "./gallery-overview.css";
@@ -43,8 +43,8 @@ export function GalleryOverview() {
   const { matchedCanonicalIds, navigate, url } = useGalleryNavigation();
   const requireInlineDebug = url.searchParams.get("overview-debug") === "inline";
   const category = readOverviewCategory(url);
-  const entries = galleryEntries.filter(({ asset, canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
-    (category === "all" || asset.group === category) &&
+  const selectedCategory = galleryOverviewCategories.find(({ id }) => id === category)!;
+  const entries = selectedCategory.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
     (!requireInlineDebug || specimenProfiles[canonicalId]?.inlineDebug));
 
   function changeCategory(value: string) {
@@ -84,6 +84,7 @@ export function GalleryOverview() {
             if (!profile) throw new Error(`Missing Overview profile for ${canonicalId}`);
             const featured = featuredSpecimen(canonicalId);
             const title = featured?.title ?? example.label;
+            const categoryLabel = category === "all" ? group : selectedCategory.label;
             const components = featured
               ? [...new Set([...profile.components, ...example.exports, ...(example.aiExports ?? []), ...(example.subjectExports ?? [])])]
               : profile.components;
@@ -94,10 +95,10 @@ export function GalleryOverview() {
                   <code>{canonicalId}</code>
                 </a>
                 <dl className="gallery-overview-compact gallery-overview-row-metadata">
-                  <dt className="sr-only">类别</dt><dd>{group}</dd>
+                  <dt className="sr-only">类别</dt><dd>{categoryLabel}</dd>
                 </dl>
               </th>
-              <TableCell className="gallery-overview-desktop gallery-overview-secondary">{group}</TableCell>
+              <TableCell className="gallery-overview-desktop gallery-overview-secondary">{categoryLabel}</TableCell>
               <TableCell className="gallery-overview-components-cell">
                 <OverviewComponents title={title} components={components} api={featured?.api} />
               </TableCell>

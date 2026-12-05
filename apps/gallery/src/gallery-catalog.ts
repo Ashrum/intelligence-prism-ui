@@ -47,6 +47,12 @@ const reuiBase = (name: string) => `https://github.com/keenthemes/reui/blob/067a
 const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/${name}.tsx` }];
 
 export const componentGroups: GalleryGroup[] = [
+  { label: "基础控件", examples: [
+    { id: "group", label: "控件组", sample: demo("group-specimen"),
+      exports: ["Group", "GroupSeparator", "GroupText", "Button", "Input", "ScrollArea"],
+      action: "翻阅试卷，用纵向按钮或输入百分比缩放当前卷面。", states: "横向翻页、纵向缩放、百分比输入与边界。",
+      recipes: coss("group"), implementation: [shared("coss/group")] },
+  ] },
   { label: "视觉基础", examples: [
     { id: "avatar", label: "头像", sample: demo("avatar-specimen"),
       exports: ["Avatar", "AvatarImage", "AvatarFallback", "Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Button"],
@@ -115,6 +121,12 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("badge"), implementation: [shared("coss/badge")], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "导航与选择", examples: [
+    { id: "checkbox-group", label: "复选框组", sample: demo("checkbox-group-specimen"),
+      exports: ["CheckboxGroup", "Checkbox", "Label"],
+      action: "勾选参考班级，核对班级数和人数，按年级全选或取消。",
+      states: "单项选择、锁定项、年级全选与部分选中。",
+      recipes: [...coss("checkbox-group"), { label: "COSS Checkbox Group Particles", href: "https://coss.com/ui/particles?tags=checkbox%20group" }],
+      implementation: [shared("coss/checkbox-group"), shared("coss/checkbox")] },
     { id: "autocomplete", label: "自动补全", sample: demo("autocomplete-specimen"),
       exports: ["Autocomplete", "AutocompleteInput", "AutocompletePopup", "AutocompleteList", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteCollection", "AutocompleteItem", "AutocompleteEmpty", "Field", "FieldLabel", "FieldDescription", "Button"],
       action: "按章节和资料名称查找资源，选择分组建议或提交自己的关键词。",
@@ -220,6 +232,12 @@ export const componentGroups: GalleryGroup[] = [
       extension: "COSS Input 与 Button 调用系统选择器。队列行采用 Base Attachment 的媒体、名称、元数据和操作结构。OLE 保留累计选择、校验和回焦，宿主提供处理与重试。" },
   ] },
   { label: "提示与浮层", examples: [
+    { id: "context-menu", label: "右键菜单", sample: demo("context-menu-specimen"),
+      exports: ["ContextMenu", "ContextMenuTrigger", "ContextMenuPopup", "ContextMenuGroup", "ContextMenuGroupLabel", "ContextMenuItem",
+        "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubPopup", "ContextMenuSeparator", "Badge", "Button", "Kbd"],
+      action: "在作业上右键或按 Shift+F10，复制、移动到草稿或切换置顶。",
+      states: "当前作业、移动子菜单、已置顶、取消后焦点返回。",
+      recipes: coss("context-menu"), implementation: [shared("coss/context-menu")] },
     { id: "progress", label: "进度条", sample: demo("progress-specimen"),
       exports: ["Progress", "ProgressTrack", "ProgressIndicator", "ProgressLabel", "ProgressValue", "Button", "Card"],
       action: "逐份推进 24 份答卷的批阅进度，切换三种读数或完成剩余答卷。",

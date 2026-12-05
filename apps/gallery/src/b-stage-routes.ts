@@ -21,6 +21,9 @@ export const stageStates = {
   breadcrumbs: { path: "资源路径", collapsed: "折叠层级", siblings: "同级切换" },
   "tag-mentions": { compose: "连续提及", multiple: "多人草稿", empty: "无匹配" },
   progress: { basic: "基础进度", percent: "百分比", count: "已完成份数" },
+  "checkbox-group": { basic: "班级多选", disabled: "锁定班级", parent: "年级全选" },
+  group: { horizontal: "试卷翻页", vertical: "纵向缩放", suffix: "缩放输入" },
+  "context-menu": { actions: "作业操作", move: "移动作业", pinned: "置顶作业" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

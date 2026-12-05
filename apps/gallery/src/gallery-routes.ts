@@ -45,6 +45,9 @@ const addedAssets: LockedAsset[] = [
   { id: "accordion", group: "data-and-layout" },
   { id: "tag-mentions", group: "agent-components" },
   { id: "progress", group: "feedback-and-overlays" },
+  { id: "checkbox-group", group: "navigation-and-selection" },
+  { id: "group", group: "foundations" },
+  { id: "context-menu", group: "feedback-and-overlays" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],
@@ -103,31 +106,39 @@ export type GalleryEntry = {
   asset: LockedAsset;
 };
 
-const catalogByLegacyHref = new Map(galleryGroups.flatMap(({ examples, fixture }) =>
-  examples.map((example) => [exampleHref(example, fixture), example] as const)));
+const catalogByLegacyHref = new Map(galleryGroups.flatMap(({ examples, fixture, label }) =>
+  examples.map((example) => [exampleHref(example, fixture), { example, label }] as const)));
 
 export const galleryRouteGroups = [...manifest.groups].sort((left, right) => left.order - right.order).map((group) => ({
   ...group,
   entries: activeAssets.filter((asset) => asset.group === group.id).map((asset): GalleryEntry => {
-    const example = catalogByLegacyHref.get(asset.legacyUrl);
-    if (!example) throw new Error(`Missing Gallery catalog entry for ${asset.legacyUrl}`);
+    const catalog = catalogByLegacyHref.get(asset.legacyUrl);
+    if (!catalog) throw new Error(`Missing Gallery catalog entry for ${asset.legacyUrl}`);
     return {
       canonicalId: asset.canonicalId,
       flowAnchor: asset.kind === "home" ? asset.bareId : asset.canonicalId,
       legacyHref: asset.legacyUrl,
       kind: asset.kind === "home" ? "sample" : asset.kind,
-      example,
-      group: group.label,
+      example: catalog.example,
+      group: catalog.label,
       asset,
     };
   }),
 }));
 
 export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
+const basicControlIds = new Set([
+  "card", "command", "button", "input", "select", "autocomplete", "accordion", "breadcrumbs", "progress", "group",
+  "controls", "navigation-buttons", "searchable-picker", "sliders", "date-picker", "tags-input", "editable", "file-upload",
+]);
+export const basicControlsCategory = {
+  id: "basic-controls", anchor: "library-basic-controls", label: "基础控件",
+  entries: galleryEntries.filter(({ canonicalId }) => basicControlIds.has(canonicalId)),
+};
 export const galleryOverviewCategories = [
-  { id: "all", label: "全部类别", count: galleryEntries.length },
-  ...galleryRouteGroups.map(({ id, label, entries }) => ({ id, label, count: entries.length })),
-];
+  { id: "all", label: "全部类别", entries: galleryEntries },
+  ...galleryRouteGroups.flatMap((group) => group.id === "foundations" ? [group, basicControlsCategory] : [group]),
+].map(({ id, label, entries }) => ({ id, label, entries, count: entries.length }));
 const overviewCategoryParameter = "overview-category";
 
 export function readOverviewCategory(url: URL) {

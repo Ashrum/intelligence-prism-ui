@@ -7,6 +7,7 @@ export * from "./coss/badge.js";
 export * from "./coss/breadcrumb.js";
 export * from "./coss/button.js";
 export * from "./coss/card.js";
+export * from "./coss/checkbox-group.js";
 export * from "./coss/checkbox.js";
 export * from "./coss/collapsible.js";
 export * from "./coss/combobox.js";

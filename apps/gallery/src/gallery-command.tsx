@@ -2,7 +2,7 @@ import {
   AutocompleteClear, Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
-import { AtSign, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
+import { AtSign, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
@@ -40,6 +40,7 @@ const featuredIcons = {
   input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,
   autocomplete: Search, avatar: Users, accordion: ListCollapse,
   breadcrumbs: Route, "tag-mentions": AtSign, progress: ListChecks,
+  "checkbox-group": SquareCheck, group: GroupIcon, "context-menu": MousePointer2,
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>
@@ -48,7 +49,7 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
     const featured = featuredSpecimen(canonicalId);
     const title = featured?.title ?? example.label;
     const api = [...new Set([...(example.aiExports ?? []), ...example.exports, ...(example.subjectExports ?? [])])];
-    const exactNames = [title, example.label, canonicalId].map(normalize);
+    const exactNames = [title, example.label, canonicalId, canonicalId.replaceAll("-", " ")].map(normalize);
     const featuredApi = featured?.api.split(/\s[·+]\s/) ?? [];
     const primary = [...exactNames, ...[asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor,
       ...api, ...featuredApi].map(normalize)];
