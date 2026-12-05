@@ -1,0 +1,249 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const base = new URL(process.env.GALLERY_URL ?? "http://127.0.0.1:5284/");
+assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
+let browser;
+before(async () => { browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN }); });
+after(async () => { await browser?.close(); });
+
+async function scenario(hash, viewport, run, theme = "light") {
+  const page = await browser.newPage({ viewport, colorScheme: theme, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(6000);
+  try {
+    await page.addInitScript((value) => localStorage.setItem("ole-gallery-theme", value), theme);
+    const url = new URL(base);
+    url.hash = hash;
+    const response = await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 15000 });
+    assert.equal(response.status(), 200, url.href);
+    await run(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
+function focused(page, locator) {
+  return locator.and(page.locator(":focus")).waitFor();
+}
+
+function clickTwice(locator) {
+  return locator.evaluate((element) => { element.click(); element.click(); });
+}
+
+const popup = (stage) => stage.locator('[data-slot="popover-popup"]:has([data-slot="calendar"])');
+
+for (const width of [1920, 1440, 390, 320]) {
+  test(`date stage ${width}px restores focus and keeps the ruler aligned`, (context) => scenario(
+    "date-picker?state=ready&width=720", { width, height: 1000 }, async (page) => {
+      const stage = page.locator("[data-date-stage]");
+      const trigger = stage.locator("[data-date-picker-trigger]").first();
+      const outside = stage.getByRole("textbox", { name: "备注" });
+      const overlay = popup(stage);
+      await trigger.press("ArrowDown");
+      await overlay.waitFor();
+      const activeDay = overlay.locator('[data-day] button[tabindex="0"]');
+      await focused(page, activeDay);
+      await page.waitForFunction(() => {
+        const stage = document.querySelector("[data-date-stage]");
+        const floating = stage?.querySelector('[data-slot="popover-popup"]')?.getBoundingClientRect();
+        const ruler = stage?.closest('[data-slot="ruler-sheet-canvas"]')?.getBoundingClientRect();
+        return floating && ruler && ruler.bottom - floating.bottom >= 63.75;
+      });
+      const geometry = await stage.evaluate((element) => {
+        const box = (selector) => element.querySelector(selector).getBoundingClientRect();
+        const calendar = box('[data-slot="popover-popup"]');
+        const positioner = element.querySelector('[data-slot="popover-positioner"]');
+        const anchor = box("[data-date-picker-trigger]");
+        const surface = element.closest('[data-slot="ruler-sheet-canvas"]');
+        const canvas = surface.getBoundingClientRect();
+        const left = surface.parentElement.querySelector('[data-slot="ruler-sheet-left"]').getBoundingClientRect();
+        const specimen = element.closest("[data-stage-width]").getBoundingClientRect();
+        const topProjection = surface.parentElement.querySelector('[data-slot="ruler-sheet-top"] [data-slot="ruler-sheet-projection"]').getBoundingClientRect();
+        const leftProjection = surface.parentElement.querySelector('[data-slot="ruler-sheet-left"] [data-slot="ruler-sheet-projection"]').getBoundingClientRect();
+        const gap = positioner.dataset.side === "top" ? anchor.top - calendar.bottom : calendar.top - anchor.bottom;
+        return { gap, bottom: canvas.bottom - calendar.bottom, rail: [left.width, left.height, canvas.height],
+          projection: [topProjection.left - specimen.left, topProjection.width - specimen.width,
+            leftProjection.top - specimen.top, leftProjection.height - specimen.height],
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      assert.ok(Math.abs(geometry.gap - 6) <= 1, JSON.stringify(geometry));
+      assert.ok(geometry.bottom >= 63.75, JSON.stringify(geometry));
+      assert.deepEqual(geometry.rail, [24, geometry.rail[2], geometry.rail[2]]);
+      assert.ok(geometry.projection.every((difference) => Math.abs(difference) <= 1), JSON.stringify(geometry));
+      assert.ok(geometry.overflow <= 1, JSON.stringify(geometry));
+      context.diagnostic(JSON.stringify({ width, ...geometry }));
+
+      await overlay.locator('[data-day="2026-12-05"] button').click();
+      await overlay.waitFor();
+      await outside.click();
+      await overlay.waitFor({ state: "hidden" });
+      await focused(page, outside);
+      assert.match(await trigger.innerText(), /12月5日/);
+      await trigger.press("Enter");
+      await overlay.locator('[data-day="2026-12-08"] button').click();
+      await overlay.waitFor({ state: "hidden" });
+      await focused(page, trigger);
+      assert.match(await trigger.innerText(), /12月5日.*12月8日/);
+      await trigger.press("Space");
+      await overlay.getByRole("button", { name: "清除", exact: true }).click();
+      await overlay.waitFor({ state: "hidden" });
+      assert.match(await trigger.innerText(), /选择日期范围/);
+      await trigger.press("Enter");
+      await overlay.waitFor();
+      await page.keyboard.press("ArrowRight");
+      await focused(page, overlay.locator('[data-day="2026-12-06"] button'));
+      await page.keyboard.press("PageDown");
+      await focused(page, overlay.locator('[data-day="2027-01-06"] button'));
+      await page.keyboard.press("Home");
+      await focused(page, overlay.locator('[data-day="2027-01-04"] button'));
+      await page.keyboard.press("End");
+      await focused(page, overlay.locator('[data-day="2027-01-10"] button'));
+      await page.keyboard.press("PageUp");
+      await focused(page, overlay.locator('[data-day="2026-12-10"] button'));
+      await page.keyboard.press("Escape");
+      await overlay.waitFor({ state: "hidden" });
+      await focused(page, trigger);
+    }, "dark",
+  ));
+}
+
+test("date Field merges errors and descriptions and nested Escape only closes the most recent paper overlay", () => scenario(
+  "date-picker?state=error&width=720", { width: 1440, height: 1000 }, async (page) => {
+    const stage = page.locator("[data-date-stage]");
+    const primary = stage.locator("[data-date-picker-trigger]").first();
+    await primary.waitFor();
+    assert.match(await primary.getAttribute("id"), /^b-stage-date-/);
+    assert.equal(await primary.getAttribute("aria-invalid"), "true");
+    const messages = await primary.evaluate((element) =>
+      element.getAttribute("aria-describedby").split(/\s+/).map((id) => document.getElementById(id)?.textContent));
+    assert.deepEqual(new Set(messages), new Set(["选择开始与结束日期。", "请选择可用的考试日期范围。"]));
+    assert.equal(messages.length, 2);
+    const readonly = stage.locator("[data-date-picker-trigger][data-readonly]");
+    await readonly.press("Space");
+    await focused(page, readonly);
+    assert.equal(await readonly.getAttribute("aria-expanded"), "false");
+
+    await stage.getByRole("button", { name: "更多日期选项" }).click();
+    const outer = stage.getByRole("dialog", { name: "更多日期选项", exact: true });
+    const nested = outer.locator("[data-date-picker-trigger]");
+    await nested.click();
+    const inner = stage.getByRole("dialog", { name: "补考日期", exact: true });
+    await inner.waitFor();
+    for (const overlay of [outer, inner]) {
+      assert.deepEqual(await overlay.evaluate((element) => {
+        const owner = element.closest('[data-ole-context="paperForcedLight"]');
+        return [owner?.dataset.oleContext, owner?.dataset.oleDensity];
+      }), ["paperForcedLight", "compact"]);
+    }
+    await page.keyboard.press("Escape");
+    await inner.waitFor({ state: "hidden" });
+    await outer.waitFor();
+    await focused(page, nested);
+    await page.keyboard.press("Escape");
+    await outer.waitFor({ state: "hidden" });
+    await focused(page, stage.getByRole("button", { name: "更多日期选项" }));
+  }, "dark",
+));
+
+test("date open/disabled presets share blocked days with range selection", () => scenario(
+  "date-picker?state=open&width=720", { width: 1440, height: 1000 }, async (page) => {
+    const stage = page.locator("[data-date-stage]");
+    const overlay = popup(stage);
+    const trigger = stage.locator("[data-date-picker-trigger]").first();
+    await overlay.waitFor();
+    assert.equal(await overlay.getByRole("button", { name: "周末（含停用日）", exact: true }).isEnabled(), false);
+    assert.equal(await overlay.locator('[data-day="2026-12-12"] button').isEnabled(), false);
+    await overlay.locator('[data-day="2026-12-11"] button').click();
+    await overlay.locator('[data-day="2026-12-13"] button').click();
+    await overlay.waitFor();
+    assert.match(await trigger.innerText(), /12月13日$/);
+    assert.doesNotMatch(await trigger.innerText(), /–/);
+    await overlay.getByRole("button", { name: "月底两天", exact: true }).click();
+    await overlay.waitFor({ state: "hidden" });
+    assert.match(await trigger.innerText(), /12月30日.*12月31日/);
+    await page.goto(new URL("#date-picker?state=disabled&width=720", base).href, { waitUntil: "domcontentloaded" });
+    await stage.waitFor();
+    assert.equal(await trigger.isEnabled(), false);
+    assert.equal(await overlay.count(), 0);
+  },
+));
+
+for (const width of [1920, 1440, 390, 320]) {
+  test(`exam wizard ${width}px cancels obsolete validation and locks duplicate actions`, () => scenario(
+    "exam-stepper?state=draft&width=720", { width, height: 1000 }, async (page) => {
+      const stage = page.getByRole("region", { name: "创建考试示例" });
+      const form = stage.locator('[data-slot="form-wizard"]');
+      const name = form.getByRole("textbox", { name: "考试名称" });
+      const advance = form.locator('button[type="submit"]');
+      const save = form.getByRole("button", { name: "保存草稿", exact: true });
+      const current = (id) => form.locator(`[data-slot="form-wizard-step"][data-step="${id}"]`).waitFor();
+
+      await name.fill("");
+      await advance.click();
+      await form.getByRole("alert").filter({ hasText: "请输入考试名称" }).waitFor();
+      await focused(page, name);
+      await name.fill("过时的名称");
+      await advance.click();
+      await name.fill("修订后的测验");
+      await clickTwice(save);
+      await form.getByRole("status").filter({ hasText: "草稿已保存" }).waitFor();
+      assert.equal(await stage.getAttribute("data-exam-save-count"), "1");
+      await current("info");
+
+      await advance.click();
+      await current("scope");
+      const boxes = form.getByRole("checkbox");
+      for (const checkbox of await boxes.all()) if (await checkbox.isChecked()) await checkbox.click();
+      await advance.click();
+      await form.getByRole("alert").filter({ hasText: "请选择至少一个参考班级" }).waitFor();
+      await focused(page, boxes.first());
+      await boxes.first().click();
+      await advance.click();
+      await current("confirm");
+
+      const nav = form.getByRole("navigation", { name: "创建考试" });
+      await nav.getByRole("button", { name: "考试信息", exact: true }).click();
+      assert.equal(await name.inputValue(), "修订后的测验");
+      await name.fill("再次修订");
+      assert.equal(await nav.getByRole("button", { name: "确认创建", exact: true }).isEnabled(), false);
+      await advance.click();
+      await current("scope");
+      assert.equal(await boxes.first().isChecked(), true);
+      await advance.click();
+      await current("confirm");
+      await clickTwice(advance);
+      await stage.getByText("回执单号 EX-202612-084").waitFor();
+      assert.equal(await stage.getAttribute("data-exam-create-count"), "1");
+      await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (value) => { document.body.dataset.copiedReceipt = value; } },
+      }));
+      await stage.getByRole("button", { name: "复制单号", exact: true }).click();
+      await stage.getByText("已复制单号", { exact: true }).waitFor();
+      assert.equal(await page.locator("body").getAttribute("data-copied-receipt"), "EX-202612-084");
+      assert.ok(await stage.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    },
+  ));
+}
+
+test("exam unknown result only looks up the original operation until an unreceived response releases it", () => scenario(
+  "exam-stepper?state=confirm&width=720", { width: 1440, height: 1000 }, async (page) => {
+    const stage = page.getByRole("region", { name: "创建考试示例" });
+    const advance = stage.locator('button[type="submit"]');
+    await clickTwice(advance);
+    const lookup = stage.getByRole("button", { name: "核对原单", exact: true });
+    await lookup.waitFor();
+    assert.equal(await stage.getAttribute("data-exam-create-count"), "1");
+    await clickTwice(lookup);
+    await stage.getByRole("button", { name: "重试创建", exact: true }).waitFor();
+    assert.equal(await stage.getAttribute("data-exam-create-count"), "1");
+    await clickTwice(advance);
+    await stage.getByText("回执单号 EX-202612-084").waitFor();
+    assert.equal(await stage.getAttribute("data-exam-create-count"), "2");
+  },
+));
