@@ -245,7 +245,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     const { anchor, cold } = focusRequest;
     const frame = requestAnimationFrame(() => {
       const target = view === "specimen" && anchor !== "gallery-main"
-        ? main.current?.querySelector<HTMLElement>("[data-specimen-id]")
+        ? main.current?.querySelector<HTMLElement>("[data-engineering-stage] #specimen-title") ?? main.current?.querySelector<HTMLElement>("[data-specimen-id]")
         : document.getElementById(anchor);
       if (!target || !main.current?.contains(target)) return;
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

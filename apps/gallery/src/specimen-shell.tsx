@@ -160,9 +160,20 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
     </div>
   );
 
+  const caption = <header className="specimen-caption" data-specimen-caption="" data-visual-scope="chrome">
+      <div className="specimen-caption-text">
+        <h1 id="specimen-title" tabIndex={-1} className="specimen-title">{example.label}</h1>
+        <p className="specimen-purpose">{golden ? "回复教学澄清问题，保留附件草稿，并按原稿续发未送达的消息。" : example.action}</p>
+      </div>
+      <div className="specimen-caption-actions">
+        <Badge size="sm" variant="outline" data-typography-role="metadata" className="font-mono text-muted-foreground">@ole/ui@{source.uiVersion}</Badge>
+      </div>
+    </header>;
+
   return <section id={entry.flowAnchor} className="specimen-shell" data-specimen-id={canonicalId} data-specimen-layout={layout}
     data-engineering-stage={isStageId(canonicalId) || undefined}
     aria-labelledby="specimen-title" tabIndex={-1}>
+    {isStageId(canonicalId) && caption}
     {isStageId(canonicalId) ? <StagePreview id={canonicalId} standaloneLink /> : <div className="specimen-stage-group rounded-xl border border-border/60 bg-muted/45" data-specimen-framed-stage=""
       data-visual-scope="stage" data-specimen-stage="" data-stage-mode={stageMode} data-stage-layout={layout}
       data-specimen-viewport={viewport} data-stage-inline-debug={profile?.inlineDebug || undefined}>
@@ -198,15 +209,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Galle
       </div> : manualPresets}
     </div>}
 
-    <header className="specimen-caption" data-specimen-caption="" data-visual-scope="chrome">
-      <div className="specimen-caption-text">
-        <h1 id="specimen-title" className="specimen-title">{example.label}</h1>
-        <p className="specimen-purpose">{golden ? "回复教学澄清问题，保留附件草稿，并按原稿续发未送达的消息。" : example.action}</p>
-      </div>
-      <div className="specimen-caption-actions">
-        <Badge size="sm" variant="outline" data-typography-role="metadata" className="font-mono text-muted-foreground">@ole/ui@{source.uiVersion}</Badge>
-      </div>
-    </header>
+    {!isStageId(canonicalId) && caption}
 
     <div className="specimen-docs" data-visual-scope="chrome" data-specimen-docs="">
       <Tabs defaultValue="sources" className="gap-(--ole-spacing-20) sm:gap-(--ole-spacing-24)">

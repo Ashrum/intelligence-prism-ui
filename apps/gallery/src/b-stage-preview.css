@@ -1,5 +1,4 @@
 .b-stage { min-inline-size: 0; display: grid; gap: var(--ole-spacing-16); }
-.specimen-shell[data-engineering-stage] .specimen-caption { order: -1; }
 .specimen-shell[data-engineering-stage] .specimen-title {
   font-size: var(--ole-typography-scale-page-title-font-size);
   line-height: var(--ole-typography-scale-page-title-line-height);

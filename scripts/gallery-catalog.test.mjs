@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import * as ui from "@ole/ui";
 import * as ai from "@ole/ui/ai";
+import * as subjectTools from "@ole/subject-tools";
 import { catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
 import { legacyPackEExamples, packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
 
@@ -17,8 +18,10 @@ test("Gallery examples name real package exports and checked-in source paths", (
     for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
     for (const name of example.aiExports ?? []) {
       assert.ok(Object.hasOwn(ai, name), `${example.id} lists unknown AI API ${name}`);
-      assert.equal(Object.hasOwn(ui, name), false, `${name} must stay on @ole/ui/ai`);
+      if (name === "AiStateChip") assert.equal(ui.AiStateChip, ai.AiStateChip);
+      else assert.equal(Object.hasOwn(ui, name), false, `${name} must stay on @ole/ui/ai`);
     }
+    for (const name of example.subjectExports ?? []) assert.ok(Object.hasOwn(subjectTools, name), `Unknown subject API ${name}`);
     for (const { component, family, values } of example.options ?? []) {
       const exports = [...example.exports, ...(example.aiExports ?? [])];
       assert.ok(exports.includes(component) && (!family || exports.includes(family)), `${example.id} indexes an unlisted API`);
