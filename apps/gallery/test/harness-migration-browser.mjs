@@ -9,7 +9,8 @@ import { openPresetControls } from "./preset-controls.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const root = fileURLToPath(new URL("../../../", import.meta.url));
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+const revision = process.env.GALLERY_EXPECTED_COMMIT ?? execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+assert.match(revision, /^[0-9a-f]{40}$/);
 const lock = JSON.parse(readFileSync(join(root, "docs/legacy-anchors.lock.json")));
 const base = new URL(process.env.GALLERY_URL ?? "http://127.0.0.1:5288/");
 assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
@@ -56,6 +57,35 @@ const openSurface = pressButton("打开工作面", seeRole("button", "返回消�
 const retryList = pressButton("重试", seeText("Requested the assignment list again."));
 const approve = pressButton("批准", seeText(/已批准/));
 const message = enterText((area) => role(area, "textbox", "消息").first(), "课堂复核草稿");
+const bStageSources = {
+  "ai-teaching-input": "apps/gallery/src/b-stage-teaching.tsx",
+  "date-picker": "apps/gallery/src/b-stage-date.tsx",
+  "exam-stepper": "apps/gallery/src/b-stage-exam.tsx",
+};
+const bStageArea = (page, id) => page.locator(`[data-stage-id="${id}"]`);
+const bStageActions = {
+  "ai-teaching-input": async (page, area) => {
+    await button(role(page, "group", "场景预设"), "附件失败").click();
+    await button(area, "忽略失败附件，仅发文本").click();
+    await button(area, "接收原提交回执").click();
+    await area.getByText("收到提交回执，发送了 0 个附件", { exact: true }).waitFor();
+  },
+  "date-picker": async (page, area) => {
+    const trigger = button(area, /考试日期范围/);
+    await trigger.click();
+    const calendar = area.locator('[data-slot="calendar"]');
+    await calendar.waitFor();
+    await role(area, "textbox", "备注").click();
+    await calendar.waitFor({ state: "hidden" });
+    await role(area, "textbox", "备注").and(page.locator(":focus")).waitFor();
+  },
+  "exam-stepper": async (page, area) => {
+    const name = role(area, "textbox", "考试名称");
+    await name.fill("");
+    await button(area, "下一步").click();
+    await name.and(page.locator('[aria-invalid="true"]:focus')).waitFor();
+  },
+};
 const actions = {
   foundations: toggleAttribute("switch", "显示结构标尺", "aria-checked"),
   controls: async (page, area) => {
@@ -178,7 +208,14 @@ test("G1 all frozen and canonical routes render the intended host, execute its a
   try {
     for (const entry of lock.assets) {
       const item = { canonicalId: entry.canonicalId, legacyUrl: entry.legacyUrl, renderer: entry.renderer, receipts: [] };
-      for (const route of [entry.legacyUrl, "/preview/" + entry.canonicalId]) {
+      const sample = bStageSources[entry.canonicalId] ?? entry.source.sample.path;
+      let legacy = entry.legacyUrl;
+      if (bStageSources[entry.canonicalId] && entry.kind === "home") {
+        const flow = new URL(legacy, base);
+        flow.searchParams.set("view", "components");
+        legacy = `${flow.pathname}${flow.search}${flow.hash}`;
+      }
+      for (const route of [legacy, "/preview/" + entry.canonicalId]) {
         const page = await context.newPage();
         page.setDefaultTimeout(4500);
         const errors = [];
@@ -186,14 +223,16 @@ test("G1 all frozen and canonical routes render the intended host, execute its a
         try {
           const response = await page.goto(new URL(route, base).href);
           assert.equal(response.status(), 200);
-          const area = page.locator(entry.expected.selector);
+          const bStage = Boolean(bStageSources[entry.canonicalId] && route.startsWith("/preview/"));
+          const area = bStage ? bStageArea(page, entry.canonicalId) : page.locator(entry.expected.selector);
           await area.first().waitFor();
           assert.equal(await area.count(), 1, "unique locked renderer");
-          if (entry.expected.targetMarker) await area.locator(entry.expected.targetMarker).first().waitFor();
-          const sample = entry.source.sample.path;
+          if (!bStage && entry.expected.targetMarker) await area.locator(entry.expected.targetMarker).first().waitFor();
           const sourceUrl = "/sources/" + revision + "/" + sample + ".txt";
           const sourceLink = 'a[href="' + sourceUrl + '"]';
-          if (await page.locator(".layout-fixture").count()) {
+          if (bStage) {
+            assert.equal(await page.locator('.gallery[data-gallery-revision]').getAttribute("data-gallery-revision"), revision);
+          } else if (await page.locator(".layout-fixture").count()) {
             await page.getByRole("button", { name: /组件选型$/ }).first().click();
             await page.locator(sourceLink).first().waitFor();
             await page.keyboard.press("Escape");
@@ -205,7 +244,7 @@ test("G1 all frozen and canonical routes render the intended host, execute its a
             assert.deepEqual(await resource.body(), execFileSync("git", ["show", revision + ":" + sample], { cwd: root }));
             responseHashes.add(sample);
           }
-          await actions[entry.canonicalId](page, area);
+          await (bStage ? bStageActions : actions)[entry.canonicalId](page, area);
           assert.deepEqual(errors, []);
           item.receipts.push({ route, result: "passed", sourceUrl });
         } catch (error) {
@@ -340,7 +379,8 @@ test("G2 all standalone viewports reflow within the frozen specimen-specific all
     try {
       for (const entry of lock.assets) {
         await page.goto(new URL("/preview/" + entry.canonicalId, base).href);
-        const target = page.locator(entry.expected.selector);
+        const target = bStageSources[entry.canonicalId]
+          ? bStageArea(page, entry.canonicalId) : page.locator(entry.expected.selector);
         await target.waitFor();
         await page.evaluate(() => document.fonts.ready);
         if (entry.canonicalId === "grading" && width === 320 && zoom === 4) await verifyGradingPointer(page);
