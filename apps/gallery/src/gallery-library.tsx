@@ -10,7 +10,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Palette, Ruler } from "lucide-react";
+import { Bell, FileImage, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
@@ -256,15 +256,39 @@ function CheckboxGroupMiniature() {
 }
 
 function GroupMiniature() {
-  const arrowClassName = cn(buttonVariants({ variant: "outline", size: "icon-sm" }),
-    "border-input aria-disabled:not-data-loading:border-input");
+  const sizeButton = buttonVariants({ variant: "outline", size: "icon-sm" });
   return <Group aria-hidden="true" className="pointer-events-none tabular-nums">
-    <span data-slot="button" aria-disabled="true" className={arrowClassName}><ChevronLeft className="opacity-100" /></span>
+    <span data-slot="button" className={sizeButton}><Minus /></span>
     <GroupSeparator className="bg-border" />
-    <GroupText className="justify-center bg-background text-ui-meta text-foreground sm:text-ui-meta">1 / 3</GroupText>
+    <GroupText className="justify-center bg-background text-ui-meta text-foreground sm:text-ui-meta">100%</GroupText>
     <GroupSeparator className="bg-border" />
-    <span data-slot="button" className={arrowClassName}><ChevronRight className="opacity-100" /></span>
+    <span data-slot="button" className={sizeButton}><Plus /></span>
+    <GroupSeparator className="bg-border" />
+    <span data-slot="button" className={buttonVariants({ variant: "outline", size: "sm" })}>适宽</span>
   </Group>;
+}
+
+function RemindersMiniature() {
+  return <div className="w-full max-w-56 overflow-hidden rounded-lg border bg-popover text-left text-popover-foreground">
+    <div className="flex items-center justify-between gap-3 border-b px-3 py-2">
+      <strong className="text-ui-body">最近通知</strong><Bell size={14} className="text-muted-foreground" />
+    </div>
+    <div className="flex items-center justify-between gap-2 p-3">
+      <span className="truncate text-ui-body">答卷材料待核对</span><Badge variant="info" size="sm">未读</Badge>
+    </div>
+  </div>;
+}
+
+function ToolbarMiniature() {
+  return <div className="flex items-center justify-center gap-2">
+    <div className="grid gap-2 rounded-lg border bg-card p-1.5 text-muted-foreground">
+      <FileImage size={14} /><PencilLine size={14} className="text-primary" /><LocateFixed size={14} />
+    </div>
+    <div data-ole-context="paperForcedLight" className="w-32 space-y-2 rounded-sm border bg-background p-3 text-left text-foreground">
+      <strong className="text-ui-meta">数学答卷</strong>
+      <p className="border-t pt-2 font-mono text-ui-meta">y = 2x + 1</p>
+    </div>
+  </div>;
 }
 
 function ContextMenuMiniature() {
@@ -330,6 +354,8 @@ const featuredPreviews = {
   progress: { Icon: ListChecks, Miniature: ProgressMiniature },
   "checkbox-group": { Icon: SquareCheck, Miniature: CheckboxGroupMiniature },
   group: { Icon: GroupIcon, Miniature: GroupMiniature },
+  reminders: { Icon: Bell, Miniature: RemindersMiniature },
+  toolbar: { Icon: PanelLeft, Miniature: ToolbarMiniature },
   "context-menu": { Icon: MousePointer2, Miniature: ContextMenuMiniature },
   table: { Icon: Table2, Miniature: TableMiniature },
   "prism-colors": { Icon: Palette, Miniature: ColorMiniature },
@@ -355,6 +381,7 @@ function FeaturedCard({ specimen, shortcut, spotlight, search }: {
   const descriptionId = `library-description-${canonicalId}`;
   const entryParams = new URLSearchParams(search);
   if (canonicalId === "button") entryParams.set("state", "download");
+  if (canonicalId === "group") entryParams.set("state", "zoom-bar");
   return <a href={specimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
     data-library-card={canonicalId} data-library-featured={spotlight || undefined}
     aria-labelledby={titleId} aria-describedby={descriptionId} aria-keyshortcuts={shortcut?.toString()}>

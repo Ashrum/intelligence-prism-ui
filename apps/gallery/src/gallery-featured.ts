@@ -154,7 +154,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "group",
     title: "控件组",
-    description: "翻阅试卷，用纵向按钮或百分比输入调整卷面大小。",
+    description: "用卷面缩放条调节答卷比例或适合宽度，也可查看翻页、纵向缩放和数值输入。",
     api: "@ole/ui · Group",
   },
   {
@@ -204,6 +204,14 @@ export const featuredSpecimens = ([
   {
     id: "component", canonicalId: "controls", title: "按钮与表单控件",
     description: "对照按钮、字段与校验状态，或用书签收藏和取消收藏备课资源。", api: "@ole/ui · Button + Field + Toggle",
+  },
+  {
+    id: "component", canonicalId: "reminders", title: "提醒与通知",
+    description: "在教师通知预览中查看待处理事项，打开详情或将通知标为已读。", api: "@ole/ui · Popover + Badge",
+  },
+  {
+    id: "component", canonicalId: "toolbar", title: "文档工具栏",
+    description: "用卷面旁的批阅工具切换原稿与标注、定位作答区，也可切换到文档预览工具。", api: "@ole/ui · Toolbar + ToggleGroup",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

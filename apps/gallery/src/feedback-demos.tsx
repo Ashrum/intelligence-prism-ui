@@ -66,8 +66,12 @@ type NoticeState = keyof typeof noticeStates;
 
 export function ReminderDemo() {
   return <DemoSection id="reminders" title="提醒气泡 · Tooltip、Popover、Toast" lang="zh">
-    <ToastProvider toastManager={undefined}><ReminderStage /></ToastProvider>
+    <ReminderExamples />
   </DemoSection>;
+}
+
+export function ReminderExamples() {
+  return <ToastProvider toastManager={undefined}><ReminderStage /></ToastProvider>;
 }
 
 function ReminderStage() {

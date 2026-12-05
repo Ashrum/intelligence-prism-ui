@@ -324,7 +324,7 @@ export function ToolbarDemo() {
   return <DemoSection id="toolbar" title="文档工具栏 · Toolbar、ToggleGroup" lang="zh"><ToolbarStage /></DemoSection>;
 }
 
-function ToolbarStage() {
+export function ToolbarStage() {
   const [page, setPage] = useState(1);
   const [fit, setFit] = useState("width");
 

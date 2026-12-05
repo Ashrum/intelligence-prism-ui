@@ -210,10 +210,14 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   return params;
 }
 
+const originalPreviewIds = new Set(["controls", "ai-question-basket", "toolbar", "reminders"]);
+
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
   const params = sampleParameters(canonicalId, currentSearch);
-  if ((canonicalId === "controls" || canonicalId === "ai-question-basket") && !params.has("state")) {
-    params.set("state", stageOptions(canonicalId, new URL(window.location.href)).state);
+  if (originalPreviewIds.has(canonicalId) && isStageId(canonicalId) && !params.has("state")) {
+    const location = new URL(window.location.href);
+    location.search = currentSearch;
+    params.set("state", stageOptions(canonicalId, location).state);
   }
   return galleryHref(`preview/${canonicalId}${params.size ? `?${params}` : ""}`);
 }
@@ -298,7 +302,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const entry = entryForCanonicalId(id === "teacher-topbar" ? "top-bar" : id);
     const embedded = standalone[1] === "embedded";
     const legacyFlow = embedded && url.searchParams.get(embeddedHostParameter) === "flow";
-    const originalPreview = !embedded && (id === "controls" || id === "ai-question-basket") && !hasStageOptions(id, url);
+    const originalPreview = !embedded && originalPreviewIds.has(id) && isStageId(id) && !hasStageOptions(id, url);
     if (entry && isStageId(id) && !legacyFlow && !originalPreview) return { kind: "stage", entry, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
     return { kind: "missing", id: id || rawId };
@@ -320,8 +324,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
   if (url.hash.startsWith("#browse?") && isStageId(stageId)) return { kind: "gallery", view: "library" };
-  const originalControls = stageId === "controls" && !hasStageOptions("controls", url);
-  if (isStageId(stageId) && (!view && !path && !originalControls ||
+  const originalFlow = (stageId === "controls" || stageId === "reminders" || stageId === "toolbar") && !hasStageOptions(stageId, url);
+  if (isStageId(stageId) && (!view && !path && !originalFlow ||
     view === "components" && hasStageOptions(stageId, url))) {
     return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(stageId)! };
   }
