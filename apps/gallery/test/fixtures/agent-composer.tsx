@@ -227,7 +227,7 @@ function LegacyPrimitivesFixture() {
         <TableHeader><TableRow><TableHead scope="col">Assignment</TableHead><TableHead scope="col">Score</TableHead></TableRow></TableHeader>
         <TableBody><TableRow><TableCell>Geometry</TableCell><TableCell>9</TableCell></TableRow></TableBody>
       </Table>
-      <Avatar><AvatarFallback aria-label="Teacher initials">OL</AvatarFallback></Avatar>
+      <Avatar role="img" aria-label="Teacher OL"><AvatarFallback>OL</AvatarFallback></Avatar>
       <Kbd>Esc</Kbd>
       <Separator orientation="vertical" style={{ height: 24 }} />
       <ScrollArea aria-label="Assignment result history" style={{ height: 80 }}>
