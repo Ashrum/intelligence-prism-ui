@@ -1,9 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Accordion,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
   Button,
   ContextMenu,
   ContextMenuItem,
@@ -61,10 +57,6 @@ import {
   SheetPopup,
   SheetTitle,
   SheetTrigger,
-  Tabs,
-  TabsList,
-  TabsPanel,
-  TabsTab,
   ToastPrimitive,
   ToastProvider,
   ToggleGroup,
@@ -80,7 +72,8 @@ import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
 import { galleryHref, type GalleryEntry } from "./gallery-routes";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
-import { BasicControlStates, ButtonExamples, Foundations } from "./pack-a-demos";
+import { Foundations } from "./pack-a-demos";
+import { ControlExamples } from "./controls-stage";
 import { DataTextureDemo } from "./data-texture-demo";
 import { LoadingStatesDemo } from "./loading-states-demo";
 import { InlineSubmissionDemo } from "./inline-submission-demo";
@@ -157,30 +150,7 @@ function Controls() {
   return (
     <ShowcaseFrame id="controls" title="Controls" lang="en" token="Field / Button"
       onReset={() => setGeneration((value) => value + 1)}>
-      <div className="controls-pilot-content" key={`${buttons}-${generation}`}>
-        <Tabs defaultValue={buttons ? "buttons" : "states"}>
-          <TabsList aria-label="Control examples">
-            <TabsTab value="states" ref={buttons ? undefined : startTab}>Control states</TabsTab>
-            <TabsTab value="buttons" ref={buttons ? startTab : undefined}>Buttons</TabsTab>
-          </TabsList>
-          <TabsPanel value="states">
-            <BasicControlStates />
-          </TabsPanel>
-          <TabsPanel value="buttons">
-            <ToastProvider toastManager={undefined}><ButtonExamples /></ToastProvider>
-          </TabsPanel>
-        </Tabs>
-        <Accordion aria-label="Assignment help">
-          <AccordionItem value="visibility">
-            <AccordionTrigger>Who can see a draft?</AccordionTrigger>
-            <AccordionPanel>Draft assignments stay private until you share them.</AccordionPanel>
-          </AccordionItem>
-        </Accordion>
-        <div className="pilot-form-links" lang="zh">
-          <Button variant="link" size="sm" render={<a href={galleryHref("?view=specimen&state=draft#button")} />}>原位保存草稿</Button>
-          <Button variant="link" size="sm" render={<a href={galleryHref("?fixture=form")} />}>评分规则表单</Button>
-        </div>
-      </div>
+      <ControlExamples key={`${buttons}-${generation}`} buttons={buttons} startTab={startTab} />
     </ShowcaseFrame>
   );
 }

@@ -6,7 +6,9 @@ export const stageStates = {
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
   command: { inline: "行内", empty: "无结果", dialog: "弹窗" },
   card: cardSceneLabels,
-  button: { overview: "按钮变体", states: "交互状态", share: "分享作业", draft: "保存草稿", export: "导出结果" },
+  button: { overview: "按钮变体", states: "交互状态", download: "下载文件", "download-failed": "下载重试", share: "分享作业", draft: "保存草稿", export: "导出结果" },
+  controls: { "bookmark-state": "收藏资源", examples: "按钮与字段" },
+  "ai-question-basket": { empty: "选题入篮", added: "已加入", "basket-open": "查看题篮" },
   tabs: { workspace: "教师工作台", records: "批阅记录", period: "检查时间" },
   menu: { actions: "试卷操作", columns: "列显隐", sort: "成绩排序" },
   navigation: { regular: "标准", small: "紧凑", large: "大号", workbench: "工作台导航" },
@@ -66,7 +68,7 @@ function stageHashOptions(id: StageId, url: URL) {
 export function stageOptions(id: StageId, url: URL): StageOptions {
   const hash = stageHashOptions(id, url);
   const get = (key: typeof optionKeys[number]) => hash?.params.get(key) ?? url.searchParams.get(key);
-  const requestedState = get("state") ?? "";
+  const requestedState = get("state") ?? (id === "controls" && url.searchParams.get("controls") === "buttons" ? "examples" : "");
   const width = get("width");
   const background = get("background");
   const canvasTheme = get("canvas-theme");
@@ -105,6 +107,7 @@ export function stageOptionsUrl(url: URL, id: StageId, options: StageOptions) {
     next.searchParams.delete(key);
     hash?.params.delete(key);
   }
+  if (id === "controls" && options.state !== "examples") next.searchParams.delete("controls");
   const params = hash?.params ?? next.searchParams;
   for (const [key, value] of stageParameters(id, options)) params.set(key, value);
   // A default state still identifies an explicitly opened legacy stage route.

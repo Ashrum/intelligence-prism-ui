@@ -205,6 +205,9 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
   const params = sampleParameters(canonicalId, currentSearch);
+  if ((canonicalId === "controls" || canonicalId === "ai-question-basket") && !params.has("state")) {
+    params.set("state", stageOptions(canonicalId, new URL(window.location.href)).state);
+  }
   return galleryHref(`preview/${canonicalId}${params.size ? `?${params}` : ""}`);
 }
 
@@ -284,7 +287,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const entry = entryForCanonicalId(id === "teacher-topbar" ? "top-bar" : id);
     const embedded = standalone[1] === "embedded";
     const legacyFlow = embedded && url.searchParams.get(embeddedHostParameter) === "flow";
-    if (entry && isStageId(id) && !legacyFlow) return { kind: "stage", entry, embedded };
+    const originalPreview = !embedded && (id === "controls" || id === "ai-question-basket") && !hasStageOptions(id, url);
+    if (entry && isStageId(id) && !legacyFlow && !originalPreview) return { kind: "stage", entry, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
     return { kind: "missing", id: id || rawId };
   }
@@ -305,7 +309,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
   if (url.hash.startsWith("#browse?") && isStageId(stageId)) return { kind: "gallery", view: "library" };
-  if (isStageId(stageId) && (!view && !path ||
+  const originalControls = stageId === "controls" && !hasStageOptions("controls", url);
+  if (isStageId(stageId) && (!view && !path && !originalControls ||
     view === "components" && hasStageOptions(stageId, url))) {
     return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(stageId)! };
   }

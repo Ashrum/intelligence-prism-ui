@@ -5,10 +5,10 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
 import {
-  AppWindow, AtSign, BadgeCheck, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
+  AppWindow, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
   CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, ListChecks, ListCollapse,
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
-  Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
+  Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { Palette, Ruler } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
@@ -79,7 +79,27 @@ function CardMiniature() {
 function ButtonMiniature() {
   return <div className="flex flex-wrap items-center justify-center gap-2">
     <span className={buttonVariants({ size: "sm" })}><Copy />复制作业链接</span>
-    <span className={buttonVariants({ size: "sm", variant: "outline" })}><Download />导出</span>
+    <span className={buttonVariants({ size: "sm", variant: "outline" })}><Download />下载成绩文件</span>
+  </div>;
+}
+
+function BasketMiniature() {
+  return <Card className="w-full max-w-64 gap-0 text-left">
+    <CardHeader className="p-4">
+      <CardDescription>一次函数 · 4 分</CardDescription>
+      <CardTitle className="text-ui-body">图像上的截距</CardTitle>
+    </CardHeader>
+    <div className="flex items-center justify-between border-t border-border px-4 py-2">
+      <span className="inline-flex items-center gap-1 text-ui-meta"><Check size={14} />已加入</span>
+      <Badge variant="outline" size="sm">1 题 · 4 分</Badge>
+    </div>
+  </Card>;
+}
+
+function BookmarkMiniature() {
+  return <div className="flex w-full max-w-64 items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+    <div className="grid gap-1 text-left"><span className="text-ui-meta text-muted-foreground">课堂讲义 · 2 页</span><strong className="text-ui-body">用一次函数比较打车费用</strong></div>
+    <span className={buttonVariants({ size: "sm", variant: "outline" })}><Bookmark fill="currentColor" />已收藏</span>
   </div>;
 }
 
@@ -279,6 +299,8 @@ const featuredPreviews = {
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
   button: { Icon: MousePointerClick, Miniature: ButtonMiniature },
+  controls: { Icon: Bookmark, Miniature: BookmarkMiniature },
+  "ai-question-basket": { Icon: ShoppingBasket, Miniature: BasketMiniature },
   tabs: { Icon: PanelTop, Miniature: TabsMiniature },
   menu: { Icon: Ellipsis, Miniature: MenuMiniature },
   navigation: { Icon: Navigation, Miniature: NavigationMiniature },
@@ -318,7 +340,9 @@ function FeaturedCard({ specimen, shortcut, spotlight, search }: {
   const { Icon, Miniature } = featuredPreviews[canonicalId];
   const titleId = `library-title-${canonicalId}`;
   const descriptionId = `library-description-${canonicalId}`;
-  return <a href={specimenHref(canonicalId, search)} className="gallery-library-card"
+  const entryParams = new URLSearchParams(search);
+  if (canonicalId === "button") entryParams.set("state", "download");
+  return <a href={specimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
     data-library-card={canonicalId} data-library-featured={spotlight || undefined}
     aria-labelledby={titleId} aria-describedby={descriptionId} aria-keyshortcuts={shortcut?.toString()}>
     <div className="gallery-library-card-header">

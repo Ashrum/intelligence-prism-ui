@@ -42,7 +42,7 @@ export const featuredSpecimens = ([
     id: "component",
     canonicalId: "button",
     title: "按钮",
-    description: "对照按钮的默认、加载中与禁用样式，体验作业分享、草稿保存与导出。",
+    description: "生成并下载班级成绩文件，比较加载、失败重试和下载回执。可切换查看按钮变体。",
     api: "@ole/ui · Button",
   },
   {
@@ -196,6 +196,14 @@ export const featuredSpecimens = ([
   {
     id: "component", canonicalId: "stepper", title: "步骤条",
     description: "沿四步轨道准备批阅，回访已确认的班级，定位并补齐答卷缺页。", api: "@ole/ui · Stepper",
+  },
+  {
+    id: "education", canonicalId: "ai-question-basket", title: "加入题篮",
+    description: "从题卡加入或移除试题，核对题数与分值，再把选中的题目送入编排。", api: "@ole/ui · Button + BasketTrigger",
+  },
+  {
+    id: "component", canonicalId: "controls", title: "收藏切换",
+    description: "收藏备课资源，在「我的收藏」中核对或取消，还可切换到按钮与字段示例。", api: "@ole/ui · Toggle",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

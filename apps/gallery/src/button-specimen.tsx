@@ -2,7 +2,7 @@ import {
   Button, Card, CardDescription, CardHeader, CardPanel, CardTitle, Field, FieldLabel, Group,
   Input, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, Spinner, type ButtonProps,
 } from "@ole/ui";
-import { Check, Copy, DownloadIcon, Plus } from "lucide-react";
+import { Check, Copy, DownloadIcon, FileSpreadsheet, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { specimenHref } from "./gallery-routes";
 import ButtonStates from "./button-states";
@@ -47,20 +47,25 @@ const specLabel = "break-words font-mono text-ui-meta text-muted-foreground";
 const specSection = "text-ui-meta font-medium";
 const sizeGrid = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.25rem),1fr))] gap-3";
 
-const sampleGradesCsv = [
-  "\uFEFF学生,作业,得分",
+const sampleGradesFilename = "sample-grades.csv";
+const sampleGradeRows = [
   "学生甲,一次函数单元练习,94",
   "学生乙,一次函数单元练习,87",
   "学生丙,一次函数单元练习,91",
-].join("\r\n");
+];
+const sampleGradesCsv = ["\uFEFF学生,作业,得分", ...sampleGradeRows].join("\r\n");
 
-function downloadSampleGrades() {
+function saveSampleGrades(href: string) {
   const link = document.createElement("a");
-  link.href = `data:text/csv;charset=utf-8,${encodeURIComponent(sampleGradesCsv)}`;
-  link.download = "sample-grades.csv";
+  link.href = href;
+  link.download = sampleGradesFilename;
   document.body.append(link);
   link.click();
   link.remove();
+}
+
+function downloadSampleGrades() {
+  saveSampleGrades(`data:text/csv;charset=utf-8,${encodeURIComponent(sampleGradesCsv)}`);
 }
 
 function ButtonOverview() {
@@ -262,10 +267,116 @@ function ClassExportButton() {
   </Card>;
 }
 
+type DownloadJob =
+  | { phase: "idle" | "cancelled" | "failed" }
+  | { phase: "generating"; hasSampleGrades: boolean }
+  | { phase: "ready" | "started"; href: string };
+
+const downloadLabels = {
+  idle: "生成成绩文件",
+  generating: "正在生成…",
+  ready: "下载成绩文件",
+  started: "再次下载",
+  cancelled: "重新生成",
+  failed: "重试生成",
+};
+
+const downloadReceipts = {
+  idle: "将生成包含学生、作业和得分的 CSV 文件。",
+  generating: "正在准备本班示例成绩文件。",
+  ready: "文件已生成，可以下载。",
+  started: "已开始下载，可在浏览器下载列表中查看。",
+  cancelled: "已取消生成。",
+  failed: "生成失败，示例成绩文件暂不可用。",
+};
+
+function SampleGradesDownload({ failFirst }: { failFirst: boolean }) {
+  const titleId = useId();
+  const action = useRef<HTMLButtonElement>(null);
+  const [job, setJob] = useState<DownloadJob>(() => failFirst
+    ? { phase: "generating", hasSampleGrades: false }
+    : { phase: "idle" });
+  const generating = job.phase === "generating";
+  const DownloadStateIcon = job.phase === "started" ? Check : job.phase === "failed" ? RotateCcw : DownloadIcon;
+
+  useEffect(() => {
+    if (job.phase !== "generating") return;
+
+    const file = new File([job.hasSampleGrades ? sampleGradesCsv : ""], sampleGradesFilename, {
+      type: "text/csv;charset=utf-8",
+    });
+    const reader = new FileReader();
+    function settle(result: string | ArrayBuffer | null) {
+      setJob((current) => {
+        if (current !== job) return current;
+        return file.size > 0 && typeof result === "string"
+          ? { phase: "ready", href: result }
+          : { phase: "failed" };
+      });
+    }
+
+    reader.onload = () => settle(reader.result);
+    reader.onerror = () => settle(null);
+    reader.readAsDataURL(file);
+    return () => {
+      reader.onload = null;
+      reader.onerror = null;
+      if (reader.readyState === FileReader.LOADING) reader.abort();
+    };
+  }, [job]);
+
+  function activate() {
+    if (job.phase === "ready" || job.phase === "started") {
+      saveSampleGrades(job.href);
+      setJob({ phase: "started", href: job.href });
+    } else if (!generating) {
+      setJob({ phase: "generating", hasSampleGrades: true });
+    }
+  }
+
+  function cancel() {
+    setJob({ phase: "cancelled" });
+    action.current?.focus();
+  }
+
+  return <Card aria-labelledby={titleId} render={<section />} className={`${scene} max-w-md`}
+    data-stage-specimen="" data-download-phase={job.phase}>
+    <CardHeader className="p-5">
+      <CardTitle id={titleId} render={<h3 />} className="text-ui-title">下载班级示例成绩</CardTitle>
+      <CardDescription>八年级（1）班 · 一次函数单元练习</CardDescription>
+    </CardHeader>
+    <CardPanel className="grid min-w-0 gap-3 p-5">
+      <div className="flex min-w-0 items-center gap-3 border-y border-border py-3">
+        <FileSpreadsheet className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="wrap-anywhere text-ui-body font-medium">{sampleGradesFilename}</p>
+          <p className="text-ui-meta text-muted-foreground">CSV · {sampleGradeRows.length} 条成绩记录</p>
+        </div>
+      </div>
+      <div className={actionRow}>
+        <Button ref={action} variant="outline" size="sm" className="w-36 max-w-full justify-start"
+          loading={generating} onClick={activate}>
+          {!generating && <DownloadStateIcon aria-hidden="true" />}
+          <span className="order-1">{downloadLabels[job.phase]}</span>
+        </Button>
+        {generating && <Button variant="ghost" size="sm" onClick={cancel}>取消生成</Button>}
+      </div>
+      <p role="status" aria-atomic="true" className={receiptText}>
+        <span className={job.phase === "failed" ? "text-error-foreground" : undefined}>
+          {downloadReceipts[job.phase]}
+        </span>
+      </p>
+    </CardPanel>
+  </Card>;
+}
+
 export default function ButtonSpecimen({ state }: { state: string }) {
   if (state === "states") return <ButtonStates />;
   if (state === "share") return <AssignmentLinkButton />;
   if (state === "draft") return <AssignmentDraftButton />;
   if (state === "export") return <ClassExportButton />;
+  if (state === "download" || state === "download-failed") {
+    return <SampleGradesDownload key={state} failFirst={state === "download-failed"} />;
+  }
   return <ButtonOverview />;
 }

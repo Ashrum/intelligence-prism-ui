@@ -1,6 +1,11 @@
-import { BasketTrigger, Button, Checkbox, DrawerChannelHost, SplitReviewPane, useBasketDrawer, useDrawerChannel } from "@ole/ui";
+import {
+  Badge, BasketTrigger, Button, Card, CardFooter, CardHeader, CardPanel, CardTitle, Checkbox,
+  DrawerChannelHost, DrawerChannelProvider, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle,
+  SplitReviewPane, useBasketDrawer, useDrawerChannel,
+} from "@ole/ui";
 import { AiStateChip, Confirmation, InlineCitation, Message } from "@ole/ui/ai";
-import { useRef, useState, type MouseEvent } from "react";
+import { Check, Plus, ShoppingBasket } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls, useNextFrame } from "./gallery-sandbox";
 import { questionDifficultyDistribution } from "./pack-e-paper-statistics";
@@ -19,56 +24,97 @@ const questions = [
 ] as const;
 type Question = typeof questions[number];
 type QuestionId = Question["id"];
+type BasketPreset = "empty" | "added" | "basket-open";
+type BasketEntry = { id: QuestionId; selected: boolean };
 const findQuestion = (id: QuestionId) => questions.find((question) => question.id === id)!;
 const classes = { class2: "初二（2）班", class3: "初二（3）班" };
 const basketId = "gallery-question-basket";
 const levelColor = { 基础: "var(--ole-chart-categorical-series-1)", 巩固: "var(--ole-chart-categorical-series-2)" };
 
-function QuestionContent({ question }: { question: Question }) {
+function QuestionContent({ question, compact = false }: { question: Question; compact?: boolean }) {
   return <div className="agent-reading grid gap-2">
     <p>{question.prompt}</p>
-    <ol className="list-[upper-alpha] ps-6">{question.options.map((option) => <li key={option}>{option}</li>)}</ol>
+    <ol className={compact ? "grid grid-cols-2 gap-x-6 gap-y-1 list-[upper-alpha] ps-6 text-sm" : "list-[upper-alpha] ps-6"}>
+      {question.options.map((option) => <li className="tabular-nums" key={option}>{option}</li>)}
+    </ol>
   </div>;
 }
 
-export function QuestionBasketExample() {
+function BasketAddButton({ added, questionTitle, onAdd }: {
+  added: boolean;
+  questionTitle?: string;
+  onAdd: () => void;
+}) {
+  const label = added ? "已加入题篮" : "加入题篮";
+  return <Button size="sm" variant={added ? "outline" : "default"}
+    className="min-w-32 aria-disabled:not-data-loading:border-success-border aria-disabled:not-data-loading:bg-success aria-disabled:not-data-loading:text-success-foreground"
+    aria-label={questionTitle ? `${label}：${questionTitle}` : undefined}
+    aria-disabled={added || undefined} data-basket-state={added ? "added" : "available"}
+    onClick={added ? undefined : onAdd}>
+    {added ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
+    {label}
+  </Button>;
+}
+
+export function QuestionBasketStage({ state }: { state: string }) {
+  const preset = state === "added" || state === "basket-open" ? state : "empty";
+  return <DrawerChannelProvider key={preset}>
+    <QuestionBasketExample preset={preset} showVersionControl={false} />
+  </DrawerChannelProvider>;
+}
+
+export function QuestionBasketExample({ preset = "empty", showVersionControl = true }: {
+  preset?: BasketPreset;
+  showVersionControl?: boolean;
+} = {}) {
   const nextFrame = useNextFrame();
   const basket = useBasketDrawer({ id: basketId, title: "题篮", size: "md" });
   const drawer = useDrawerChannel();
   const [detail, setDetail] = useState<Question>();
-  const [items, setItems] = useState<QuestionId[]>([]);
-  const [selection, setSelection] = useState<QuestionId[]>([]);
+  const [items, setItems] = useState<BasketEntry[]>(() => preset === "empty" ? [] : [{ id: "q-axis", selected: true }]);
   const [expired, setExpired] = useState(false);
   const [target, setTarget] = useState<keyof typeof classes>("class2");
   const [receipt, setReceipt] = useState("");
-  const source = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const basketTrigger = useRef<HTMLButtonElement>(null);
+  const emptyAction = useRef<HTMLButtonElement>(null);
+  const basketSummary = useRef<HTMLParagraphElement>(null);
   const selectAllRef = useRef<HTMLButtonElement>(null);
   const messageLink = useRef<Record<QuestionId, HTMLButtonElement | null>>({ "q-axis": null, "q-trend": null });
+  const openOnMount = useRef(preset === "basket-open");
+
+  useEffect(() => {
+    if (!openOnMount.current) return;
+    openOnMount.current = false;
+    basketTrigger.current?.focus({ preventScroll: true });
+    basket.onOpenChange(true);
+  }, [basket]);
 
   const isAvailable = (id: QuestionId) => id !== "q-axis" || !expired;
-  const eligible = items.filter(isAvailable);
-  const picked = eligible.filter((id) => selection.includes(id)).map(findQuestion);
+  const eligible = items.filter(({ id }) => isAvailable(id));
+  const picked = eligible.filter(({ selected }) => selected).map(({ id }) => findQuestion(id));
   const total = picked.reduce((sum, { points }) => sum + points, 0);
+  const basketTotal = items.reduce((sum, { id }) => sum + findQuestion(id).points, 0);
   const difficulties = questionDifficultyDistribution(picked);
+  const inBasket = (id: QuestionId) => items.some((entry) => entry.id === id);
 
   function openQuestion(question: Question) {
-    source.current = messageLink.current[question.id];
     setDetail(question);
     nextFrame(() => heading.current?.focus({ preventScroll: true }));
   }
 
   function add(id: QuestionId) {
-    if (!isAvailable(id) || items.includes(id)) return;
-    setItems((previous) => [...previous, id]);
-    setSelection((previous) => [...previous, id]);
+    if (!isAvailable(id) || inBasket(id)) return;
+    setItems((previous) => previous.some((entry) => entry.id === id) ? previous : [...previous, { id, selected: true }]);
     setReceipt("");
   }
 
   function remove(id: QuestionId) {
-    setItems((previous) => previous.filter((item) => item !== id));
-    setSelection((previous) => previous.filter((item) => item !== id));
-    nextFrame(() => selectAllRef.current?.focus({ preventScroll: true }));
+    setItems((previous) => previous.filter((entry) => entry.id !== id));
+    nextFrame(() => {
+      const destination = selectAllRef.current?.disabled ? undefined : selectAllRef.current;
+      (destination ?? emptyAction.current ?? basketSummary.current)?.focus({ preventScroll: true });
+    });
   }
 
   function openBasketDetail(id: QuestionId, event: MouseEvent<HTMLButtonElement>) {
@@ -77,60 +123,101 @@ export function QuestionBasketExample() {
       { focusTarget: () => trigger });
   }
 
-  return <div className="agent-fixture-stack">
-    <header className="agent-controls">
-      <BasketTrigger label="题篮" count={items.length} onClick={() => basket.onOpenChange(true)} />
+  return <div className="agent-fixture-stack @container mx-auto" data-stage-specimen="">
+    <header className="agent-controls justify-between gap-3">
+      <p className="text-sm text-muted-foreground tabular-nums" role="status">
+        题篮合计 <span className="font-semibold text-foreground">{items.length} 题 · {basketTotal} 分</span>
+      </p>
+      <BasketTrigger ref={basketTrigger} label="题篮" count={items.length} aria-expanded={basket.open}
+        onClick={() => basket.onOpenChange(true)} />
     </header>
-    <SandboxControls>
+    {showVersionControl && <SandboxControls>
       <Button size="sm" variant="outline" onClick={() => {
-        if (!expired) setSelection((selected) => selected.filter((id) => id !== "q-axis"));
+        if (!expired) setItems((previous) => previous.map((entry) => entry.id === "q-axis" ? { ...entry, selected: false } : entry));
         setExpired(!expired);
       }}>{expired ? "恢复第一题版本" : "模拟第一题题版失效"}</Button>
-    </SandboxControls>
-    <div className="agent-scroll-stage agent-question-stage" data-question-open={detail ? "" : undefined}>
+    </SandboxControls>}
+    <div className="min-w-0">
       <SplitReviewPane mode={detail ? "secondary" : "primary"}
-        primary={<div className="agent-pane">
-          {questions.map((question) => <Message key={question.id} author="Agent" footer={<InlineCitation
-            ref={(element) => { messageLink.current[question.id] = element; }}
-            label={question.title} onOpen={() => openQuestion(question)} />}>
-            <p>{question.id === "q-axis" ? "先检查学生读截距的依据。" : "接着用变化率核对他们的判断。"}</p>
-          </Message>)}
-          {receipt && <p role="status">{receipt}</p>}
+        primary={<div className="grid min-w-0 gap-3 p-1">
+          <div className="grid min-w-0 gap-3 @xl:grid-cols-2">
+            {questions.map((question) => <Card key={question.id} render={<article />} className="min-w-0">
+              <CardHeader className="gap-2 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{question.level}</Badge>
+                  <span className="text-sm text-muted-foreground tabular-nums">{question.points} 分</span>
+                </div>
+                <CardTitle render={<h2 />}>
+                  <InlineCitation className="text-sm font-semibold" label={question.title}
+                    ref={(element) => { messageLink.current[question.id] = element; }} onOpen={() => openQuestion(question)} />
+                </CardTitle>
+              </CardHeader>
+              <CardPanel className="p-4"><QuestionContent compact question={question} /></CardPanel>
+              <CardFooter className="p-4">
+                {isAvailable(question.id) ? <BasketAddButton questionTitle={question.title} added={inBasket(question.id)}
+                  onAdd={() => add(question.id)} /> : <AiStateChip tone="warning">题版失效</AiStateChip>}
+              </CardFooter>
+            </Card>)}
+          </div>
+          {receipt && <p role="status" className="text-sm">{receipt}</p>}
         </div>}
-        secondary={detail && <section className="agent-pane" aria-label="题目详情">
-          <header className="agent-controls justify-between">
-            <h2 ref={heading} tabIndex={-1} className="text-block-title">{detail.title}</h2>
-            <Button size="sm" variant="outline" onClick={() => {
-              setDetail(undefined);
-              nextFrame(() => source.current?.focus({ preventScroll: true }));
-            }}>返回原消息</Button>
-          </header>
-          {isAvailable(detail.id) ? <>
-            <QuestionContent question={detail} />
-            <Button className="w-fit" size="sm" disabled={items.includes(detail.id)} onClick={() => add(detail.id)}>
-              {items.includes(detail.id) ? "已加入题篮" : "加入题篮"}
-            </Button>
-          </> : <p role="status">该固定题版已失效。请先核对当前可用题版。</p>}
+        secondary={detail && <section className="grid min-w-0 gap-3 p-1" aria-label="题目详情">
+          <Card>
+            <CardHeader className="p-4">
+              <header className="agent-controls justify-between gap-3">
+                <h2 ref={heading} tabIndex={-1} className="text-block-title">{detail.title}</h2>
+                <Button size="sm" variant="outline" onClick={() => {
+                  const id = detail.id;
+                  setDetail(undefined);
+                  nextFrame(() => messageLink.current[id]?.focus({ preventScroll: true }));
+                }}>返回原消息</Button>
+              </header>
+            </CardHeader>
+            <CardPanel className="p-4">
+              {isAvailable(detail.id) ? <QuestionContent compact question={detail} /> :
+                <p role="status">该固定题版已失效。请先核对当前可用题版。</p>}
+            </CardPanel>
+            {isAvailable(detail.id) && <CardFooter className="p-4">
+              <BasketAddButton added={inBasket(detail.id)} onAdd={() => add(detail.id)} />
+            </CardFooter>}
+          </Card>
         </section>} />
     </div>
-    <DrawerChannelHost closeLabel="关闭题篮" backLabel="返回题篮" renderView={(view) => {
+    <DrawerChannelHost closeLabel="关闭题篮" backLabel="返回题篮" returnFocus={() => basketTrigger.current} renderView={(view) => {
       if (view.id !== basketId) return <div className="grid gap-3 p-4"><QuestionContent question={findQuestion(view.id as QuestionId)} /></div>;
       return <div className="grid gap-3 p-4">
-        {items.length === 0 ? <p role="status">题篮为空。打开原消息中的题目即可加入。</p> : <>
+        {items.length === 0 ? <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><ShoppingBasket aria-hidden="true" /></EmptyMedia>
+            <EmptyTitle>题篮为空</EmptyTitle>
+            <EmptyDescription>从题卡加入题目，再选择需要编排的题。</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button ref={emptyAction} variant="outline" onClick={() => {
+              setDetail(undefined);
+              basket.onOpenChange(false);
+            }}>返回选题</Button>
+          </EmptyContent>
+        </Empty> : <>
+          <p ref={basketSummary} tabIndex={-1} className="text-sm text-muted-foreground tabular-nums">
+            题篮合计 {items.length} 题 · {basketTotal} 分
+          </p>
           <label className="agent-controls min-h-6">
             <Checkbox ref={selectAllRef} checked={eligible.length > 0 && picked.length === eligible.length}
               indeterminate={picked.length > 0 && picked.length < eligible.length}
-              disabled={!eligible.length} onCheckedChange={(checked) => setSelection(checked ? eligible : [])} />
+              disabled={!eligible.length} onCheckedChange={(checked) => setItems((previous) => previous.map((entry) =>
+                ({ ...entry, selected: checked && isAvailable(entry.id) })))} />
             选择全部可用题
           </label>
           <ul className="grid gap-2">
-            {items.map((id) => {
+            {items.map(({ id, selected }) => {
               const { title, points } = findQuestion(id);
               const available = isAvailable(id);
               return <li key={id} className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border pb-2">
                 <label className="flex min-h-6 min-w-6 items-center justify-center">
-                  <Checkbox aria-label={`选择${title}`} checked={available && selection.includes(id)} disabled={!available}
-                    onCheckedChange={(checked) => setSelection((previous) => checked ? [...previous, id] : previous.filter((item) => item !== id))} />
+                  <Checkbox aria-label={`选择${title}`} checked={available && selected} disabled={!available}
+                    onCheckedChange={(checked) => setItems((previous) => previous.map((entry) =>
+                      entry.id === id ? { ...entry, selected: checked } : entry))} />
                 </label>
                 <Button variant="link" size="xs" disabled={!available}
                   onClick={(event) => openBasketDetail(id, event)}>{title}</Button>
@@ -154,11 +241,11 @@ export function QuestionBasketExample() {
           </section>
         </>}
       </div>;
-    }} renderFooter={(view) => view.id === basketId && <div className="grid w-full gap-2">
+    }} renderFooter={(view) => view.id === basketId && items.length > 0 && <div className="grid w-full gap-2">
       <p className="text-sm tabular-nums">已选 {picked.length}/{items.length} 题 · {total} 分</p>
       <div className="agent-controls">
         <GallerySelect label="编排班级" options={classes} value={target} onValueChange={setTarget} />
-        <Button size="sm" disabled={picked.length === 0} onClick={() => {
+        <Button size="sm" className="max-[599px]:min-h-11" disabled={picked.length === 0} onClick={() => {
           setDetail(undefined);
           setReceipt(`已将 ${picked.map(({ title }) => title).join("、")} 送入${classes[target]}的合成编排草稿（${total} 分）。`);
           basket.onOpenChange(false);

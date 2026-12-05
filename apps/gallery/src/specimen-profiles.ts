@@ -129,7 +129,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-question-basket": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "AiStateChip", "BasketTrigger", "Button", "Checkbox", "DrawerChannelHost", "InlineCitation", "Message",
+      "AiStateChip", "BasketTrigger", "Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "InlineCitation",
       "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "SplitReviewPane",
     ],
   },
