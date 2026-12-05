@@ -1,21 +1,24 @@
-stages:
-  - validate
+# Temporary experiment runner; this file replaces the real CI and must not be merged.
+stages: [audit]
 
-ui-color-tokens:
-  stage: validate
+agent-audit-build:
+  stage: audit
   image: node:24.22.3
+  interruptible: true
+  timeout: 40m
+  variables:
+    GIT_DEPTH: "0"
+    GIT_STRATEGY: clone
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "wip/agent-audit-runner-build"'
   script:
     - |
       set -eu
-      if [ "$(npm --version)" != "11.9.0" ]; then
-        npm install --global npm@11.9.0
-      fi
-      npm ci --legacy-peer-deps=false --strict-peer-deps --engine-strict
-      (cd scripts/vendor/m4-color && sha256sum -c SHA256SUMS)
-      npm run check:color-tokens
-      node --test scripts/vendor/m4-color/check-color-tokens.test.mjs
-      npm run check:no-radix
-      npm run check:gallery-select
-      node --test scripts/check-no-radix.test.mjs scripts/check-gallery-select.test.mjs
+      mkdir -p "$CI_PROJECT_DIR/.audit-home" "$CI_PROJECT_DIR/.audit-results"
+      exec env -i PATH="$PATH" HOME="$CI_PROJECT_DIR/.audit-home" LANG=C.UTF-8 \
+        /bin/bash "$CI_PROJECT_DIR/scripts/agent-audit-runner-build.sh" "$CI_PROJECT_DIR"
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - .audit-results/
