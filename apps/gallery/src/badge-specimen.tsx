@@ -77,7 +77,7 @@ export default function BadgeSpecimen({ state }: { state: string }) {
               <p className="wrap-anywhere text-ui-body font-medium">{recordTitle}</p>
               <p className="mt-1 wrap-anywhere text-ui-meta text-muted-foreground tabular-nums">{detail}</p>
             </div>
-            <GradingStatusLabel variant={status} size="sm" />
+            <GradingStatusLabel variant={status} size="default" />
           </li>
         ))}
       </ul>

@@ -33,7 +33,7 @@ function StudentAnswer() {
   const [open, setOpen] = useState(false);
   const answerRequested = useRef(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
-  const title = useRef<HTMLHeadingElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
 
   return (
     <QuestionCard>
@@ -59,9 +59,10 @@ function StudentAnswer() {
         </Menu>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup data-visual-scope="component" closeProps={closeButton} initialFocus={title} finalFocus={menuTrigger}>
+        <DialogPopup data-visual-scope="component" closeProps={{ ...closeButton, ref: close }}
+          initialFocus={close} finalFocus={menuTrigger}>
           <DialogHeader className="shrink-0 pe-14">
-            <DialogTitle ref={title} tabIndex={-1}>学生作答</DialogTitle>
+            <DialogTitle>学生作答</DialogTitle>
             <DialogDescription>{questionTitle} · 林安琪</DialogDescription>
           </DialogHeader>
           <DialogPanel className="grid gap-4">
@@ -172,7 +173,7 @@ const reviewSections = [
 
 function ReviewGuide() {
   const trigger = useRef<HTMLButtonElement>(null);
-  const title = useRef<HTMLHeadingElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
 
   return (
     <Dialog>
@@ -180,9 +181,9 @@ function ReviewGuide() {
         <DialogTrigger ref={trigger} render={<Button variant="outline" />}>查看完整讲评提纲</DialogTrigger>
       )} />
       <DialogPopup className="max-h-[min(32rem,calc(100dvh-3rem))] sm:max-w-xl" data-visual-scope="component"
-        closeProps={closeButton} initialFocus={title} finalFocus={trigger}>
+        closeProps={{ ...closeButton, ref: close }} initialFocus={close} finalFocus={trigger}>
         <DialogHeader className="shrink-0 pe-14">
-          <DialogTitle ref={title} tabIndex={-1}>完整讲评提纲</DialogTitle>
+          <DialogTitle>完整讲评提纲</DialogTitle>
           <DialogDescription>{questionTitle}</DialogDescription>
         </DialogHeader>
         <DialogPanel className="grid gap-4">

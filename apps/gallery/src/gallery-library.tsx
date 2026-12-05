@@ -256,15 +256,17 @@ function TableMiniature() {
 
 function BadgeMiniature() {
   return <div className="flex flex-wrap items-center justify-center gap-2">
-    <Badge size="sm" variant="warning">12 份待复核</Badge>
-    <Badge size="sm" variant="human-verified"><Check />人工已核验</Badge>
+    <Badge variant="warning">12 份待复核</Badge>
+    <Badge variant="human-verified"><Check />人工已核验</Badge>
   </div>;
 }
 
 function DialogMiniature() {
   return <div className="w-full max-w-52 rounded-lg border border-border bg-popover text-left text-popover-foreground">
     <div className="border-b border-border px-3 py-2 text-sm font-semibold">学生作答</div>
-    <p className="px-3 py-2 text-xs text-muted-foreground">一次函数图像</p>
+    <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+      <span>一次函数图像</span><span className="text-muted-foreground tabular-nums">6 / 8 分</span>
+    </div>
   </div>;
 }
 
