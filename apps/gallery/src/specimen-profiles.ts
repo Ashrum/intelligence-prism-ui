@@ -8,6 +8,9 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "prism-colors": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Badge"] },
+  ruler: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["PrismRulerShell", "PageHeader", "Button", "Badge"] },
+  stepper: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Stepper", "Button", "Field", "FieldLabel", "Fieldset", "FieldsetLegend", "Input", "Checkbox"] },
   table: {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter"],

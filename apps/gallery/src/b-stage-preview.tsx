@@ -35,6 +35,9 @@ const scenes = {
   table: lazy(() => import("./table-specimen")),
   "status-labels": lazy(() => import("./badge-specimen")),
   dialog: lazy(() => import("./dialog-specimen")),
+  "prism-colors": lazy(() => import("./prism-colors-specimen")),
+  ruler: lazy(() => import("./ruler-specimen")),
+  stepper: lazy(() => import("./stepper-specimen")),
 };
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
@@ -72,6 +75,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   function navigate(nextOptions: StageOptions, resetSection = false) {
     const next = stageOptionsUrl(url, id, nextOptions);
     if (resetSection && id === "navigation") next.searchParams.delete("nav-section");
+    if (resetSection && id === "ruler") next.searchParams.delete("ruler-task");
     if (id === "breadcrumbs" && (resetSection || state !== nextOptions.state)) next.searchParams.delete("breadcrumb-resource");
     if (next.href === href) return;
     history.pushState(history.state, "", next);

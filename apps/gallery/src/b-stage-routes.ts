@@ -27,6 +27,9 @@ export const stageStates = {
   table: { summary: "按题统计", review: "待复核", footer: "汇总" },
   "status-labels": { queue: "批阅队列", evidence: "核验依据", issues: "异常等级" },
   dialog: { answer: "学生作答", notes: "讲评备注", long: "长内容" },
+  "prism-colors": { light: "浅色", dark: "深色", paper: "局部纸面" },
+  ruler: { compare: "层级对照", list: "一级列表", detail: "二级详情" },
+  stepper: { horizontal: "横向", vertical: "纵向", revisit: "回访", pending: "待校验", error: "校验失败" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

@@ -1,0 +1,143 @@
+.prism-colors-specimen {
+  container: prism-colors / inline-size;
+  display: grid;
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 62rem;
+  margin-inline: auto;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.prism-colors-specimen [data-prism-surface="0"] { background: var(--ole-surface-layer-0); }
+.prism-colors-specimen [data-prism-surface="1"] { background: var(--ole-surface-layer-1); }
+.prism-colors-specimen [data-prism-surface="2"] { background: var(--ole-surface-layer-2); }
+
+.prism-colors-workbench,
+.prism-colors-reference {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  min-inline-size: 0;
+  padding: var(--ole-spacing-16);
+}
+
+.prism-colors-workbench {
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.prism-colors-workbench-header,
+.prism-colors-review-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+}
+
+.prism-colors-workbench-header { justify-content: space-between; }
+
+.prism-colors-meta {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+}
+
+.prism-colors-workbench-grid,
+.prism-colors-reference-grid {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  min-inline-size: 0;
+}
+
+.prism-colors-paper,
+.prism-colors-review {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+  gap: var(--ole-spacing-8);
+  padding: var(--ole-spacing-12);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  color: var(--ole-text-primary);
+}
+
+.prism-colors-paper-label {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-4);
+}
+
+.prism-colors-paper-label svg {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.prism-colors-review { align-content: space-between; }
+.prism-colors-review-result { display: grid; justify-items: start; gap: var(--ole-spacing-4); }
+.prism-colors-receipt { min-block-size: var(--ole-interaction-min-hit-target); }
+
+.prism-colors-reference-group {
+  display: grid;
+  align-content: start;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+  padding-block-start: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.prism-colors-role-list {
+  display: grid;
+  gap: var(--ole-spacing-6);
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+}
+
+.prism-colors-role,
+.prism-colors-feedback-role,
+.prism-colors-foreground-row {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: var(--ole-spacing-6);
+}
+
+.prism-colors-role dt {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-6);
+}
+
+.prism-colors-foreground-row dd,
+.prism-colors-role-list code {
+  color: var(--ole-text-muted);
+}
+
+.prism-colors-role-list code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-family: var(--ole-typography-font-family-mono);
+}
+
+.prism-colors-swatch {
+  flex: none;
+  inline-size: var(--ole-spacing-12);
+  block-size: var(--ole-spacing-12);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-sm);
+}
+
+.prism-colors-swatch[data-prism-swatch="blue"] { background: var(--ole-action-ai-bg); }
+.prism-colors-swatch[data-prism-swatch="magenta"] { background: var(--ole-accent-magenta-solid-bg); }
+.prism-colors-swatch[data-prism-swatch="lime"] { background: var(--ole-status-positive-human-verified-bg); }
+.prism-colors-swatch[data-prism-swatch="primary"] { background: var(--ole-action-primary-bg); }
+
+@container prism-colors (min-width: 41rem) {
+  .prism-colors-workbench-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .prism-colors-reference-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

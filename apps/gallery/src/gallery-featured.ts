@@ -185,6 +185,18 @@ export const featuredSpecimens = ([
     description: "从题目菜单查看学生作答，编辑讲评备注，或滚动阅读完整记录。",
     api: "@ole/ui · Dialog",
   },
+  {
+    id: "component", canonicalId: "prism-colors", title: "颜色",
+    description: "在讲评单上对照浅色、深色与局部纸面的文字、动作和反馈。", api: "@ole/ui · Color tokens",
+  },
+  {
+    id: "component", canonicalId: "ruler", title: "内容区标尺",
+    description: "从批阅列表进入任务详情，对照两级页面的纸面边界与坐标。", api: "@ole/ui · PrismRulerShell",
+  },
+  {
+    id: "component", canonicalId: "stepper", title: "步骤条",
+    description: "在考试流程中回访已完成步骤，校验班级范围并处理冲突。", api: "@ole/ui · Stepper",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId;

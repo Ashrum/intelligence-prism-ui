@@ -1,0 +1,16 @@
+[data-stepper-specimen] {
+  container: stepper-specimen / inline-size;
+}
+
+@container stepper-specimen (min-width: 32rem) {
+  [data-stepper-specimen] .stepper-specimen-body[data-orientation="vertical"] {
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  }
+
+  [data-stepper-specimen] .stepper-specimen-body[data-orientation="vertical"] > form {
+    border-block-start: 0;
+    border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+    padding-block-start: 0;
+    padding-inline-start: var(--ole-spacing-16);
+  }
+}

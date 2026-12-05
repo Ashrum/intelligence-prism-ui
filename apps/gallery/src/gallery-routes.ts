@@ -49,6 +49,9 @@ const addedAssets: LockedAsset[] = [
   { id: "group", group: "foundations" },
   { id: "context-menu", group: "feedback-and-overlays" },
   { id: "table", group: "data-and-layout" },
+  { id: "prism-colors", group: "foundations" },
+  { id: "ruler", group: "data-and-layout" },
+  { id: "stepper", group: "navigation-and-selection" },
   { id: "dialog", group: "feedback-and-overlays" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
@@ -176,6 +179,9 @@ export function entryForSample(anchor: string) {
 function sampleParameters(canonicalId: string, currentSearch: string) {
   const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams();
+  if (canonicalId === "ruler" && current.has("ruler-task")) {
+    params.set("ruler-task", current.get("ruler-task")!);
+  }
   if (canonicalId === "navigation" && current.has("nav-section")) {
     params.set("nav-section", current.get("nav-section")!);
   }

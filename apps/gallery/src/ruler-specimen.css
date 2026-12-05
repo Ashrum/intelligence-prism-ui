@@ -1,0 +1,25 @@
+.ruler-specimen[data-ruler-specimen] {
+  container: ruler-specimen / inline-size;
+  max-inline-size: 68rem;
+}
+
+.ruler-specimen[data-ruler-specimen]:not([data-ruler-specimen="compare"]) {
+  max-inline-size: 52rem;
+}
+
+.ruler-specimen .ruler-specimen-page {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+  padding-block-end: var(--ole-spacing-16);
+  overflow: clip;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-0);
+}
+
+@container ruler-specimen (min-width: 40rem) {
+  .ruler-specimen [data-compare] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

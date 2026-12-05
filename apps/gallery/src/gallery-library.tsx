@@ -10,6 +10,8 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
+import { Palette, Ruler } from "lucide-react";
+import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
@@ -295,6 +297,9 @@ const featuredPreviews = {
   group: { Icon: GroupIcon, Miniature: GroupMiniature },
   "context-menu": { Icon: MousePointer2, Miniature: ContextMenuMiniature },
   table: { Icon: Table2, Miniature: TableMiniature },
+  "prism-colors": { Icon: Palette, Miniature: ColorMiniature },
+  ruler: { Icon: Ruler, Miniature: RulerMiniature },
+  stepper: { Icon: ListOrdered, Miniature: StepperMiniature },
   "status-labels": { Icon: BadgeCheck, Miniature: BadgeMiniature },
   dialog: { Icon: AppWindow, Miniature: DialogMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;

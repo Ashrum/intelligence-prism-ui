@@ -112,6 +112,9 @@ import CheckboxGroupSpecimen from "./checkbox-group-specimen";
 import GroupSpecimen from "./group-specimen";
 import ContextMenuSpecimen from "./context-menu-specimen";
 import TableSpecimen from "./table-specimen";
+import PrismColorsSpecimen from "./prism-colors-specimen";
+import StepperSpecimen from "./stepper-specimen";
+import RulerSpecimen from "./ruler-specimen";
 import DialogSpecimen from "./dialog-specimen";
 
 const subjects = [
@@ -423,6 +426,9 @@ function DataDisplayContent() {
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   table: () => <ShowcaseFrame id="table" title="表格" resettable><TableSpecimen state="summary" /></ShowcaseFrame>,
+  "prism-colors": () => <ShowcaseFrame id="color-specimen" title="颜色" resettable><PrismColorsSpecimen state="light" /></ShowcaseFrame>,
+  ruler: () => <ShowcaseFrame id="ruler" title="内容区标尺" resettable><RulerSpecimen state="compare" /></ShowcaseFrame>,
+  stepper: () => <ShowcaseFrame id="stepper" title="步骤条" resettable><StepperSpecimen state="horizontal" /></ShowcaseFrame>,
   dialog: () => <ShowcaseFrame id="dialog" title="对话框" resettable><DialogSpecimen state="answer" /></ShowcaseFrame>,
   input: () => <ShowcaseFrame id="input" title="输入框" resettable><InputSpecimen state="edit" /></ShowcaseFrame>,
   select: () => <ShowcaseFrame id="select" title="选择器" resettable><SelectSpecimen state="filter" /></ShowcaseFrame>,
