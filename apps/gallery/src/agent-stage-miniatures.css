@@ -1,0 +1,8 @@
+.library-mini-agent-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+}
+
+.library-mini-agent-stage > :nth-child(2) {
+  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}

@@ -9,7 +9,7 @@ const moduleFile = /\.(?:[cm]?[jt]sx?|css)(?:\.map)?$/;
 const javascriptFile = /\.[cm]?js$/;
 const declarationFile = /\.d\.[cm]?ts$/;
 const scopedPackages = /^(?:@radix-ui|@mui|@emotion|@assistant-ui|@motionone|@kokonut(?:ui)?|@next|@streamdown|@shikijs|@ai-sdk)\//;
-const packages = /^(?:radix-ui|vaul|sonner|framer-motion(?:-3d)?|motion(?:-dom|-utils|-one)?|assistant-ui(?:-[\w-]+)?|kokonut(?:-?ui)?(?:-[\w-]+)?|next|ai|streamdown|shiki|temml|katex)$/i;
+const packages = /^(?:radix-ui|vaul|sonner|framer-motion(?:-3d)?|motion(?:-dom|-utils|-one)?|assistant-ui(?:-[\w-]+)?|kokonut(?:-?ui)?(?:-[\w-]+)?|next|ai|streamdown|shiki|temml|katex|cmdk)$/i;
 const copiedPackage = /(?:^|[\\/])(?:framer-motion(?:-3d)?|motion(?:-dom|-utils|-one)?|assistant-ui(?:-[\w-]+)?|kokonut(?:-?ui)?(?:-[\w-]+)?)(?:[\\/]|\.[cm]?[jt]sx?(?:\.map)?$)/i;
 const upstream = /(?:github\.com|raw\.githubusercontent\.com)\/(?:framer\/motion|motiondivision\/motion|assistant-ui\/[^/\s]+|kokonut-labs\/[^/\s]+|kokonutui\/[^/\s]+)|(?:www\.)?kokonutui\.com\/(?:r|registry)\//i;
 
@@ -20,6 +20,9 @@ const cssImports = new RegExp(
   "gi",
 );
 const sha256 = /^[a-f0-9]{64}$/;
+const aiOnlyForbidden = /^(?:mathlive|temml)$/i;
+const npmAlias = /^npm:((?:@[^/]+\/)?[^@]+)(?:@|$)/;
+const moduleSuffixes = [".js", ".mjs", ".cjs", ".ts", ".tsx", ".d.ts", ".d.mts", ".d.cts", ".css"];
 
 export function sourceTokenFingerprint(content) {
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.JSX, content);
@@ -59,6 +62,7 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
   const lockedPackages = lockfile.packages;
   const issues = new Set();
   const visited = new Set();
+  const moduleImports = new Map();
   const provenance = JSON.parse(readFile(`${uiPath}/PACK-E-SOURCES.json`));
   if (provenance.schemaVersion !== 1 || !Array.isArray(provenance.sources)) {
     throw new Error("Expected a Pack E source provenance map.");
@@ -100,7 +104,7 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
     for (const group of groups) {
       for (const [name, specifier] of Object.entries(entry[group] ?? {})) {
         inspectName(name, origin);
-        const alias = specifier.match(/^npm:((?:@[^/]+\/)?[^@]+)(?:@|$)/)?.[1];
+        const alias = specifier.match(npmAlias)?.[1];
         if (alias) inspectName(alias, origin);
         if (forbiddenSource(specifier)) issues.add(`${origin} resolves ${name} to ${specifier}`);
 
@@ -145,6 +149,8 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
   function inspectModuleFile(path) {
     if (forbiddenSource(path)) issues.add(`${path} has a forbidden source path`);
     const content = readFile(path);
+    const imports = new Set();
+    moduleImports.set(path, imports);
     const origin = forbiddenTargets.get(path) ??
       forbiddenDigests.get(createHash("sha256").update(content).digest("hex")) ??
       (forbiddenTokenDigests.size ? forbiddenTokenDigests.get(sourceTokenFingerprint(content)) : undefined);
@@ -153,13 +159,16 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
     if (path.endsWith(".map")) {
       const { sourceRoot = "", sources = [] } = JSON.parse(content);
       for (const source of sources) {
-        if (forbiddenSource(`${sourceRoot}/${source}`)) issues.add(`${path} maps to ${source}`);
+        const mappedPath = sourceRoot + "/" + source;
+        if (forbiddenSource(mappedPath)) issues.add(`${path} maps to ${source}`);
+        if (mappedPath.includes("/node_modules/")) imports.add(mappedPath);
       }
       return;
     }
 
     const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
     const inspectSpecifier = (specifier, position) => {
+      imports.add(specifier);
       if (forbiddenPackage(packageName(specifier)) || forbiddenSource(specifier)) {
         const { line } = source.getLineAndCharacterOfPosition(position);
         issues.add(`${path}:${line + 1} uses ${specifier}`);
@@ -226,6 +235,76 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
     return count;
   }
 
+  function inspectAiClosure() {
+    const checkedModules = new Set();
+    const checkedPackages = new Set();
+    const reportFormula = (name, origin) => {
+      if (name && aiOnlyForbidden.test(name)) issues.add(`${origin} exposes ${name} to @ole/ui/ai`);
+    };
+
+    function inspectAiPackage(path) {
+      if (checkedPackages.has(path)) return;
+      checkedPackages.add(path);
+      const entry = lockedPackages[path];
+      if (!entry) return;
+      reportFormula(path.split("node_modules/").at(-1), path);
+      reportFormula(entry.name, path);
+      if (entry.link) {
+        inspectAiPackage(entry.resolved);
+        return;
+      }
+      for (const group of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+        for (const [name, request] of Object.entries(entry[group] ?? {})) {
+          reportFormula(name, path);
+          reportFormula(request.match(npmAlias)?.[1], path);
+          const dependency = resolveDependency(path, name);
+          if (dependency) inspectAiPackage(dependency);
+        }
+      }
+    }
+
+    function localCandidates(path) {
+      const stem = path.replace(/\.(?:[cm]?js|jsx)$/, "");
+      return [path, ...moduleSuffixes.map((suffix) => stem + suffix),
+        ...moduleSuffixes.map((suffix) => posix.join(path, "index" + suffix))];
+    }
+
+    function inspectAiModule(path) {
+      if (checkedModules.has(path)) return;
+      checkedModules.add(path);
+      for (const specifier of moduleImports.get(path) ?? []) {
+        if (specifier.startsWith(".") && !specifier.includes("/node_modules/")) {
+          const target = posix.normalize(posix.join(posix.dirname(path), specifier));
+          for (const candidate of localCandidates(target)) {
+            if (moduleImports.has(candidate)) inspectAiModule(candidate);
+          }
+          continue;
+        }
+
+        const name = packageName(specifier.split("/node_modules/").at(-1));
+        reportFormula(name, path);
+        if (name === "@ole/ui") {
+          const subpath = specifier === name ? "." : "." + specifier.slice(name.length);
+          const entry = manifest.exports?.[subpath];
+          for (const target of typeof entry === "string" ? [entry] : Object.values(entry ?? {})) {
+            const absoluteEntry = posix.join(uiPath, target);
+            const candidates = localCandidates(absoluteEntry).concat(localCandidates(absoluteEntry.replace("/dist/", "/src/")));
+            for (const candidate of candidates) {
+              if (moduleImports.has(candidate)) inspectAiModule(candidate);
+            }
+          }
+          continue;
+        }
+        const dependency = resolveDependency(uiPath, name);
+        if (dependency) inspectAiPackage(dependency);
+      }
+    }
+
+    for (const path of moduleImports.keys()) {
+      if (path.startsWith(uiPath + "/src/ai/") || path.startsWith(uiPath + "/dist/ai/")) inspectAiModule(path);
+    }
+  }
+
   for (const path of Object.keys(lockedPackages)) inspectPackage(path);
   inspectDependencies(uiPath, manifest, true);
   const sourceFiles = inspectModules(`${uiPath}/src`) + inspectModules(`${uiPath}/styles`) + inspectModules("apps/gallery/src");
@@ -247,6 +326,7 @@ export function checkUiDependencies(root, { verifyDist = false } = {}) {
     }
   }
 
+  inspectAiClosure();
   return { issues: [...issues].sort(), packages: visited.size, sourceFiles, distFiles, javascriptFiles, declarationFiles };
 }
 

@@ -40,6 +40,7 @@ const featuredIcons = {
   "ai-message-scroller": MessagesSquare, "ai-message": MessageCircle, "ai-prompt-suggestions": ListPlus,
   "ai-composer": TextCursorInput, "ai-trace": ListOrdered, "ai-tool": ClipboardList,
   "ai-confirmation": SquareCheck, "ai-confidence-badge": BadgeCheck, "ai-inline-citation": BookOpen,
+  "ai-sources-bar": BookOpen, "split-review-pane": PanelsTopLeft, "ai-stage-artifact-shell": ClipboardList,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
   navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
   input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,

@@ -6,6 +6,7 @@ import {
 } from "@ole/ui/ai";
 import { ApprovalGateExperience, ConfidenceBadgeExperience } from "./agent-approval-demos";
 import { EvidencePopoverExperience } from "./agent-evidence-demo";
+import { AgentStageLayoutExperience, SourcesBarExperience, StageArtifactShellExperience } from "./agent-stage-demos";
 import { ExecutionTraceExperience, PromptComposerExperience, ToolCallExperience } from "./agent-execution-demos";
 import { AgentMessageExperience, AgentThreadExperience, PromptSuggestionsExperience } from "./agent-experience-demos";
 import { GallerySelect } from "./gallery-select";
@@ -418,6 +419,8 @@ const examples: Record<string, (portalReady: boolean, externalPresets: boolean) 
   "ai-code-block": () => <CodeBlockExample />,
   "ai-prompt-suggestions": () => <PromptSuggestionsExperience />,
   "ai-confidence-badge": (portalReady) => <ConfidenceBadgeExperience portalReady={portalReady} />,
+  "ai-sources-bar": (portalReady) => <SourcesBarExperience portalReady={portalReady} />,
+  "ai-stage-artifact-shell": () => <StageArtifactShellExperience />,
   "split-review-pane": () => <SplitReviewPaneExample />,
 };
 
@@ -429,6 +432,7 @@ const agentExperiences: Partial<typeof examples> = {
   "ai-tool": () => <ToolCallExperience />,
   "ai-confirmation": () => <ApprovalGateExperience />,
   "ai-inline-citation": (portalReady) => <EvidencePopoverExperience portalReady={portalReady} />,
+  "split-review-pane": (portalReady) => <AgentStageLayoutExperience portalReady={portalReady} />,
 };
 
 export function PackEFixtures({ page, theme, density, themeSelector, embedded = false, agentExperience = false }: {

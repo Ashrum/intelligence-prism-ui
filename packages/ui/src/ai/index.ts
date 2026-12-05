@@ -33,7 +33,7 @@ export type {
 } from "./agent-contract.js";
 
 export type {
-  AgentPartRenderer, ApprovalDecision, BlastRadiusItem, ConfidenceLevel, ExecutionTraceState, ToolCallState,
+  AgentPartRenderer, ApprovalDecision, BlastRadiusItem, ConfidenceLevel, ExecutionTraceState, StageStateDelta, ToolCallState,
 } from "./contracts.js";
 export {
   AgentThread, type AgentThreadProps, type AgentThreadEmptyProps, type AgentThreadScrollButtonProps,
@@ -67,3 +67,13 @@ export { ConfidenceBadge, type ConfidenceBadgeProps } from "./primitives/confide
 export {
   EvidencePopover, type EvidencePopoverProps, type EvidencePopoverTriggerProps, type EvidencePopoverContentProps,
 } from "./primitives/evidence-popover.js";
+
+export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps } from "./primitives/sources-bar.js";
+export {
+  AgentStageLayout, type AgentStageLayoutProps, type AgentStageLayoutPaneProps, type AgentStageLayoutHandleProps,
+  type AgentStageLayoutToggleState,
+} from "./primitives/agent-stage-layout.js";
+export {
+  StageArtifactShell, type StageArtifactShellProps, type StageArtifactStatus, type StageArtifactHeaderProps,
+  type StageArtifactSlotProps, type StageArtifactFooterProps,
+} from "./primitives/stage-artifact-shell.js";

@@ -1,0 +1,13 @@
+.agent-stage-layout-demo {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.agent-stage-thread,
+.agent-stage-artifact-demo {
+  display: grid;
+  gap: var(--ole-spacing-16);
+  inline-size: min(100%, 44rem);
+  min-inline-size: 0;
+  margin-inline: auto;
+}

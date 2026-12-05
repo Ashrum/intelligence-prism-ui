@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactElement, type ReactNode } from "react";
 import type { GroupImperativeHandle, Layout } from "react-resizable-panels";
 import { cn } from "../cn.js";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "../resizable-panels.js";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup, type ResizableHandleProps } from "../resizable-panels.js";
 
 export type SplitReviewPaneMode = "split" | "primary" | "secondary";
 
@@ -17,6 +17,7 @@ export interface SplitReviewPaneProps {
   secondaryMinSize?: number;
   defaultSecondarySize?: number;
   resizeLabel?: string;
+  renderResizeHandle?: (props: ResizableHandleProps) => ReactElement;
   className?: string;
 }
 
@@ -25,7 +26,7 @@ const resizeKeys = new Set(["ArrowLeft", "ArrowRight", "Home", "End", "Enter"]);
 export function SplitReviewPane({
   primary, secondary, mode, secondaryPercentage, onSecondaryPercentageChange,
   primaryMinSize = 360, secondaryMinSize = 480, defaultSecondarySize = 560,
-  resizeLabel = "调整审阅分栏", className,
+  resizeLabel = "调整审阅分栏", renderResizeHandle, className,
 }: SplitReviewPaneProps) {
   const id = useId();
   const primaryId = `${id}-primary`;
@@ -58,6 +59,21 @@ export function SplitReviewPane({
     onSecondaryPercentageChange?.(next);
   }
 
+  const handle: ResizableHandleProps = {
+    elementRef: handleElement,
+    "aria-label": resizeLabel,
+    disabled: !split,
+    className: cn("shrink-0 aria-[orientation=vertical]:w-(--ole-interaction-resizable-visual-width)", !split && "hidden"),
+    onKeyDownCapture: (event) => {
+      if (!split || !resizeKeys.has(event.key)) return;
+      const before = group.current?.getLayout()[secondaryId];
+      requestAnimationFrame(() => {
+        const layout = group.current?.getLayout();
+        if (layout?.[secondaryId] !== before) commit(layout);
+      });
+    },
+  };
+
   return (
     <ResizablePanelGroup data-slot="split-review-pane" data-mode={mode} className={cn("h-full w-full", className)}
       orientation="horizontal" disabled={!split} groupRef={group} elementRef={groupElement}
@@ -68,16 +84,7 @@ export function SplitReviewPane({
         inert={mode === "secondary"} className="min-h-0 min-w-0">
         {primary}
       </ResizablePanel>
-      <ResizableHandle elementRef={handleElement} aria-label={resizeLabel} disabled={!split}
-        className={cn("shrink-0 aria-[orientation=vertical]:w-(--ole-interaction-resizable-visual-width)", !split && "hidden")}
-        onKeyDownCapture={(event) => {
-          if (!split || !resizeKeys.has(event.key)) return;
-          const before = group.current?.getLayout()[secondaryId];
-          requestAnimationFrame(() => {
-            const layout = group.current?.getLayout();
-            if (layout?.[secondaryId] !== before) commit(layout);
-          });
-        }} />
+      {renderResizeHandle ? renderResizeHandle(handle) : <ResizableHandle {...handle} />}
       <ResizablePanel id={secondaryId} data-slot="split-review-secondary" minSize={split ? `${secondaryMinSize}px` : "0px"}
         maxSize={mode === "primary" ? "0%" : "100%"} defaultSize={preferred === undefined ? `${defaultSecondarySize}px` : `${preferred}%`}
         groupResizeBehavior="preserve-pixel-size" aria-hidden={mode === "primary" || undefined}

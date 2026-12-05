@@ -528,6 +528,15 @@ const agentExperienceVariants: readonly GalleryExample[] = [
     states: "悬停预览、显式打开、Esc 回焦、读取权限撤回",
     implementation: [shared("ai/primitives/evidence-popover")],
   },
+  {
+    id: "split-review-pane", label: "Agent 工作面", sample: demo("agent-stage-demos"), standalone: true,
+    exports: ["Button", "Tabs", "TabsList", "TabsTab", "TabsPanel"],
+    aiExports: ["AgentMessage", "AgentStageLayout", "SourcesBar", "EvidencePopover", "StageArtifactShell"],
+    action: "从项目材料来源或清单打开右侧工作面，用鼠标或键盘调宽，关闭后返回阅读列",
+    states: "单列阅读、来源定位、独立清单、分栏比例本地保留、版本切换与导出",
+    implementation: [shared("ai/primitives/agent-stage-layout"), shared("layout/split-review-pane")],
+    related: [{ label: "制品工作面", href: "?view=specimen#ai-stage-artifact-shell" }],
+  },
 ];
 
 export function agentExperienceVariantFor(id: string) {
@@ -548,6 +557,20 @@ export const agentExperienceExamples: readonly GalleryExample[] = [{
   states: "事实、假设、警告",
   recipes: coss("badge", "tooltip"), implementation: [shared("ai/primitives/confidence-badge")],
   related: [{ label: "证据浮层", href: "?view=specimen&demo=agent#ai-inline-citation" }],
+}, {
+  id: "ai-sources-bar", label: "来源栏", sample: demo("agent-stage-demos"), standalone: true,
+  exports: [], aiExports: ["AgentMessage", "SourcesBar", "EvidencePopover"],
+  action: "按组展开项目材料中的原文摘录，关掉浮层后回到引用",
+  states: "项目范围与交互风险两组、悬停、点击、键盘打开及 Esc 回焦",
+  implementation: [shared("ai/primitives/sources-bar")],
+  related: [{ label: "Agent 工作面", href: "?view=specimen&demo=agent#split-review-pane" }],
+}, {
+  id: "ai-stage-artifact-shell", label: "制品工作面", sample: demo("agent-stage-demos"), standalone: true,
+  exports: ["Tabs", "TabsList", "TabsTab", "TabsPanel"], aiExports: ["StageArtifactShell"],
+  action: "切换项目核对清单的版本，核对同步状态并导出当前版本文本",
+  states: "V1 草稿待同步、V2 已确认且同步、当前版本静态文本导出",
+  implementation: [shared("ai/primitives/stage-artifact-shell")],
+  related: [{ label: "Agent 工作面", href: "?view=specimen&demo=agent#split-review-pane" }],
 }];
 
 export const galleryGroups: GalleryGroup[] = [

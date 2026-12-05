@@ -270,6 +270,18 @@ export const featuredSpecimens = ([
     id: "agent", canonicalId: "ai-inline-citation", title: "证据浮层",
     description: "从回复正文打开项目材料的原文摘录，关闭后回到该条引用。", api: "@ole/ui/ai · EvidencePopover",
   },
+  {
+    id: "agent", canonicalId: "ai-sources-bar", title: "来源栏",
+    description: "按范围与风险分组查阅项目材料，在原回复内核对对应摘录。", api: "@ole/ui/ai · SourcesBar",
+  },
+  {
+    id: "agent", canonicalId: "split-review-pane", title: "Agent 工作面",
+    description: "从引用或清单打开右侧工作面，调整分栏并保留阅读位置。", api: "@ole/ui/ai · AgentStageLayout",
+  },
+  {
+    id: "agent", canonicalId: "ai-stage-artifact-shell", title: "制品工作面",
+    description: "对照项目核对清单的草稿与已确认版本，导出当前版本的文本。", api: "@ole/ui/ai · StageArtifactShell",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: keyof typeof galleryNumbers;

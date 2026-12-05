@@ -140,3 +140,27 @@ test("UI guard follows source provenance across a rename and ignores governance 
     `${unlistedCopy} matches forbidden registered source ${origin}`,
   ]);
 });
+
+
+test("the UI guard bans cmdk globally and follows formula dependency edges from the AI entry", (t) => {
+  const dependencies = { adapter: "1.0.0", mathlive: "1.0.0", cmdk: "1.0.0" };
+  const packages = {
+    "node_modules/adapter": { version: "1.0.0", dependencies: { math: "npm:mathlive@1.0.0" } },
+    "node_modules/math": { version: "1.0.0", name: "mathlive" },
+    "node_modules/mathlive": { version: "1.0.0" },
+    "node_modules/cmdk": { version: "1.0.0" },
+  };
+  const root = fixture(t, {
+    "packages/ui/src/formula.ts": 'import "mathlive";',
+    "packages/ui/src/ai/index.ts": 'export * from "../shared.js";',
+    "packages/ui/src/shared.ts": 'import "adapter";',
+    "packages/ui/dist/ai/index.js": 'export * from "../built.js";',
+    "packages/ui/dist/built.js": 'import "mathlive";',
+  }, dependencies, packages);
+  const { issues } = checkUiDependencies(root, { verifyDist: true });
+
+  assert.ok(issues.includes("node_modules/cmdk uses cmdk"));
+  assert.ok(issues.includes("node_modules/adapter exposes mathlive to @ole/ui/ai"));
+  assert.ok(issues.includes("packages/ui/dist/built.js exposes mathlive to @ole/ui/ai"));
+  assert.ok(!issues.some((issue) => issue.startsWith("packages/ui/src/formula.ts")));
+});

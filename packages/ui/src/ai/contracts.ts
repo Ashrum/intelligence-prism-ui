@@ -27,3 +27,10 @@ export type ApprovalDecision = {
   intent: "primary" | "secondary" | "destructive";
   requiresReason?: boolean;
 };
+
+export type StageStateDelta = {
+  objectId: string;
+  objectType: string;
+  summary: string;
+  patch: Record<string, unknown>;
+};

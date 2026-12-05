@@ -50,6 +50,10 @@
   --specimen-component-width: 46.25rem;
 }
 
+.specimen-shell[data-agent-specimen][data-specimen-id="split-review-pane"] {
+  --specimen-component-width: 68rem;
+}
+
 .specimen-agent-caption-actions {
   display: flex;
   flex-wrap: wrap;

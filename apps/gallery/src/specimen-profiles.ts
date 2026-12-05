@@ -424,6 +424,14 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "AiStateChip", "Button", "Composer", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
+  "ai-sources-bar": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["AgentMessage", "SourcesBar", "EvidencePopover"],
+  },
+  "ai-stage-artifact-shell": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["StageArtifactShell", "Tabs", "TabsList", "TabsTab", "TabsPanel"],
+  },
   "ai-confidence-badge": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["AgentMessage", "ConfidenceBadge"],

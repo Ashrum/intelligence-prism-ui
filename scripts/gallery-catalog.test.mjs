@@ -26,8 +26,10 @@ test("the Agent cards retain the original routes while each batch adds its inten
   assert.deepEqual(featuredSpecimens.filter(({ id }) => id === "agent").map(({ canonicalId, galleryNumber }) =>
     [canonicalId, galleryNumber]), [["ai-teaching-input", 1], ["tag-mentions", 22], ["ai-message-scroller", 71],
     ["ai-message", 72], ["ai-prompt-suggestions", 91], ["ai-composer", 70], ["ai-trace", 73], ["ai-tool", 74],
-    ["ai-confirmation", 75], ["ai-confidence-badge", 92], ["ai-inline-citation", 77]]);
-  assert.deepEqual(agentExperienceExamples.map(({ id }) => id), ["ai-prompt-suggestions", "ai-confidence-badge"]);
+    ["ai-confirmation", 75], ["ai-confidence-badge", 92], ["ai-inline-citation", 77],
+    ["ai-sources-bar", 93], ["split-review-pane", 79], ["ai-stage-artifact-shell", 94]]);
+  assert.deepEqual(agentExperienceExamples.map(({ id }) => id),
+    ["ai-prompt-suggestions", "ai-confidence-badge", "ai-sources-bar", "ai-stage-artifact-shell"]);
   assert.deepEqual(agentExperienceVariantFor("ai-message-scroller")?.aiExports, ["AgentThread", "AgentMessage"]);
   assert.deepEqual(agentExperienceVariantFor("ai-message")?.aiExports, ["AgentMessage"]);
   assert.equal(agentExperienceVariantFor("ai-prompt-suggestions"), undefined);
@@ -37,15 +39,20 @@ test("the Agent cards retain the original routes while each batch adds its inten
   assert.ok(agentExperienceVariantFor("ai-confirmation")?.aiExports?.includes("ApprovalGate"));
   assert.ok(agentExperienceVariantFor("ai-inline-citation")?.aiExports?.includes("EvidencePopover"));
   assert.equal(agentExperienceVariantFor("ai-confidence-badge"), undefined);
+  assert.ok(agentExperienceVariantFor("split-review-pane")?.aiExports?.includes("AgentStageLayout"));
+  assert.equal(agentExperienceVariantFor("ai-sources-bar"), undefined);
+  assert.equal(agentExperienceVariantFor("ai-stage-artifact-shell"), undefined);
   for (const name of ["AgentThread", "AgentMessage", "PromptSuggestions", "PromptComposer", "ExecutionTrace", "ToolCallCard",
-    "ApprovalGate", "ConfidenceBadge", "EvidencePopover"]) {
+    "ApprovalGate", "ConfidenceBadge", "EvidencePopover", "SourcesBar", "AgentStageLayout", "StageArtifactShell"]) {
     assert.ok(Object.hasOwn(ai, name));
     assert.ok(!Object.hasOwn(ui, name));
   }
   for (const [label, id] of [["AgentThread", "ai-message-scroller"], ["AgentMessage", "ai-message"],
     ["PromptSuggestions", "ai-prompt-suggestions"], ["PromptComposer", "ai-composer"],
     ["ExecutionTrace", "ai-trace"], ["ToolCallCard", "ai-tool"], ["ApprovalGate", "ai-confirmation"],
-    ["ConfidenceBadge", "ai-confidence-badge"], ["EvidencePopover", "ai-inline-citation"]]) {
+    ["ConfidenceBadge", "ai-confidence-badge"], ["EvidencePopover", "ai-inline-citation"],
+    ["SourcesBar", "ai-sources-bar"], ["AgentStageLayout", "split-review-pane"],
+    ["StageArtifactShell", "ai-stage-artifact-shell"]]) {
     const example = findGalleryExamples(label).flatMap(({ examples }) => examples).find((item) => item.id === id);
     assert.ok(example, label);
     assert.equal(exampleHref(example), `?component=${id}`);

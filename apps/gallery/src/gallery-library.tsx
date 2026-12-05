@@ -13,6 +13,7 @@ import {
 import { ArrowDown, ArrowUpRight, Bell, Circle, CircleDot, FileImage, ListPlus, LocateFixed, MessageCircle, MessagesSquare, Minus, PanelLeft, Palette, PencilLine, Plus, RotateCcw, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
 import { ApprovalGateMiniature, ConfidenceBadgeMiniature, EvidencePopoverMiniature } from "./agent-approval-miniatures";
 import { ComposerControlMiniature, ExecutionTraceMiniature, ToolCallMiniature } from "./agent-execution-miniatures";
+import { AgentStageLayoutMiniature, SourcesBarMiniature, StageArtifactMiniature } from "./agent-stage-miniatures";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -433,6 +434,9 @@ const featuredPreviews = {
   "ai-confirmation": { Icon: SquareCheck, Miniature: ApprovalGateMiniature },
   "ai-confidence-badge": { Icon: BadgeCheck, Miniature: ConfidenceBadgeMiniature },
   "ai-inline-citation": { Icon: BookOpen, Miniature: EvidencePopoverMiniature },
+  "ai-sources-bar": { Icon: BookOpen, Miniature: SourcesBarMiniature },
+  "split-review-pane": { Icon: PanelsTopLeft, Miniature: AgentStageLayoutMiniature },
+  "ai-stage-artifact-shell": { Icon: FileSpreadsheet, Miniature: StageArtifactMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
