@@ -1,0 +1,161 @@
+import { Button, Kbd, Toolbar, ToolbarButton, ToolbarSeparator, Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "@ole/ui";
+import { BookOpen, ListChecks, Maximize, MoveHorizontal, Scan, StickyNote } from "lucide-react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
+import coordinateImage from "./fixtures/coordinate-example.png";
+
+type TooltipPreset = "icon-short" | "grouped" | "keyboard";
+
+function ResourceTip({ trigger, description, children }: {
+  trigger: ReactElement; description: string; children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={trigger}>{children}</TooltipTrigger>
+      <TooltipPopup side="bottom" sideOffset={6}>{description}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
+function ResourcePreview({ preset, title, filename, tools, children, footer }: {
+  preset: TooltipPreset; title: string; filename: string; tools: ReactNode; children: ReactNode; footer?: ReactNode;
+}) {
+  const titleId = useId();
+
+  return (
+    <section aria-labelledby={titleId} data-stage-specimen="" data-visual-scope="component" data-tooltip-specimen={preset}
+      className="mx-auto w-full min-w-0 max-w-xl rounded-(--ole-radius-floating) border border-border bg-card text-card-foreground">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="grid min-w-0 gap-0.5">
+          <h3 id={titleId} className="text-item-title font-semibold">{title}</h3>
+          <p className="text-ui-meta break-all text-muted-foreground">{filename}</p>
+        </div>
+        {tools}
+      </header>
+      {children}
+      {footer && <footer className="rounded-b-[inherit] border-t border-border px-4 py-2 text-ui-meta text-muted-foreground">{footer}</footer>}
+    </section>
+  );
+}
+
+function ImageTipStage() {
+  const [original, setOriginal] = useState(false);
+  const previewId = useId();
+
+  return (
+    <ResourcePreview preset="icon-short" title="课堂图片" filename="一次函数坐标图.png"
+      tools={<ResourceTip trigger={<Button size="icon-sm" variant="outline" aria-label="原始大小"
+        aria-controls={previewId} aria-pressed={original} onClick={() => setOriginal((value) => !value)} />}
+        description={original ? "适应预览区" : "按原始大小查看"}>
+        <Scan aria-hidden="true" />
+      </ResourceTip>}
+      footer={<p role="status">{original ? "原始大小 · 480 × 240 像素" : "适合窗口"}</p>}>
+      <div id={previewId} role="region" aria-label="坐标图预览" tabIndex={original ? 0 : undefined}
+        data-image-size={original ? "original" : "fit"}
+        className="grid min-h-48 min-w-0 items-center overflow-auto border-t border-border bg-muted p-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+        <img src={coordinateImage} alt="坐标平面上的上升直线经过 A、B、C 三点。"
+          width={original ? 480 : 360} height={original ? 240 : 180}
+          className={`mx-auto h-auto rounded-md ${original ? "max-w-none" : "max-w-full"}`} />
+      </div>
+    </ResourcePreview>
+  );
+}
+
+function Handout({ children }: { children?: ReactNode }) {
+  return (
+    <>
+      <h4 className="border-b border-border pb-2 text-item-title font-semibold">一次函数课堂练习</h4>
+      <p className="mt-3">直线经过（0，2）和（3，8）两点。</p>
+      <p className="mt-1">求这条直线的斜率。</p>
+      {children}
+    </>
+  );
+}
+
+function GroupedTipsStage() {
+  const [fitWidth, setFitWidth] = useState(false);
+  const [notes, setNotes] = useState(false);
+  const previewId = useId();
+  const notesId = useId();
+
+  return (
+    <ResourcePreview preset="grouped" title="讲义预览" filename="一次函数课堂练习.pdf"
+      tools={
+        <Toolbar aria-label="讲义预览工具" className="gap-1 rounded-lg border-border">
+          <ResourceTip trigger={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
+            aria-label="显示整页" aria-pressed={!fitWidth} aria-controls={previewId} onClick={() => setFitWidth(false)} />}
+            description="显示整页">
+            <Maximize aria-hidden="true" />
+          </ResourceTip>
+          <ResourceTip trigger={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
+            aria-label="适合宽度" aria-pressed={fitWidth} aria-controls={previewId} onClick={() => setFitWidth(true)} />}
+            description="适合宽度">
+            <MoveHorizontal aria-hidden="true" />
+          </ResourceTip>
+          <ToolbarSeparator orientation="vertical" />
+          <ResourceTip trigger={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />}
+            aria-label="课堂讲解" aria-pressed={notes} aria-controls={notesId} onClick={() => setNotes((value) => !value)} />}
+            description={notes ? "隐藏课堂讲解" : "显示课堂讲解"}>
+            <StickyNote aria-hidden="true" />
+          </ResourceTip>
+        </Toolbar>
+      }
+      footer={<p role="status">{fitWidth ? "适合宽度" : "整页"} · {notes ? "显示讲解" : "隐藏讲解"}</p>}>
+      <div className="min-w-0 border-t border-border bg-muted p-4">
+        <article id={previewId} data-document-fit={fitWidth ? "width" : "page"} data-ole-context="paperForcedLight"
+          className={`mx-auto w-full rounded-md border border-border bg-background p-4 text-ui-body leading-relaxed text-foreground ${fitWidth ? "" : "max-w-xs"}`}>
+          <Handout>
+            <p id={notesId} hidden={!notes} className="mt-3 border-s-2 border-border ps-3 text-muted-foreground">
+              课堂讲解：斜率是函数值改变量与横坐标改变量之比。
+            </p>
+          </Handout>
+        </article>
+      </div>
+    </ResourcePreview>
+  );
+}
+
+function KeyboardTipsStage() {
+  const [hint, setHint] = useState(false);
+  const [answer, setAnswer] = useState(false);
+  const hintId = useId();
+  const answerId = useId();
+
+  return (
+    <ResourcePreview preset="keyboard" title="备课讲义" filename="一次函数课堂练习.pdf"
+      tools={
+        <div className="flex flex-wrap gap-2">
+          <ResourceTip trigger={<Button size="sm" variant="outline" aria-pressed={hint} aria-controls={hintId}
+            onClick={() => setHint((value) => !value)} />} description="查看求斜率的第一步">
+            <BookOpen aria-hidden="true" />解题提示
+          </ResourceTip>
+          <ResourceTip trigger={<Button size="sm" variant="outline" aria-pressed={answer} aria-controls={answerId}
+            onClick={() => setAnswer((value) => !value)} />} description="核对斜率计算结果">
+            <ListChecks aria-hidden="true" />参考答案
+          </ResourceTip>
+        </div>
+      }
+      footer={<p><Kbd>Tab</Kbd> 查看提示，<Kbd>Esc</Kbd> 关闭，<Kbd>Enter</Kbd> 执行。</p>}>
+      <div className="min-w-0 border-t border-border bg-muted p-4">
+        <article data-ole-context="paperForcedLight"
+          className="mx-auto max-w-sm rounded-md border border-border bg-background p-4 text-ui-body leading-relaxed text-foreground">
+          <Handout>
+            <div aria-live="polite">
+              <p id={hintId} hidden={!hint} className="mt-3 border-s-2 border-border ps-3 text-muted-foreground">
+                解题提示：先分别求出两点横坐标和纵坐标的差。
+              </p>
+              <p id={answerId} hidden={!answer} className="mt-3 border-s-2 border-border ps-3 text-muted-foreground">
+                参考答案：斜率为 2。
+              </p>
+            </div>
+          </Handout>
+        </article>
+      </div>
+    </ResourcePreview>
+  );
+}
+
+export default function TooltipSpecimen({ state }: { state: string }) {
+  const Stage = state === "grouped" ? GroupedTipsStage : state === "keyboard" ? KeyboardTipsStage : ImageTipStage;
+
+  return <TooltipProvider><Stage /></TooltipProvider>;
+}

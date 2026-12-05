@@ -235,6 +235,18 @@ export const featuredSpecimens = ([
     id: "component", canonicalId: "toolbar", title: "资源工具栏",
     description: "在资源旁查看课堂图片的讲解、翻阅文档或核对卷面批注。", api: "@ole/ui · Toolbar + ToggleGroup",
   },
+  {
+    id: "component", canonicalId: "inline-alerts", title: "页内提示",
+    description: "在答卷旁查看缺页提醒，将识别失败的答卷转交人工复核。", api: "@ole/ui · Alert",
+  },
+  {
+    id: "component", canonicalId: "sliders", title: "滑块与数值",
+    description: "调整课堂演示速度，或用双端滑块和数值框设定分数区间。", api: "@ole/ui · Slider + NumberField",
+  },
+  {
+    id: "component", canonicalId: "tooltip", title: "工具提示",
+    description: "悬停或用键盘聚焦图片、文档工具，查看每个图标的操作说明。", api: "@ole/ui · Tooltip",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId & keyof typeof galleryNumbers;

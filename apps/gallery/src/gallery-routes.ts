@@ -42,6 +42,7 @@ const addedAssets: LockedAsset[] = [
   { id: "textarea", group: "foundations" },
   { id: "radio-group", group: "navigation-and-selection" },
   { id: "switch", group: "foundations" },
+  { id: "tooltip", group: "feedback-and-overlays" },
   { id: "select", group: "navigation-and-selection" },
   { id: "autocomplete", group: "navigation-and-selection" },
   { id: "avatar", group: "foundations" },
@@ -214,7 +215,8 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   return params;
 }
 
-const originalPreviewIds = new Set(["controls", "ai-question-basket", "toolbar", "reminders"]);
+const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "sliders"]);
+const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
   const params = sampleParameters(canonicalId, currentSearch);
@@ -328,7 +330,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
   if (url.hash.startsWith("#browse?") && isStageId(stageId)) return { kind: "gallery", view: "library" };
-  const originalFlow = (stageId === "controls" || stageId === "reminders" || stageId === "toolbar") && !hasStageOptions(stageId, url);
+  const originalFlow = isStageId(stageId) && originalFlowIds.has(stageId) && !hasStageOptions(stageId, url);
   if (isStageId(stageId) && (!view && !path && !originalFlow ||
     view === "components" && hasStageOptions(stageId, url))) {
     return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(stageId)! };

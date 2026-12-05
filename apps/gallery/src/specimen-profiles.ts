@@ -8,6 +8,10 @@ export interface SpecimenProfile {
 }
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  tooltip: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Toolbar", "ToolbarButton", "ToolbarSeparator", "Button", "Kbd"],
+  },
   textarea: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Textarea", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],

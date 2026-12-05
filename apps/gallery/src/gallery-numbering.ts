@@ -90,6 +90,7 @@ export const galleryNumbers = {
   "ai-input-recovery": 87,
   "ai-tool-approval": 88,
   "ai-document-basket": 89,
+  tooltip: 90,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

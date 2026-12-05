@@ -1,4 +1,5 @@
 import {
+  Alert, AlertDescription, AlertTitle,
   Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
   BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn,
   Group, GroupSeparator, GroupText, Input, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
@@ -10,7 +11,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, Circle, CircleDot, FileImage, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, TextAlignStart, ToggleRight } from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, Info, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -363,6 +364,35 @@ function SwitchMiniature() {
   </Card>;
 }
 
+function InlineAlertMiniature() {
+  return <Alert variant="warning" role="presentation" className="max-w-64 text-left">
+    <CircleAlert aria-hidden="true" />
+    <AlertTitle>扫描件缺少第 2 页</AlertTitle>
+    <AlertDescription>补齐后即可继续批阅。</AlertDescription>
+  </Alert>;
+}
+
+function SliderMiniature() {
+  return <Card className="w-full max-w-56 gap-3 border-border p-3 text-left">
+    <div className="flex items-center justify-between text-ui-meta">
+      <span className="font-medium">分数区间</span><span className="tabular-nums">45–80 分</span>
+    </div>
+    <div className="relative my-1 h-1 rounded-full bg-input">
+      <span className="absolute inset-y-0 left-[45%] right-[20%] rounded-full bg-primary">
+        <span className="absolute start-0 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-input bg-card" />
+        <span className="absolute end-0 top-1/2 size-3 translate-x-1/2 -translate-y-1/2 rounded-full border border-input bg-card" />
+      </span>
+    </div>
+  </Card>;
+}
+
+function TooltipMiniature() {
+  return <div className="grid justify-items-center gap-1">
+    <span className="grid size-8 place-items-center rounded-md border border-border bg-card text-card-foreground"><Scan size={16} /></span>
+    <span className="rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-tooltip">按原始大小查看</span>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -381,6 +411,9 @@ const featuredPreviews = {
   textarea: { Icon: TextAlignStart, Miniature: TextareaMiniature },
   "radio-group": { Icon: CircleDot, Miniature: RadioGroupMiniature },
   switch: { Icon: ToggleRight, Miniature: SwitchMiniature },
+  "inline-alerts": { Icon: CircleAlert, Miniature: InlineAlertMiniature },
+  sliders: { Icon: SlidersHorizontal, Miniature: SliderMiniature },
+  tooltip: { Icon: Info, Miniature: TooltipMiniature },
   select: { Icon: ChevronsUpDown, Miniature: SelectMiniature },
   "searchable-picker": { Icon: ListFilter, Miniature: ComboboxMiniature },
   autocomplete: { Icon: Search, Miniature: AutocompleteMiniature },
@@ -402,7 +435,7 @@ const featuredPreviews = {
   dialog: { Icon: AppWindow, Miniature: DialogMiniature },
 } satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
 
-const firstRowSpecimenIds: readonly FeaturedSpecimen["canonicalId"][] = ["textarea", "radio-group", "switch"];
+const firstRowSpecimenIds: readonly FeaturedSpecimen["canonicalId"][] = ["inline-alerts", "sliders", "tooltip"];
 
 function FeaturedCard({ specimen, spotlight, search }: {
   specimen: FeaturedSpecimen;
