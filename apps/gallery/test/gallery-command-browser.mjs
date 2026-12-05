@@ -59,9 +59,11 @@ async function isSpecimen(page, id) {
 
 async function stageAtEntry(page) {
   const section = page.locator("main [data-specimen-id]");
-  await section.and(page.locator(":focus")).waitFor();
+  const isEngineering = await section.getAttribute("data-engineering-stage") !== null;
+  const focusTarget = isEngineering ? section.getByRole("heading", {level: 1}) : section;
+  await focusTarget.and(page.locator(":focus")).waitFor();
   await page.waitForFunction(() => {
-    const stage = document.querySelector("[data-specimen-framed-stage]")?.getBoundingClientRect();
+    const stage = document.querySelector("[data-engineering-stage] #specimen-title, [data-specimen-framed-stage]")?.getBoundingClientRect();
     const topbar = document.querySelector('[data-slot="gallery-topbar"]')?.getBoundingClientRect();
     return stage && topbar && stage.top >= topbar.bottom - 1 && stage.top < topbar.bottom + 48;
   });

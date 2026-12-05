@@ -243,16 +243,37 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   useEffect(() => {
     if (!focusRequest) return;
     const { anchor, cold } = focusRequest;
-    const frame = requestAnimationFrame(() => {
+    const root = main.current;
+    if (!root) return;
+    let observer: MutationObserver | undefined;
+    const focusTarget = () => {
       const target = view === "specimen" && anchor !== "gallery-main"
-        ? main.current?.querySelector<HTMLElement>("[data-engineering-stage] #specimen-title") ?? main.current?.querySelector<HTMLElement>("[data-specimen-id]")
+        ? root.querySelector<HTMLElement>("[data-engineering-stage] #specimen-title") ?? root.querySelector<HTMLElement>("[data-specimen-id]")
         : document.getElementById(anchor);
-      if (!target || !main.current?.contains(target)) return;
+      if (!target || !root.contains(target)) return false;
+      observer?.disconnect();
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.focus({ preventScroll: true, focusVisible: cold ? false : undefined });
-      target.scrollIntoView({ behavior: cold || reducedMotion ? "instant" : "smooth" });
+      const heading = target.matches("#specimen-title");
+      target.scrollIntoView({ behavior: cold || reducedMotion ? "instant" : "smooth", block: heading ? "nearest" : "start" });
+      return true;
+    };
+    const frame = requestAnimationFrame(() => {
+      if (focusTarget() || view !== "specimen") return;
+      observer = new MutationObserver(focusTarget);
+      observer.observe(root, { childList: true, subtree: true });
     });
-    return () => cancelAnimationFrame(frame);
+    const cancel = () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+    window.addEventListener("pointerdown", cancel, true);
+    window.addEventListener("keydown", cancel, true);
+    return () => {
+      cancel();
+      window.removeEventListener("pointerdown", cancel, true);
+      window.removeEventListener("keydown", cancel, true);
+    };
   }, [focusRequest, view]);
 
   function navigate(target: URL, nextView: DocumentationGalleryView) {
