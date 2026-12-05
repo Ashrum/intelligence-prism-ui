@@ -8,9 +8,11 @@ scratch=$(mktemp -d /tmp/ole-agent-build.XXXXXXXX)
 trap 'rm -rf -- "$scratch"' EXIT
 export HOME="$scratch/home" NPM_CONFIG_USERCONFIG="$scratch/npm-user.conf" NPM_CONFIG_GLOBALCONFIG="$scratch/npm-global.conf"
 export NPM_CONFIG_CACHE="$scratch/npm-cache"
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$scratch/git-global.conf" GIT_TERMINAL_PROMPT=0
 mkdir -p "$HOME" "$results"
 : >"$NPM_CONFIG_USERCONFIG"
 : >"$NPM_CONFIG_GLOBALCONFIG"
+: >"$GIT_CONFIG_GLOBAL"
 
 test "$(node --version)" = v24.22.3 || { echo NODE_VERSION_MISMATCH; exit 1; }
 git -C "$project" cat-file -e "$baseline^{commit}"
@@ -39,7 +41,12 @@ for patch in "${patches[@]}"; do
   if ! python3 "$project/scripts/agent-audit-patch-check.py" "$patch" >"$scratch/check.log" 2>&1; then
     printf 'patch_validation\tfail\t1\n' >>"$out"; continue
   fi
-  git -C "$project" archive "$baseline" | tar -xf - -C "$work"
+  # Independently fetch the fixed commit from the local checkout. This creates
+  # usable .git metadata without copying that checkout's Git configuration.
+  if ! python3 "$project/scripts/agent-audit-checkout.py" "$project" "$work" "$baseline" >"$scratch/$name-checkout.log" 2>&1; then
+    printf 'baseline_checkout\tfail\t1\n' >>"$out"; continue
+  fi
+  printf 'baseline_checkout\tpass\t0\n' >>"$out"
   # Checkouts are rebuilt from the original tree, including SOURCE and LICENSE.
   if ! (cd "$work" && git apply --check "$patch" && git apply "$patch"); then
     printf 'patch_apply\tfail\t1\n' >>"$out"; continue
