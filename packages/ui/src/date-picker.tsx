@@ -246,7 +246,9 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
         className="min-w-0"
         sideOffset={6}
         portalProps={portalProps}
-        initialFocus={() => calendarRef.current?.querySelector<HTMLElement>('[data-slot="calendar"] [data-day] button[tabindex="0"]') ?? true}
+        initialFocus={(interaction) => interaction
+          ? calendarRef.current?.querySelector<HTMLElement>('[data-slot="calendar"] [data-day] button[tabindex="0"]') ?? true
+          : false}
       >
         {range ? (
           <Calendar

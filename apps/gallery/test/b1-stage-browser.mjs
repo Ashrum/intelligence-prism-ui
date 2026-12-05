@@ -173,6 +173,24 @@ test("date open/disabled presets share blocked days with range selection", () =>
   },
 ));
 
+test("a preopened date popup preserves the heading and initial scroll at 390px", () => scenario(
+  "date-picker?state=open&width=720", { width: 390, height: 844 }, async (page) => {
+    const stage = page.locator("[data-date-stage]");
+    const overlay = popup(stage);
+    await overlay.waitFor();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const geometry = await page.evaluate(() => {
+      const title = document.querySelector(".specimen-title").getBoundingClientRect();
+      const topbar = document.querySelector('[data-slot="gallery-topbar"]').getBoundingClientRect();
+      return { scroll: window.scrollY, titleTop: title.top, titleBottom: title.bottom, headerBottom: topbar.bottom };
+    });
+    assert.equal(geometry.scroll, 0, JSON.stringify(geometry));
+    assert.ok(geometry.titleTop >= geometry.headerBottom && geometry.titleBottom <= 844, JSON.stringify(geometry));
+    await page.keyboard.press("Escape");
+    await overlay.waitFor({ state: "hidden" });
+  },
+));
+
 for (const width of [1920, 1440, 390, 320]) {
   test(`exam wizard ${width}px cancels obsolete validation and locks duplicate actions`, () => scenario(
     "exam-stepper?state=draft&width=720", { width, height: 1000 }, async (page) => {
