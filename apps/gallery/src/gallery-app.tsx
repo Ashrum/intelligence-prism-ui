@@ -106,7 +106,9 @@ export function App() {
   if (route.kind === "stage") {
     const { entry } = route;
     if (!isStageId(entry.canonicalId)) throw new Error("Unknown specimen");
-    const scene = <Suspense fallback={<p role="status">正在加载样例…</p>}><StagePreview id={entry.canonicalId} /></Suspense>;
+    const scene = <Suspense fallback={<p role="status">正在加载样例…</p>}>
+      <StagePreview id={entry.canonicalId} documentTheme={embedded ? undefined : theme} />
+    </Suspense>;
     return embedded
       ? <EmbeddedDocument theme={theme} density={density} entry={entry}>{scene}</EmbeddedDocument>
       : <GalleryPreview theme={theme} density={density} preferences={preferences} title={entry.example.label}

@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { specimenProfiles } from "../src/specimen-profiles.ts";
+import { isStageId, stageStates } from "../src/b-stage-routes.ts";
 import { openPresetControls } from "./preset-controls.mjs";
 
 const require = createRequire(import.meta.url);
@@ -17,7 +18,6 @@ const gallery = fileURLToPath(new URL("../", import.meta.url));
 const sha = process.env.GALLERY_EXPECTED_COMMIT ?? execFileSync("git", ["rev-parse", "HEAD"], { cwd: gallery, encoding: "utf8" }).trim();
 assert.match(sha, /^[0-9a-f]{40}$/);
 const uiVersion = JSON.parse(execFileSync("git", ["show", `${sha}:packages/ui/package.json`], { cwd: gallery, encoding: "utf8" })).version;
-const bStageIds = new Set(["ai-teaching-input", "date-picker", "exam-stepper"]);
 const specimenCount = Object.keys(specimenProfiles).length;
 const sizes = [[1920, 1080], [1440, 900], [390, 844]];
 const themes = ["light", "dark"];
@@ -530,7 +530,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
       const stage = specimen.locator("[data-specimen-stage]");
       await stage.waitFor();
       assert.equal(await specimen.locator(`a[href="/preview/${id}"], a[href^="/preview/${id}?"]`).count(), 1, id);
-      const bStage = bStageIds.has(id);
+      const bStage = isStageId(id);
       const preview = stage.getByRole("group", { name: bStage ? "样例设置" : "单品工具栏", exact: true })
         .getByRole("link", { name: bStage ? "独立预览" : "在新窗口打开独立预览", exact: true });
       assert.equal(await preview.getAttribute("target"), "_blank", id);
@@ -545,7 +545,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
       mounted.push({ id, mount: embedded ? "iframe" : "inline", mode: await stage.getAttribute("data-stage-mode") });
     }
     assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 29);
-    assert.deepEqual(mounted.filter(({ id }) => bStageIds.has(id)).map(({ mount }) => mount), ["inline", "inline", "inline"]);
+    assert.deepEqual(mounted.filter(({ mount, id }) => mount === "inline" && isStageId(id)).map(({ id }) => id).sort(), Object.keys(stageStates).sort());
     assert.deepEqual(errors, []);
     if (output) await writeFile(resolve(output, "route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
   } finally {

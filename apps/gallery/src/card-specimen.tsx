@@ -8,6 +8,8 @@ import {
 } from "@ole/ui";
 import { Archive, ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, Minus, Plus } from "lucide-react";
 import { useState, useSyncExternalStore, type SubmitEvent } from "react";
+import { stageOptions, stageOptionsUrl } from "./b-stage-routes";
+import { cardSceneDefaults, cardSceneForVariant, cardSceneLabels, isCardScene, type CardVariant } from "./card-variants";
 import { galleryLocationChange, galleryLocationHref, readGalleryRoute, subscribeToGalleryLocation } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 
@@ -36,7 +38,7 @@ function TeachingCard() {
 
   return <div className={cardSurface}>
     <form onSubmit={publish}>
-      <Card render={<article />} data-coss-particle="p-card-1">
+      <Card render={<article />} data-coss-particle="p-card-1" data-stage-specimen="">
         <CardHeader>
           <CardTitle render={<h3 />}>发布课堂任务</CardTitle>
           <CardDescription>将练习加入指定班级的课堂活动。</CardDescription>
@@ -60,7 +62,7 @@ function ResourcesCard() {
   const ActionIcon = included ? Minus : Plus;
 
   return <div className={cardSurface}>
-    <CardFrame render={<section />} data-coss-particle="p-card-11">
+    <CardFrame render={<section />} data-coss-particle="p-card-11" data-stage-specimen="">
       <CardFrameHeader>
         <CardFrameTitle render={<h3 />}>教学资料</CardFrameTitle>
         <CardFrameDescription>收集本次练习要用的示例。</CardFrameDescription>
@@ -118,7 +120,7 @@ function ScheduleCards({ layout, onLayoutChange }: { layout: ScheduleLayout; onL
   return <div className={cardSurface}>
     <GallerySelect label="排考卡片布局" showLabel options={scheduleLayoutOptions} value={layout} onValueChange={onLayoutChange} />
     <form onSubmit={saveSchedule}>
-      <Wrapper data-coss-particle={layout}>
+      <Wrapper data-coss-particle={layout} data-stage-specimen="">
         {recipe.header && <Header><Title><h3>补测排考</h3></Title><Description>{description}</Description></Header>}
         <Card className={"flush" in recipe ? "rounded-b-none!" : undefined}>
           {!recipe.header && <CardHeader><CardTitle render={<h3 />}>补测排考</CardTitle>
@@ -155,7 +157,7 @@ function AgentCards({ layout, onLayoutChange }: { layout: AgentLayout; onLayoutC
         event.preventDefault();
         if (resource.trim()) setCheck(`「${resource.trim()}」已加入待核对清单。`);
       }}>
-        <Card data-coss-particle="p-card-2">
+        <Card data-coss-particle="p-card-2" data-stage-specimen="">
           <CardHeader>
             <CardTitle render={<h3 />}>交给 Agent 核对</CardTitle>
             <CardAction><Button type="button" size="xs" variant="ghost" onClick={() => setResource("七年级科学单元讲义")}>
@@ -173,7 +175,7 @@ function AgentCards({ layout, onLayoutChange }: { layout: AgentLayout; onLayoutC
       {check && <p role="status" className="text-ui-meta text-muted-foreground">{check}</p>}
     </> : <>
       <form onSubmit={(event) => { event.preventDefault(); if (note.trim()) setReviewed(true); }}>
-        <Card data-coss-particle="p-card-3">
+        <Card data-coss-particle="p-card-3" data-stage-specimen="">
           <CardHeader className="border-b">
             <CardTitle render={<h3 />}>复核 Agent 提交</CardTitle>
             <CardDescription>保存教师给出的复核意见。</CardDescription>
@@ -229,7 +231,7 @@ function RecordsCard({ layout, onLayoutChange }: { layout: RecordsLayout; onLayo
       onLayoutChange(next);
       setPage(0);
     }} />
-    <CardFrame data-coss-particle={layout}>
+    <CardFrame data-coss-particle={layout} data-stage-specimen="">
       <Table variant="card" aria-label="课堂作业归档清单">
         <TableHeader><TableRow>
           {interactive && <TableHead scope="col" className="w-10">
@@ -276,12 +278,6 @@ function RecordsCard({ layout, onLayoutChange }: { layout: RecordsLayout; onLayo
   </div>;
 }
 
-const sceneDefaults = {
-  teaching: "p-card-1", resources: "p-card-11", schedule: "p-card-6", agent: "p-card-2", records: "p-table-7",
-} as const;
-type CardScene = keyof typeof sceneDefaults;
-type CardVariant = typeof sceneDefaults["teaching" | "resources"] | ScheduleLayout | AgentLayout | RecordsLayout;
-
 function isScheduleLayout(value: string): value is ScheduleLayout {
   return Object.hasOwn(scheduleLayouts, value);
 }
@@ -290,30 +286,27 @@ function isAgentLayout(value: string): value is AgentLayout {
   return Object.hasOwn(agentLayouts, value);
 }
 
-function isRecordsLayout(value: string): value is RecordsLayout {
-  return Object.hasOwn(tableLayouts, value);
+function CardVariantContent({ variant, onVariantChange }: { variant: CardVariant; onVariantChange: (next: CardVariant) => void }) {
+  if (variant === "p-card-1") return <TeachingCard />;
+  if (variant === "p-card-11") return <ResourcesCard />;
+  if (isScheduleLayout(variant)) return <ScheduleCards layout={variant} onLayoutChange={onVariantChange} />;
+  if (isAgentLayout(variant)) return <AgentCards layout={variant} onLayoutChange={onVariantChange} />;
+  return <RecordsCard layout={variant} onLayoutChange={onVariantChange} />;
 }
 
-function cardVariant(value: string | null): CardVariant {
-  if (value === null) return sceneDefaults.teaching;
-  if (value === "p-card-1" || value === "p-card-11" || isScheduleLayout(value) || isAgentLayout(value) || isRecordsLayout(value)) return value;
-  return sceneDefaults.teaching;
-}
-
-function cardScene(variant: CardVariant): CardScene {
-  if (variant === "p-card-1") return "teaching";
-  if (variant === "p-card-11") return "resources";
-  if (isScheduleLayout(variant)) return "schedule";
-  return isAgentLayout(variant) ? "agent" : "records";
-}
-
-export function CardSpecimen() {
+export function CardSpecimen({ state }: { state?: string } = {}) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, galleryLocationHref);
   const url = new URL(href);
   const route = readGalleryRoute(url);
-  const ownRoute = (route.kind === "preview" || route.kind === "gallery" && route.view === "specimen") && route.entry.canonicalId === "card";
-  const [localVariant, setLocalVariant] = useState<CardVariant>(sceneDefaults.teaching);
-  const variant = ownRoute ? cardVariant(url.searchParams.get("variant")) : localVariant;
+  const ownRoute = (route.kind === "stage" || route.kind === "preview" || route.kind === "gallery" && route.view === "specimen") &&
+    route.entry.canonicalId === "card";
+  const controlledScene = isCardScene(state) ? state : undefined;
+  const [localVariant, setLocalVariant] = useState<CardVariant>(cardSceneDefaults.teaching);
+  const urlOptions = ownRoute ? stageOptions("card", url) : undefined;
+  const urlScene = isCardScene(urlOptions?.state) ? urlOptions.state : undefined;
+  const requested = ownRoute ? urlOptions?.variant : localVariant;
+  const scene = controlledScene ?? urlScene ?? cardSceneForVariant(localVariant);
+  const variant = requested && cardSceneForVariant(requested) === scene ? requested : cardSceneDefaults[scene];
 
   function changeVariant(next: CardVariant) {
     if (!ownRoute) {
@@ -321,31 +314,22 @@ export function CardSpecimen() {
       return;
     }
     const current = new URL(window.location.href);
-    if (current.searchParams.get("variant") === next) return;
-    current.searchParams.set("variant", next);
-    window.history.replaceState(window.history.state, "", current);
+    const nextUrl = stageOptionsUrl(current, "card", { ...stageOptions("card", current), state: cardSceneForVariant(next), variant: next });
+    if (nextUrl.href === current.href) return;
+    window.history.replaceState(window.history.state, "", nextUrl);
     window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
   }
 
-  return <Tabs value={cardScene(variant)} className="mx-auto w-full min-w-0 max-w-4xl gap-4" data-card-specimen=""
-    onValueChange={(next) => { if (typeof next === "string" && Object.hasOwn(sceneDefaults, next)) changeVariant(sceneDefaults[next as CardScene]); }}>
+  const content = <CardVariantContent variant={variant} onVariantChange={changeVariant} />;
+  if (controlledScene) return <div className="mx-auto w-full min-w-0 max-w-4xl" data-card-specimen="">{content}</div>;
+
+  return <Tabs value={scene} className="mx-auto w-full min-w-0 max-w-4xl gap-4" data-card-specimen=""
+    onValueChange={(next) => { if (isCardScene(next)) changeVariant(cardSceneDefaults[next]); }}>
     <TabsList variant="underline" size="sm" aria-label="卡片场景" className="max-w-full flex-wrap justify-start">
-      <TabsTab value="teaching">教学</TabsTab>
-      <TabsTab value="resources">教学资料</TabsTab>
-      <TabsTab value="schedule">学务排考</TabsTab>
-      <TabsTab value="agent">Agent</TabsTab>
-      <TabsTab value="records">作业清单</TabsTab>
+      {Object.entries(cardSceneLabels).map(([id, label]) => <TabsTab key={id} value={id}>{label}</TabsTab>)}
     </TabsList>
-    <TabsPanel value="teaching" className="min-w-0"><TeachingCard /></TabsPanel>
-    <TabsPanel value="resources" className="min-w-0"><ResourcesCard /></TabsPanel>
-    <TabsPanel value="schedule" className="min-w-0">
-      <ScheduleCards layout={isScheduleLayout(variant) ? variant : sceneDefaults.schedule} onLayoutChange={changeVariant} />
-    </TabsPanel>
-    <TabsPanel value="agent" className="min-w-0">
-      <AgentCards layout={isAgentLayout(variant) ? variant : sceneDefaults.agent} onLayoutChange={changeVariant} />
-    </TabsPanel>
-    <TabsPanel value="records" className="min-w-0">
-      <RecordsCard layout={isRecordsLayout(variant) ? variant : sceneDefaults.records} onLayoutChange={changeVariant} />
-    </TabsPanel>
+    {Object.keys(cardSceneLabels).map((id) => <TabsPanel key={id} value={id} className="min-w-0">
+      {scene === id && content}
+    </TabsPanel>)}
   </Tabs>;
 }

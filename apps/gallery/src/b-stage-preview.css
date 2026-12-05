@@ -94,7 +94,7 @@
 }
 
 @container specimen-workspace (min-width: 52rem) {
-  .b-stage[data-inspector-open] :is(.b-stage-control-row, .b-stage-controls, .b-stage-view-options, .b-stage-tools) {
+  .b-stage[data-inspector-open] :is(.b-stage-controls, .b-stage-view-options, .b-stage-tools) {
     flex-wrap: nowrap;
   }
 
@@ -135,17 +135,22 @@
   background: var(--ole-surface-layer-1);
 }
 
-.b-stage[data-inspector-open] .b-stage-viewport[data-stage-width="auto"] {
+.b-stage-sheet[data-stage-background] {
+  --gallery-polish-stage: var(--ole-surface-layer-2);
+  --gallery-polish-body: var(--ole-surface-layer-1);
+}
+
+.b-stage-sheet[data-stage-background] .b-stage-viewport[data-stage-width="auto"] {
   border-color: transparent;
   background: transparent;
 }
 
-.b-stage[data-inspector-open] .b-stage-sheet[data-stage-background="grid"] {
+.b-stage-sheet[data-stage-background="grid"] {
   background-image: radial-gradient(var(--ole-border-strong) 1px, transparent 1px);
   background-size: var(--ole-spacing-16) var(--ole-spacing-16);
 }
 
-.b-stage[data-inspector-open] .b-stage-sheet:is([data-stage-background="clean"], [data-stage-background="grid"]) {
+.b-stage-sheet:is([data-stage-background="clean"], [data-stage-background="grid"]) {
   --ruler-sheet-size: 0px;
 }
 

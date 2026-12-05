@@ -1,37 +1,90 @@
+import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, type CardVariant } from "./card-variants.ts";
+
 export const stageStates = {
   "ai-teaching-input": { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
+  command: { inline: "行内", empty: "无结果", dialog: "弹窗" },
+  card: cardSceneLabels,
 } as const;
 
 export type StageId = keyof typeof stageStates;
 export type StageWidth = "auto" | "720" | "960";
+export type StageBackground = "clean" | "grid" | "ruler";
+export type StageCanvasTheme = "auto" | "light" | "dark";
+
+export type StageOptions = {
+  state: string;
+  width: StageWidth;
+  background: StageBackground;
+  canvasTheme: StageCanvasTheme;
+  variant?: CardVariant;
+};
+
+const optionKeys = ["state", "width", "background", "canvas-theme", "variant"] as const;
 
 export function isStageId(id: string): id is StageId {
   return Object.hasOwn(stageStates, id);
 }
 
-export function stageOptions(id: StageId, url: URL): { state: string; width: StageWidth } {
-  const [fragment, query] = url.hash.slice(1).split("?");
-  const hashParams = new URLSearchParams(query);
-  const fromHash = fragment === id || fragment === "browse" && hashParams.get("sample") === id;
-  const params = fromHash && query !== undefined ? hashParams : url.searchParams;
-  const state = params.get("state") ?? "";
-  const width = params.get("width");
+export function defaultStageOptions(id: StageId): StageOptions {
+  return { state: Object.keys(stageStates[id])[0]!, width: "auto", background: "ruler", canvasTheme: "auto" };
+}
+
+function stageHashOptions(id: StageId, url: URL) {
+  const [fragment = "", query] = url.hash.slice(1).split("?");
+  if (query === undefined) return;
+  const anchor = fragment.replace(/^\//, "");
+  const params = new URLSearchParams(query);
+  if (anchor === id || anchor === "browse" && params.get("sample") === id) return { fragment, params };
+}
+
+export function stageOptions(id: StageId, url: URL): StageOptions {
+  const hash = stageHashOptions(id, url);
+  const get = (key: typeof optionKeys[number]) => hash?.params.get(key) ?? url.searchParams.get(key);
+  const requestedState = get("state") ?? "";
+  const width = get("width");
+  const background = get("background");
+  const canvasTheme = get("canvas-theme");
+  const variant = id === "card" ? readCardVariant(get("variant")) : undefined;
+  let state = Object.hasOwn(stageStates[id], requestedState) ? requestedState : defaultStageOptions(id).state;
+  if (variant && !isCardScene(requestedState)) state = cardSceneForVariant(variant);
   return {
-    state: Object.hasOwn(stageStates[id], state) ? state : Object.keys(stageStates[id])[0]!,
+    state,
     width: width === "720" || width === "960" ? width : "auto",
+    background: background === "clean" || background === "grid" ? background : "ruler",
+    canvasTheme: canvasTheme === "light" || canvasTheme === "dark" ? canvasTheme : "auto",
+    variant: variant && cardSceneForVariant(variant) === state ? variant : undefined,
   };
 }
 
-export function stageOptionsUrl(url: URL, id: StageId, state: string, width: StageWidth) {
+export function stageParameters(id: StageId, options: StageOptions) {
+  const params = new URLSearchParams();
+  if (options.state !== defaultStageOptions(id).state) params.set("state", options.state);
+  if (options.width !== "auto") params.set("width", options.width);
+  if (options.background !== "ruler") params.set("background", options.background);
+  if (options.canvasTheme !== "auto") params.set("canvas-theme", options.canvasTheme);
+  if (id === "card" && options.variant && cardSceneForVariant(options.variant) === options.state) params.set("variant", options.variant);
+  return params;
+}
+
+export function hasStageOptions(id: StageId, url: URL) {
+  const hash = stageHashOptions(id, url);
+  return optionKeys.some((key) => (key !== "variant" || id === "card") && (hash?.params.has(key) || url.searchParams.has(key)));
+}
+
+export function stageOptionsUrl(url: URL, id: StageId, options: StageOptions) {
   const next = new URL(url);
-  const [fragment, query] = next.hash.slice(1).split("?");
-  const hasHashOptions = query !== undefined && (fragment === id || fragment === "browse");
-  const params = hasHashOptions ? new URLSearchParams(query) : next.searchParams;
-  params.set("state", state);
-  if (width === "auto") params.delete("width");
-  else params.set("width", width);
-  if (hasHashOptions) next.hash = fragment + "?" + params;
+  const hash = stageHashOptions(id, next);
+  for (const key of optionKeys) {
+    if (key === "variant" && id !== "card") continue;
+    next.searchParams.delete(key);
+    hash?.params.delete(key);
+  }
+  const params = hash?.params ?? next.searchParams;
+  for (const [key, value] of stageParameters(id, options)) params.set(key, value);
+  // A default state still identifies an explicitly opened legacy stage route.
+  params.set("state", options.state);
+  if (hash) next.hash = hash.fragment + (params.size ? `?${params}` : "");
   return next;
 }

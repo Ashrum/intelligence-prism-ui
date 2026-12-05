@@ -5,6 +5,7 @@ import {
 } from "@ole/ui";
 import { BookOpen, ChartColumn, ClipboardCheck, ClipboardList, Search, X, type LucideIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import "./gallery-command.css";
 
 type CommandEntry = {
   value: string;
@@ -38,18 +39,23 @@ function matchesCommand(item: CommandEntry, query: string) {
   return query.normalize("NFKC").trim().toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
-function CommandChoices({ modal = false, onSelect }: { modal?: boolean; onSelect: (item: CommandEntry) => void }) {
+function CommandChoices({ modal = false, defaultQuery, onSelect }: {
+  modal?: boolean;
+  defaultQuery?: string;
+  onSelect: (item: CommandEntry) => void;
+}) {
   const instructions = useId();
   return (
-    <Command items={groups} filter={(item, query) => matchesCommand(item as CommandEntry, query)}>
-      <div className={modal ? "relative grid grid-cols-[minmax(0,1fr)_auto] items-center pe-2.5" : undefined}>
-        <CommandInput aria-label="搜索工作台命令" aria-describedby={instructions} placeholder="搜索批阅、学情或教学资料…" autoFocus={modal}
+    <Command items={groups} defaultValue={defaultQuery} filter={(item, query) => matchesCommand(item as CommandEntry, query)}>
+      <div className={`gallery-command-input-row${modal ? " gallery-command-input-row-with-close" : ""}`}>
+        <CommandInput className="gallery-command-field" aria-label="搜索工作台命令" aria-describedby={instructions}
+          placeholder="搜索批阅、学情或教学资料…" autoFocus={modal}
           showClear clearProps={{ "aria-label": "清空命令搜索" }} />
         {modal && <DialogClose aria-label="关闭命令面板" render={<Button size="icon-sm" variant="ghost" />}>
           <X aria-hidden="true" />
         </DialogClose>}
       </div>
-      <CommandPanel className="flex min-h-0 flex-col">
+      <CommandPanel className="gallery-command-panel flex min-h-0 flex-col">
         <CommandEmpty>没有匹配的命令。试试「批阅」或「学情」。</CommandEmpty>
         <CommandList aria-label="工作台命令">
           {({ value, items }: CommandGroupData) => <CommandGroup key={value} items={items}>
@@ -78,14 +84,30 @@ function CommandChoices({ modal = false, onSelect }: { modal?: boolean; onSelect
   );
 }
 
-export function CommandSpecimen() {
+export function CommandSpecimen({ state = "inline" }: { state?: string }) {
+  return <CommandSpecimenScene key={state} state={state} />;
+}
+
+function CommandSpecimenScene({ state }: { state: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(state === "dialog");
   const [selected, setSelected] = useState<CommandEntry>();
+  const [presetTrigger] = useState(() => {
+    if (state !== "dialog" || typeof document === "undefined") return null;
+    const active = document.activeElement;
+    return active instanceof HTMLElement && active.closest("[data-specimen-toolbar]") ? active : null;
+  });
+  const returnToPreset = useRef(presetTrigger);
+
+  function changeOpen(next: boolean) {
+    if (next) returnToPreset.current = null;
+    setOpen(next);
+  }
 
   return (
-    <section aria-label="教师工作台命令示例" data-command-specimen="" className="mx-auto grid w-full min-w-0 max-w-md gap-3">
-      <CommandDialog open={open} onOpenChange={setOpen}>
+    <section aria-label="教师工作台命令示例" data-command-specimen="" data-stage-specimen=""
+      className="mx-auto grid w-full min-w-0 max-w-md gap-3">
+      <CommandDialog open={open} onOpenChange={changeOpen}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <output aria-label="命令执行结果" className="text-sm text-muted-foreground">
             {selected?.result ?? "尚未执行命令"}
@@ -94,14 +116,17 @@ export function CommandSpecimen() {
             <Search aria-hidden="true" />打开命令面板
           </CommandDialogTrigger>
         </div>
-        <CommandDialogPopup className="max-w-md" finalFocus={trigger}>
+        <CommandDialogPopup className="max-w-md before:hidden" finalFocus={() => {
+          const opener = returnToPreset.current;
+          return opener?.isConnected ? opener : trigger.current ?? true;
+        }}>
           <DialogTitle className="sr-only">教师工作台命令</DialogTitle>
           <DialogDescription className="sr-only">搜索或选择一条命令，执行后在样例中查看结果。</DialogDescription>
           <CommandChoices modal onSelect={(item) => { setSelected(item); setOpen(false); }} />
         </CommandDialogPopup>
       </CommandDialog>
-      <Card className="min-w-0 rounded-(--ole-radius-floating) bg-muted">
-        <CommandChoices onSelect={setSelected} />
+      <Card className="min-w-0 rounded-(--ole-radius-floating) bg-popover text-popover-foreground">
+        <CommandChoices defaultQuery={state === "empty" ? "未登记的命令" : undefined} onSelect={setSelected} />
       </Card>
     </section>
   );

@@ -40,7 +40,7 @@ export const featuredSpecimens = ([
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
-  canonicalId: StageId | "command" | "card";
+  canonicalId: StageId;
   title: string;
   description: string;
   api: string;

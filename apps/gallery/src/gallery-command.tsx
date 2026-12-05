@@ -130,7 +130,7 @@ export function GalleryCommand({ open, onOpenChange, onClose, onSelect, onToggle
   }
 
   return <CommandDialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(next) => { if (!next) onClose(); }}>
-    <CommandDialogPopup className="gallery-command-popup" data-gallery-command="" data-visual-scope="chrome"
+    <CommandDialogPopup className="gallery-command-popup before:hidden" data-gallery-command="" data-visual-scope="chrome"
       initialFocus={input} finalFocus={false}>
       <DialogTitle className="sr-only">搜索组件</DialogTitle>
       <DialogDescription className="sr-only">输入中文名、API、样例 ID 或操作。用方向键浏览匹配项，按回车键打开。</DialogDescription>
@@ -147,14 +147,14 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
 
   return <Command items={groups} value={query} onValueChange={setQuery} filter={null}
     itemToStringValue={(item) => (item as CommandResult).label}>
-    <div className="gallery-command-input-row">
-      <CommandInput ref={input} aria-label="搜索名称、ID、分类或关联组件" placeholder="搜索样例、API 或命令…"
+    <div className="gallery-command-input-row gallery-command-input-row-with-close">
+      <CommandInput ref={input} className="gallery-command-field" aria-label="搜索名称、ID、分类或关联组件" placeholder="搜索样例、API 或命令…"
         spellCheck={false} showClear clearProps={{ "aria-label": "清空搜索" }} />
       <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="icon-sm" />}>
         <X aria-hidden="true" />
       </DialogClose>
     </div>
-    <CommandPanel className="gallery-command-results">
+    <CommandPanel className="gallery-command-panel gallery-command-results">
       <CommandEmpty>未找到匹配的样例。试试「Agent」「DatePicker」「失败」或「深色」。</CommandEmpty>
       <CommandList aria-label="匹配结果">
         {({ label, items }: ResultGroup) => <CommandGroup key={label} items={items}>

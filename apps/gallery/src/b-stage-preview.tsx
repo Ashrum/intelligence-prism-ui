@@ -4,7 +4,7 @@ import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type R
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
-import { stageOptions, stageOptionsUrl, stageStates, type StageId, type StageWidth } from "./b-stage-routes";
+import { defaultStageOptions, stageOptions, stageOptionsUrl, stageStates, type StageBackground, type StageCanvasTheme, type StageId, type StageOptions } from "./b-stage-routes";
 import "./b-stage-preview.css";
 import "./b-stage-ruler.css";
 
@@ -12,6 +12,8 @@ const scenes = {
   "date-picker": lazy(() => import("./b-stage-date")),
   "exam-stepper": lazy(() => import("./b-stage-exam")),
   "ai-teaching-input": lazy(() => import("./b-stage-teaching")),
+  command: lazy(async () => ({ default: (await import("./command-specimen")).CommandSpecimen })),
+  card: lazy(async () => ({ default: (await import("./card-specimen")).CardSpecimen })),
 };
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
@@ -24,17 +26,17 @@ type StageDetail = {
   inspectorOpen: boolean;
 };
 
-export default function StagePreview({ id, standaloneLink = false, detail }: {
+export default function StagePreview({ id, standaloneLink = false, documentTheme, detail }: {
   id: StageId;
   standaloneLink?: boolean;
+  documentTheme?: StageDetail["theme"];
   detail?: StageDetail;
 }) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, galleryLocationHref);
   const url = new URL(href);
-  const { state, width } = stageOptions(id, url);
+  const options = stageOptions(id, url);
+  const { state, width, background, canvasTheme } = options;
   const [generation, setGeneration] = useState(0);
-  const [background, setBackground] = useState<keyof typeof backgrounds>("ruler");
-  const [canvasTheme, setCanvasTheme] = useState<keyof typeof canvasThemes>("auto");
   const viewport = useRef<HTMLDivElement>(null);
   const examDraftPreset = useRef<HTMLButtonElement>(null);
   const specimen = useMemo(() => ({
@@ -44,28 +46,30 @@ export default function StagePreview({ id, standaloneLink = false, detail }: {
     },
   }), []);
   const Scene = scenes[id];
-  const theme = canvasTheme === "auto" ? detail?.theme : canvasTheme;
-  function navigate(nextState: string, nextWidth: StageWidth) {
-    const next = stageOptionsUrl(url, id, nextState, nextWidth);
+  const fullCanvas = !!detail || documentTheme !== undefined;
+  const theme = canvasTheme === "auto" ? detail?.theme ?? documentTheme : canvasTheme;
+  function navigate(nextOptions: StageOptions) {
+    const next = stageOptionsUrl(url, id, nextOptions);
     if (next.href === href) return;
     history.pushState(history.state, "", next);
     window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
   }
   function reset() {
-    if (detail) navigate(Object.keys(stageStates[id])[0]!, width);
+    navigate(defaultStageOptions(id));
     setGeneration((value) => value + 1);
   }
   function restartExam() {
-    if (state !== "draft") navigate("draft", width);
+    if (state !== "draft") navigate({ ...options, state: "draft" });
     setGeneration((value) => value + 1);
     examDraftPreset.current?.focus();
   }
 
   const widthSetting = <GallerySelect label="视口宽度" size="sm" options={widths} value={width}
-    onValueChange={(value) => navigate(state, value)} />;
+    onValueChange={(value) => navigate({ ...options, width: value })} />;
   const sheet = <RulerSheet specimenRef={specimen}
-    showReadout={!detail || background === "ruler"} className="b-stage-sheet"
-    data-stage-background={detail ? background : undefined} data-stage-scene={id} data-ole-context={theme}>
+    showReadout={background === "ruler"} className="b-stage-sheet" data-stage-scene={id}
+    data-stage-background={fullCanvas || background !== "ruler" ? background : undefined}
+    data-ole-context={theme} data-prism-theme={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<p role="status">正在加载样例…</p>}>
         <div data-stage-state={state} data-visual-scope="component" key={state + generation}>
@@ -80,29 +84,29 @@ export default function StagePreview({ id, standaloneLink = false, detail }: {
     <div className="b-stage-control-row" data-visual-scope="chrome" data-specimen-toolbar=""
       role="group" aria-label="预览画布工具栏">
       <div className="b-stage-controls">
-        <ToggleGroup aria-label="场景预设" size="sm" className={detail ? "b-stage-segmented" : undefined} value={[state]}
-          onValueChange={([value]) => { if (value) navigate(value, width); }}>
+        <ToggleGroup aria-label="场景预设" size="sm" className={fullCanvas ? "b-stage-segmented" : undefined} value={[state]}
+          onValueChange={([value]) => { if (value) navigate({ ...options, state: value, variant: undefined }); }}>
           {Object.entries(stageStates[id]).map(([value, label]) =>
             <ToggleGroupItem key={value} value={value} data-preset={value}
               ref={id === "exam-stepper" && value === "draft" ? examDraftPreset : undefined}
-              className={detail ? "b-stage-segment" : undefined}>{label}</ToggleGroupItem>)}
+              className={fullCanvas ? "b-stage-segment" : undefined}>{label}</ToggleGroupItem>)}
         </ToggleGroup>
-        {detail && <div className="b-stage-view-options" role="group" aria-label="画布设置">
+        {fullCanvas && <div className="b-stage-view-options" role="group" aria-label="画布设置">
           {widthSetting}
           <ToggleGroup aria-label="画布背景" size="sm" className="b-stage-segmented" value={[background]}
-            onValueChange={([value]) => { if (value) setBackground(value as keyof typeof backgrounds); }}>
+            onValueChange={([value]) => { if (value) navigate({ ...options, background: value as StageBackground }); }}>
             {Object.entries(backgrounds).map(([value, label]) =>
               <ToggleGroupItem key={value} value={value} data-stage-bg={value} className="b-stage-segment">{label}</ToggleGroupItem>)}
           </ToggleGroup>
           <ToggleGroup aria-label="画布局部主题" size="sm" className="b-stage-segmented" value={[canvasTheme]}
-            onValueChange={([value]) => { if (value) setCanvasTheme(value as keyof typeof canvasThemes); }}>
+            onValueChange={([value]) => { if (value) navigate({ ...options, canvasTheme: value as StageCanvasTheme }); }}>
             {Object.entries(canvasThemes).map(([value, label]) =>
               <ToggleGroupItem key={value} value={value} data-canvas-theme-btn={value} className="b-stage-segment">{label}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>}
       </div>
       <div className="b-stage-tools" role="group" aria-label="样例设置">
-        {!detail && widthSetting}
+        {!fullCanvas && widthSetting}
         <Button size="xs" variant="ghost" onClick={reset}>
           {detail && <RotateCcw aria-hidden="true" />}重置
         </Button>

@@ -55,12 +55,43 @@
 
 .gallery-command-input-row {
   position: relative;
-  display: grid;
   flex: none;
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.gallery-command-input-row-with-close {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  min-block-size: calc(var(--ole-spacing-48) + var(--ole-spacing-8));
   padding-inline-end: var(--ole-spacing-12);
+}
+
+.gallery-command-popup .gallery-command-input-row {
+  min-block-size: calc(var(--ole-spacing-48) + var(--ole-spacing-8));
+}
+
+.gallery-command-field {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.gallery-command-input-row:has([data-slot="autocomplete-input"]:focus-visible) {
+  border-block-end-color: var(--ole-focus-ring);
+  box-shadow: inset 0 calc(var(--ole-border-width) - var(--ole-border-focus-ring-width)) var(--ole-focus-ring);
+}
+
+.gallery-command-input-row [data-slot="autocomplete-clear"]:focus-visible {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: calc(-1 * var(--ole-border-focus-ring-width));
+}
+
+.gallery-command-panel {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  clip-path: none;
 }
 
 .gallery-command-results {
@@ -75,6 +106,9 @@
 }
 
 @media (forced-colors: active) {
+  .gallery-command-input-row:has([data-slot="autocomplete-input"]:focus-visible) { border-block-end-color: Highlight; }
+  .gallery-command-input-row [data-slot="autocomplete-clear"]:focus-visible { outline-color: Highlight; }
+
   .gallery-command-option[data-highlighted] {
     outline: var(--ole-border-width) solid Highlight;
     outline-offset: calc(-1 * var(--ole-border-width));

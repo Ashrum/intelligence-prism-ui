@@ -1,4 +1,4 @@
-import { isStageId, stageOptions } from "./b-stage-routes";
+import { hasStageOptions, isStageId, stageOptions, stageParameters } from "./b-stage-routes";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
 
 type LockedAsset = {
@@ -132,16 +132,10 @@ export function entryForSample(anchor: string) {
 function sampleParameters(canonicalId: string, currentSearch: string) {
   const current = new URLSearchParams(currentSearch);
   const params = new URLSearchParams();
-  const cardVariant = current.get("variant");
-  if (canonicalId === "card" && cardVariant && /^(p-card-([1-9]|10|11)|p-table-[678])$/.test(cardVariant)) {
-    params.set("variant", cardVariant);
-  }
   if (isStageId(canonicalId)) {
     const location = new URL(window.location.href);
     location.search = currentSearch;
-    const options = stageOptions(canonicalId, location);
-    if (current.has("state") || location.hash.includes("state=")) params.set("state", options.state);
-    if (options.width !== "auto") params.set("width", options.width);
+    for (const [key, value] of stageParameters(canonicalId, stageOptions(canonicalId, location))) params.set(key, value);
   }
   const parameterTarget = canonicalId === "workbench-search" ? "top-bar" : canonicalId;
   for (const { target, parameter } of manifest.compatibility) {
@@ -253,7 +247,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const component = url.searchParams.get("component");
   const entry = entriesByLegacyHref.get(fixture ? `?fixture=${fixture}` : `?component=${component ?? ""}`);
   if (entry) {
-    if (isStageId(entry.canonicalId) && (url.searchParams.has("state") || url.searchParams.has("width"))) {
+    if (isStageId(entry.canonicalId) && hasStageOptions(entry.canonicalId, url)) {
       return { kind: "stage", entry, embedded: false };
     }
     return standaloneRoute(entry, false, false);
@@ -265,7 +259,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const stageId = galleryAnchor(url.hash);
   if (url.hash.startsWith("#browse?") && isStageId(stageId)) return { kind: "gallery", view: "library" };
   if (isStageId(stageId) && (!view && !path ||
-    view === "components" && (url.searchParams.has("state") || url.searchParams.has("width")))) {
+    view === "components" && hasStageOptions(stageId, url))) {
     return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(stageId)! };
   }
   if (view === "library" || view === "overview" || view === "audit" || view === "components" || view === "agent" || view === "review") {
