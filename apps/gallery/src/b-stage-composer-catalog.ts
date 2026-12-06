@@ -64,29 +64,17 @@ const commands: Record<AgentComposerPreset, readonly Command[]> = {
 };
 
 export function composerCommandsForPreset(preset: AgentComposerPreset) {
-  return [...commands[preset], ...commonCommands];
+  return [
+    ...commands[preset].map(command => ({ ...command, group: "scene" as const })),
+    ...commonCommands.map(command => ({ ...command, group: "conversation" as const })),
+  ];
 }
 
-const serviceRequests = [
-  { id: "web", label: "联网搜索" },
-  { id: "deep-research", label: "深度研究" },
-  { id: "image", label: "生成图像" },
-  { id: "analysis", label: "数据分析与代码执行" },
-  { id: "canvas", label: "文档画布" },
-  { id: "connectors", label: "连接学校资源库" },
-  { id: "voice-session", label: "实时语音会话" },
-  { id: "agent-task", label: "委派多步任务" },
-];
-
 export const composerTools = [
-  { id: "check-materials", label: "材料核对", group: "常用" },
-  { id: "outline", label: "拟定提纲", group: "常用" },
-  { id: "lesson", label: "课堂练习与评价", group: "教学" },
-  { id: "compare-sources", label: "双材料证据对照", group: "教研" },
-  { id: "governance", label: "治理规则核查", group: "教育治理" },
-  { id: "study", label: "分步辅导", group: "教学" },
-  ...serviceRequests.map(({ id, label }) => ({id, label, group:"工作台服务请求"})),
-  { id: "private-records", label: "学生个案库", group: "学校资源", unavailableReason: "当前演示身份没有个案访问权限" },
+  { id: "check-materials", label: "材料核对", description: "清点附件和引用" },
+  { id: "lesson", label: "课堂练习与评价", description: "给出练习和评价依据" },
+  { id: "compare-sources", label: "双材料证据对照", description: "核对目标与练习" },
+  { id: "governance", label: "治理规则核查", description: "查找场地与时间冲突" },
 ] as const;
 
 export function replyForTeachingSubmission({preset, intent, toolIds}: {
@@ -127,14 +115,7 @@ export function replyForTeachingSubmission({preset, intent, toolIds}: {
     }
     sentences.push("对冲突或尚待授权的条目，记录依据并交给负责人复核。");
   }
-  if (actions.has("study")) {
-    sentences.push("先试着找出两条直线各自经过的两个点。横坐标增加相同的量时，哪一条的纵坐标变化更大？请写下你的比较过程。");
-  }
-  const requestedServices = serviceRequests.filter(service => actions.has(service.id));
-  if (requestedServices.length) {
-    sentences.push(`这份提交已记录工作台服务请求「${requestedServices.map(service => service.label).join("、")}」，并附上当前的提问与材料范围。本地预览仅展示请求回执；实际结果由已连接的工作台服务返回。`);
-  }
-  if (actions.has("outline") || input.includes("提纲") || input.includes("议程")) {
+  if (input.includes("提纲") || input.includes("议程")) {
     sentences.push("讨论提纲：先确认问题，再逐项核对证据，最后记录待确认事项和负责人。");
   }
   if (!sentences.length) {

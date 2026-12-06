@@ -5,7 +5,7 @@ import {
 } from "@ole/ui/ai";
 import { newTeachingDraft, newTeachingDrafts, type TeachingDrafts, type TeachingSession } from "./b-stage-teaching-drafts";
 
-import { composerScenes, replyForTeachingSubmission, resolveTeachingReference as resolveReference, searchTeachingReferences } from "./b-stage-composer-catalog";
+import { composerScenes, composerTools, replyForTeachingSubmission, resolveTeachingReference as resolveReference, searchTeachingReferences } from "./b-stage-composer-catalog";
 import { estimateTeachingHistory, measureAcceptedTeachingInput, teachingModels, type TeachingInputUsage } from "./b-stage-teaching-usage";
 const teachingParts: readonly ComposerPart[] = [
   { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
@@ -167,7 +167,7 @@ export function localInputOptions(settings: ComposerRequestOptions | undefined):
   const efforts = teachingModels[model].efforts;
   const effort = efforts.find(({ id }) => id === settings?.effortId)?.id ?? efforts[0]!.id;
   return { model, effort, thinking: settings?.thinking !== false,
-    tools: settings?.toolIds ?? [], responseStyle: settings?.responseStyleId ?? "concise" };
+    tools: composerTools.filter(tool => settings?.toolIds?.includes(tool.id)).map(tool => tool.id), responseStyle: settings?.responseStyleId ?? "concise" };
 }
 
 function draftFromPending({ intent, snapshot }: Pending, id: string): ComposerDraft {

@@ -1,12 +1,15 @@
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
-  Button, Menu, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
   AgentComposer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
-import { ArrowUp, ListPlus, SquareTerminal } from "lucide-react";
+import {
+  ArrowUp, BookOpen, Camera, CircleHelp, ClipboardPaste, ClipboardList, Eraser, FileCheck2, FileText,
+  Files, Layers2, ListPlus, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal,
+} from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   hasLocalAttachmentReceipt, newTeachingDraft, readTeachingStageDrafts, teachingSessions, writeTeachingStageDrafts,
@@ -31,10 +34,15 @@ const voiceModes = { record: "录制语音材料", dictate: "中文听写" };
 const draftCharacterLimit = 12_000;
 const acceptedFiles = "image/*,audio/*,application/pdf,.pdf,text/plain,.txt,.md,.csv,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
 const otherSources = [
-  { id: "clipboard", label: "从剪贴板粘贴文本", group: "此设备" },
-  { id: "camera", label: "拍照", group: "此设备" },
-  { id: "external", label: "导入外部资料", group: "工作台来源", unavailableReason: "需要选择已授权的资料连接器" },
+  { id: "clipboard", label: "从剪贴板粘贴文本", icon: <ClipboardPaste /> },
+  { id: "camera", label: "拍照", description: "拍摄或选取图片", icon: <Camera /> },
 ];
+const commandIcons: Partial<Record<string, typeof FileText>> = { help: CircleHelp, compact: Layers2, model: SlidersHorizontal, plan: ListTree, clear: Eraser };
+const toolIcons = { "check-materials": FileCheck2, lesson: ClipboardList, "compare-sources": Files, governance: ShieldCheck };
+const toolOptions = composerTools.map(tool => {
+  const Icon = toolIcons[tool.id];
+  return { ...tool, icon: <Icon /> };
+});
 const guardDemo: AgentDomainSlots = {
   guardSubmission: (context) => ({ state: context.version === "v1" ? context.permission : "stale-version" }),
 };
@@ -49,7 +57,7 @@ function referenceActions(parts: readonly ComposerPart[]) {
   return teachingSources.flatMap<AgentComposerSource & { removeIndex?: number }>((source) => {
     const selected = parts.flatMap((part, index) =>
       part.type === "reference" && part.id === source.id && part.version === source.version ? [index] : []);
-    if (!selected.length) return [{ id: source.id, label: source.label, group: "版本资料", removeIndex: undefined }];
+    if (!selected.length) return [{ id: source.id, label: source.label, icon: <BookOpen />, description: source.typeLabel, removeIndex: undefined }];
     return selected.map((index, occurrence) => ({
       id: `remove-${source.id}-${index}`, group: "版本资料", removeIndex: index,
       label: `移除 ${source.label}${selected.length > 1 ? `（第 ${occurrence + 1} 处）` : ""}`,
@@ -543,17 +551,32 @@ export default function TeachingStage({ state }: { state: string }) {
             } },
             thinking: { value: selection.thinking, onChange: (thinking) =>
               changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, thinking } })) },
-            tools: { options: composerTools, value: selection.tools, onChange: (tools) =>
+            tools: { options: toolOptions, value: selection.tools, onChange: (tools) =>
               changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, tools } })) },
-            sources: { options: [...currentReferenceActions, ...otherSources], onAction: (id) => void addSource(id) },
+            sources: { options: [...otherSources, ...currentReferenceActions], onAction: (id) => void addSource(id) },
             voice,
           }}
           render={() => <Menu>
             <MenuTrigger aria-label="命令" title="命令" render={<Button type="button" size="icon-sm" variant="ghost" />}>
               <SquareTerminal aria-hidden="true" />
             </MenuTrigger>
-            <MenuPopup align="start">
-              {commands.map((command) => <MenuItem key={command.id} onClick={() => runComposerCommand(command.id)}>{command.label}</MenuItem>)}
+            <MenuPopup align="start" side="top" aria-label="命令"
+              className="w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))] [&>div]:max-h-[min(var(--available-height),24rem,52dvh)]">
+              {(["scene", "conversation"] as const).map(group => <MenuGroup key={group}>
+                {group === "conversation" && <MenuSeparator />}
+                <MenuGroupLabel>{group === "scene" ? composerScenes[room.preset] : "对话命令"}</MenuGroupLabel>
+                {commands.filter(command => command.group === group).map(command => {
+                  const Icon = commandIcons[command.id] ?? FileText;
+                  return <MenuItem key={command.id} label={command.label} aria-label={command.label} aria-description={command.description}
+                    onClick={() => runComposerCommand(command.id)}>
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-(--ole-spacing-8) gap-y-0.5">
+                      <span className="font-medium">{command.label}</span>
+                      <span className="text-xs text-muted-foreground">{command.description}</span>
+                    </span>
+                  </MenuItem>;
+                })}
+              </MenuGroup>)}
             </MenuPopup>
           </Menu>}
           onEscape={generating ? stop : undefined}

@@ -335,6 +335,14 @@ export function ComposerSurface({
   const hasTrailingActions = renderTrailingTools != null || renderSubmissionTools != null;
   const textOnlySend = allowTextOnlySubmit && failedAttachments && <TextOnlySubmit disabled={Boolean(!canChange || blocked || !hasText)}
     description={textOnlyDescription} onClick={() => void submit({ mode: "text-only" })}>{copy.textOnly}</TextOnlySubmit>;
+  const retainAttachmentsNote = allowTextOnlySubmit && failedAttachments && <p id={textOnlyDescription} data-slot="composer-text-only-description"
+    className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
+    {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
+  </p>;
+  const retryFailed = onRetryAttachment && retryableIds().length > 0 && <Button type="button" variant="outline"
+    size={tileAttachments ? "xs" : "sm"} data-slot="composer-retry-attachments" disabled={!canChange} onClick={() => {
+      for (const id of retryableIds()) onRetryAttachment(id);
+    }}>{copy.retryAttachments}</Button>;
 
   function removeFile(id: string, button: HTMLButtonElement) {
     const row = button.closest("li");
@@ -364,7 +372,7 @@ export function ComposerSurface({
           replacementInput.current?.click();
         };
         const remove = onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
-          className={cn("pointer-coarse:min-h-11 pointer-coarse:min-w-11", tileAttachments && "absolute end-1 top-1 z-10 rounded-full bg-card")}
+          className={cn("pointer-coarse:min-h-11 pointer-coarse:min-w-11", tileAttachments && "absolute end-0 top-0 z-10 rounded-full")}
           data-slot="composer-attachment-remove"
           aria-label={copy.removeAttachment(name)} disabled={!canChange}
           onClick={(event: MouseEvent<HTMLButtonElement>) => removeFile(id, event.currentTarget)}>
@@ -376,9 +384,9 @@ export function ComposerSurface({
             {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
               renderTrigger={<Button type="button" variant="ghost" focusMode="inset" size="sm" className={attachmentTileTriggerClassName} />}>
               {tile}
-            </ComposerAttachmentPreview> : <div className="flex min-h-0 flex-1 flex-col px-(--ole-spacing-8) py-(--ole-spacing-6)">{tile}</div>}
+            </ComposerAttachmentPreview> : <div className="flex min-h-0 flex-1 flex-col px-(--ole-spacing-8) py-(--ole-spacing-6) pointer-coarse:py-1">{tile}</div>}
             {remove}
-            <div className="flex h-7 shrink-0 items-center px-(--ole-spacing-8) pointer-coarse:h-11">
+            <div className="flex h-7 shrink-0 items-center px-(--ole-spacing-8) pointer-coarse:h-9">
               {failed ? <AttachmentFailureDetails attachment={attachment} copy={copy} canChange={canChange}
                 onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />
                 : <AiStateChip size="sm" tone={status === "ready" ? "success" : "neutral"}>{copy[status]}</AiStateChip>}
@@ -473,10 +481,21 @@ export function ComposerSurface({
       }}
     >
       {tileAttachments && attachments}
+      {tileAttachments && (retryFailed || textOnlySend) && <div data-slot="composer-attachment-recovery"
+        className="flex min-w-0 flex-wrap items-center gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4)">
+        {retryFailed}{textOnlySend}{retainAttachmentsNote}
+      </div>}
       <ComposerInput
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
-        className={cn("px-0", tileAttachments && "min-h-12 border-s-[length:var(--ole-border-focus-ring-width)] border-s-transparent ps-(--ole-spacing-6) outline-none focus-visible:border-s-ring md:min-h-12 data-empty:before:end-0 data-empty:before:truncate")}
+        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate")}
+        onPointerDown={tileAttachments ? markEditorPointerFocus : undefined}
+        onPointerUp={tileAttachments ? clearUnfocusedEditorPointer : undefined}
+        onPointerCancel={tileAttachments ? clearUnfocusedEditorPointer : undefined}
+        onClick={tileAttachments ? (event) => {
+          if (event.detail > 0) markEditorPointerFocus(event);
+        } : undefined}
+        onBlur={tileAttachments ? ({ currentTarget }) => currentTarget.removeAttribute("data-pointer-focus") : undefined}
         onMeasureScroll={expandableEditor ? measureDraftScroll : undefined}
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
@@ -552,12 +571,10 @@ export function ComposerSurface({
       {missingReference && <p id={statusId} role="status" className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
       {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
       {guardNotice?.key === revisionKey && <p role="status" className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
-      {allowTextOnlySubmit && failedAttachments && <p id={textOnlyDescription} data-slot="composer-text-only-description"
-        className="text-xs text-muted-foreground">
-        {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
-      </p>}
+      {!tileAttachments && retainAttachmentsNote}
       {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)",
+        tileAttachments && "justify-start",
         (generationControls != null || renderTools != null || hasTrailingActions
           || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
         hasTrailingActions && "@container/agent-actions")}>
@@ -566,12 +583,9 @@ export function ComposerSurface({
           renderPicker={renderContentSources ? (picker) => renderContentSources(copy.addFiles, !canChange, picker) : undefined} />
           : renderContentSources?.(copy.addFiles, !canChange)}
         {renderTools}
-        {onRetryAttachment && retryableIds().length > 0 && <Button type="button" variant="outline" size="sm" data-slot="composer-retry-attachments"
-          disabled={!canChange} onClick={() => {
-            for (const id of retryableIds()) onRetryAttachment(id);
-          }}>{copy.retryAttachments}</Button>}
-        {hasTrailingActions ? <>
-          {textOnlySend}
+        {!tileAttachments && retryFailed}
+        {hasTrailingActions || tileAttachments ? <>
+          {!tileAttachments && textOnlySend}
           <div className={cn("ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)",
             "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-12) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-12)")}>
             {renderTrailingTools}{generationControls}
@@ -584,6 +598,18 @@ export function ComposerSurface({
       </ComposerActions>
     </CossComposer>
   );
+}
+
+function markEditorPointerFocus({ currentTarget, target }: MouseEvent<HTMLDivElement>) {
+  if (!(target instanceof Element) || !currentTarget.contains(target)) return;
+  const control = target.closest('button, a, input, select, textarea, [contenteditable="false"]');
+  if (control && control !== currentTarget && currentTarget.contains(control)) return;
+  // Editable fields can match :focus-visible on pointer focus in native browsers.
+  currentTarget.setAttribute("data-pointer-focus", "");
+}
+
+function clearUnfocusedEditorPointer({ currentTarget }: MouseEvent<HTMLDivElement>) {
+  if (currentTarget.ownerDocument.activeElement !== currentTarget) currentTarget.removeAttribute("data-pointer-focus");
 }
 
 function focusAfterAttachmentAction(trigger: HTMLButtonElement | null) {

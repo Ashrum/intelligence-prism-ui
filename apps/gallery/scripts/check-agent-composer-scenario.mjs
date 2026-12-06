@@ -18,16 +18,27 @@ function activate(control, method) {
   return control.click();
 }
 
-async function expectThinking(stage, pressed) {
-  const control = button(stage, "Thinking");
-  const pressedState = stage.locator('[data-slot="agent-thinking-toggle"][aria-pressed="' + pressed + '"]');
-  await visible(control.and(pressedState));
+function thinkingSwitch(panel) {
+  return panel.getByRole("switch", { name: "Thinking", exact: true });
 }
 
-async function changeThinking(stage, pressed, method) {
-  await expectThinking(stage, !pressed);
-  await activate(button(stage, "Thinking"), method);
-  await expectThinking(stage, pressed);
+async function expectPanelThinking(page, panel, pressed) {
+  await visible(thinkingSwitch(panel).and(page.locator('[aria-checked="' + pressed + '"]')));
+}
+
+async function expectThinking(page, stage, pressed, method = "keyboard") {
+  const { trigger, panel } = await openComposerPanel(page, stage, modelThinkingTitle, method);
+  await expectPanelThinking(page, panel, pressed);
+  await closeComposerPanel(page, trigger, panel, modelThinkingTitle);
+}
+
+async function changeThinking(page, stage, pressed, method) {
+  const { trigger, panel } = await openComposerPanel(page, stage, modelThinkingTitle, method);
+  await expectPanelThinking(page, panel, !pressed);
+  if (method === "keyboard") await thinkingSwitch(panel).press("Space");
+  else await activate(thinkingSwitch(panel), method);
+  await expectPanelThinking(page, panel, pressed);
+  await closeComposerPanel(page, trigger, panel, modelThinkingTitle);
 }
 
 async function above(before, after, message) {
@@ -50,7 +61,8 @@ async function readTeachingAttachment(page, trigger, filename, method) {
 }
 
 export async function attachTeachingFiles(page, stage, files, method = "pointer") {
-  const attach = button(stage, "添加附件");
+  const combined = button(stage, "添加");
+  const attach = await combined.count() === 1 ? combined : button(stage, "添加附件");
   const sourceMenu = await attach.getAttribute("aria-haspopup") === "menu";
   if (sourceMenu) await activate(attach, method);
   const local = sourceMenu ? page.getByRole("menuitem", { name: "从设备选择", exact: true }) : attach;
@@ -161,24 +173,28 @@ async function selectChineseText(page, editor, checkNoHandoff) {
   }
 }
 
-const modelPicker = (stage) => stage.getByRole("radiogroup", { name: "模型", exact: true });
-const usageTitle = "用量与费用";
-const quotaTitle = "额度";
+const modelThinkingTitle = "模型与思考";
+const modelPicker = (panel) => panel.getByRole("radiogroup", { name: "模型", exact: true });
+const usageTitle = "用量与额度";
+const quotaTitle = "模型额度";
 const effortTitle = "推理档位";
 const usageContent = '[data-slot="agent-composer-usage-content"]';
 const limitsContent = '[data-slot="agent-composer-limits-content"]';
 
 async function verifyTeachingToolbar(stage) {
-  const model = modelPicker(stage);
+  const model = button(stage, modelThinkingTitle);
   await visible(model);
-  assert.equal(await model.count(), 1, "The composer exposes several model pickers");
-  assert.equal(await model.getByRole("radio").count(), 2);
-  for (const name of ["基础演示", "分析演示"]) await visible(model.getByRole("radio", { name, exact: true }));
-  for (const oldName of ["模型与用量", "模型与回复设置", "回答风格"]) {
+  assert.equal(await model.count(), 1);
+  assert.match((await model.innerText()).trim(), /^(基础演示|分析演示)$/u);
+  await visible(model.locator("svg.lucide-chevron-down"));
+  assert.ok(await model.locator("svg").count() >= 2, "The model trigger omits the current thinking indicator");
+  assert.equal(await modelPicker(stage).count(), 0, "Models must be selected from their shared popover");
+  assert.equal(await thinkingSwitch(stage).count(), 0);
+  for (const oldName of ["模型与用量", "模型与回复设置", "用量与费用", "额度", "Thinking", effortTitle, "回答风格", "工具", "添加附件"]) {
     assert.equal(await button(stage, oldName).count(), 0, "A superseded toolbar entry is still present: " + oldName);
   }
   assert.equal(await stage.getByRole("combobox", { name: "回答风格", exact: true }).count(), 0);
-  for (const name of [usageTitle, quotaTitle, "Thinking"]) {
+  for (const name of [usageTitle, "添加", "命令"]) {
     const iconButton = button(stage, name);
     await visible(iconButton);
     assert.equal(await iconButton.count(), 1);
@@ -192,14 +208,16 @@ async function verifyTeachingToolbar(stage) {
   assert.ok(marker && marker.width <= 24 && marker.height <= 24, "The usage ring is too large for the icon");
 }
 
-async function chooseDirectModel(page, stage, name, method) {
-  const model = modelPicker(stage);
+async function chooseModelOption(page, panel, name, method) {
+  const model = modelPicker(panel);
+  assert.equal(await model.getByRole("radio").count(), 2);
   const option = model.getByRole("radio", { name, exact: true });
   await visible(option);
-  await activate(option, method);
+  if (method === "keyboard") await option.press("Space");
+  else await activate(option, method);
   await visible(option.and(page.locator('[aria-checked="true"]')));
-  assert.equal(await page.getByRole("listbox").count(), 0, "Selecting a visible model opened a second picker");
-  assert.equal(await page.getByRole("dialog", { name: "模型与用量", exact: true }).count(), 0);
+  await visible(panel);
+  assert.equal(await panel.locator(usageContent + "," + limitsContent).count(), 0);
 }
 
 async function openComposerPanel(page, stage, title, method) {
@@ -216,6 +234,43 @@ async function closeComposerPanel(page, trigger, panel, title, method = "keyboar
   else await page.keyboard.press("Escape");
   await panel.waitFor({ state: "hidden" });
   await visible(trigger.and(page.locator(":focus")));
+}
+
+async function openComposerDetail(page, parent, parentTitle, title, method, inspect = false) {
+  const trigger = button(parent, title);
+  const original = inspect ? await parent.elementHandle() : null;
+  try {
+    await activate(trigger, method);
+    const panel = page.getByRole("dialog", { name: title, exact: true });
+    await visible(panel);
+    const back = button(panel, "返回" + parentTitle);
+    const inline = await back.isVisible();
+    if (inspect) {
+      const expectedInline = page.viewportSize().width <= 599;
+      assert.equal(inline, expectedInline, title + " opened at the wrong level for this viewport");
+      assert.equal(await panel.evaluate((node, opener) => node === opener, original), expectedInline);
+      await modelUsagePanelSize(panel, title);
+      if (!inline) {
+        await visible(button(panel, "关闭" + title));
+        const rect = await panel.boundingBox();
+        const visibleParent = await original.boundingBox();
+        assert.ok(visibleParent && rect &&
+          (rect.x >= visibleParent.x + visibleParent.width - 2 || rect.x + rect.width <= visibleParent.x + 2),
+          title + " must open to the side of its parent settings");
+      }
+    }
+    return { trigger, panel, back, inline };
+  } finally {
+    await original?.dispose();
+  }
+}
+
+async function closeComposerDetail(page, parent, detail, method, useBack = false) {
+  if (useBack) await activate(detail.back, method);
+  else await page.keyboard.press("Escape");
+  await detail.panel.waitFor({ state: "hidden" });
+  await visible(parent);
+  await visible(detail.trigger.and(page.locator(":focus")));
 }
 
 async function modelUsagePanelSize(panel, name, { expanded = false } = {}) {
@@ -287,6 +342,9 @@ async function verifyUsageAndEditor(page, stage, input, method) {
     const { details, content: detailsContent } = await collapseUsageDetails(page, usage, method, { firstOpen: verifyDetails });
     const height = await modelUsagePanelSize(panel, "Usage");
     const contextValue = Number(await context.getAttribute("aria-valuenow"));
+    let quotaMeters;
+    let quotaHeight;
+    let usageAfterQuota;
     if (verifyDetails) {
       await activate(details, method);
       await visible(details.and(page.locator('[aria-expanded="true"]')));
@@ -298,28 +356,29 @@ async function verifyUsageAndEditor(page, stage, input, method) {
       await visible(detailsContent.getByText(/Qwen3\.8-Flash/u));
       await modelUsagePanelSize(panel, "Expanded usage", { expanded: true });
       await collapseUsageDetails(page, usage, method);
+
+      const detail = await openComposerDetail(page, panel, usageTitle, quotaTitle, method, true);
+      const quota = detail.panel.locator(limitsContent);
+      await visible(quota);
+      quotaMeters = await quota.getByRole("meter").count();
+      assert.equal(quotaMeters, 4, "Expected 5-hour and weekly windows for both model groups");
+      const resetTimes = await quota.locator("time").evaluateAll((times) => times.map((time) => time.dateTime));
+      assert.equal(resetTimes.length, quotaMeters);
+      assert.ok(resetTimes.every((time) => Number.isFinite(Date.parse(time))), "The quota resets omit valid timestamps");
+      assert.equal(await detail.panel.locator(usageContent).count(), 0);
+      assert.equal(await detail.panel.locator('[data-slot="agent-composer-usage-cost"]').count(), 0);
+      quotaHeight = await modelUsagePanelSize(detail.panel, "Quota");
+      await closeComposerDetail(page, panel, detail, method);
+      assert.equal(Number(await context.getAttribute("aria-valuenow")), contextValue);
+      usageAfterQuota = await modelUsagePanelSize(panel, "Usage after quota");
     }
     await closeComposerPanel(page, trigger, panel, usageTitle, verifyDetails ? "keyboard" : method);
-    return { contextValue, height };
+    return { contextValue, height, quotaMeters, quotaHeight, usageAfterQuota };
   }
 
   await verifyTeachingToolbar(stage);
   const empty = await readUsage(true);
 
-  const { trigger: quotaTrigger, panel: quotaPanel } = await openComposerPanel(page, stage, quotaTitle, method);
-  const quota = quotaPanel.locator(limitsContent);
-  await visible(quota);
-  const quotaMeters = await quota.getByRole("meter").count();
-  assert.equal(quotaMeters, 4, "Expected 5-hour and weekly windows for both model groups");
-  const resetTimes = await quota.locator("time").evaluateAll((times) => times.map((time) => time.dateTime));
-  assert.equal(resetTimes.length, quotaMeters);
-  assert.ok(resetTimes.every((time) => Number.isFinite(Date.parse(time))), "The quota resets omit valid timestamps");
-  assert.equal(await quotaPanel.locator(usageContent).count(), 0);
-  assert.equal(await quotaPanel.locator('[data-slot="agent-composer-usage-cost"]').count(), 0);
-  const quotaHeight = await modelUsagePanelSize(quotaPanel, "Quota");
-  await closeComposerPanel(page, quotaTrigger, quotaPanel, quotaTitle);
-  const afterQuota = await readUsage();
-  assert.equal(afterQuota.contextValue, empty.contextValue);
   const longText = "请核对材料的版本，列出需要进一步查证的教学目标。".repeat(100);
   await input.fill(longText);
   const expand = button(stage, "展开草稿");
@@ -341,17 +400,34 @@ async function verifyUsageAndEditor(page, stage, input, method) {
   await input.fill("");
   assert.equal(await input.textContent(), "", "Empty editor contains text");
   assert.ok(await button(stage, "发送").isDisabled(), "Cleared draft can be sent");
-  await configureTool(page, stage, "材料核对", false);
-  const remove = stage.getByRole("button", { name: /取消工具.*材料核对/ });
+  const { trigger: addTrigger, menu: addMenu } = await openTeachingAdd(page, stage, method);
+  await visible(addMenu.getByRole("menuitem", { name: "从设备选择", exact: true }));
+  await visible(label(addMenu, "添加内容"));
+  await visible(label(addMenu, "工具"));
+  assert.equal(await addMenu.getByRole("menuitemcheckbox").count(), 4, "Teaching tools must match the four implemented demos");
+  for (const name of ["材料核对", "课堂练习与评价", "双材料证据对照", "治理规则核查"]) {
+    await visible(addMenu.getByRole("menuitemcheckbox", { name, exact: true }));
+  }
+  for (const name of ["联网搜索", "深度研究", "委派多步任务"]) {
+    assert.equal(await addMenu.getByRole("menuitemcheckbox", { name, exact: true }).count(), 0);
+  }
+  const materials = addMenu.getByRole("menuitemcheckbox", { name: "材料核对", exact: true });
+  const lessons = addMenu.getByRole("menuitemcheckbox", { name: "课堂练习与评价", exact: true });
+  await toggleTeachingTool(page, materials, false, method);
+  await toggleTeachingTool(page, lessons, false, method);
+  await toggleTeachingTool(page, lessons, true, method);
+  await closeTeachingAdd(page, addTrigger, addMenu);
+
+  const remove = button(stage, "取消工具：材料核对");
   await activate(remove, method);
   await remove.waitFor({ state: "hidden" });
-  await activate(button(stage, "工具"), method);
-  const item = page.getByRole("menuitemcheckbox", { name: "材料核对", exact: true });
+  const reopened = await openTeachingAdd(page, stage, method);
+  const item = reopened.menu.getByRole("menuitemcheckbox", { name: "材料核对", exact: true });
   await visible(item);
   assert.equal(await item.getAttribute("aria-checked"), "false");
-  await page.keyboard.press("Escape");
-  return { meters: quotaMeters + 1, compactHeight, expandedHeight, contextChanged: true,
-    removableTools: true, panelHeights: { usage: empty.height, quota: quotaHeight, usageAfterQuota: afterQuota.height } };
+  await closeTeachingAdd(page, reopened.trigger, reopened.menu);
+  return { meters: empty.quotaMeters + 1, compactHeight, expandedHeight, contextChanged: true,
+    removableTools: true, panelHeights: { usage: empty.height, quota: empty.quotaHeight, usageAfterQuota: empty.usageAfterQuota } };
 }
 
 export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapabilities }) {
@@ -405,11 +481,11 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
     await visible(label(trigger, ".txt"));
   }
   await readTeachingAttachment(page, button(materials, "预览 " + removedFile), removedFile, method);
-  await changeThinking(stage, false, method);
+  await changeThinking(page, stage, false, method);
   if (verifyCapabilities) await verifyNormalSettings(page, stage);
 
   await switchTo("教学备课", "teaching");
-  await expectThinking(stage, true);
+  await expectThinking(page, stage, true, method);
   assert.equal(await input.innerText(), "");
   assert.equal(await materials.getByRole("listitem").count(), 0);
   assert.equal(await sent.count(), 0);
@@ -417,7 +493,7 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   await input.fill(draftB);
 
   await switchTo("项目材料", "project");
-  await expectThinking(stage, false);
+  await expectThinking(page, stage, false, method);
   assert.equal(await input.innerText(), draftA);
   for (const filename of [keepFile, removedFile]) await waitForReadyMaterial(materials, filename);
   assert.equal(await materials.getByRole("listitem").count(), 2);
@@ -427,7 +503,7 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   await waitForReadyMaterial(materials, keepFile);
   assert.equal(await materials.getByRole("listitem").count(), 1);
   assert.equal(await input.innerText(), draftA);
-  await changeThinking(stage, true, method);
+  await changeThinking(page, stage, true, method);
 
   if (hasTouch) await input.tap();
   else await input.focus();
@@ -483,38 +559,79 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
     capabilities };
 }
 
+async function openTeachingAdd(page, stage, method = "keyboard") {
+  const trigger = button(stage, "添加");
+  await activate(trigger, method);
+  const menu = page.getByRole("menu").filter({ has: page.getByRole("menuitem", { name: "从设备选择", exact: true }) });
+  await visible(menu);
+  return { trigger, menu };
+}
+
+async function closeTeachingAdd(page, trigger, menu) {
+  await page.keyboard.press("Escape");
+  await menu.waitFor({ state: "hidden" });
+  await visible(trigger.and(page.locator(":focus")));
+}
+
 async function addVersionedSource(page, stage, name) {
-  await button(stage, "添加附件").press("Enter");
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  const { menu } = await openTeachingAdd(page, stage);
+  await menu.getByRole("menuitem", { name, exact: true }).click();
+  await menu.waitFor({ state: "hidden" });
+}
+
+async function toggleTeachingTool(page, item, checked, method) {
+  await visible(item);
+  assert.equal(await item.getAttribute("aria-checked"), String(checked), "Unexpected state of a teaching tool");
+  await activate(item, method);
+  await visible(item.and(page.locator('[aria-checked="' + !checked + '"]')));
 }
 
 async function configureTool(page, stage, name, checked) {
-  await button(stage, "工具").click();
-  const item = page.getByRole("menuitemcheckbox", { name, exact: true });
-  await visible(item);
-  assert.equal(await item.getAttribute("aria-checked"), String(checked), "Unexpected state of " + name);
-  await item.click();
-  if (await item.isVisible()) await page.keyboard.press("Escape");
-  await item.waitFor({ state: "hidden" });
+  const { trigger, menu } = await openTeachingAdd(page, stage, "pointer");
+  const item = menu.getByRole("menuitemcheckbox", { name, exact: true });
+  await toggleTeachingTool(page, item, checked, "pointer");
+  await closeTeachingAdd(page, trigger, menu);
 }
 
-async function chooseModel(page, stage, model, effort) {
-  await chooseDirectModel(page, stage, model, "pointer");
-  const { trigger: effortTrigger, panel } = await openComposerPanel(page, stage, effortTitle, "pointer");
-  const adaptive = panel.getByRole("switch", { name: "自适应思考", exact: true });
-  await visible(adaptive);
-  if (await adaptive.isChecked()) await adaptive.click();
-  const fixed = panel.getByRole("radiogroup", { name: effortTitle, exact: true }).getByRole("radio", { name: effort, exact: true });
-  await fixed.click();
-  assert.ok(await fixed.isChecked());
-  await expectThinking(stage, true);
-  await closeComposerPanel(page, effortTrigger, panel, effortTitle);
+async function chooseModel(page, stage, model, effort, { thinking = true, method = "pointer", inspect = false } = {}) {
+  const { trigger, panel } = await openComposerPanel(page, stage, modelThinkingTitle, method);
+  await chooseModelOption(page, panel, model, method);
+  if (effort) {
+    if (!await thinkingSwitch(panel).isChecked()) await activate(thinkingSwitch(panel), method);
+    await expectPanelThinking(page, panel, true);
+    assert.equal(await panel.getByRole("switch", { name: "自适应思考", exact: true }).count(), 0);
+    const detail = await openComposerDetail(page, panel, modelThinkingTitle, effortTitle, method, inspect);
+    const adaptive = detail.panel.getByRole("switch", { name: "自适应思考", exact: true });
+    await visible(adaptive);
+    if (await adaptive.isChecked()) {
+      if (method === "keyboard") await adaptive.press("Space");
+      else await activate(adaptive, method);
+    }
+    const fixed = detail.panel.getByRole("radiogroup", { name: effortTitle, exact: true }).getByRole("radio", { name: effort, exact: true });
+    if (method === "keyboard") await fixed.press("Space");
+    else await activate(fixed, method);
+    assert.ok(await fixed.isChecked());
+    await closeComposerDetail(page, panel, detail, method);
+    if (inspect && detail.inline) {
+      const reopened = await openComposerDetail(page, panel, modelThinkingTitle, effortTitle, method);
+      await closeComposerDetail(page, panel, reopened, method, true);
+    }
+  }
+  if (await thinkingSwitch(panel).isChecked() !== thinking) await activate(thinkingSwitch(panel), method);
+  await expectPanelThinking(page, panel, thinking);
+  await closeComposerPanel(page, trigger, panel, modelThinkingTitle);
+  assert.equal((await trigger.innerText()).trim(), model);
 }
 
 async function verifyNormalSettings(page, stage) {
-  await expectThinking(stage, false);
-  assert.equal(await button(stage, effortTitle).count(), 0);
   await verifyTeachingToolbar(stage);
+  const { trigger, panel } = await openComposerPanel(page, stage, modelThinkingTitle, "keyboard");
+  await expectPanelThinking(page, panel, false);
+  await visible(modelPicker(panel).getByRole("radio", { name: "分析演示", exact: true }));
+  assert.equal(await button(panel, effortTitle).count(), 0);
+  assert.equal(await panel.getByRole("switch", { name: "自适应思考", exact: true }).count(), 0);
+  assert.equal(await panel.getByRole("radiogroup", { name: effortTitle, exact: true }).count(), 0);
+  await closeComposerPanel(page, trigger, panel, modelThinkingTitle);
   await visible(button(stage, "发送").and(page.locator(":enabled")));
 }
 
@@ -612,19 +729,18 @@ async function verifyTeachingCapabilities(page, stage, { finalBody, input, send,
   assert.equal(await input.innerText(), cancelledText);
   await button(stage, "返回下一稿").press("Enter");
 
-  await chooseModel(page, stage, "基础演示", "快速");
-  await changeThinking(stage, false, "keyboard");
+  await chooseModel(page, stage, "基础演示", "快速", { thinking: false });
   await configureTool(page, stage, "材料核对", true);
-  await configureTool(page, stage, "拟定提纲", false);
+  await configureTool(page, stage, "课堂练习与评价", false);
   await input.fill(queuedText);
   await join.and(stage.locator('[data-slot="composer-queue"]')).press("Enter");
   const queuedNormal = queue.getByRole("listitem").filter({ has: label(page, queuedText) });
   await visible(queuedNormal);
   assert.equal(await queuedNormal.getAttribute("data-teaching-thinking"), "off");
-  await changeThinking(stage, true, "keyboard");
+  await changeThinking(page, stage, true, "keyboard");
 
   await switchTo("教学备课", "teaching");
-  await expectThinking(stage, true);
+  await expectThinking(page, stage, true);
   assert.equal(await input.innerText(), draftB);
   assert.equal(await queue.count(), 0, "Project queue leaked into the teaching session");
   assert.ok(await send.isEnabled(), "Project generation blocked a different session");
@@ -645,10 +761,10 @@ async function verifyTeachingCapabilities(page, stage, { finalBody, input, send,
     labels: ["分析演示", "深入", "材料核对", "1 份"],
   });
   const queued = await verifyRequestOptions(page, sent.filter({ has: label(page, queuedText) }), {
-    model: "basic", thinking: "off", effort: null, tools: "outline",
-    labels: ["基础演示", "拟定提纲", "0 份"],
+    model: "basic", thinking: "off", effort: null, tools: "lesson",
+    labels: ["基础演示", "课堂练习与评价", "0 份"],
   });
-  await configureTool(page, stage, "拟定提纲", true);
+  await configureTool(page, stage, "课堂练习与评价", true);
   const domains = await verifyTeachingDomains(page, stage, { input, send, sent });
   return { initial, queued, cancelledDraftRecovered: true, independentTeachingSubmission: true, domains };
 }
@@ -677,7 +793,7 @@ export async function verifyTeachingPersistence(page) {
   await attachTeachingFiles(page, stage, [filePayload(readyFile)], "keyboard");
   await waitForReadyMaterial(materials, readyFile);
   await browse("教学备课");
-  await changeThinking(stage, false, "keyboard");
+  await changeThinking(page, stage, false, "keyboard");
   await input.fill(teachingDraft);
   await browse("项目材料");
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -712,32 +828,34 @@ export async function verifyTeachingPersistence(page) {
   await visible(restore);
 
   await browse("教学备课");
-  await expectThinking(stage, false);
+  await expectThinking(page, stage, false);
   assert.equal(await input.innerText(), teachingDraft);
   assert.equal(await restore.count(), 0);
   assert.equal(await materials.getByRole("listitem").count(), 0);
   assert.equal(await sent.count(), 0);
   await browse("项目材料");
-  await expectThinking(stage, true);
+  await expectThinking(page, stage, true);
   await restore.press("Enter");
-  await expectThinking(stage, true);
   assert.ok((await input.innerText()).startsWith(queuedDraft));
   await visible(label(input, recoveredReference));
   await waitForMaterialStatus(materials, recovered, "待核对");
   await button(stage, "重新核对附件").press("Enter");
   await waitForReadyMaterial(materials, recovered);
-  const restoredModel = modelPicker(stage).getByRole("radio", { name: "分析演示", exact: true });
-  assert.ok(await restoredModel.isChecked());
   assert.equal(await stage.getByRole("combobox", { name: "回答风格", exact: true }).count(), 0);
-  const { trigger: effortTrigger, panel: restoredEffort } = await openComposerPanel(page, stage, effortTitle, "keyboard");
-  assert.ok(await restoredEffort.getByRole("radiogroup", { name: effortTitle, exact: true })
+  const { trigger: restoredTrigger, panel: restoredPanel } = await openComposerPanel(page, stage, modelThinkingTitle, "keyboard");
+  const restoredModel = modelPicker(restoredPanel).getByRole("radio", { name: "分析演示", exact: true });
+  assert.ok(await restoredModel.isChecked());
+  await expectPanelThinking(page, restoredPanel, true);
+  const restoredEffort = await openComposerDetail(page, restoredPanel, modelThinkingTitle, effortTitle, "keyboard");
+  assert.ok(await restoredEffort.panel.getByRole("radiogroup", { name: effortTitle, exact: true })
     .getByRole("radio", { name: "深入", exact: true }).isChecked());
-  await closeComposerPanel(page, effortTrigger, restoredEffort, effortTitle);
-  await button(stage, "工具").press("Enter");
-  const verifyTool = page.getByRole("menuitemcheckbox", { name: "材料核对", exact: true });
+  await closeComposerDetail(page, restoredPanel, restoredEffort, "keyboard");
+  await closeComposerPanel(page, restoredTrigger, restoredPanel, modelThinkingTitle);
+  const restoredAdd = await openTeachingAdd(page, stage);
+  const verifyTool = restoredAdd.menu.getByRole("menuitemcheckbox", { name: "材料核对", exact: true });
   await visible(verifyTool);
   assert.equal(await verifyTool.getAttribute("aria-checked"), "true");
-  await page.keyboard.press("Escape");
+  await closeTeachingAdd(page, restoredAdd.trigger, restoredAdd.menu);
   await button(stage, "返回下一稿").press("Enter");
   assert.equal(await input.innerText(), unsentDraft);
   assert.equal(await sent.count(), 0);
@@ -773,31 +891,54 @@ async function verifyTeachingSurface(page, stage, input, method) {
   await visible(composer);
   const readSurface = () => composer.evaluate((node) => {
     const sample = document.createElement("span");
-    sample.style.color = "var(--ole-border-subtle)";
     node.append(sample);
-    const border = getComputedStyle(sample).color;
+    sample.style.color = "var(--ole-border-subtle)";
+    const subtleBorder = getComputedStyle(sample).color;
+    sample.style.color = "var(--ole-focus-ring)";
+    const focusColor = getComputedStyle(sample).color;
     sample.remove();
     const style = getComputedStyle(node);
-    return { outline: style.outlineStyle, shadow: style.boxShadow, border: style.borderTopColor,
-      borderWidth: parseFloat(style.borderTopWidth), subtleBorder: border };
+    return {
+      outline: style.outlineStyle,
+      outlineColor: style.outlineColor,
+      outlineWidth: parseFloat(style.outlineWidth),
+      outlineOffset: parseFloat(style.outlineOffset),
+      shadow: style.boxShadow,
+      border: style.borderTopColor,
+      borderWidth: parseFloat(style.borderTopWidth),
+      subtleBorder,
+      focusColor,
+      focusWidth: parseFloat(style.getPropertyValue("--ole-border-focus-ring-width")),
+      focusOffset: parseFloat(style.getPropertyValue("--ole-border-focus-ring-offset")),
+    };
   });
-  const resting = await readSurface();
-  assert.equal(resting.outline, "none");
-  assert.equal(resting.shadow, "none");
-  assert.equal(resting.border, resting.subtleBorder);
-  assert.ok(resting.borderWidth <= 1.5, JSON.stringify(resting));
+  const assertSoftSurface = (surface) => {
+    assert.equal(surface.outline, "none");
+    assert.equal(surface.shadow, "none");
+    assert.equal(surface.border, surface.subtleBorder);
+    assert.ok(surface.borderWidth <= 1.5, JSON.stringify(surface));
+  };
+  const leadingBorderWidth = () => input.evaluate((node) => parseFloat(getComputedStyle(node).borderInlineStartWidth));
+
+  assertSoftSurface(await readSurface());
+  await activate(input, method === "touch" ? "touch" : "pointer");
+  await visible(input.and(page.locator(":focus")));
+  assert.equal(await leadingBorderWidth(), 0);
+  assertSoftSurface(await readSurface());
+
   if (method === "keyboard") {
-    // Set keyboard modality before focusing the editable field.
-    await page.keyboard.press("Shift");
-    await input.focus();
-    const focus = await input.evaluate((node) => {
-      const style = getComputedStyle(node);
-      return { width: parseFloat(style.borderInlineStartWidth), color: style.borderInlineStartColor };
-    });
-    assert.ok(focus.width >= 2 && focus.color !== "rgba(0, 0, 0, 0)" && focus.color !== "transparent", JSON.stringify(focus));
-    assert.equal((await readSurface()).outline, "none", "Keyboard focus must leave the exterior border soft");
+    await button(stage, "会话设置").focus();
+    await page.keyboard.press("Tab");
+    await visible(input.and(page.locator(":focus")));
+    assert.equal(await leadingBorderWidth(), 0);
+    const focus = await readSurface();
+    assert.notEqual(focus.outline, "none", "Keyboard focus needs a visible Composer outline");
+    assert.equal(focus.focusWidth, 2);
+    assert.equal(focus.outlineWidth, focus.focusWidth);
+    assert.equal(focus.outlineOffset, focus.focusOffset);
+    assert.equal(focus.outlineColor, focus.focusColor);
   }
-  return { subtleBorder: true, heavyOutline: false };
+  return { subtleBorder: true, heavyOutline: false, noEditorLeadingBorder: true, keyboardRing: method === "keyboard" };
 }
 
 async function verifyTeachingPrimaryAction(page, stage, method) {
@@ -817,9 +958,27 @@ async function verifyTeachingPrimaryAction(page, stage, method) {
     const queue = button(stage, "加入待发").and(stage.locator('[data-slot="composer-queue"]'));
     await visible(queue.and(page.locator(":enabled")));
     await visible(stop.and(page.locator(":enabled")));
-    await activate(stop, method);
-    await visible(primary.and(page.locator('[aria-busy="true"]:disabled')));
-    await visible(label(stage, "收到停止回执"));
+    const stopState = await primary.evaluateHandle((node) => {
+      const states = [];
+      const record = () => states.push({
+        label: node.getAttribute("aria-label"),
+        disabled: node.matches(":disabled") || node.getAttribute("aria-disabled") === "true",
+      });
+      record();
+      const observer = new MutationObserver(record);
+      observer.observe(node, { attributes: true, attributeFilter: ["disabled", "aria-disabled", "aria-label"] });
+      return { states, disconnect: () => observer.disconnect() };
+    });
+    try {
+      await activate(stop, method);
+      await visible(label(stage, "收到停止回执"));
+      const states = await stopState.evaluate((trace) => trace.states);
+      assert.ok(states.some(({ label, disabled }) => label === "停止生成" && disabled),
+        "The primary stop action stayed enabled while the receipt was pending: " + JSON.stringify(states));
+    } finally {
+      await stopState.evaluate((trace) => trace.disconnect());
+      await stopState.dispose();
+    }
     await visible(send.locator("svg.lucide-arrow-up"));
     assert.equal(await primary.evaluate((node, before) => node === before, original), true);
     assert.equal(await input.textContent(), staged);
@@ -848,7 +1007,7 @@ export async function verifyTeachingStandalone(page, base, hasTouch) {
 
   const standaloneStage = page.locator("[data-teaching-session]");
   await verifyTeachingToolbar(standaloneStage);
-  await chooseDirectModel(page, standaloneStage, "分析演示", method);
+  await chooseModel(page, standaloneStage, "分析演示", "深入", { method, inspect: true });
   await verifyTeachingPrimaryAction(page, standaloneStage, method);
 
   await activate(page.getByRole("link", { name: "返回样例详情", exact: true }), method);
@@ -871,5 +1030,5 @@ export async function verifyTeachingStandalone(page, base, hasTouch) {
 
   await page.goto(returnedTo, { waitUntil: "domcontentloaded" });
   await visible(page.locator('[data-specimen-id="' + teachingScenarioId + '"] [data-stage-state="draft"]'));
-  return { route: url, returnedTo, sentRoute, directModelAndIndependentPanelsOnBothRoutes: true, settingsReturnedFocus: true };
+  return { route: url, returnedTo, sentRoute, modelAndUsagePanelsOnBothRoutes: true, settingsReturnedFocus: true };
 }

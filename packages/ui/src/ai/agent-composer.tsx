@@ -1,7 +1,7 @@
 "use client";
 
 import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { AgentComposerSourceMenu, configureAgentComposerControls, type AgentComposerControls } from "./agent-composer-controls.js";
+import { AgentComposerAddMenu, configureAgentComposerControls, type AgentComposerControls } from "./agent-composer-controls.js";
 import type { AgentComposerUsage } from "./agent-composer-usage.js";
 import type { AgentDomainContext, AgentDomainSlots } from "./agent-contract.js";
 import { ComposerSurface, type ComposerChangeReason, type ComposerProps } from "./composer.js";
@@ -182,14 +182,16 @@ export function AgentComposer({
   );
   const customTools = render?.(preset);
   const sources = controls?.sources?.options.length ? controls.sources : undefined;
+  const tools = controls?.tools?.options.length ? controls.tools : undefined;
   return <ComposerSurface {...props} draft={draft} onPartsChange={changeParts} onSubmit={handOff}
     allowTextOnlySubmit={allowTextOnlySubmit} expandableEditor detailedSuggestions renderSelectedTools={selectedTools}
     isSubmissionPending={isPending} guardSubmission={guard}
     onRemoveAttachment={onRemoveAttachment || !controlled ? removeAttachment : undefined}
     pasteAsFileThreshold={pasteAsFileThreshold} requestOptions={selection}
-    renderContentSources={sources ? (label, disabled, picker) =>
-      <AgentComposerSourceMenu config={sources} label={label} disabled={disabled} picker={picker} /> : undefined}
-    renderTools={toolbar ? <>{toolbar}{customTools}</> : customTools}
+    renderContentSources={sources || tools ? (label, disabled, picker) =>
+      <AgentComposerAddMenu sources={sources} tools={tools} activeTools={selection?.toolIds ?? []}
+        label={label} disabled={disabled} picker={picker} /> : undefined}
+    renderTools={toolbar ? <>{customTools}{toolbar}</> : customTools}
     renderSubmissionTools={submissionTools} renderTrailingTools={trailingTools} />;
 }
 

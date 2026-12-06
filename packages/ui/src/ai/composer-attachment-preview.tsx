@@ -29,7 +29,7 @@ function previewKind(file: File): PreviewKind {
 type Resource = { file: File; url?: string; text?: string; failed?: boolean };
 
 export const attachmentTileClassName = "relative isolate flex h-30 w-30 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-colors hover:border-input focus-within:border-input motion-reduce:transition-none";
-export const attachmentTileTriggerClassName = "h-auto min-h-0 min-w-0 flex-1 justify-start rounded-[inherit] px-(--ole-spacing-8) py-(--ole-spacing-6) text-start whitespace-normal";
+export const attachmentTileTriggerClassName = "h-auto min-h-0 min-w-0 flex-1 justify-start rounded-[inherit] px-(--ole-spacing-8) py-(--ole-spacing-6) text-start whitespace-normal pointer-coarse:py-1";
 
 // Adapted from Open Claude UI AttachmentCard (MIT): keep the opening of the filename and its visible extension.
 function splitAttachmentName(fileName: string, maxLength = 14) {
@@ -72,7 +72,7 @@ export function AttachmentTileContents({ name, file, detail, describedBy }: {
   const size = file ? attachmentSize(file.size) : undefined;
   const metadata = [size, size !== detail ? detail : undefined].filter(Boolean).join(" · ");
   return <span data-slot="attachment-tile-content" className="flex min-w-0 flex-1 flex-col justify-between gap-(--ole-spacing-4)">
-    <span className="relative block min-h-6">
+    <span className="relative block min-h-6 pointer-coarse:min-h-9">
       {url && <img src={url} alt="" data-slot="attachment-thumbnail" className="block h-7 w-full rounded-md object-cover pointer-coarse:h-6"
         onError={() => setThumbnail(undefined)} />}
       <Badge variant={url ? "outline" : "secondary"} size="sm"
@@ -80,7 +80,7 @@ export function AttachmentTileContents({ name, file, detail, describedBy }: {
     </span>
     <span className="block min-w-0">
       <span className="sr-only">{name}</span>
-      <span className="flex min-w-0 text-xs" title={file ? undefined : name} aria-hidden="true">
+      <span data-slot="attachment-tile-filename" className="flex min-w-0 text-xs" title={file ? undefined : name} aria-hidden="true">
         <span className="truncate">{head}</span>
         {suffix && <span className="max-w-1/2 shrink-0 truncate">{suffix}</span>}
       </span>
