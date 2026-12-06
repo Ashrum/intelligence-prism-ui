@@ -2,6 +2,15 @@
   container: date-stage / inline-size;
 }
 
+[data-date-stage][data-ole-context="paperForcedLight"] > .b-stage-date-surface {
+  box-sizing: border-box;
+  inline-size: min(100%, calc(var(--b-stage-date-width) + 2 * var(--ole-spacing-16)));
+  margin-inline: auto;
+  padding-inline: clamp(0px, calc((100cqi - var(--b-stage-date-width)) / 2), var(--ole-spacing-16));
+  background-color: var(--ole-surface-layer-1);
+}
+
+.b-stage-date-surface,
 .b-stage-date-specimen,
 .b-stage-date-related,
 [data-date-stage-portal] {
@@ -69,6 +78,7 @@
 }
 
 @container date-stage (inline-size >= 26rem) {
+  .b-stage-date-surface,
   .b-stage-date-specimen,
   .b-stage-date-related,
   [data-date-stage-portal] {
