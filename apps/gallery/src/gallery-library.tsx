@@ -18,6 +18,7 @@ import { FieldMiniature } from "./field-specimen";
 import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import scanCover from "./teacher-scan-assets/student-01-front.jpg";
+import { ScanOpticalMatrix } from "./scan-optical-matrix";
 import refractionFigure from "./teacher-image-refraction-angles.svg?no-inline";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
@@ -473,13 +474,19 @@ function StudentScanMiniature() {
 }
 
 function GradingMonitorMiniature() {
-  return <Card className="grid w-56 gap-2 px-3 py-2.5 text-left">
-    <p className="text-ui-hint font-medium">任务监控</p>
-    {([["扫描收卷", 7, 12], ["AI 批阅", 3, 7]] as const).map(([label, current, total]) =>
-      <Progress key={label} value={current} max={total}>
-        <div className="flex justify-between text-ui-meta"><ProgressLabel>{label}</ProgressLabel><span className="tabular-nums">{current} / {total}</span></div>
-        <ProgressTrack><ProgressIndicator /></ProgressTrack>
-      </Progress>)}
+  return <Card className="grid max-w-full gap-2 p-3 text-left">
+    <div className="flex items-center justify-between gap-6 text-ui-meta">
+      <strong>任务监控</strong><span className="tabular-nums text-muted-foreground">已收 4 / 12</span>
+    </div>
+    <div className="flex items-center gap-3">
+      <div className="rounded-lg bg-background px-3 py-1" data-ole-context="dark">
+        <ScanOpticalMatrix src={scanCover} phase="ready" side="front" compact paused />
+      </div>
+      <div className="grid gap-1 text-ui-meta">
+        <span>01 林书禾 <span className="text-muted-foreground">· 已收齐</span></span>
+        <span>06 苏时雨 <span className="text-muted-foreground">· 扫描中</span></span>
+      </div>
+    </div>
   </Card>;
 }
 

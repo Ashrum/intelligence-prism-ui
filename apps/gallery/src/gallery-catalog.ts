@@ -556,7 +556,7 @@ const classroomQuestionExample: GalleryExample = {
 
 const gradingWorkbench = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading";
 const dotsSources = [demo("teacher-activity-dots"), "apps/gallery/src/teacher-activity-dots.css", "apps/gallery/src/teacher-dots-assets/SOURCE.md"];
-const scanSources = [demo("teacher-other-scan-tasks"), "apps/gallery/src/teacher-scan-model.ts", "apps/gallery/src/teacher-scan-specimen.css", "apps/gallery/src/teacher-media-motion.css", ...dotsSources];
+const scanSources = [demo("teacher-other-scan-tasks"), "apps/gallery/src/teacher-scan-model.ts", "apps/gallery/src/teacher-scan-media.ts", "apps/gallery/src/teacher-scan-specimen.css", "apps/gallery/src/teacher-media-motion.css", ...dotsSources];
 const teacherMediaExamples: GalleryExample[] = [
   { id: "student-scan", label: "学生答卷扫描卡", sample: demo("teacher-scan-specimen"), href: "./#student-scan",
     exports: specimenProfiles["student-scan"]!.components, implementation: scanSources,
@@ -566,14 +566,17 @@ const teacherMediaExamples: GalleryExample[] = [
     related: [{ label: "查看顶部批阅任务监控器", href: "?view=specimen&group=education#grading-monitor" }],
     recipes: coss("card", "avatar", "badge", "button"), extension: "合成班级使用本地扫描样张，收卷与顶部监控共享回执。" },
   { id: "grading-monitor", label: "批阅任务监控器", sample: demo("teacher-scan-specimen"), href: "./#grading-monitor",
-    exports: specimenProfiles["grading-monitor"]!.components, implementation: scanSources,
-    action: "查看扫描、试卷解析与 AI 批阅进度，从任务摘要定位到需要核对的卷面。", states: "连续扫描、待核对、边收边批和完成。",
+    exports: specimenProfiles["grading-monitor"]!.components,
+    implementation: [demo("scan-optical-workspace"), demo("scan-optical-matrix"), "apps/gallery/src/scan-optical-workspace.css",
+      "apps/gallery/src/scan-optical-matrix.css", "apps/gallery/src/scan-optical-pipeline.css", ...scanSources],
+    action: "从全班中选一份答卷，在点阵与原卷间切换，定位异常并核对。",
+    states: "待收、进纸、解析、原位显卷、异常核对、边收边批。",
     hosts: [{ label: "工作台首页 · 任务监控", href: `${gradingWorkbench}/next/GradingHomeNext.tsx#L189` },
       { label: "扫描状态", href: `${gradingWorkbench}/next/GradingScanStatus.tsx` },
       { label: "批阅进度", href: `${gradingWorkbench}/next/GradingWorkOverview.tsx` }],
     history: [{ label: "Dots Engine · Radar Circle", href: "https://dotsengine.dev/r/radar-circle.json" }],
     related: [{ label: "查看学生答卷扫描卡", href: "?view=specimen&group=education#student-scan" }],
-    recipes: coss("progress", "popover"), extension: "各环节使用各自的进度单位。样例用本地回执演示扫描与批阅并行。" },
+    recipes: coss("progress", "toggle-group", "popover"), extension: "光学点阵参照 OLE Optical Matrix 样本，随合成扫描回执更新。卷面来自本地正反面样张。" },
   { id: "teaching-image", label: "教学配图生成", sample: demo("teacher-image-specimen"), href: "./#teaching-image",
     exports: specimenProfiles["teaching-image"]!.components, aiExports: ["AiTaskStateChip", "AiStateChip"],
     action: "生成折射示意图，在原图可用时查看新版本，确认采用或从失败状态重试。", states: "首次生成、生成中、候选就绪、失败重试与采用版本。",

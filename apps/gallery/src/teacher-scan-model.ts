@@ -14,7 +14,7 @@ type Parse = "pending" | "ready" | "question";
 type ScanMode = "idle" | "running" | "paused" | "finished";
 export type ScanPreset = "scanning" | "exception" | "concurrent";
 export type ScanSheet = { receipt: Receipt; parse: Parse; batch: number; graded: boolean; arrivedAt?: number };
-type ScanState = {
+export type ScanState = {
   sheets: Partial<Record<number, ScanSheet>>;
   scanMode: ScanMode;
   scanRun: number;

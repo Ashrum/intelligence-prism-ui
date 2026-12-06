@@ -5,8 +5,11 @@ import {
 } from "@ole/ui";
 import { ArrowUpRight, FileCheck2, ScanLine, X } from "lucide-react";
 import { OtherScanTasks } from "./teacher-other-scan-tasks";
+import { opticalParseDuration, opticalScanDuration } from "./scan-optical-matrix";
+import { ScanOpticalWorkspace } from "./scan-optical-workspace";
+import { scanImage, seat, type ScanStudent as Student, type ScanSide as Side } from "./teacher-scan-media";
 import { TeacherActivityDots, type TeacherDotsPattern } from "./teacher-activity-dots";
-import { type MouseEvent, type ReactNode, useEffect, useId, useReducer, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
 import {
   changeScanState, createScanState, estimateScanSeconds, nextGrading, nextParsing, nextReceipt, scanClass, scanMetrics,
   scanPreset, scanRoster, scanTitle,
@@ -14,16 +17,9 @@ import {
 } from "./teacher-scan-model";
 import "./teacher-media-motion.css";
 import "./teacher-scan-specimen.css";
+import "./scan-optical-pipeline.css";
 
-type Student = (typeof scanRoster)[number];
-type Side = "front" | "back";
 type Detail = { type: "paper"; student: Student; locate?: boolean } | { type: "grading" };
-
-const scanImages = import.meta.glob<string>("./teacher-scan-assets/student-*.jpg", {
-  eager: true, import: "default", query: "?url",
-});
-const seat = (value: number) => String(value).padStart(2, "0");
-const scanImage = (student: Student, side: Side) => scanImages[`./teacher-scan-assets/student-${seat(student.id)}-${side}.jpg`];
 
 function sheetStatus(sheet?: ScanSheet): { label: string; variant: BadgeProps["variant"] } {
   if (!sheet) return { label: "待收", variant: "outline" };
@@ -94,10 +90,23 @@ function ScanProgress({ label, value, total, readout }: {
   </Progress>;
 }
 
-function MonitorRow({ group, label, tone, meter, count, detail, actions, activity }: {
+function MonitorRow({ group, label, tone, meter, count, detail, actions, activity, compact }: {
   group: string; label: string; tone: BadgeProps["variant"]; meter?: ReactNode;
-  count: string; detail: string; actions?: ReactNode; activity?: TeacherDotsPattern;
+  count: string; detail: string; actions?: ReactNode; activity?: TeacherDotsPattern; compact?: boolean;
 }) {
+  if (compact) return <div className="scan-optical-phase" role="group" aria-label={group}>
+    <div className="scan-optical-phase-heading">
+      <strong>{group}</strong>
+      {activity && <TeacherActivityDots pattern={activity} />}
+      <span className="scan-optical-count">{count}</span>
+    </div>
+    {meter}
+    <div className="scan-optical-phase-meta">
+      <span>{label}</span>
+      <span>{detail}</span>
+      {actions}
+    </div>
+  </div>;
   return <div className="teacher-scan-monitor-row" aria-label={group} role="group">
     <div className="teacher-scan-monitor-identity">
       <strong>{group}</strong><Badge variant={tone}>{label}</Badge>
@@ -170,7 +179,6 @@ function PaperReview({ student, sheet, locate = false, onVerify }: {
 
 function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "monitor" }) {
   const [state, dispatch] = useReducer(changeScanState, preset, createScanState);
-  const [revealRoster, setRevealRoster] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [reviewSession, setReviewSession] = useState(0);
@@ -183,8 +191,9 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
 
   const counts = scanMetrics(state);
   const total = scanRoster.length;
-  const showRoster = view === "cards" || revealRoster;
+  const optical = view === "monitor";
   const scanNext = state.scanMode === "running" ? nextReceipt(state) : undefined;
+  const activeSeat = scanNext ?? (state.scanMode === "paused" && state.scanRun > 0 ? nextReceipt(state) : undefined);
   const gradeNext = state.gradingStarted ? nextGrading(state) : undefined;
   const parseNext = nextParsing(state);
   const currentBatch = counts.received <= 5 ? 1 : 2;
@@ -194,25 +203,46 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
   const gradingReadout = `已批 ${counts.graded}/${counts.verified} 份`;
   const gradingActive = gradeNext !== undefined;
   const scanning = state.scanMode === "running";
-  const label = scanning ? "正在扫描" : counts.missing ? "缺页待核对" : state.scanMode === "finished" ? "收卷完成" : "等待接收";
+  const label = scanning ? "正在扫描" : optical && state.scanMode === "paused" && activeSeat ? "收卷已暂停"
+    : counts.missing ? "缺页待核对" : state.scanMode === "finished" ? "收卷完成" : "等待接收";
+  const receiptDetail = [
+    !optical && `第 ${currentBatch} 批`,
+    `${counts.pages} 页`, `待收 ${optical && activeSeat !== undefined ? remaining - 1 : remaining} 人`,
+    !optical && counts.missing > 0 && `${counts.missing} 份缺背面`,
+    estimate !== undefined && `预计约 ${estimate} 秒`,
+  ].filter(Boolean).join(" · ");
   const parseLabel = counts.pendingParse ? "正在解析" : counts.parseIssues ? "识别待核对" : "已解析";
   const parseTotal = counts.received - counts.missing;
   const parseReadout = `已解析 ${counts.parsed}/${parseTotal} 份`;
   const parseDetail = [
     counts.pendingParse > 0 && `${counts.pendingParse} 份待解析`,
-    counts.parseIssues > 0 && `${counts.parseIssues} 份作答识别待核对`,
-  ].filter(Boolean).join(" · ") || "已解析答卷均可批阅";
+    counts.parseIssues > 0 && (optical && !counts.pendingParse ? `${counts.parseIssues} 份` : `${counts.parseIssues} 份作答识别待核对`),
+  ].filter(Boolean).join(" · ") || (optical ? "" : "已解析答卷均可批阅");
   const gradingLabel = !state.gradingStarted ? "等待批阅"
     : gradingActive ? "正在批阅" : counts.graded === total ? "批阅完成" : "等待可批答卷";
   const missingStudent = scanRoster.find(student => state.sheets[student.id]?.receipt === "missing-back");
   const parseStudent = scanRoster.find(student => state.sheets[student.id]?.parse === "question");
   const selectedSheet = detail?.type === "paper" ? state.sheets[detail.student.id] : undefined;
 
-  useEffect(() => {
+  const receiptClock = useRef<{ student: number; remaining: number; started?: number } | null>(null);
+  const getScanElapsed = useCallback(() => {
+    const clock = receiptClock.current;
+    if (!clock) return 0;
+    const runningTime = clock.started === undefined ? 0 : performance.now() - clock.started;
+    return Math.min(opticalScanDuration, opticalScanDuration - clock.remaining + runningTime);
+  }, []);
+  useLayoutEffect(() => {
     if (scanNext === undefined) return;
-    const timer = window.setTimeout(() => dispatch({ type: "scan-next", student: scanNext, run: state.scanRun, time: Date.now() }), 1450);
-    return () => window.clearTimeout(timer);
-  }, [scanNext, state.scanRun]);
+    const scanDuration = optical ? opticalScanDuration : 1450;
+    const delay = optical && receiptClock.current?.student === scanNext ? receiptClock.current.remaining : scanDuration;
+    const started = performance.now();
+    receiptClock.current = { student: scanNext, remaining: delay, started };
+    const timer = window.setTimeout(() => dispatch({ type: "scan-next", student: scanNext, run: state.scanRun, time: Date.now() }), delay);
+    return () => {
+      window.clearTimeout(timer);
+      receiptClock.current = { student: scanNext, remaining: Math.max(0, delay - (performance.now() - started)) };
+    };
+  }, [optical, scanNext, state.scanRun]);
 
   useEffect(() => {
     if (gradeNext === undefined) return;
@@ -222,13 +252,9 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
 
   useEffect(() => {
     if (parseNext === undefined) return;
-    const timer = window.setTimeout(() => dispatch({ type: "parse-next", student: parseNext }), 900);
+    const timer = window.setTimeout(() => dispatch({ type: "parse-next", student: parseNext }), optical ? opticalParseDuration : 900);
     return () => window.clearTimeout(timer);
-  }, [parseNext]);
-
-  useEffect(() => {
-    if (revealRoster) rosterTitle.current?.focus();
-  }, [revealRoster]);
+  }, [optical, parseNext]);
 
   function openDetail(event: MouseEvent<HTMLButtonElement>, next: Detail) {
     trigger.current = event.currentTarget;
@@ -238,14 +264,13 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
   }
 
   function showReceipts() {
-    if (showRoster) rosterTitle.current?.focus();
-    else setRevealRoster(true);
+    rosterTitle.current?.focus();
   }
 
   return <div className="teacher-scan-scene" data-stage-specimen="" data-visual-scope="component"
     data-scan-view={view} data-scan-preset={preset} data-scan-mode={state.scanMode}>
     <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{state.announcement}</div>
-    <Card render={<section />} className="teacher-scan-monitor" aria-labelledby={monitorHeading}>
+    <Card render={<section />} className={optical ? "scan-optical-pipeline" : "teacher-scan-monitor"} aria-labelledby={monitorHeading}>
       <header className="teacher-scan-section-header">
         <div className="teacher-scan-roster-heading">
           <div className="teacher-scan-section-title">
@@ -253,15 +278,21 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
           </div>
           <p className="teacher-scan-meta">{scanTitle} · {scanClass}</p>
         </div>
-        <Button variant="outline" size="sm" disabled={state.scanMode === "finished"}
-          onClick={() => dispatch({ type: "toggle-scanning" })}>
-          <ScanLine aria-hidden="true" />
-          {scanning ? "暂停模拟扫描" : state.scanMode === "idle" ? "开始模拟扫描" : state.scanMode === "paused" ? "继续模拟扫描" : "模拟扫描已结束"}
-        </Button>
+        <div className="scan-heading-actions">
+          {optical && <>
+            <Button ref={receiptAction} variant="ghost" size="sm" onClick={showReceipts}>查看收卷</Button>
+            <OtherScanTasks />
+          </>}
+          <Button variant="outline" size="sm" disabled={state.scanMode === "finished"}
+            onClick={() => dispatch({ type: "toggle-scanning" })}>
+            <ScanLine aria-hidden="true" />
+            {scanning ? "暂停模拟扫描" : state.scanMode === "idle" ? "开始模拟扫描" : state.scanMode === "paused" ? "继续模拟扫描" : "模拟扫描已结束"}
+          </Button>
+        </div>
       </header>
-      <MonitorRow group="收卷" label={label} tone={!scanning && counts.missing ? "action-required" : scanning ? "info" : "outline"}
+      <MonitorRow compact={optical} group="收卷" label={label} tone={!scanning && counts.missing ? "action-required" : scanning ? "info" : "outline"}
         activity={scanning ? "scan-bar" : undefined}
-        count={readout} detail={`第 ${currentBatch} 批 · ${counts.pages} 页 · 待收 ${remaining} 人${counts.missing ? ` · ${counts.missing} 份缺背面` : ""}${estimate === undefined ? "" : ` · 预计约 ${estimate} 秒`}`}
+        count={readout} detail={receiptDetail}
         meter={<Progress value={counts.received} max={total} aria-label="答卷扫描进度" aria-valuetext={readout}>
           <div className="teacher-scan-receipt-track" aria-hidden="true">{scanRoster.map(student => {
             const sheet = state.sheets[student.id];
@@ -273,15 +304,15 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
         actions={<>
           {missingStudent && <Button size="sm" variant="link" aria-haspopup="dialog"
             onClick={event => openDetail(event, { type: "paper", student: missingStudent })}>核对缺背面</Button>}
-          <Button ref={receiptAction} size="sm" variant="link" onClick={showReceipts}>查看收卷</Button><OtherScanTasks />
+          {!optical && <><Button ref={receiptAction} size="sm" variant="link" onClick={showReceipts}>查看收卷</Button><OtherScanTasks /></>}
         </>} />
-      <MonitorRow group="试卷解析" label={parseLabel} tone={counts.parseIssues ? "review-recommended" : counts.pendingParse ? "info" : "outline"}
+      <MonitorRow compact={optical} group="试卷解析" label={parseLabel} tone={counts.parseIssues ? "review-recommended" : counts.pendingParse ? "info" : "outline"}
         activity={counts.pendingParse ? "radar-circle" : undefined}
         count={parseReadout} detail={parseDetail}
         meter={<ScanProgress label="完整答卷的试卷解析进度" value={counts.parsed} total={parseTotal} readout={parseReadout} />}
         actions={parseStudent && <Button size="sm" variant="link" aria-haspopup="dialog"
           onClick={event => openDetail(event, { type: "paper", student: parseStudent, locate: true })}>核对第 8 题</Button>} />
-      <MonitorRow group="AI 批阅" label={gradingLabel} tone={gradingActive ? "info" : "outline"}
+      <MonitorRow compact={optical} group="AI 批阅" label={gradingLabel} tone={gradingActive ? "info" : "outline"}
         activity={gradingActive && !scanning && !counts.pendingParse ? "orbit-circle" : undefined}
         count={gradingReadout} detail={`${counts.verified} 份可批 · ${counts.verified - counts.graded} 份待批`}
         meter={counts.verified > 0 && <ScanProgress label="可批答卷的批阅进度" value={counts.graded} total={counts.verified} readout={gradingReadout} />}
@@ -289,7 +320,9 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
           ? <Button size="sm" variant="link" aria-haspopup="dialog" onClick={event => openDetail(event, { type: "grading" })}>查看进度</Button>
           : <Button size="sm" variant="outline" disabled={!counts.verified} onClick={() => dispatch({ type: "start-grading" })}>开始模拟批阅</Button>} />
     </Card>
-    {showRoster && <section className="teacher-scan-roster" aria-labelledby={rosterHeading}>
+    {optical ? <ScanOpticalWorkspace state={state} activeSeat={activeSeat} getScanElapsed={getScanElapsed} rosterHeadingRef={rosterTitle}
+      onReview={(event, student, locate) => openDetail(event, { type: "paper", student, locate })} />
+    : <section className="teacher-scan-roster" aria-labelledby={rosterHeading}>
       <header className="teacher-scan-section-header">
         <div className="teacher-scan-roster-heading">
           <h2 id={rosterHeading} ref={rosterTitle} tabIndex={-1}>{scanClass}答卷</h2>

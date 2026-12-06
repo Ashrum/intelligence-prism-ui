@@ -200,7 +200,7 @@ test("#96 shows three independent stages, links to the right evidence and retain
     const intake = row(top, "收卷");
     const parsing = row(top, "试卷解析");
     const marking = row(top, "AI 批阅");
-    const viewRoster = button(intake, "查看收卷");
+    const viewRoster = button(top, "查看收卷");
     const viewMarking = button(marking, "查看进度");
     const fivePaper = page.getByRole("dialog", { name: "陈向宁的答卷", exact: true });
     const sevenPaper = page.getByRole("dialog", { name: "许知遥的答卷", exact: true });
@@ -211,7 +211,9 @@ test("#96 shows three independent stages, links to the right evidence and retain
     await marking.getByText("正在批阅", { exact: true }).waitFor();
     assert.deepEqual(await top.getByRole("group").evaluateAll((groups) => groups.map((group) => group.getAttribute("aria-label"))),
       ["收卷", "试卷解析", "AI 批阅"]);
-    assert.equal(await roster(scene).count(), 0);
+    await roster(scene).waitFor();
+    await scene.locator("[data-scan-preview]").waitFor();
+    assert.equal(await roster(scene).getByRole("listitem").count(), 12);
 
     await page.waitForFunction(() => window.galleryScanProgressHistory.some((reading) =>
       reading[0] < 12 && reading[2] >= 8 && reading[4] > 3 && reading[5] >= 7));
@@ -225,7 +227,7 @@ test("#96 shows three independent stages, links to the right evidence and retain
     await button(top, "继续模拟扫描").waitFor();
     const pausedAt = await received(intake).getAttribute("aria-valuenow");
 
-    await button(intake, "另有 2 项").press("Enter");
+    await button(top, "另有 2 项").press("Enter");
     const parallelTasks = page.getByText("其他扫描任务", { exact: true });
     await parallelTasks.waitFor();
     await page.getByText("整式乘法课堂练习", { exact: true }).waitFor();
@@ -237,7 +239,7 @@ test("#96 shows three independent stages, links to the right evidence and retain
     await viewRoster.press("Enter");
     await scene.getByRole("heading", { name: "八年级（2）班答卷", exact: true }).and(focus(page)).waitFor();
     assert.equal(await roster(scene).getByRole("listitem").count(), 12);
-    await button(intake, "核对缺背面").press("Enter");
+    await button(top, "核对缺背面").press("Enter");
     await fivePaper.getByText(/只收到了正面/).waitFor();
     await button(fivePaper, "模拟补扫背面").press("Enter");
     await button(fivePaper, "确认背面并补齐").press("Enter");
@@ -246,7 +248,7 @@ test("#96 shows three independent stages, links to the right evidence and retain
     await fivePaper.waitFor({ state: "hidden" });
     await viewRoster.and(focus(page)).waitFor();
 
-    await button(parsing, "核对第 8 题").press("Enter");
+    await button(top, "核对第 8 题").press("Enter");
     await sevenPaper.getByRole("img", { name: /第 8 题.*原卷手写圈选 B/ }).waitFor();
     await button(sevenPaper, "确认原卷圈选 B").press("Enter");
     await sevenPaper.getByText(/已按原卷更正为 B/).waitFor();
@@ -255,7 +257,9 @@ test("#96 shows three independent stages, links to the right evidence and retain
     await viewRoster.and(focus(page)).waitFor();
 
     await button(top, "继续模拟扫描").press("Enter");
-    await expectProgress(received(intake), 12, 12);
+    const remainingReceipts = 12 - Number(pausedAt);
+    // Each remaining optical scan has its own 3.2-second feed window.
+    await expectProgress(received(intake), 12, 12, remainingReceipts * 3_200 + 3_000);
     await expectProgress(parsed(parsing), 12, 12);
     await intake.getByText("收卷完成", { exact: true }).waitFor();
     await intake.getByText(/24 页.*待收 0 人/).waitFor();
@@ -275,5 +279,60 @@ test("#96 shows three independent stages, links to the right evidence and retain
     await button(markingDetails, "关闭扫描详情").press("Escape");
     await markingDetails.waitFor({ state: "hidden" });
     await viewMarking.and(focus(page)).waitFor();
+  });
+});
+
+test("#96 replaces the same waiting card with a scan without overriding a teacher's selection", async () => {
+  await withSpecimen("grading-monitor", "scanning", async (page, scene) => {
+    const list = roster(scene);
+    const preview = scene.locator("[data-scan-preview]");
+    const second = student(list, "02").getByRole("button");
+    const six = student(list, "06");
+    await list.waitFor();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const visibleSeats = () => list.getByRole("listitem").evaluateAll(items => items.map(item => item.dataset.scanStudent));
+    const seats = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
+    assert.deepEqual(await visibleSeats(), seats);
+    await scene.locator('[data-scan-filter="queued"]').press("Enter");
+    assert.deepEqual(await visibleSeats(), seats.slice(4));
+    await scene.locator('[data-scan-filter="all"]').press("Enter");
+    assert.deepEqual(await visibleSeats(), seats);
+
+    await second.press("Enter");
+    await scene.locator('[data-scan-preview-seat="02"]').waitFor();
+    assert.equal(await second.getAttribute("aria-pressed"), "true");
+    await button(preview, "原卷").press("Enter");
+    await button(preview, "P2 背面").press("Enter");
+    const back = await scanImage(preview.getByRole("img", { name: "周以安的答卷背面", exact: true }));
+    assert.deepEqual(back.size, [1240, 1754]);
+    assert.equal(back.paperTheme, "paperForcedLight");
+    assert.equal(await six.locator("img").count(), 0);
+    await six.locator('canvas[data-optical-matrix="micro"]').waitFor();
+    const positionsBefore = await cardPositions(list);
+    const cardsBefore = await list.evaluateHandle(element => [...element.children]);
+    try {
+      await button(scene, "开始模拟扫描").press("Enter");
+      await expectProgress(received(scene), 5, 12);
+      await button(scene, "暂停模拟扫描").press("Enter");
+      const photo = await scanImage(six.locator("img"));
+      assert.deepEqual(photo.size, [1240, 1754]);
+      assert.match(photo.source, /student-06-front/);
+      assert.equal(await list.evaluate((element, originals) =>
+        [...element.children].every((item, index) => item === originals[index]), cardsBefore), true);
+      assert.deepEqual(await cardPositions(list), positionsBefore);
+      assert.equal(await second.getAttribute("aria-pressed"), "true");
+      assert.equal((await scanImage(preview.getByRole("img", { name: "周以安的答卷背面", exact: true }))).source, back.source);
+      assert.equal(await scene.locator('[data-scan-preview-seat="02"]').count(), 1);
+      await button(preview, "P1 正面").press("Enter");
+      const front = await scanImage(preview.getByRole("img", { name: "周以安的答卷正面", exact: true }));
+      assert.notEqual(front.source, back.source);
+      await button(preview, "光学点阵").press("Enter");
+      await preview.locator('canvas[data-optical-matrix="hero"]').waitFor();
+      await button(scene, "恢复跟随").press("Enter");
+      await scene.locator('[data-scan-preview-seat="02"]').waitFor({ state: "detached" });
+    } finally {
+      await cardsBefore.dispose();
+    }
   });
 });

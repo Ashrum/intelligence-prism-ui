@@ -1,0 +1,107 @@
+.teacher-scan-scene[data-scan-view="monitor"] {
+  gap: var(--ole-spacing-8);
+}
+
+.scan-optical-pipeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--ole-spacing-12);
+  min-inline-size: 0;
+  padding: var(--ole-spacing-12) var(--ole-spacing-16);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+}
+
+.scan-optical-pipeline .teacher-scan-section-header {
+  grid-column: 1 / -1;
+  align-items: center;
+  padding: 0;
+}
+
+.scan-optical-pipeline .teacher-scan-roster-heading { min-inline-size: 0; }
+.scan-optical-pipeline .teacher-scan-roster-heading > p { text-wrap: pretty; }
+
+.scan-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ole-spacing-4);
+}
+
+.scan-optical-phase {
+  display: grid;
+  align-content: start;
+  gap: var(--ole-spacing-6);
+  min-inline-size: 0;
+  padding-inline-start: var(--ole-spacing-12);
+  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.scan-optical-phase-heading,
+.scan-optical-phase-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-4) var(--ole-spacing-6);
+  min-inline-size: 0;
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+}
+.scan-optical-phase-heading { min-block-size: var(--ole-spacing-20); }
+.scan-optical-phase-heading strong { font-weight: var(--ole-typography-scale-section-title-font-weight); }
+.scan-optical-phase-heading [data-teacher-dots] { --dots-width: 15px; --dots-height: 15px; }
+.scan-optical-phase-heading [data-teacher-dots="scan-bar"] { --dots-width: 30px; --dots-height: 10px; }
+.scan-optical-count {
+  margin-inline-start: auto;
+  color: var(--ole-text-primary);
+  font-family: var(--ole-typography-font-family-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.scan-optical-phase-meta {
+  color: var(--ole-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.scan-optical-phase-meta > button { padding-inline: 0; }
+
+@container teacher-scan (min-width: 58rem) {
+  .scan-optical-pipeline {
+    grid-template-columns: minmax(9.25rem,1.05fr) repeat(3,minmax(0,1.15fr)) auto;
+    align-items: center;
+    column-gap: var(--ole-spacing-12);
+  }
+  .scan-optical-pipeline .teacher-scan-section-header { display: contents; }
+  .scan-optical-pipeline .teacher-scan-roster-heading { grid-area: 1 / 1; }
+  .scan-optical-pipeline .scan-heading-actions {
+    grid-area: 1 / 5;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: var(--ole-spacing-2);
+  }
+  .scan-optical-pipeline .scan-heading-actions > button:last-of-type {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+  .scan-optical-phase { align-self: stretch; align-content: center; }
+}
+
+@container teacher-scan (max-width: 32rem) {
+  .scan-optical-pipeline {
+    gap: var(--ole-spacing-8);
+    padding: var(--ole-spacing-12);
+    grid-template-columns: minmax(0,1fr);
+  }
+  .scan-optical-phase {
+    grid-template: "name meter" auto "meta meta" auto / minmax(0, 1fr) minmax(5rem, .75fr);
+    align-items: center;
+    column-gap: var(--ole-spacing-8);
+    padding-inline: 0;
+    padding-block-start: var(--ole-spacing-6);
+    border-inline: 0;
+    border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  }
+  .scan-optical-phase-heading { grid-area: name; }
+  .scan-optical-phase > [role="progressbar"] { grid-area: meter; }
+  .scan-optical-phase-meta { grid-area: meta; }
+}
