@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { ui, ai, subjectTools } from "../apps/gallery/test/package-exports.mjs";
 import { catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
 import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
+import { specimenProfiles } from "../apps/gallery/src/specimen-profiles.ts";
 import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
 import { legacyPackEExamples, packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
 
@@ -20,6 +21,14 @@ test("the index and gallery cards share unique numbers and keep the original key
   assert.deepEqual(shortcutSpecimens.map(({ canonicalId }) => canonicalId), [
     "ai-teaching-input", "date-picker", "exam-stepper", "command", "card", "button", "tabs", "menu", "navigation",
   ]);
+});
+
+test("the artifact work surface owns number 94 and appears in the Agent directory", () => {
+  const id = "ai-stage-artifact-shell";
+  assert.equal(galleryNumbers[id], 94);
+  assert.deepEqual(ids("StageArtifactShell"), [id]);
+  assert.ok(galleryGroups.find(({ label }) => label === "Agent 组件").examples.some((entry) => entry.id === id));
+  assert.ok(specimenProfiles[id].components.includes("StageArtifactShell"));
 });
 
 test("Gallery examples name real package exports and checked-in source paths", () => {

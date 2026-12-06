@@ -2,6 +2,7 @@ import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, typ
 
 export const stageStates = {
   "ai-teaching-input": { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
+  "ai-stage-artifact-shell": { versions: "版本对照" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
   "classroom-question": { bank: "题库题卡", create: "新建题目预览", review: "课堂讲评" },

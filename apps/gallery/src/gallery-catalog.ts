@@ -612,7 +612,16 @@ export const galleryGroups: GalleryGroup[] = [
     states: "连续提及、多人草稿与无匹配；Shift 加回车或点击可连续选择，普通确认返回正文。",
     recipes: [{ label: "COSS Tag Particles", href: "https://coss.com/ui/particles?tags=tag" },
       { label: "COSS · 连续提及", href: "https://coss.com/ui/r/p-composer-13.json" }],
-    implementation: [shared("ai/composer"), shared("ai/coss/composer")] }] },
+    implementation: [shared("ai/composer"), shared("ai/coss/composer")],
+  }, {
+    id: "ai-stage-artifact-shell", label: "制品工作面", sample: demo("agent-artifact-specimen"),
+    exports: ["Button", "Badge", "Tabs", "TabsList", "TabsTab", "TabsPanel"],
+    aiExports: ["StageArtifactShell", "AiStateChip"],
+    action: "切换项目核对清单的版本，核对同步状态并导出当前版本文本。",
+    states: "V1 草稿待同步、V2 已确认且同步、当前版本的 .txt 下载。",
+    implementation: [shared("ai/primitives/stage-artifact-shell"), "apps/gallery/src/agent-artifact-data.ts"],
+    recipes: coss("tabs", "button", "badge"),
+  }] },
   { label: "工作台场景", examples: fixtureExamples, fixture: true },
 ];
 

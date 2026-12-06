@@ -37,6 +37,7 @@ type CommandResult = SpecimenResult | WorkbenchCommand;
 const featuredIcons = {
   controls: GroupIcon, "ai-question-basket": ShoppingBasket, reminders: Bell, toolbar: PanelLeft,
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList, "classroom-question": ClipboardList,
+  "ai-stage-artifact-shell": ClipboardList,
   list: ListChecks,
   split: PanelsTopLeft, grading: ClipboardList,
   "student-scan": Scan, "grading-monitor": Activity, "teaching-image": FileImage,

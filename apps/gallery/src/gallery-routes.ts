@@ -50,6 +50,7 @@ const addedAssets: LockedAsset[] = [
   { id: "avatar", group: "foundations" },
   { id: "accordion", group: "data-and-layout" },
   { id: "tag-mentions", group: "agent-components" },
+  { id: "ai-stage-artifact-shell", group: "agent-components" },
   { id: "progress", group: "feedback-and-overlays" },
   { id: "checkbox-group", group: "navigation-and-selection" },
   { id: "group", group: "foundations" },

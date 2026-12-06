@@ -409,6 +409,7 @@ const TeacherScanSpecimen = lazy(() => import("./teacher-scan-specimen"));
 const TeacherMonitorSpecimen = lazy(() => import("./teacher-monitor-specimen"));
 const TeacherImageSpecimen = lazy(() => import("./teacher-image-specimen"));
 
+const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
   "radio-group": () => <ShowcaseFrame id="radio-group" title="单选组" resettable><RadioGroupSpecimen state="basic" /></ShowcaseFrame>,
@@ -470,6 +471,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "filter-list-bulk": () => <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>,
   "paper-sortable": () => <PaperSortableDemo />,
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
+  "ai-stage-artifact-shell": () => <ShowcaseFrame id="ai-stage-artifact-shell" title="制品工作面" resettable><StageArtifactSpecimen /></ShowcaseFrame>,
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
   "grading-monitor": () => <ShowcaseFrame id="grading-monitor" title="批阅任务监控器" resettable><TeacherMonitorSpecimen state="concurrent" /></ShowcaseFrame>,
   "teaching-image": () => <ShowcaseFrame id="teaching-image" title="教学配图生成" resettable><TeacherImageSpecimen /></ShowcaseFrame>,

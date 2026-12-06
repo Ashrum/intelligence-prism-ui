@@ -305,6 +305,11 @@ export const featuredSpecimens = ([
     description: "对照手写作答按评分点复核，核算总分，保存或撤回改判。", api: "@ole/ui · Field + Input",
   },
   {
+    id: "agent", canonicalId: "ai-stage-artifact-shell", title: "制品工作面",
+    description: "对照项目核对清单的草稿与已确认版本，导出当前版本的文本。",
+    api: "@ole/ui/ai · StageArtifactShell",
+  },
+  {
     id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",
     description: "按座号跟随进纸，在光学点阵与双面原卷间切换，补齐缺页并核对作答。", api: "@ole/ui · PaperStage + ToggleGroup",
   },

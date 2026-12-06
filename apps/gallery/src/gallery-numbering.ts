@@ -94,7 +94,7 @@ export const galleryNumbers = {
   field: 91,
   empty: 92,
   "classroom-question": 93,
-  // #94 is allocated to the Agent gallery's StageArtifactShell.
+  "ai-stage-artifact-shell": 94,
   "student-scan": 95,
   "grading-monitor": 96,
   "teaching-image": 97,

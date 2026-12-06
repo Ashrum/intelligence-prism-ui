@@ -24,6 +24,7 @@ const scenes = {
   split: lazy(async () => ({ default: (await import("./answer-review-stages")).AnswerComparisonStage })),
   grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
   "ai-teaching-input": lazy(() => import("./b-stage-teaching")),
+  "ai-stage-artifact-shell": lazy(() => import("./agent-artifact-specimen")),
   command: lazy(async () => ({ default: (await import("./command-specimen")).CommandSpecimen })),
   card: lazy(async () => ({ default: (await import("./card-specimen")).CardSpecimen })),
   button: lazy(() => import("./button-specimen")),

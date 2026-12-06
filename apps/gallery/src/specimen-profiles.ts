@@ -17,6 +17,10 @@ const scanComponents = [
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "ai-stage-artifact-shell": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["StageArtifactShell", "AiStateChip", "Button", "Badge", "Tabs", "TabsList", "TabsTab", "TabsPanel"],
+  },
   "student-scan": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [...scanComponents, "Card", "DrawerFooter", "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "PaperStage", "Toggle", "ToggleGroup", "ToggleGroupItem"],

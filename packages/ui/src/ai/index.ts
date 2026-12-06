@@ -31,3 +31,7 @@ export type {
   AgentRunIdentity, AgentRunLifecycle, AgentRunProjection, AgentStatusLabel, AgentToolCall,
   AgentToolCallIdentity, AgentVisibilityFallback,
 } from "./agent-contract.js";
+export {
+  StageArtifactShell, type StageArtifactShellProps, type StageArtifactStatus, type StageArtifactHeaderProps,
+  type StageArtifactSlotProps, type StageArtifactFooterProps,
+} from "./primitives/stage-artifact-shell.js";

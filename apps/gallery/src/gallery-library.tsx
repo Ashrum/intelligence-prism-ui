@@ -12,6 +12,7 @@ import {
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { Bell, Circle, CircleDot, FileImage, Info, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
 import { DeferredLibraryPreview, type DeferredMiniature } from "./gallery-deferred-miniature";
@@ -31,6 +32,21 @@ import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
 import { galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
+
+function StageArtifactMiniature() {
+  const { draft, reviewed } = projectChecklistVersions;
+  return <Card className="w-full min-w-0 max-w-xs gap-2 p-2 text-ui-meta">
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <strong>{projectChecklistName}</strong><Badge size="sm" variant="success">{reviewed.statusLabel}</Badge>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 border-b border-border pb-1">
+      <span className="text-muted-foreground">{draft.label} · {draft.items.length} 项</span>
+      <strong>{reviewed.label} · {reviewed.items.length} 项</strong>
+    </div>
+    <p className="text-muted-foreground">{reviewed.items[0]?.text}</p>
+    <span className="flex items-center justify-end gap-1"><Download size={13} />导出 {reviewed.number} 文本</span>
+  </Card>;
+}
 
 function ComposerMiniature() {
   return <div className="library-mini-composer">
@@ -500,6 +516,7 @@ type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { 
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
+  "ai-stage-artifact-shell": { Icon: FileSpreadsheet, Miniature: StageArtifactMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
