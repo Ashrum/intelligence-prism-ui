@@ -1,4 +1,4 @@
-import { Button } from "@ole/ui";
+import { Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@ole/ui";
 import { Pause, Play, ScanLine } from "lucide-react";
 import type { MouseEvent, RefObject } from "react";
 import { BatchGradingProgress } from "./batch-grading-progress";
@@ -50,7 +50,19 @@ export function ScanBatchMonitor({
       <Button ref={receiptActionRef} size="sm" variant="link" onClick={onViewReceipts}>查看收卷</Button>
       <OtherScanTasks />
     </>,
-    parse: parse.issues > 0 && reviewButton("parse-issue", "核对第 8 题"),
+    parse: parse.issues > 0 ? reviewButton("parse-issue", "核对第 8 题") : <Popover>
+      <PopoverTrigger render={<Button size="sm" variant="link" />}>查看解析详情</PopoverTrigger>
+      <PopoverPopup align="end" className="grid gap-2 text-sm" data-visual-scope="component">
+        <PopoverTitle>试卷解析</PopoverTitle>
+        <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 tabular-nums">
+          <dt>已解析</dt><dd>{parse.complete} 份</dd>
+          <dt>{frozen ? "已暂停" : "解析中"}</dt><dd>{parse.active} 份</dd>
+          <dt>待解析</dt><dd>{parse.queued} 份</dd>
+          <dt>待收齐</dt><dd>{parse.waiting} 份</dd>
+          <dt>待补页</dt><dd>{parse.blocked} 份</dd>
+        </dl>
+      </PopoverPopup>
+    </Popover>,
     grading: snapshot.gradingStarted ? <BatchGradingProgress snapshot={snapshot} onOpenChange={onGradingOpenChange} />
       : <Button size="sm" variant="outline" disabled={!grading.queued} onClick={onStartGrading}>开始模拟批阅</Button>,
   }} />;

@@ -8,6 +8,8 @@
   text-align: start;
 }
 
+.teacher-scan-scene[data-scan-view="monitor"] { inline-size: min(100%, 73.75rem); }
+
 .teacher-scan-monitor-readout,
 .teacher-scan-other-heading,
 .teacher-scan-review-controls {

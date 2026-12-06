@@ -13,7 +13,7 @@ const scanComponents = [
   "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle",
   "Drawer", "DrawerClose", "DrawerDescription", "DrawerHeader", "DrawerPanel",
   "DrawerPopup", "DrawerTitle", "DrawerTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
-  "Progress", "ProgressIndicator", "ProgressTrack",
+  "PrismRulerShell", "Progress", "ProgressIndicator", "ProgressTrack",
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {

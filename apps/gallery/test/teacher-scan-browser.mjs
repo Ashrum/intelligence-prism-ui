@@ -122,9 +122,7 @@ async function deckSnapshot(deck) {
     const flow = group.locator(`[data-monitor-flow="${phase}"]`);
     await flow.waitFor();
     assert.equal(await flow.locator("button, a[href], [tabindex]").count(), 0);
-    const segments = await flow.locator("[data-flow-segment]").evaluateAll(nodes => nodes.map(node => node.dataset.flowSegment));
-    assert.ok(segments.length > 0 && segments.length <= 6);
-    assert.equal(new Set(segments).size, segments.length);
+    assert.equal(await flow.locator(":scope > canvas").count(), 1);
     const readout = await bar.getAttribute("aria-valuetext");
     assert.ok(readout);
     await group.getByText(readout, { exact: true }).waitFor();
@@ -249,17 +247,24 @@ test("#95 retains the original seat and the teacher's locked side as another pap
 
 test("#96 opens during high-speed flow and preserves paused batch progress across views", async () => {
   await withSpecimen("grading-monitor", undefined, async (page, content) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     assert.equal(await content.getAttribute("data-scan-preset"), "concurrent");
     const deck = await expectOwnership(page, "grading-monitor");
     await row(deck, "收卷").getByText("正在扫描", { exact: true }).waitFor();
     await row(deck, "试卷解析").getByText("正在解析", { exact: true }).waitFor();
     await row(deck, "AI 批阅").getByText("正在批阅", { exact: true }).waitFor();
     for (const { phase } of stages) {
-      await deck.locator(`[data-monitor-flow="${phase}"][data-flow-motion="running"] [data-flow-segment="active"]`).waitFor();
+      await deck.locator(`[data-monitor-flow="${phase}"][data-flow-motion="running"] > canvas`).waitFor();
     }
+    const tracks = deck.locator("[data-monitor-flow] > canvas");
+    const pixels = () => tracks.evaluateAll(canvases => canvases.map(canvas => canvas.toDataURL()));
+    const firstFrame = await pixels();
+    await page.waitForFunction(initial => Array.from(document.querySelectorAll(".scan-task-deck [data-monitor-flow] > canvas"))
+      .every((canvas, index) => canvas.toDataURL() !== initial[index]), firstFrame);
     await button(deck, "暂停模拟流水线").press("Enter");
     await button(deck, "继续模拟流水线").waitFor();
     const paused = await deckSnapshot(deck);
+    const pausedFrame = await pixels();
     assert.ok(paused[0].value >= 6 && paused[0].value < 12);
     assert.ok(paused[1].value >= 4 && paused[1].value <= paused[0].value);
     assert.ok(paused[2].value >= 2 && paused[2].value <= paused[1].value);
@@ -275,6 +280,7 @@ test("#96 opens during high-speed flow and preserves paused batch progress acros
     await others.and(focus(page)).waitFor();
     await page.waitForTimeout(2300);
     assert.deepEqual(await deckSnapshot(deck), paused);
+    assert.deepEqual(await pixels(), pausedFrame, "pause holds the exact optical frame on all three tracks");
     const papers = await page.evaluate(() => performance.getEntriesByType("resource")
       .map(entry => new URL(entry.name).pathname).filter(path => /\/student-\d{2}-(front|back).*\.jpg$/.test(path)));
     assert.deepEqual(papers, [], "the monitor can run before any paper assets or their URL modules are requested");

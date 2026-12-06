@@ -555,9 +555,9 @@ const classroomQuestionExample: GalleryExample = {
 };
 
 const gradingWorkbench = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading";
-const dotsSources = [demo("teacher-activity-dots"), "apps/gallery/src/teacher-activity-dots.css", "apps/gallery/src/teacher-dots-assets/SOURCE.md"];
 const scanSources = [demo("scan-batch-monitor"), demo("scan-task-deck"), "apps/gallery/src/scan-task-deck.css", demo("teacher-other-scan-tasks"),
-  demo("batch-grading-progress"), "apps/gallery/src/scan-batch-monitor-model.ts", "apps/gallery/src/scan-specimen-navigation.ts", "apps/gallery/src/teacher-scan-specimen.css", ...dotsSources];
+  demo("scan-batch-optical-track"), "apps/gallery/src/scan-batch-optical-track.css", demo("batch-grading-progress"),
+  "apps/gallery/src/scan-batch-monitor-model.ts", "apps/gallery/src/scan-specimen-navigation.ts", "apps/gallery/src/teacher-scan-specimen.css"];
 const teacherMediaExamples: GalleryExample[] = [
   { id: "student-scan", label: "学生答卷扫描卡", sample: demo("teacher-scan-specimen"), href: "./#student-scan",
     exports: specimenProfiles["student-scan"]!.components, implementation: [demo("scan-optical-workspace"), "apps/gallery/src/scan-optical-workspace.css",
@@ -577,7 +577,7 @@ const teacherMediaExamples: GalleryExample[] = [
       { label: "批阅进度", href: `${gradingWorkbench}/next/GradingWorkOverview.tsx` }],
     history: [{ label: "Dots Engine · Radar Circle", href: "https://dotsengine.dev/r/radar-circle.json" }],
     related: [{ label: "查看学生答卷扫描卡", href: "?view=specimen&group=education#student-scan" }],
-    recipes: coss("progress", "badge", "popover", "drawer"), extension: "三条点阵轨道按批次汇总完成、处理中和排队的份数。95 号复用同一监控器，并提供双面原卷核对。" },
+    recipes: coss("progress", "badge", "popover", "drawer"), extension: "光学点阵对照 ole_task_monitor.html，分别呈现收卷扫光、解析闪点和批阅色波。轨道显示批次占比，读数给出准确份数。95 号复用同一监控器并提供双面原卷核对。" },
   { id: "teaching-image", label: "教学配图生成", sample: demo("teacher-image-specimen"), href: "./#teaching-image",
     exports: specimenProfiles["teaching-image"]!.components, aiExports: ["AiTaskStateChip", "AiStateChip"],
     action: "观察折射光路逐步成形，后台精绘时查看原图，放大比较并采用课堂配图。", states: "待生成、光学合成、基础版、后台精绘、双版本、物理校验异常和失败重试。",

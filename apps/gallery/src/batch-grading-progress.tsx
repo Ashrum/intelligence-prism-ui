@@ -14,14 +14,17 @@ export function BatchGradingProgress({ snapshot, onOpenChange }: {
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const { parse, grading } = snapshot.stages;
+  const finished = snapshot.state === "complete";
   const gradingReadout = `已批 ${grading.complete}/${parse.complete} 份`;
 
   return <Drawer position="right" onOpenChange={onOpenChange}>
-    <DrawerTrigger ref={trigger} render={<Button size="sm" variant="link" />}>查看进度</DrawerTrigger>
+    <DrawerTrigger ref={trigger} render={<Button size="sm" variant={finished ? "default" : "link"} />}>
+      {finished ? "查看批阅汇总" : "查看进度"}
+    </DrawerTrigger>
     <DrawerPopup initialFocus={close} finalFocus={trigger}
       className="teacher-scan-drawer motion-reduce:transition-none" data-visual-scope="component">
       <DrawerHeader className="shrink-0 pr-16" allowSelection>
-        <DrawerTitle>AI 批阅进度</DrawerTitle>
+        <DrawerTitle>{finished ? "批阅汇总" : "AI 批阅进度"}</DrawerTitle>
         <DrawerDescription>{scanBatchTaskTitle} · {scanBatchClass}</DrawerDescription>
         <DrawerClose ref={close} render={<Button size="icon-sm" variant="ghost" className="absolute top-4 right-4" />}
           aria-label="关闭批阅进度"><X aria-hidden="true" /></DrawerClose>

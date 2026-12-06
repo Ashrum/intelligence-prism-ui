@@ -1,26 +1,26 @@
-import { Badge, Progress, ProgressTrack, type BadgeProps } from "@ole/ui";
+import { Badge, PrismRulerShell, Progress, ProgressTrack, type BadgeProps } from "@ole/ui";
+import { Plus } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import {
   createScanBatchSnapshot, scanBatchClass, scanBatchTaskTitle,
-  type ScanBatchSnapshot, type ScanBatchStageId, type ScanBatchStageSnapshot,
+  type ScanBatchSnapshot, type ScanBatchStageId,
 } from "./scan-batch-monitor-model";
-import { TeacherActivityDots } from "./teacher-activity-dots";
+import { BatchTrack } from "./scan-batch-optical-track";
 import "./scan-task-deck.css";
 
 const phases = ["receipt", "parse", "grading"] as const;
-const segments = ["complete", "active", "queued", "issues", "blocked", "waiting"] as const;
 const phaseLabels = {
   receipt: {
     name: "收卷", progress: "答卷扫描进度", count: "已收", active: "正在扫描", paused: "收卷已暂停",
-    complete: "收卷完成", waiting: "等待接收", issue: "缺页待核对", activity: "scan-bar",
+    complete: "收卷完成", waiting: "等待接收", issue: "缺页待核对",
   },
   parse: {
     name: "试卷解析", progress: "完整答卷的试卷解析进度", count: "已解析", active: "正在解析", paused: "解析已暂停",
-    complete: "解析完成", waiting: "等待完整答卷", issue: "识别待核对", activity: "radar-circle",
+    complete: "解析完成", waiting: "等待完整答卷", issue: "识别待核对",
   },
   grading: {
     name: "AI 批阅", progress: "可批答卷的批阅进度", count: "已批", active: "正在批阅", paused: "批阅已暂停",
-    complete: "批阅完成", waiting: "等待可批答卷", issue: "批阅待核对", activity: "orbit-circle",
+    complete: "批阅完成", waiting: "等待可批答卷", issue: "批阅待核对",
   },
 } as const;
 
@@ -32,7 +32,7 @@ function getStageStatus(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, pa
   const labels = phaseLabels[phase];
 
   if (stage.issues) {
-    return { label: labels.issue, variant: phase === "receipt" ? "action-required" : "review-recommended" };
+    return { label: labels.issue, variant: "action-required" };
   }
   if (stage.active) {
     return paused ? { label: labels.paused, variant: "outline" } : { label: labels.active, variant: "info" };
@@ -90,31 +90,13 @@ function stageReadout(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, rece
   };
 }
 
-function BatchTrack({ phase, counts, motion }: {
-  phase: ScanBatchStageId;
-  counts: ScanBatchStageSnapshot;
-  motion: "running" | "paused" | "still";
-}) {
-  return <div className="scan-task-deck-track" data-monitor-flow={phase} data-flow-motion={motion}
-    data-flow-complete={counts.total > 0 && counts.complete === counts.total} data-ole-context="dark" aria-hidden="true">
-    {segments.map(segment => counts[segment] > 0 && (
-      <span key={segment} className="scan-task-deck-segment" data-flow-segment={segment}
-        style={{ flexGrow: counts[segment] }}>
-        {segment === "active" && motion !== "still" && <span className="scan-task-deck-flow-head">
-          <TeacherActivityDots pattern={phaseLabels[phase].activity} />
-        </span>}
-      </span>
-    ))}
-  </div>;
-}
-
 const miniatureSnapshot = createScanBatchSnapshot("concurrent", 12);
 
 export function ScanTaskDeckMiniature() {
   return <div className="scan-task-deck-miniature" aria-hidden="true">
     {phases.map(phase => <div className="scan-task-deck-miniature-row" key={phase}>
       <span>{phaseLabels[phase].name}</span>
-      <BatchTrack phase={phase} counts={miniatureSnapshot.stages[phase]} motion="still" />
+      <BatchTrack phase={phase} counts={miniatureSnapshot.stages[phase]} motion="still" compact />
     </div>)}
   </div>;
 }
@@ -128,42 +110,55 @@ export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstima
   const heading = useId();
 
   return <section className="scan-task-deck" aria-labelledby={heading} data-monitor-state={snapshot.state}>
-    <header className="scan-task-deck-header">
-      <div>
-        <div className="scan-task-deck-title">
-          <h2 id={heading}>任务监控</h2>
-          <Badge variant="outline" size="sm">画廊模拟</Badge>
+    {["top-left", "top-right", "bottom-left", "bottom-right"].map(corner =>
+      <Plus aria-hidden="true" className="scan-task-deck-register" data-corner={corner} key={corner} />)}
+    <PrismRulerShell appearance="paper" className="scan-task-deck-sheet">
+      <header className="scan-task-deck-header">
+        <div>
+          <div className="scan-task-deck-title">
+            <h2 id={heading}>任务监控</h2>
+            <Badge variant="outline">画廊模拟</Badge>
+          </div>
+          <p>{scanBatchTaskTitle} · {scanBatchClass} · 应收 {snapshot.stages.receipt.total} 份</p>
         </div>
-        <p>{scanBatchTaskTitle} · {scanBatchClass} · 应收 {snapshot.stages.receipt.total} 份</p>
+        <div className="scan-task-deck-header-actions">{scanAction}</div>
+      </header>
+      <div className="scan-task-deck-axis" aria-hidden="true">
+        <span>处理阶段</span>
+        <div className="scan-task-deck-scale">
+          {[0, 25, 50, 75, 100].map(value => <span key={value}>{value}%</span>)}
+        </div>
+        <span>批次占比（约）</span>
       </div>
-      <div className="scan-task-deck-header-actions">{scanAction}</div>
-    </header>
-    {phases.map(phase => {
-      const labels = phaseLabels[phase];
-      const counts = snapshot.stages[phase];
-      const paused = snapshot.flowPaused || (phase === "receipt" && snapshot.scanMode === "paused");
-      const motion = !counts.active ? "still" : paused ? "paused" : "running";
-      const status = getStageStatus(snapshot, phase, paused);
-      const { value, eligible, details, upstream } = stageReadout(snapshot, phase, receiptEstimateSeconds);
-      const count = `${labels.count} ${value}/${eligible} 份`;
-      const detail = details.filter(Boolean).join(" · ");
+      {phases.map(phase => {
+        const labels = phaseLabels[phase];
+        const counts = snapshot.stages[phase];
+        const paused = snapshot.flowPaused || (phase === "receipt" && snapshot.scanMode === "paused");
+        const motion = paused ? "paused" : counts.active || counts.issues ? "running" : "still";
+        const status = getStageStatus(snapshot, phase, paused);
+        const { value, eligible, details, upstream } = stageReadout(snapshot, phase, receiptEstimateSeconds);
+        const count = `${labels.count} ${value}/${eligible} 份`;
+        const detail = details.filter(Boolean).join(" · ");
 
-      return <div className="scan-task-deck-row" key={phase} role="group" aria-label={labels.name} data-monitor-stage={phase}>
-        <div className="scan-task-deck-stage">
-          <strong>{labels.name}</strong>
-          <Badge variant={status.variant} size="sm">{status.label}</Badge>
-        </div>
-        <div className="scan-task-deck-readout">
-          <strong>{count}</strong>
-          {detail && <span>{detail}</span>}
-          {upstream && <Badge variant="outline" size="sm">{upstream}</Badge>}
-        </div>
-        <Progress className="sr-only w-px" value={value} max={eligible || 1} aria-label={labels.progress} aria-valuetext={count}>
-          <ProgressTrack />
-        </Progress>
-        <BatchTrack phase={phase} counts={counts} motion={motion} />
-        {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
-      </div>;
-    })}
+        return <div className="scan-task-deck-row" key={phase} role="group" aria-label={labels.name} data-monitor-stage={phase}>
+          <div className="scan-task-deck-stage">
+            <strong>{labels.name}</strong>
+            <Badge variant={status.variant} data-stage-status={status.variant}>
+              <i aria-hidden="true" />{status.label}
+            </Badge>
+          </div>
+          <div className="scan-task-deck-readout">
+            <strong>{count}</strong>
+            {detail && <span>{detail}</span>}
+            {upstream && <Badge variant="outline" size="sm">{upstream}</Badge>}
+          </div>
+          <Progress className="sr-only w-px" value={value} max={eligible || 1} aria-label={labels.progress} aria-valuetext={count}>
+            <ProgressTrack />
+          </Progress>
+          <BatchTrack phase={phase} counts={counts} motion={motion} settled={snapshot.state === "complete"} />
+          {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
+        </div>;
+      })}
+    </PrismRulerShell>
   </section>;
 }

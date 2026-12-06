@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { ScanBatchMonitor } from "./scan-batch-monitor";
 import {
   advanceScanBatch, createScanBatchSnapshot, hasActiveScanBatchWork, scanBatchPreset,
@@ -9,14 +9,13 @@ import { openBatchReceipts, readBatchMonitorHandoff, saveBatchMonitorHandoff } f
 import "./teacher-scan-specimen.css";
 
 const tickOrder: readonly ScanBatchStageId[] = ["grading", "parse", "receipt"];
-const stageDelayMs = 260;
+const batchIntervalMs = 1350;
 const replayDelayMs = 2200;
 
 function MonitorScene({ preset }: { preset: ScanBatchPreset }) {
   const [snapshot, setSnapshot] = useState(() => readBatchMonitorHandoff(preset) ?? createScanBatchSnapshot(preset));
   const [visible, setVisible] = useState(() => document.visibilityState === "visible");
   const [gradingOpen, setGradingOpen] = useState(false);
-  const tick = useRef(0);
   const concurrent = preset === "concurrent";
   const advancing = visible && hasActiveScanBatchWork(snapshot);
   const replaying = visible && concurrent && snapshot.state === "complete" && !snapshot.flowPaused && !gradingOpen;
@@ -35,10 +34,8 @@ function MonitorScene({ preset }: { preset: ScanBatchPreset }) {
     if (!advancing) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      const stage = tickOrder[tick.current]!;
-      tick.current = (tick.current + 1) % tickOrder.length;
-      setSnapshot(current => advanceScanBatch(current, stage));
-    }, stageDelayMs);
+      setSnapshot(current => tickOrder.reduce(advanceScanBatch, current));
+    }, batchIntervalMs);
     return () => window.clearInterval(timer);
   }, [advancing]);
 
@@ -46,7 +43,6 @@ function MonitorScene({ preset }: { preset: ScanBatchPreset }) {
     if (!replaying) return;
     const timer = window.setTimeout(() => {
       if (document.visibilityState !== "visible") return;
-      tick.current = 0;
       setSnapshot(current => current.state === "complete" && !current.flowPaused
         ? createScanBatchSnapshot("concurrent", current.stages.receipt.total, current.round + 1) : current);
     }, replayDelayMs);
