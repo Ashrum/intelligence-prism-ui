@@ -83,3 +83,18 @@
   padding-inline-start: var(--ole-spacing-20);
   list-style-type: disc;
 }
+
+@media (min-width: 64rem) {
+  .project-chat :is(.project-response, .project-evidence-review, .project-processing-record) {
+    max-inline-size: var(--project-chat-reading-width);
+  }
+
+  .project-chat .project-response > h2 {
+    margin-block-end: var(--ole-spacing-4);
+    text-wrap: balance;
+  }
+
+  .project-chat .project-response [data-slot="ai-evidence-trigger"] {
+    vertical-align: middle;
+  }
+}

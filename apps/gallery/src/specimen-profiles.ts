@@ -141,14 +141,15 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-question-basket": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "AiStateChip", "Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "InlineCitation",
+      "AiStateChip", "Button", "Card", "Checkbox", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Empty",
+      "DrawerChannelHost", "InlineCitation",
       "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "SplitReviewPane",
     ],
   },
   "ai-paper-versions": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "Button", "Confirmation", "InlineCitation", "Message", "SplitReviewPane",
+      "Button", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Confirmation", "InlineCitation", "Message", "SplitReviewPane",
     ],
   },
   "ai-work-surface": {

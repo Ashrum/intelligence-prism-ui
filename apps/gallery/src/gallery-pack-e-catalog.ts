@@ -188,20 +188,20 @@ const messageExamples = [
 
 const workSurfaceExamples = [
   {
-    id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
-    aiExports: ["InlineCitation", "AiStateChip"], action: "从题卡加入题篮、核对题数和分值，打开完整题目、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
+    id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["Button", "Card", "Checkbox", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Empty", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
+    aiExports: ["InlineCitation", "AiStateChip"], action: "从题卡加入题篮、核对题数和分值，打开完整题目并展开答案与解析、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
     history: [{ label: "加入状态交互参考 · Opensource UI", href: "https://opensourceui.in/components/add-to-cart-button" }],
     states: "空篮、全选、部分选择、题版失效、总分与按题数统计的难度分布、详情返回保留选集并回焦",
     implementation: ["apps/gallery/src/pack-e-paper-statistics.ts", shared("layout/drawer-channel"), shared("layout/pilot-assets"), ...aiSource],
-    recipes: [citation, coss("checkbox"), coss("select")], hosts: [basket, host("工作台篮体与难度图例", "papers/PapersBasketBody.tsx#L24")],
+    recipes: [citation, coss("checkbox"), coss("select"), coss("collapsible")], hosts: [basket, host("工作台篮体与难度图例", "papers/PapersBasketBody.tsx#L24")],
     fidelity: simulated, extension: "两张题卡与篮窗共享一份题篮。同一题只能加入一次，移出后恢复加入按钮；编排仅包含勾选的有效题目。",
     related: [documentDemo, related("固定版与编排", interactive("ai-paper-versions"))],
   },
   {
-    id: "ai-paper-versions", label: "试卷编排、固定版本与相邻题导航", sample: demo("pack-e-paper"), exports: ["Button", "PortalScope", "SplitReviewPane"],
-    aiExports: ["Confirmation", "InlineCitation", "Message"], action: "调序、确认保存 V1 或 V2、仅重试关联、从原消息重开原版、查看相邻题",
+    id: "ai-paper-versions", label: "试卷编排、固定版本与相邻题导航", sample: demo("pack-e-paper"), exports: ["Button", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "PortalScope", "SplitReviewPane"],
+    aiExports: ["Confirmation", "InlineCitation", "Message"], action: "调序、确认保存 V1 或 V2、仅重试关联、从原消息重开原版、查看相邻题及其答案与解析",
     states: "上下移边界、快照保存与会话关联分别回执、关联失败、同层切题",
-    implementation: [...aiSource, ...splitSource], recipes: [confirmation, citation, coss("button")], hosts: [paper, host("工作台固定题单", `${agent}/FixedPaperQuestions.tsx#L5`)],
+    implementation: [...aiSource, ...splitSource], recipes: [confirmation, citation, coss("button"), coss("collapsible")], hosts: [paper, host("工作台固定题单", `${agent}/FixedPaperQuestions.tsx#L5`)],
     fidelity: simulated, extension: "版本和关联在合成端口内独立计数，工作台负责正式试卷与会话记录。",
     related: [related("表单与离开守卫", "?fixture=form"), documentDemo],
   },

@@ -1,26 +1,31 @@
 import {
-  Badge, Button, Card, Checkbox,
+  Button, Card, Checkbox, Collapsible, CollapsiblePanel, CollapsibleTrigger,
   DrawerChannelHost, DrawerChannelProvider, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle,
   SplitReviewPane, useBasketDrawer, useDrawerChannel,
 } from "@ole/ui";
 import { AiStateChip, Confirmation, InlineCitation, Message } from "@ole/ui/ai";
-import { Check, Plus, ShoppingBasket } from "lucide-react";
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { Check, ChevronDown, ChevronRight, Plus, ShoppingBasket } from "lucide-react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls, useNextFrame } from "./gallery-sandbox";
 import { questionDifficultyDistribution } from "./pack-e-paper-statistics";
 import { PreviewToolbar, PreviewToolbarPager } from "./preview-toolbar";
+import "./pack-e-question-content.css";
 
 const questions = [
   {
     id: "q-axis", title: "图像上的截距", points: 4, level: "基础",
     prompt: "直线经过 A（0，2）与 B（2，4），它与纵轴交点的纵坐标是多少？",
     options: ["0", "1", "2", "4"],
+    answerIndex: 2,
+    explanation: "纵轴上的点横坐标为 0。A 点的横坐标为 0，且在这条直线上，因此交点就是 A（0，2），纵坐标为 2。",
   },
   {
     id: "q-trend", title: "解释坐标变化", points: 6, level: "巩固",
     prompt: "一条直线经过 A（1，2）与 B（3，6）。横坐标每增加 1，纵坐标增加多少？",
     options: ["1", "2", "3", "4"],
+    answerIndex: 1,
+    explanation: "从 A 到 B，横坐标增加 3 − 1 = 2，纵坐标增加 6 − 2 = 4。这条直线的变化率为 4 ÷ 2 = 2，所以横坐标每增加 1，纵坐标增加 2。",
   },
 ] as const;
 type Question = typeof questions[number];
@@ -32,12 +37,45 @@ const classes = { class2: "初二（2）班", class3: "初二（3）班" };
 const basketId = "gallery-question-basket";
 const levelColor = { 基础: "var(--ole-chart-categorical-series-1)", 巩固: "var(--ole-chart-categorical-series-2)" };
 
-function QuestionContent({ question, compact = false }: { question: Question; compact?: boolean }) {
-  return <div className="agent-reading grid gap-2">
-    <p>{question.prompt}</p>
-    <ol className={compact ? "grid grid-cols-2 gap-x-6 gap-y-1 list-[upper-alpha] ps-6 text-sm" : "list-[upper-alpha] ps-6"}>
-      {question.options.map((option) => <li className="tabular-nums" key={option}>{option}</li>)}
+const optionLetters = ["A", "B", "C", "D"] as const;
+
+function QuestionContent({ question, heading, revealAnswer = false }: {
+  question: Question;
+  heading?: ReactNode;
+  revealAnswer?: boolean;
+}) {
+  const compactOptions = question.options.every((option) => option.length <= 3);
+
+  return <div className="gallery-question-content grid min-w-0 gap-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      {heading}
+      <div className="flex flex-wrap items-center gap-2 text-ui-meta text-muted-foreground">
+        <span>{question.level}</span>
+        <span className="tabular-nums">{question.points} 分</span>
+      </div>
+    </div>
+    <p className="gallery-question-prompt text-ui-title">{question.prompt}</p>
+    <ol type="A" aria-label="选项" className="gallery-question-options text-read-body tabular-nums"
+      data-compact={compactOptions || undefined}>
+      {question.options.map((option) => <li key={option}>{option}</li>)}
     </ol>
+    {revealAnswer && <Collapsible key={question.id} className="gallery-question-solution grid gap-2">
+      <CollapsibleTrigger render={<Button size="sm" variant="ghost" className="gallery-question-solution-trigger -ms-2 w-fit" />}>
+        答案与解析<ChevronDown aria-hidden="true" />
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <dl className="grid gap-3 rounded-lg bg-muted px-4 py-3 text-read-body">
+          <div>
+            <dt className="text-ui-meta text-muted-foreground">标准答案</dt>
+            <dd className="font-medium text-success-foreground tabular-nums">{optionLetters[question.answerIndex]}. {question.options[question.answerIndex]}</dd>
+          </div>
+          <div>
+            <dt className="text-ui-meta text-muted-foreground">答案解析</dt>
+            <dd>{question.explanation}</dd>
+          </div>
+        </dl>
+      </CollapsiblePanel>
+    </Collapsible>}
   </div>;
 }
 
@@ -47,8 +85,7 @@ function BasketAddButton({ added, questionTitle, onAdd }: {
   onAdd: () => void;
 }) {
   const label = added ? "已加入题篮" : "加入题篮";
-  return <Button size="sm" variant={added ? "outline" : "default"}
-    className="min-w-32 aria-disabled:not-data-loading:border-success-border aria-disabled:not-data-loading:bg-success aria-disabled:not-data-loading:text-success-foreground"
+  return <Button size="sm" variant={added ? "ghost" : "outline"}
     aria-label={questionTitle ? `${label}：${questionTitle}` : undefined}
     aria-disabled={added || undefined} data-basket-state={added ? "added" : "available"}
     onClick={added ? undefined : onAdd}>
@@ -126,8 +163,8 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
       { focusTarget: () => trigger });
   }
 
-  return <Card render={<section />} aria-labelledby={titleId}
-    className="@container mx-auto w-full min-w-0 max-w-2xl rounded-(--ole-radius-floating) border-border" data-stage-specimen="">
+  return <div className="gallery-question-stage"><Card render={<section />} aria-labelledby={titleId}
+    className="gallery-question-basket mx-auto min-w-0 rounded-(--ole-radius-floating) border-border" data-stage-specimen="">
     <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4">
       <div>
         <h3 id={titleId} className="text-ui-title font-semibold">一次函数选题</h3>
@@ -148,21 +185,15 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
     </SandboxControls>}
     <div className="min-w-0">
       <SplitReviewPane mode={detail ? "secondary" : "primary"}
-        primary={<div className="min-w-0">
-          <div className="grid min-w-0 divide-y divide-border @lg:grid-cols-2 @lg:divide-x @lg:divide-y-0">
-            {questions.map((question) => <article key={question.id} className="flex min-w-0 flex-col gap-3 px-3 py-3 sm:px-4">
-              <header className="grid min-w-0 gap-1">
-                <h4>
-                  <InlineCitation className="-ms-1 min-h-7 justify-start border-transparent bg-transparent px-1 text-start text-ui-body font-semibold hover:underline"
-                    label={question.title} ref={(element) => { messageLink.current[question.id] = element; }}
-                    onOpen={() => openQuestion(question)} />
-                </h4>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">{question.level}</Badge>
-                  <span className="text-ui-meta text-muted-foreground tabular-nums">{question.points} 分</span>
-                </div>
-              </header>
-              <QuestionContent compact question={question} />
+        primary={!detail && <div className="min-w-0">
+          <div className="gallery-question-basket-list grid min-w-0">
+            {questions.map((question) => <article key={question.id} className="gallery-question-card flex min-w-0 flex-col gap-3">
+              <QuestionContent question={question} heading={<h4 className="min-w-0 flex-1">
+                <InlineCitation className="-ms-1 min-h-7 w-max max-w-full justify-start border-transparent bg-transparent px-1 text-start text-ui-body font-medium hover:underline"
+                  label={<><span className="min-w-0 wrap-anywhere">{question.title}</span><ChevronRight aria-hidden="true" /></>}
+                  ref={(element) => { messageLink.current[question.id] = element; }}
+                  onOpen={() => openQuestion(question)} />
+              </h4>} />
               <footer className="mt-auto pt-1">
                 {isAvailable(question.id) ? <BasketAddButton questionTitle={question.title} added={inBasket(question.id)}
                   onAdd={() => add(question.id)} /> : <AiStateChip tone="warning">题版失效</AiStateChip>}
@@ -171,7 +202,7 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
           </div>
           {receipt && <p role="status" className="border-t border-border px-3 py-2.5 text-sm sm:px-4">{receipt}</p>}
         </div>}
-        secondary={detail && <section className="grid min-w-0 gap-3 px-3 py-3 sm:px-4" aria-label="题目详情">
+        secondary={detail && <section className="gallery-question-card grid min-w-0 gap-3" aria-label="题目详情">
           <header className="agent-controls justify-between gap-3">
             <h4 ref={heading} tabIndex={-1} className="text-ui-body font-semibold">{detail.title}</h4>
             <Button size="sm" variant="outline" onClick={() => {
@@ -181,13 +212,18 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
             }}>返回原消息</Button>
           </header>
           {isAvailable(detail.id) ? <>
-            <QuestionContent compact question={detail} />
+            <QuestionContent question={detail} revealAnswer />
             <footer className="pt-1"><BasketAddButton added={inBasket(detail.id)} onAdd={() => add(detail.id)} /></footer>
           </> : <p role="status">该固定题版已失效。请先核对当前可用题版。</p>}
         </section>} />
     </div>
     <DrawerChannelHost closeLabel="关闭题篮" backLabel="返回题篮" returnFocus={() => basketTrigger.current} renderView={(view) => {
-      if (view.id !== basketId) return <div className="grid gap-3 p-4"><QuestionContent question={findQuestion(view.id as QuestionId)} /></div>;
+      if (view.id !== basketId) {
+        const question = findQuestion(view.id as QuestionId);
+        return <div className="p-4">{isAvailable(question.id) ?
+          <QuestionContent question={question} revealAnswer /> :
+          <p role="status">该固定题版已失效。请先核对当前可用题版。</p>}</div>;
+      }
       return <div className="grid gap-3 p-4">
         {items.length === 0 ? <Empty>
           <EmptyHeader>
@@ -255,7 +291,7 @@ export function QuestionBasketExample({ preset = "empty", showVersionControl = t
         }}>进入编排</Button>
       </div>
     </div>} />
-  </Card>;
+  </Card></div>;
 }
 
 type FixedVersion = { number: number; order: readonly QuestionId[]; linked: boolean };
@@ -374,7 +410,7 @@ export function PaperVersionsExample() {
           </header>
           {activeQuestion && questionIndex !== undefined ? <>
             <div id={questionContentId}>
-              <QuestionContent question={activeQuestion} />
+              <QuestionContent question={activeQuestion} revealAnswer />
             </div>
             <PreviewToolbar label="固定试卷工具栏" orientation="horizontal">
               <PreviewToolbarPager groupLabel="相邻题导航" previousLabel="上一题" nextLabel="下一题"
