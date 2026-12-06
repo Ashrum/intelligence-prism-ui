@@ -88,6 +88,7 @@ function makeMessage(intent: ComposerSubmitIntent, draft: ComposerDraft): Readab
 }
 
 const teachingReply = "先从图像上找出两个格点，计算纵向变化和横向变化的比值。让学生分别写出两条直线的斜率，再比较哪一条上升更快。";
+const followUpExample = "再补一道比较两条直线斜率的离堂题。";
 
 function newExchange(dispatch: Dispatch, room: Conversation, acceptedAt: number): Exchange {
   return {
@@ -120,10 +121,12 @@ export function newConversation(session: TeachingSession, state: string, workspa
   const intent = captureComposerSubmission(snapshot, "initial-submission", {
     selection: { modelId: "basic", thinking: true, effortId: "quick", toolIds: [], responseStyleId: "concise" },
   });
-  const exchange = newExchange({ intent, snapshot, options: localInputOptions(intent.options), preset: "teaching", automatic: true }, conversation, Date.now());
-  return {
+  const now = Date.now();
+  const exchange = newExchange({ intent, snapshot, options: localInputOptions(intent.options), preset: "teaching", automatic: true }, conversation, now);
+  const nextDraft = { ...newTeachingDraft(session, "next"), revision: 1 };
+  const started: Conversation = {
     ...conversation,
-    workspace: { activeDraft: "next", drafts: { next: { ...newTeachingDraft(session, "next"), revision: 1 } } },
+    workspace: { activeDraft: "next", drafts: { next: nextDraft } },
     receipt: { status: "accepted", identity: intent.identity },
     acceptedReceipt: { status: "accepted", identity: intent.identity },
     exchanges: [{
@@ -131,6 +134,13 @@ export function newConversation(session: TeachingSession, state: string, workspa
       generation: state === "streaming" ? "running" : "completed", holdOpen: state === "streaming",
     }],
   };
+  if (state === "sent") return started;
+  const followUp: ComposerDraft = { ...nextDraft, parts: [{ type: "text", text: followUpExample }] };
+  const followUpIntent = captureComposerSubmission(followUp, "initial-queued-submission", { selection: storedOptions(started).request });
+  const queued = submitToConversation({
+    ...started, workspace: { ...started.workspace, drafts: { next: followUp } },
+  }, followUpIntent, now);
+  return { ...queued, notice: undefined };
 }
 
 export function changeTeachingDraft(room: Conversation, id: string, update: (draft: ComposerDraft) => ComposerDraft): Conversation {
@@ -291,8 +301,20 @@ export function changeTeachingHistory(room: Conversation, action: "clear" | "com
   };
 }
 
-export function cancelTeachingSubmission(room: Conversation, pending: Pending): Conversation {
-  const current = room.pending.find((item) => matchesPending(item, pending.intent.identity));
+export function sendQueuedTeachingSubmission(room: Conversation, id: string, now: number): Conversation {
+  const selected = room.pending.find(({ intent, phase }) => intent.identity.submissionId === id && phase === "queued");
+  if (!selected || room.pending.some(({ phase }) => phase === "waiting")) return room;
+  const last = room.exchanges.at(-1);
+  const exchanges: Conversation["exchanges"] = last?.generation === "running" || last?.generation === "stopping"
+    ? [...room.exchanges.slice(0, -1), { ...last, generation: "stopped" }] : room.exchanges;
+  return advanceTeachingConversation({
+    ...room, exchanges, pending: [selected, ...room.pending.filter((item) => item !== selected)],
+    notice: { text: selected.automatic ? "正在发送…" : "已交接原提交，等待回执" },
+  }, now);
+}
+
+export function cancelTeachingSubmission(room: Conversation, submissionId: string): Conversation {
+  const current = room.pending.find(({ intent }) => intent.identity.submissionId === submissionId);
   if (current?.phase !== "queued") return room;
   const { intent } = current;
   const id = `edit-cancelled-${intent.identity.submissionId}`;

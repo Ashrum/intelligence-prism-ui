@@ -100,31 +100,13 @@
   gap: var(--ole-spacing-8);
 }
 
-.b-teaching-queue,
 .b-teaching-settings {
   display: grid;
   gap: var(--ole-spacing-8);
   margin-block-start: var(--ole-spacing-8);
 }
 
-.b-teaching-queue li {
-  display: flex;
-  min-inline-size: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ole-spacing-8);
-  padding-inline: var(--ole-spacing-8);
-  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
-}
-
-.b-teaching-queue-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .b-teaching-notice,
-.b-teaching-queue,
 .b-teaching-summary,
 .b-teaching-demo-note {
   font-size: var(--ole-typography-scale-reading-body-font-size);

@@ -410,7 +410,7 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   await visible(trigger);
   assert.equal(await page.getByRole("radiogroup", { name: "模型", exact: true }).count(), 0);
   assert.equal(await button(page, "Thinking").count(), 0);
-  assert.equal(await button(page, "推理档位").count(), 0);
+  assert.equal(await page.getByRole("radiogroup", { name: "推理档位", exact: true }).count(), 0);
   await editor.fill("保留的正文 /model");
   await visible(options.getByRole("option", { name: "切换模型", exact: true }));
   await editor.press("Enter");
@@ -424,19 +424,22 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   await visible(analysis.and(page.locator('[aria-checked="true"]:focus')));
   await visible(panel);
   assert.ok(await panel.getByRole("switch", { name: "Thinking", exact: true }).isChecked());
-  assert.equal(await panel.getByRole("switch", { name: "自适应思考", exact: true }).count(), 0);
-  const effort = button(panel, "推理档位");
-  await effort.press("Enter");
-  const effortPanel = page.getByRole("dialog", { name: "推理档位", exact: true });
-  await visible(effortPanel.getByRole("switch", { name: "自适应思考", exact: true }));
-  await page.keyboard.press("Escape");
-  await effortPanel.waitFor({ state: "hidden" });
-  await visible(effort.and(page.locator(":focus")));
+  const effort = panel.getByRole("radiogroup", { name: "推理档位", exact: true });
+  const adaptive = effort.getByRole("radio", { name: "自适应", exact: true });
+  assert.ok(await adaptive.isChecked());
+  const deep = effort.getByRole("radio", { name: "深入", exact: true });
+  assert.ok(await deep.isEnabled());
+  assert.equal(await page.getByRole("dialog", { name: "推理档位", exact: true }).count(), 0);
+  await adaptive.press("ArrowRight");
+  const balanced = effort.getByRole("radio", { name: "均衡", exact: true });
+  await visible(balanced.and(page.locator('[aria-checked="true"]:focus')));
+  await balanced.press("ArrowRight");
+  assert.ok(await deep.isChecked());
   assert.equal(await editor.textContent(), beforeModelChange);
   await page.keyboard.press("Escape");
   await panel.waitFor({ state: "hidden" });
   await visible(trigger.and(page.locator(":focus")));
-  assert.equal((await trigger.innerText()).trim(), "分析演示");
+  assert.equal((await trigger.innerText()).replace(/\s+/gu, ""), "分析演示·深入");
   assert.equal(await editor.textContent(), beforeModelChange);
   assert.equal(await page.locator('[data-teaching-conversation] [data-attachment-count]').count(), 0);
 }));
@@ -453,6 +456,34 @@ test("detailed suggestions fit 320px and accept a touch selection", { skip: !gal
   await row.tap();
   assert.match(await editor.textContent(), /周三活动安排 · v2/);
 }, 320, true));
+
+test("streaming queue sends the selected follow-up and recovers a removed draft", { skip: !gallery }, () => scenario(async (page) => {
+  await teaching(page, "streaming");
+  const editor = input(page);
+  const band = page.locator('[data-slot="composer-queue-band"]');
+  const followUp = "请补一份学生自评表。";
+  const seededFollowUp = "再补一道比较两条直线斜率的离堂题。";
+  await visible(band.getByText(seededFollowUp, { exact: true }));
+  await editor.fill(followUp);
+  await button(page, "加入待发").press("Enter");
+  await visible(band.getByText("排队中 (2)", { exact: true }));
+  assert.equal(await editor.textContent(), "");
+  const remaining = band.getByRole("list", { name: "其余待发消息", exact: true });
+  await button(band, "其余 1 条待发消息").press("Enter");
+  const nextDraft = "这份下一稿还没有发送。";
+  await editor.fill(nextDraft);
+  await button(remaining, "立即发送").press("Enter");
+  const conversation = page.locator('[data-teaching-conversation]');
+  await visible(conversation.getByText(followUp, { exact: true }));
+  assert.equal(await conversation.getByText(seededFollowUp, { exact: true }).count(), 0);
+  assert.equal(await editor.textContent(), nextDraft);
+  await button(band, "移除待发消息").press("Enter");
+  await band.waitFor({ state: "hidden" });
+  await button(page, "恢复已取消稿").press("Enter");
+  assert.equal(await editor.textContent(), seededFollowUp);
+  await button(page, "返回下一稿").press("Enter");
+  assert.equal(await editor.textContent(), nextDraft);
+}));
 
 test("controlled teaching demo retries both failed attachments; text-only waits for receipt and emits zero attachments", { skip: !gallery }, () => scenario(async (page) => {
   await teaching(page, "attachment-error");

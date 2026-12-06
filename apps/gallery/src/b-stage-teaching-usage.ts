@@ -143,7 +143,8 @@ export function teachingUsage(
         sourceLabel: onlinePrice.model + " 北京区参考价",
         detail: "按 OLE 工作台的 " + onlinePrice.model + " 北京区参考价折算（人民币／百万 Token）。" +
           "输入 " + onlinePrice.input + "、输出 " + onlinePrice.output + "、缓存命中 " + onlinePrice.cached +
-          "。演示用量按文字和附件名称估算。",
+          "。费用 = [(输入 − 缓存命中) × 输入单价 + 缓存命中 × 缓存单价 + 输出 × 输出单价] ÷ 1,000,000。" +
+          "演示用量按文字和附件名称估算。",
       },
     },
   };

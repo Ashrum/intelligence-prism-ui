@@ -2,7 +2,6 @@
 
 import { Eye } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
-import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from "../coss/dialog.js";
@@ -28,11 +27,11 @@ function previewKind(file: File): PreviewKind {
 
 type Resource = { file: File; url?: string; text?: string; failed?: boolean };
 
-export const attachmentTileClassName = "relative isolate flex h-30 w-30 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-colors hover:border-input focus-within:border-input motion-reduce:transition-none";
-export const attachmentTileTriggerClassName = "h-auto min-h-0 min-w-0 flex-1 justify-start rounded-[inherit] px-(--ole-spacing-8) py-(--ole-spacing-6) text-start whitespace-normal pointer-coarse:py-1";
+export const attachmentTileClassName = "group/attachment relative isolate flex h-21 w-44 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-colors hover:border-input focus-within:border-input motion-reduce:transition-none";
+export const attachmentTileTriggerClassName = "h-auto min-h-0 min-w-0 flex-1 justify-start rounded-[inherit] border-0 px-(--ole-spacing-8) pe-5 py-0 text-start whitespace-normal";
 
 // Adapted from Open Claude UI AttachmentCard (MIT): keep the opening of the filename and its visible extension.
-function splitAttachmentName(fileName: string, maxLength = 14) {
+function splitAttachmentName(fileName: string, maxLength = 18) {
   const dot = fileName.lastIndexOf(".");
   const suffix = dot > 0 && dot < fileName.length - 1 ? fileName.slice(dot) : "";
   const stem = Array.from(suffix ? fileName.slice(0, dot) : fileName);
@@ -71,14 +70,11 @@ export function AttachmentTileContents({ name, file, detail, describedBy }: {
   const type = suffix ? suffix.slice(1, 5).toUpperCase() : "FILE";
   const size = file ? attachmentSize(file.size) : undefined;
   const metadata = [size, size !== detail ? detail : undefined].filter(Boolean).join(" · ");
-  return <span data-slot="attachment-tile-content" className="flex min-w-0 flex-1 flex-col justify-between gap-(--ole-spacing-4)">
-    <span className="relative block min-h-6 pointer-coarse:min-h-9">
-      {url && <img src={url} alt="" data-slot="attachment-thumbnail" className="block h-7 w-full rounded-md object-cover pointer-coarse:h-6"
-        onError={() => setThumbnail(undefined)} />}
-      <Badge variant={url ? "outline" : "secondary"} size="sm"
-        className={cn("font-mono", url && "absolute start-1 top-1")} aria-hidden="true">{type}</Badge>
-    </span>
-    <span className="block min-w-0">
+  return <span data-slot="attachment-tile-content" className="flex min-w-0 flex-1 items-start gap-(--ole-spacing-6) self-stretch pt-1">
+    {url ? <img src={url} alt="" data-slot="attachment-thumbnail" className="block size-8 shrink-0 rounded-md object-cover"
+      onError={() => setThumbnail(undefined)} /> : <Badge variant="secondary" size="sm"
+      className="shrink-0 font-mono" aria-hidden="true">{type}</Badge>}
+    <span className="block min-w-0 flex-1">
       <span className="sr-only">{name}</span>
       <span data-slot="attachment-tile-filename" className="flex min-w-0 text-xs" title={file ? undefined : name} aria-hidden="true">
         <span className="truncate">{head}</span>

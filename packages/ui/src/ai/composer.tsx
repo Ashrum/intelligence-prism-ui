@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Square, SquareTerminal, X } from "lucide-react";
+import { ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Square, SquareTerminal, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Kbd } from "../coss/kbd.js";
 import { Popover, PopoverClose, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
@@ -37,6 +38,11 @@ export interface ComposerCommand {
 }
 
 export type ComposerChangeReason = ComposerChangeDetails["reason"];
+
+export interface ComposerQueuedMessage {
+  id: string;
+  text: string;
+}
 
 const defaultLabels = {
   input: "消息",
@@ -106,6 +112,10 @@ export interface ComposerProps {
   submitContent?: ReactNode;
   /** Reuse the primary action to stop a running generation while the editor can draft or queue the next message. */
   activeGeneration?: { onStop: () => void; stopping?: boolean; queueLabel?: string };
+  /** Read-only queue for the active draft's conversation. The host owns delivery and removal. */
+  queuedMessages?: readonly ComposerQueuedMessage[];
+  onSendQueuedMessage?: (message: ComposerQueuedMessage) => void;
+  onRemoveQueuedMessage?: (message: ComposerQueuedMessage) => void;
   pasteAsFileThreshold?: number;
   /** Use attachment tiles above the editor and the conversation input surface. */
   appearance?: "conversation";
@@ -148,11 +158,13 @@ export function ComposerSurface({
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
   renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, appearance, maxInputHeight, onEscape, renderSubmit, submitContent, activeGeneration,
+  queuedMessages, onSendQueuedMessage, onRemoveQueuedMessage,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
   const showInternalFeedback = submissionFeedback === "internal";
   const statusId = useId();
   const editorId = useId();
+  const form = useRef<HTMLFormElement>(null);
   const textOnlyDescription = useId();
   const replacementInput = useRef<HTMLInputElement>(null);
   const replacementId = useRef<string | null>(null);
@@ -321,12 +333,23 @@ export function ComposerSurface({
   const tileAttachments = appearance === "conversation";
   const inputHeight = maxInputHeight ?? (tileAttachments ? 384 : undefined);
   const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
-  const primaryLabel = activeGeneration ? "停止生成" : submitContent === undefined ? undefined : copy.send;
+  const primaryLabel = activeGeneration ? "停止生成" : tileAttachments || submitContent !== undefined ? copy.send : undefined;
+  const primaryContent = submitContent ?? copy.send;
+  const stopIcon = <Square aria-hidden="true" className="size-3 fill-current" />;
+  const slotLayer = "col-start-1 row-start-1 grid place-items-center transition-transform duration-200 motion-reduce:transition-none";
   const send = <ComposerSubmit aria-label={primaryLabel} title={primaryLabel} aria-busy={activeGeneration?.stopping || undefined}
+    data-composer-stop={activeGeneration ? "" : undefined}
     disabled={activeGeneration ? Boolean(disabled || activeGeneration.stopping) : undefined}
     onActivate={activeGeneration?.onStop}
+    className={cn(
+      tileAttachments && "transition-[background-color,color,box-shadow,scale] duration-200 enabled:active:scale-95 motion-reduce:transition-none",
+      activeGeneration && "data-composer-stop:enabled:border-transparent data-composer-stop:enabled:bg-magenta-solid data-composer-stop:enabled:text-magenta-solid-foreground data-composer-stop:enabled:hover:bg-magenta-solid-hover data-composer-stop:enabled:active:bg-magenta-solid-hover",
+    )}
     render={renderSubmit ?? <Button variant={submitVariant} size="sm" className="ms-auto" />}>
-    {activeGeneration ? <Square aria-hidden="true" className="size-3 fill-current" /> : submitContent ?? copy.send}
+    {tileAttachments ? <span data-slot="composer-primary-content" aria-hidden="true" className="grid place-items-center">
+      <span className={cn(slotLayer, activeGeneration && "scale-0")}>{primaryContent}</span>
+      <span className={cn(slotLayer, !activeGeneration && "scale-0")}>{stopIcon}</span>
+    </span> : activeGeneration ? stopIcon : primaryContent}
   </ComposerSubmit>;
   const queueAction = activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
     (hasText || hasReferences || draft.attachments.length > 0) && <ComposerSubmit data-slot="composer-queue"
@@ -334,7 +357,8 @@ export function ComposerSurface({
       render={<Button type="button" variant="ghost" size="icon-sm" />}><ListPlus aria-hidden="true" /></ComposerSubmit>;
   const hasTrailingActions = renderTrailingTools != null || renderSubmissionTools != null;
   const textOnlySend = allowTextOnlySubmit && failedAttachments && <TextOnlySubmit disabled={Boolean(!canChange || blocked || !hasText)}
-    description={textOnlyDescription} onClick={() => void submit({ mode: "text-only" })}>{copy.textOnly}</TextOnlySubmit>;
+    description={textOnlyDescription} label={copy.textOnly} compact={tileAttachments}
+    onClick={() => void submit({ mode: "text-only" })} />;
   const retainAttachmentsNote = allowTextOnlySubmit && failedAttachments && <p id={textOnlyDescription} data-slot="composer-text-only-description"
     className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
     {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
@@ -372,7 +396,8 @@ export function ComposerSurface({
           replacementInput.current?.click();
         };
         const remove = onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
-          className={cn("pointer-coarse:min-h-11 pointer-coarse:min-w-11", tileAttachments && "absolute end-0 top-0 z-10 rounded-full")}
+          className={cn("pointer-coarse:min-h-11 pointer-coarse:min-w-11", tileAttachments &&
+            "absolute end-0 top-0 z-10 rounded-full text-muted-foreground pointer-fine:scale-0 group-hover/attachment:scale-100 group-focus-within/attachment:scale-100 any-pointer-coarse:scale-100")}
           data-slot="composer-attachment-remove"
           aria-label={copy.removeAttachment(name)} disabled={!canChange}
           onClick={(event: MouseEvent<HTMLButtonElement>) => removeFile(id, event.currentTarget)}>
@@ -384,9 +409,9 @@ export function ComposerSurface({
             {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
               renderTrigger={<Button type="button" variant="ghost" focusMode="inset" size="sm" className={attachmentTileTriggerClassName} />}>
               {tile}
-            </ComposerAttachmentPreview> : <div className="flex min-h-0 flex-1 flex-col px-(--ole-spacing-8) py-(--ole-spacing-6) pointer-coarse:py-1">{tile}</div>}
+            </ComposerAttachmentPreview> : <div className="flex min-h-0 flex-1 px-(--ole-spacing-8) pe-5">{tile}</div>}
             {remove}
-            <div className="flex h-7 shrink-0 items-center px-(--ole-spacing-8) pointer-coarse:h-9">
+            <div className={cn("flex h-7 shrink-0 items-center px-(--ole-spacing-8)", failed && "pointer-coarse:h-11")}>
               {failed ? <AttachmentFailureDetails attachment={attachment} copy={copy} canChange={canChange}
                 onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />
                 : <AiStateChip size="sm" tone={status === "ready" ? "success" : "neutral"}>{copy[status]}</AiStateChip>}
@@ -429,12 +454,17 @@ export function ComposerSurface({
     </ul>
   ));
 
-  return (
+  return <>
+    {queuedMessages && queuedMessages.length > 0 && <QueueBand
+      key={`queue:${addressKey}`} messages={queuedMessages} onSend={onSendQueuedMessage} onRemove={onRemoveQueuedMessage}
+      disabled={Boolean(disabled || readOnly)} stopping={Boolean(activeGeneration?.stopping)}
+      focusEditor={() => form.current?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus()} />}
     <CossComposer
+      ref={form}
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border bg-card transition-colors hover:bg-muted focus-within:bg-card motion-reduce:transition-none [--composer-radius:var(--ole-radius-floating)] sm:[--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))]",
+        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 hover:not-[:where(:has(button:hover,a:hover,[role=button]:hover,label:hover))]:border-input focus-within:border-input focus-within:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
         expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
@@ -482,7 +512,7 @@ export function ComposerSurface({
     >
       {tileAttachments && attachments}
       {tileAttachments && (retryFailed || textOnlySend) && <div data-slot="composer-attachment-recovery"
-        className="flex min-w-0 flex-wrap items-center gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4)">
+        className="flex min-w-0 flex-wrap items-center gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) rounded-md bg-muted px-(--ole-spacing-8) py-(--ole-spacing-2)">
         {retryFailed}{textOnlySend}{retainAttachmentsNote}
       </div>}
       <ComposerInput
@@ -578,11 +608,14 @@ export function ComposerSurface({
         (generationControls != null || renderTools != null || hasTrailingActions
           || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
         hasTrailingActions && "@container/agent-actions")}>
-        {onAddFiles ? <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
-          label={copy.addFiles} disabled={!canChange} onValueChange={onAddFiles} onReject={onRejectFiles}
-          renderPicker={renderContentSources ? (picker) => renderContentSources(copy.addFiles, !canChange, picker) : undefined} />
-          : renderContentSources?.(copy.addFiles, !canChange)}
-        {renderTools}
+        {(onAddFiles || renderContentSources || renderTools || tileAttachments) && <div className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-4) empty:hidden">
+          {onAddFiles ? <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
+            label={copy.addFiles} disabled={!canChange} onValueChange={onAddFiles} onReject={onRejectFiles}
+            renderPicker={renderContentSources ? (picker) => renderContentSources(copy.addFiles, !canChange, picker) : undefined} />
+            : renderContentSources?.(copy.addFiles, !canChange)}
+          {renderTools}
+          {tileAttachments && queueAction}
+        </div>}
         {!tileAttachments && retryFailed}
         {hasTrailingActions || tileAttachments ? <>
           {!tileAttachments && textOnlySend}
@@ -591,13 +624,57 @@ export function ComposerSurface({
             {renderTrailingTools}{generationControls}
             {renderSubmissionTools ? <div className={cn("ms-auto flex shrink-0 items-center gap-(--ole-spacing-8)",
               "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-16) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-16)")}>
-              {renderSubmissionTools}{queueAction}{send}
-            </div> : <>{queueAction}{send}</>}
+              {renderSubmissionTools}{!tileAttachments && queueAction}{send}
+            </div> : <>{!tileAttachments && queueAction}{send}</>}
           </div>
         </> : <>{generationControls}{textOnlySend}{queueAction}{send}</>}
       </ComposerActions>
     </CossComposer>
-  );
+  </>;
+}
+
+function QueueBand({ messages, onSend, onRemove, disabled, stopping, focusEditor }: {
+  messages: readonly ComposerQueuedMessage[];
+  onSend?: (message: ComposerQueuedMessage) => void;
+  onRemove?: (message: ComposerQueuedMessage) => void;
+  disabled: boolean;
+  stopping: boolean;
+  focusEditor: () => void;
+}) {
+  const [first, ...rest] = messages;
+  if (!first) return null;
+
+  function row(message: ComposerQueuedMessage, preview = false) {
+    return <li key={message.id} className="flex min-h-9 min-w-0 flex-1 items-center gap-(--ole-spacing-6)">
+      <span className="min-w-0 flex-1 truncate text-sm" title={message.text}>{message.text}</span>
+      {onSend && <Button type="button" size="xs" variant="ghost" disabled={disabled || stopping}
+        onClick={() => { focusEditor(); onSend(message); }}>立即发送</Button>}
+      {onRemove && <Button type="button" size="icon-xs" variant="ghost" aria-label="移除待发消息" title="移除待发消息"
+        className="text-muted-foreground" disabled={disabled} onClick={() => { focusEditor(); onRemove(message); }}>
+        <X aria-hidden="true" />
+      </Button>}
+      {preview && rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
+        render={<Button type="button" size="icon-xs" variant="ghost" />}>
+        <ChevronDown aria-hidden="true" className="in-data-panel-open:rotate-180" />
+      </CollapsibleTrigger>}
+    </li>;
+  }
+
+  return <Collapsible data-slot="composer-queue-band" className="min-w-0 rounded-lg border border-border bg-muted px-(--ole-spacing-8)">
+    <div className="flex min-w-0 items-start gap-(--ole-spacing-8)">
+      <span className="flex min-h-9 shrink-0 items-center text-xs font-medium text-muted-foreground tabular-nums" role="status">
+        排队中 ({messages.length})
+      </span>
+      <ul role="list" aria-label="待发消息" className="min-w-0 flex-1">
+        {row(first, true)}
+      </ul>
+    </div>
+    {rest.length > 0 && <CollapsiblePanel className="motion-reduce:transition-none">
+      <ul role="list" aria-label="其余待发消息" className="border-t border-border">
+        {rest.map((message) => row(message))}
+      </ul>
+    </CollapsiblePanel>}
+  </Collapsible>;
 }
 
 function markEditorPointerFocus({ currentTarget, target }: MouseEvent<HTMLDivElement>) {
@@ -718,15 +795,17 @@ interface PasteView {
   parts: ReadonlyMap<number, PastePart>;
 }
 
-function TextOnlySubmit({ disabled, description, onClick, children }: {
+function TextOnlySubmit({ disabled, description, label, compact, onClick }: {
   disabled: boolean;
   description: string;
+  label: string;
+  compact: boolean;
   onClick: () => void;
-  children: ReactNode;
 }) {
   const editor = useComposerEditorContext();
-  return <Button type="button" variant="outline" size="sm" aria-describedby={description} data-slot="composer-text-only-submit"
+  return <Button type="button" variant="outline" size={compact ? "xs" : "sm"}
+    aria-label={compact ? label : undefined} aria-describedby={description} data-slot="composer-text-only-submit"
     disabled={disabled || editor?.isComposing} onClick={() => {
       if (!editor?.suggestions.isComposing()) onClick();
-    }}>{children}</Button>;
+    }}>{compact && label === defaultLabels.textOnly ? "仅发文本" : label}</Button>;
 }

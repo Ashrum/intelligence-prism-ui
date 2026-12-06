@@ -1,6 +1,6 @@
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
-  Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
   AgentComposer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
@@ -8,7 +8,7 @@ import {
 } from "@ole/ui/ai";
 import {
   ArrowUp, BookOpen, Camera, CircleHelp, ClipboardPaste, ClipboardList, Eraser, FileCheck2, FileText,
-  Files, Layers2, ListPlus, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal,
+  Files, Layers2, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -18,7 +18,7 @@ import {
 import {
   acceptTeachingSubmission, advanceTeachingConversation, busy, cancelTeachingSubmission, changeTeachingDraft, changeTeachingHistory,
   hasTeachingContext, hasTeachingJob,
-  localInputOptions, newConversation, pendingLabel, resolveReference, searchMentions, submitToConversation,
+  localInputOptions, newConversation, pendingLabel, resolveReference, searchMentions, sendQueuedTeachingSubmission, submitToConversation,
   teachingDraftsForStorage,
   type Conversation, type Exchange, type Pending,
 } from "./b-stage-teaching-flow";
@@ -127,7 +127,9 @@ export default function TeachingStage({ state }: { state: string }) {
   const current = room.exchanges.at(-1);
   const generating = current?.generation === "running";
   const stopping = current?.generation === "stopping";
-  const queue = room.pending.filter(({ phase }) => phase === "queued");
+  const queuedMessages = room.pending.filter(({ phase }) => phase === "queued").map((pending) => ({
+    id: pending.intent.identity.submissionId, text: pendingLabel(pending),
+  }));
   const waiting = room.pending.find(({ phase }) => phase === "waiting");
   const hasJob = hasTeachingJob(project) || hasTeachingJob(teaching);
   const requiresCheck = draft.attachments.some((item) => item.status === "checking" && hasLocalAttachmentReceipt(item));
@@ -385,10 +387,6 @@ export default function TeachingStage({ state }: { state: string }) {
     changeRoom(session, (previous) => acceptTeachingSubmission(previous, pending, now));
   }
 
-  function cancel(pending: Pending) {
-    changeRoom(session, (previous) => cancelTeachingSubmission(previous, pending));
-  }
-
   const voice = useTeachingComposerVoice({
     identity: JSON.stringify([session, activeDraft, draft.revision]),
     append: insertText, attach: (file) => addFiles([file]), notify, mode: voiceMode,
@@ -490,12 +488,6 @@ export default function TeachingStage({ state }: { state: string }) {
         })}
       </div>
       <div ref={composerRegion} className="b-teaching-composer">
-        {queue.length > 0 && <ul role="list" aria-label="待发消息" className="b-teaching-queue">
-          {queue.map((pending) => <li key={pending.intent.identity.submissionId} data-teaching-thinking={pending.options.thinking ? "on" : "off"}>
-            <span className="b-teaching-queue-label">{pendingLabel(pending)}</span>
-            <Button type="button" size="xs" variant="ghost" onClick={() => cancel(pending)}>取消待发</Button>
-          </li>)}
-        </ul>}
         {(parkedDraft || recoverableDrafts.length > 0 || requiresCheck || room.history.start > 0) && <div className="b-teaching-recovery">
           {historySummary && <Popover>
             <PopoverTrigger render={<Button type="button" size="xs" variant="outline" />}>查看上下文摘要</PopoverTrigger>
@@ -538,9 +530,15 @@ export default function TeachingStage({ state }: { state: string }) {
           submitDisabled={voiceBusy || characters > draftCharacterLimit} submitOnEnter={room.sendKey}
           accept={acceptedFiles}
           labels={{ send: enqueue ? "加入待发" : "发送", placeholder: "输入消息，使用 @ 引用或 / 选择命令" }}
-          submitContent={enqueue ? <ListPlus aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
+          submitContent={<ArrowUp aria-hidden="true" />}
           renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
           activeGeneration={generating || stopping ? { onStop: stop, stopping, queueLabel: "加入待发" } : undefined}
+          queuedMessages={queuedMessages}
+          onSendQueuedMessage={waiting ? undefined : ({ id }) => {
+            const now = Date.now();
+            changeRoom(session, (previous) => sendQueuedTeachingSubmission(previous, id, now));
+          }}
+          onRemoveQueuedMessage={({ id }) => changeRoom(session, (previous) => cancelTeachingSubmission(previous, id))}
           controls={{
             replySettings: { open: replySettingsOpen, onOpenChange: setReplySettingsOpen },
             model: { options: modelOptions, value: selection.model, effort: selection.effort, onChange: ({ modelId, effortId }) => {
@@ -562,17 +560,17 @@ export default function TeachingStage({ state }: { state: string }) {
             </MenuTrigger>
             <MenuPopup align="start" side="top" aria-label="命令"
               className="w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))] [&>div]:max-h-[min(var(--available-height),24rem,52dvh)]">
-              {(["scene", "conversation"] as const).map(group => <MenuGroup key={group}>
-                {group === "conversation" && <MenuSeparator />}
+              {(["scene", "conversation"] as const).map(group => <MenuGroup key={group}
+                className={group === "conversation" ? "mt-2" : undefined}>
                 <MenuGroupLabel>{group === "scene" ? composerScenes[room.preset] : "对话命令"}</MenuGroupLabel>
                 {commands.filter(command => command.group === group).map(command => {
                   const Icon = commandIcons[command.id] ?? FileText;
                   return <MenuItem key={command.id} label={command.label} aria-label={command.label} aria-description={command.description}
                     onClick={() => runComposerCommand(command.id)}>
-                    <Icon aria-hidden="true" className="size-4 shrink-0" />
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-(--ole-spacing-8) gap-y-0.5">
-                      <span className="font-medium">{command.label}</span>
-                      <span className="text-xs text-muted-foreground">{command.description}</span>
+                    <span aria-hidden="true" className="flex h-5 shrink-0 items-center self-start"><Icon className="size-4" /></span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate text-sm font-medium leading-5">{command.label}</span>
+                      {command.description && <span className="truncate text-xs text-muted-foreground">{command.description}</span>}
                     </span>
                   </MenuItem>;
                 })}
