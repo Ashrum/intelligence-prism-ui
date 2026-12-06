@@ -2,6 +2,10 @@
   container: date-stage / inline-size;
 }
 
+[data-date-stage][data-ole-context="paperForcedLight"] > .b-stage-date-surface {
+  background-color: var(--ole-surface-layer-1);
+}
+
 .b-stage-date-specimen,
 .b-stage-date-related,
 [data-date-stage-portal] {
