@@ -3,7 +3,7 @@ import { Copy, ExternalLink, RotateCcw } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEventHandler, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ExampleDetails } from "./gallery-index";
-import { entryForSample, legacyHrefForEntry, previewHref, type GalleryEntry } from "./gallery-routes";
+import { entryForSample, previewHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import { EmbeddedPresets } from "./gallery-presets";
 import { GallerySandbox } from "./gallery-sandbox";
 import { specimenProfiles } from "./specimen-profiles";
@@ -173,7 +173,7 @@ export function ShowcaseFrame({
           <div><dt>制品</dt><dd><code>@ole/ui@{source.uiVersion}</code>{source.revision && <> · <code>{source.revision}</code></>}</dd></div>
           <div><dt>成熟度</dt><dd>未登记</dd></div>
           <div><dt>验收证据</dt><dd>未验证</dd></div>
-          {entry && <div><dt>原入口</dt><dd><a href={legacyHrefForEntry(entry)}>打开原样例</a></dd></div>}
+          {entry && <div><dt>画廊</dt><dd><a href={specimenHref(entry.canonicalId)}>查看样例详情</a></dd></div>}
           {source.unbound && <div><dt>源码依据</dt><dd>{source.unbound}</dd></div>}
         </dl>
         {example && <ExampleDetails example={example} fixture={entry?.kind === "fixture"} />}

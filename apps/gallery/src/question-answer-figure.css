@@ -1,0 +1,23 @@
+.question-answer-figure__preview {
+  align-self: start;
+  block-size: auto;
+  max-inline-size: min(100%, 17.5rem);
+}
+
+.question-answer-figure__thumbnail,
+.question-answer-figure__full-image {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  object-fit: contain;
+}
+
+.question-answer-figure__thumbnail {
+  max-block-size: 9rem;
+}
+
+.question-answer-figure__full-image {
+  max-block-size: min(68vh, 34rem);
+  max-block-size: min(68dvh, 34rem);
+}

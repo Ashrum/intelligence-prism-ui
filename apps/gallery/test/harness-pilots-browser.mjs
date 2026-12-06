@@ -129,7 +129,7 @@ test("G1 production entry points, reload, module/font/license bytes and deep-lin
       assert.match((await fetchResource(page, href, /^text\/plain/)).toString(), /SIL OPEN FONT LICENSE/i);
     } else {
       await page.getByRole("link", { name: "返回组件画廊" }).first().click();
-      await page.locator("#gallery-main #teacher-topbar").waitFor();
+      await page.locator("#gallery-main [data-gallery-library]").waitFor();
     }
   }
   await open(page, "/preview/no-such-specimen", '[data-slot="gallery-preview-error"]');

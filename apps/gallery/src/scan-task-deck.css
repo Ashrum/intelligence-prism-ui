@@ -1,0 +1,205 @@
+.scan-task-deck {
+  --scan-deck-columns: clamp(9.5rem, 17%, 11.5rem) minmax(0, 1fr) clamp(10rem, 20%, 14rem);
+  --scan-deck-padding: var(--ole-spacing-20);
+  --scan-deck-gap: var(--ole-spacing-16);
+  container: scan-task-deck / inline-size;
+  position: relative;
+  min-inline-size: 0;
+  color: var(--ole-text-primary);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-floating);
+  background: var(--ole-surface-layer-1);
+}
+
+.scan-task-deck-register {
+  position: absolute;
+  z-index: 1;
+  inline-size: var(--ole-spacing-12);
+  block-size: var(--ole-spacing-12);
+  stroke-width: 1.5;
+  color: var(--ole-ruler-tick-major);
+  pointer-events: none;
+}
+.scan-task-deck-register[data-corner^="top"] { top: -1px; }
+.scan-task-deck-register[data-corner^="bottom"] { bottom: -1px; }
+.scan-task-deck-register[data-corner$="left"] { left: -1px; }
+.scan-task-deck-register[data-corner$="right"] { right: -1px; }
+
+.scan-task-deck-sheet.prism-ruler-shell {
+  --prism-paper-top-height: var(--ole-spacing-20);
+  --prism-paper-left-width: var(--ole-spacing-20);
+  border-radius: inherit;
+  overflow: clip;
+  background: var(--ole-surface-layer-2);
+}
+
+.scan-task-deck-sheet .prism-paper-frame[data-coordinate-grid] {
+  margin-inline-end: 0;
+  border-inline-end: 0;
+  border-block-end: 0;
+  border-radius: 0;
+}
+
+.scan-task-deck-sheet .prism-paper-frame > .prism-paper-surface { border-radius: 0; }
+
+.scan-task-deck-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ole-spacing-8);
+  padding: var(--ole-spacing-12) var(--scan-deck-padding);
+}
+
+.scan-task-deck-title,
+.scan-task-deck-header-actions,
+.scan-task-deck-stage,
+.scan-task-deck-readout,
+.scan-task-deck-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+}
+
+.scan-task-deck-title h2,
+.scan-task-deck-header p { margin: 0; }
+
+.scan-task-deck-title h2 {
+  font-size: 1.0625rem;
+  line-height: var(--ole-typography-scale-section-title-line-height);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+}
+
+.scan-task-deck-header p,
+.scan-task-deck-readout,
+.scan-task-deck-miniature-row {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+}
+
+.scan-task-deck-header p { margin-block-start: var(--ole-spacing-2); }
+
+.scan-task-deck-axis,
+.scan-task-deck-row {
+  display: grid;
+  grid-template-columns: var(--scan-deck-columns);
+  column-gap: var(--scan-deck-gap);
+  align-items: center;
+  min-inline-size: 0;
+  padding-inline: var(--scan-deck-padding);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.scan-task-deck-axis {
+  min-block-size: var(--ole-spacing-32);
+  background: var(--ole-surface-layer-2);
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+
+.scan-task-deck-axis > :last-child { text-align: end; }
+
+.scan-task-deck-scale {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: .6875rem / 1 var(--ole-typography-font-family-mono);
+}
+
+.scan-task-deck-scale span { inline-size: 0; display: flex; justify-content: center; }
+.scan-task-deck-scale span:first-child { justify-content: start; }
+.scan-task-deck-scale span:last-child { justify-content: end; }
+
+.scan-task-deck-row {
+  row-gap: var(--ole-spacing-6);
+  padding-block: .9375rem;
+}
+
+.scan-task-deck-stage { grid-area: 1 / 1 / 3 / 2; }
+
+.scan-task-deck-stage > strong {
+  min-inline-size: 4em;
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+}
+
+.scan-task-deck-stage [data-stage-status] {
+  height: auto;
+  min-height: var(--ole-spacing-24);
+  padding-inline: var(--ole-spacing-6);
+  border-radius: var(--ole-radius-md);
+}
+
+.scan-task-deck-stage [data-stage-status] i {
+  inline-size: var(--ole-spacing-6);
+  block-size: var(--ole-spacing-6);
+  border-radius: var(--ole-radius-pill);
+  background: currentColor;
+}
+
+.scan-task-deck-stage [data-stage-status="info"] {
+  color: var(--ole-accent-blue-subtle-fg);
+  background: var(--ole-accent-blue-subtle-bg);
+  border-color: color-mix(in srgb, var(--ole-accent-blue-ui) 32%, var(--ole-surface-layer-1));
+}
+
+.scan-task-deck-stage [data-stage-status="success"] {
+  color: var(--ole-accent-lime-subtle-fg);
+  background: var(--ole-accent-lime-subtle-bg);
+  border-color: color-mix(in srgb, var(--ole-accent-lime-ui) 42%, var(--ole-surface-layer-1));
+}
+
+.scan-task-deck-readout {
+  grid-area: 1 / 2;
+  gap: var(--ole-spacing-6);
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-task-deck-readout > strong {
+  color: var(--ole-text-primary);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+}
+
+.scan-task-deck-row > .scan-task-deck-track { grid-area: 2 / 2; }
+
+.scan-task-deck-actions {
+  grid-area: 1 / 3 / 3 / 4;
+  justify-content: flex-end;
+  gap: var(--ole-spacing-4);
+}
+
+.scan-task-deck-actions [data-review-action] {
+  border-color: var(--ole-status-issue-action-required-border);
+  color: var(--ole-status-issue-action-required-fg);
+  background: var(--ole-status-issue-action-required-bg);
+}
+
+.scan-task-deck-miniature {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  inline-size: min(100%, 20rem);
+  min-inline-size: 0;
+}
+
+.scan-task-deck-miniature-row {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: var(--ole-spacing-4);
+  align-items: center;
+}
+
+@container scan-task-deck (max-width: 740px) {
+  .scan-task-deck-register { display: none; }
+  .scan-task-deck-sheet .prism-paper-frame[data-coordinate-grid] { margin: 0; border: 0; }
+  .scan-task-deck-sheet .prism-paper-frame > :is(.prism-paper-top, .prism-paper-left) { display: none; }
+  .scan-task-deck-axis { display: none; }
+  .scan-task-deck-header, .scan-task-deck-row { padding-inline: var(--ole-spacing-12); }
+  .scan-task-deck-row { grid-template-columns: minmax(0, 1fr); }
+  .scan-task-deck-stage { grid-area: 1 / 1; }
+  .scan-task-deck-readout { grid-area: 2 / 1; }
+  .scan-task-deck-row > .scan-task-deck-track { grid-area: 3 / 1; }
+  .scan-task-deck-actions { grid-area: 4 / 1; }
+}

@@ -62,7 +62,7 @@ async function mountEmbeddedPair(page, id) {
       pair.append(frame);
     }
     document.body.append(pair);
-  }, new URL(`/embedded/${id}?theme=light&density=default`, base).href);
+  }, new URL(`/embedded/${id}?theme=light&density=default&gallery-host=flow`, base).href);
   return ["a", "b"].map((side) => page.frameLocator(`[data-isolation-frame="${side}"]`));
 }
 
@@ -292,7 +292,8 @@ const resetCases = [
   },
   {
     name: "考试创建",
-    path: "/preview/exam-stepper",
+    path: "/components#exam-stepper",
+    anchor: "#exam-stepper",
     expires: 450,
     async start(stage, settings) {
       await stage.getByRole("textbox", { name: "考试名称", exact: true }).fill("待取消的考试");
@@ -374,13 +375,14 @@ function traceMockTimer(duration) {
   window.clearTimeout = (timer) => { pending.delete(timer); cancel(timer); };
 }
 
-for (const { name, path, expires, start } of resetCases) {
+for (const { name, path, anchor, expires, start } of resetCases) {
   test(`G3 ${name}在途重置清理真实样例计时并恢复首轮状态`, async (t) => {
     const page = await scenario(t);
     await page.goto(new URL(path, base).href);
-    await slots(page);
-    const stage = stageOf(page);
-    const settings = controlsOf(page);
+    const sample = anchor ? page.locator(anchor) : page;
+    await slots(sample);
+    const stage = stageOf(sample);
+    const settings = controlsOf(sample);
     const initial = await stage.innerText();
 
     const time = new Date("2030-02-01T00:00:00Z");
@@ -391,7 +393,7 @@ for (const { name, path, expires, start } of resetCases) {
     for (let run = 0; run < 2; run++) {
       await start(stage, settings);
       assert.deepEqual(await page.evaluate(() => window.isolationTimer()), { pending: 1, ran: 0 });
-      await reset(page).press("Enter");
+      await reset(sample).press("Enter");
       await focusIs(stage);
       assert.deepEqual(await page.evaluate(() => window.isolationTimer()), { pending: 0, ran: 0 });
       await page.clock.runFor(expires + 50);

@@ -1,5 +1,5 @@
 import { Badge, Button, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, Skeleton } from "@ole/ui";
-import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useReducer, useRef, type Ref } from "react";
 import { ShowcaseFrame } from "./showcase-frame";
 
 const sample = [
@@ -64,6 +64,13 @@ const actionLabel: Record<Phase, string> = {
 };
 
 export function LoadingStatesDemo() {
+  const reset = useRef<() => void>(null);
+  return <ShowcaseFrame id="loading-states" title="加载与进行中 · 批阅队列" lang="zh" onReset={() => reset.current?.()}>
+    <LoadingQueueDemo resetRef={reset} />
+  </ShowcaseFrame>;
+}
+
+export function LoadingQueueDemo({ resetRef }: { resetRef?: Ref<() => void> }) {
   const [queue, dispatch] = useReducer(reduceQueue, initial);
   const primary = useRef<HTMLButtonElement>(null);
   const auxiliaryFocused = useRef(false);
@@ -72,6 +79,7 @@ export function LoadingStatesDemo() {
   const active = receiving(phase);
   const stopping = phase === "stopping";
   const busy = active || stopping;
+  const readingList = phase === "reading" || (stopping && rows.length === 0);
   useLayoutEffect(() => {
     if (resetFocus.current || (!busy && auxiliaryFocused.current && document.activeElement === document.body)) {
       primary.current?.focus({ preventScroll: true });
@@ -100,12 +108,12 @@ export function LoadingStatesDemo() {
     partial: `${done} 份已完成，${failed} 份失败。失败项可重新批阅。`,
     complete: `${done} 份答卷已全部完成。`,
   };
-  function resetDemo() {
+  useImperativeHandle(resetRef, () => () => {
     resetFocus.current = true;
     dispatch({ type: "reset" });
-  }
+  }, []);
 
-  return <ShowcaseFrame id="loading-states" title="加载与进行中 · 批阅队列" lang="zh" onReset={resetDemo}>
+  return (
     <div className="grid max-w-xl gap-3">
       <div className="flex flex-wrap gap-2">
         <Button ref={primary} loading={active} disabled={stopping} onClick={() => dispatch({ type: "start" })}>{primaryLabel}</Button>
@@ -121,21 +129,23 @@ export function LoadingStatesDemo() {
       <p role="status" aria-atomic="true" className="text-ui-body">
         {paused ? "演练已暂停，继续后接收下一条回执。" : summary[phase]}
       </p>
-      {(rows.length > 0 || phase === "reading" || stopping) && <Progress value={rows.length ? done : null} max={rows.length || undefined}>
+      {rows.length > 0 && <Progress value={done} max={rows.length}
+        getAriaValueText={() => `已完成 ${done} 份，共 ${rows.length} 份`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <ProgressLabel>批阅完成进度</ProgressLabel>
-          {rows.length > 0 && <span className="text-ui-meta tabular-nums">{done} / {rows.length} 份</span>}
+          <span className="text-ui-meta tabular-nums">{done} / {rows.length} 份</span>
         </div>
-        <ProgressTrack><ProgressIndicator /></ProgressTrack>
+        <ProgressTrack className="rounded-full border-0 bg-muted"><ProgressIndicator /></ProgressTrack>
       </Progress>}
-      <section aria-label="答卷清单" aria-busy={phase === "reading"}>
-        {phase === "reading" && <div aria-hidden="true" className="grid gap-2">
+      <section aria-label="答卷清单" aria-busy={readingList}>
+        {readingList && <div aria-hidden="true" className="grid gap-2">
           {[0, 1, 2].map((slot) => <div key={slot} className="flex h-10 items-center justify-between gap-3">
-            <Skeleton animated={!paused} className="h-4 w-3/5" /><Skeleton animated={!paused} className="h-4 w-14" />
+            <Skeleton animated={!paused && !stopping} className="h-4 w-3/5" />
+            <Skeleton animated={!paused && !stopping} className="h-4 w-14" />
           </div>)}
         </div>}
         {rows.length > 0 && <ul className="grid gap-1">
-          {rows.map((row) => <li key={row.title} className="flex min-h-10 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b py-1">
+          {rows.map((row) => <li key={row.title} className="flex min-h-10 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border py-1">
             <span className="min-w-0 text-ui-body wrap-anywhere">{row.title}</span>
             <span className="flex flex-wrap items-center gap-2">
               {row.attempts > 0 && <span className="text-ui-meta text-muted-foreground tabular-nums">第 {row.attempts} 次</span>}
@@ -147,5 +157,5 @@ export function LoadingStatesDemo() {
         </ul>}
       </section>
     </div>
-  </ShowcaseFrame>;
+  );
 }

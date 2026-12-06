@@ -1,0 +1,145 @@
+.teacher-scan-scene {
+  container: teacher-scan / inline-size;
+  display: grid;
+  gap: var(--ole-spacing-12);
+  inline-size: min(100%, 65rem);
+  margin-inline: auto;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.teacher-scan-scene[data-scan-view="monitor"] { inline-size: min(100%, 73.75rem); }
+
+.teacher-scan-monitor-readout,
+.teacher-scan-other-heading,
+.teacher-scan-review-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+}
+
+.teacher-scan-grading-detail {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+}
+
+.teacher-scan-monitor-readout,
+.teacher-scan-meta {
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+  color: var(--ole-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-scan-monitor-readout strong {
+  color: var(--ole-text-primary);
+  font-weight: 600;
+}
+
+.teacher-scan-seat {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-scan-other-list {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teacher-scan-other-list {
+  margin-block-start: var(--ole-spacing-8);
+}
+
+.teacher-scan-other-list li {
+  display: grid;
+  gap: var(--ole-spacing-6);
+  padding-block-start: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.teacher-scan-other-heading {
+  justify-content: space-between;
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+}
+
+.teacher-scan-drawer {
+  max-inline-size: 34rem;
+}
+
+.teacher-scan-drawer-panel,
+.teacher-scan-review-notice {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  justify-items: start;
+}
+
+.teacher-scan-drawer-panel > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.teacher-scan-drawer-panel > :where(section, div.teacher-scan-grading-detail) {
+  inline-size: 100%;
+}
+
+.teacher-scan-review-notice,
+.teacher-scan-review-result {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+}
+
+.teacher-scan-review-result {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-6);
+}
+
+.teacher-scan-review-result svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.teacher-scan-paper {
+  margin: 0;
+  overflow: hidden;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.teacher-scan-paper img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.teacher-scan-paper figcaption {
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding: var(--ole-spacing-6) var(--ole-spacing-8);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  color: var(--ole-text-muted);
+}
+
+/* The question box is fixed to the matching 1240 × 1754 Gallery scan asset. */
+.teacher-scan-paper[data-question] .teacher-scan-original {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1026 / 541;
+}
+
+.teacher-scan-paper[data-question] img {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  max-inline-size: none;
+  inline-size: calc(100% * 1240 / 1026);
+  transform: translate(-8.47%, -59.24%);
+}

@@ -1,24 +1,40 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import * as ui from "@ole/ui";
-import * as ai from "@ole/ui/ai";
+import { ui, ai, subjectTools } from "../apps/gallery/test/package-exports.mjs";
 import { catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
+import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
+import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
 import { legacyPackEExamples, packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
 
 const ids = (query) => findGalleryExamples(query).flatMap(({ examples }) => examples.map(({ id }) => id));
+
+test("the index and gallery cards share unique numbers and keep the original keyboard shortcuts", () => {
+  const numbers = Object.values(galleryNumbers);
+  assert.ok(numbers.every((number) => Number.isSafeInteger(number) && number > 0));
+  assert.equal(new Set(numbers).size, numbers.length);
+  for (const { canonicalId, galleryNumber } of featuredSpecimens) {
+    assert.equal(galleryNumber, galleryNumbers[canonicalId]);
+  }
+  assert.deepEqual(shortcutSpecimens.map(({ galleryNumber }) => galleryNumber), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(shortcutSpecimens.map(({ canonicalId }) => canonicalId), [
+    "ai-teaching-input", "date-picker", "exam-stepper", "command", "card", "button", "tabs", "menu", "navigation",
+  ]);
+});
 
 test("Gallery examples name real package exports and checked-in source paths", () => {
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 35);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 61);
   for (const example of examples) {
     for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
     for (const name of example.aiExports ?? []) {
       assert.ok(Object.hasOwn(ai, name), `${example.id} lists unknown AI API ${name}`);
-      assert.equal(Object.hasOwn(ui, name), false, `${name} must stay on @ole/ui/ai`);
+      if (name === "AiStateChip") assert.equal(ui.AiStateChip, ai.AiStateChip);
+      else assert.equal(Object.hasOwn(ui, name), false, `${name} must stay on @ole/ui/ai`);
     }
+    for (const name of example.subjectExports ?? []) assert.ok(Object.hasOwn(subjectTools, name), `Unknown subject API ${name}`);
     for (const { component, family, values } of example.options ?? []) {
       const exports = [...example.exports, ...(example.aiExports ?? [])];
       assert.ok(exports.includes(component) && (!family || exports.includes(family)), `${example.id} indexes an unlisted API`);
@@ -53,7 +69,10 @@ test("teachers can look up each action and open its independent fixture", () => 
     const fixture = teacherActionExamples.find(({ id }) => id === target);
     assert.equal(exampleHref(fixture, true), `?fixture=${target}`);
   }
-  assert.deepEqual(ids("教师动作").sort(), Object.values(searchTargets).sort());
+  assert.deepEqual(ids("教师动作").sort(), [...Object.values(searchTargets), "classroom-question", "student-scan", "grading-monitor", "teaching-image"].sort());
+  const classroomQuestion = galleryGroups.find(({ label }) => label === "题目与工作面").examples
+    .find(({ id }) => id === "classroom-question");
+  assert.equal(exampleHref(classroomQuestion, true), "./#classroom-question");
 });
 
 test("each public Pack E component has an independent deep link and pinned selection evidence", () => {
@@ -104,6 +123,11 @@ test("each public Pack E component has an independent deep link and pinned selec
 });
 
 test("existing Gallery lookup includes upstream references and fixtures", () => {
+  const list = fixtureExamples.find(({ id }) => id === "list");
+  assert.equal(galleryNumbers.list, 80);
+  assert.equal(featuredSpecimens.find(({ canonicalId }) => canonicalId === "list")?.id, "education");
+  assert.equal(exampleHref(list, true), "?fixture=list");
+  assert.ok(ids("批阅待办").includes("list"));
   for (const [query, target] of [["教材 章节 方向键", "chapter-tree"], ["试卷 拖动 锁题", "paper-sortable"], ["考试 范围 草稿", "exam-stepper"], ["批阅 教师 改判 撤销", "grading-timeline"]]) {
     assert.ok(ids(query).includes(target));
     assert.equal(exampleHref({ id: target }), `./#${target}`);
@@ -119,7 +143,7 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
 
 test("Gallery search keeps shown variant and size values associated with their public controls", () => {
   assert.ok(ids("Button ghost").includes("navigation-buttons"));
-  assert.deepEqual(ids("Button icon-xs"), ["controls"]);
+  assert.deepEqual(ids("Button icon-xs"), ["button", "controls"]);
   assert.deepEqual(ids("Ｂｕｔｔｏｎ OUTLINE icon-xs"), ["controls"]);
   assert.deepEqual(ids("Badge ai-suggested"), ["status-labels", "ai-state-chip"]);
   assert.deepEqual(ids("Badge default lg"), ["status-labels"]);
@@ -138,5 +162,10 @@ test("Gallery search keeps shown variant and size values associated with their p
   assert.equal(exampleHref(controls, false, "Button icon-xs"), "?controls=buttons#controls");
   assert.equal(exampleHref(controls, false, "Button ghost"), "?controls=buttons#controls");
   assert.equal(exampleHref(controls, false, "Input default"), "./#controls");
+  assert.equal(exampleHref(controls, false, "Button Toggle"), "./#controls");
+  for (const query of ["Ｔｏｇｇｌｅ", "bookmark", "收藏切换"]) {
+    assert.ok(ids(query).includes("controls"));
+    assert.equal(exampleHref(controls, false, query), "?view=specimen&state=bookmark-state#controls");
+  }
   assert.equal(exampleHref(controls), "./#controls");
 });

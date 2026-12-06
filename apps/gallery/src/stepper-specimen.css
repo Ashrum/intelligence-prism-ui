@@ -1,0 +1,161 @@
+.stepper-specimen {
+  container: stepper-specimen / inline-size;
+  display: grid;
+  gap: var(--ole-spacing-24);
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 49rem;
+  margin-inline: auto;
+  padding: clamp(var(--ole-spacing-20), 3vw, var(--ole-spacing-24));
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-floating);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.stepper-specimen-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+}
+
+.stepper-specimen-heading > div {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.stepper-specimen-title {
+  font-size: 1.5rem;
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+  line-height: var(--ole-typography-scale-section-title-line-height);
+}
+
+.stepper-specimen-workspace,
+.stepper-specimen-stage {
+  display: grid;
+  align-content: start;
+  gap: var(--ole-spacing-20);
+  min-inline-size: 0;
+}
+
+.stepper-specimen-track {
+  min-inline-size: 0;
+  padding: var(--ole-spacing-4) var(--ole-spacing-4) var(--ole-spacing-8);
+}
+
+.stepper-specimen-track [data-stepper-presentation="track"] {
+  --stepper-marker-size: calc(var(--ole-spacing-32) + var(--ole-spacing-4));
+}
+
+.stepper-specimen-track [aria-current="step"] [data-slot="stepper-label"]::after {
+  margin-inline-start: var(--ole-spacing-6);
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  font-weight: 400;
+  white-space: nowrap;
+  content: "当前";
+}
+
+.stepper-specimen-stage {
+  gap: var(--ole-spacing-12);
+  padding: var(--ole-spacing-12) var(--ole-spacing-16) var(--ole-spacing-16);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  background: var(--ole-surface-layer-0);
+}
+
+.stepper-specimen-context {
+  display: grid;
+  gap: var(--ole-spacing-4);
+  min-inline-size: 0;
+}
+
+.stepper-specimen-context p {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
+.stepper-specimen-context .stepper-specimen-issue {
+  display: flex;
+  align-items: start;
+  gap: var(--ole-spacing-6);
+  color: var(--ole-feedback-danger-text);
+}
+
+.stepper-specimen-issue svg {
+  flex: none;
+  inline-size: var(--ole-spacing-16);
+  block-size: var(--ole-spacing-16);
+  margin-block-start: var(--ole-spacing-2);
+}
+
+.stepper-specimen-context :focus-visible {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: var(--ole-border-focus-ring-offset);
+}
+
+.stepper-specimen-stage-bottom,
+.stepper-specimen-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+}
+
+.stepper-specimen-stage-bottom { gap: var(--ole-spacing-12) var(--ole-spacing-16); }
+.stepper-specimen-actions { margin-inline-start: auto; }
+
+.stepper-specimen-evidence {
+  display: grid;
+  flex: 1 1 min(100%, 15rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.75rem), 1fr));
+  gap: var(--ole-spacing-8) var(--ole-spacing-16);
+  margin: 0;
+}
+
+.stepper-specimen-evidence dt {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+}
+
+.stepper-specimen-evidence dd {
+  font-size: var(--ole-typography-scale-section-title-font-size);
+  line-height: var(--ole-typography-scale-section-title-line-height);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.stepper-specimen-evidence dd > span {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  font-weight: 400;
+}
+
+@container stepper-specimen (min-width: 35rem) {
+  .stepper-specimen-workspace[data-layout="vertical"] {
+    grid-template-columns: clamp(12rem, 29cqi, 14rem) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ole-spacing-24);
+  }
+
+  .stepper-specimen-workspace[data-layout="vertical"] > .stepper-specimen-stage {
+    border-block-start: 0;
+    border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+    gap: var(--ole-spacing-16);
+    padding: var(--ole-spacing-20);
+  }
+
+  .stepper-specimen-workspace[data-layout="vertical"] .stepper-specimen-stage-bottom {
+    display: grid;
+  }
+
+  .stepper-specimen-workspace[data-layout="vertical"] .stepper-specimen-actions {
+    margin-inline-start: 0;
+  }
+}

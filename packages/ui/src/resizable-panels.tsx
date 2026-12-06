@@ -106,7 +106,7 @@ export function ResizableHandle({
     <Separator
       aria-label="Resize panels"
       className={cn(
-        "relative grid place-items-center bg-card outline-none after:pointer-events-none after:bg-input focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[separator=active]:after:bg-(--ole-accent-blue-ui) data-[separator=hover]:after:bg-(--ole-accent-blue-ui) aria-disabled:cursor-default",
+        "relative grid place-items-center bg-card outline-none after:pointer-events-none after:bg-input focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[separator=active]:after:bg-(--ole-accent-blue-ui) data-[separator=hover]:after:bg-(--ole-accent-blue-ui) aria-disabled:cursor-default",
         "aria-[orientation=vertical]:w-(--ole-interaction-min-hit-target) aria-[orientation=vertical]:cursor-col-resize aria-[orientation=vertical]:after:h-full aria-[orientation=vertical]:after:w-(--ole-interaction-resizable-visual-width)",
         "aria-[orientation=horizontal]:h-(--ole-interaction-min-hit-target) aria-[orientation=horizontal]:cursor-row-resize aria-[orientation=horizontal]:after:h-(--ole-interaction-resizable-visual-width) aria-[orientation=horizontal]:after:w-full",
         "[&[aria-orientation=horizontal]>[data-slot=resizable-handle-grip]]:rotate-90",

@@ -1,0 +1,57 @@
+.teacher-activity-dots {
+  --dots-width: 24px;
+  --dots-height: 24px;
+  display: inline-block;
+  inline-size: var(--dots-width);
+  block-size: var(--dots-height);
+  flex: none;
+  vertical-align: middle;
+  color: var(--ole-accent-blue-ui);
+  background: currentColor;
+  mask-size: auto 100%;
+  mask-repeat: repeat-x;
+  pointer-events: none;
+  animation: teacher-dots-frames var(--dots-period) steps(var(--dots-frames), end) infinite;
+}
+
+.teacher-activity-dots[data-teacher-dots="scan-bar"] {
+  --dots-width: 48px;
+  --dots-height: 16px;
+  --dots-frames: 54;
+  --dots-period: 1800ms;
+  mask-image: url("./teacher-dots-assets/scan-bar.png");
+}
+
+.teacher-activity-dots[data-teacher-dots="radar-circle"] {
+  --dots-frames: 60;
+  --dots-period: 2000ms;
+  mask-image: url("./teacher-dots-assets/radar-circle.png");
+}
+
+.teacher-activity-dots[data-teacher-dots="orbit-circle"] {
+  --dots-frames: 42;
+  --dots-period: 1400ms;
+  mask-image: url("./teacher-dots-assets/orbit-circle.png");
+}
+
+.teacher-activity-dots[data-large] { --dots-width: 48px; --dots-height: 48px; }
+.teacher-activity-dots[data-once] {
+  animation: teacher-dots-frames var(--dots-period) steps(var(--dots-frames), end) 1,
+    teacher-dots-dismiss 0s var(--dots-period) forwards;
+}
+
+@keyframes teacher-dots-frames {
+  from { mask-position: 0 0; }
+  to { mask-position: calc(-1 * var(--dots-width) * var(--dots-frames)) 0; }
+}
+
+@keyframes teacher-dots-dismiss { to { visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher-activity-dots, .teacher-activity-dots[data-once] { animation: none; }
+  .teacher-activity-dots[data-once] { visibility: hidden; }
+}
+
+@media (forced-colors: active) {
+  .teacher-activity-dots { color: CanvasText; forced-color-adjust: none; }
+}

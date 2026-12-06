@@ -47,7 +47,11 @@ export function BreadcrumbLink({
   ...props
 }: useRender.ComponentProps<"a">): React.ReactElement {
   const defaultProps = {
-    className: cn("inline-flex min-h-(--ole-interaction-min-hit-target) min-w-(--ole-interaction-min-hit-target) items-center wrap-anywhere transition-colors hover:text-foreground", className),
+    className: cn(
+      "inline-flex min-h-(--ole-interaction-min-hit-target) min-w-(--ole-interaction-min-hit-target) items-center wrap-anywhere transition-colors hover:text-foreground",
+      "focus-visible:outline-solid focus-visible:outline-[length:var(--ole-border-focus-ring-width)] focus-visible:outline-offset-(--ole-border-focus-ring-offset) focus-visible:outline-ring",
+      className,
+    ),
     "data-slot": "breadcrumb-link",
   };
 

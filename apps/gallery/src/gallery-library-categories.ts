@@ -1,4 +1,4 @@
-import { galleryEntries, galleryRouteGroups, type GalleryEntry } from "./gallery-routes";
+import { galleryBrowseCategories, galleryEntries, type GalleryEntry } from "./gallery-routes";
 
 export const galleryLibraryGroups = [
   { id: "all", label: "全部", anchor: "" },
@@ -15,23 +15,11 @@ type FineLibraryCategory = {
   libraryGroup: Exclude<LibraryGroup["id"], "all">;
 };
 
-const basicControlIds = new Set([
-  "controls", "navigation-buttons", "searchable-picker", "sliders", "date-picker", "tags-input", "editable", "file-upload",
-]);
-const basicControls: FineLibraryCategory = {
-  id: "basic-controls",
-  anchor: "library-basic-controls",
-  label: "基础控件",
-  entries: galleryEntries.filter(({ canonicalId }) => basicControlIds.has(canonicalId)),
-  libraryGroup: "foundations-visual",
-};
-
-export const galleryLibraryFineCategories: readonly FineLibraryCategory[] = galleryRouteGroups.flatMap((group) => {
+export const galleryLibraryFineCategories: readonly FineLibraryCategory[] = galleryBrowseCategories.map((group) => {
   const { id, anchor, label, collection, entries } = group;
   const libraryGroup = collection === "教师动作" || id === "agent-components" || id === "workbench-fixtures"
     ? "agent-workbench" : "foundations-visual";
-  const category: FineLibraryCategory = { id, anchor, label, entries, libraryGroup };
-  return id === "foundations" ? [category, basicControls] : [category];
+  return { id, anchor, label, libraryGroup, entries };
 });
 
 const libraryGroupByManifestId = new Map(galleryLibraryFineCategories.map(({ id, libraryGroup }) => [id, libraryGroup]));

@@ -1,0 +1,81 @@
+.typography-specimen {
+  display: grid;
+  align-content: start;
+  gap: var(--ole-spacing-12);
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: var(--ole-spacing-20);
+  font-family: var(--ole-typography-font-family-sans);
+}
+
+.typography-editor {
+  gap: var(--ole-spacing-4);
+  min-inline-size: 0;
+}
+
+.typography-preview-panel {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+  padding-block-start: var(--ole-spacing-16);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.typography-preview {
+  min-block-size: var(--ole-typography-scale-page-title-line-height);
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.typography-preview[data-typography-role="page-title"] {
+  font-size: var(--ole-typography-scale-page-title-font-size);
+  line-height: var(--ole-typography-scale-page-title-line-height);
+  font-weight: var(--ole-typography-scale-page-title-font-weight);
+}
+
+.typography-preview[data-typography-role="reading-body"] {
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  line-height: var(--ole-typography-scale-reading-body-line-height);
+  font-weight: var(--ole-typography-scale-reading-body-font-weight);
+}
+
+.typography-preview[data-typography-role="metadata"],
+.typography-reference,
+.typography-metrics {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+  font-weight: var(--ole-typography-scale-metadata-font-weight);
+}
+
+.typography-reference,
+.typography-metrics {
+  margin: 0;
+}
+
+.typography-reference code,
+.typography-metrics dd {
+  color: var(--ole-text-primary);
+  font-family: var(--ole-typography-font-family-mono);
+}
+
+.typography-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-4) var(--ole-spacing-16);
+  padding-block-start: var(--ole-spacing-12);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.typography-metrics div {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ole-spacing-4);
+}
+
+.typography-metrics dd {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+}

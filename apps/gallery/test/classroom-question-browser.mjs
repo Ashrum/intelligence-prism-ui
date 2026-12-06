@@ -1,0 +1,788 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5190";
+const specimenId = "classroom-question";
+let browser;
+
+before(async () => {
+  browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
+});
+after(async () => { await browser?.close(); });
+
+async function selectOption(page, scope, label, value) {
+  await scope.getByRole("combobox", { name: label, exact: true }).click();
+  await page.getByRole("option", { name: value, exact: true }).click();
+}
+
+test("the gallery, education category and index open the same numbered classroom question", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(base);
+    const card = page.locator(`[data-library-card="${specimenId}"]`);
+    const rail = page.getByRole("complementary", { name: "组件目录" });
+    await card.waitFor();
+    assert.equal(await card.locator("kbd").innerText(), "93");
+    assert.equal(await card.locator("button,input,iframe").count(), 0);
+    await card.click();
+    await page.locator("[data-question-bank-specimen]").waitFor();
+    assert.equal(new URL(page.url()).hash, "#" + specimenId);
+    await page.goBack();
+    await rail.getByRole("link", { name: /教育场景/ }).click();
+    await card.waitFor();
+    assert.equal(await card.locator("kbd").innerText(), "93");
+    await card.click();
+    await page.getByRole("heading", { name: "题目卡片", exact: true }).waitFor();
+    assert.equal(new URL(page.url()).hash, "#" + specimenId);
+    await rail.getByRole("link", { name: /样例索引/ }).click();
+    await rail.getByRole("link", { name: /题目与工作面/ }).click();
+    const row = page.locator(`[data-specimen-index] tr[data-specimen-id="${specimenId}"]`);
+    assert.equal(await row.getByRole("cell").first().innerText(), "93");
+    await row.getByRole("link", { name: /题目卡片/ }).click();
+    await page.getByRole("group", { name: "预览画布工具栏" }).waitFor();
+    await page.locator("[data-question-bank-specimen]").waitFor();
+    assert.equal(new URL(page.url()).hash, "#" + specimenId);
+  } finally {
+    await page.close();
+  }
+});
+
+test("the default question bank shows seven subjects and preserves question actions across filters", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const bank = page.locator("[data-question-bank-specimen]");
+    const subjectPicker = bank.getByRole("combobox", { name: "学科", exact: true });
+    const toolbar = page.getByRole("group", { name: "预览画布工具栏" });
+    const cards = bank.locator("[data-question-id]");
+    const card = (id) => bank.locator(`[data-question-id="${id}"]`);
+    const first = card("q-nine-001");
+    const second = card("q-nine-002");
+    const details = (question) => question.getByRole("button", { name: /详情$/ });
+    const favorite = (question) => question.getByRole("button", { name: /^收藏：/, pressed: false });
+    const unfavorite = (question) => question.getByRole("button", { name: /^取消收藏：/, pressed: true });
+    const panel = first.getByRole("tabpanel");
+    const math = first.locator('math[aria-label="3x²−5x+2=0"]');
+    const superscript = math.locator("msup");
+
+    await first.waitFor();
+    assert.match(await subjectPicker.innerText(), /数学/);
+    const promptType = await first.locator(".question-prompt").evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [style.fontSize, style.lineHeight, style.fontWeight];
+    });
+    assert.deepEqual(promptType, ["14px", "22px", "500"]);
+    assert.equal(await cards.count(), 3);
+    assert.equal(await toolbar.locator('[data-preset="bank"]').getAttribute("aria-pressed"), "true");
+    await superscript.waitFor();
+    assert.equal(await superscript.evaluate((element) => element.namespaceURI), "http://www.w3.org/1998/Math/MathML");
+    assert.equal(await details(first).getAttribute("aria-expanded"), "false");
+    assert.equal(await first.locator("[data-correct-option]").count(), 0);
+
+    await details(first).press("Enter");
+    await first.getByRole("tab", { name: "答案与解析", selected: true }).waitFor();
+    await panel.getByText("参考答案", { exact: true }).waitFor();
+    assert.equal(await panel.locator(".question-answer-value").evaluate((node) => getComputedStyle(node).fontWeight), "400");
+    await panel.getByText("A", { exact: true }).waitFor();
+    await panel.getByText("参考答案", { exact: true }).locator("+ dd").getByText("3", { exact: true }).waitFor();
+    await first.locator("[data-correct-option]").getByText("3", { exact: true }).waitFor();
+    await panel.getByText(/一般形式/).waitFor();
+
+    await first.getByRole("tab", { name: "教学定位" }).click();
+    assert.equal(await first.locator("[data-correct-option]").count(), 0);
+    await panel.getByText("一元二次方程的概念", { exact: true }).waitFor();
+    await panel.getByText("21.1 一元二次方程", { exact: true }).waitFor();
+
+    await first.getByRole("tab", { name: "题目档案" }).click();
+    await panel.getByText("q-nine-001", { exact: true }).waitFor();
+    await panel.getByText("v1", { exact: true }).waitFor();
+    await panel.getByText("本校教研组", { exact: true }).waitFor();
+
+    await details(second).click();
+    await second.getByRole("tabpanel").locator('math[aria-label="m≠2"]').waitFor();
+    await panel.waitFor({ state: "hidden" });
+    assert.equal(await details(first).getAttribute("aria-expanded"), "false");
+    assert.equal(await details(second).getAttribute("aria-expanded"), "true");
+
+    await first.getByRole("button", { name: /^加入试题篮/ }).click();
+    const inBasket = first.getByRole("button", { name: /^移出试题篮/, pressed: true });
+    await inBasket.waitFor();
+
+    await favorite(first).press("Space");
+    await unfavorite(first).waitFor();
+
+    const otherSubjects = [
+      ["语文", ["hs-chinese-11-q6"]],
+      ["英语", ["hs-english-10-q4", "hs-english-10-q2"]],
+      ["物理", ["hs-physics-10-q4"]],
+      ["化学", ["gallery-chemistry-structure-pair", "hs-chemistry-12-q2", "hs-chemistry-10-q6", "hs-chemistry-10-q3"]],
+      ["历史", ["hs-history-11-q1"]],
+      ["地理", ["hs-geography-12-q1"]],
+    ];
+    for (const [subject, ids] of otherSubjects) {
+      await selectOption(page, bank, "学科", subject);
+      await card(ids[0]).waitFor();
+      assert.deepEqual(await cards.evaluateAll((items) => items.map((item) => item.dataset.questionId)), ids);
+      if (subject === "英语") {
+        await card(ids[0]).getByText("Why did Mia join the club?", { exact: true }).waitFor();
+        assert.match(await card(ids[0]).locator("[data-question-material]").innerText(), /^Read: Mia joined/);
+      }
+      assert.equal(await bank.getByRole("button", { name: /^移出试题篮/, pressed: true }).count(), 0);
+    }
+    await favorite(card("hs-geography-12-q1")).waitFor();
+
+    await selectOption(page, bank, "学科", "数学");
+    await inBasket.waitFor();
+    assert.equal(await details(first).getAttribute("aria-expanded"), "false");
+    assert.equal(await details(second).getAttribute("aria-expanded"), "false");
+    await second.getByRole("button", { name: /^加入试题篮/, pressed: false }).waitFor();
+    await favorite(second).waitFor();
+
+    await unfavorite(first).click();
+    await favorite(first).waitFor();
+    await inBasket.click();
+    await first.getByRole("button", { name: /^加入试题篮/, pressed: false }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("the two-part probability question keeps its answers paired and counts once in the basket", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const bank = page.locator("[data-question-bank-specimen]");
+    const card = bank.locator('[data-question-id="q-nine-351"]');
+    const parts = (scope) => scope.getByRole("list", { name: "题目小问", exact: true }).getByRole("listitem");
+    const answers = (scope) => scope.getByRole("list", { name: "分问答案与解析" }).getByRole("listitem");
+    await parts(card).nth(1).getByText("不放回。", { exact: true }).waitFor();
+    assert.equal(await answers(card).count(), 0);
+    await card.getByRole("button", { name: /详情$/ }).click();
+    assert.match(await answers(card).nth(0).innerText(), /4\/9/);
+    assert.match(await answers(card).nth(1).innerText(), /1\/3/);
+    await card.getByRole("tab", { name: "题目档案" }).click();
+    await card.getByText("解答题，共 2 小问，整题计分").waitFor();
+    await card.getByRole("button", { name: /^加入试题篮：/ }).click();
+    await bank.getByRole("button", { name: /^试题篮/ }).click();
+    const basket = page.getByRole("dialog", { name: "试题篮", exact: true });
+    await basket.getByRole("status").filter({ hasText: "共 1 题 · 8 分" }).waitFor();
+    assert.equal(await parts(basket).count(), 2);
+    assert.equal(await answers(basket).count(), 0);
+    await basket.getByRole("button", { name: "关闭试题篮" }).click();
+    await card.getByRole("button", { name: /^变式题：/ }).click();
+    const dialog = page.getByRole("dialog", { name: "变式题", exact: true });
+    const candidate = dialog.locator("[data-related-question-id]").first();
+    await parts(candidate).nth(1).waitFor();
+    await candidate.getByRole("button", { name: "候选 1答案与解析" }).click();
+    assert.match(await answers(candidate).nth(0).innerText(), /9\/16/);
+    assert.match(await answers(candidate).nth(1).innerText(), /1\/2/);
+  } finally {
+    await page.close();
+  }
+});
+
+test("question feedback retains invalid drafts and keeps local history attached to the question version", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const bank = page.locator("[data-question-bank-specimen]");
+    const first = bank.locator('[data-question-id="q-nine-001"]');
+    const second = bank.locator('[data-question-id="q-nine-002"]');
+    const feedback = (question) => question.getByRole("button", { name: /^反馈：/ });
+    const historyTrigger = (question) => question.getByRole("button", { name: /^查看反馈记录/ });
+    const report = page.getByRole("dialog", { name: "题目反馈", exact: true });
+    const history = page.getByRole("dialog", { name: "反馈记录", exact: true });
+    const category = report.getByRole("combobox", { name: "问题类型", exact: true });
+    const description = report.getByRole("textbox", { name: "反馈说明", exact: true });
+    const save = report.getByRole("button", { name: "保存记录", exact: true });
+    const focused = page.locator(":focus");
+    const note = "建议对齐题干中各项的标注位置。";
+
+    async function openHistory(question, count) {
+      await question.getByRole("button", { name: /详情$/ }).click();
+      await question.getByRole("tab", { name: "题目档案", exact: true }).click();
+      assert.match(await historyTrigger(question).innerText(), new RegExp(`（${count}）`));
+      await historyTrigger(question).press("Enter");
+      await history.waitFor();
+    }
+
+    await feedback(first).press("Enter");
+    await category.and(focused).waitFor();
+    await report.getByText("q-nine-001", { exact: true }).waitFor();
+    await report.getByText("版本 v1", { exact: true }).waitFor();
+    await report.getByText("反馈仅保存在本次画廊预览中。", { exact: true }).waitFor();
+    await description.fill(note);
+    await save.click();
+    await report.getByRole("alert").filter({ hasText: "请选择问题类型。" }).waitFor();
+    assert.equal(await description.inputValue(), note);
+    await category.and(focused).waitFor();
+
+    await selectOption(page, report, "问题类型", "题干");
+    await description.fill("  　 ");
+    await save.click();
+    await report.getByRole("alert").filter({ hasText: "请填写反馈说明。" }).waitFor();
+    assert.match(await category.innerText(), /题干/);
+    await description.and(focused).waitFor();
+    await description.fill(` ${note} `);
+    await save.click();
+    await report.waitFor({ state: "hidden" });
+    await feedback(first).and(focused).waitFor();
+    await bank.getByRole("status").filter({ hasText: "反馈已保存，可在题目档案中查看。" }).waitFor();
+
+    await feedback(first).press("Enter");
+    await category.waitFor();
+    assert.equal(await description.inputValue(), "");
+    await selectOption(page, report, "问题类型", "图片");
+    await description.fill("取消后不应留下这条草稿。");
+    await report.getByRole("button", { name: "取消", exact: true }).click();
+    await report.waitFor({ state: "hidden" });
+    await feedback(first).and(focused).waitFor();
+
+    await openHistory(first, 1);
+    await history.getByText("q-nine-001", { exact: true }).waitFor();
+    await history.getByText("版本 v1", { exact: true }).waitFor();
+    const records = history.getByRole("list", { name: "本地反馈记录", exact: true }).getByRole("listitem");
+    await records.getByText(note, { exact: true }).waitFor();
+    await records.getByText("题干", { exact: true }).waitFor();
+    assert.equal(await records.count(), 1);
+    await history.getByRole("button", { name: "关闭", exact: true }).press("Escape");
+    await history.waitFor({ state: "hidden" });
+    await historyTrigger(first).and(focused).waitFor();
+
+    await openHistory(second, 0);
+    await history.getByText("q-nine-002", { exact: true }).waitFor();
+    await history.getByText("此版本暂无本地反馈记录。", { exact: true }).waitFor();
+    assert.equal(await history.getByText(note, { exact: true }).count(), 0);
+    await history.getByRole("button", { name: "关闭反馈记录", exact: true }).click();
+    await history.waitFor({ state: "hidden" });
+
+    await selectOption(page, bank, "学科", "物理");
+    await bank.locator('[data-question-id="hs-physics-10-q4"]').waitFor();
+    await selectOption(page, bank, "学科", "数学");
+    await openHistory(first, 1);
+    await records.getByText(note, { exact: true }).waitFor();
+    assert.equal(await records.count(), 1);
+  } finally {
+    await page.close();
+  }
+});
+
+test("variant and derived candidates use the original question basket across subject filters", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const bank = page.locator("[data-question-bank-specimen]");
+    const original = bank.locator('[data-question-id="q-nine-001"]');
+    const english = bank.locator('[data-question-id="hs-english-10-q4"]');
+    const originalStem = 'math[aria-label="3x²−5x+2=0"]';
+    const add = (question) => question.getByRole("button", { name: /^加入试题篮：/, pressed: false });
+    const remove = (question) => question.getByRole("button", { name: /^移出试题篮：/, pressed: true });
+    const variantTrigger = original.getByRole("button", { name: /^变式题：/ });
+    const variant = page.getByRole("dialog", { name: "变式题", exact: true });
+    const derivedTrigger = original.getByRole("button", { name: /^衍生题：/ });
+    const derived = page.getByRole("dialog", { name: "衍生题", exact: true });
+    const addRelated = (dialog) => dialog.getByRole("button", { name: "加入试题篮：候选 1", exact: true });
+    const removeRelated = (dialog) => dialog.getByRole("button", { name: "移出试题篮：候选 1", exact: true });
+    const basketTrigger = bank.getByRole("button", { name: /^试题篮/ });
+    const basket = page.getByRole("dialog", { name: "试题篮", exact: true });
+    const basketItems = basket.getByRole("list", { name: "已选试题", exact: true }).getByRole("listitem");
+    const focused = page.locator(":focus");
+
+    await add(original).click();
+    await remove(original).waitFor();
+    await variantTrigger.press("Enter");
+    const variantItem = variant.locator('[data-related-question-id="q-nine-001-w142-5"]');
+    await variantItem.locator('math[aria-label="5x²−7x+4=0"]').waitFor();
+    assert.equal(await variant.locator("li[data-related-question-id]").count(), 3);
+    assert.equal(await variant.locator(originalStem).count(), 0);
+    assert.equal(await variant.getByRole("region", { name: "原题", exact: true }).count(), 0);
+    assert.equal(await variant.getByText("参考答案", { exact: true }).count(), 0);
+    await variantItem.getByRole("button", { name: "候选 1答案与解析", exact: true }).click();
+    await variantItem.getByText("参考答案", { exact: true }).waitFor();
+    await variantItem.getByText("q-nine-001-w142-5 · v1", { exact: true }).waitFor();
+    await variantItem.getByText(/本校教研组 · OLE 原创题目/).waitFor();
+    await addRelated(variant).click();
+    await removeRelated(variant).waitFor();
+    await variant.getByRole("button", { name: "关闭变式题", exact: true }).press("Escape");
+    await variant.waitFor({ state: "hidden" });
+    await variantTrigger.and(focused).waitFor();
+
+    await derivedTrigger.press("Enter");
+    const derivedItem = derived.locator('[data-related-question-id="gallery-q-nine-001-v1-derived"]');
+    await derivedItem.getByText(/方程属于哪一类/).waitFor();
+    assert.equal(await derived.locator("li[data-related-question-id]").count(), 3);
+    assert.equal(await derived.locator(originalStem).count(), 0);
+    await derivedItem.getByRole("button", { name: "候选 1答案与解析", exact: true }).click();
+    await derivedItem.getByText(/画廊自编 · 本地练习样例/).waitFor();
+    await derivedItem.getByText("gallery-q-nine-001-v1-derived · v1", { exact: true }).waitFor();
+    assert.equal(await derived.getByText("参考答案", { exact: true }).count(), 1);
+    await addRelated(derived).click();
+    await removeRelated(derived).waitFor();
+    await derived.getByRole("button", { name: "关闭衍生题", exact: true }).click();
+    await derived.waitFor({ state: "hidden" });
+    await derivedTrigger.and(focused).waitFor();
+
+    await selectOption(page, bank, "学科", "英语");
+    await add(english).click();
+    await remove(english).waitFor();
+    assert.equal(await basketTrigger.count(), 1);
+    await basketTrigger.press("Enter");
+    await basket.getByRole("status").filter({ hasText: "共 4 题" }).waitFor();
+    assert.equal(await basketItems.count(), 4);
+    for (const id of ["q-nine-001", "q-nine-001-w142-5", "gallery-q-nine-001-v1-derived", "hs-english-10-q4"]) {
+      await basketItems.getByText(`${id} · v1`, { exact: true }).waitFor();
+    }
+    const variantRow = basketItems.filter({ hasText: "q-nine-001-w142-5 · v1" });
+    await variantRow.getByRole("button", { name: /^移出试题篮：/ }).click();
+    await variantRow.waitFor({ state: "detached" });
+    await basket.getByRole("status").filter({ hasText: "共 3 题" }).and(focused).waitFor();
+    await basket.getByRole("button", { name: "关闭试题篮", exact: true }).click();
+    await basket.waitFor({ state: "hidden" });
+    await basketTrigger.and(focused).waitFor();
+
+    await selectOption(page, bank, "学科", "数学");
+    await remove(original).waitFor();
+    await variantTrigger.click();
+    await addRelated(variant).waitFor();
+    await variant.getByRole("button", { name: "关闭变式题", exact: true }).click();
+    await variant.waitFor({ state: "hidden" });
+    await derivedTrigger.click();
+    await removeRelated(derived).click();
+    await addRelated(derived).waitFor();
+    await derived.getByRole("button", { name: "关闭衍生题", exact: true }).click();
+    await derived.waitFor({ state: "hidden" });
+    await remove(original).click();
+    await add(original).waitFor();
+
+    await selectOption(page, bank, "学科", "英语");
+    await remove(english).click();
+    await add(english).waitFor();
+    await basketTrigger.click();
+    await basket.getByText("试题篮为空", { exact: true }).waitFor();
+    assert.equal(await basketItems.count(), 0);
+  } finally {
+    await page.close();
+  }
+});
+
+test("a failed next practice group keeps the old three items, retries once and restores focus on close", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const bank = page.locator("[data-question-bank-specimen]");
+    const original = bank.locator('[data-question-id="q-nine-001"]');
+    const variantTrigger = original.getByRole("button", { name: /^变式题：/ });
+    const derivedTrigger = original.getByRole("button", { name: /^衍生题：/ });
+    const variant = page.getByRole("dialog", { name: "变式题", exact: true });
+    const derived = page.getByRole("dialog", { name: "衍生题", exact: true });
+    const statuses = (dialog, label) => dialog.getByRole("status").filter({ hasText: label });
+    const candidates = variant.locator("li[data-related-question-id]");
+    const readCandidates = () => candidates.evaluateAll((items) => items.map((item) => ({
+      id: item.dataset.relatedQuestionId,
+      stem: item.querySelector("p")?.textContent,
+    })));
+    const next = variant.getByRole("button", { name: "换下一组", exact: true });
+    const previous = variant.getByRole("button", { name: "上一组", exact: true });
+    const focused = page.locator(":focus");
+
+    await derivedTrigger.press("Enter");
+    await statuses(derived, "正在生成第 1 组衍生题").waitFor();
+    await derived.getByRole("button", { name: "关闭衍生题", exact: true }).click();
+    await derived.waitFor({ state: "hidden" });
+    await derivedTrigger.and(focused).waitFor();
+
+    let initialGroupUrl;
+    await page.route("**/assets/question-practice-*.json", (route) => {
+      initialGroupUrl = route.request().url();
+      return route.abort();
+    }, { times: 1 });
+    await variantTrigger.press("Enter");
+    await statuses(variant, "第 1 组生成失败，请重试。").waitFor();
+    assert.equal(await candidates.count(), 0);
+    assert.match(initialGroupUrl, /\/assets\/question-practice-[\da-f]+\.json$/);
+    const initialGroupRetry = page.waitForResponse((response) => response.url() === initialGroupUrl && response.ok());
+    await variant.getByRole("button", { name: "重新生成", exact: true }).click();
+    await initialGroupRetry;
+    await variant.getByRole("list", { name: "第 1 组候选练习", exact: true }).waitFor();
+    const groupOne = await readCandidates();
+    assert.equal(new Set(groupOne.map(({ id }) => id)).size, 3);
+    const addFirst = variant.getByRole("button", { name: "加入试题篮：候选 1", exact: true });
+    const removeFirst = variant.getByRole("button", { name: "移出试题篮：候选 1", exact: true });
+    await addFirst.click();
+    await removeFirst.waitFor();
+    const requestedUrls = [];
+    await page.route("**/assets/question-practice-*.json", async (route) => {
+      requestedUrls.push(route.request().url());
+      if (requestedUrls.length === 1) await route.abort();
+      else await route.continue();
+    });
+
+    await next.click({ clickCount: 2 });
+    await statuses(variant, "正在生成第 2 组变式题").waitFor();
+    assert.equal(await next.isDisabled(), true);
+    assert.deepEqual(await readCandidates(), groupOne);
+    await statuses(variant, "第 2 组生成失败，请重试。").waitFor();
+    assert.equal(requestedUrls.length, 1);
+    assert.deepEqual(await readCandidates(), groupOne);
+    await removeFirst.waitFor();
+    await variant.getByRole("button", { name: "重新生成", exact: true }).click();
+    await variant.getByRole("list", { name: "第 2 组候选练习", exact: true }).waitFor();
+    assert.deepEqual(requestedUrls, [requestedUrls[0], requestedUrls[0]]);
+    const groupTwo = await readCandidates();
+    assert.equal(new Set(groupTwo.map(({ id }) => id)).size, 3);
+    assert.equal(new Set([...groupOne, ...groupTwo].map(({ stem }) => stem)).size, 6);
+    assert.equal(new Set([...groupOne, ...groupTwo].map(({ id }) => id)).size, 6);
+    await addFirst.waitFor();
+    assert.equal(await next.isDisabled(), true);
+    await previous.click();
+    await variant.getByRole("list", { name: "第 1 组候选练习", exact: true }).waitFor();
+    assert.deepEqual(await readCandidates(), groupOne);
+    await removeFirst.waitFor();
+    await variant.getByRole("button", { name: "关闭变式题", exact: true }).click();
+    await variant.waitFor({ state: "hidden" });
+    await variantTrigger.and(focused).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("chemistry structures and notation work across cards, the basket and the classroom projection", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const toolbar = page.getByRole("group", { name: "预览画布工具栏" });
+    const bank = page.locator("[data-question-bank-specimen]");
+    const organic = bank.locator('[data-question-id="gallery-chemistry-structure-pair"]');
+    const ethene = bank.locator('[data-question-id="hs-chemistry-12-q2"]');
+    const carbonate = bank.locator('[data-question-id="hs-chemistry-10-q6"]');
+    const oxidation = bank.locator('[data-question-id="hs-chemistry-10-q3"]');
+    const formulas = (scope, name) => scope.getByRole("math", { name, exact: true });
+    const structures = (scope) => scope.getByRole("img", { name: /^二维结构简式/ });
+    const molecularFormula = "C 下标 4 H 下标 8 O 下标 2";
+    const ethaneFormula = "C 下标 2 H 下标 6";
+
+    await selectOption(page, bank, "学科", "化学");
+    await structures(organic).first().waitFor();
+    assert.equal(await structures(organic).count(), 2);
+    assert.equal(await structures(organic).first().evaluate((image) => image.namespaceURI), "http://www.w3.org/2000/svg");
+    await structures(organic).first().locator('tspan[baseline-shift="sub"]').first().waitFor();
+    await ethene.getByRole("img", { name: /^二维展开结构式/ }).waitFor();
+    await ethene.locator(".question-prompt sub").first().waitFor();
+    await formulas(carbonate, "CO 下标 3 电荷负 2").locator("sup").first().waitFor();
+    await formulas(oxidation.getByRole("list", { name: "题目选项（只读）" }), "Cu 电荷正 2").locator("sup").waitFor();
+    assert.equal(await formulas(organic, molecularFormula).count(), 0);
+    assert.equal(await formulas(ethene, ethaneFormula).count(), 0);
+    assert.equal(await oxidation.locator("[data-correct-option]").count(), 0);
+    assert.equal(await organic.getByText("参考答案", { exact: true }).count(), 0);
+
+    await organic.getByRole("button", { name: /详情$/ }).click();
+    const organicSolution = organic.getByRole("tabpanel");
+    await formulas(organicSolution, molecularFormula).first().waitFor();
+    await organicSolution.getByText(/甲含羧基，乙含酯基/).waitFor();
+    await organic.getByRole("button", { name: /^加入试题篮：/, pressed: false }).click();
+    await ethene.getByRole("button", { name: /^变式题：/ }).click();
+    const variant = page.getByRole("dialog", { name: "变式题", exact: true });
+    const first = variant.locator('[data-related-question-id="hs-chemistry-12-q2-w142-5"]');
+    await first.getByText(/链状单烯烃/).waitFor();
+    assert.equal(await variant.locator("li[data-related-question-id]").count(), 3);
+    assert.equal(await variant.getByText("参考答案", { exact: true }).count(), 0);
+    await first.getByRole("button", { name: "候选 1答案与解析", exact: true }).click();
+    await formulas(first, "C 下标 3 H 下标 8").first().waitFor();
+    await first.getByRole("button", { name: "加入试题篮：候选 1", exact: true }).click();
+    await variant.getByRole("button", { name: "关闭变式题", exact: true }).click();
+    await variant.waitFor({ state: "hidden" });
+    await bank.getByRole("button", { name: /^试题篮/ }).click();
+    const basket = page.getByRole("dialog", { name: "试题篮", exact: true });
+    const items = basket.getByRole("list", { name: "已选试题", exact: true }).getByRole("listitem");
+    const organicInBasket = items.filter({ hasText: "gallery-chemistry-structure-pair · v1" });
+    await structures(organicInBasket).first().waitFor();
+    assert.equal(await structures(organicInBasket).count(), 2);
+    assert.equal(await formulas(organicInBasket, molecularFormula).count(), 0);
+    await items.getByText("hs-chemistry-12-q2-w142-5 · v1", { exact: true }).waitFor();
+    assert.equal(await items.count(), 2);
+    await basket.getByRole("button", { name: "关闭试题篮", exact: true }).click();
+    await basket.waitFor({ state: "hidden" });
+
+    await toolbar.locator('[data-preset="review"]').click();
+    const stage = page.locator("[data-classroom-question-specimen]");
+    await selectOption(page, stage, "学科", "化学");
+    await structures(stage).first().waitFor();
+    assert.equal(await structures(stage).count(), 2);
+    assert.equal(await stage.getAttribute("data-question-id"), "gallery-chemistry-structure-pair");
+    assert.equal(await formulas(stage, molecularFormula).count(), 0);
+    await stage.getByRole("button", { name: "揭示答案", exact: true }).click();
+    await formulas(stage, molecularFormula).first().waitFor();
+    await stage.getByRole("button", { name: "下一题", exact: true }).click();
+    await stage.getByRole("img", { name: /^二维展开结构式/ }).waitFor();
+    assert.equal(await stage.getAttribute("data-question-id"), "hs-chemistry-12-q2");
+    assert.equal(await stage.getAttribute("data-reveal"), "prompt");
+    assert.equal(await formulas(stage, ethaneFormula).count(), 0);
+    await stage.getByRole("button", { name: "揭示答案", exact: true }).click();
+    await formulas(stage, ethaneFormula).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("answer figures stay legible and can be enlarged in both Gallery themes", async () => {
+  for (const theme of ["light", "dark"]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, colorScheme: theme });
+    try {
+      await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+      await page.locator(`html[data-ole-context="${theme}"]`).waitFor();
+      const bank = page.locator("[data-question-bank-specimen]");
+      await selectOption(page, bank, "学科", "物理");
+      const physics = bank.locator('[data-question-id="hs-physics-10-q4"]');
+      const details = physics.getByRole("button", { name: /详情$/ });
+      const trigger = physics.getByRole("button", { name: "放大水平受力示意图", exact: true });
+      await details.waitFor();
+      assert.equal(await trigger.count(), 0);
+      await details.press("Enter");
+      await trigger.waitFor();
+
+      const thumbnail = trigger.locator("img");
+      assert.match(await thumbnail.getAttribute("alt"), /8 N 拉力向右，2 N 摩擦力向左/);
+      const imageInfo = (image) => image.evaluate(async (element) => {
+        await element.decode();
+        return {
+          src: element.currentSrc,
+          width: element.getBoundingClientRect().width,
+          intrinsic: element.naturalWidth,
+          context: element.closest("[data-ole-context]")?.getAttribute("data-ole-context"),
+          colorScheme: getComputedStyle(element).colorScheme,
+        };
+      });
+      const small = await imageInfo(thumbnail);
+      assert.equal(small.context, "paperForcedLight");
+      assert.equal(small.colorScheme, "light");
+      assert.ok(small.intrinsic > 0);
+
+      await trigger.press("Enter");
+      const zoom = page.getByRole("dialog", { name: "水平受力示意图", exact: true });
+      const fullSize = zoom.getByRole("img", { name: /8 N 拉力向右/ });
+      await fullSize.waitFor();
+      const large = await imageInfo(fullSize);
+      assert.equal(large.context, "paperForcedLight");
+      assert.equal(large.colorScheme, "light");
+      assert.equal(large.src, small.src);
+      assert.ok(large.width > small.width, `The ${theme} answer figure should enlarge`);
+      await zoom.getByRole("button", { name: "关闭答案图", exact: true }).press("Escape");
+      await zoom.waitFor({ state: "hidden" });
+      await trigger.and(page.locator(":focus")).waitFor();
+
+      await physics.getByRole("tab", { name: "教学定位", exact: true }).click();
+      await trigger.waitFor({ state: "hidden" });
+    } finally {
+      await page.close();
+    }
+  }
+});
+
+test("all six new-question student previews keep teacher answers and rubrics hidden", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const toolbar = page.getByRole("group", { name: "预览画布工具栏" });
+    await toolbar.locator('[data-preset="create"]').click();
+
+    const preview = page.locator("[data-question-create-preview]");
+    const student = preview.getByRole("tab", { name: "学生预览", exact: true });
+    const teacher = preview.getByRole("tab", { name: "教师预览", exact: true });
+    const source = preview.locator("[data-question-create-source]");
+    const answers = preview.locator("[data-question-create-answer]");
+    const correctOptions = preview.locator("[data-question-create-correct-option]");
+    const showStudent = async (kind) => {
+      await preview.and(page.locator(`[data-preview-kind="${kind}"][data-preview-viewer="student"]`)).waitFor();
+      assert.equal(await student.getAttribute("aria-selected"), "true");
+      assert.equal(await answers.count(), 0);
+      assert.equal(await correctOptions.count(), 0);
+      assert.equal(await preview.getByText("参考答案", { exact: true }).count(), 0);
+      assert.equal(await preview.getByText("评分量规", { exact: true }).count(), 0);
+    };
+
+    await showStudent("multiple");
+    assert.match(await source.innerText(), /画廊原创演示草稿/);
+    assert.equal(await preview.getByRole("list", { name: "选项", exact: true }).getByRole("listitem").count(), 4);
+    await teacher.click();
+    await answers.waitFor();
+    assert.equal(await teacher.getAttribute("aria-selected"), "true");
+    assert.deepEqual(await correctOptions.evaluateAll((options) => options.map((option) => option.dataset.questionCreateCorrectOption)), ["A", "C"]);
+    await student.click();
+    await showStudent("multiple");
+    await teacher.click();
+    await answers.waitFor();
+
+    await selectOption(page, preview, "题型", "判断题");
+    await showStudent("boolean");
+    assert.match(await source.innerText(), /画廊原创演示草稿/);
+    await preview.getByText(/Lena was late for class/).waitFor();
+    await teacher.click();
+    await answers.getByText("错误（×）", { exact: true }).waitFor();
+    await student.click();
+    await showStudent("boolean");
+    assert.equal(await preview.getByText("错误（×）", { exact: true }).count(), 0);
+
+    await teacher.click();
+    await answers.waitFor();
+    await selectOption(page, preview, "题型", "材料·复合题");
+    await showStudent("composite");
+    assert.match(await source.innerText(), /工作台 Word 导入样例.*第 13、14 题/);
+    const material = preview.locator("[data-question-create-material]");
+    const parts = preview.getByRole("list", { name: "材料小问", exact: true });
+    assert.equal(await material.count(), 1);
+    const table = material.getByRole("table", { name: "售价提高与每天销售量" });
+    await table.getByRole("cell", { name: "100", exact: true }).waitFor();
+    await table.getByRole("cell", { name: "90", exact: true }).waitFor();
+    assert.deepEqual(await parts.getByRole("listitem").evaluateAll((items) => items.map((item) => item.dataset.questionCreatePart)), ["13", "14"]);
+
+    await teacher.click();
+    const part13 = parts.locator('[data-question-create-part="13"]');
+    const part14 = parts.locator('[data-question-create-part="14"]');
+    await part13.locator("[data-question-create-answer]").getByText(/每件利润/).waitFor();
+    await part14.locator("[data-question-create-answer]").getByText("14 元；360 元。", { exact: true }).waitFor();
+    assert.equal(await answers.count(), 2);
+    await student.click();
+    await showStudent("composite");
+    assert.equal(await preview.getByText("14 元；360 元。", { exact: true }).count(), 0);
+    assert.equal(await material.count(), 1);
+    assert.equal(await parts.getByRole("listitem").count(), 2);
+
+    await teacher.click();
+    await selectOption(page, preview, "题型", "连线题");
+    await showStudent("matching");
+    assert.match(await source.innerText(), /画廊原创演示草稿/);
+    for (const label of ["阅读任务", "地图"]) {
+      assert.equal(await preview.getByRole("list", { name: label, exact: true }).getByRole("listitem").count(), 3);
+    }
+    const correctPairs = preview.getByText(/1—B、2—C、3—A/);
+    assert.equal(await correctPairs.count(), 0);
+    await teacher.click();
+    await answers.getByText(/1—B、2—C、3—A/).waitFor();
+    await student.click();
+    await showStudent("matching");
+    assert.equal(await correctPairs.count(), 0);
+
+    await teacher.click();
+    await selectOption(page, preview, "题型", "作图题");
+    await showStudent("drawing");
+    const blankAxis = preview.getByRole("img", { name: /^答题数轴/ });
+    const answerAxis = preview.getByRole("img", { name: /^参考数轴图/ });
+    await blankAxis.waitFor();
+    assert.equal(await blankAxis.locator("circle").count(), 0);
+    assert.equal(await answerAxis.count(), 0);
+    await teacher.click();
+    await answerAxis.waitFor();
+    assert.equal(await answerAxis.locator("circle").count(), 3);
+    assert.match(await answerAxis.getAttribute("aria-label"), /M 在 −1/);
+    await student.click();
+    await showStudent("drawing");
+    assert.equal(await answerAxis.count(), 0);
+
+    await teacher.click();
+    await selectOption(page, preview, "题型", "写作题");
+    await showStudent("writing");
+    await preview.getByText("字数 200–300 字", { exact: true }).waitFor();
+    await preview.getByRole("img", { name: "作文格（答题区节选）", exact: true }).waitFor();
+    await teacher.click();
+    await answers.getByText("评分量规", { exact: true }).waitFor();
+    assert.equal(await answers.locator("dt").count(), 4);
+    await student.click();
+    await showStudent("writing");
+  } finally {
+    await page.close();
+  }
+});
+
+test("revealing, concealing and changing a question keep the projected layers in sync", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen&state=review#${specimenId}`, base).href);
+    const stage = page.locator("[data-classroom-question-specimen]");
+    const toolbar = page.getByRole("group", { name: "预览画布工具栏" });
+    const button = (name) => stage.getByRole("button", { name, exact: true });
+    const solution = stage.getByText(/一般形式/);
+    const coefficientImage = stage.locator('img[alt*="二次项系数"]');
+
+    async function assertPromptOnly() {
+      await button("揭示答案").waitFor();
+      assert.equal(await stage.getAttribute("data-reveal"), "prompt");
+      assert.equal(await stage.getByText("标准答案", { exact: true }).count(), 0);
+      assert.equal(await stage.getByText("答案解析", { exact: true }).count(), 0);
+      assert.equal(await stage.locator("[data-answer], img").count(), 0);
+    }
+
+    await stage.getByText(/二次项系数是多少/).waitFor();
+    await assertPromptOnly();
+    assert.equal(await solution.count(), 0);
+    assert.ok(await button("上一题").isDisabled());
+    await button("揭示答案").press("Enter");
+    await button("收起答案").waitFor();
+    await button("放大方程系数标注").waitFor();
+    await coefficientImage.waitFor();
+    await stage.locator("[data-answer]").getByText("3", { exact: true }).waitFor();
+    assert.equal(await solution.count(), 0);
+    await button("展开解析").press("Space");
+    await solution.waitFor();
+    await button("收起解析").click();
+    await solution.waitFor({ state: "detached" });
+    await button("收起答案").click();
+    await coefficientImage.waitFor({ state: "detached" });
+    await assertPromptOnly();
+    await button("展开解析").click();
+    await solution.waitFor();
+    await coefficientImage.waitFor();
+    await button("收起答案").click();
+    await solution.waitFor({ state: "detached" });
+    await assertPromptOnly();
+    await button("展开解析").click();
+    await button("下一题").press("Enter");
+    await stage.getByText(/两根之和是多少/).waitFor();
+    await assertPromptOnly();
+    assert.equal(await solution.count(), 0);
+    assert.equal(await button("下一题").isDisabled(), false);
+    await button("下一题").press("Enter");
+    await stage.getByText(/应满足什么条件/).waitFor();
+    await assertPromptOnly();
+    await button("下一题").click();
+    const subquestions = stage.getByRole("list", { name: "题目小问" });
+    await subquestions.getByText("不放回。", { exact: true }).waitFor();
+    assert.ok(await button("下一题").isDisabled());
+    await assertPromptOnly();
+    await button("揭示答案").click();
+    await stage.getByRole("list", { name: "分问答案" }).getByText("4/9", { exact: true }).waitFor();
+    assert.equal(await stage.getByRole("list", { name: "分问解析" }).count(), 0);
+    await button("展开解析").click();
+    await stage.getByRole("list", { name: "分问解析" }).getByText(/共 6 种等可能的有序结果/).waitFor();
+    await button("上一题").click();
+    await assertPromptOnly();
+    await button("上一题").press("Space");
+    await stage.getByText(/两根之和是多少/).waitFor();
+    await button("上一题").press("Space");
+    await stage.getByText(/二次项系数是多少/).waitFor();
+    await assertPromptOnly();
+    await button("展开解析").click();
+    await selectOption(page, stage, "学科", "语文");
+    await stage.getByText(/写一条有边界的建议/).waitFor();
+    await assertPromptOnly();
+    assert.equal(await stage.getByRole("list", { name: "选项", exact: true }).count(), 0);
+    const longAnswer = stage.getByText(/现有晚间平均人数未超过座位数/);
+    assert.equal(await longAnswer.count(), 0);
+    await button("揭示答案").click();
+    await longAnswer.waitFor();
+    await selectOption(page, stage, "学科", "数学");
+    await stage.getByText(/二次项系数是多少/).waitFor();
+    await assertPromptOnly();
+    assert.equal(await longAnswer.count(), 0);
+    assert.equal(await solution.count(), 0);
+    await button("展开解析").click();
+    await toolbar.getByRole("button", { name: "重置", exact: true }).click();
+    await page.locator("[data-question-bank-specimen]").waitFor();
+    await toolbar.locator('[data-preset="review"]').click();
+    await assertPromptOnly();
+    assert.equal(await solution.count(), 0);
+  } finally {
+    await page.close();
+  }
+});

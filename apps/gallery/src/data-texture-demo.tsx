@@ -8,7 +8,15 @@ import "./data-texture-demo.css";
 const textureScenarios = { standard: "常规", nearlyDone: "接近完成", thin: "细轨道", compact: "紧凑" };
 
 export function DataTextureDemo() {
-  const [active, setActive] = useState(false);
+  return <DataTextureExample />;
+}
+
+export function DataTextureStage() {
+  return <DataTextureExample inStage />;
+}
+
+function DataTextureExample({ inStage = false }: { inStage?: boolean }) {
+  const [active, setActive] = useState(inStage);
   const activate = useCallback(() => setActive(true), []);
   const [hatched, setHatched] = useState(true);
   const [scenario, setScenario] = useState<keyof typeof textureScenarios>("standard");
@@ -54,24 +62,36 @@ export function DataTextureDemo() {
     </div>
   );
 
+  const sample = (
+    <div className="foundation-data-examples" data-scenario={scenario}>
+      <div className="grid min-w-0 content-start gap-2">
+        <Meter value={marked} max={total} role="progressbar"
+          getAriaValueText={() => `已批阅 ${marked} 份，共 ${total} 份`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <MeterLabel>AI 批阅进度</MeterLabel><MeterValue />
+          </div>
+          <MeterTrack pattern={hatched ? "hatch" : "solid"} className="foundation-grading-track">
+            <MeterIndicator />
+          </MeterTrack>
+        </Meter>
+        <p className="text-ui-hint text-muted-foreground">已批阅 {marked} 份 · 待批阅 {total - marked} 份</p>
+      </div>
+      <ChartLoadingDemo hatched={hatched} load={load} onRefresh={refresh} figureRef={figure} />
+    </div>
+  );
+
+  if (inStage) return (
+    <section aria-label="进度与柱状图" lang="zh-CN" data-stage-specimen=""
+      className="mx-auto grid w-full min-w-0 max-w-xl gap-4 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground sm:p-5">
+      {sample}
+      <div className="border-t border-border pt-3">{controls}</div>
+    </section>
+  );
+
   return (
     <ShowcaseFrame id="data-textures" headingId="texture-title" title="进度与柱状图" lang="zh-CN"
       sandboxControls={controls} onReset={resetDemo} onActivate={activate}>
-      <div className="foundation-data-examples" data-scenario={scenario}>
-        <div className="grid min-w-0 content-start gap-2">
-          <Meter value={marked} max={total} role="progressbar"
-            getAriaValueText={() => `已批阅 ${marked} 份，共 ${total} 份`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <MeterLabel>AI 批阅进度</MeterLabel><MeterValue />
-            </div>
-            <MeterTrack pattern={hatched ? "hatch" : "solid"} className="foundation-grading-track">
-              <MeterIndicator />
-            </MeterTrack>
-          </Meter>
-          <p className="text-ui-hint text-muted-foreground">已批阅 {marked} 份 · 待批阅 {total - marked} 份</p>
-        </div>
-        <ChartLoadingDemo hatched={hatched} load={load} onRefresh={refresh} figureRef={figure} />
-      </div>
+      {sample}
     </ShowcaseFrame>
   );
 }

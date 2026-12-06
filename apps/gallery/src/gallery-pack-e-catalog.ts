@@ -139,10 +139,10 @@ const conversationExamples = [
     related: [related("导航按钮", "./#navigation-buttons"), related("页面状态", "?fixture=states"), related("浮层组合", "?fixture=overlays")],
   },
   {
-    id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("pack-e-teaching-input"), exports: [...draftExports, "ToggleGroup", "ToggleGroupItem"],
-    aiExports: ["Composer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
-    action: "继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发、只补登记",
-    states: "会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败、撤权待核对",
+    id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("b-stage-teaching"), exports: [...draftExports, "ToggleGroup", "ToggleGroupItem"],
+    aiExports: ["Composer", "AgentComposer", "TeachingComposer", "ResearchComposer", "AdminComposer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
+    action: "编辑教学草稿、重试失败附件、仅发送正文，按原提交回执清稿",
+    states: "草稿、附件失败、生成中、已发送；可切换领域预设、筛选 / 指令、插入固定版本引用并保留下一稿",
     options: [
       controlOptions("ToggleGroup", { variant: ["default"], size: ["sm"] }),
       controlOptions("Composer", { submitVariant: ["ai", "default"] }),
@@ -152,7 +152,7 @@ const conversationExamples = [
     implementation: [...composerSource, shared("particles/file-upload"), shared("coss/scroll-area")],
     recipes: [cossComposer, coss("input#file", "File Input"), coss("scroll-area")], hosts: [draft, entry], drivers: [query],
     fidelity: simulated, related: [inputDemo, related("文件选择", "./#file-upload")],
-    extension: "Gallery 注入 onCommand、资源核对和请求回执。各草稿按投递目标保存到当前标签页，迟到回执匹配原提交。",
+    extension: "生成期间可起草下一条。点击「编辑原消息」后可返回已另存的下一稿；迟到回执按原提交身份核对。原样例可继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发及只补登记，覆盖会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败和撤权待核对。",
   },
   {
     id: "ai-streamed-answer", label: "长回答、Markdown 与代码", sample: demo("pack-e-answer"), exports: ["Button", "PortalScope"],
@@ -188,12 +188,13 @@ const messageExamples = [
 
 const workSurfaceExamples = [
   {
-    id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["BasketTrigger", "Button", "Checkbox", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
-    aiExports: ["Message", "InlineCitation", "AiStateChip"], action: "打开完整题目、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
+    id: "ai-question-basket", label: "题目引用、逐题选择与全局题篮", sample: demo("pack-e-paper"), exports: ["Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "DrawerChannelProvider", "PortalScope", "SplitReviewPane", "useBasketDrawer", "useDrawerChannel", ...selectExports],
+    aiExports: ["InlineCitation", "AiStateChip"], action: "从题卡加入题篮、核对题数和分值，打开完整题目、加入两题只选一题、查看详情、移出，选择班级并把已选题送进编排",
+    history: [{ label: "加入状态交互参考 · Opensource UI", href: "https://opensourceui.in/components/add-to-cart-button" }],
     states: "空篮、全选、部分选择、题版失效、总分与按题数统计的难度分布、详情返回保留选集并回焦",
     implementation: ["apps/gallery/src/pack-e-paper-statistics.ts", shared("layout/drawer-channel"), shared("layout/pilot-assets"), ...aiSource],
     recipes: [citation, coss("checkbox"), coss("select")], hosts: [basket, host("工作台篮体与难度图例", "papers/PapersBasketBody.tsx#L24")],
-    fidelity: simulated, extension: "样例两个原消息和篮体共享一个合成题篮端口。正式工作台由现有 WorkspaceBasketSheet 和唯一全局题篮负责。",
+    fidelity: simulated, extension: "两张题卡与篮窗共享一份题篮。同一题只能加入一次，移出后恢复加入按钮；编排仅包含勾选的有效题目。",
     related: [documentDemo, related("固定版与编排", interactive("ai-paper-versions"))],
   },
   {

@@ -1,21 +1,25 @@
 "use client";
 
 import { FileIcon, X } from "lucide-react";
-import { useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
 import { FileUpload, filterSelectedFiles, type FileRejection } from "../particles/file-upload.js";
 import { AiStateChip } from "./presentation.js";
 import {
   Composer as CossComposer, ComposerActions, ComposerInput, ComposerItem,
-  ComposerList, ComposerPopup, ComposerSubmit, ComposerToken,
+  ComposerList, ComposerPopup, ComposerStatus, ComposerSubmit, ComposerToken,
   type ComposerChangeDetails, type ComposerTrigger,
 } from "./coss/composer.js";
 import { referenceToken, tokenReferenceKey, type ComposerClipboardPolicy } from "./coss/composer-clipboard.js";
+import { getPastedText, pastedTextToken, type ComposerValue } from "./coss/composer-document.js";
+import { useComposerEditorContext } from "./coss/composer-editor.js";
+import type { ComposerSubmitKey } from "./coss/use-composer-editor.js";
+import { useComposerMentions, type ComposerMentionSources } from "./composer-mentions.js";
 import {
-  captureComposerSubmission, hasAvailableComposerReferences, resolveFixedReference,
-  type ComposerDraft, type ComposerPart, type ComposerReference, type ComposerReferenceKey,
-  type ComposerReferenceResolver, type ComposerSubmitIntent,
+  captureComposerSubmission, composerRevisionKey, hasAvailableComposerReferences, resolveFixedReference,
+  type ComposerAttachment, type ComposerDraft, type ComposerPart, type ComposerReference, type ComposerReferenceKey,
+  type ComposerReferenceResolver, type ComposerSubmissionOptions, type ComposerSubmitIntent,
 } from "./draft.js";
 
 export interface ComposerCommand {
@@ -40,6 +44,18 @@ const defaultLabels = {
   submitFailed: "发送失败，草稿已保留",
   suggestions: "建议",
   removeAttachment: (name: string) => `移除 ${name}`,
+  retryAttachment: (name: string) => `重试 ${name}`,
+  replaceAttachment: (name: string) => `替换 ${name}`,
+  retryAttachments: "重试失败附件",
+  textOnly: "忽略失败附件，仅发文本",
+  keepAttachments: "附件留在草稿",
+  keepReferencesAndAttachments: "引用及附件留在草稿",
+  mentionLoading: "正在搜索引用",
+  mentionEmpty: "没有找到可用引用",
+  mentionFailed: "引用搜索失败",
+  mentionRetry: "重试引用搜索",
+  expandPaste: (count: number) => `展开粘贴文本（${count} 字符）`,
+  collapsePaste: (count: number) => `收起粘贴文本（${count} 字符）`,
   suggestionCount: (count: number) => `${count} 条建议，按方向键选择`,
 };
 
@@ -49,6 +65,9 @@ export interface ComposerProps {
   onSubmit: (intent: ComposerSubmitIntent) => void | Promise<void>;
   createSubmissionId?: (draft: ComposerDraft) => string;
   references?: readonly ComposerReference[];
+  mentionSources?: ComposerMentionSources;
+  /** Let Shift+Enter and Shift+click insert an @ mention and keep its search open. */
+  keepMentionsOpenOnShift?: boolean;
   commands?: readonly ComposerCommand[];
   resolveReference: ComposerReferenceResolver;
   canCopyReference?: (key: ComposerReferenceKey) => boolean;
@@ -56,13 +75,21 @@ export interface ComposerProps {
   onAddFiles?: (files: readonly File[]) => void;
   onRejectFiles?: (files: readonly FileRejection[]) => void;
   onRemoveAttachment?: (id: string) => void;
+  onRetryAttachment?: (id: string) => void;
+  onReplaceAttachment?: (id: string, file: File) => void;
+  renderAttachments?: (attachments: readonly ComposerAttachment[]) => ReactNode;
   accept?: string;
   maxFileSize?: number;
   disabled?: boolean;
   readOnly?: boolean;
   submitDisabled?: boolean;
   submitVariant?: "ai" | "default";
-  submitOnEnter?: "desktop" | "always" | "never";
+  submitOnEnter?: ComposerSubmitKey;
+  renderSubmit?: ComponentProps<typeof ComposerSubmit>["render"];
+  submitContent?: ReactNode;
+  pasteAsFileThreshold?: number;
+  maxInputHeight?: string | number;
+  onEscape?: () => void;
   portalReady?: boolean;
   labels?: Partial<typeof defaultLabels>;
   inputRef?: Ref<HTMLDivElement>;
@@ -73,46 +100,121 @@ export interface ComposerProps {
   submissionFeedback?: "internal" | "host";
 }
 
-export function Composer({
-  draft, onPartsChange, onSubmit, createSubmissionId, references = [], commands = [],
-  resolveReference, canCopyReference, onCommand, onAddFiles, onRejectFiles, onRemoveAttachment,
+export function Composer(props: ComposerProps) {
+  return <ComposerSurface {...props} />;
+}
+
+interface ComposerSurfaceProps extends ComposerProps {
+  allowTextOnlySubmit?: boolean;
+  renderTools?: ReactNode;
+  isSubmissionPending?: (draft: ComposerDraft) => boolean;
+  guardSubmission?: (intent: ComposerSubmitIntent) => { allowed: boolean; notice?: string };
+}
+
+export function ComposerSurface({
+  draft, onPartsChange, onSubmit, createSubmissionId, references = [], mentionSources, keepMentionsOpenOnShift, commands = [],
+  resolveReference, canCopyReference, onCommand, onAddFiles, onRejectFiles, onRemoveAttachment, onRetryAttachment,
+  onReplaceAttachment, renderAttachments,
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
-  generationControls, submissionFeedback = "internal",
-}: ComposerProps) {
+  generationControls, submissionFeedback = "internal", allowTextOnlySubmit, renderTools, isSubmissionPending, guardSubmission,
+  pasteAsFileThreshold, maxInputHeight, onEscape, renderSubmit, submitContent,
+}: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
   const showInternalFeedback = submissionFeedback === "internal";
   const statusId = useId();
+  const textOnlyDescription = useId();
+  const replacementInput = useRef<HTMLInputElement>(null);
+  const replacementId = useRef<string | null>(null);
   const pending = useRef(new Set<string>());
   const [submitting, setSubmitting] = useState<ReadonlySet<string>>(new Set());
   const [failedRevisions, setFailedRevisions] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [guardNotice, setGuardNotice] = useState<{ key: string; text: string }>();
+  const [pasteView, setPasteView] = useState<{ key: string; parts: ReadonlyMap<number, PastePart> }>();
   const { scopeKey, sessionId, branchId, draftId } = draft.address;
   const addressKey = JSON.stringify([scopeKey, sessionId, branchId, draftId]);
-  const revisionKey = JSON.stringify([scopeKey, sessionId, branchId, draftId, draft.revision]);
+  const revisionKey = composerRevisionKey(draft);
   const clipboard: ComposerClipboardPolicy = { resolveReference, canCopyReference, unavailableReferenceLabel: copy.unavailableReference };
-  const editorValue = draft.parts.map((part) => part.type === "text" ? part : referenceToken(part, clipboard));
+  const visiblePastes = pasteView?.key === revisionKey ? pasteView.parts : undefined;
+  const editorValue = draft.parts.map((part, index) => {
+    if (part.type !== "text") return referenceToken(part, clipboard);
+    const paste = visiblePastes?.get(index);
+    return paste?.collapsed && part.text === paste.text ? pastedTextToken(paste.id, part.text) : part;
+  });
   const missingReference = !hasAvailableComposerReferences(draft.parts, resolveReference);
   const hasUnreadyAttachments = draft.attachments.some(({ status }) => status !== "ready");
-  const blocked = submitDisabled || missingReference || hasUnreadyAttachments;
+  const failedAttachments = draft.attachments.some(({ status }) => status === "failed");
+  const hasText = draft.parts.some((part) => part.type === "text" && Boolean(part.text.trim()));
+  const hasReferences = draft.parts.some((part) => part.type === "reference");
+  const awaitingReceipt = isSubmissionPending?.(draft);
+  const blocked = submitDisabled || awaitingReceipt || submitting.has(revisionKey);
+  const mentions = useComposerMentions(addressKey, portalReady && !disabled && !readOnly ? mentionSources : undefined);
+  const mentionStatus = mentions.query && mentionSources ? mentions.result?.status ?? "loading" : undefined;
+  function referenceItems(keys: readonly ComposerReference[]) {
+    const items = new Map<string, ReturnType<typeof referenceToken>>();
+    for (const key of keys) {
+      const reference = resolveFixedReference(key, resolveReference);
+      if (!reference) continue;
+      const token = referenceToken(reference, clipboard);
+      items.set(token.id, token);
+    }
+    return [...items.values()];
+  }
   const triggers: ComposerTrigger[] = [];
-  if (portalReady && references.length) {
+  const suggestedReferences = portalReady ? referenceItems(mentionSources ? mentions.result?.references ?? [] : references) : [];
+  if (portalReady && mentionSources) {
     triggers.push({
       character: "@",
-      items: references.flatMap((key) => {
-        const reference = resolveFixedReference(key, resolveReference);
-        return reference ? [referenceToken(reference, clipboard)] : [];
-      }),
+      items: mentionStatus === "error" ? [{ id: "retry-reference-search", label: copy.mentionRetry, type: "retry" }] : suggestedReferences,
+      status: mentionStatus,
+      queryKey: mentions.query?.key,
+      filter: null,
+      showEmpty: true,
     });
+  } else if (portalReady && references.length) {
+    triggers.push({ character: "@", items: suggestedReferences });
   }
   if (portalReady && onCommand && commands.length) {
-    triggers.push({ character: "/", items: commands.map((command) => ({ ...command, type: "action" })) });
+    triggers.push({
+      character: "/",
+      items: commands.map((command) => ({ ...command, type: "action" })),
+      filter: (item, query) => [item.id, item.label].some((value) => value.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
+    });
   }
 
-  async function submit() {
-    if (disabled || readOnly || submitDisabled || hasUnreadyAttachments || pending.current.has(revisionKey)) return;
-    if (!hasAvailableComposerReferences(draft.parts, resolveReference)) return;
-    const intent = captureComposerSubmission(draft, createSubmissionId?.(draft) ?? crypto.randomUUID());
-    if (!hasAvailableComposerReferences(intent.parts, resolveReference)) return;
+  function changeParts(next: ComposerValue, reason: ComposerChangeReason) {
+    const parts: ComposerPart[] = [];
+    const pasted = new Map<number, PastePart>();
+    for (const part of next) {
+      if (part.type === "text") {
+        parts.push(part);
+        continue;
+      }
+      const text = getPastedText(part);
+      if (text !== undefined) {
+        pasted.set(parts.length, { id: part.id, text, collapsed: true });
+        parts.push({ type: "text", text });
+        continue;
+      }
+      const key = tokenReferenceKey(part);
+      if (key) parts.push({ type: "reference", ...key });
+    }
+    if (pasted.size || visiblePastes?.size) {
+      setPasteView({ key: composerRevisionKey({ address: draft.address, revision: draft.revision + 1 }), parts: pasted });
+    }
+    onPartsChange(parts, reason);
+  }
+
+  function togglePaste(index: number, paste: PastePart, control: HTMLButtonElement) {
+    control.closest("form")?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus({ preventScroll: true });
+    const parts = new Map(visiblePastes).set(index, { ...paste, collapsed: !paste.collapsed });
+    setPasteView({ key: revisionKey, parts });
+  }
+
+  async function submit(options?: ComposerSubmissionOptions) {
+    if (disabled || readOnly || submitDisabled || pending.current.has(revisionKey) || isSubmissionPending?.(draft)) return;
+    if (options ? !allowTextOnlySubmit || !failedAttachments || !hasText : hasUnreadyAttachments) return;
+    if (!options && !hasAvailableComposerReferences(draft.parts, resolveReference)) return;
     pending.current.add(revisionKey);
     setSubmitting(new Set(pending.current));
     setFailedRevisions((current) => {
@@ -122,6 +224,14 @@ export function Composer({
       return next;
     });
     try {
+      const intent = captureComposerSubmission(draft, createSubmissionId?.(draft) ?? crypto.randomUUID(), options);
+      if (!options && !hasAvailableComposerReferences(intent.parts, resolveReference)) return;
+      const approval = guardSubmission?.(intent);
+      if (approval && !approval.allowed) {
+        setGuardNotice({ key: revisionKey, text: approval.notice ?? copy.submitFailed });
+        return;
+      }
+      setGuardNotice(undefined);
       await onSubmit(intent);
     } catch {
       if (showInternalFeedback) {
@@ -141,6 +251,11 @@ export function Composer({
     if (accepted.length) onAddFiles?.(accepted);
   }
 
+  const retryableIds = () => Array.from(new Set(draft.attachments.flatMap(({ id, status, error }) =>
+    status === "failed" && error?.retryable === true ? [id] : [])));
+  const canChange = !disabled && !readOnly;
+  const maxHeight = typeof maxInputHeight === "number" ? `${maxInputHeight}px` : maxInputHeight;
+
   return (
     <CossComposer
       key={addressKey}
@@ -148,25 +263,43 @@ export function Composer({
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
         className,
       )}
+      style={maxHeight ? { "--composer-max-height": maxHeight } as CSSProperties : undefined}
       value={editorValue}
-      onValueChange={(next, { reason }) => onPartsChange(next.flatMap<ComposerPart>((part) => {
-        if (part.type === "text") return [part];
-        const key = tokenReferenceKey(part);
-        return key ? [{ type: "reference", ...key }] : [];
-      }), reason)}
+      onValueChange={(next, { reason }) => changeParts(next, reason)}
       onSubmit={() => void submit()}
       clipboard={clipboard}
       triggers={triggers}
-      onAction={(item) => {
+      onQueryChange={mentions.setQuery}
+      keepMentionsOpenOnShift={keepMentionsOpenOnShift}
+      validateItem={(item) => {
+        const key = item.kind !== undefined && item.data !== undefined ? { id: item.kind, version: item.data } : null;
+        return !key || resolveFixedReference(key, resolveReference) !== null;
+      }}
+      onAction={(item, query) => {
+        if (query.character === "@" && item.type === "retry") {
+          mentions.retry();
+          return;
+        }
         const command = commands.find(({ id }) => id === item.id);
         if (command && !command.disabled) onCommand?.(command);
       }}
       getSuggestionsAnnouncement={copy.suggestionCount}
       disabled={disabled}
       readOnly={readOnly}
-      submitDisabled={blocked || submitting.has(revisionKey)}
+      submitDisabled={Boolean(blocked || missingReference || hasUnreadyAttachments)}
       submitOnEnter={submitOnEnter}
+      pasteAsFileThreshold={pasteAsFileThreshold}
+      onEscape={onEscape}
       allowEmpty={draft.attachments.length > 0}
+      onDragOver={(event) => {
+        if (onAddFiles && event.dataTransfer.types.includes("Files")) event.preventDefault();
+      }}
+      onDropCapture={(event) => {
+        const files = Array.from(event.dataTransfer.files);
+        if (!onAddFiles || !files.length) return;
+        event.preventDefault();
+        if (canChange) addFiles(files);
+      }}
     >
       <ComposerInput
         ref={inputRef}
@@ -175,6 +308,14 @@ export function Composer({
         aria-describedby={missingReference ? statusId : undefined}
         placeholder={copy.placeholder}
         renderToken={(token) => {
+          const pasted = getPastedText(token);
+          if (pasted !== undefined && visiblePastes) {
+            const record = Array.from(visiblePastes).find(([, part]) => part.id === token.id && part.text === pasted);
+            if (record) return <Button type="button" variant="outline" size="sm" disabled={disabled}
+              className="max-w-full whitespace-normal" onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => togglePaste(...record, event.currentTarget)}>{copy.expandPaste(pasted.length)}</Button>;
+          }
+          if (pasted !== undefined) return pasted;
           const key = tokenReferenceKey(token);
           return <ComposerToken variant="chip" token={key ? referenceToken(key, clipboard) : token} />;
         }}
@@ -184,30 +325,43 @@ export function Composer({
           event.preventDefault();
           if (!disabled && !readOnly) addFiles(files);
         }}
-        onDragOver={(event) => {
-          if (onAddFiles && event.dataTransfer.types.includes("Files")) event.preventDefault();
-        }}
-        onDrop={(event) => {
-          const files = Array.from(event.dataTransfer.files);
-          if (!onAddFiles || !files.length) return;
-          event.preventDefault();
-          if (!disabled && !readOnly) addFiles(files);
-        }}
       />
+      {Array.from(visiblePastes ?? []).filter(([index, paste]) => !paste.collapsed &&
+        draft.parts[index]?.type === "text" && draft.parts[index]?.text === paste.text).map(([index, paste]) => (
+        <Button key={paste.id} type="button" variant="outline" size="sm" className="self-start" disabled={disabled}
+          onClick={(event) => togglePaste(index, paste, event.currentTarget)}>{copy.collapsePaste(paste.text.length)}</Button>
+      ))}
       {triggers.length > 0 && <ComposerPopup>
+        {mentionStatus === "loading" && <ComposerStatus>{copy.mentionLoading}</ComposerStatus>}
+        {mentionStatus === "error" && <ComposerStatus>{copy.mentionFailed}</ComposerStatus>}
+        {mentionStatus === "ready" && !suggestedReferences.length && <ComposerStatus>{copy.mentionEmpty}</ComposerStatus>}
         <ComposerList aria-label={copy.suggestions}>
           {(item) => <ComposerItem key={item.id} value={item} className="wrap-anywhere">{item.label}</ComposerItem>}
         </ComposerList>
       </ComposerPopup>}
-      {draft.attachments.length > 0 && (
+      {draft.attachments.length > 0 && (renderAttachments ? renderAttachments(draft.attachments) : (
         <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain" role="list">
-          {draft.attachments.map(({ id, name, status }) => (
-            <li key={id} data-slot="attachment" className="flex min-w-0 items-center gap-(--ole-spacing-8) rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)">
-              <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="min-w-0 flex-1 wrap-anywhere text-sm">{name}</span>
+          {draft.attachments.map(({ id, name, status, error, meta }) => (
+            <li key={id} data-slot="attachment" className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-8) rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)">
+              <div data-slot="composer-attachment-body" className="flex min-w-0 flex-[1_1_10rem] items-start gap-(--ole-spacing-8)">
+                <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <div className="min-w-0 flex-1 wrap-anywhere text-sm">
+                  <span>{name}</span>
+                  {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
+                  {status === "failed" && error?.message && <p className="text-xs text-destructive-foreground">{error.message}</p>}
+                </div>
+              </div>
               <AiStateChip tone={status === "failed" ? "error" : status === "ready" ? "success" : "neutral"}>
                 {copy[status]}
               </AiStateChip>
+              {status === "failed" && error?.retryable === true && onRetryAttachment && <Button type="button"
+                variant="outline" size="xs" aria-label={copy.retryAttachment(name)} disabled={!canChange}
+                onClick={() => onRetryAttachment(id)}>重试</Button>}
+              {status === "failed" && onReplaceAttachment && <Button type="button" variant="outline" size="xs"
+                aria-label={copy.replaceAttachment(name)} disabled={!canChange} onClick={() => {
+                  replacementId.current = id;
+                  replacementInput.current?.click();
+                }}>替换</Button>}
               {onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
                 aria-label={copy.removeAttachment(name)} disabled={disabled || readOnly} onClick={(event) => {
                   const row = event.currentTarget.closest("li");
@@ -222,16 +376,60 @@ export function Composer({
             </li>
           ))}
         </ul>
-      )}
+      ))}
+      {onReplaceAttachment && !renderAttachments && <input ref={replacementInput} type="file" accept={accept} hidden
+        onChange={(event) => {
+          const id = replacementId.current;
+          const files = Array.from(event.currentTarget.files ?? []);
+          event.currentTarget.value = "";
+          replacementId.current = null;
+          if (!canChange || !id || !draft.attachments.some((attachment) => attachment.id === id && attachment.status === "failed")) return;
+          const { accepted, rejected } = filterSelectedFiles(files, accept, maxFileSize);
+          if (rejected.length) onRejectFiles?.(rejected);
+          if (accepted[0]) onReplaceAttachment(id, accepted[0]);
+        }} />}
       {missingReference && <p id={statusId} role="status" className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
       {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
-      <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)", generationControls != null && "min-w-0 flex-wrap")}>
+      {guardNotice?.key === revisionKey && <p role="status" className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
+      {allowTextOnlySubmit && failedAttachments && <p id={textOnlyDescription} data-slot="composer-text-only-description"
+        className="text-xs text-muted-foreground">
+        {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
+      </p>}
+      <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)",
+        (generationControls != null || renderTools != null || allowTextOnlySubmit) && "min-w-0 flex-wrap")}>
         {onAddFiles && <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
           label={copy.addFiles} disabled={disabled || readOnly} onValueChange={onAddFiles}
           onReject={onRejectFiles} />}
+        {renderTools}
+        {onRetryAttachment && retryableIds().length > 0 && <Button type="button" variant="outline" size="sm" data-slot="composer-retry-attachments"
+          disabled={!canChange} onClick={() => {
+            for (const id of retryableIds()) onRetryAttachment(id);
+          }}>{copy.retryAttachments}</Button>}
         {generationControls}
-        <ComposerSubmit render={<Button variant={submitVariant} size="sm" className="ms-auto" />}>{copy.send}</ComposerSubmit>
+        {allowTextOnlySubmit && failedAttachments && <TextOnlySubmit disabled={Boolean(!canChange || blocked || !hasText)}
+          description={textOnlyDescription} onClick={() => void submit({ mode: "text-only" })}>{copy.textOnly}</TextOnlySubmit>}
+        <ComposerSubmit aria-label={submitContent === undefined ? undefined : copy.send}
+          render={renderSubmit ?? <Button variant={submitVariant} size="sm" className="ms-auto" />}>{submitContent ?? copy.send}</ComposerSubmit>
       </ComposerActions>
     </CossComposer>
   );
+}
+
+interface PastePart {
+  id: string;
+  text: string;
+  collapsed: boolean;
+}
+
+function TextOnlySubmit({ disabled, description, onClick, children }: {
+  disabled: boolean;
+  description: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const editor = useComposerEditorContext();
+  return <Button type="button" variant="outline" size="sm" aria-describedby={description} data-slot="composer-text-only-submit"
+    disabled={disabled || editor?.isComposing} onClick={() => {
+      if (!editor?.suggestions.isComposing()) onClick();
+    }}>{children}</Button>;
 }

@@ -165,7 +165,8 @@ function References({ label, references }: { label: string; references?: Gallery
   </div>;
 }
 
-function SourceLinks({ paths, qualifyNames }: { paths: readonly string[]; qualifyNames?: boolean }) {
+function SourceLinks({ paths: sourcePaths, qualifyNames }: { paths: readonly string[]; qualifyNames?: boolean }) {
+  const paths = [...new Set(sourcePaths)];
   const filenames = paths.map((path) => path.split("/").at(-1));
   return <ul className="review-references">
     {paths.map((path, index) => {
@@ -186,6 +187,7 @@ export function ExampleDetails({ example, fixture, specimen }: { example: Galler
     <div><dt>状态</dt><dd>{states}</dd></div>
     {!!exports.length && <div><dt>公开 API · @ole/ui</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
     {!!aiExports?.length && <div><dt>公开 API · @ole/ui/ai</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{aiExports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
+    {!!example.subjectExports?.length && <div><dt>公开 API · @ole/subject-tools</dt><dd>{example.subjectExports.join(", ")}</dd></div>}
     <div><dt>{fixture ? "Gallery 场景源码" : "示例源码"}</dt><dd><SourceLinks paths={[sample]} /></dd></div>
     {!!implementation?.length && <div><dt>实现与来源记录</dt><dd><SourceLinks paths={implementation} qualifyNames={specimen} /></dd></div>}
     <References label="上游配方" references={recipes} />

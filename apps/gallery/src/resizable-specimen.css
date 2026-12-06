@@ -1,0 +1,9 @@
+@media (forced-colors: none) {
+  .resizable-specimen-handle {
+    --ole-border-control: var(--ole-accent-blue-ui);
+  }
+
+  .resizable-specimen-handle:not([data-separator="hover"], [data-separator="active"])::after {
+    background-color: var(--ole-border-subtle);
+  }
+}

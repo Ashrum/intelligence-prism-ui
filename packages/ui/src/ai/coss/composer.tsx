@@ -115,7 +115,11 @@ export function Composer({
   clipboard,
   onQueryChange,
   onAction,
+  onEscape,
+  validateItem,
+  pasteAsFileThreshold,
   submitOnEmptySuggestions,
+  keepMentionsOpenOnShift,
   triggers,
   disabled,
   readOnly,
@@ -135,7 +139,11 @@ export function Composer({
       clipboard={clipboard}
       onQueryChange={onQueryChange}
       onAction={onAction}
+      onEscape={onEscape}
+      validateItem={validateItem}
+      pasteAsFileThreshold={pasteAsFileThreshold}
       submitOnEmptySuggestions={submitOnEmptySuggestions}
+      keepMentionsOpenOnShift={keepMentionsOpenOnShift}
       triggers={triggers}
       disabled={disabled}
       readOnly={readOnly}

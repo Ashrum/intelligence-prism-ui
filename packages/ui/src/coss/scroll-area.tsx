@@ -60,7 +60,7 @@ export function ScrollBar({
   return (
     <ScrollAreaPrimitive.Scrollbar
       className={cn(
-        "m-1 flex opacity-0 transition-opacity delay-[var(--ole-motion-duration-slow)] data-[orientation=horizontal]:h-1.5 data-[orientation=vertical]:w-1.5 data-[orientation=horizontal]:flex-col data-hovering:opacity-100 data-scrolling:opacity-100 data-hovering:delay-[var(--ole-motion-reduced-duration)] data-scrolling:delay-[var(--ole-motion-reduced-duration)] data-hovering:duration-[var(--ole-motion-duration-fast)] data-scrolling:duration-[var(--ole-motion-duration-fast)]",
+        "m-1 flex data-[orientation=horizontal]:h-1.5 data-[orientation=vertical]:w-1.5 data-[orientation=horizontal]:flex-col",
         className,
       )}
       data-slot="scroll-area-scrollbar"
@@ -68,7 +68,7 @@ export function ScrollBar({
       {...props}
     >
       <ScrollAreaPrimitive.Thumb
-        className="relative flex-1 rounded-full bg-foreground/20"
+        className="relative flex-1 rounded-full bg-input"
         data-slot="scroll-area-thumb"
       />
     </ScrollAreaPrimitive.Scrollbar>

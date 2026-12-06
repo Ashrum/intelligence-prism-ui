@@ -1,0 +1,122 @@
+[data-date-stage] {
+  container: date-stage / inline-size;
+}
+
+.b-stage-date-specimen,
+.b-stage-date-related,
+[data-date-stage-portal] {
+  --b-stage-date-width: min(100cqi, 17.5rem);
+  --b-stage-date-actions-width: 0px;
+  --b-stage-date-panel-gap: 0px;
+}
+
+.b-stage-date-surface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ole-spacing-24);
+  min-inline-size: 0;
+  padding-block: var(--ole-spacing-8) var(--ole-spacing-12);
+}
+
+.b-stage-date-specimen,
+.b-stage-date-related {
+  inline-size: min(100%, var(--b-stage-date-width));
+}
+
+.b-stage-date-related {
+  display: grid;
+  gap: var(--ole-spacing-12);
+}
+
+.b-stage-date-field {
+  gap: var(--ole-inline-gap);
+}
+
+.b-stage-date-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ole-spacing-8);
+}
+
+.b-stage-date-note {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+/* The positioner switches from fixed to canvas-relative coordinates on open.
+   Snap to its anchor and let the popup animate opacity and scale. */
+[data-date-stage-portal] [data-slot="popover-positioner"] {
+  transition-property: none;
+}
+
+[data-date-stage-portal] [data-slot="popover-popup"]:has(.b-stage-date-calendar) {
+  inline-size: var(--b-stage-date-width);
+}
+
+.b-stage-date-calendar {
+  --cell-size: calc(
+    (var(--b-stage-date-width) - var(--b-stage-date-actions-width) - var(--b-stage-date-panel-gap) -
+    2 * (var(--ole-inline-gap) + var(--ole-border-width))) / 7
+  );
+}
+
+.b-stage-date-calendar .range-middle[data-selected] button {
+  background-color: var(--ole-accent-blue-subtle-bg);
+  color: var(--ole-text-primary);
+}
+
+@container date-stage (inline-size >= 26rem) {
+  .b-stage-date-specimen,
+  .b-stage-date-related,
+  [data-date-stage-portal] {
+    --b-stage-date-width: 22.75rem;
+    --b-stage-date-actions-width: 6.25rem;
+    --b-stage-date-panel-gap: var(--ole-spacing-12);
+  }
+
+  /* Match the 38px desktop date trigger in the GAL-02.2 reference. */
+  [data-ole-density="default"] .b-stage-date-specimen [data-date-picker-trigger] {
+    min-block-size: 38px;
+  }
+
+  [data-date-stage-portal] [data-current]:has(> .b-stage-date-calendar) {
+    display: flex;
+    gap: var(--b-stage-date-panel-gap);
+    inline-size: 100%;
+  }
+
+  .b-stage-date-calendar {
+    order: 1;
+  }
+
+  /* The public picker provides the shortcuts adjacent to the calendar. */
+  .b-stage-date-calendar + div {
+    contain: none;
+    flex: 0 0 var(--b-stage-date-actions-width);
+    flex-flow: column nowrap;
+    align-items: stretch;
+    margin: 0;
+    padding: var(--ole-spacing-4) var(--ole-spacing-8) var(--ole-spacing-4) 0;
+    border-block-start: 0;
+    border-inline-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  }
+
+  .b-stage-date-calendar + div > button {
+    justify-content: flex-start;
+  }
+
+  .b-stage-date-calendar + div > button:last-child {
+    margin-block-start: var(--ole-spacing-8);
+  }
+}
+
+[data-date-stage-portal] [data-slot="popover-positioner"]:has(> .b-stage-date-more-popup) {
+  inline-size: min(14rem, var(--available-width, 100vi));
+}
+
+.b-stage-date-more-popup {
+  inline-size: 100%;
+}

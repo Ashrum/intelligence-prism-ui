@@ -1,6 +1,6 @@
 import { Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@ole/ui";
 import source from "./layout-fixtures.tsx?scene-source";
-import { galleryHref } from "./gallery-routes";
+import { specimenHref } from "./gallery-routes";
 
 const choices = {
   list: [
@@ -45,11 +45,11 @@ export function FixtureSelection({ fixture, label }: { fixture: keyof typeof cho
             </div>)}
           </dl>
           {fixture === "list" && <p>
-            需要跳转到指定页并标明当前页时，使用 <a className="underline" href={galleryHref("#pagination")}>Pagination 页码导航示例</a>
+            需要跳转到指定页并标明当前页时，使用 <a className="underline" href={specimenHref("pagination", "")}>Pagination 页码导航示例</a>
             中的 <code>PaginationPrevious</code>、<code>PaginationLink</code> 和 <code>PaginationNext</code>。
           </p>}
           {fixture === "grading" && <p>
-            异常按建议复核、必须处理、阻断错误分级。查看 <a className="underline" href={galleryHref("#status-labels")}>Badge 状态标签示例</a>，
+            异常按建议复核、必须处理、阻断错误分级。查看 <a className="underline" href={specimenHref("status-labels", "")}>Badge 状态标签示例</a>，
             核对目标制品支持对应变体后使用。
           </p>}
           <p className="text-ui-hint text-muted-foreground">

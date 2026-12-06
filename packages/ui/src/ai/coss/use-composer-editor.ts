@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   COMPOSER_CLIPBOARD_TYPE,
   normalizeComposerValue,
@@ -39,6 +40,7 @@ import {
   hasVisibleItems,
   insertItem,
   insertPlainText,
+  pastedTextToken,
   readSelectionValue,
   readSelection,
   readValue,
@@ -50,6 +52,8 @@ import { continuesPastQuery } from "./composer-query.js";
 type ComposerChangeDetails = {
   reason: "input" | "selection" | "history" | "reset";
 };
+export type ComposerSubmitKey = "desktop" | "always" | "never" | "mod-enter";
+
 type UseComposerEditorOptions = {
   value: ComposerValue;
   onValueChange: (value: ComposerValue, details: ComposerChangeDetails) => void;
@@ -57,13 +61,17 @@ type UseComposerEditorOptions = {
   clipboard: ComposerClipboardPolicy;
   onQueryChange?: (query: ComposerQuery | null) => void;
   onAction?: (item: ComposerItemValue, query: ComposerQuery) => void;
+  onEscape?: () => void;
+  validateItem?: (item: ComposerItemValue) => boolean;
+  pasteAsFileThreshold?: number;
   submitOnEmptySuggestions?: boolean;
+  keepMentionsOpenOnShift?: boolean;
   triggers?: readonly ComposerTrigger[];
   disabled?: boolean;
   readOnly?: boolean;
   submitDisabled?: boolean;
   allowEmpty?: boolean;
-  submitOnEnter?: "desktop" | "always" | "never";
+  submitOnEnter?: ComposerSubmitKey;
 };
 
 type ComposerEditorController = {
@@ -87,8 +95,11 @@ type ComposerEditorController = {
     submitOnEmptySuggestions: boolean;
     items: readonly ComposerItemValue[];
     open: boolean;
+    keepOpenOnShift: boolean;
     onOpenChange: (open: boolean) => void;
-    onItemSelect: (item: ComposerItemValue) => void;
+    onItemSelect: (item: ComposerItemValue, shiftKey: boolean) => "close" | "keep" | undefined;
+    isComposing: () => boolean;
+    submitOnEnter: ComposerSubmitKey;
   };
 };
 
@@ -103,7 +114,11 @@ export function useComposerEditor({
   clipboard,
   onQueryChange,
   onAction,
+  onEscape,
+  validateItem,
+  pasteAsFileThreshold = 0,
   submitOnEmptySuggestions = false,
+  keepMentionsOpenOnShift = false,
   triggers = [],
   disabled = false,
   readOnly = false,
@@ -144,8 +159,10 @@ export function useComposerEditor({
   const compositionValue = useRef(value);
   const ignoreCompositionInput = useRef(false);
   const dismissedQuery = useRef<string | null>(null);
+  const keptQueryNode = useRef<Text | null>(null);
   const queryAction = useRef<() => void>(() => {});
   const [query, setQuery] = useState<ActiveQuery | null>(null);
+  const dispatchSubmit = useRef<(cleaned?: ComposerValue) => void>(() => {});
   const [tokenHosts, setTokenHosts] = useState<HTMLSpanElement[]>([]);
   const [, forceReconcile] = useState(0);
   const trigger = triggers.find((item) => item.character === query?.character);
@@ -418,38 +435,63 @@ export function useComposerEditor({
     updateQuery();
   };
 
-  const selectItem = (suggestion: ComposerItemValue): void => {
+  function removeQueryText(query: ActiveQuery) {
+    const range = query.node.ownerDocument.createRange();
+    range.setStart(query.node, query.start);
+    range.setEnd(query.node, query.end);
+    range.deleteContents();
+    range.collapse(true);
+    const selection = query.node.ownerDocument.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+
+  function cancelKeptQuery(): ComposerValue | undefined {
+    const input = inputRef.current;
+    const node = keptQueryNode.current;
+    keptQueryNode.current = null;
+    // The retained query starts immediately after the separator inserted with the mention.
+    if (query?.start !== 1 || query.node !== node || !input?.contains(node)) return;
+    pendingInput.current = { type: "selection", selection: readSelection(input) };
+    removeQueryText(query);
+    const cleaned = readValue(input);
+    publish("selection");
+    return cleaned;
+  }
+
+  const selectItem = (suggestion: ComposerItemValue, shiftKey: boolean): "close" | "keep" | undefined => {
     const input = inputRef.current;
     if (
       disabled ||
       readOnly ||
       composing.current ||
       suggestion.disabled ||
+      (validateItem && !validateItem(suggestion)) ||
       !query ||
       !input?.contains(query.node)
     )
       return;
+    if (suggestion.type === "retry") {
+      onAction?.(suggestion, query);
+      return;
+    }
     pendingInput.current = {
       type: "selection",
       selection: readSelection(input),
     };
     if (suggestion.type === "action" && onAction) {
-      const range = document.createRange();
-      range.setStart(query.node, query.start);
-      range.setEnd(query.node, query.end);
-      range.deleteContents();
-      range.collapse(true);
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
+      removeQueryText(query);
       publish("selection");
       setQuery(null);
       onAction(suggestion, query);
-      return;
+      return "close";
     }
-    insertItem(input, query, suggestion);
+    const keepOpen = keepMentionsOpenOnShift && query.character === "@" && shiftKey;
+    keptQueryNode.current = insertItem(input, query, suggestion, keepOpen);
     publish("selection");
+    if (keepOpen) return "keep";
     setQuery(null);
+    return "close";
   };
 
   const insertTrigger = (character: string): void => {
@@ -517,10 +559,20 @@ export function useComposerEditor({
     dismissSuggestions();
   };
 
-  const performSubmit = (): void => {
-    if (!canSubmit || composing.current) return;
+  dispatchSubmit.current = (cleaned) => {
+    if (!canSubmit || composing.current || (cleaned && !equalValue(value, cleaned))) return;
     dismissSuggestions();
     onSubmit?.(value);
+  };
+
+  const performSubmit = (): void => {
+    if (!canSubmit || composing.current) return;
+    let cleaned: ComposerValue | undefined;
+    if (keptQueryNode.current) {
+      // Publish the cleanup before submitting so the controlled owner supplies the current revision.
+      flushSync(() => { cleaned = cancelKeptQuery(); });
+    }
+    dispatchSubmit.current(cleaned);
   };
 
   const submit = (): void => {
@@ -555,11 +607,16 @@ export function useComposerEditor({
       event.key === "Enter" &&
       !event.shiftKey &&
       (submitOnEnter === "always" ||
+        (submitOnEnter === "mod-enter" && (event.metaKey || event.ctrlKey)) ||
         (submitOnEnter === "desktop" &&
           window.matchMedia("(pointer: fine)").matches))
     ) {
       event.preventDefault();
       submit();
+    } else if (event.key === "Escape" && !open && onEscape && !disabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      onEscape();
     }
   };
 
@@ -725,11 +782,12 @@ export function useComposerEditor({
           range.collapse(true);
           selection.removeAllRanges();
           selection.addRange(range);
-        } else
-          insertPlainText(
-            event.currentTarget,
-            event.clipboardData.getData("text/plain"),
-          );
+        } else {
+          const text = event.clipboardData.getData("text/plain");
+          const collapse = pasteAsFileThreshold > 0 && text.length > pasteAsFileThreshold &&
+            !event.clipboardData.types.includes("text/html") && !event.clipboardData.files.length;
+          insertPlainText(event.currentTarget, text, collapse ? pastedTextToken(crypto.randomUUID(), text) : undefined);
+        }
         publish();
       },
       onDrop: (event) => {
@@ -789,6 +847,8 @@ export function useComposerEditor({
     },
     status: trigger?.status ?? "ready",
     suggestions: {
+      isComposing: () => composing.current,
+      submitOnEnter,
       submitOnEmptySuggestions,
       enabled:
         triggers.length > 0 &&
@@ -798,8 +858,11 @@ export function useComposerEditor({
         !readOnly,
       items: options,
       open,
+      keepOpenOnShift: keepMentionsOpenOnShift && query?.character === "@",
       onOpenChange: (nextOpen) => {
-        if (!nextOpen) dismissSuggestions();
+        if (nextOpen) return;
+        cancelKeptQuery();
+        dismissSuggestions();
       },
       onItemSelect: selectItem,
     },

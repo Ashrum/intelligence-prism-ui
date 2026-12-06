@@ -1,10 +1,16 @@
 export { Attachment, type AttachmentProps, type AttachmentIdentity } from "./attachment.js";
 export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerProps } from "./composer.js";
 export {
+  AdminComposer, AgentComposer, ResearchComposer, TeachingComposer,
+  type AgentComposerPreset, type AgentComposerProps, type AgentComposerReceiptHandle,
+} from "./agent-composer.js";
+export type { ComposerMentionSources } from "./composer-mentions.js";
+export type { ComposerSubmitKey } from "./coss/use-composer-editor.js";
+export {
   captureComposerSubmission, clearAcceptedComposerDraft,
   type ComposerAttachment, type ComposerDraft, type ComposerDraftAddress, type ComposerPart,
   type ComposerReceipt, type ComposerReference, type ComposerReferenceKey, type ComposerReferenceResolver,
-  type ComposerSubmissionIdentity, type ComposerSubmitIntent,
+  type ComposerSubmissionIdentity, type ComposerSubmissionOptions, type ComposerSubmitIntent,
 } from "./draft.js";
 export {
   MessageScroller, type MessageScrollerHandle, type MessageScrollerPosition, type MessageScrollerProps,

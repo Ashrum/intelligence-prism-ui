@@ -109,7 +109,7 @@ export function SearchablePickerDemo() {
   return <DemoSection id="searchable-picker" title="可搜索选择器 · Combobox" lang="zh"><SearchablePickerStage /></DemoSection>;
 }
 
-function SearchablePickerStage() {
+export function SearchablePickerStage() {
   const studentId = useId();
   const subjectId = useId();
   const [student, setStudent] = useState<DemoStudent | null>(null);

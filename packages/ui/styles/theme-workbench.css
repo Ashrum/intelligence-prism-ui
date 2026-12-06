@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./stepper.css";
 
 @source "../dist/coss";
 @source "../dist/ai";

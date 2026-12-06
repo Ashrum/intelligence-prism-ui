@@ -10,7 +10,7 @@ import {
 } from "./gallery-filters";
 import { hasOpenModal, isSearchShortcut } from "./gallery-keyboard";
 import { releaseReferences } from "./gallery-pack-e-catalog";
-import { entryForCanonicalId, galleryAnchor, galleryHref, galleryLocationChange, galleryReferenceHref, type GalleryView, type LegacyGalleryView } from "./gallery-routes";
+import { entryForCanonicalId, galleryAnchor, galleryHref, galleryLocationChange, type GalleryView, type LegacyGalleryView } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
 
@@ -154,12 +154,13 @@ export function GallerySurface({ theme, density, children, onSkipToContent, docu
   documentation?: boolean;
 }) {
   const portals = useRef<HTMLDivElement>(null);
-  const { revision, baseRevision, uiVersion } = sceneSource;
+  const { revision, baseRevision, uiVersion, packageProvenance } = sceneSource;
   const sha = revision ?? baseRevision;
   return <div className={documentation ? "gallery gallery-shell bg-background" : "gallery gallery-shell"}
     data-gallery-document={documentation ? "" : undefined} data-gallery-phase-one={documentation ? "" : undefined}
     data-visual-scope={documentation ? "chrome" : undefined} data-gallery-ui-version={uiVersion}
     data-gallery-revision={sha ?? undefined} data-gallery-revision-kind={revision ? "source" : sha ? "worktree-base" : undefined}
+    data-gallery-package-provenance={JSON.stringify(packageProvenance)}
     data-prism-theme={theme} data-ole-context={theme} data-ole-density={density}>
     <PortalScope container={portals} oleContext={theme} oleDensity={density}>
       <a className="skip-link" href="#gallery-main" onClick={onSkipToContent}>跳转到内容</a>
@@ -169,10 +170,10 @@ export function GallerySurface({ theme, density, children, onSkipToContent, docu
   </div>;
 }
 
-export function GalleryPreview({ theme, density, preferences, title, legacyHref, missingId, focusStage, children }: GallerySurfaceProps & {
+export function GalleryPreview({ theme, density, preferences, title, detailHref, missingId, focusStage, children }: GallerySurfaceProps & {
   preferences: ReactNode;
   title: string;
-  legacyHref?: string;
+  detailHref?: string;
   missingId?: string;
   focusStage?: boolean;
 }) {
@@ -191,10 +192,10 @@ export function GalleryPreview({ theme, density, preferences, title, legacyHref,
       data-slot={missingId ? "gallery-preview-error" : "gallery-preview"}>
       <div className="gallery-canvas">
         <div className="gallery-preview-heading">
-          <Button variant="ghost" size="sm" render={<a href={galleryHref("components")} />}><ArrowLeft aria-hidden="true" />返回组件画廊</Button>
+          <Button variant="ghost" size="sm" render={<a href={galleryHref("?view=library")} />}><ArrowLeft aria-hidden="true" />返回组件画廊</Button>
           <h1 ref={heading} className="gallery-page-title" tabIndex={missingId ? -1 : undefined}>{title}</h1>
           {missingId && <p>预览 ID <code>{missingId}</code> 暂无独立页面。</p>}
-          {legacyHref && <Button variant="outline" size="sm" render={<a href={galleryReferenceHref(legacyHref)} />}>在原入口打开样例</Button>}
+          {detailHref && <Button variant="outline" size="sm" render={<a href={detailHref} />}>返回样例详情</Button>}
         </div>
         {children}
       </div>

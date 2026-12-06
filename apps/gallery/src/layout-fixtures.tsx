@@ -1,7 +1,7 @@
 import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode, type Ref, type RefObject } from "react";
 import {
-  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldDescription, FieldError, FieldLabel,
+  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldError, FieldLabel,
   FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
   Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
@@ -21,6 +21,10 @@ import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
 import "./embedded-fixtures.css";
 import { specimenProfiles } from "./specimen-profiles";
 import { hasEmbeddedSpecimenToolbar } from "./gallery-embedded";
+import {
+  appendGradingChange, checkScore as checkGradingScore, gradingTime, gradingWithdrawal, newGradingDraft,
+  ReviewScoreField as GradingScoreField, sampleReviewer, type GradingChange, type GradingDraft, type GradingEvent,
+} from "./grading-review-shared";
 
 export function LayoutFixtureLinks() {
   return (
@@ -323,34 +327,17 @@ function SplitFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: Fix
 
 const maximumScore = 10;
 
-function checkScore(rawScore: string): { score: number } | { error: string } {
-  const text = rawScore.trim().replace(/^−/, "-");
-  if (!text) return { error: "请输入分数。" };
-  const score = Number(text);
-  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) || !Number.isFinite(score)) {
-    return { error: "请输入有效的数字。" };
-  }
-  if (score < 0 || score > maximumScore) return { error: `分数须在 0 至 ${maximumScore} 分之间。` };
-  return { score };
+function checkScore(rawScore: string) {
+  return checkGradingScore(rawScore, maximumScore);
 }
 
-function ReviewScoreField({ label, value, error, onChange, inputRef }: {
-  label: string;
-  value: string;
-  error: string | undefined;
-  onChange: (score: string) => void;
-  inputRef?: Ref<HTMLInputElement>;
+function ReviewScoreField(props: Omit<ComponentProps<typeof GradingScoreField>, "maximumScore" | "step">) {
+  return <GradingScoreField {...props} maximumScore={maximumScore} />;
+}
+
+function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
+  switcher?: ReactNode; themeSelector?: ReactNode; sandbox?: FixtureSandbox; canvas?: boolean;
 }) {
-  return <Field invalid={!!error} className="w-full">
-    <FieldLabel>{label}</FieldLabel>
-    <Input ref={inputRef} inputMode="decimal" required className="tabular-nums" data-review-score=""
-      value={value} onChange={(event) => onChange(event.target.value)} />
-    <FieldDescription className="tabular-nums">请输入 0 至 {maximumScore} 分。</FieldDescription>
-    {error && <FieldError match role="alert" className="tabular-nums">{error}</FieldError>}
-  </Field>;
-}
-
-function FocusFixture({ switcher, themeSelector, sandbox }: { switcher: ReactNode; themeSelector: ReactNode; sandbox: FixtureSandbox }) {
   const channel = useDrawerChannel();
   const scope = useRef<HTMLDivElement>(null);
   const outsidePortal = useRef<HTMLDivElement>(null);
@@ -446,13 +433,32 @@ function FocusFixture({ switcher, themeSelector, sandbox }: { switcher: ReactNod
   const overlays = (
     <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={(view) =>
       view.id === auxiliary.id ? content(pane, true)
-        : view.id === preview.id ? <PaperSample readOnly /> : <NavigationRails />}
+        : view.id === preview.id ? <PaperSample readOnly heading={canvas ? "h2" : "h1"} /> : <NavigationRails />}
       returnFocus={() => scope.current?.querySelector<HTMLElement>('[data-slot="workbench-auxiliary"]:not([hidden]) [data-review-score]') ?? null} />
   );
   const auxTrigger = <Action onClick={() => {
     if (shown) channel.openRoot(auxiliary);
     else setShown(true);
   }}>辅助</Action>;
+  const paperScene = (auxiliaryInline: boolean) => (
+    <FocusStage
+      restoreInline={shown && activeView?.id === auxiliary.id && auxiliaryInline}
+      onRestore={() => channel.requestExit("system")}
+      edge={edge}
+      embedded={canvas || sandbox?.embedded === true}
+      heading={canvas ? "h2" : "h1"}
+      generation={paperGeneration}
+      onReset={resetReview}
+      portals={{ outside: outsidePortal, inside: insidePortal }}
+      toolbar={<>
+        <Action onClick={() => setEdge(!edge)}>{edge ? "标准留白" : "贴边"}</Action>
+        <Action onClick={() => channel.openRoot(preview)}>预览</Action>
+        {themeSelector}
+        {canvas && <Action onClick={() => channel.openRoot(auxiliary)}>评分检查器</Action>}
+        {auxiliaryInline && <Action onClick={() => setShown(false)}>收起辅助</Action>}
+      </>}
+    />
+  );
   const config: AppShellProps = {
     mode: "immersive",
     focusTopBar: {
@@ -471,30 +477,21 @@ function FocusFixture({ switcher, themeSelector, sandbox }: { switcher: ReactNod
       inspector: content("inspector", false), agent: content("agent", false), label: "复核辅助栏",
       entry: { presentation: { kind: "drawer", size: "md" }, trigger: auxTrigger },
     },
-    children: (layout) => (
-      <FocusStage
-        restoreInline={shown && activeView?.id === auxiliary.id && layout.auxiliaryPane?.kind === "inline"}
-        onRestore={() => channel.requestExit("system")}
-        edge={edge}
-        embedded={sandbox.embedded}
-        generation={paperGeneration}
-        onReset={resetReview}
-        portals={{ outside: outsidePortal, inside: insidePortal }}
-        toolbar={<>
-          <Action onClick={() => setEdge(!edge)}>{edge ? "标准留白" : "贴边"}</Action>
-          <Action onClick={() => channel.openRoot(preview)}>预览</Action>
-          {themeSelector}
-          {layout.auxiliaryPane?.kind === "inline" &&
-            <Action onClick={() => setShown(false)}>收起辅助</Action>}
-        </>}
-      />
-    ),
+    children: (layout) => paperScene(layout.auxiliaryPane?.kind === "inline"),
   };
   return <div ref={scope} className="contents">
-    {sandbox.embedded ? <div className="fixture-focus-viewport"><AppShell {...config} /></div> : <AppShell {...config} />}
+    {canvas ? <>{paperScene(false)}{overlays}</> : sandbox?.embedded
+      ? <div className="fixture-focus-viewport"><AppShell {...config} /></div> : <AppShell {...config} />}
     <div ref={outsidePortal} data-paper-portals="outside" data-paper-owner="focus" data-ole-context="dark" />
     <div ref={insidePortal} data-paper-portals="inside" data-paper-owner="focus" data-ole-context="paperForcedLight" />
   </div>;
+}
+
+export function FocusPaperSpecimen() {
+  return <section aria-label="原卷纸面与检查器" data-stage-specimen="" data-focus-paper-specimen=""
+    className="mx-auto w-full min-w-0 max-w-4xl">
+    <DrawerChannelProvider><FocusFixture canvas /></DrawerChannelProvider>
+  </section>;
 }
 
 const paperQuestionNumber = 6;
@@ -508,7 +505,8 @@ const paperAnswer = [
 ];
 
 type FocusPaperProps = {
-  edge: boolean; embedded: boolean; toolbar: ReactNode; onReset: () => void; portals: ComponentProps<typeof PaperPilotFrame>["portals"];
+  edge: boolean; embedded: boolean; heading: "h1" | "h2";
+  toolbar: ReactNode; onReset: () => void; portals: ComponentProps<typeof PaperPilotFrame>["portals"];
 };
 
 function FocusStage({ restoreInline, onRestore, generation, ...paper }: FocusPaperProps & {
@@ -518,9 +516,10 @@ function FocusStage({ restoreInline, onRestore, generation, ...paper }: FocusPap
   return <FocusPaper {...paper} key={generation} resetFocus={generation > 0} />;
 }
 
-function FocusPaper({ edge, embedded, toolbar, onReset, resetFocus, portals }: FocusPaperProps & { resetFocus: boolean }) {
+function FocusPaper({ edge, embedded, heading: Heading, toolbar, onReset, resetFocus, portals }: FocusPaperProps & { resetFocus: boolean }) {
   const [activeColumn, setActiveColumn] = useState<(typeof paperColumns)[number]>(paperColumns[0]);
   const outsideHelp = useRef<HTMLButtonElement>(null);
+  const SectionHeading = Heading === "h1" ? "h2" : "h3";
   useLayoutEffect(() => {
     if (resetFocus) outsideHelp.current?.focus();
   }, [resetFocus]);
@@ -544,14 +543,14 @@ function FocusPaper({ edge, embedded, toolbar, onReset, resetFocus, portals }: F
                       onClick={() => setActiveColumn(column)}>
                       {column === "题干" ? (
                         <>
-                          <h1 className="text-ui-title">{paperTitle}</h1>
+                          <Heading className="text-ui-title">{paperTitle}</Heading>
                           <p className="text-read-body">{paperPrompt}</p>
                           <PaperReadingHelp label="纸内阅读选项" title="原卷阅读"
                             description="沿顶部数字和左侧字母定位原卷。" />
                         </>
                       ) : (
                         <>
-                          <h2 className="text-ui-title">{column}</h2>
+                          <SectionHeading className="text-ui-title">{column}</SectionHeading>
                           {paperAnswer.map((line) => <p key={line} className="text-read-body">{line}</p>)}
                           <Field><FieldLabel>原卷批注</FieldLabel><Input /></Field>
                         </>
@@ -585,15 +584,8 @@ function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?:
 
 const gradingObject = { id: "answer-01", version: "v1", label: `第 ${paperQuestionNumber} 题 · 答案 01` };
 const suggestedScore = 8;
-const sampleReviewer = "演示教师";
-const gradingTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "medium" });
 const gradingHistoryKey = `ole-gallery-grading:${gradingObject.id}:${gradingObject.version}`;
 
-type GradingDraft = { session: number; originalScore: number; score: string; reason: string };
-type GradingChange =
-  | { kind: "saved"; score: number; originalScore: number; reason: string }
-  | { kind: "withdrawn"; score: number; previousId: number };
-type GradingEvent = GradingChange & { id: number; object: typeof gradingObject; actor: string; recordedAt: string };
 type GradingState = { draft?: GradingDraft; history: GradingEvent[] };
 
 function dirtyGradingDraft(draft: GradingDraft | undefined) {
@@ -701,12 +693,10 @@ function GradingFixture({ onFixtureChange, sandbox, embedded, routeLink }: {
     setFailed(false);
     setScoreError(undefined);
     setReasonError(false);
-    update({ ...live.current, draft: { session: ++draftSequence.current, originalScore: currentScore, score: String(currentScore), reason: "" } });
+    update({ ...live.current, draft: newGradingDraft(++draftSequence.current, currentScore, String(currentScore)) });
   }
   function record(event: GradingChange) {
-    const entries = live.current.history;
-    const history = [...entries, { ...event, id: entries.length + 1, object: gradingObject,
-      actor: sampleReviewer, recordedAt: new Date().toISOString() }];
+    const history = appendGradingChange(live.current.history, gradingObject, event);
     update({ history });
     if (!persist) return;
     try {
@@ -716,9 +706,8 @@ function GradingFixture({ onFixtureChange, sandbox, embedded, routeLink }: {
     }
   }
   function withdraw(receiptId: number) {
-    const receipt = live.current.history.at(-1);
-    if (receipt?.kind !== "saved" || receipt.id !== receiptId || receipt.object.version !== gradingObject.version) return;
-    record({ kind: "withdrawn", score: receipt.originalScore, previousId: receipt.id });
+    const withdrawal = gradingWithdrawal(live.current.history, gradingObject, receiptId);
+    if (withdrawal) record(withdrawal);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

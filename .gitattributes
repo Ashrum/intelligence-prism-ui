@@ -1,3 +1,6 @@
 # These files are verified against byte-exact upstream SHA-256 checksums.
 scripts/vendor/m4-color/*.mjs text eol=lf
 scripts/vendor/m4-color/SHA256SUMS text eol=lf
+
+/packages/subject-tools/package.json text eol=lf
+/packages/subject-tools/styles.css text eol=lf

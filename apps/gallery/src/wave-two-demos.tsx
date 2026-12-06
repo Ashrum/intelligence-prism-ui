@@ -1,12 +1,14 @@
-import { Fragment, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   Button, DatePicker, Editable, Field, FieldLabel, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
   NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, Toggle,
-  ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, VirtualList,
+  ToggleGroup, ToggleGroupItem, VirtualList,
   type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
 import { SandboxControls } from "./gallery-sandbox";
+import "./b-stage-preview.css";
+import "./resizable-specimen.css";
 
 const initialRows = Array.from({ length: 500 }, (_, index) => index + 1);
 const rowKey = (id: number) => id;
@@ -85,7 +87,7 @@ export function ResizablePanelsDemo() {
   return <DemoSection id="resizable-panels" title="Resizable panels"><ResizablePanelsStage /></DemoSection>;
 }
 
-function ResizablePanelsStage() {
+export function ResizablePanelsStage() {
   const id = useId();
   const primaryId = `${id}-primary`;
   const firstPanel = useRef<ResizablePanelHandle>(null);
@@ -103,7 +105,8 @@ function ResizablePanelsStage() {
           defaultSize={`${initialPanelSize}%`} minSize={`${minPanelSize}%`}>
           <p className="p-3 text-ui-body">First panel</p>
         </ResizablePanel>
-        <ResizableHandle withHandle aria-label="Resize first panel" aria-valuetext={`${percentage}%`} />
+        <ResizableHandle withHandle className="resizable-specimen-handle"
+          aria-label="Resize first panel" aria-valuetext={`${percentage}%`} />
         <ResizablePanel id={`${id}-secondary`} minSize={`${minPanelSize}%`}>
           <p className="p-3 text-ui-body">Second panel</p>
         </ResizablePanel>
@@ -117,8 +120,8 @@ function ResizablePanelsStage() {
               if (value !== null) firstPanel.current?.resize(`${value}%`);
             }}>
             <NumberFieldGroup>
-              <NumberFieldDecrement aria-label="Decrease first panel width" />
-              <NumberFieldInput onKeyDown={(event) => {
+              <NumberFieldDecrement className="border-0 bg-muted" aria-label="Decrease first panel width" />
+              <NumberFieldInput className="border-0" onKeyDown={(event) => {
                 if (event.key !== "Enter" || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
                 event.preventDefault();
                 // NumberField commits typed text on blur, including locale parsing and clamping.
@@ -126,7 +129,7 @@ function ResizablePanelsStage() {
                 input.blur();
                 input.focus({ preventScroll: true });
               }} />
-              <NumberFieldIncrement aria-label="Increase first panel width" />
+              <NumberFieldIncrement className="border-0 bg-muted" aria-label="Increase first panel width" />
             </NumberFieldGroup>
           </NumberField>
         </Field>
@@ -134,14 +137,13 @@ function ResizablePanelsStage() {
           onClick={() => collapsed ? firstPanel.current?.expand() : firstPanel.current?.collapse()}>
           {collapsed ? "Expand first panel" : "Collapse first panel"}
         </Button>
-        <ToggleGroup variant="outline" aria-label="Panel width presets" multiple={false}
+        <ToggleGroup size="sm" className="b-stage-segmented" aria-label="Panel width presets" multiple={false}
           value={selectedPreset === undefined ? [] : [String(selectedPreset)]}
           onValueChange={([next]) => { if (next) firstPanel.current?.resize(`${next}%`); }}>
-          {panelPresets.map((preset, index) => (
-            <Fragment key={preset}>
-              {index > 0 && <ToggleGroupSeparator />}
-              <ToggleGroupItem value={String(preset)} aria-controls={primaryId}>{preset}/{100 - preset}</ToggleGroupItem>
-            </Fragment>
+          {panelPresets.map((preset) => (
+            <ToggleGroupItem key={preset} value={String(preset)} className="b-stage-segment" aria-controls={primaryId}>
+              {preset}/{100 - preset}
+            </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </div>
@@ -174,8 +176,10 @@ export function EditableDemo() {
 }
 
 export function TagsInputDemo() {
-  return <DemoSection id="tags-input" title="Tags input">
-    <TagsInput label="Tags" defaultValue={["Blue", "Green"]} maxTags={5} delimiters={[",", "，"]}
-      placeholder="输入标签，按回车或逗号添加" className="max-w-lg" />
-  </DemoSection>;
+  return <DemoSection id="tags-input" title="Tags input"><TagsInputStage /></DemoSection>;
+}
+
+export function TagsInputStage() {
+  return <TagsInput label="Tags" defaultValue={["Blue", "Green"]} maxTags={5} delimiters={[",", "，"]}
+    placeholder="输入标签，按回车或逗号添加" className="max-w-lg" />;
 }

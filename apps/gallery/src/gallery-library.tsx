@@ -1,183 +1,702 @@
-import { Button, Card, CardDescription, CardTitle, Skeleton, ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { Maximize2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import type { GalleryDisplay } from "./gallery-embedded";
+import {
+  Alert, AlertDescription, AlertTitle,
+  Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
+  BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn,
+  Group, GroupSeparator, GroupText, Input, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
+  Meter, MeterIndicator, MeterTrack, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@ole/ui";
+import {
+  AppWindow, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
+  CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, FileSpreadsheet, FormInput, Inbox, ListChecks, ListCollapse, ListMinus,
+  ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
+  Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
+} from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, Info, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
+import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
+import { DeferredLibraryPreview, type DeferredMiniature } from "./gallery-deferred-miniature";
+import { SkeletonMiniature } from "./skeleton-miniature";
+import coordinateImage from "./fixtures/coordinate-example.png";
+import wrongArea from "./fixtures/answer-review/math-wrong-detail.webp";
+import fullArea from "./fixtures/answer-review/math-full-detail.webp";
+import type { ComponentType } from "react";
+import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
+import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
+import StagePreview from "./b-stage-preview";
+import { isStageId } from "./b-stage-routes";
+import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, shortcutSpecimens, type FeaturedSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
+import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
-import {
-  AnswerPreview, ApprovalPreview, AttachmentPreview, ExternalLinkPreview, FieldsPreview, PaperPreview,
-  StatusPreview, TeachingInputPreview,
-} from "./gallery-library-previews";
-import { agentContractPath, galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
+import { galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
 
-const ColdPreview = lazy(() => import("./gallery-library-secondary-previews"));
-const featured = [
-  "ai-teaching-input", "ai-external-link", "controls", "ai-generation-approval", "focus",
-  "ai-streamed-answer", "ai-original-attachment", "status-labels",
-];
-
-type LibraryDisplay = GalleryDisplay & {
-  renderHomeSample: (entry: GalleryEntry, standalone?: boolean) => ReactNode;
-};
-const immediatePreviews: Readonly<Partial<Record<string, ComponentType>>> = {
-  "ai-teaching-input": TeachingInputPreview,
-  "ai-external-link": ExternalLinkPreview,
-  focus: PaperPreview,
-  controls: FieldsPreview,
-  "ai-generation-approval": ApprovalPreview,
-  "ai-streamed-answer": AnswerPreview,
-  "ai-original-attachment": AttachmentPreview,
-  "status-labels": StatusPreview,
-};
-const featuredCopy: Readonly<Partial<Record<string, { title?: string; description: string }>>> = {
-  "ai-teaching-input": { title: "教学输入与草稿", description: "撰写教学指令，发送前保留可编辑的草稿。" },
-  "ai-external-link": { title: "站外链接确认", description: "从 Agent 的消息打开站外资料前，先核对目标。" },
-  focus: { title: "PaperStage", description: "在固定浅色纸面上阅读试卷，用标尺定位原文。" },
-  controls: { title: "按钮与字段", description: "在同一表单中编辑字段、重置和保存。" },
-  "ai-generation-approval": { title: "生成进度与审批", description: "教师可在继续生成前批准或拒绝操作。" },
-  "ai-streamed-answer": { title: "长回答与代码", description: "让教学解释和代码片段在消息中保持各自的阅读层次。" },
-  "ai-original-attachment": { title: "消息附件与预览", description: "从对话中核对附件名称和原件版本。" },
-  "status-labels": { title: "状态标签", description: "用标签区分待核验、已通过和需重试等状态。" },
-};
-const featureRank = (id: string) => featured.includes(id) ? featured.indexOf(id) : featured.length;
-
-function useNearStage() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const target = ref.current;
-    if (!target) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setVisible(entry.isIntersecting);
-    }, { rootMargin: "200px 0px" });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, visible };
-}
-
-function DeferredLibraryPreview({ entry, ...display }: LibraryDisplay & { entry: GalleryEntry }) {
-  const { ref, visible } = useNearStage();
-  const [focused, setFocused] = useState(false);
-  const placeholder = <Skeleton aria-hidden="true" className="gallery-library-preview-placeholder" />;
-  return <div ref={ref} className="gallery-library-deferred"
-    onFocus={() => setFocused(true)} onBlur={(event) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
-    }}>
-    {visible || focused ? <Suspense fallback={placeholder}><ColdPreview entry={entry} {...display} /></Suspense> : placeholder}
+function ComposerMiniature() {
+  return <div className="library-mini-composer">
+    <div className="library-mini-modes">
+      <span className="library-mini-mode library-mini-mode-active">通用对话</span>
+      <span className="library-mini-mode"><span data-mode="teaching" />教学备课</span>
+      <span className="library-mini-mode"><span data-mode="research" />教研分析</span>
+      <span className="library-mini-mode"><span data-mode="administration" />教务管理</span>
+    </div>
+    <div className="library-mini-message">
+      <p>梳理这份项目材料的重点，列出待确认事项。</p>
+      <span className="library-mini-attachment"><Paperclip size={14} />项目材料.pdf · 2.4 MB</span>
+    </div>
+    <div className="library-mini-toolbar">
+      <span>键入 / 唤起指令 · 草稿已保护</span>
+      <span className="library-mini-send"><Send size={14} /></span>
+    </div>
   </div>;
 }
 
-function LibraryCard({ entry, ...display }: LibraryDisplay & { entry: GalleryEntry }) {
-  const { canonicalId, example } = entry;
-  const titleId = useId();
-  const { title = example.label, description = example.action } = featuredCopy[canonicalId] ?? {};
-  const Preview = immediatePreviews[canonicalId];
+function DateMiniature() {
+  return <div className="library-mini-date">
+    <CalendarDays size={16} />
+    <time dateTime="2026-12-10">2026 年 12 月 10 日</time>
+  </div>;
+}
 
-  return <Card render={<article />} aria-labelledby={titleId} className="gallery-library-card"
-    data-library-card={canonicalId} data-library-wide={canonicalId === "focus" ? "" : undefined}>
-    <div className="gallery-library-stage" data-library-stage="" data-library-stage-reused={Preview ? undefined : ""}
-      data-library-preview-ready={Preview ? "" : undefined}>
-      {Preview ? <Preview /> : <DeferredLibraryPreview entry={entry} {...display} />}
+function ExamMiniature() {
+  return <ol className="library-mini-steps">
+    {["考试信息", "考试范围", "确认创建"].map((step, index) => (
+      <li key={step}><span>{index + 1}</span>{step}</li>
+    ))}
+  </ol>;
+}
+
+function CommandMiniature() {
+  return <div className="library-mini-palette">
+    <div><Search size={15} />搜索教学命令…</div>
+    <p><ListOrdered size={14} />班级学情<Kbd>↵</Kbd></p>
+  </div>;
+}
+
+function CardMiniature() {
+  return <Card className="w-full max-w-64 gap-0 rounded-xl text-left">
+    <CardHeader className="p-4">
+      <CardTitle className="text-sm">单元复习任务</CardTitle>
+      <CardDescription className="text-xs">九年级数学 · 教学任务</CardDescription>
+    </CardHeader>
+  </Card>;
+}
+
+function ButtonMiniature() {
+  return <div className="grid w-full max-w-64 gap-3 rounded-lg border border-border bg-card p-4 text-left">
+    <span className="flex items-center gap-2 text-ui-body font-medium"><FileSpreadsheet size={16} />sample-grades.csv</span>
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-ui-meta text-muted-foreground">3 条成绩记录</span>
+      <span className={buttonVariants({ size: "sm", variant: "outline" })}><Download />下载</span>
     </div>
-    <div className="gallery-library-caption">
-      <div>
-        <CardTitle id={titleId} render={<h3 />} className="text-ui-action">{title}</CardTitle>
-        <CardDescription className="text-ui-body">{description}</CardDescription>
-      </div>
-      <Button variant="ghost" size="icon-sm" className="gallery-library-expand"
-        render={<a href={specimenHref(canonicalId)} aria-label={`展开样例：${title}`} />}>
-        <Maximize2 aria-hidden="true" />
-      </Button>
+  </div>;
+}
+
+function BasketMiniature() {
+  return <Card className="w-full max-w-64 gap-0 text-left">
+    <CardHeader className="p-4">
+      <CardDescription>一次函数 · 4 分</CardDescription>
+      <CardTitle className="text-ui-body">图像上的截距</CardTitle>
+    </CardHeader>
+    <div className="flex items-center justify-between border-t border-border px-4 py-2">
+      <span className="inline-flex items-center gap-1 text-ui-meta"><Check size={14} />已加入</span>
+      <Badge variant="outline" size="sm">1 题 · 4 分</Badge>
     </div>
   </Card>;
 }
 
-function LibraryResults({ entries, ...display }: LibraryDisplay & { entries: GalleryEntry[] }) {
-  const initialCount = 8;
-  const batchSize = 8;
-  const [limit, setLimit] = useState(initialCount);
-  const grid = useRef<HTMLDivElement>(null);
-  const sentinel = useRef<HTMLDivElement>(null);
-  const focusIndex = useRef<number | undefined>(undefined);
-  const hasMore = entries.length > limit;
-
-  function showMore() {
-    focusIndex.current = limit;
-    setLimit((current) => current + batchSize);
-  }
-
-  useLayoutEffect(() => {
-    if (focusIndex.current === undefined) return;
-    grid.current?.children[focusIndex.current]?.querySelector("a")?.focus();
-    focusIndex.current = undefined;
-  }, [limit]);
-
-  useEffect(() => {
-    const target = sentinel.current;
-    if (!hasMore || !target || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((events) => {
-      if (events.some(({ isIntersecting }) => isIntersecting)) {
-        observer.disconnect();
-        setLimit((current) => current + batchSize);
-      }
-    }, { rootMargin: "160px 0px" });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [hasMore, limit]);
-
-  if (!entries.length) return <EmptyGalleryResults />;
-  return <>
-    <div ref={grid} data-library-grid="" className="gallery-library-grid">
-      {entries.slice(0, limit).map((entry) => <LibraryCard key={entry.canonicalId} entry={entry} {...display} />)}
-    </div>
-    {hasMore && <div className="gallery-library-more" ref={sentinel}>
-      <Button variant="outline" size="sm" onClick={showMore}>加载更多样例</Button>
-    </div>}
-  </>;
+// Gallery cards are links. Keep Input's frame and text metrics without nesting a focusable field.
+function MiniatureInput({ value }: { value: string }) {
+  return <Input size="sm" readOnly render={({ className }) => <span className={cn(className, "block truncate")}>{value}</span>} />;
 }
 
-export function GalleryLibrary(display: LibraryDisplay) {
+function ControlsMiniature() {
+  return <Card className="w-full max-w-64 gap-2 border-border p-3 text-left">
+    <span className="text-ui-meta text-muted-foreground">作业名称</span>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+      <MiniatureInput value="一次函数练习" />
+      <span className={buttonVariants({ size: "sm", variant: "outline" })}>保存</span>
+    </div>
+    <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+      <span className="truncate text-ui-body">课堂讲义</span>
+      <span className={cn(buttonVariants({ size: "sm", variant: "outline" }),
+        "border-[color:var(--ole-accent-blue-ui)] bg-(--ole-accent-blue-subtle-bg) text-(color:--ole-accent-blue-subtle-fg)")}>
+        <Bookmark fill="currentColor" />已收藏
+      </span>
+    </div>
+  </Card>;
+}
+
+function TabsMiniature() {
+  return <div className="flex items-center gap-4 border-b border-border bg-card px-3 text-sm text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5 border-b-2 border-foreground py-2 font-medium text-foreground"><ClipboardList size={14} />任务</span>
+    <span className="inline-flex items-center gap-1.5">试题篮<Badge variant="secondary" size="sm">3</Badge></span>
+  </div>;
+}
+
+function MenuMiniature() {
+  return <div className="grid w-full max-w-44 gap-1 rounded-lg border border-border bg-popover p-1.5 text-left text-xs text-popover-foreground">
+    <span className="flex items-center gap-2 border-b border-border px-2 py-1.5"><Avatar className="size-7"><AvatarFallback>王</AvatarFallback></Avatar>王建国</span>
+    <span className="px-2 py-1.5">个人信息</span>
+    <span className="px-2 py-1.5">切换工作空间</span>
+  </div>;
+}
+
+function PaginationMiniature() {
+  return <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1 text-sm tabular-nums">
+    <ChevronLeft size={16} className="mx-1 text-muted-foreground" />
+    {[1, 2, 3].map(page => (
+      <span key={page} className={cn(
+        buttonVariants({ variant: "ghost", size: "icon-sm" }),
+        "pointer-events-none",
+        page === 2 && "border-[color:var(--ole-accent-blue-ui)] bg-(--ole-accent-blue-subtle-bg) font-semibold text-[color:var(--ole-accent-blue-subtle-fg)]",
+      )}>{page}</span>
+    ))}
+    <ChevronRight size={16} className="mx-1 text-muted-foreground" />
+  </div>;
+}
+
+function NavigationMiniature() {
+  return <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-1 text-xs">
+    <span className="rounded-md bg-card px-2 py-1 font-medium text-foreground">概览</span>
+    <span className="px-2 py-1 text-muted-foreground">批阅记录</span>
+    <span className="px-2 py-1 text-muted-foreground">教学资料</span>
+  </div>;
+}
+
+function AlertDialogMiniature() {
+  return <div className="grid w-full max-w-52 gap-3 rounded-lg border border-border bg-popover p-3 text-left text-popover-foreground">
+    <strong className="text-sm">删除这份草稿？</strong>
+    <div className="flex justify-end gap-1">
+      <span className={buttonVariants({ variant: "ghost", size: "xs" })}>取消</span>
+      <span className={buttonVariants({ variant: "destructive", size: "xs" })}>删除草稿</span>
+    </div>
+  </div>;
+}
+
+function InputMiniature() {
+  return <div className="library-mini-form">
+    <span className="library-mini-form-label">考试名称</span>
+    <MiniatureInput value="九年级数学单元测验" />
+  </div>;
+}
+
+function SelectMiniature() {
+  return <div className="library-mini-form">
+    <span className="library-mini-form-label">班级筛选</span>
+    <span className="library-mini-field justify-between">八年级（2）班<ChevronsUpDown size={14} /></span>
+  </div>;
+}
+
+function ComboboxMiniature() {
+  return <div className="library-mini-form">
+    <span className="library-mini-form-label">知识点</span>
+    <span className="library-mini-field"><Search size={14} />
+      <Badge variant="secondary" size="sm">一次函数的图像</Badge>
+      <Badge variant="secondary" size="sm">一次函数的性质</Badge></span>
+  </div>;
+}
+
+function AutocompleteMiniature() {
+  return <div className="w-full max-w-56 overflow-hidden rounded-lg border border-border bg-popover text-left text-xs text-popover-foreground">
+    <div className="flex items-center gap-2 border-b border-border px-3 py-2"><Search size={14} />一次函数</div>
+    <div className="px-3 pt-2 text-muted-foreground">教学资料</div>
+    <div className="flex items-center gap-2 px-3 pt-1 pb-2"><BookOpen size={14} />一次函数分层练习</div>
+  </div>;
+}
+
+function AvatarMiniature() {
+  return <div className="grid justify-items-center gap-2">
+    <div className="flex items-center -space-x-2">
+      {[[firstMemberPortrait, "明远"], [secondMemberPortrait, "予安"], [null, "周宁"], [null, "+2"]].map(([photo, label]) => (
+        <Avatar key={label} className="size-9 ring-2 ring-background">
+          {photo && <AvatarImage src={photo} alt="" />}
+          <AvatarFallback className="text-xs">{label}</AvatarFallback>
+        </Avatar>
+      ))}
+    </div>
+    <span className="text-xs text-muted-foreground">共同备课成员</span>
+  </div>;
+}
+
+function AccordionMiniature() {
+  return <div className="w-full max-w-64 rounded-lg border border-border bg-card px-3 text-left text-xs text-card-foreground">
+    <div className="flex items-center justify-between gap-2 pt-2 font-medium"><span>求一次函数的表达式</span><ChevronUp size={14} /></div>
+    <div className="flex justify-between gap-2 py-1.5 text-muted-foreground"><span>写出完整的函数表达式</span><span>2 分</span></div>
+    <div className="flex items-center justify-between gap-2 border-t border-border py-2 font-medium"><span>根据图像比较函数值</span><ChevronDown size={14} /></div>
+  </div>;
+}
+
+function BreadcrumbMiniature() {
+  return <Breadcrumb>
+    <BreadcrumbList className="gap-1 text-xs sm:gap-1">
+      <BreadcrumbItem>教学资源</BreadcrumbItem>
+      <BreadcrumbSeparator className="[&>svg]:size-3" />
+      <BreadcrumbItem>试卷库</BreadcrumbItem>
+      <BreadcrumbSeparator className="[&>svg]:size-3" />
+      <BreadcrumbItem><BreadcrumbPage>阶段复习试卷</BreadcrumbPage></BreadcrumbItem>
+    </BreadcrumbList>
+  </Breadcrumb>;
+}
+
+function MentionsMiniature() {
+  return <div className="flex max-w-64 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-left text-xs text-card-foreground">
+    <Badge size="sm" variant="secondary">@李明远</Badge>
+    <Badge size="sm" variant="secondary">@何予安</Badge>
+    <span>请一起复核一次函数的例题。</span>
+  </div>;
+}
+
+function ProgressMiniature() {
+  const totalPapers = 24;
+  return <Progress className="max-w-56" value={16} max={totalPapers}>
+    <div className="flex items-baseline justify-between gap-2">
+      <ProgressLabel className="text-xs">答卷批阅进度</ProgressLabel>
+      <ProgressValue className="text-xs">{(_formatted, value) => `${value} / ${totalPapers}`}</ProgressValue>
+    </div>
+    <ProgressTrack><ProgressIndicator /></ProgressTrack>
+  </Progress>;
+}
+
+function CheckboxGroupMiniature() {
+  return <div className="grid gap-2 rounded-lg border border-border bg-card px-4 py-3 text-left text-xs text-card-foreground">
+    <span className="font-medium">选择参考班级</span>
+    <span className="flex items-center gap-2"><SquareCheck size={14} />八年级 1 班</span>
+    <span className="flex items-center gap-2"><Square size={14} className="text-muted-foreground" />八年级 2 班</span>
+  </div>;
+}
+
+function GroupMiniature() {
+  const sizeButton = buttonVariants({ variant: "ghost", size: "icon-sm" });
+  return <Group aria-hidden="true" className="pointer-events-none items-center rounded-lg border border-border bg-card p-0.5 tabular-nums">
+    <span data-slot="button" className={sizeButton}><Minus /></span>
+    <GroupText className="justify-center border-0 bg-transparent text-ui-meta text-foreground sm:text-ui-meta">100%</GroupText>
+    <span data-slot="button" className={sizeButton}><Plus /></span>
+    <GroupSeparator className="bg-border" />
+    <span data-slot="button" className={buttonVariants({ variant: "ghost", size: "sm" })}>适宽</span>
+  </Group>;
+}
+
+function RemindersMiniature() {
+  return <Card className="w-full max-w-56 gap-0 overflow-hidden border-border text-left">
+    <div className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
+      <strong className="text-ui-body">最近通知</strong><Bell size={14} className="text-muted-foreground" />
+    </div>
+    <div className="flex items-center justify-between gap-2 p-3">
+      <span className="truncate text-ui-body">答卷材料待核对</span><Badge variant="info" size="sm">未读</Badge>
+    </div>
+  </Card>;
+}
+
+function ToolbarMiniature() {
+  return <div className="flex items-center justify-center gap-2">
+    <div className="grid gap-2 rounded-lg border border-border bg-card p-1.5 text-muted-foreground">
+      <FileImage size={14} /><PencilLine size={14} className="text-primary" /><LocateFixed size={14} />
+    </div>
+    <div data-ole-context="paperForcedLight" className="w-32 overflow-hidden rounded-sm border border-border bg-background p-2 text-foreground">
+      <img src={coordinateImage} alt="" width={480} height={240} className="block h-auto w-full" />
+    </div>
+  </div>;
+}
+
+function ContextMenuMiniature() {
+  return <div className="grid w-full max-w-40 gap-0.5 rounded-lg border border-border bg-popover p-1.5 text-left text-xs text-popover-foreground">
+    <span className="flex items-center gap-2 rounded-sm bg-muted px-2 py-1"><Copy size={13} />复制作业</span>
+    <span className="flex items-center gap-2 px-2 py-1"><Pin size={13} />置顶作业</span>
+  </div>;
+}
+
+function TableMiniature() {
+  return <div className="w-full max-w-56 overflow-hidden rounded-md border border-border bg-card text-left">
+    <Table className="text-xs tabular-nums">
+      <TableHeader><TableRow>
+        <TableHead className="h-7 bg-muted">题目</TableHead>
+        <TableHead className="h-7 bg-muted text-right">待复核</TableHead>
+      </TableRow></TableHeader>
+      <TableBody><TableRow>
+        <TableCell className="py-2">一次函数图像</TableCell>
+        <TableCell className="py-2 text-right">3</TableCell>
+      </TableRow></TableBody>
+    </Table>
+  </div>;
+}
+
+function BadgeMiniature() {
+  return <div className="flex flex-wrap items-center justify-center gap-2">
+    <Badge variant="warning">12 份待复核</Badge>
+    <Badge variant="human-verified"><Check />人工已核验</Badge>
+  </div>;
+}
+
+function DialogMiniature() {
+  return <div className="w-full max-w-52 rounded-lg border border-border bg-popover text-left text-popover-foreground">
+    <div className="border-b border-border px-3 py-2 text-sm font-semibold">学生作答</div>
+    <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+      <span>一次函数图像</span><span className="text-muted-foreground tabular-nums">6 / 8 分</span>
+    </div>
+  </div>;
+}
+
+function TextareaMiniature() {
+  return <div className="grid w-full max-w-64 gap-1.5 text-left">
+    <span className="text-ui-meta font-medium">讲评备注</span>
+    <div className="rounded-md border border-border bg-card px-3 py-2 text-xs leading-5 text-card-foreground">
+      第 6 题先读图找截距。<br />第 8 题留两分钟订正。
+    </div>
+  </div>;
+}
+
+function RadioGroupMiniature() {
+  return <Card className="w-full max-w-56 gap-2 border-border p-3 text-left">
+    <span className="text-ui-meta font-medium">作业提交方式</span>
+    <div className="flex items-center gap-3 text-xs">
+      <span className="inline-flex items-center gap-1"><CircleDot size={14} />文字</span>
+      <span className="inline-flex items-center gap-1"><Circle size={14} />图片</span>
+      <span className="inline-flex items-center gap-1"><Circle size={14} />文档</span>
+    </div>
+  </Card>;
+}
+
+function SwitchMiniature() {
+  return <Card className="w-full max-w-56 gap-3 border-border p-3 text-left">
+    <div className="flex items-center justify-between text-ui-meta font-medium">
+      <span>显示斜纹</span><ToggleRight size={20} />
+    </div>
+    <Meter value={72} max={100} aria-label="批阅进度">
+      <MeterTrack pattern="hatch"><MeterIndicator /></MeterTrack>
+    </Meter>
+  </Card>;
+}
+
+function InlineAlertMiniature() {
+  return <Alert variant="warning" role="presentation" className="max-w-64 text-left">
+    <CircleAlert aria-hidden="true" />
+    <AlertTitle>扫描件缺少第 2 页</AlertTitle>
+    <AlertDescription>补齐后即可继续批阅。</AlertDescription>
+  </Alert>;
+}
+
+function CourseTreeMiniature() {
+  return <Card className="w-full max-w-56 gap-1 border-border p-3 text-left text-ui-meta">
+    <span className="flex items-center gap-1"><ChevronDown size={14} /><span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 font-medium"><BookOpen size={14} />八年级数学</span></span>
+    <div className="ms-2 grid justify-items-start gap-1 border-s border-border ps-3">
+      <span className="flex items-center gap-1"><ChevronDown size={14} /><span className="rounded-full bg-muted px-2 py-1">一次函数</span></span>
+      <span className="ms-4 rounded-full bg-(--ole-action-primary-bg-selected) px-2 py-1 font-medium text-(--ole-action-primary-fg)">一次函数的图像</span>
+    </div>
+  </Card>;
+}
+
+function SliderMiniature() {
+  return <Card className="w-full max-w-56 gap-3 border-border p-3 text-left">
+    <div className="flex items-center justify-between text-ui-meta">
+      <span className="font-medium">分数区间</span><span className="tabular-nums">45–80 分</span>
+    </div>
+    <div className="relative my-1 h-1 rounded-full bg-input">
+      <span className="absolute inset-y-0 left-[45%] right-[20%] rounded-full bg-primary">
+        <span className="absolute start-0 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-input bg-card" />
+        <span className="absolute end-0 top-1/2 size-3 translate-x-1/2 -translate-y-1/2 rounded-full border border-input bg-card" />
+      </span>
+    </div>
+  </Card>;
+}
+
+function TooltipMiniature() {
+  return <div className="grid justify-items-center gap-1">
+    <span className="grid size-8 place-items-center rounded-md border border-border bg-card text-card-foreground"><Scan size={16} /></span>
+    <span className="rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-tooltip">按原始大小查看</span>
+  </div>;
+}
+
+function RenameMiniature() {
+  return <Card className="w-full max-w-60 gap-2 p-3 text-left">
+    <div className="flex items-center gap-2 text-ui-meta"><Paperclip size={14} />一次函数读图练习<Ellipsis size={16} className="ms-auto" /></div>
+    <span className="ms-auto inline-flex items-center gap-2 rounded-md border border-border bg-popover px-3 py-1 text-ui-meta"><PencilLine size={13} />重命名</span>
+  </Card>;
+}
+
+function ReviewScopeMiniature() {
+  return <Card className="w-full max-w-56 gap-2 p-3 text-left">
+    <span className="text-ui-meta font-medium">讲评范围</span>
+    <div className="flex gap-2"><Badge variant="secondary">八年级 1 班</Badge><Badge variant="outline">八年级 2 班</Badge></div>
+  </Card>;
+}
+
+function TypographyMiniature() {
+  return <Card className="grid w-full max-w-56 gap-1.5 p-3 text-left">
+    <span className="text-ui-title font-semibold">读懂函数图像</span>
+    <span className="text-ui-body">观察直线与坐标轴的交点。</span>
+    <code className="text-ui-meta text-muted-foreground">MATH-08-03</code>
+  </Card>;
+}
+
+function TagsFilterMiniature() {
+  return <div className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
+    <Search size={15} className="text-muted-foreground" /><Badge variant="secondary">一次函数</Badge><Badge variant="secondary">读图</Badge>
+  </div>;
+}
+
+function SplitReadingMiniature() {
+  return <Card className="grid w-full max-w-64 grid-cols-[35%_1fr] gap-0 overflow-hidden p-0 text-left">
+    <span className="border-e border-border bg-muted p-3 text-ui-meta">讲义目录</span>
+    <div className="grid gap-1 p-3"><span className="text-ui-body font-medium">一次函数</span><span className="text-ui-meta text-muted-foreground">观察图像与截距</span></div>
+  </Card>;
+}
+
+function ExportRetryMiniature() {
+  return <div className="grid gap-2 rounded-lg border border-border bg-card p-3 text-left text-ui-meta">
+    <span className="inline-flex items-center gap-2 font-medium"><Download size={14} />作业导出</span>
+    <div className="flex items-center gap-3"><span className="tabular-nums">已完成 8 / 12</span><Badge variant="warning">4 份待重试</Badge></div>
+  </div>;
+}
+
+function ClassroomQuestionMiniature() {
+  return <Card className="w-full max-w-72 gap-2 rounded-xl p-3.5 text-left">
+    <p className="flex items-center gap-2 text-ui-meta text-muted-foreground">
+      <span className="rounded bg-[var(--ole-accent-blue-subtle-bg)] px-1 font-mono text-[var(--ole-accent-blue-subtle-fg)]">01</span>
+      <span className="font-medium text-[var(--ole-accent-blue-subtle-fg)]">单选题</span><span className="ms-auto">4 分</span>
+    </p>
+    <p className="text-ui-hint font-medium">方程 3x²−5x+2=0 的二次项系数是多少？</p>
+    <div className="grid grid-cols-4 gap-1 text-ui-meta tabular-nums">{["3", "4", "5", "6"].map((value, index) =>
+      <span className="flex items-center gap-1" key={value}><span className="font-mono text-muted-foreground">{"ABCD"[index]}</span>{value}</span>)}</div>
+    <span className="flex items-center gap-1 text-ui-meta text-muted-foreground"><ChevronDown size={12} />详情</span>
+  </Card>;
+}
+
+function GradingQueueMiniature() {
+  return <Card className="w-full max-w-80 gap-2 p-3 text-left">
+    <p className="text-ui-hint font-medium">批阅待办</p>
+    <ul className="divide-y divide-border text-ui-meta">
+      <li className="flex min-w-0 items-center justify-between gap-2 py-2">
+        <span className="truncate">九年级数学 · 材料缺页</span><Badge variant="action-required" size="sm">扫描异常</Badge>
+      </li>
+      <li className="flex min-w-0 items-center justify-between gap-2 pt-2">
+        <span className="truncate">二班 · 二次函数巩固练习</span><Badge variant="review-recommended" size="sm">待人工复核</Badge>
+      </li>
+    </ul>
+  </Card>;
+}
+
+function AnswerComparisonMiniature() {
+  return <div className="grid w-full max-w-80 grid-cols-2 gap-2 text-left text-ui-meta">
+    {[[wrongArea, "典型错答"], [fullArea, "满分作答"]].map(([image, label]) =>
+      <div key={label} className="min-w-0 space-y-2">
+        <p className="font-medium">{label}</p>
+        <img alt="" src={image} className="w-full rounded-sm border border-border" />
+      </div>)}
+  </div>;
+}
+
+function RubricReviewMiniature() {
+  return <div className="grid w-full max-w-72 gap-2 text-left">
+    <p className="text-ui-hint font-medium">第 12 题 · 三角形的面积</p>
+    <img alt="" src={wrongArea} className="w-full rounded-sm border border-border" />
+    <p className="flex items-center justify-between text-ui-meta">
+      <span>末步计算</span><span className="text-muted-foreground">待核对</span>
+    </p>
+  </div>;
+}
+
+type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
+
+const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
+  "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
+  "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
+  "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
+  "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
+  "student-scan": { Icon: Scan, deferred: "student-scan" },
+  "grading-monitor": { Icon: ListChecks, deferred: "grading-monitor" },
+  "teaching-image": { Icon: FileImage, deferred: "teaching-image" },
+  list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
+  split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
+  grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },
+  command: { Icon: CommandIcon, Miniature: CommandMiniature },
+  card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
+  button: { Icon: MousePointerClick, Miniature: ButtonMiniature },
+  controls: { Icon: GroupIcon, Miniature: ControlsMiniature },
+  "ai-question-basket": { Icon: ShoppingBasket, Miniature: BasketMiniature },
+  tabs: { Icon: PanelTop, Miniature: TabsMiniature },
+  menu: { Icon: Ellipsis, Miniature: MenuMiniature },
+  navigation: { Icon: Navigation, Miniature: NavigationMiniature },
+  pagination: { Icon: ListOrdered, Miniature: PaginationMiniature },
+  "alert-dialog": { Icon: CircleAlert, Miniature: AlertDialogMiniature },
+  input: { Icon: TextCursorInput, Miniature: InputMiniature },
+  textarea: { Icon: TextAlignStart, Miniature: TextareaMiniature },
+  "radio-group": { Icon: CircleDot, Miniature: RadioGroupMiniature },
+  switch: { Icon: ToggleRight, Miniature: SwitchMiniature },
+  "inline-alerts": { Icon: CircleAlert, Miniature: InlineAlertMiniature },
+  sliders: { Icon: SlidersHorizontal, Miniature: SliderMiniature },
+  "chapter-tree": { Icon: ListTree, Miniature: CourseTreeMiniature },
+  "home-overlays": { Icon: Ellipsis, Miniature: RenameMiniature },
+  "scoped-overlays": { Icon: PanelsTopLeft, Miniature: ReviewScopeMiniature },
+  "page-states": { Icon: ListChecks, Miniature: ExportRetryMiniature },
+  foundations: { Icon: TextAlignStart, Miniature: TypographyMiniature },
+  "tags-input": { Icon: ListFilter, Miniature: TagsFilterMiniature },
+  "resizable-panels": { Icon: PanelLeft, Miniature: SplitReadingMiniature },
+  tooltip: { Icon: Info, Miniature: TooltipMiniature },
+  field: { Icon: FormInput, Miniature: FieldMiniature },
+  "loading-states": { Icon: ListMinus, Miniature: SkeletonMiniature },
+  empty: { Icon: Inbox, Miniature: EmptyMiniature },
+  select: { Icon: ChevronsUpDown, Miniature: SelectMiniature },
+  "searchable-picker": { Icon: ListFilter, Miniature: ComboboxMiniature },
+  autocomplete: { Icon: Search, Miniature: AutocompleteMiniature },
+  avatar: { Icon: Users, Miniature: AvatarMiniature },
+  accordion: { Icon: ListCollapse, Miniature: AccordionMiniature },
+  breadcrumbs: { Icon: Route, Miniature: BreadcrumbMiniature },
+  "tag-mentions": { Icon: AtSign, Miniature: MentionsMiniature },
+  progress: { Icon: ListChecks, Miniature: ProgressMiniature },
+  "checkbox-group": { Icon: SquareCheck, Miniature: CheckboxGroupMiniature },
+  group: { Icon: GroupIcon, Miniature: GroupMiniature },
+  reminders: { Icon: Bell, Miniature: RemindersMiniature },
+  toolbar: { Icon: PanelLeft, Miniature: ToolbarMiniature },
+  "context-menu": { Icon: MousePointer2, Miniature: ContextMenuMiniature },
+  table: { Icon: Table2, Miniature: TableMiniature },
+  "prism-colors": { Icon: Palette, Miniature: ColorMiniature },
+  ruler: { Icon: Ruler, Miniature: RulerMiniature },
+  stepper: { Icon: ListOrdered, Miniature: StepperMiniature },
+  "status-labels": { Icon: BadgeCheck, Miniature: BadgeMiniature },
+  dialog: { Icon: AppWindow, Miniature: DialogMiniature },
+};
+
+const firstRowSpecimenIds: readonly FeaturedSpecimen["canonicalId"][] = ["field", "loading-states", "empty"];
+
+function FeaturedCard({ specimen, spotlight, search }: {
+  specimen: FeaturedSpecimen;
+  spotlight: boolean;
+  search: string;
+}) {
+  const { canonicalId, title, description, api, galleryNumber } = specimen;
+  const preview = featuredPreviews[canonicalId];
+  const { Icon } = preview;
+  const titleId = `library-title-${canonicalId}`;
+  const descriptionId = `library-description-${canonicalId}`;
+  const numberId = `library-number-${canonicalId}`;
+  const shortcut = shortcutSpecimens.includes(specimen) ? galleryNumber.toString() : undefined;
+  const entryParams = new URLSearchParams(search);
+  if (canonicalId === "button") entryParams.set("state", "download");
+  if (canonicalId === "group") entryParams.set("state", "handout");
+  if (canonicalId === "toolbar") entryParams.set("state", "image");
+  if (canonicalId === "menu") entryParams.set("state", "account");
+  return <a href={specimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
+    data-library-card={canonicalId} data-library-featured={spotlight || undefined}
+    aria-labelledby={titleId} aria-describedby={`${descriptionId} ${numberId}`} aria-keyshortcuts={shortcut}>
+    <div className="gallery-library-card-header">
+      <span className="gallery-library-card-icon"><Icon size={18} aria-hidden="true" /></span>
+      <div className="gallery-library-card-caption">
+        <h2 id={titleId}>{title}</h2>
+        <p id={descriptionId}>{description}</p>
+      </div>
+      <Kbd aria-hidden="true">{galleryNumber}</Kbd>
+    </div>
+    <span id={numberId} className="sr-only">样例编号 {galleryNumber}</span>
+    {"deferred" in preview ? <DeferredLibraryPreview id={preview.deferred} /> :
+      <div className="gallery-library-stage" data-library-stage="" data-library-preview-ready="" aria-hidden="true">
+        <preview.Miniature />
+      </div>}
+    <code className="gallery-library-api">{api}</code>
+  </a>;
+}
+
+function LibraryResults({ entries, search }: { entries: readonly GalleryEntry[]; search: string }) {
+  if (entries.length === 0) return <EmptyGalleryResults />;
+  return <ul className="gallery-library-links">
+    {entries.map(({ canonicalId, example }) => {
+      const featured = featuredSpecimen(canonicalId);
+      return <li key={canonicalId}>
+        <a href={specimenHref(canonicalId, search)}>
+          <span>{featured?.title ?? example.label}</span>
+          <span>{featured?.description ?? example.action}</span>
+        </a>
+      </li>;
+    })}
+  </ul>;
+}
+
+export function GalleryLibrary() {
   const { url, matchedCanonicalIds, navigate, query, scenario } = useGalleryNavigation();
   const selection = librarySelectionForAnchor(galleryAnchor(url.hash));
-  const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId))
-    .sort((left, right) => featureRank(left.canonicalId) - featureRank(right.canonicalId));
-  const heading = useId();
+  const featuredGroup = featuredGroupForUrl(url);
 
   function changeCategory(groupId: string) {
     const group = galleryLibraryGroups.find(({ id }) => id === groupId);
     if (!group) return;
     const next = new URL(url);
     next.hash = group.anchor;
-    if (next.hash) next.searchParams.set("view", "library");
-    navigate(next, "library", "control");
+    next.searchParams.set("view", "library");
+    next.searchParams.delete("group");
+    navigate(next, "library", group.anchor || query || scenario ? "control" : undefined);
+  }
+
+  const browse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
+  if (browse && isStageId(browse)) return <section className="gallery-library" aria-label="嵌入预览">
+    <Button size="sm" variant="ghost" className="justify-self-start" render={<a href={galleryHref("?view=library")} />}>返回组件库</Button>
+    <StagePreview id={browse} standaloneLink />
+  </section>;
+
+  const showFeatured = !selection.anchor && !query && !scenario;
+  const featured = featuredGroup ? featuredSpecimens.filter(({ id }) => id === featuredGroup.id) : featuredSpecimens;
+  const spotlight = featuredGroup ? [] : featured.slice(0, 3);
+  const firstRow = featured.filter((specimen) =>
+    firstRowSpecimenIds.includes(specimen.canonicalId) && !spotlight.includes(specimen));
+  const remaining = featured.filter((specimen) => !firstRow.includes(specimen) && !spotlight.includes(specimen));
+  const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
+    (!featuredGroup || featuredSpecimen(canonicalId)?.id === featuredGroup.id));
+  const collectionLabel = featuredGroup?.label ?? selection.label;
+  const inCategory = Boolean(featuredGroup || selection.anchor);
+  const parentGroup = !featuredGroup && selection.anchor !== selection.group.anchor ? selection.group : undefined;
+
+  function renderFeaturedCard(specimen: FeaturedSpecimen) {
+    return <FeaturedCard key={specimen.canonicalId} specimen={specimen}
+      spotlight={!featuredGroup && specimen.canonicalId === "ai-teaching-input"} search={url.search} />;
   }
 
   return <section className="gallery-library" data-gallery-library="" aria-labelledby="gallery-library-heading">
-    <h1 id="gallery-library-heading" className="sr-only">组件库</h1>
-    <ToggleGroup size="sm" aria-label="组件类别" className="gallery-library-categories" value={[selection.group.id]}
-      onValueChange={([next]) => { if (next) changeCategory(next); }}>
-      {galleryLibraryGroups.map(({ id, label }) => (
-        <ToggleGroupItem key={id} value={id}
-          onClick={selection.anchor && selection.group.id === id && selection.anchor !== selection.group.anchor
-            ? () => changeCategory(id) : undefined}>{label}</ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-    <div className="gallery-library-results" id={selection.anchor || undefined} aria-labelledby={heading}
-      role="region" tabIndex={selection.anchor ? -1 : undefined}>
-      <h2 id={heading} className="sr-only">{selection.label}样例</h2>
-      {selection.group.id !== "foundations-visual" && !query && !scenario &&
-        <Button variant="outline" size="sm" className="justify-self-start" render={<a href={galleryHref(agentContractPath)} />}>
-          Agent UI 0.7.0 候选
-        </Button>}
-      {(query || scenario) && <p className="directory-count" role="status">{entries.length} 个样例</p>}
-      <LibraryResults key={`${selection.anchor}:${query}:${scenario}`} entries={entries} {...display} />
-    </div>
+    <header className="gallery-library-header">
+      <div>
+        <Breadcrumb aria-label="画廊所在位置">
+          <BreadcrumbList className="gap-y-1 text-ui-meta">
+            {inCategory && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件画廊</BreadcrumbLink></BreadcrumbItem>}
+            {parentGroup && <>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink href={galleryHref(`?view=library#${parentGroup.anchor}`)}>{parentGroup.label}</BreadcrumbLink>
+              </BreadcrumbItem>
+            </>}
+            <BreadcrumbItem className="basis-full">
+              <h1 id="gallery-library-heading" tabIndex={-1}>
+                <BreadcrumbPage className="font-[weight:inherit]">{inCategory ? collectionLabel : "组件画廊"}</BreadcrumbPage>
+              </h1>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+        {showFeatured && !featuredGroup && <p className="gallery-library-shortcuts">
+          按 <Kbd>1</Kbd> 至 <Kbd>{shortcutSpecimens.length}</Kbd> 打开对应样例，按 <Kbd>{gallerySearchChord}</Kbd> 搜索组件。
+        </p>}
+      </div>
+      <p className="gallery-library-count" role="status">
+        {!inCategory && `${collectionLabel} · `}<strong>{showFeatured ? featured.length : entries.length}</strong> 个样例
+      </p>
+    </header>
+    {showFeatured ? <div className="gallery-library-grid" data-library-grid="" data-library-group={featuredGroup?.id}>
+      {firstRow.length > 0 && <div className="gallery-library-grid gallery-library-first-row">
+        {firstRow.map(renderFeaturedCard)}
+      </div>}
+      {spotlight.length > 0 && <div className="gallery-library-grid gallery-library-spotlight">
+        {spotlight.map(renderFeaturedCard)}
+      </div>}
+      {remaining.map(renderFeaturedCard)}
+    </div> : <>
+      <ToggleGroup size="sm" aria-label="组件类别" className="gallery-library-categories" value={[selection.group.id]}
+        onValueChange={([next]) => { if (next) changeCategory(next); }}>
+        {galleryLibraryGroups.map(({ id, label }) => (
+          <ToggleGroupItem key={id} value={id}
+            onClick={selection.anchor && selection.group.id === id && selection.anchor !== selection.group.anchor
+              ? () => changeCategory(id) : undefined}>{label}</ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      <div className="gallery-library-results" id={selection.anchor || undefined} aria-label={`${collectionLabel}样例`}
+        role="region" tabIndex={selection.anchor ? -1 : undefined}>
+        <LibraryResults entries={entries} search={url.search} />
+      </div>
+    </>}
   </section>;
 }

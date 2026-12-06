@@ -9,16 +9,16 @@ import {
 } from "@ole/ui";
 import { DraftConfirmation } from "./draft-confirmation";
 import { GallerySelect } from "./gallery-select";
-import { galleryHref } from "./gallery-routes";
+import { galleryHref, specimenHref } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
 import "./forms-paper-pilots.css";
 
 const subjects = ["Mathematics", "Science", "Language arts"];
 const subjectOptions = subjects.map((subject) => ({ label: subject, value: subject }));
 const accents = [
-  { role: "blue", label: "Blue", swatch: "bg-prism-sky", token: "accent.blue.brandRaw", solid: "Run AI" },
-  { role: "magenta", label: "Magenta", swatch: "bg-prism-pink", token: "accent.magenta.brandRaw", solid: "Take over" },
-  { role: "lime", label: "Lime", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
+  { role: "blue", label: "Blue", brandLabel: "曜蓝", swatch: "bg-prism-sky", token: "accent.blue.brandRaw", solid: "Run AI" },
+  { role: "magenta", label: "Magenta", brandLabel: "曜紫红", swatch: "bg-prism-pink", token: "accent.magenta.brandRaw", solid: "Take over" },
+  { role: "lime", label: "Lime", brandLabel: "青柠绿", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
 ] as const;
 
 function SubjectSelect({ defaultValue = subjects[0], label }: { defaultValue?: string | null; label?: string }) {
@@ -57,17 +57,22 @@ export function PaperPilotFrame({ kind, dark, portals, children }: {
 
 const paperReadingModes = { standard: "常规阅读", step: "逐项阅读" };
 
-export function PaperReadingHelp({ label, title, description, triggerRef }: {
+export function PaperReadingHelp({ label, title, description, triggerRef, preventInitialFocusScroll }: {
   label: string; title: string; description: string; triggerRef?: RefObject<HTMLButtonElement | null>;
+  preventInitialFocusScroll?: boolean;
 }) {
   const internalTrigger = useRef<HTMLButtonElement>(null);
   const openButton = triggerRef ?? internalTrigger;
   const modeButton = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<keyof typeof paperReadingModes>("standard");
+  const initialFocus = preventInitialFocusScroll ? () => {
+    modeButton.current?.focus({ preventScroll: true });
+    return false;
+  } : modeButton;
   return (
     <Popover>
       <PopoverTrigger ref={openButton} render={<Button variant="outline" size="sm" className="justify-self-start" />}>{label}</PopoverTrigger>
-      <PopoverPopup initialFocus={modeButton} finalFocus={openButton} className="paper-reading-popover">
+      <PopoverPopup initialFocus={initialFocus} finalFocus={openButton} className="paper-reading-popover">
         <div className="paper-reading-options">
           <PopoverTitle>{title}</PopoverTitle>
           <PopoverDescription>{description}</PopoverDescription>
@@ -113,7 +118,7 @@ function PaperStageDemo({ dark }: { dark: boolean }) {
         <div className="pilot-paper-actions">
           <PaperReadingHelp label="纸外阅读选项" title="纸面工作区"
             description="在外框查看阅读选项，纸面继续使用固定浅色。" />
-          <Button variant="link" size="sm" render={<a href={galleryHref("?fixture=focus")} />}>纸面标尺夹具</Button>
+          <Button variant="link" size="sm" render={<a href={specimenHref("focus", "")} />}>纸面标尺夹具</Button>
         </div>
         <PortalScope container={paperPortal} oleContext="paperForcedLight">
           <PaperStage edgeToEdge>
@@ -127,7 +132,7 @@ function PaperStageDemo({ dark }: { dark: boolean }) {
               </div>
               <div className="foundation-paper-actions">
                 <SubjectSelect label="Paper subject" />
-                <PaperReadingHelp label="Paper formula guide" title="Formula guide"
+                <PaperReadingHelp label="Paper formula guide" title="Formula guide" preventInitialFocusScroll
                   description="Scroll the series formula horizontally to read the remaining terms." />
               </div>
             </article>
@@ -181,56 +186,75 @@ function StructuralRulerDemo() {
   );
 }
 
-export function Foundations() {
+export function PrismBrandSamples() {
+  return <Foundations brandOnly />;
+}
+
+export function FoundationsStage() {
+  return <Foundations inCanvas />;
+}
+
+export function Foundations({ brandOnly = false, inCanvas = false }: { brandOnly?: boolean; inCanvas?: boolean } = {}) {
   const [darkPaper, setDarkPaper] = useState(false);
   const [generation, setGeneration] = useState(0);
   const backdropSwitch = useRef<HTMLElement>(null);
+  const brandTitleId = useId();
   useLayoutEffect(() => {
     if (generation) backdropSwitch.current?.focus();
   }, [generation]);
 
-  return (
-    <ShowcaseFrame id="foundations" title="Foundations" lang="en" token="surface.layer0 / paperForcedLight"
-      onReset={() => {
-        setDarkPaper(false);
-        setGeneration((value) => value + 1);
-      }}
-      sandboxControls={
-        <Field data-role="sandbox-control" lang="zh"><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
-          <Switch ref={backdropSwitch} checked={darkPaper} onCheckedChange={setDarkPaper} /> 暗色纸面背板
-        </FieldLabel></Field>
-      }>
-      <Fragment key={generation}>
-        <PaperStageDemo dark={darkPaper} />
-        <StructuralRulerDemo />
-      </Fragment>
-      <h3 className="text-ui-title">Surfaces</h3>
-      <div className="pilot-surfaces">
-        <div data-surface-layer="0"><code>surface.layer0</code> <span>Application shell</span>
-          <div data-surface-layer="1"><code>surface.layer1</code> <span>Primary content</span>
-            <div data-surface-layer="2"><code>surface.layer2</code> <span>Headers and summaries</span></div>
-          </div>
-        </div>
-      </div>
-      <h3 id="prism-colors" className="text-ui-title">Smart Prism accents</h3>
-      <ul className="foundation-accents" aria-labelledby="prism-colors">
-        {accents.map(({ role, label, swatch, token, solid }) => (
-          <li key={role} data-accent={role} className="foundation-accent">
-            <h4 className="text-ui-action">{label}</h4>
-            <span className="flex items-center gap-2">
-              <i aria-hidden="true" className={`size-4 shrink-0 rounded-xs ${swatch}`} />
-              <code className="wrap-anywhere">{token}</code>
-            </span>
+  const colorSamples = <>
+    <h3 id={brandOnly ? brandTitleId : "prism-colors"} className={brandOnly ? "text-ui-action font-semibold" : "text-ui-title"}>
+      {brandOnly ? "品牌原色" : "Smart Prism accents"}
+    </h3>
+    <ul className="foundation-accents" aria-labelledby="prism-colors" {...(brandOnly ? { "aria-labelledby": brandTitleId } : {})}>
+      {accents.map(({ role, label, brandLabel, swatch, token, solid }) => (
+        <li key={role} data-accent={role} className="foundation-accent">
+          <h4 className={brandOnly ? "text-ui-meta font-semibold" : "text-ui-action"}>{brandOnly ? brandLabel : label}</h4>
+          <span className={brandOnly ? "prism-brand-sample" : "flex items-center gap-2"}>
+            <i aria-hidden="true" className={`${brandOnly ? "prism-brand-swatch" : "size-4 shrink-0 rounded-xs"} ${swatch}`} />
+            <code className={brandOnly ? "prism-brand-token" : "wrap-anywhere"}>{token}</code>
+          </span>
+          {!brandOnly && <>
             <span className="foundation-accent-text">Text</span>
             <span><span className="foundation-accent-ui" aria-hidden="true" /> UI</span>
             <span className="foundation-accent-subtle">Subtle</span>
             <span className="foundation-accent-solid">{role === "lime" ? "Badge" : "Solid"} · {solid}</span>
-          </li>
-        ))}
-      </ul>
-      <Button variant="link" size="sm" className="justify-self-start" render={<a href={galleryHref("#data-textures")} />}>进度与柱状图</Button>
-    </ShowcaseFrame>
-  );
+          </>}
+        </li>
+      ))}
+    </ul>
+  </>;
+
+  if (brandOnly) return <section className="prism-brand-samples" aria-labelledby={brandTitleId}>{colorSamples}</section>;
+
+  const backdropControl = <Field data-role="sandbox-control" lang="zh"><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
+    <Switch ref={backdropSwitch} checked={darkPaper} onCheckedChange={setDarkPaper} /> 暗色纸面背板
+  </FieldLabel></Field>;
+  const content = <>
+    <Fragment key={generation}>
+      <PaperStageDemo dark={darkPaper} />
+      <StructuralRulerDemo />
+    </Fragment>
+    <h3 className="text-ui-title">Surfaces</h3>
+    <div className="pilot-surfaces">
+      <div data-surface-layer="0"><code>surface.layer0</code> <span>Application shell</span>
+        <div data-surface-layer="1"><code>surface.layer1</code> <span>Primary content</span>
+          <div data-surface-layer="2"><code>surface.layer2</code> <span>Headers and summaries</span></div>
+        </div>
+      </div>
+    </div>
+    {colorSamples}
+    <Button variant="link" size="sm" className="justify-self-start"
+      render={<a href={specimenHref("data-textures", "")} />}>进度与柱状图</Button>
+  </>;
+
+  if (inCanvas) return <>{backdropControl}{content}</>;
+  return <ShowcaseFrame id="foundations" title="Foundations" lang="en" token="surface.layer0 / paperForcedLight"
+    onReset={() => {
+      setDarkPaper(false);
+      setGeneration((value) => value + 1);
+    }} sandboxControls={backdropControl}>{content}</ShowcaseFrame>;
 }
 
 const controlStates = ["Default", "Disabled", "Invalid"] as const;

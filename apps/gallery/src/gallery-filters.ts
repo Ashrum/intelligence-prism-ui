@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { withoutScanSpecimenHistory } from "./b-stage-routes";
 import { findGalleryExamples } from "./gallery-catalog";
 import { librarySelectionForAnchor } from "./gallery-library-categories";
 import {
@@ -97,8 +98,9 @@ const locationHref = () => window.location.href;
 
 function writeLocation(url: URL, replace = false, focusOwner?: "control") {
   if (url.href === locationHref()) return false;
-  if (replace) window.history.replaceState(window.history.state, "", url);
-  else window.history.pushState(window.history.state, "", url);
+  const historyState = withoutScanSpecimenHistory(window.history.state);
+  if (replace) window.history.replaceState(historyState, "", url);
+  else window.history.pushState(historyState, "", url);
   window.dispatchEvent(focusOwner
     ? new CustomEvent(galleryLocationChange, { detail: { focusOwner } })
     : new Event(galleryLocationChange));

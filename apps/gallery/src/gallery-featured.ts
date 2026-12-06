@@ -1,0 +1,345 @@
+import type { StageId } from "./b-stage-routes";
+import { galleryNumbers } from "./gallery-numbering.ts";
+
+const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景" } as const;
+
+export const featuredSpecimens = ([
+  {
+    id: "agent",
+    canonicalId: "ai-teaching-input",
+    title: "Agent 输入与草稿",
+    description: "通用对话叠加教学、教研与教务上下文，支持附件重试、斜杠指令与中断流式响应。",
+    api: "@ole/ui/ai · AgentComposer",
+  },
+  {
+    id: "component",
+    canonicalId: "date-picker",
+    title: "日期选择器",
+    description: "在浮层日历中选择单日或日期范围，支持键盘导航和快捷预设。",
+    api: "@ole/ui · DatePicker",
+  },
+  {
+    id: "education",
+    canonicalId: "exam-stepper",
+    title: "考试创建向导",
+    description: "分三步填写考试信息、选择考试范围并确认创建，支持返回修改和保存草稿。",
+    api: "@ole/ui · Stepper + FormWizard",
+  },
+  {
+    id: "component",
+    canonicalId: "command",
+    title: "命令面板",
+    description: "按关键词查找教学命令，或点击「打开命令面板」执行最近用过的命令。",
+    api: "@ole/ui · Command",
+  },
+  {
+    id: "component",
+    canonicalId: "card",
+    title: "卡片",
+    description: "比较教学任务、排考表单、资源清单中的卡片结构与操作位置。",
+    api: "@ole/ui · Card",
+  },
+  {
+    id: "component",
+    canonicalId: "button",
+    title: "按钮",
+    description: "生成并下载班级成绩文件，比较加载、失败重试和下载回执。可切换查看按钮变体。",
+    api: "@ole/ui · Button",
+  },
+  {
+    id: "component",
+    canonicalId: "tabs",
+    title: "标签页",
+    description: "切换教学任务和批阅记录，用文字标签或图标上的数量徽标查看待办。",
+    api: "@ole/ui · Tabs",
+  },
+  {
+    id: "component",
+    canonicalId: "menu",
+    title: "操作菜单",
+    description: "打开教师账户、执行试卷操作，或调整成绩表的显示列与排序。",
+    api: "@ole/ui · Menu",
+  },
+  {
+    id: "component",
+    canonicalId: "navigation",
+    title: "导航",
+    description: "在教学档案的概览、批阅记录和教学资料之间跳转，比较三种链接尺寸。",
+    api: "@ole/ui · Button",
+  },
+  {
+    id: "component",
+    canonicalId: "pagination",
+    title: "分页",
+    description: "用页码、上下页或记录范围浏览试卷，查看首页和末页的操作状态。",
+    api: "@ole/ui · Pagination",
+  },
+  {
+    id: "component",
+    canonicalId: "alert-dialog",
+    title: "确认弹窗",
+    description: "删除作业草稿或离开编辑时，先核对操作后果，再决定是否继续。",
+    api: "@ole/ui · AlertDialog",
+  },
+  {
+    id: "component",
+    canonicalId: "input",
+    title: "输入框",
+    description: "填写考试名称，检查必填提示、只读与禁用状态，比较三种字段尺寸。",
+    api: "@ole/ui · Input",
+  },
+  {
+    id: "component",
+    canonicalId: "textarea",
+    title: "多行文本框",
+    description: "编写讲评备注或 120 字摘要，保存后可切换到只读回看。",
+    api: "@ole/ui · Textarea",
+  },
+  {
+    id: "component",
+    canonicalId: "radio-group",
+    title: "单选组",
+    description: "选择作业提交方式，或切换讲评范围查看本次要讲的题号。",
+    api: "@ole/ui · RadioGroup",
+  },
+  {
+    id: "component",
+    canonicalId: "switch",
+    title: "开关",
+    description: "切换图表斜纹、作业重新提交权限，或在讲评投影中用编号代替姓名。",
+    api: "@ole/ui · Switch",
+  },
+  {
+    id: "component",
+    canonicalId: "select",
+    title: "选择器",
+    description: "按一个或多个班级筛选待批阅任务，查看每项的待批份数。",
+    api: "@ole/ui · Select",
+  },
+  {
+    id: "component",
+    canonicalId: "searchable-picker",
+    title: "可搜索选择器",
+    description: "为试题选择所属章节、添加多个知识点，或在学生名单中查找答卷归属。",
+    api: "@ole/ui · Combobox",
+  },
+  {
+    id: "component",
+    canonicalId: "autocomplete",
+    title: "自动补全",
+    description: "按章节查找教学资源，查看异步建议，或直接提交自己的关键词。",
+    api: "@ole/ui · Autocomplete",
+  },
+  {
+    id: "component",
+    canonicalId: "avatar",
+    title: "头像",
+    description: "查看备课成员的照片和姓名回退，从头像组展开其余成员名单。",
+    api: "@ole/ui · Avatar",
+  },
+  {
+    id: "component",
+    canonicalId: "accordion",
+    title: "折叠面板",
+    description: "逐题查看评分细则，同时核对多题的给分点，或直接定位待补充的题目。",
+    api: "@ole/ui · Accordion",
+  },
+  {
+    id: "component",
+    canonicalId: "breadcrumbs",
+    title: "面包屑",
+    description: "沿试卷路径返回上级，展开折叠的目录，或切换到同级资源。",
+    api: "@ole/ui · Breadcrumb",
+  },
+  {
+    id: "agent",
+    canonicalId: "tag-mentions",
+    title: "协作教师提及",
+    description: "在同一条备课留言中连续 @ 多位教师，编辑正文并核对接收人。",
+    api: "@ole/ui/ai · Composer",
+  },
+  {
+    id: "component",
+    canonicalId: "progress",
+    title: "进度条",
+    description: "推进同一批答卷的批阅进度，切换基础条、百分比和已完成份数。",
+    api: "@ole/ui · Progress",
+  },
+  {
+    id: "component",
+    canonicalId: "checkbox-group",
+    title: "复选框组",
+    description: "选择参考班级，查看锁定项，以及班级与年级全选之间的联动。",
+    api: "@ole/ui · CheckboxGroup",
+  },
+  {
+    id: "component",
+    canonicalId: "group",
+    title: "控件组",
+    description: "放大教学图片、适宽阅读讲义，或用同一组控件调整卷面比例。",
+    api: "@ole/ui · Group",
+  },
+  {
+    id: "component",
+    canonicalId: "context-menu",
+    title: "右键菜单",
+    description: "在作业上打开菜单，复制、移动或置顶当前作业。",
+    api: "@ole/ui · ContextMenu",
+  },
+  {
+    id: "component",
+    canonicalId: "table",
+    title: "表格",
+    description: "核对各题得分与待复核份数，或勾选课堂作业并查看已选数。",
+    api: "@ole/ui · Table",
+  },
+  {
+    id: "component",
+    canonicalId: "status-labels",
+    title: "状态标签",
+    description: "辨认批阅状态，点击核验标签查看评分草稿、规则回执或人工核验记录。",
+    api: "@ole/ui · Badge",
+  },
+  {
+    id: "component",
+    canonicalId: "dialog",
+    title: "对话框",
+    description: "查看学生作答与完整记录，编辑讲评备注，离开前确认未保存的修改。",
+    api: "@ole/ui · Dialog",
+  },
+  {
+    id: "component", canonicalId: "prism-colors", title: "颜色",
+    description: "在讲评单上对照浅色、深色与局部纸面的文字、动作和反馈。", api: "@ole/ui · Color tokens",
+  },
+  {
+    id: "component", canonicalId: "ruler", title: "内容区标尺",
+    description: "从批阅列表进入任务详情，对照每页正文左侧和顶部的标尺。", api: "@ole/ui · PrismRulerShell",
+  },
+  {
+    id: "component", canonicalId: "stepper", title: "步骤条",
+    description: "沿四步轨道准备批阅，回访已确认的班级，定位并补齐答卷缺页。", api: "@ole/ui · Stepper",
+  },
+  {
+    id: "education", canonicalId: "ai-question-basket", title: "加入题篮",
+    description: "从题卡加入试题，在题篮中核对或移除，再把选中的题目送入编排。", api: "@ole/ui · Button + DrawerChannelHost",
+  },
+  {
+    id: "component", canonicalId: "controls", title: "按钮与表单控件",
+    description: "对照按钮、字段与校验状态，或用书签收藏和取消收藏备课资源。", api: "@ole/ui · Button + Field + Toggle",
+  },
+  {
+    id: "component", canonicalId: "reminders", title: "提醒与通知",
+    description: "在教师通知预览中查看待处理事项，打开详情或将通知标为已读。", api: "@ole/ui · Popover + Badge",
+  },
+  {
+    id: "component", canonicalId: "toolbar", title: "资源工具栏",
+    description: "在资源旁查看课堂图片的讲解、翻阅文档或核对卷面批注。", api: "@ole/ui · Toolbar + ToggleGroup",
+  },
+  {
+    id: "component", canonicalId: "inline-alerts", title: "页内提示",
+    description: "在答卷旁查看缺页提醒，将识别失败的答卷转交人工复核。", api: "@ole/ui · Alert",
+  },
+  {
+    id: "component", canonicalId: "chapter-tree", title: "课程／知识点树",
+    description: "展开课程和章节，选中知识点查看学习内容。", api: "@ole/ui · Tree",
+  },
+  {
+    id: "component", canonicalId: "foundations", title: "色彩、材质与纸面",
+    description: "用同一段讲评对照标题、正文和元数据的排版，查看等宽资料编号。", api: "@ole/ui · Typography tokens",
+  },
+  {
+    id: "component", canonicalId: "tags-input", title: "标签输入",
+    description: "输入关键词筛选教学资料，查看同时符合所选标签的结果。", api: "@ole/ui · TagsInput",
+  },
+  {
+    id: "component", canonicalId: "resizable-panels", title: "可调整分栏",
+    description: "在讲义目录与正文之间拖动分隔条调整阅读宽度，双击恢复初始比例。", api: "@ole/ui · ResizablePanelGroup",
+  },
+  {
+    id: "component", canonicalId: "sliders", title: "滑块与数值",
+    description: "调整演示速度和分数区间，或拖动刻度预览讲义的投影字号。", api: "@ole/ui · Slider + NumberField",
+  },
+  {
+    id: "component", canonicalId: "tooltip", title: "工具提示",
+    description: "悬停或用键盘聚焦图片、文档工具，查看每个图标的操作说明。", api: "@ole/ui · Tooltip",
+  },
+  {
+    id: "component", canonicalId: "home-overlays", title: "对话框与菜单",
+    description: "在教学资料的操作菜单中重命名，保存或取消后回到同一份资料。", api: "@ole/ui · Menu + Dialog",
+  },
+  {
+    id: "component", canonicalId: "scoped-overlays", title: "嵌套浮层",
+    description: "安排讲评时在对话框内选择班级，应用范围后确认讲评主题和班级。", api: "@ole/ui · Dialog + Popover",
+  },
+  {
+    id: "component", canonicalId: "page-states", title: "页面反馈",
+    description: "批量导出 12 份作业，查看失败明细，单独重试失败项。", api: "@ole/ui · PageStatePanel",
+  },
+  {
+    id: "component", canonicalId: "field", title: "表单字段",
+    description: "填写资料名称与发布编号，按字段提示修正后查看发布结果。", api: "@ole/ui · Field",
+  },
+  {
+    id: "component", canonicalId: "loading-states", title: "骨架屏",
+    description: "对照教学资料读取前后的行布局，或查看批阅队列的加载与恢复。", api: "@ole/ui · Skeleton",
+  },
+  {
+    id: "component", canonicalId: "empty", title: "空状态",
+    description: "比较首次添加资料、清除筛选和暂无通知时的说明与操作。", api: "@ole/ui · Empty",
+  },
+  {
+    id: "education", canonicalId: "classroom-question", title: "题目卡片",
+    description: "阅读题干、结构图与解析，从每组三道变式题或衍生题中选题入篮。", api: "@ole/ui · Card + Tabs",
+  },
+  {
+    id: "education", canonicalId: "list", title: "清单",
+    description: "查看批阅待办和处理进度，也可切换到试卷资源，筛选试卷并入篮。",
+    api: "@ole/ui · Collapsible + FilterSummaryList",
+  },
+  {
+    id: "education", canonicalId: "split", title: "分屏审阅",
+    description: "并排比较同题的典型错答与满分作答，放大关键笔迹，或切换到识别文字。", api: "@ole/ui · ToggleGroup + Dialog",
+  },
+  {
+    id: "education", canonicalId: "grading", title: "AI 批阅",
+    description: "对照手写作答按评分点复核，核算总分，保存或撤回改判。", api: "@ole/ui · Field + Input",
+  },
+  {
+    id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",
+    description: "按座号跟随进纸，在光学点阵与双面原卷间切换，补齐缺页并核对作答。", api: "@ole/ui · PaperStage + ToggleGroup",
+  },
+  {
+    id: "education", canonicalId: "grading-monitor", title: "批阅任务监控器",
+    description: "查看整批答卷在收卷、解析和批阅之间的流转，发现积压和异常。", api: "@ole/ui · Progress + Popover",
+  },
+  {
+    id: "education", canonicalId: "teaching-image", title: "教学配图生成",
+    description: "看光线在点阵中成形，比较基础图与角度标注图，再选择课堂使用的版本。", api: "@ole/ui/ai · AiStateChip / AiTaskStateChip",
+  },
+] as const satisfies readonly {
+  id: keyof typeof categoryLabels;
+  canonicalId: StageId & keyof typeof galleryNumbers;
+  title: string;
+  description: string;
+  api: string;
+}[]).map(specimen => ({
+  ...specimen, label: categoryLabels[specimen.id], galleryNumber: galleryNumbers[specimen.canonicalId],
+}));
+
+export type FeaturedSpecimen = (typeof featuredSpecimens)[number];
+export const shortcutSpecimens = featuredSpecimens
+  .filter(({ galleryNumber }) => galleryNumber <= 9)
+  .sort((left, right) => left.galleryNumber - right.galleryNumber);
+
+export const featuredGalleryGroups = (Object.keys(categoryLabels) as (keyof typeof categoryLabels)[]).map(id => ({
+  id, label: categoryLabels[id], count: featuredSpecimens.filter(specimen => specimen.id === id).length,
+}));
+
+export function featuredSpecimen(id: string): FeaturedSpecimen | undefined {
+  return featuredSpecimens.find(({ canonicalId }) => canonicalId === id);
+}
+
+export function featuredGroupForUrl(url: URL) {
+  const groupId = url.searchParams.get("group");
+  return featuredGalleryGroups.find((group) => group.id === groupId);
+}

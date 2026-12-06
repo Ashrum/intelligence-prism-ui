@@ -1,10 +1,12 @@
 import { Button, PageStatePanel, SplitReviewPane } from "@ole/ui";
 import { AiStateChip, Attachment, Message, type AttachmentIdentity } from "@ole/ui/ai";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import coordinateVideo from "./fixtures/coordinate-example.webm";
+import { PreviewToolbar, PreviewToolbarPager } from "./preview-toolbar";
+import { PreviewZoomControls, usePreviewZoom } from "./preview-zoom";
 
 const scenarios = { normal: "可读取附件", index: "附件列表首次失败", preview: "预览首次失败", empty: "无附件" };
 type Scenario = keyof typeof scenarios;
@@ -199,8 +201,6 @@ const pdfPages = [
 ] as const;
 
 function AttachmentPreview({ file, exportAccess }: { file: ExampleFile; exportAccess: boolean }) {
-  const [page, setPage] = useState(0);
-  const [zoom, setZoom] = useState(100);
   if (file.format === "doc") return <p role="status" className="agent-reading">
     旧版 DOC 当前不支持内嵌预览。{exportAccess ? "本场景已获导出许可，可交给导出端口。" : "当前仅有读取许可，请向材料所有者申请可预览格式。"}
   </p>;
@@ -215,17 +215,25 @@ function AttachmentPreview({ file, exportAccess }: { file: ExampleFile; exportAc
     <h3 className="text-block-title">单元复习提纲</h3>
     <ol className="agent-reading list-decimal ps-5"><li>读图和表示已知条件</li><li>根据不同坐标解释差别</li><li>记录小组讨论结果</li></ol>
   </article>;
+  return <PdfAttachmentPreview />;
+}
+
+function PdfAttachmentPreview() {
+  const viewportId = useId();
+  const [page, setPage] = useState(0);
+  const zoom = usePreviewZoom({ width: 100, min: 100, max: 175 });
   const [pageTitle, pageText] = pdfPages[page] ?? pdfPages[0];
   return <div className="grid min-w-0 gap-2">
     <div className="agent-controls">
-      <Button size="sm" variant="outline" onClick={() => setPage(page - 1)} disabled={page === 0}>上一页</Button>
-      <Button size="sm" variant="outline" onClick={() => setPage(page + 1)} disabled={page === pdfPages.length - 1}>下一页</Button>
-      <Button size="sm" variant="outline" onClick={() => setZoom(zoom - 25)} disabled={zoom <= 100}>缩小</Button>
-      <Button size="sm" variant="outline" onClick={() => setZoom(zoom + 25)} disabled={zoom >= 175}>放大</Button>
-      <span className="text-sm tabular-nums" role="status">第 {page + 1} / {pdfPages.length} 页 · {zoom}%</span>
+      <PreviewToolbar label="PDF 预览工具栏" orientation="horizontal">
+        <PreviewToolbarPager groupLabel="PDF 翻页" previousLabel="上一页" nextLabel="下一页" current={page}
+          count={pdfPages.length} status={`第 ${page + 1} / ${pdfPages.length} 页 · ${zoom.percent}%`}
+          onChange={setPage} controls={viewportId} />
+      </PreviewToolbar>
+      <PreviewZoomControls zoom={zoom} controls={viewportId} label="PDF 缩放" />
     </div>
-    <div className="min-w-0 overflow-auto" tabIndex={0} role="region" aria-label="PDF 纸面滚动区域">
-      <article data-ole-context="paperForcedLight" className="agent-paper" style={{ inlineSize: `${zoom}%` }}>
+    <div key={page} id={viewportId} className="min-w-0 overflow-auto" tabIndex={0} role="region" aria-label="PDF 纸面滚动区域">
+      <article data-ole-context="paperForcedLight" className="agent-paper" style={{ inlineSize: `${zoom.percent}%` }}>
         <p className="text-xs text-muted-foreground">PDF 合成页投影</p>
         <h3 className="text-block-title">{pageTitle}</h3>
         <p className="agent-reading">{pageText}</p>

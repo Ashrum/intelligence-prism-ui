@@ -1,0 +1,415 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { createServer as createHttpServer } from "node:http";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright-core");
+const gallery = process.env.GALLERY_URL;
+let browser;
+let fixtureServer;
+let fixtureHttp;
+let fixtureBase;
+let fixtureCache;
+
+before(async () => {
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  const dependencies = join(root, "node_modules");
+  await mkdir(dependencies, { recursive: true });
+  fixtureCache = await mkdtemp(join(dependencies, ".vite-composer-"));
+  fixtureServer = await createServer({
+    root,
+    cacheDir: fixtureCache,
+    server: { middlewareMode: true, hmr: false, watch: null },
+    resolve: { dedupe: ["react", "react-dom"] },
+    optimizeDeps: { noDiscovery: true, include: ["react", "react-dom/client", "@ole/ui", "@ole/ui/ai"] },
+  });
+  fixtureHttp = createHttpServer(fixtureServer.middlewares);
+  await new Promise((resolve, reject) => fixtureHttp.once("error", reject).listen(0, "127.0.0.1", resolve));
+  fixtureBase = `http://127.0.0.1:${fixtureHttp.address().port}`;
+  browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
+});
+
+after(async () => {
+  try {
+    await browser?.close();
+    await fixtureServer?.close();
+    if (fixtureHttp?.listening) await new Promise((resolve) => fixtureHttp.close(resolve));
+  } finally {
+    if (fixtureCache) await rm(fixtureCache, { recursive: true, force: true });
+  }
+});
+
+const input = (page) => page.locator('[data-slot="composer-input"]');
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const state = (page) => page.locator("output[data-fixture-state]");
+const visible = (locator) => locator.waitFor({ state: "visible" });
+
+async function scenario(run, width = 1440) {
+  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  try {
+    await run(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+}
+
+async function fixture(page, mode) {
+  await page.goto(new URL(`/test/fixtures/agent-composer.html?scenario=${mode}`, fixtureBase).href,
+    { waitUntil: "domcontentloaded", timeout: 20_000 });
+  await visible(input(page));
+}
+
+async function teaching(page, mode) {
+  await page.goto(new URL(`/preview/ai-teaching-input?state=${mode}`, gallery).href);
+  await visible(input(page));
+}
+
+test("uncontrolled draft survives handoff, unknown receipt and remount; original accepted receipt applies once", () => scenario(async (page) => {
+  await fixture(page, "uncontrolled");
+  assert.equal(await page.locator("[data-fixture-preset]").getAttribute("data-fixture-preset"), "general");
+  const textOnly = button(page, "忽略失败附件，仅发文本");
+  const before = await input(page).textContent();
+  await textOnly.click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  assert.equal(await input(page).textContent(), before);
+  assert.equal(await textOnly.isDisabled(), true);
+  await button(page, "标记未知").click();
+  await button(page, "恢复草稿与在途记录").click();
+  assert.equal(await input(page).textContent(), before);
+  assert.equal(await textOnly.isDisabled(), true);
+  await button(page, "应用异单回执").click();
+  assert.equal(await input(page).textContent(), before);
+  await button(page, "应用原单回执").click();
+  assert.equal(await input(page).textContent(), "");
+  assert.equal(await state(page).getAttribute("data-revision"), "1");
+  assert.equal(await state(page).getAttribute("data-attachments"), "1");
+  await button(page, "应用原单回执").click();
+  assert.equal(await state(page).getAttribute("data-revision"), "1");
+  assert.equal(await state(page).getAttribute("data-submissions"), "1");
+  await fixture(page, "uncontrolled");
+  await textOnly.click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  await input(page).fill("更晚写下的内容");
+  await button(page, "应用原单回执").click();
+  assert.equal(await input(page).textContent(), "更晚写下的内容");
+  assert.equal(await state(page).getAttribute("data-revision"), "1");
+}));
+
+test("named composers supply their own preset to the host render slot", () => scenario(async (page) => {
+  for (const preset of ["teaching", "research", "admin"]) {
+    await fixture(page, preset);
+    assert.equal(await page.locator("[data-fixture-preset]").getAttribute("data-fixture-preset"), preset);
+  }
+}));
+
+test("remaining legacy public primitives mount and support their representative interactions", () => scenario(async (page) => {
+  await page.goto(new URL("/test/fixtures/agent-composer.html?scenario=legacy-primitives", fixtureBase).href,
+    { waitUntil: "domcontentloaded", timeout: 20_000 });
+  const autocomplete = page.getByRole("combobox", { name: "Suggested topic" });
+  await autocomplete.fill("Geo");
+  await visible(page.getByRole("option", { name: "Geometry", exact: true }));
+  assert.equal(await page.getByRole("option", { name: "Statistics", exact: true }).count(), 0);
+  await autocomplete.press("ArrowDown");
+  await autocomplete.press("Enter");
+  assert.equal(await autocomplete.inputValue(), "Geometry");
+  const table = page.getByRole("table", { name: "Assignment scores" });
+  await visible(table.getByRole("columnheader", { name: "Score" }));
+  await visible(table.getByRole("cell", { name: "9", exact: true }));
+  await visible(page.locator('[data-slot="avatar-fallback"]').getByText("OL", { exact: true }));
+  assert.equal(await page.locator("kbd").textContent(), "Esc");
+  assert.equal(await page.getByRole("separator").getAttribute("aria-orientation"), "vertical");
+  const scroll = page.locator('[aria-label="Assignment result history"] [data-slot="scroll-area-viewport"]');
+  await scroll.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  assert.ok(await scroll.evaluate((element) => element.scrollTop > 0));
+  await visible(page.getByRole("status", { name: "Loading assignments" }));
+  await visible(page.getByText("No assignments", { exact: true }));
+  await button(page, "Refresh assignments").click();
+  await visible(page.getByText("Assignment found", { exact: true }));
+  const sidebar = button(page, "Toggle teacher tools");
+  const sidebarState = page.getByLabel("Sidebar state", { exact: true });
+  await sidebar.press("Enter");
+  assert.equal(await sidebarState.textContent(), "collapsed");
+  await sidebar.press("Space");
+  assert.equal(await sidebarState.textContent(), "expanded");
+}));
+
+test("ScrollArea thumbs are visible at rest and on hover and can be dragged", async () => {
+  for (const width of [320, 1440]) await scenario(async (page) => {
+    for (const theme of ["light", "dark"]) for (const density of ["default", "compact"]) {
+      const context = `${width}px ${theme} ${density}`;
+      const url = new URL("/test/fixtures/agent-composer.html", fixtureBase);
+      url.search = new URLSearchParams({ scenario: "legacy-primitives", theme, density });
+      await page.goto(url.href);
+      const area = page.getByLabel("Assignment result history");
+      const scrollbar = area.locator('[data-slot="scroll-area-scrollbar"][data-orientation="vertical"]');
+      const thumb = scrollbar.locator('[data-slot="scroll-area-thumb"]');
+      const viewport = area.locator('[data-slot="scroll-area-viewport"]');
+      await area.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await visible(thumb);
+
+      for (const hovered of [false, true]) {
+        if (hovered) await thumb.hover();
+        const state = await thumb.evaluate((element) => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          const draw = (color) => { ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); };
+          const luminance = () => {
+            const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((channel) => channel / 255);
+            const [r, g, b] = rgb.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ancestors = [];
+          for (let parent = element.parentElement; parent; parent = parent.parentElement) ancestors.unshift(parent);
+          ancestors.forEach((parent) => draw(getComputedStyle(parent).backgroundColor));
+          const track = luminance();
+          const styles = getComputedStyle(element);
+          const opacity = Number(styles.opacity) * Number(getComputedStyle(element.parentElement).opacity);
+          ctx.globalAlpha = opacity;
+          draw(styles.backgroundColor);
+          const thumb = luminance();
+          return { ratio: (Math.max(track, thumb) + 0.05) / (Math.min(track, thumb) + 0.05), opacity };
+        });
+        assert.equal(state.opacity, 1, `${context} ${hovered ? "hover" : "rest"}`);
+        assert.ok(state.ratio >= 3, `${context} ${hovered ? "hover" : "rest"} contrast ${state.ratio.toFixed(2)}:1`);
+      }
+
+      const { x, y, width: thumbWidth, height } = await thumb.boundingBox();
+      const before = await viewport.evaluate((element) => element.scrollTop);
+      await page.mouse.move(x + thumbWidth / 2, y + height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x + thumbWidth / 2, y + height / 2 + 24, { steps: 4 });
+      await page.mouse.up();
+      assert.ok(await viewport.evaluate((element) => element.scrollTop) > before, `${context} thumb drag`);
+    }
+  }, width);
+});
+
+test("admin guard denies unsafe handoff and Confirmation rechecks current permission, version and snapshot", () => scenario(async (page) => {
+  await fixture(page, "admin");
+  const submit = button(page, "发送");
+  await submit.click();
+  await visible(page.getByText("当前权限无法发送此操作", { exact: true }));
+  assert.equal(await state(page).getAttribute("data-submissions"), "0");
+  await button(page, "授予权限").click();
+  await button(page, "移除保护").click();
+  await submit.click();
+  await visible(page.getByText("无法核验此操作，请检查所选对象", { exact: true }));
+  await button(page, "恢复保护").click();
+  for (const change of ["撤回权限", "更改对象版本", "改写草稿"]) {
+    await submit.click();
+    await visible(button(page, "批准"));
+    if (change === "改写草稿") await input(page).fill("修改课程安排");
+    else await button(page, change).click();
+    await button(page, "批准").click();
+    await visible(page.getByText("确认未通过", { exact: true }));
+    assert.equal(await state(page).getAttribute("data-executions"), "0");
+    if (change === "撤回权限") await button(page, "授予权限").click();
+  }
+  await submit.click();
+  await button(page, "批准").click();
+  await visible(page.getByText("已执行", { exact: true }));
+  assert.equal(await state(page).getAttribute("data-executions"), "1");
+  assert.equal(await input(page).textContent(), "");
+}));
+
+test("asynchronous mentions discard old results, announce failures and preserve input for retry", () => scenario(async (page) => {
+  await fixture(page, "mentions");
+  const editor = input(page);
+  await editor.fill("@旧");
+  await visible(page.getByText("正在搜索引用", { exact: true }));
+  await editor.fill("@新");
+  await visible(page.getByRole("option", { name: "新资料", exact: true }));
+  await page.waitForTimeout(510);
+  assert.equal(await page.getByRole("option", { name: "旧资料", exact: true }).count(), 0);
+  assert.ok(Number(await state(page).getAttribute("data-aborts")) >= 1);
+  await editor.fill("@重试");
+  await visible(page.getByText("引用搜索失败", { exact: true }));
+  await editor.press("Enter");
+  await visible(page.getByRole("option", { name: "重试资料", exact: true }));
+  assert.equal(await editor.textContent(), "@重试");
+  await editor.press("Enter");
+  assert.equal(JSON.parse(await state(page).getAttribute("data-parts"))[0].id, "retry");
+}));
+
+test("opt-in Shift selects consecutive mentions at the same caret, then ordinary confirmation closes the list", () => scenario(async (page) => {
+  await fixture(page, "mention-sequence");
+  const editor = input(page);
+  const option = (name) => page.getByRole("option", { name, exact: true });
+  const parts = async () => JSON.parse(await state(page).getAttribute("data-parts"));
+  const text = (text) => ({ type: "text", text });
+  const reference = (id) => ({ type: "reference", id, version: "v1" });
+  await editor.fill("请 @资料 稍后复核");
+  await editor.evaluate((element) => element.ownerDocument.getSelection().collapse(element.firstChild, 5));
+  await visible(option("旧资料"));
+  const listId = await editor.getAttribute("aria-controls");
+
+  await editor.press("Shift+Enter");
+  await visible(option("新资料"));
+  assert.equal(await editor.getAttribute("aria-controls"), listId);
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" @资料 稍后复核")]);
+  assert.equal(await editor.evaluate((element) => {
+    const selection = element.ownerDocument.getSelection();
+    return selection.anchorNode.data.slice(0, selection.anchorOffset);
+  }), " @资料");
+
+  await option("新资料").click({ modifiers: ["Shift"] });
+  await visible(option("重试资料"));
+  assert.equal(await editor.getAttribute("aria-controls"), listId);
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" "), reference("new"), text(" @资料 稍后复核")]);
+
+  await option("重试资料").click();
+  await page.getByRole("listbox", { name: "建议" }).waitFor({ state: "hidden" });
+  const confirmed = [text("请 "), reference("old"), text(" "), reference("new"), text(" "), reference("retry"), text(" 稍后复核")];
+  assert.deepEqual(await parts(), confirmed);
+  await page.keyboard.insertText("一起");
+  assert.deepEqual((await parts()).at(-1), text(" 一起稍后复核"));
+  await editor.press("Control+z");
+  assert.deepEqual(await parts(), confirmed);
+  await editor.press("Control+z");
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" "), reference("new"), text(" @资料 稍后复核")]);
+  assert.equal(await state(page).getAttribute("data-submissions"), "0");
+
+  await editor.fill("请 @资料");
+  await visible(option("旧资料"));
+  await editor.press("Shift+Enter");
+  await visible(option("新资料"));
+  await editor.press("Escape");
+  await option("新资料").waitFor({ state: "hidden" });
+  assert.deepEqual(await parts(), [text("请 "), reference("old"), text(" ")]);
+
+  await editor.fill("请 @资料");
+  await visible(option("旧资料"));
+  await editor.press("Shift+Enter");
+  await visible(option("新资料"));
+  await button(page, "发送").click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-submitted-parts")), [
+    text("请 "), reference("old"), text(" "),
+  ]);
+
+  await fixture(page, "mentions");
+  await editor.fill("@新");
+  await visible(option("新资料"));
+  await editor.press("Shift+Enter");
+  await option("新资料").waitFor({ state: "hidden" });
+  assert.ok((await parts()).every((part) => part.type === "text"));
+}));
+
+test("long pure-text paste becomes one ordinary part at the selection and expand/collapse keeps its revision", () => scenario(async (page) => {
+  await fixture(page, "mentions");
+  const editor = input(page);
+  await editor.fill("前缀后缀");
+  const pasted = "课堂练习用语。".repeat(300);
+  await editor.evaluate((element, text) => {
+    document.getSelection().setBaseAndExtent(element.firstChild, 2, element.firstChild, 2);
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+  }, pasted);
+  const expand = page.getByRole("button", { name: /展开粘贴文本/ });
+  await visible(expand);
+  const revision = await state(page).getAttribute("data-revision");
+  assert.equal(revision, "2");
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-parts")), [
+    { type: "text", text: "前缀" }, { type: "text", text: pasted }, { type: "text", text: "后缀" },
+  ]);
+  await expand.click();
+  assert.equal(await editor.textContent(), `前缀${pasted}后缀`);
+  await page.getByRole("button", { name: /收起粘贴文本/ }).click();
+  await visible(expand);
+  assert.equal(await state(page).getAttribute("data-revision"), revision);
+}));
+
+test("controlled teaching demo retries both failed attachments; text-only waits for receipt and emits zero attachments", { skip: !gallery }, () => scenario(async (page) => {
+  await teaching(page, "attachment-error");
+  await button(page, "重试失败附件").click();
+  await visible(page.getByText("上传中", { exact: true }).nth(1));
+  await visible(page.getByText("已就绪", { exact: true }).nth(2));
+  await teaching(page, "attachment-error");
+  const before = await input(page).textContent();
+  await button(page, "忽略失败附件，仅发文本").click();
+  await visible(button(page, "接收原提交回执"));
+  assert.equal(await input(page).textContent(), before);
+  assert.equal(await button(page, "忽略失败附件，仅发文本").isDisabled(), true);
+  await button(page, "接收原提交回执").click();
+  await visible(page.locator('[data-slot="ai-message"][data-attachment-count="0"]'));
+  assert.equal(await input(page).getByText("单元复习提纲 · v3", { exact: true }).last().isVisible(), true);
+  assert.equal(await page.locator('[data-slot="attachment"]').count(), 3);
+  await button(page, "重投旧回执").click();
+  assert.equal(await page.locator('[data-slot="ai-message"][data-attachment-count="0"]').count(), 1);
+}, 390));
+
+for (const width of [320, 390]) {
+  test(`failed attachment names and actions fit together at ${width}px`, { skip: !gallery }, () => scenario(async (page) => {
+    await page.addInitScript(() => localStorage.setItem("ole-gallery-theme", "dark"));
+    await teaching(page, "attachment-error");
+    const rows = page.locator('[data-slot="attachment"]').filter({ hasText: "上传失败" });
+    assert.equal(await rows.count(), 2);
+    for (const row of await rows.all()) {
+      const geometry = await row.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const body = element.querySelector('[data-slot="composer-attachment-body"]').lastElementChild.getBoundingClientRect();
+        const controls = [...element.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
+        return { textWidth: body.width, withinRow: controls.every((control) => control.left >= box.left && control.right <= box.right) };
+      });
+      assert.ok(geometry.textWidth >= 96, JSON.stringify({ width, ...geometry }));
+      assert.equal(geometry.withinRow, true);
+    }
+    await button(page, "重试 课堂练习.pdf").click();
+    await visible(page.getByText("上传中", { exact: true }));
+  }, width));
+}
+
+test("same-page scene switching preserves editor and selection; composition cannot submit, select commands or stop a stream", { skip: !gallery }, () => scenario(async (page) => {
+  await teaching(page, "streaming");
+  const editor = input(page);
+  await editor.fill("给下节课准备一道题");
+  const before = await editor.evaluateHandle((element) => element);
+  assert.equal(await button(page, "通用对话").getAttribute("aria-pressed"), "true");
+  await editor.evaluate((element) => document.getSelection().setBaseAndExtent(element.firstChild, 1, element.firstChild, 4));
+  for (const scene of ["教学", "教研", "教务", "通用对话"]) {
+    await button(page, scene).click();
+    assert.equal(await before.evaluate((element) => element === document.activeElement &&
+      document.getSelection().anchorOffset === 1 && document.getSelection().focusOffset === 4), true);
+  }
+  await button(page, "重投旧回执").click();
+  assert.equal(await editor.textContent(), "给下节课准备一道题");
+  await editor.dispatchEvent("compositionstart", { data: "讲" });
+  await editor.dispatchEvent("keydown", { key: "Escape", isComposing: true });
+  await visible(button(page, "停止生成"));
+  await editor.dispatchEvent("compositionend", { data: "讲" });
+  await button(page, "停止生成").click();
+  await visible(page.getByText("收到停止回执", { exact: true }));
+  await button(page, "编辑原消息").click();
+  assert.notEqual(await editor.textContent(), "给下节课准备一道题");
+  await button(page, "返回下一稿").click();
+  assert.equal(await editor.textContent(), "给下节课准备一道题");
+  await button(page, "教学").click();
+  await editor.fill("/讲");
+  await visible(page.getByRole("option", { name: "讲解步骤", exact: true }));
+  await editor.dispatchEvent("compositionstart", { data: "讲" });
+  await editor.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await editor.dispatchEvent("compositionend", { data: "讲" });
+  assert.equal(await editor.textContent(), "/讲");
+  assert.equal(await button(page, "接收原提交回执").count(), 0);
+  await teaching(page, "draft");
+  await button(page, "Enter 发送").click();
+  await input(page).fill("测试送出键");
+  await input(page).press("Enter");
+  assert.equal(await button(page, "接收原提交回执").count(), 0);
+  await input(page).press("Control+Enter");
+  await visible(button(page, "接收原提交回执"));
+  assert.equal(await button(page, "接收原提交回执").count(), 1);
+}));

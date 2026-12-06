@@ -7,13 +7,18 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { specimenProfiles } from "../src/specimen-profiles.ts";
+import { isStageId, stageStates } from "../src/b-stage-routes.ts";
+import { openPresetControls } from "./preset-controls.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5190";
 const output = process.env.GALLERY_DESIGNME_EVIDENCE_DIR ?? process.env.GALLERY_EVIDENCE_DIR;
 const gallery = fileURLToPath(new URL("../", import.meta.url));
-const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: gallery, encoding: "utf8" }).trim();
+const sha = process.env.GALLERY_EXPECTED_COMMIT ?? execFileSync("git", ["rev-parse", "HEAD"], { cwd: gallery, encoding: "utf8" }).trim();
+assert.match(sha, /^[0-9a-f]{40}$/);
+const uiVersion = JSON.parse(execFileSync("git", ["show", `${sha}:packages/ui/package.json`], { cwd: gallery, encoding: "utf8" })).version;
+const specimenCount = Object.keys(specimenProfiles).length;
 const sizes = [[1920, 1080], [1440, 900], [390, 844]];
 const themes = ["light", "dark"];
 const results = [];
@@ -129,10 +134,6 @@ async function checkCompactOverview(page, rows) {
   return density;
 }
 
-function getFrame(page) {
-  return page.locator("iframe[data-gallery-embedded-stage]").contentFrame();
-}
-
 async function actualFonts(page) {
   const session = await page.context().newCDPSession(page);
   try {
@@ -197,23 +198,22 @@ for (const [width, height] of sizes) for (const theme of themes) {
         };
       });
       assert.equal(firstScreenPreviews.mounted, 8);
+      assert.equal(await grid.locator("iframe, [data-stage-id]").count(), 0);
       if ((width === 1920 && theme === "light") || (width === 1440 && theme === "dark")) {
         screenshots.push(await snapshot(page, `library-${width}x${height}-${theme}.png`));
       }
-      const cardLink = teachingCard.getByRole("link").or(teachingCard.and(page.getByRole("link")));
-      await cardLink.first().click();
+      await teachingCard.getByRole("link", { name: /^展开样例/ }).click();
       const main = page.locator("main[data-gallery-view=specimen]");
       const stage = main.locator("[data-specimen-stage]");
-      const frame = getFrame(page);
-      const editor = frame.getByRole("textbox", { name: "消息", exact: true });
+      const component = stage.locator('[data-stage-id="ai-teaching-input"]');
+      const editor = component.getByRole("textbox", { name: "消息", exact: true });
       await editor.waitFor();
       await settle(page);
-      await settle(frame);
       const fonts = await actualFonts(page);
       assert.equal(await main.locator("[data-specimen-id]").getAttribute("data-specimen-id"), "ai-teaching-input");
-      assert.equal(await stage.getAttribute("data-stage-mode"), "auto");
-      assert.equal(await frame.locator("[data-visual-scope=component]").count(), 1);
-      assert.equal(await frame.getByRole("heading", { level: 1 }).count(), 0);
+      assert.equal(await component.getAttribute("data-stage-width"), "auto");
+      assert.equal(await component.locator("[data-visual-scope=component]").count(), 1);
+      assert.equal(await component.getByRole("heading", { level: 1 }).count(), 0);
       if ((width === 1920 && theme === "light") || (width === 1440 && theme === "dark") || (width === 390 && theme === "light")) {
         screenshots.push(await snapshot(page, `specimen-${width}x${height}-${theme}.png`));
       }
@@ -231,7 +231,7 @@ for (const [width, height] of sizes) for (const theme of themes) {
       const footer = page.locator("[data-gallery-status]:visible");
       assert.equal(await footer.getAttribute("data-gallery-revision"), sha);
       if (output) assert.equal(await footer.getAttribute("data-gallery-revision-kind"), "source");
-      assert.match(await footer.innerText(), new RegExp("0[.]6[.]3 · " + sha.slice(0, 8)));
+      assert.ok((await footer.innerText()).includes(`${uiVersion} · ${sha.slice(0, 8)}`));
       await footer.getByRole("button", { name: "复制完整提交 SHA" }).press("Enter");
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sha);
       if (width < 768) {
@@ -239,25 +239,15 @@ for (const [width, height] of sizes) for (const theme of themes) {
         await drawer.waitFor({ state: "hidden" });
         await directoryTrigger.and(page.locator(":focus")).waitFor();
       }
-      const stageBody = stage.locator("[data-specimen-body]");
-      assert.equal(await stageBody.locator("iframe").count(), 1);
+      assert.equal(await stage.locator("iframe").count(), 0);
       const caption = main.getByRole("heading", { level: 1 });
       const stageRect = await stage.boundingBox();
-      assert.ok((await caption.boundingBox()).y >= stageRect.y + stageRect.height - 1);
-      const segments = stage.locator("[data-specimen-presets]");
-      assert.deepEqual(await segments.getByRole("button").allTextContents(), ["默认态", "未送达续发", "回执确认"]);
+      assert.ok((await caption.boundingBox()).y < stageRect.y);
+      const segments = stage.getByRole("group", { name: "场景预设", exact: true });
+      assert.deepEqual(await segments.getByRole("button").allTextContents(), ["草稿", "附件失败", "生成中", "已发送"]);
       assert.equal(await segments.locator("svg").count(), 0);
-      if (width === 390) {
-        const [component, tools, scenes] = await Promise.all([
-          stageBody.boundingBox(), stage.locator("[data-specimen-toolbar]").boundingBox(), segments.boundingBox(),
-        ]);
-        const gaps = [component.x - stageRect.x, stageRect.x + stageRect.width - component.x - component.width,
-          component.y - tools.y - tools.height, scenes.y - component.y - component.height, stageRect.y + stageRect.height - scenes.y - scenes.height];
-        assert.ok(gaps.every((gap) => gap >= 12), `390 px stage gaps ${gaps.join(", ")}`);
-        assert.equal(await segments.getByRole("button").evaluateAll((nodes) => new Set(nodes.map((node) => node.getBoundingClientRect().y)).size), 1);
-      }
-      const tools = stage.getByRole("group", { name: "单品工具栏", exact: true });
-      const previewLink = tools.getByRole("link", { name: "在新窗口打开独立预览", exact: true });
+      const tools = stage.getByRole("group", { name: "样例设置", exact: true });
+      const previewLink = tools.getByRole("link", { name: "独立预览", exact: true });
       assert.equal(await main.locator('a[href^="/preview/ai-teaching-input"]').count(), 1);
       const href = await previewLink.getAttribute("href");
       assert.equal(new URL(href, base).pathname, "/preview/ai-teaching-input");
@@ -265,7 +255,7 @@ for (const [width, height] of sizes) for (const theme of themes) {
         const popupReady = page.waitForEvent("popup");
         await previewLink.press("Enter");
         const popup = await popupReady;
-        await popup.getByRole("textbox", { name: "消息", exact: true }).waitFor();
+        await popup.locator('[data-stage-id="ai-teaching-input"]').getByRole("textbox", { name: "消息", exact: true }).waitFor();
         assert.equal(new URL(popup.url()).pathname, new URL(href, base).pathname);
         await popup.close();
       }
@@ -282,68 +272,70 @@ for (const [width, height] of sizes) for (const theme of themes) {
       const docsTabs = docs.getByRole("tablist", { name: "单品资料", exact: true });
       assert.equal(await docsTabs.getByRole("tab", { name: "公开 API 与来源" }).evaluate((node) => getComputedStyle(node).fontWeight), "500");
       await main.getByRole("button", { name: "复制代码", exact: true }).first().click();
-      assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(), (await snippet.innerText()).trim());
+      const normalizeNewlines = (value) => value.replace(/\r\n/g, "\n").trim();
+      assert.equal(normalizeNewlines(await page.evaluate(() => navigator.clipboard.readText())), normalizeNewlines(await snippet.innerText()));
       for (const next of [theme === "light" ? "dark" : "light", theme]) {
         await page.getByRole("button", { name: "切换主题" }).click();
-        await frame.locator('[data-prism-theme="' + next + '"]').first().waitFor({ state: "attached" });
+        await page.locator('html[data-prism-theme="' + next + '"]').waitFor({ state: "attached" });
+      }
+      const projectAttachment = component.locator('[data-slot="attachment"]').getByText("项目材料.pdf", { exact: true });
+      await projectAttachment.waitFor();
+      if (width === 1440 && theme === "light") {
+        const modes = component.getByRole("group", { name: "Agent 场景" });
+        for (const mode of ["教学备课", "教研分析", "教务管理", "通用对话"]) {
+          const toggle = modes.getByRole("button", { name: mode, exact: true });
+          await toggle.click();
+          assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+          assert.match(await editor.innerText(), /梳理这份项目材料的重点/);
+          assert.ok(await projectAttachment.isVisible());
+        }
       }
       await editor.fill("请按单元目标整理复习提纲。");
-      await choose(page, "视口预设", "手机 390 px");
-      assert.ok((await stage.locator("iframe").boundingBox()).width <= 390);
-      await choose(page, "视口预设", "跟随宽度");
+      await choose(page, "视口宽度", "720 px");
+      await stage.locator('[data-stage-width="720"]').waitFor();
+      assert.ok((await component.boundingBox()).width <= 720);
+      await choose(page, "视口宽度", "跟随画布");
       assert.equal(await editor.innerText(), "请按单元目标整理复习提纲。");
+      await segments.getByRole("button", { name: "附件失败", exact: true }).click();
+      const onlyText = component.getByRole("button", { name: "忽略失败附件，仅发文本", exact: true });
+      await onlyText.click();
+      await component.getByRole("button", { name: "接收原提交回执", exact: true }).click();
+      await component.getByText("收到提交回执，发送了 0 个附件", { exact: true }).waitFor();
+      await component.getByRole("button", { name: "重投旧回执", exact: true }).click();
+      await component.getByText("收到原提交回执，当前草稿保留", { exact: true }).waitFor();
+      await segments.getByRole("button", { name: "生成中", exact: true }).click();
+      await component.getByRole("button", { name: "停止生成", exact: true }).click();
+      await component.getByText("收到停止回执", { exact: true }).waitFor();
+      await segments.getByRole("button", { name: "已发送", exact: true }).click();
+      await component.getByRole("button", { name: "编辑原消息", exact: true }).click();
+      await component.getByText("原消息已另存为可编辑草稿", { exact: true }).waitFor();
+      await segments.getByRole("button", { name: "草稿", exact: true }).click();
       await docsTabs.getByRole("tab", { name: "验收信息" }).click();
-      const manualPreset = docs.getByRole("tabpanel").getByRole("button", { name: "场景预置", exact: true });
-      const manualPopup = page.getByRole("dialog", { name: "场景预置", exact: true });
-      await manualPreset.press("Enter");
-      await manualPopup.waitFor();
-      await page.keyboard.press("Escape");
-      await manualPopup.waitFor({ state: "hidden" });
-      await manualPreset.and(page.locator(":focus")).waitFor();
-      await manualPreset.press("Enter");
-      await choose(page, "提交回执条件", "未送达");
-      await frame.getByRole("button", { name: "发送", exact: true }).click();
-      const receipt = frame.getByRole("heading", { name: "本地提交与回执" });
-      await receipt.waitFor();
-      await frame.getByRole("button", { name: "按原稿续发" }).waitFor();
-      const px = (el) => parseFloat(getComputedStyle(el).fontSize);
-      const headingSizes = [await main.getByRole("heading", { level: 1 }).evaluate(px), await receipt.evaluate(px)];
-      assert.equal(headingSizes[0], 15);
-      assert.equal(await frame.getByRole("combobox", { name: "提交回执条件" }).count(), 0);
-      await settle(frame);
-      const outer = await overflow(page), inner = await overflow(frame);
+      const headingSizes = await caption.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [parseFloat(style.fontSize), parseFloat(style.getPropertyValue("--ole-typography-scale-page-title-font-size"))];
+      });
+      assert.equal(headingSizes[0], headingSizes[1]);
+      assert.equal(await component.getByRole("combobox", { name: "提交回执条件" }).count(), 0);
+      const outer = await overflow(page), inner = await component.evaluate((node) => node.scrollWidth - node.clientWidth);
       assert.deepEqual([outer, inner], [0, 0]);
-      const loadedHeight = (await stage.locator("iframe").boundingBox()).height;
-      await frame.getByRole("button", { name: "按原稿续发" }).click();
-      await frame.getByText("已按原稿续发并收到回执。", { exact: true }).waitFor();
+      await editor.fill("待重置的草稿");
       await page.getByRole("button", { name: "重置", exact: true }).click();
-      await receipt.waitFor({ state: "detached" });
       await editor.waitFor();
-      await settle(frame);
-      assert.equal(await editor.innerText(), "");
-      assert.ok((await stage.locator("iframe").boundingBox()).height < loadedHeight);
-      await editor.fill("保留当前草稿");
-      await segments.getByRole("button", { name: "未送达续发", exact: true }).click();
-      await frame.getByRole("button", { name: "按原稿续发", exact: true }).click();
-      await frame.getByText("已按原稿续发并收到回执。", { exact: true }).waitFor();
-      await segments.getByRole("button", { name: "回执确认", exact: true }).click();
-      await frame.getByRole("button", { name: "确认收到回执", exact: true }).click();
-      await frame.getByText("已收到原提交回执。", { exact: true }).waitFor();
-      await segments.getByRole("button", { name: "默认态", exact: true }).click();
-      await frame.locator('[data-teaching-input-scene="default"]').waitFor();
-      assert.equal(await editor.innerText(), "保留当前草稿");
+      assert.match(await editor.innerText(), /梳理这份项目材料的重点/);
+      await projectAttachment.waitFor();
       await page.getByRole("tabpanel").getByRole("link", { name: "打开原样例" }).waitFor();
       if (width < 768) await directoryTrigger.click();
       await nav.getByRole("link", { name: "总览", exact: true }).click();
       const rows = page.locator("[data-specimen-index] tbody tr");
       await rows.first().waitFor();
-      assert.equal(await rows.count(), 65);
+      assert.equal(await rows.count(), specimenCount);
       assert.deepEqual(await rows.first().locator("td").first().evaluate((node) => {
         const style = getComputedStyle(node);
         return [parseFloat(style.paddingBlockStart), parseFloat(style.paddingBlockEnd)];
       }), [8, 8]);
       const ids = await rows.evaluateAll((nodes) => nodes.map((node) => node.dataset.specimenId));
-      assert.equal(new Set(ids).size, 65);
+      assert.equal(new Set(ids).size, specimenCount);
       assert.equal(await page.locator("main iframe").count(), 0);
       await settle(page);
       const overviewOverflow = await overflow(page);
@@ -358,10 +350,10 @@ for (const [width, height] of sizes) for (const theme of themes) {
       }
       const debug = page.getByRole("group", { name: "内联调试筛选" });
       await debug.getByRole("button", { name: "含内联调试" }).click();
-      assert.ok(await rows.count() < 65 && await rows.count() > 0);
+      assert.ok(await rows.count() < specimenCount && await rows.count() > 0);
       await debug.getByRole("button", { name: "全部", exact: true }).click();
       await choose(page, "样例类别", "会话与输入");
-      assert.ok(await rows.count() < 65 && await rows.count() > 0);
+      assert.ok(await rows.count() < specimenCount && await rows.count() > 0);
       await page.goto(new URL("?view=overview", base).href);
       await rows.filter({ hasText: "ai-generation-approval" }).getByRole("link").click();
       const approval = page.locator('[data-specimen-id="ai-generation-approval"]');
@@ -382,7 +374,7 @@ for (const [width, height] of sizes) for (const theme of themes) {
       }
       await page.goto(new URL("?view=audit", base).href);
       const audit = page.locator("main[data-gallery-view=audit] [data-showcase-id]");
-      await audit.first().waitFor();
+      await audit.nth(ids.length - 1).waitFor({ state: "attached" });
       assert.deepEqual((await audit.evaluateAll((nodes) => nodes.map((node) => node.dataset.showcaseId))).sort(), ids.sort());
       const auditOverflow = await overflow(page);
       assert.equal(auditOverflow, 0);
@@ -395,6 +387,82 @@ for (const [width, height] of sizes) for (const theme of themes) {
     }
   });
 }
+
+test("the historical teaching fixture keeps the original reply and recovery flow", async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  try {
+    for (const scenario of [{ condition: "未送达", action: "按原稿续发", outcome: "已按原稿续发并收到回执。" },
+      { condition: "待回执", action: "确认收到回执", outcome: "已收到原提交回执。" }]) {
+      const page = await context.newPage();
+      try {
+        await page.goto(new URL("?fixture=ai-teaching-input", base).href);
+        const fixture = page.locator('main[data-gallery-example="ai-teaching-input"]');
+        await openPresetControls(fixture);
+        await choose(page, "提交回执条件", scenario.condition);
+        const editor = fixture.getByRole("textbox", { name: "消息", exact: true });
+        await editor.fill("请按单元目标整理复习提纲。");
+        await fixture.getByRole("button", { name: "发送", exact: true }).click();
+        const receipt = fixture.getByRole("region", { name: "本地提交与回执", exact: true });
+        await receipt.getByRole("button", { name: scenario.action, exact: true }).click();
+        await receipt.getByText(scenario.outcome, { exact: true }).waitFor();
+        assert.equal(await overflow(page), 0);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("teachers find both old actions and open the original sample from a configured B stage", async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(6500);
+    await page.goto(base);
+    async function openFromSearch(query, id) {
+      await page.getByRole("button", { name: "搜索组件", exact: true }).click();
+      const command = page.getByRole("dialog", { name: "搜索组件", exact: true });
+      await command.getByRole("combobox").fill(query);
+      await command.locator(`[data-gallery-command-result="${id}"]`).click();
+      await page.locator(`[data-stage-id="${id}"]`).waitFor();
+    }
+    async function openOriginal() {
+      await page.getByRole("tab", { name: "验收信息", exact: true }).click();
+      await page.getByRole("link", { name: "打开原样例", exact: true }).click();
+    }
+
+    await openFromSearch("另起话题 只补登记", "ai-teaching-input");
+    await page.getByRole("button", { name: "附件失败", exact: true }).click();
+    await choose(page, "视口宽度", "720 px");
+    await page.waitForURL(({ searchParams }) => searchParams.get("state") === "attachment-error" && searchParams.get("width") === "720");
+    await openOriginal();
+    await page.waitForURL(({ searchParams }) => searchParams.get("fixture") === "ai-teaching-input" && !searchParams.has("state") && !searchParams.has("width"));
+    const teaching = page.locator('main[data-gallery-example="ai-teaching-input"]');
+    await teaching.getByRole("button", { name: "另起话题", exact: true }).click();
+    await teaching.getByText("当前消息将发起新话题。", { exact: true }).waitFor();
+    await openPresetControls(teaching);
+    await teaching.getByRole("button", { name: "导入长文件示例", exact: true }).click();
+    await teaching.getByRole("button", { name: "完成上传", exact: true }).click();
+    await choose(page, "提交回执条件", "附件已绑定，登记失败");
+    await teaching.getByRole("button", { name: "登记资源", exact: true }).click();
+    await teaching.getByRole("button", { name: "仅补登记", exact: true }).click();
+    await teaching.getByText("原附件已绑定，仅补登记完成。", { exact: true }).waitFor();
+    await teaching.getByText("模型请求 0 次 · 资源登记 1 次", { exact: true }).waitFor();
+
+    await page.goto(base);
+    await openFromSearch("考试 范围 草稿", "exam-stepper");
+    await openOriginal();
+    await page.waitForURL(({ searchParams, hash }) => searchParams.get("view") === "components" && hash === "#exam-stepper");
+    const exam = page.locator('#exam-stepper');
+    await exam.getByRole("textbox", { name: "考试名称", exact: true }).fill("范围检索回归");
+    await exam.getByRole("button", { name: "下一步", exact: true }).click();
+    await exam.getByRole("heading", { name: "考试范围", exact: true }).waitFor();
+  } finally {
+    await context.close();
+  }
+});
 
 test("directory switches at 768px and the L1 Command opens the same Specimen on both sides", async () => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
@@ -453,7 +521,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
     const links = page.locator("[data-specimen-index] tr[data-specimen-id] a");
     await links.first().waitFor();
     const urls = await links.evaluateAll((anchors) => anchors.map((el) => el.href));
-    assert.equal(urls.length, 65);
+    assert.equal(urls.length, specimenCount);
     const mounted = [];
     for (const url of urls) {
       await page.goto(url);
@@ -462,8 +530,9 @@ test("all Overview entries open their registered Specimen stage", async () => {
       const stage = specimen.locator("[data-specimen-stage]");
       await stage.waitFor();
       assert.equal(await specimen.locator(`a[href="/preview/${id}"], a[href^="/preview/${id}?"]`).count(), 1, id);
-      const preview = stage.getByRole("group", { name: "单品工具栏", exact: true })
-        .getByRole("link", { name: "在新窗口打开独立预览", exact: true });
+      const bStage = isStageId(id);
+      const preview = stage.getByRole("group", { name: bStage ? "样例设置" : "单品工具栏", exact: true })
+        .getByRole("link", { name: bStage ? "独立预览" : "在新窗口打开独立预览", exact: true });
       assert.equal(await preview.getAttribute("target"), "_blank", id);
       const iframe = stage.locator("iframe[data-gallery-embedded-stage]");
       const embedded = await iframe.count() > 0;
@@ -475,7 +544,8 @@ test("all Overview entries open their registered Specimen stage", async () => {
       if (embedded) assert.equal(await overflow(iframe.contentFrame()), 0, id);
       mounted.push({ id, mount: embedded ? "iframe" : "inline", mode: await stage.getAttribute("data-stage-mode") });
     }
-    assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 30);
+    assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 29);
+    assert.deepEqual(mounted.filter(({ mount, id }) => mount === "inline" && isStageId(id)).map(({ id }) => id).sort(), Object.keys(stageStates).sort());
     assert.deepEqual(errors, []);
     if (output) await writeFile(resolve(output, "route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
   } finally {

@@ -35,16 +35,20 @@ const footer = "[data-gallery-status]";
 const rail = ".gallery-document-rail";
 const auditRoute = new URL("?view=audit", base).href;
 const goldenId = "ai-teaching-input";
+const publicStageIds = new Set([goldenId, "date-picker", "exam-stepper"]);
+const publicComponent = (id) => '[data-stage-id=' + quote(id) + '] > [data-stage-state]';
 const goldenRoute = new URL("?view=specimen#" + goldenId, base).href;
 const overviewRoute = new URL("?view=overview", base).href;
 const expectedSha = process.env.GALLERY_EXPECTED_SHA;
+const expectedArtifacts = process.env.GALLERY_EXPECTED_ARTIFACTS === "1";
 const referenceViewport = { width: 1440, height: 900 };
 const viewports = [referenceViewport, balance.standardViewport, { width: 1280, height: 800 }, { width: 390, height: 844 }];
 const balanceViewports = [...viewports, { width: 2560, height: 1440 }];
 const balanceTargets = [
   { view: "library" },
   { view: "overview" },
-  { view: "specimen", layout: "reading", id: goldenId },
+  { view: "specimen", layout: "wide", id: goldenId },
+  { view: "specimen", layout: "reading", id: "ai-external-link" },
   { view: "specimen", layout: "wide", id: "reui-data-table" },
   { view: "specimen", layout: "full-stage", id: "ai-work-surface" },
 ];
@@ -148,7 +152,7 @@ async function createScenario(viewport, theme, route, { hasTouch = false } = {})
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") runtimeErrors.push(message.text()); });
   await page.addInitScript((value) => localStorage.setItem("ole-gallery-theme", value), theme);
-  const response = await page.goto(route, { waitUntil: "load" });
+  const response = await page.goto(route, { waitUntil: "domcontentloaded", timeout: 15000 });
   if (!response?.ok()) throw new Error("Gallery route unavailable: " + route);
   const scripts = await page.locator('script[type="module"][src]').evaluateAll((nodes) => nodes.map((node) => node.src));
   await Promise.all(scripts.map(async (url) => {
@@ -176,14 +180,23 @@ async function parentBox(locator) {
   return locator.evaluate((node) => {
     const r = node.getBoundingClientRect();
     return { left: r.left, right: r.right, width: r.width, height: r.height, top: r.top, bottom: r.bottom, position: getComputedStyle(node).position,
-      revision: node.getAttribute("data-gallery-revision"), revisionKind: node.getAttribute("data-gallery-revision-kind"), theme: node.getAttribute("data-gallery-theme"), text: node.textContent.trim() };
+      revision: node.getAttribute("data-gallery-revision"), revisionKind: node.getAttribute("data-gallery-revision-kind"),
+      packageProvenance: JSON.parse(node.getAttribute("data-gallery-package-provenance") ?? "null"),
+      theme: node.getAttribute("data-gallery-theme"), text: node.textContent.trim() };
   });
 }
 
 async function captureStatus(page) {
   const status = await parentBox(page.locator(".gallery-shell[data-gallery-revision]"));
   if (expectedSha && (status?.revision !== expectedSha || status?.revisionKind !== "source")) {
-    throw new Error("Served Gallery status revision mismatch: " + JSON.stringify(status));
+    throw new Error("Served Gallery status revision mismatch: " + JSON.stringify({
+      revision: status?.revision, revisionKind: status?.revisionKind, packageProvenance: status?.packageProvenance,
+    }));
+  }
+  if (expectedArtifacts && !["@ole/ui", "@ole/subject-tools"].every((name) => status?.packageProvenance?.some((entry) =>
+    entry.name === name && entry.mode === "artifact" && entry.verified === true
+    && entry.fileCount > 0 && /^[a-f0-9]{64}$/.test(entry.filesSha256)))) {
+    throw new Error("Served Gallery lacks verified artifact provenance: " + JSON.stringify(status?.packageProvenance));
   }
   return status;
 }
@@ -233,7 +246,7 @@ async function getFrame(host, id) {
   const frame = iframe.contentFrame();
   const frameRoot = frame.locator("[data-gallery-embedded=" + quote(id) + "]");
   await settle(frameRoot);
-  const target = frameRoot.locator(stageSelector).first();
+  const target = frameRoot.locator(publicStageIds.has(id) ? stageSelector + ", " + publicComponent(id) : stageSelector).first();
   await settle(target);
   return { iframe, frame, frameRoot, target };
 }
@@ -267,10 +280,17 @@ async function focusTabs(page, scope, { iframe, maxTabs = 4, root, seed = root, 
   const samples = [];
   const focusArgs = { action: "focus" };
   const focused = scope.locator(":focus").first();
-  if (seed) await seed.evaluate((node) => node.focus({ preventScroll: true }));
+  const temporarySeed = seed && await seed.evaluate((node) => {
+    // Inline specimen containers need a programmatic start without adding a Tab stop.
+    const temporary = node.matches("[data-stage-state]") && !node.hasAttribute("tabindex");
+    if (temporary) node.tabIndex = -1;
+    node.focus({ preventScroll: true });
+    return temporary;
+  });
   let previous = null;
   for (let tab = 1; tab <= maxTabs; tab++) {
     await page.keyboard.press("Tab");
+    if (tab === 1 && temporarySeed) await seed.evaluate((node) => node.removeAttribute("tabindex"));
     if (previous) {
       const rest = await previous.handle.evaluate(measureSurface, focusArgs);
       const painted = previous.record.candidates.filter((candidate) =>
@@ -378,7 +398,29 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   if (shellToolbars.some((row) => row.heightPx > pattern.toolbarMaxPx)) chromeIssues.push("标本悬浮工具栏过高");
   if (shellToolbars.some((row) => row.controls > pattern.maxToolbarActions)) chromeIssues.push("单品工具栏操作数超出上限");
   const frameIssues = [];
-  if (integratedFrame) {
+  if (integratedFrame?.type === "inline-ruler") {
+    const { borders, bounds, backgrounds } = integratedFrame;
+    const { group, stage: sheet, body, content, canvas, controlRow, tools, presets, top, left, topProjection, leftProjection } = bounds;
+    if ([borders.stage, borders.body].some((box) => Object.values(box).some((px) => px !== seam.surfaceBorderPx))
+      || Object.values(borders.content).some(Boolean)) frameIssues.push("标尺、试样框或内嵌内容闭合边界不符");
+    if (backgrounds.stage === backgrounds.page || backgrounds.stage === backgrounds.body) frameIssues.push("尺盘与页面或试样同色");
+    if (chrome.viewport.theme === "dark") {
+      const steps = [backgrounds.page, backgrounds.sidebar, backgrounds.stage, backgrounds.body].map(grayLevel);
+      if (steps.slice(1).some((level, i) => level - steps[i] < seam.minDarkLayerStep)) frameIssues.push("暗色页面、侧栏、尺盘和试样未依次提亮");
+    }
+    const margins = [body.left - canvas.left, canvas.right - body.right];
+    const mobile = chrome.viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+    if (!boxContains(group, sheet) || !boxContains(canvas, body) || !boxContains(body, content)
+      || Math.min(...margins) < (mobile ? seam.mobileMinBodyGutterPx : seam.minBodyGutterPx)
+      || Math.abs(margins[0] - margins[1]) > seam.maxBodyMarginDeltaPx) frameIssues.push("真实试样未居中、留白不足或超出尺盘");
+    const separateControls = presets.bottom <= tools.top + 1 || presets.right <= tools.left + 1 || tools.right <= presets.left + 1;
+    if (!boxContains(group, controlRow) || !boxContains(controlRow, tools) || !boxContains(controlRow, presets) || !separateControls
+      || controlRow.bottom > sheet.top + 1
+      || (mobile && sheet.top - controlRow.bottom < seam.mobileMinVerticalGutterPx)) frameIssues.push("样例工具、场景或尺盘的位置与留白不符");
+    const rulerDeltas = [top.height - 24, left.width - 24, top.width - canvas.width, left.height - canvas.height,
+      topProjection.left - body.left, topProjection.width - body.width, leftProjection.top - body.top, leftProjection.height - body.height];
+    if (rulerDeltas.some((delta) => Math.abs(delta) > 1)) frameIssues.push("24px 双尺、量程或试样投影未与实际外接矩形对齐");
+  } else if (integratedFrame) {
     const { borders, bounds, backgrounds } = integratedFrame;
     if ([borders.stage, borders.body].some((box) => Object.values(box).some((px) => px !== seam.surfaceBorderPx))
       || Object.values(borders.iframe).some(Boolean)) frameIssues.push("舞台或组件卡片边框不完整，或 iframe 增加了第三层边框");
@@ -407,12 +449,16 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
     }
   }
   const documentationChecks = docs && [
-    [docs.title, typo.captionTitlePx, typo.mediumWeight], [docs.description, typo.docsTextPx, typo.regularWeight],
+    ...(!docs.pageTitleTokens ? [[docs.title, typo.captionTitlePx, typo.mediumWeight]] : []),
+    [docs.description, typo.docsTextPx, typo.regularWeight],
     [docs.titles, typo.docsTextPx, typo.mediumWeight], [docs.bodies, typo.docsTextPx, typo.regularWeight],
     [docs.tabs, typo.docsTextPx, typo.mediumWeight], [docs.code, typo.docsCodePx, typo.regularWeight],
   ];
   const docsTypographyOff = documentationChecks?.some(([samples, fontPx, weight]) =>
     !samples.length || samples.some((sample) => sample.fontPx !== fontPx || sample.weight !== weight));
+  const engineeringTitleOff = docs?.pageTitleTokens && (!docs.title.length || docs.title.some((sample) =>
+    sample.fontPx !== docs.pageTitleTokens.fontPx || sample.weight !== docs.pageTitleTokens.weight
+    || sample.lineHeightPx !== docs.pageTitleTokens.lineHeightPx));
   return {
     rules: {
       [rules.SEAM.id]: outcome(rules.SEAM, [
@@ -428,6 +474,7 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
         ...(headingBaseline && maxInnerTitle > headingBaseline.fontPx / typo.minOuterToInnerHeadingRatio && asset?.host !== "LayoutFixtures" ? ["显示标题层级倒置"] : []),
         ...(metadataMaxToken && maxMetadata > metadataMaxToken ? ["元数据字号超过公开 token"] : []),
         ...(docsTypographyOff ? ["标本标题、说明或文档分节的字号与字重偏离展台约定"] : []),
+        ...(engineeringTitleOff ? ["工程舞台页面标题的字号、行高或字重偏离 M2 页面标题"] : []),
       ], { outerTitle: headingBaseline ?? null, headings: titleCandidates, metadata: surfaces.flatMap((area) => area.metadata), computedRoleTokensPx: roleTokens, ...docs && { documentation: docs } }),
       [rules.CHROME.id]: outcome(rules.CHROME, chromeIssues, { maxToolbarPx: maxToolbar, toolbars: observedToolbars, heightThresholdPx: pattern.toolbarMaxPx, cellPaddingBlockPx: component.cellPadding, ...!audit && { topBar: chrome.bar, directoryRevision: chrome.status, directory: chrome.directory } }),
       [rules.DEBUG.id]: outcome(rules.DEBUG, debugEvidence.length ? debugEvidence : [], {
@@ -577,6 +624,9 @@ async function recordAudit() {
   try {
     const audit = page.locator("[data-audit]");
     await audit.waitFor();
+    await page.waitForFunction((total) =>
+      document.querySelectorAll("[data-audit] [data-showcase-id]").length >= total, expected.length, { timeout: 15000 },
+    ).catch(() => {}); // A genuine inventory failure is reported below with the missing IDs.
     const visibleIds = await audit.locator("[data-showcase-id]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-showcase-id")));
     const missed = expected.filter((asset) => !visibleIds.includes(runtimeId(asset)));
     const extras = visibleIds.filter((id) => !expected.some((asset) => runtimeId(asset) === id));
@@ -619,7 +669,7 @@ async function recordAudit() {
     }
     return {
       title: "Gallery Phase 1A M5 65 样例分布",
-      binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
+      binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.source?.revision ?? null, packageProvenance: chrome.source?.packageProvenance },
       route: auditRoute, viewport: viewports[0], theme: "light", sampling: "默认密度。先启用全部按需 iframe，逐卡等真实 frame stage 渲染后进入 contentFrame()。少数已知条件态另记录，分位数仅用初态。",
       limits: "Audit 旧流采样原有 9 项；M5-BALANCE-01 不适用，另测 Overview 与 Specimen。键盘按最初数个实际焦点抽样；未展开的旧样例分支和未滚入当前视口的点击位置没有被实点。重复接缝和标题角色仍需人工判断。",
       samples: {
@@ -672,20 +722,22 @@ async function goldenOne(viewport, theme) {
   try {
     const host = page.locator("[data-specimen-id=" + quote(goldenId) + "]");
     const stageLocator = host.locator("[data-specimen-stage]");
-    const { iframe, frame, frameRoot, target } = await getFrame(host, goldenId);
-    if (await target.getAttribute("data-visual-scope") !== "component") throw new Error("Missing declared component scope inside iframe");
+    const specimen = stageLocator.locator("[data-stage-id=" + quote(goldenId) + "]");
+    const target = stageLocator.locator(publicComponent(goldenId));
+    await settle(target);
+    if (await target.getAttribute("data-visual-scope") !== "component") throw new Error("Missing declared inline component scope");
     const chrome = await captureChrome(page);
     if (chrome.viewport.theme !== theme) throw new Error("Rendered chrome theme does not match requested theme " + theme + " (" + chrome.viewport.theme + ")");
     if (requiresDrawer && (!chrome.viewport.coarsePointer || chrome.viewport.touchPoints < 1)) throw new Error("Mobile Chromium touch mode unavailable");
     const initial = await surface(target, goldenId);
-    const stageToolbar = host.locator("[data-specimen-toolbar]");
+    const stageToolbar = stageLocator.locator(".b-stage-tools[data-specimen-toolbar]");
     const toolbarHit = await viewportHits(stageToolbar, goldenId);
     const previews = host.locator(`a[href^="/preview/${goldenId}"]`);
-    const toolbarPreview = stageToolbar.getByRole("link", { name: "在新窗口打开独立预览", exact: true });
+    const toolbarPreview = stageToolbar.getByRole("link", { name: "独立预览", exact: true });
     if (await previews.count() !== 1 || await toolbarPreview.getAttribute("target") !== "_blank") {
       throw new Error("Specimen must expose one standalone preview in the stage toolbar");
     }
-    const presetBar = host.locator("[data-specimen-presets]").first();
+    const presetBar = stageLocator.getByRole("group", { name: "场景预设", exact: true });
     const presetHit = await viewportHits(presetBar, goldenId);
     const presetButtons = presetBar.getByRole("button");
     const quickScenes = await presetButtons.evaluateAll((nodes) => ({
@@ -693,20 +745,23 @@ async function goldenOne(viewport, theme) {
       rows: new Set(nodes.map((node) => node.getBoundingClientRect().top)).size,
       icons: nodes.some((node) => node.querySelector("svg")),
     }));
-    if (quickScenes.labels.join("/") !== "默认态/未送达续发/回执确认" || quickScenes.rows !== 1 || quickScenes.icons) {
-      throw new Error("Specimen scene capsule must offer three text-only choices in one row");
+    if (quickScenes.labels.join("/") !== "草稿/附件失败/生成中/已发送" || quickScenes.rows !== 1 || quickScenes.icons) {
+      throw new Error("Teaching presets must offer all four text-only choices in one row");
     }
     const seamProbe = viewport.width === balance.standardViewport.width && theme === "light"
       ? await probeNestedFrame(target, initial.seam.maxClosedDepth) : null;
-    const viewportSelect = stageToolbar.getByRole("combobox", { name: "视口预设" });
+    const viewportSelect = stageToolbar.getByRole("combobox", { name: "视口宽度" });
     const adaptive = {};
-    for (const [mode, name] of [["tablet", "平板 768 px"], ["mobile", "手机 390 px"], ["auto", "跟随宽度"]]) {
+    const autoWidth = (await specimen.boundingBox())?.width;
+    if (!autoWidth) throw new Error("Missing real specimen auto width");
+    for (const [mode, name] of [["720", "720 px"], ["960", "960 px"], ["auto", "跟随画布"]]) {
       await viewportSelect.click();
       await page.getByRole("option", { name, exact: true }).click();
-      const actualMode = await stageLocator.getAttribute("data-specimen-viewport");
-      const box = await iframe.boundingBox();
-      adaptive[mode] = { mode: actualMode, frameWidthPx: box?.width ?? null };
-      if (actualMode !== mode || !box?.width || box.width > Math.min(viewport.width, mode === "tablet" ? 769 : mode === "mobile" ? 391 : viewport.width)) {
+      const actualMode = await specimen.getAttribute("data-stage-width");
+      const box = await specimen.boundingBox();
+      const expectedWidth = mode === "auto" ? autoWidth : Math.min(Number(mode), autoWidth);
+      adaptive[mode] = { mode: actualMode, frameWidthPx: box?.width ?? null, expectedWidthPx: expectedWidth };
+      if (actualMode !== mode || !box?.width || Math.abs(box.width - expectedWidth) > 1) {
         throw new Error("Unexpected preset size/mode: " + mode + " " + JSON.stringify(adaptive[mode]));
       }
     }
@@ -744,46 +799,40 @@ async function goldenOne(viewport, theme) {
       await directoryTrigger.and(page.locator(":focus")).waitFor();
       drawer.returnedFocus = true;
     }
-    const editor = target.getByRole("textbox", { name: "消息", exact: true });
+    const editor = target.locator('[contenteditable="true"][role="textbox"]');
     const message = "请提供一条关于一次函数的课堂建议。";
     const business = { quickScenes };
-    await host.getByRole("tab", { name: "验收信息", exact: true }).click();
-    const manualPreset = button(host.getByRole("tabpanel"), "场景预置");
-    const manualHit = await viewportHits(manualPreset, goldenId);
-    const manualPopup = page.getByRole("dialog", { name: "场景预置", exact: true });
-    await manualPreset.press("Enter");
-    await settle(manualPopup);
+    const viewportPickerHit = await viewportHits(viewportSelect, goldenId);
+    const widthOptions = page.getByRole("listbox", { name: "视口宽度" }).or(page.getByRole("option", { name: "720 px", exact: true }));
+    await viewportSelect.press("Enter");
+    await widthOptions.first().waitFor({ state: "visible" });
     await page.keyboard.press("Escape");
-    await manualPopup.waitFor({ state: "hidden" });
-    await manualPreset.and(page.locator(":focus")).waitFor();
-    const manualReturnFocus = await manualPreset.evaluate(measureSurface, { action: "focus" });
-    await manualPreset.press("Enter");
-    const scenarioSelect = manualPopup.getByRole("combobox", { name: "提交回执条件", exact: true });
-    await settle(scenarioSelect);
-    business.controlsOutsideStage = await scenarioSelect.count() === 1 && await target.getByRole("combobox", { name: "提交回执条件" }).count() === 0;
-    await scenarioSelect.click();
-    await page.getByRole("option", { name: "待回执", exact: true }).click();
+    await widthOptions.first().waitFor({ state: "hidden" });
+    await viewportSelect.and(page.locator(":focus")).waitFor();
+    const viewportReturnFocus = await viewportSelect.evaluate(measureSurface, { action: "focus" });
+    business.controlsOutsideStage = await viewportSelect.count() === 1 && await target.getByRole("combobox", { name: "视口宽度" }).count() === 0;
     await editor.fill(message);
     await button(target, "发送").click();
-    const receipt = target.getByRole("region", { name: "本地提交与回执" });
-    await receipt.getByText("等待原提交的回执。", { exact: true }).waitFor();
+    await target.getByText("已交接原提交，等待回执", { exact: true }).waitFor();
+    if (!(await editor.innerText()).includes(message)) throw new Error("Host handoff changed the draft before receipt");
     business.pendingReceiptVisible = true;
     const pending = await surface(target, goldenId, { flagViewportClipping: true });
-    await button(receipt, "确认收到回执").click();
-    await receipt.getByText("已收到原提交回执。", { exact: true }).waitFor();
+    await button(target, "接收原提交回执").click();
+    await target.getByText("收到提交回执，发送了 0 个附件", { exact: true }).waitFor();
+    const originalMessage = target.locator('[data-attachment-count="0"]').filter({ hasText: message });
+    await originalMessage.waitFor({ state: "visible" });
+    if ((await editor.innerText()).trim()) throw new Error("Accepted receipt did not clear the original draft");
     business.acceptedReceiptVisible = true;
-    business.receiptHeading = await receipt.getByRole("heading").first().innerText();
-    await settle(iframe);
-    const [outer, stage, accepted, frameBox, integratedFrame] = await Promise.all([
+    business.receiptMessage = await originalMessage.innerText();
+    await settle(target);
+    const [outer, stage, accepted, integratedFrame] = await Promise.all([
       surface(host, goldenId), surface(stageLocator, goldenId), surface(target, goldenId, { flagViewportClipping: true }),
-      iframe.boundingBox(), stageLocator.evaluate(measureSpecimenSandwich),
+      stageLocator.evaluate(measureSpecimenSandwich),
     ]);
     Object.assign(integratedFrame.backgrounds, {
       sidebar: sidebarPaint,
-      embedded: await frameRoot.evaluate(measureSurface, { action: "paint" }),
-      fixture: await frameRoot.locator(".agent-fixture-page").evaluate(measureSurface, { action: "paint" }),
     });
-    const componentFocus = await focusTabs(page, frame, { iframe, root: target, maxTabs: 28,
+    const componentFocus = await focusTabs(page, page, { root: target, maxTabs: 28,
       stop: (samples) => samples.filter((sample) => sample.afterTab).length >= 8 && samples.some((sample) => sample.selected && sample.afterTab) });
     const chromeFocus = await focusTabs(page, page, {
       root: host, maxTabs: 7,
@@ -792,31 +841,41 @@ async function goldenOne(viewport, theme) {
       root: page.locator(topbar), seed: page.locator(".skip-link"), maxTabs: 8,
     });
     const focus = [...topbarFocus, ...chromeFocus, ...componentFocus];
-    const mode = await stageLocator.getAttribute("data-stage-mode");
+    const mode = await specimen.getAttribute("data-stage-width");
     await host.getByRole("tab", { name: "公开 API 与来源", exact: true }).click();
     const docs = await host.evaluate((node) => {
       const measure = (selector) => [...node.querySelectorAll(selector)]
         .filter((item) => item.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
         .map((item) => {
           const style = getComputedStyle(item);
-          return { text: item.textContent.trim(), fontPx: parseFloat(style.fontSize), weight: Number(style.fontWeight) };
+          return { text: item.textContent.trim(), fontPx: parseFloat(style.fontSize), weight: Number(style.fontWeight),
+            lineHeightPx: parseFloat(style.lineHeight) };
         });
-      return {
+      const result = {
         title: measure(".specimen-title"), description: measure(".specimen-purpose"),
         titles: measure("[data-specimen-docs] h2, [data-specimen-docs] dt"), bodies: measure("[data-specimen-docs] dd"),
         tabs: measure("[data-specimen-docs] [role=tab]"), code: measure(".specimen-code-text, .specimen-metadata code"),
       };
+      if (node.hasAttribute("data-engineering-stage")) {
+        const css = getComputedStyle(node);
+        result.pageTitleTokens = {
+          fontPx: parseFloat(css.getPropertyValue("--ole-typography-scale-page-title-font-size")),
+          lineHeightPx: parseFloat(css.getPropertyValue("--ole-typography-scale-page-title-line-height")),
+          weight: parseFloat(css.getPropertyValue("--ole-typography-scale-page-title-font-weight")),
+        };
+      }
+      return result;
     });
     const docsTabs = await viewportHits(host.getByRole("tablist", { name: "单品资料" }), goldenId);
     const docsCopy = await viewportHits(button(host, "复制代码"), goldenId);
-    const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, crossing: frameSeam(stage, accepted, frameBox), focus, chrome, variant: "pilot-receipt", mode, integratedFrame, docs });
+    const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, focus, chrome, variant: "pilot-receipt", mode, integratedFrame, docs });
     if (!business.controlsOutsideStage) {
       value.rules[rules.DEBUG.id].status = "warn";
-      value.rules[rules.DEBUG.id].findings.push("验收信息的手动回执条件出现在组件内部");
+      value.rules[rules.DEBUG.id].findings.push("样例视口选择没有与组件内交互隔离");
     }
     const hitResult = value.rules[rules.HIT.id];
     const hitScopes = { ...chrome.hits, directoryRevision: revisionHit, specimenToolbar: toolbarHit, sceneBar: presetHit,
-      docsTabs, docsCopy, manualPresets: manualHit, componentPending: pending.hit, componentAccepted: accepted.hit };
+      docsTabs, docsCopy, viewportPicker: viewportPickerHit, componentPending: pending.hit, componentAccepted: accepted.hit };
     hitResult.value = { thresholdsPx: [hit.minWidthPx, hit.minHeightPx], scopes: hitScopes };
     for (const [scope, measurement] of Object.entries(hitScopes)) {
       if (measurement?.warningCount || measurement?.overlapPairs) {
@@ -824,7 +883,7 @@ async function goldenOne(viewport, theme) {
         hitResult.findings.push({ scope, warningCount: measurement.warningCount, overlapPairs: measurement.overlapPairs });
       }
     }
-    const unprobed = ["topbar", "directoryRevision", "specimenToolbar", "sceneBar", "docsTabs", "docsCopy", "manualPresets", "componentPending", "componentAccepted"]
+    const unprobed = ["topbar", "directoryRevision", "specimenToolbar", "sceneBar", "docsTabs", "docsCopy", "viewportPicker", "componentPending", "componentAccepted"]
       .filter((scope) => !hitScopes[scope]?.viewportProbed);
     if (unprobed.length) {
       value.missing.push("黄金样例缺少视口内热区探测 " + unprobed.join(", "));
@@ -836,10 +895,10 @@ async function goldenOne(viewport, theme) {
       sourceFindingCount: sourceScan.findings.length, legacyBlueFindingCount: sourceScan.findings.filter(({ legacyBlue }) => legacyBlue).length,
     };
     const focusRule = value.rules[rules.FOCUS.id];
-    focusRule.value.manualPresets = manualReturnFocus;
-    if (!manualReturnFocus.actual || !manualReturnFocus.targetHit || !manualReturnFocus.focusVisible) {
+    focusRule.value.viewportPicker = viewportReturnFocus;
+    if (!viewportReturnFocus.actual || !viewportReturnFocus.targetHit || !viewportReturnFocus.focusVisible) {
       focusRule.status = "warn";
-      focusRule.findings.push("手动场景预置关闭后没有可见回焦");
+      focusRule.findings.push("视口选择浮层关闭后没有可见回焦");
     }
     focusRule.value.command = { bounds: commandBox, inputFocused: commandInputFocused, returnFocus: commandFocus };
     const centeredCommand = commandBox && boxContains({ left: 0, top: 0, right: viewport.width, bottom: viewport.height }, commandBox)
@@ -857,12 +916,14 @@ async function goldenOne(viewport, theme) {
       value.rules[rules.FOCUS.id].status = "warn";
       value.rules[rules.FOCUS.id].findings.push("Gallery 一方源码有十六进制颜色或旧蓝命中，见 sourceScan");
     }
-    if (seamProbe && !seamProbe.passed) value.missing.push("iframe 闭合框与内插闭合框的计量自检失败");
-    if (!componentFocus.length || !chromeFocus.length || !topbarFocus.length) value.missing.push("黄金样例缺少真实 Tab Chrome 或 iframe 样本");
+    if (seamProbe && !seamProbe.passed) value.missing.push("内插闭合框的计量自检失败");
+    if (!componentFocus.length || !chromeFocus.length || !topbarFocus.length) value.missing.push("黄金样例缺少真实 Tab 外壳或组件样本");
     if (drawer.required && (!drawer.opened || !drawer.returnedFocus)) value.rules[rules.FOCUS.id].findings.push("窄屏目录抽屉不可见或未回焦");
     if (drawer.required && (!drawer.opened || !drawer.returnedFocus)) value.rules[rules.FOCUS.id].status = "warn";
     return {
-      viewport, theme, route: goldenRoute, frameUrl: await iframe.getAttribute("src"), binding: { ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
+      viewport, theme, route: goldenRoute, frameUrl: null, mounting: "synchronous-inline", binding: {
+        ...scenario.binding, statusRevision: chrome.source?.revision ?? null, packageProvenance: chrome.source?.packageProvenance,
+      },
       chrome, drawer, adaptive, business, seamProbe, mode, layout: await host.getAttribute("data-specimen-layout"),
       states: { initial: { headings: initial.headings, fill: initial.fillAreas }, pending: { headings: pending.headings, fill: pending.fillAreas }, accepted: { headings: accepted.headings, fill: accepted.fillAreas } },
       ...value, infrastructureFailures: [...value.missing, ...runtimeErrors],
@@ -979,14 +1040,16 @@ async function balanceOne(viewport, theme, target) {
   try {
     const main = page.locator('main[data-gallery-view=' + quote(view) + ']');
     const primarySelector = id ? '[data-specimen-id=' + quote(id) + '][data-specimen-layout=' + quote(layout) + ']' : view === "library" ? "[data-gallery-library]" : ".gallery-overview";
-    const contentSelector = id ? '[data-specimen-stage][data-specimen-viewport="auto"]' : view === "library" ? "[data-library-grid]" : "[data-specimen-index]";
+    const contentSelector = id ? publicStageIds.has(id) ? "[data-specimen-stage]" : '[data-specimen-stage][data-specimen-viewport="auto"]'
+      : view === "library" ? "[data-library-grid]" : "[data-specimen-index]";
     const primary = main.locator(primarySelector);
     const content = primary.locator(contentSelector);
     await settle(content);
     if (id) {
       const asset = expected.find((entry) => runtimeId(entry) === id);
       if (!asset) throw new Error("Specimen is missing from the Gallery inventory: " + id);
-      if (asset.kind === "home") await settle(content.locator(stageSelector).first());
+      if (publicStageIds.has(id)) await settle(content.locator(publicComponent(id)));
+      else if (asset.kind === "home") await settle(content.locator(stageSelector).first());
       else await getFrame(primary, id);
     } else if (view === "overview" && await content.locator("[data-specimen-id]").count() !== expected.length) {
       throw new Error("Overview index does not contain all registered specimens");
@@ -1028,6 +1091,93 @@ async function recordBalance() {
   };
 }
 
+async function publicStageOne(id, viewport, theme) {
+  const state = id === "date-picker" ? "ready" : "draft";
+  const route = new URL("?view=specimen#" + id + "?state=" + state + "&width=720", base).href;
+  const scenario = await createScenario(viewport, theme, route);
+  const { page, context, runtimeErrors } = scenario;
+  try {
+    const stage = page.locator("[data-specimen-id=" + quote(id) + "] [data-specimen-stage]");
+    const specimen = stage.locator("[data-stage-id=" + quote(id) + "]");
+    const target = stage.locator(publicComponent(id));
+    await settle(target);
+    if (await target.getAttribute("data-stage-state") !== state || await specimen.getAttribute("data-stage-width") !== "720") {
+      throw new Error("Public specimen did not restore the declared state and width");
+    }
+    const focus = await focusTabs(page, page, { root: target, maxTabs: 8 });
+    if (!focus.some((sample) => sample.afterTab)) throw new Error("No real Tab sample in public specimen");
+    const component = await surface(target, id);
+    const outer = await stage.evaluate(measureSpecimenSandwich);
+    let interaction;
+    if (id === "date-picker") {
+      const trigger = target.locator("[data-date-picker-trigger]").first();
+      await trigger.press("ArrowDown");
+      const popup = target.locator('[data-date-stage-portal] [data-slot="popover-popup"]');
+      await settle(popup);
+      await popup.locator('[data-day] button[tabindex="0"]').and(page.locator(":focus")).waitFor();
+      await page.waitForFunction((name) => {
+        const stage = document.querySelector("[data-specimen-id=" + JSON.stringify(name) + "]");
+        const popup = stage?.querySelector('[data-slot="popover-popup"]')?.getBoundingClientRect();
+        const canvas = stage?.querySelector('[data-slot="ruler-sheet-canvas"]')?.getBoundingClientRect();
+        return popup && canvas && canvas.bottom - popup.bottom >= 63.75;
+      }, id);
+      const geometry = await popup.evaluate((node) => {
+        const stage = node.closest("[data-specimen-stage]");
+        const canvas = stage.querySelector('[data-slot="ruler-sheet-canvas"]').getBoundingClientRect();
+        const trigger = stage.querySelector("[data-date-picker-trigger]").getBoundingClientRect();
+        const popup = node.getBoundingClientRect();
+        return {
+          anchorGapPx: node.closest("[data-side]").dataset.side === "top" ? trigger.top - popup.bottom : popup.top - trigger.bottom,
+          bottomClearancePx: canvas.bottom - popup.bottom,
+          paperContext: node.closest("[data-ole-context]")?.dataset.oleContext,
+          density: node.closest("[data-ole-density]")?.dataset.oleDensity,
+        };
+      });
+      if (Math.abs(geometry.anchorGapPx - 6) > 1 || geometry.paperContext !== "paperForcedLight" || geometry.density !== "compact") {
+        throw new Error("Date popup geometry or scoped paper differs: " + JSON.stringify(geometry));
+      }
+      const open = await surface(popup, id, { flagViewportClipping: true });
+      await popup.locator('[data-day="2026-12-05"] button').click();
+      await page.keyboard.press("Escape");
+      await trigger.and(page.locator(":focus")).waitFor();
+      await trigger.press("Enter");
+      await popup.locator('[data-day="2026-12-08"] button').click();
+      await popup.waitFor({ state: "hidden" });
+      if (!/12月5日.*12月8日/.test(await trigger.innerText())) throw new Error("Date picker lost the half-selected start date");
+      interaction = { geometry, popupHit: open.hit, focusReturned: true, halfRangeRetained: true };
+    } else {
+      const form = target.locator('[data-slot="form-wizard"]');
+      const name = form.getByRole("textbox", { name: "考试名称" });
+      const advance = form.locator('button[type="submit"]');
+      const save = button(form, "保存草稿");
+      await name.fill("");
+      await advance.click();
+      await form.getByRole("alert").filter({ hasText: "请输入考试名称" }).waitFor();
+      await name.and(page.locator(":focus")).waitFor();
+      await name.fill("M5 考试样例");
+      await save.evaluate((node) => { node.click(); node.click(); });
+      await form.getByText("草稿已保存", { exact: true }).waitFor();
+      await advance.click();
+      await form.locator('[data-step="scope"]').waitFor();
+      await advance.click();
+      await form.locator('[data-step="confirm"]').waitFor();
+      const confirmation = await surface(form, id, { flagViewportClipping: true });
+      await advance.evaluate((node) => { node.click(); node.click(); });
+      const receipt = target.locator('[data-slot="exam-wizard-receipt"]');
+      await receipt.getByText("回执单号 EX-202612-084", { exact: true }).waitFor();
+      const operations = await target.locator("[data-exam-create-count]").evaluate((node) => ({
+        creates: Number(node.dataset.examCreateCount), drafts: Number(node.dataset.examSaveCount),
+      }));
+      if (operations.creates !== 1 || operations.drafts !== 1) throw new Error("Wizard accepted duplicate actions");
+      interaction = { operations, confirmationHit: confirmation.hit, receiptHit: (await surface(receipt, id)).hit, firstErrorFocused: true };
+    }
+    return { id, viewport, theme, route, binding: scenario.binding, focus, component, outer, interaction,
+      infrastructureFailures: runtimeErrors };
+  } finally {
+    await context.close();
+  }
+}
+
 async function recordGolden() {
   const runs = [];
   const wideScreenBalance = await recordBalance();
@@ -1060,10 +1210,22 @@ async function recordGolden() {
   } catch (error) {
     infrastructureFailures.push({ control: "dark paper", cause: error.message.split("\n")[0] });
   }
+  const publicStages = [];
+  for (const id of ["date-picker", "exam-stepper"]) for (const [viewport, theme] of [[referenceViewport, "light"], [viewports.at(-1), "dark"]]) {
+    try {
+      const specimen = await publicStageOne(id, viewport, theme);
+      publicStages.push(specimen);
+      infrastructureFailures.push(...specimen.infrastructureFailures.map((cause) => ({ id, viewport, theme, cause })));
+    } catch (error) {
+      const cause = error.message.split("\n").filter((line) => line.trim()).slice(0, 4).join(" ");
+      publicStages.push({ id, viewport, theme, infrastructureError: cause });
+      infrastructureFailures.push({ id, viewport, theme, cause });
+    }
+  }
   return { title: "Gallery Phase 1A-DesignMe · M5 Draft", binding: baseBinding, route: goldenRoute, sourceScan,
-    sampling: "四种窗口尺寸、两主题实跑本地待回执场景和外壳／iframe Tab 焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。",
+    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。",
     limits: "Draft v" + contract.version + " 提示级审计。回执取自本地样例状态机。对比度与热区以浏览器计算样式、轴向探针和实际焦点为据。仅覆盖报告列出的样例状态。",
-    runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, infrastructureFailures };
+    runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, publicStages, infrastructureFailures };
 }
 
 async function save(relative, report) {

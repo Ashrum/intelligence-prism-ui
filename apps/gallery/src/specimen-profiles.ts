@@ -1,4 +1,4 @@
-// Phase 0 inventory for the 65 registered specimens at 26bfeed0. Component names
+// The original 65 specimens were registered at 26bfeed0. Component names
 // reflect the public JSX used by each specimen, including its own preset controls.
 export interface SpecimenProfile {
   layout: "reading" | "wide" | "full-stage";
@@ -7,7 +7,133 @@ export interface SpecimenProfile {
   inlineDebug: boolean;
 }
 
+const scanComponents = [
+  "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
+  "AlertDialogPopup", "AlertDialogTitle", "Badge", "Button", "Dialog", "DialogClose",
+  "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle",
+  "Drawer", "DrawerClose", "DrawerDescription", "DrawerHeader", "DrawerPanel",
+  "DrawerPopup", "DrawerTitle", "DrawerTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
+  "PrismRulerShell", "Progress", "ProgressIndicator", "ProgressTrack",
+];
+
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "student-scan": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [...scanComponents, "Card", "DrawerFooter", "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "PaperStage", "Toggle", "ToggleGroup", "ToggleGroupItem"],
+  },
+  "grading-monitor": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: scanComponents,
+  },
+  "teaching-image": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Badge", "Button", "Card", "CardAction", "CardDescription", "CardFooter", "CardHeader", "CardPanel", "CardTitle",
+      "Dialog", "DialogClose", "DialogDescription", "DialogHeader", "DialogPopup", "DialogTitle", "DialogTrigger",
+      "Kbd", "Progress", "ProgressIndicator", "ProgressTrack", "ToggleGroup", "ToggleGroupItem"],
+  },
+  field: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Field", "FieldLabel", "FieldDescription", "FieldError", "Input", "Textarea", "Button", "Card"],
+  },
+  empty: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Empty", "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription", "EmptyContent", "Card", "Button", "Field", "FieldLabel", "Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem"],
+  },
+  tooltip: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Toolbar", "ToolbarButton", "ToolbarSeparator", "Button", "Kbd"],
+  },
+  textarea: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Textarea", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],
+  },
+  "radio-group": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["RadioGroup", "Radio", "Fieldset", "FieldsetLegend", "Label"],
+  },
+  switch: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Switch", "Field", "FieldLabel", "FieldDescription", "Meter", "MeterTrack", "MeterIndicator", "MeterLabel", "MeterValue",
+      "Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell"],
+  },
+  "prism-colors": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Badge"] },
+  ruler: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"] },
+  stepper: { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Stepper", "Button"] },
+  table: {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter", "CardFrame", "Checkbox", "Badge", "useDataTable"],
+  },
+  dialog: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Dialog", "DialogTrigger", "DialogPopup", "DialogHeader", "DialogTitle", "DialogDescription", "DialogPanel", "DialogFooter", "DialogClose",
+      "AlertDialog", "AlertDialogPopup", "AlertDialogHeader", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogClose",
+      "Menu", "MenuTrigger", "MenuPopup", "MenuItem", "Field", "FieldLabel", "FieldDescription", "Textarea", "Button", "Card", "CardHeader", "CardTitle", "CardDescription", "CardPanel", "CardFooter"],
+  },
+  "checkbox-group": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["CheckboxGroup", "Checkbox", "Label"],
+  },
+  group: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Group", "GroupSeparator", "GroupText", "Button", "Toggle", "Input", "ScrollArea"],
+  },
+  "context-menu": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["ContextMenu", "ContextMenuTrigger", "ContextMenuPopup", "ContextMenuGroup", "ContextMenuGroupLabel", "ContextMenuItem",
+      "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubPopup", "ContextMenuSeparator", "Badge", "Button", "Kbd"],
+  },
+  "tag-mentions": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Composer", "Avatar", "AvatarImage", "AvatarFallback", "Badge", "Button", "Kbd"],
+  },
+  progress: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Progress", "ProgressTrack", "ProgressIndicator", "ProgressLabel", "ProgressValue", "Button", "Card"],
+  },
+  autocomplete: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Autocomplete", "AutocompleteInput", "AutocompletePopup", "AutocompleteList", "AutocompleteGroup", "AutocompleteGroupLabel", "AutocompleteCollection", "AutocompleteItem", "AutocompleteEmpty", "AutocompleteStatus", "Spinner", "Field", "FieldLabel", "FieldDescription", "Button"],
+  },
+  avatar: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Avatar", "AvatarImage", "AvatarFallback", "Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Button"],
+  },
+  accordion: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Accordion", "AccordionItem", "AccordionTrigger", "AccordionPanel", "Badge", "Button"],
+  },
+  input: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Input", "Field", "FieldLabel", "FieldDescription", "FieldError", "Button"],
+  },
+  select: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription", "Button"],
+  },
+  navigation: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Button", "ScrollArea"],
+  },
+  "alert-dialog": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["AlertDialog", "AlertDialogTrigger", "AlertDialogPopup", "AlertDialogHeader", "AlertDialogTitle", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogClose", "Button", "Card", "CardDescription", "CardFooter", "CardHeader", "CardPanel", "CardTitle", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Textarea"],
+  },
+  button: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Button", "Spinner", "Card", "Field", "Input", "Group", "Progress", "ProgressLabel", "ProgressTrack", "ProgressIndicator", "Table"],
+  },
+  menu: {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Menu", "MenuTrigger", "MenuPopup", "MenuItem", "MenuCheckboxItem", "MenuRadioGroup", "MenuRadioItem", "AlertDialog", "Button", "Badge", "Table"],
+  },
+  command: {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Command", "CommandInput", "CommandList", "CommandDialog", "CommandFooter", "CommandItem", "Card", "Kbd"],
+  },
+  card: {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Card", "CardFrame", "Frame", "Tabs", "Field", "Input", "Select", "Table", "Checkbox", "Pagination", "Empty"],
+  },
   "ai-conversation-directory": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
@@ -52,7 +178,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-question-basket": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "AiStateChip", "BasketTrigger", "Button", "Checkbox", "DrawerChannelHost", "InlineCitation", "Message",
+      "AiStateChip", "Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "InlineCitation",
       "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "SplitReviewPane",
     ],
   },
@@ -72,6 +198,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "foundations": {
     layout: "wide", stageMode: "auto", inlineDebug: true,
     components: [
+      "Card", "Input", "ToggleGroup", "ToggleGroupItem",
       "Button", "Field", "FieldLabel", "PaperStage", "Popover", "PopoverClose", "PopoverDescription",
       "PopoverPopup", "PopoverTitle", "PopoverTrigger", "PortalScope", "PrismRulerShell", "Select", "SelectItem",
       "SelectPopup", "SelectTrigger", "SelectValue", "Switch",
@@ -91,7 +218,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "status-labels": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Badge",
+      "Badge", "Button",
     ],
   },
   "top-bar": {
@@ -131,15 +258,16 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     ],
   },
   "breadcrumbs": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
+    layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Breadcrumb", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbList", "BreadcrumbPage", "BreadcrumbSeparator",
+      "Breadcrumb", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbList", "BreadcrumbPage", "BreadcrumbSeparator", "BreadcrumbEllipsis",
+      "Button", "Menu", "MenuLinkItem", "MenuPopup", "MenuTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
   "tabs": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Button", "Tabs", "TabsList", "TabsPanel", "TabsTab",
+      "Badge", "Tabs", "TabsList", "TabsPanel", "TabsTab",
     ],
   },
   "pagination": {
@@ -147,21 +275,21 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: [
       "Alert", "AlertAction", "AlertDescription", "Button", "Pagination", "PaginationContent", "PaginationEllipsis",
       "PaginationItem", "PaginationLink", "PaginationNext", "PaginationPrevious", "Select", "SelectItem",
-      "SelectPopup", "SelectTrigger", "SelectValue", "Toggle",
+      "SelectPopup", "SelectTrigger", "SelectValue", "Table", "TableBody", "TableCell", "TableHead", "TableHeader", "TableRow", "Toggle",
     ],
   },
   "toolbar": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
       "Badge", "Button", "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "ToggleGroup", "ToggleGroupItem",
-      "Toolbar", "ToolbarButton", "ToolbarGroup",
+      "Toolbar", "ToolbarButton", "ToolbarGroup", "ToolbarSeparator", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
     ],
   },
   "searchable-picker": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
       "Badge", "Combobox", "ComboboxChip", "ComboboxChips", "ComboboxChipsInput", "ComboboxEmpty", "ComboboxInput",
-      "ComboboxItem", "ComboboxList", "ComboboxPopup", "Field", "FieldDescription", "FieldLabel",
+      "ComboboxItem", "ComboboxList", "ComboboxPopup", "ComboboxClear", "Button", "Field", "FieldDescription", "FieldLabel",
     ],
   },
   "sliders": {
@@ -180,7 +308,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "tags-input": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
-      "TagsInput",
+      "Card", "CardHeader", "CardPanel", "CardTitle", "TagsInput", "Button", "Label", "Empty",
+      "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription",
     ],
   },
   "editable": {
@@ -199,7 +328,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "reminders": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
-      "Button", "Field", "FieldLabel", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
+      "Badge", "Button", "Card", "Empty", "EmptyDescription", "EmptyHeader", "EmptyMedia", "EmptyTitle",
+      "Field", "FieldLabel", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
       "PopoverTitle", "PopoverTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
       "ToastProvider", "Toggle", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
     ],
@@ -213,11 +343,12 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "home-overlays": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
+      "Card", "CardHeader", "CardPanel", "CardTitle",
       "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
       "AlertDialogPopup", "AlertDialogTitle", "AlertDialogTrigger", "Button", "ContextMenu", "ContextMenuItem",
       "ContextMenuPopup", "ContextMenuSub", "ContextMenuSubPopup", "ContextMenuSubTrigger", "ContextMenuTrigger",
       "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup",
-      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Popover", "PopoverClose",
+      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "Popover", "PopoverClose",
       "PopoverDescription", "PopoverPopup", "PopoverTitle", "PopoverTrigger", "PreviewCard", "PreviewCardPopup",
       "PreviewCardTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Sheet",
       "SheetDescription", "SheetHeader", "SheetPanel", "SheetPopup", "SheetTitle", "SheetTrigger", "ToastProvider",
@@ -226,6 +357,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "scoped-overlays": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
     components: [
+      "Card", "CardDescription", "CardFooter", "CardHeader", "CardPanel", "CardTitle", "Checkbox", "CheckboxGroup",
+      "DialogClose", "DialogFooter", "Field", "FieldLabel", "Input", "Label", "PopoverClose",
       "Button", "DatePicker", "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup",
       "DialogTitle", "DialogTrigger", "Drawer", "DrawerDescription", "DrawerHeader", "DrawerPanel", "DrawerPopup",
       "DrawerTitle", "DrawerTrigger", "Menu", "MenuItem", "MenuPopup", "MenuSub", "MenuSubPopup", "MenuSubTrigger",
@@ -243,7 +376,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "loading-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
-      "Badge", "Button", "Progress", "ProgressIndicator", "ProgressLabel", "ProgressTrack", "Skeleton",
+      "Skeleton", "Badge", "Button", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Progress", "ProgressIndicator", "ProgressLabel", "ProgressTrack",
     ],
   },
   "agent-loading": {
@@ -255,7 +388,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "page-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
-      "PageStatePanel",
+      "Alert", "AlertDescription", "AlertTitle", "Button", "PageStatePanel",
     ],
   },
   "data-textures": {
@@ -297,6 +430,18 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "wide", stageMode: "auto", inlineDebug: true,
     components: [
       "Button", "Sortable", "Toggle",
+    ],
+  },
+  "classroom-question": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: [
+      "Badge", "Button", "Card", "CardFooter", "CardHeader", "CardPanel", "CardTitle",
+      "BasketTrigger", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger",
+      "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger",
+      "DrawerChannelHost", "DrawerChannelProvider", "useBasketDrawer", "Field", "FieldError", "FieldLabel",
+      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Skeleton", "Textarea",
+      "Table", "TableBody", "TableCell", "TableHead", "TableHeader", "TableRow",
+      "Tabs", "TabsList", "TabsPanel", "TabsTab", "Toolbar", "ToolbarButton", "ToolbarGroup",
     ],
   },
   "grading-timeline": {
@@ -391,15 +536,18 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "list": {
     layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "AppShell", "BasketTrigger", "Button", "DrawerChannelHost", "Field", "FieldLabel", "FilterChipShell",
-      "FilterSummaryList", "Input", "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger",
-      "SelectValue", "Tabs", "TabsList", "TabsTab",
+      "AppShell", "Badge", "BasketTrigger", "Button", "Card", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger",
+      "Drawer", "DrawerChannelHost", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
+      "DrawerPopup", "DrawerTitle", "DrawerTrigger", "Field", "FieldLabel", "FilterChipShell", "FilterSummaryList", "Input",
+      "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab",
     ],
   },
   "split": {
     layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "AppShell", "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutSplit", "ToggleGroup",
+      "AppShell", "Button", "Card", "CardDescription", "CardHeader", "CardPanel", "CardTitle",
+      "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger",
+      "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutSplit", "ToggleGroup",
       "ToggleGroupItem", "ToggleGroupSeparator",
     ],
   },
@@ -422,8 +570,9 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "grading": {
     layout: "full-stage", stageMode: "paper", inlineDebug: false,
     components: [
-      "AppShell", "Badge", "Button", "Checkbox", "DrawerChannelHost", "Field", "FieldDescription", "FieldError",
-      "FieldLabel", "Input", "LayoutSplit", "LeaveConfirmDialog",
+      "Accordion", "AccordionItem", "AccordionPanel", "AccordionTrigger", "AppShell", "Badge", "Button", "Checkbox",
+      "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "DrawerChannelHost", "Field", "FieldDescription",
+      "FieldError", "FieldLabel", "Input", "LayoutSplit", "LeaveConfirmDialog", "LeaveGuardProvider", "Textarea", "useLeaveGuard",
     ],
   },
   "fixture-overlays": {

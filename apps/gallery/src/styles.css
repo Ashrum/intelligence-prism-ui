@@ -1,6 +1,7 @@
 @import "tailwindcss" source("./");
 @import "@ole/ui/styles/theme.css";
 @import "@ole/ui/styles/ruler.css";
+@import "@ole/subject-tools/styles.css";
 
 /* Shared by the document and its independently themed preview frames. */
 [data-ole-context="dark"] {
@@ -8,6 +9,25 @@
   --gallery-polish-stage: var(--ole-surface-layer-2);
   --gallery-polish-body: color-mix(in srgb, var(--ole-surface-hover) 97%, var(--ole-text-primary));
   --gallery-polish-floating: color-mix(in srgb, var(--ole-surface-hover) 91%, var(--ole-text-primary));
+}
+
+.gallery-library-stage,
+.b-stage-sheet[data-stage-background="grid"] {
+  position: relative;
+  isolation: isolate;
+}
+
+.gallery-library-stage::before,
+.b-stage-sheet[data-stage-background="grid"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--ole-text-primary) 1px, transparent 1.5px);
+  background-size: var(--ole-spacing-16) var(--ole-spacing-16);
+  opacity: 0.1;
 }
 
 @font-face {
