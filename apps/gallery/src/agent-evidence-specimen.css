@@ -10,7 +10,10 @@
   min-inline-size: 0;
   max-inline-size: 44rem;
   margin-inline: auto;
-  padding: clamp(var(--ole-spacing-4), 1vw, var(--ole-spacing-16));
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background-color: var(--ole-surface-layer-1);
+  padding: clamp(var(--ole-spacing-8), 1.5vw, var(--ole-spacing-16));
 }
 
 .agent-evidence-conversation:not([hidden]),
@@ -18,6 +21,14 @@
   display: grid;
   gap: var(--ole-spacing-16);
   align-content: start;
+}
+
+.agent-evidence-specimen[data-evidence-mode="split"] .agent-evidence-conversation {
+  margin-inline-end: var(--ole-spacing-8);
+}
+
+.agent-evidence-specimen[data-evidence-mode="split"] .agent-evidence-surface {
+  margin-inline-start: var(--ole-spacing-8);
 }
 
 .agent-evidence-findings {
