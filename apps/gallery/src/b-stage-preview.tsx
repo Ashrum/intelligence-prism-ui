@@ -1,5 +1,7 @@
-import { Button, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext } from "@ole/ui";
-import { ExternalLink, RotateCcw } from "lucide-react";
+import {
+  Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext,
+} from "@ole/ui";
+import { ArrowLeft, ExternalLink, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import { GalleryLoading } from "./gallery-loading";
 import { GallerySelect } from "./gallery-select";
@@ -98,11 +100,12 @@ type StageDetail = {
   inspectorOpen: boolean;
 };
 
-export default function StagePreview({ id, standaloneLink = false, documentTheme, detail }: {
+export default function StagePreview({ id, standaloneLink = false, documentTheme, detail, readingPreview }: {
   id: StageId;
   standaloneLink?: boolean;
   documentTheme?: StageDetail["theme"];
   detail?: StageDetail;
+  readingPreview?: { title: string; detailHref: string };
 }) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, galleryLocationHref);
   const url = new URL(href);
@@ -156,7 +159,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     onValueChange={(value) => navigate({ ...options, width: value })} />;
   const sheet = <RulerSheet specimenRef={specimen}
     showReadout={background === "ruler"} className="b-stage-sheet" data-stage-scene={id}
-    data-stage-background={fullCanvas || background !== "ruler" ? background : undefined}
+    data-stage-background={fullCanvas || id === agentEvidenceSpecimenId || background !== "ruler" ? background : undefined}
     data-ole-context={theme} data-prism-theme={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<GalleryLoading />}>
@@ -169,9 +172,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     </div>
   </RulerSheet>;
 
-  return <div className="b-stage" data-specimen-stage="" data-visual-scope="stage"
-    data-many-presets={Object.keys(stageStates[id]).length >= 6 || undefined}
-    data-inspector-open={detail?.inspectorOpen}>
+  const toolbar =
     <div className="b-stage-control-row" data-visual-scope="chrome" data-specimen-toolbar=""
       role="group" aria-label="预览画布工具栏">
       <div className="b-stage-controls">
@@ -211,7 +212,30 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
         </Button>)}
         {detail?.actions}
       </div>
-    </div>
+    </div>;
+
+  return <div className="b-stage" data-specimen-stage="" data-visual-scope="stage"
+    data-many-presets={Object.keys(stageStates[id]).length >= 6 || undefined}
+    data-inspector-open={detail?.inspectorOpen} data-stage-presentation={readingPreview ? "reading" : undefined}>
+    {readingPreview ? <header className="b-stage-preview-header" data-visual-scope="chrome">
+      <div className="b-stage-preview-header-inner">
+        <GalleryTooltip description="返回样例详情"
+          trigger={<Button size="icon-sm" variant="ghost" aria-label="返回样例详情"
+            render={<a href={readingPreview.detailHref} />} />}>
+          <ArrowLeft aria-hidden="true" />
+        </GalleryTooltip>
+        <h1 className="text-ui-title">{readingPreview.title}</h1>
+        <Popover>
+          <PopoverTrigger render={<Button size="sm" variant="ghost" />}>
+            <SlidersHorizontal aria-hidden="true" />预览设置
+          </PopoverTrigger>
+          <PopoverPopup align="end" className="b-stage-preview-options">
+            <PopoverTitle>预览设置</PopoverTitle>
+            {toolbar}
+          </PopoverPopup>
+        </Popover>
+      </div>
+    </header> : toolbar}
     {theme ? <PortalScope oleContext={theme}>{sheet}</PortalScope> : sheet}
     {detail?.inspector}
   </div>;

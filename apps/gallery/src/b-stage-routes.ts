@@ -108,7 +108,7 @@ export function isStageSpecimen(id: string, url: URL): id is StageId {
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {
-  const background = id === "ruler" || id === "focus" ? "clean" : "ruler";
+  const background = id === "ruler" || id === "focus" || id === agentEvidenceSpecimenId ? "clean" : "ruler";
   return { state: Object.keys(stageStates[id])[0]!, width: "auto", background, canvasTheme: "auto" };
 }
 

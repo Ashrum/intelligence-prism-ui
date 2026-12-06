@@ -74,6 +74,19 @@ test("the Agent catalog routes number 77 to the pilot and keeps Pack E deep link
   assert.equal(url.searchParams.get("state"), "revoked");
   await page.goto(url.href);
   await stage.locator('[data-stage-state="revoked"]').waitFor();
+  const settings = page.getByRole("button", { name: "预览设置", exact: true });
+  const presets = page.getByRole("group", { name: "场景预设", exact: true });
+  await presets.waitFor({ state: "hidden" });
+  await settings.press("Enter");
+  await presets.getByRole("button", { name: "可读", exact: true }).press("Enter");
+  await stage.locator('[data-stage-state="readable"]').waitFor();
+  await page.keyboard.press("Escape");
+  await presets.waitFor({ state: "hidden" });
+  await settings.and(page.locator(":focus")).waitFor();
+  await page.getByRole("link", { name: "返回样例详情", exact: true }).click();
+  await stage.locator('[data-stage-state="readable"]').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("demo"), "agent");
+  assert.equal(new URL(page.url()).hash, "#" + id);
 });
 
 test("a cold specimen loads below its live canvas toolbar and a warm revisit renders directly", async (t) => {

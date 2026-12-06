@@ -67,7 +67,7 @@ import { EvidencePopover } from "@ole/ui/ai";
 <EvidencePopover open={canRead && previewOpen}
   onOpenChange={(open) => setPreviewOpen(canRead && open)}>
   {canRead && <>
-    <EvidencePopover.Trigger openOnHover={false}>
+    <EvidencePopover.Trigger>
       {selectedPageLabel}
     </EvidencePopover.Trigger>
     <EvidencePopover.Content title={source.name} description={selectedPageLabel}>

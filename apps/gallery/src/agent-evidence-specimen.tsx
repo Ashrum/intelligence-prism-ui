@@ -1,9 +1,10 @@
 import {
-  Button, Field, FieldLabel, PopoverClose, SplitReviewPane, Tabs, TabsList, TabsPanel, TabsTab, Textarea,
+  Button, Field, FieldDescription, FieldLabel, PopoverClose, SplitReviewPane, Tabs, TabsList,
+  TabsPanel, TabsTab, Textarea,
 } from "@ole/ui";
 import { EvidencePopover, Message } from "@ole/ui/ai";
-import { FileText } from "@ole/ui/icons";
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { ArrowRight, FileText, X } from "@ole/ui/icons";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { projectChecklistName, projectChecklistVersions, projectMaterialName } from "./agent-artifact-data";
 import { ChecklistArtifact } from "./agent-artifact-specimen";
 import "./agent-evidence-specimen.css";
@@ -16,12 +17,12 @@ const projectMaterial = {
   pages: {
     3: {
       title: "首期交付范围",
-      summary: "先完成桌面端核心链路，统一通用交互后再接入业务场景。",
+      summary: "首期先跑通桌面端的核心流程，统一后的通用交互再用于各业务场景。",
       excerpt: "聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。",
     },
     4: {
       title: "附件与发送键",
-      summary: "弱网下上传失败时保留草稿并就地重试，默认发送方式待确认。",
+      summary: "附件上传在弱网下失败时，要保留草稿并允许就地重试。默认发送快捷键仍待确认。",
       excerpt: "弱网下附件上传失败不能丢失已编辑草稿。默认发送快捷键需要单独确认。",
     },
   },
@@ -35,11 +36,13 @@ const materialIdentity = {
 } as const;
 type Page = (typeof pages)[number];
 type CitationOrigin = `${"answer" | "sources"}-${Page}`;
+type EvidenceOrigin = CitationOrigin | "document";
 type View = "original" | "checklist";
 type ChecklistVersion = keyof typeof projectChecklistVersions;
-type FocusDestination = CitationOrigin | "surface" | "original";
+type FocusDestination = EvidenceOrigin | "surface" | "original";
+
 interface EvidenceSurface {
-  origin: CitationOrigin;
+  origin: EvidenceOrigin;
   page: Page;
   view: View;
 }
@@ -56,31 +59,48 @@ function CitationPreview({ page, inline, open, onOpenChange, onOpenSurface, trig
   onOpenSurface: () => void;
   triggerRef: Ref<HTMLButtonElement>;
 }) {
-  const openSurface = useRef<HTMLButtonElement>(null);
+  const readOriginal = useRef<HTMLButtonElement>(null);
+  const hoverPreview = useRef(false);
   const skipReturnFocus = useRef(false);
   const label = pageLabel(page);
   const evidence = projectMaterial.pages[page];
 
-  return <EvidencePopover open={open} onOpenChange={(next, { reason }) => {
+  function showOriginal() {
+    skipReturnFocus.current = true;
+    onOpenSurface();
+  }
+
+  return <EvidencePopover open={open} onOpenChange={(next, details) => {
+    const { reason } = details;
+    // A press on an already previewed citation follows it to the matching page.
+    if (open && hoverPreview.current && reason === "trigger-press") {
+      details.cancel();
+      showOriginal();
+      return;
+    }
+    hoverPreview.current = next && reason === "trigger-hover";
     skipReturnFocus.current = !next && (reason === "outside-press" || reason === "focus-out");
     onOpenChange(next);
   }}>
-    <EvidencePopover.Trigger ref={triggerRef} openOnHover={false} className="agent-evidence-citation"
+    <EvidencePopover.Trigger ref={triggerRef} openOnHover className={inline ? "agent-evidence-citation" : undefined}
+      render={<Button size="xs" variant={inline ? "secondary" : "ghost"} />}
       aria-label={inline ? `查看${label}证据` : undefined}>
       {label}
     </EvidencePopover.Trigger>
-    <EvidencePopover.Content title={projectMaterial.name} description={`${label} · ${evidence.title}`}
+    <EvidencePopover.Content
+      title={<span className="agent-evidence-preview-name"><FileText className="size-4" />{projectMaterial.name}</span>}
+      description={`${label} · ${evidence.title}`}
       {...materialIdentity} data-evidence-page={page}
-      collisionPadding={12} className="agent-evidence-popover"
-      initialFocus={openSurface} finalFocus={() => !skipReturnFocus.current}>
-      <p className="text-ui-meta text-muted-foreground">{materialVersionLabel}</p>
-      <blockquote className="agent-evidence-excerpt text-ui-body">{evidence.excerpt}</blockquote>
-      <div className="agent-evidence-preview-actions">
-        <Button ref={openSurface} size="sm" variant="outline" className="w-fit" onClick={() => {
-          skipReturnFocus.current = true;
-          onOpenSurface();
-        }}>在工作面查看</Button>
-        <PopoverClose aria-label="关闭引用预览" render={<Button size="sm" variant="ghost" />}>关闭</PopoverClose>
+      collisionPadding={12} sideOffset={6} className="agent-evidence-popover"
+      initialFocus={readOriginal} finalFocus={() => !skipReturnFocus.current}>
+      <PopoverClose aria-label="关闭引用预览"
+        render={<Button size="icon-xs" variant="ghost" className="agent-evidence-preview-close" />}><X /></PopoverClose>
+      <blockquote className="agent-evidence-preview-excerpt text-ui-body">{evidence.excerpt}</blockquote>
+      <div className="agent-evidence-preview-footer">
+        <span className="text-ui-meta text-muted-foreground">{materialVersionLabel}</span>
+        <Button ref={readOriginal} size="sm" variant="link" onClick={showOriginal}>
+          查看原文<ArrowRight className="size-3.5" />
+        </Button>
       </div>
     </EvidencePopover.Content>
   </EvidencePopover>;
@@ -94,13 +114,12 @@ export default function AgentEvidenceSpecimen({ access }: { access: "readable" |
   const [draft, setDraft] = useState("");
   const [wide, setWide] = useState(false);
   const host = useRef<HTMLElement>(null);
-  const previewTriggers = useRef<Partial<Record<CitationOrigin, HTMLButtonElement | null>>>({});
+  const evidenceTriggers = useRef<Partial<Record<EvidenceOrigin, HTMLButtonElement | null>>>({});
   const surfaceHeading = useRef<HTMLHeadingElement>(null);
   const originalTab = useRef<HTMLButtonElement>(null);
   const revokedStatus = useRef<HTMLParagraphElement>(null);
   const previousAccess = useRef(access);
   const nextFocus = useRef<FocusDestination | null>(null);
-  const surfaceLabel = useId();
   const surfaceOpen = readable && !!surface;
   const mode = surfaceOpen ? wide ? "split" : "secondary" : "primary";
 
@@ -128,11 +147,17 @@ export default function AgentEvidenceSpecimen({ access }: { access: "readable" |
       const target = nextFocus.current;
       nextFocus.current = null;
       const element = target === "surface" ? surfaceHeading.current
-        : target === "original" ? originalTab.current : previewTriggers.current[target];
+        : target === "original" ? originalTab.current : evidenceTriggers.current[target];
       element?.focus();
     }
     previousAccess.current = access;
   }, [access, readable, surface]);
+
+  function openOriginal(origin: EvidenceOrigin, page: Page) {
+    setPreview(null);
+    nextFocus.current = "surface";
+    setSurface({ origin, page, view: "original" });
+  }
 
   function closeSurface() {
     if (!surface) return;
@@ -156,47 +181,61 @@ export default function AgentEvidenceSpecimen({ access }: { access: "readable" |
   function citation(page: Page, origin: "answer" | "sources") {
     const id: CitationOrigin = `${origin}-${page}`;
     return <CitationPreview key={id} page={page} inline={origin === "answer"} open={preview === id}
-      triggerRef={(element) => { previewTriggers.current[id] = element; }}
+      triggerRef={(element) => { evidenceTriggers.current[id] = element; }}
       onOpenChange={(open) => setPreview((current) => open ? id : current === id ? null : current)}
-      onOpenSurface={() => {
-        setPreview(null);
-        nextFocus.current = "surface";
-        setSurface({ origin: id, page, view: "original" });
-      }} />;
+      onOpenSurface={() => openOriginal(id, page)} />;
   }
 
   return <section ref={host} data-stage-specimen="" data-agent-experience="evidence" data-evidence-mode={mode}
     className="agent-evidence-specimen" aria-label="材料证据" onKeyDown={onEscape}>
-    <SplitReviewPane mode={mode} className="h-auto"
+    <SplitReviewPane mode={mode} defaultSecondarySize={500} resizeLabel="调整对话与原文宽度" className="h-auto"
       primary={<div hidden={mode === "secondary"} className="agent-evidence-conversation">
-        <Message author="你" align="end">梳理这份项目材料的重点，列出待确认事项。</Message>
-        <Message author="Agent">
-          {readable && <ul className="agent-evidence-findings">
-            {pages.map((page) => <li key={page}>{projectMaterial.pages[page].summary}{" "}{citation(page, "answer")}</li>)}
-          </ul>}
-          <p ref={revokedStatus} role="status" aria-atomic="true" tabIndex={readable ? undefined : -1}
-            className="agent-evidence-focus text-ui-body text-muted-foreground">{readable ? "" : "来源访问已撤回"}</p>
-        </Message>
-        {readable && <section aria-label="来源" className="agent-evidence-sources">
-          <div className="agent-evidence-source-head">
-            <h2 className="text-ui-meta font-semibold">来源</h2>
-            <span className="text-ui-meta text-muted-foreground">1 份文件 · 2 处引用</span>
+        <div className="agent-evidence-thread">
+          <Message align="end" aria-label="你的提问">
+            <p className="agent-evidence-question text-read-body">梳理这份项目材料的重点，列出待确认事项。</p>
+          </Message>
+          <div className="agent-evidence-reply">
+            <Message author={<span className="agent-evidence-author">OLE Agent</span>}>
+              {readable && <div className="agent-evidence-answer">
+                <h2 className="agent-evidence-answer-title">桌面端首期交付</h2>
+                {pages.map((page) => <p key={page}>{projectMaterial.pages[page].summary}{" "}{citation(page, "answer")}</p>)}
+              </div>}
+              <p ref={revokedStatus} role="status" aria-atomic="true" tabIndex={readable ? undefined : -1}
+                className={readable ? "sr-only" : "agent-evidence-focus text-read-body text-muted-foreground"}>
+                {readable ? "" : "来源访问已撤回"}
+              </p>
+            </Message>
+            {readable && <section aria-label="来源" className="agent-evidence-sources">
+              <span className="text-ui-meta text-muted-foreground" aria-hidden="true">来源</span>
+              <div className="agent-evidence-source-row" {...materialIdentity}>
+                <Button ref={(element) => { evidenceTriggers.current.document = element; }} size="sm" variant="ghost"
+                  className="agent-evidence-file" onClick={() => openOriginal("document", pages[0])}>
+                  <FileText className="size-4" /><span>{projectMaterial.name}</span>
+                </Button>
+                {pages.map((page) => citation(page, "sources"))}
+              </div>
+            </section>}
           </div>
-          <div className="agent-evidence-source-row" {...materialIdentity}>
-            <span className="agent-evidence-file text-ui-body"><FileText aria-hidden="true" />{projectMaterial.name}</span>
-            {pages.map((page) => citation(page, "sources"))}
+        </div>
+        <Field className="agent-evidence-draft">
+          <div className="agent-evidence-draft-label">
+            <FieldLabel className="text-ui-body">后续跟进草稿</FieldLabel>
+            <FieldDescription>仅本页暂存</FieldDescription>
           </div>
-        </section>}
-        <Field>
-          <FieldLabel>后续跟进草稿</FieldLabel>
-          <Textarea size="sm" rows={2} value={draft} onChange={(event) => setDraft(event.currentTarget.value)} />
+          <Textarea size="lg" rows={2} value={draft}
+            className="agent-evidence-draft-input" onChange={(event) => setDraft(event.currentTarget.value)} />
         </Field>
       </div>}
-      secondary={readable && surface && <section className="agent-evidence-surface" aria-labelledby={surfaceLabel}>
+      secondary={readable && surface && <section className="agent-evidence-surface" aria-label="证据工作面">
         <header className="agent-evidence-surface-header">
-          <h2 ref={surfaceHeading} tabIndex={-1} id={surfaceLabel}
-            className="agent-evidence-focus text-ui-title">证据工作面</h2>
-          <Button size="sm" variant="ghost" onClick={closeSurface}>关闭工作面</Button>
+          <div className="agent-evidence-document">
+            <span className="agent-evidence-document-icon"><FileText className="size-4" /></span>
+            <div>
+              <h2 ref={surfaceHeading} tabIndex={-1} className="agent-evidence-focus text-ui-title">{projectMaterial.name}</h2>
+              <p className="text-ui-meta text-muted-foreground">{materialVersionLabel}</p>
+            </div>
+          </div>
+          <Button size="icon-sm" variant="ghost" aria-label="关闭工作面" onClick={closeSurface}><X /></Button>
         </header>
         <Tabs value={surface.view} onValueChange={(view) => {
           if (view === "original" || view === "checklist") setSurface({ ...surface, view });
@@ -209,16 +248,15 @@ export default function AgentEvidenceSpecimen({ access }: { access: "readable" |
             <Tabs value={surface.page} onValueChange={(page) => {
               if (page === 3 || page === 4) setSurface({ ...surface, page });
             }}>
-              <div className="agent-evidence-source-head">
-                <p className="text-ui-body font-medium wrap-anywhere">{projectMaterial.name}</p>
-                <p className="text-ui-meta text-muted-foreground">{materialVersionLabel}</p>
+              <div className="agent-evidence-pagination">
+                <span className="text-ui-meta text-muted-foreground">原文节选</span>
+                <TabsList aria-label="原文页码" size="sm" className="max-w-full flex-wrap justify-start">
+                  {pages.map((page) => <TabsTab key={page} value={page}>{pageLabel(page)}</TabsTab>)}
+                </TabsList>
               </div>
-              <TabsList aria-label="原文页码" size="sm" className="max-w-full flex-wrap justify-start">
-                {pages.map((page) => <TabsTab key={page} value={page}>{pageLabel(page)}</TabsTab>)}
-              </TabsList>
               {pages.map((page) => <TabsPanel key={page} value={page} className="agent-evidence-focus agent-evidence-page">
-                <h3 className="text-ui-body font-semibold">{projectMaterial.pages[page].title}</h3>
-                <blockquote className="agent-evidence-excerpt text-ui-body">{projectMaterial.pages[page].excerpt}</blockquote>
+                <h3 className="agent-evidence-page-title">{projectMaterial.pages[page].title}</h3>
+                <blockquote className="text-read-body">{projectMaterial.pages[page].excerpt}</blockquote>
               </TabsPanel>)}
             </Tabs>
           </TabsPanel>

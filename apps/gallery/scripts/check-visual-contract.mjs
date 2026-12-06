@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { measureSpecimenSandwich, measureLayoutBalance, measureSurface } from "./measure-visual-contract.mjs";
 import { artifactId, verifyArtifact, verifyRelatedDates } from "./check-golden-specimens.mjs";
-import { citationScenarioId, verifyCitationScenario } from "./check-agent-citation-scenario.mjs";
+import { citationScenarioId, verifyCitationCanvas, verifyCitationScenario } from "./check-agent-citation-scenario.mjs";
 
 const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
@@ -1281,9 +1281,8 @@ async function recordCitationScenario() {
       const run = { id, number, viewport, theme, route, status: "infra-failed" };
       let scenario;
       try {
-        scenario = await createScenario(viewport, theme, route, {
-          hasTouch: viewport.width < contract.profiles.showcase.drawerBreakpointPx,
-        });
+        const hasTouch = viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+        scenario = await createScenario(viewport, theme, route, { hasTouch });
         const { page } = scenario;
         const host = page.locator('[data-specimen-id=' + quote(id) + ']');
         const stage = host.locator(publicComponent(id));
@@ -1299,7 +1298,8 @@ async function recordCitationScenario() {
         if (run.rendered.width !== viewport.width || run.rendered.height !== viewport.height || run.rendered.theme !== theme) {
           throw new Error("Agent scenario rendered in an unexpected viewport or theme: " + JSON.stringify(run.rendered));
         }
-        run.interaction = await verifyCitationScenario(page, stage, presets);
+        run.canvas = await verifyCitationCanvas(page, host, hasTouch);
+        run.interaction = await verifyCitationScenario(page, stage, presets, { hasTouch });
       } catch (error) {
         run.infrastructureError = error.message.split("\n").filter((line) => line.trim()).slice(0, 4).join(" ");
       } finally {
@@ -1319,7 +1319,7 @@ async function recordCitationScenario() {
     id, number, relatedArtifact: { id: artifactId, number: galleryNumbers[artifactId] }, route,
     binding: baseBinding,
     checkerSha256: hash(await readFile(new URL("./check-agent-citation-scenario.mjs", import.meta.url))),
-    sampling: "1440px、390px、320px 各实跑明暗主题。逐个从正文和来源列表进入原文，核对文件、材料版本、页码、制品版本和草稿。关闭回焦，并在关闭、引用浮层打开及工作面打开三种状态模拟撤权。",
+    sampling: "1440px、390px、320px 各实跑明暗主题。核对默认纯净画布与标尺开关。实测键盘引用预览、桌面悬停后短暂停留及超过 600 毫秒再点击进入原文、窄屏轻触。从正文、来源页码和来源文件进入原文，核对文件、材料版本、页码、制品版本和草稿。关闭回焦，并在关闭、引用浮层打开及工作面打开三种状态模拟撤权。",
     limits: "样例使用合成材料与模拟权限变更。本项检查浏览器交互和渲染结果。",
     runs, infrastructureFailures,
   };
