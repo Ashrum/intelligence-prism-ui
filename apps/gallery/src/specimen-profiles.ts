@@ -413,8 +413,10 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
       "Badge", "Button", "Card", "CardFooter", "CardHeader", "CardPanel", "CardTitle",
-      "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Field", "FieldLabel",
-      "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "BasketTrigger", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger",
+      "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger",
+      "DrawerChannelHost", "DrawerChannelProvider", "useBasketDrawer", "Field", "FieldError", "FieldLabel",
+      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Textarea",
       "Table", "TableBody", "TableCell", "TableHead", "TableHeader", "TableRow",
       "Tabs", "TabsList", "TabsPanel", "TabsTab", "Toolbar", "ToolbarButton", "ToolbarGroup",
     ],

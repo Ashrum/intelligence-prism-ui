@@ -1,9 +1,11 @@
 import { lazy, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, Card, CardFooter, CardHeader, CardPanel, CardTitle } from "@ole/ui";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { bankQuestions, bankReadingParts, questionSubjects } from "./question-bank-examples";
+import { bankQuestions, bankReadingParts, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { GallerySelect } from "./gallery-select";
 import { renderBankMathText } from "./question-bank-text";
+import { QuestionAnswerFigure } from "./question-answer-figure";
+import "./question-typography.css";
 
 const QuestionBankSpecimen = lazy(() => import("./question-bank-specimen"));
 const QuestionCreatePreview = lazy(() => import("./question-create-preview-specimen"));
@@ -33,7 +35,8 @@ const secondMathQuestion = {
   answer: "B",
   explanation: "x−2=±5，得 x=7 或 −3，两根和为4。因此选B。",
 };
-const projectionQuestions = bankQuestions.flatMap((question) =>
+type ProjectionQuestion = Pick<BankQuestion, "id" | "subject" | "kind" | "stem" | "points" | "options" | "answer" | "explanation" | "promptStartsAt" | "answerFigure">;
+const projectionQuestions = bankQuestions.flatMap<ProjectionQuestion>((question) =>
   question.id === "q-nine-001" ? [question, secondMathQuestion] : [question]);
 
 function ClassroomReview() {
@@ -101,22 +104,27 @@ function ClassroomReview() {
           ))}
         </ul>}
         <div id={answerId} aria-live="polite"
-          className={answerVisible ? "mt-5 space-y-3 rounded-lg bg-muted/50 px-4 py-3" : undefined}>
-          {answerVisible && (
-            <section className="space-y-1">
-              <h4 className="text-ui-action text-muted-foreground">标准答案</h4>
-              <p className="text-read-body font-medium tabular-nums">
-                {question.options ? `${question.answer}. ${question.options.find((option) => option.id === question.answer)?.content}` : formatText(question.answer)}
-              </p>
-            </section>
-          )}
-          <div id={explanationId} hidden={!explanationVisible}>
-            {explanationVisible && (
-              <section className="space-y-1">
-                <h4 className="text-ui-action text-muted-foreground">答案解析</h4>
-                <p className="text-read-body">{formatText(question.explanation)}</p>
-              </section>
-            )}
+          className={answerVisible ? "question-solution-container mt-4 rounded-lg bg-muted/50 px-4 py-3" : undefined}>
+          <div className="question-solution-layout" data-with-figure={answerVisible && question.answerFigure ? true : undefined}>
+            <div className="grid min-w-0 gap-2">
+              {answerVisible && (
+                <section className="space-y-1">
+                  <h4 className="text-ui-action text-muted-foreground">标准答案</h4>
+                  <p className="question-answer-value tabular-nums">
+                    {question.options ? `${question.answer}. ${question.options.find((option) => option.id === question.answer)?.content}` : formatText(question.answer)}
+                  </p>
+                </section>
+              )}
+              <div id={explanationId} hidden={!explanationVisible}>
+                {explanationVisible && (
+                  <section className="space-y-1">
+                    <h4 className="text-ui-action text-muted-foreground">答案解析</h4>
+                    <p className="question-explanation">{formatText(question.explanation)}</p>
+                  </section>
+                )}
+              </div>
+            </div>
+            {answerVisible && question.answerFigure && <QuestionAnswerFigure figure={question.answerFigure} />}
           </div>
         </div>
       </CardPanel>

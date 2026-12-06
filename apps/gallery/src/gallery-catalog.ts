@@ -514,16 +514,20 @@ export const fixtureExamples: GalleryExample[] = [
 const classroomQuestionExample: GalleryExample = {
   id: "classroom-question", label: "题目卡片", sample: demo("question-bank-specimen"), href: "./#classroom-question",
   exports: specimenProfiles["classroom-question"]!.components,
-  action: "按学科查看、收藏或加入试题篮，在题面下核对答案与解析、教学定位、题目档案。新建题目预览可切换学生和教师视角。",
+  action: "按学科选题，展开图文解析，对照原题查看衍生题和变式题，加入同一试题篮。可直接收藏、反馈，在题目档案查看本地记录。新建题目预览支持师生视角。",
   states: "题库题卡覆盖单选、填空、解答。新建题目预览覆盖多选、判断、材料复合。单选题讲评可就地标出正确选项，填空和解答题可分步揭示答案与解析。",
   implementation: [
     "apps/gallery/src/question-bank-examples.ts", "apps/gallery/src/question-bank-specimen.css", demo("question-bank-text"),
+    demo("question-bank-basket"), demo("question-answer-figure"), demo("question-feedback"), demo("question-related-practice"),
+    "apps/gallery/src/question-related-examples.ts", "apps/gallery/src/question-typography.css", "apps/gallery/src/question-answer-figure.css",
     demo("question-create-preview-specimen"), demo("classroom-question-specimen"), demo("gallery-select"),
     shared("coss/card"), shared("coss/tabs"), shared("coss/collapsible"), shared("coss/table"), shared("coss/button"),
   ],
   recipes: coss("card", "tabs", "collapsible", "button"),
   hosts: [
     { label: "工作台题库卡", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/papers/PaperQuestionCard.tsx" },
+    { label: "工作台变式题对照", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/papers/RelatedQuestionsDialog.tsx" },
+    { label: "工作台参考图与师生预览", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/questions/QuestionDraftPreview.tsx" },
     { label: "题库详情与标签", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/components/prism-next/question-details.tsx" },
     { label: "新建题目的师生预览", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/papers/question-create/CreateQuestionPreview.tsx" },
     { label: "工作台课堂讲评 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/post-exam/ClassroomDisplay.tsx#L91" },

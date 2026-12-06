@@ -1,3 +1,5 @@
+import { horizontalForcesAnswerFigure, quadraticCoefficientAnswerFigure, type QuestionAnswerFigureAsset } from './question-answer-figure'
+
 export type BankQuestion = {
   id: string
   version: string
@@ -14,6 +16,7 @@ export type BankQuestion = {
   chapter: string
   options?: readonly { id: string; content: string }[]
   answer: string
+  answerFigure?: QuestionAnswerFigureAsset
   explanation: string
 }
 
@@ -41,6 +44,7 @@ export const bankQuestions: readonly BankQuestion[] = [
       { id: 'D', content: '6' },
     ],
     answer: 'A',
+    answerFigure: quadraticCoefficientAnswerFigure,
     explanation: '一般形式 ax²+bx+c=0 中，a=3。因此选A。',
   },
   // src/mocks/workspace/math-nine-questions.ts:43
@@ -134,6 +138,7 @@ export const bankQuestions: readonly BankQuestion[] = [
     knowledge: '牛顿第二定律',
     chapter: '牛顿第二定律',
     answer: '合力向右，大小 8 − 2 = 6 N；a = 6/2 = 3 m/s²，方向向右。',
+    answerFigure: horizontalForcesAnswerFigure,
     explanation: '求合力 2 分，求加速度 2 分，方向 1 分。',
   },
   // src/mocks/workspace/high-school-subjects.ts:144

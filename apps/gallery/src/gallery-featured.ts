@@ -289,7 +289,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "education", canonicalId: "classroom-question", title: "题目卡片",
-    description: "按学科查看题库样题，展开答案与解析，或预览新建题目的学生题面。", api: "@ole/ui · Card + Tabs",
+    description: "展开图文解析，对照衍生题与变式题，将合适的练习加入试题篮。", api: "@ole/ui · Card + Tabs",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

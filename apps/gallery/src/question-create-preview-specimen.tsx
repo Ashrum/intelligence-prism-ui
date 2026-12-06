@@ -92,11 +92,11 @@ function AnswerDetails({ answer, explanation, math = false }: Solution & { math?
     <dl data-question-create-answer="" className="grid min-w-0 gap-3 pt-1">
       <div className="rounded-lg bg-success px-4 py-3 text-success-foreground">
         <dt className="text-ui-meta">参考答案</dt>
-        <dd className="mt-1 wrap-anywhere text-read-body font-medium">{math ? renderBankMathText(answer) : answer}</dd>
+        <dd className="question-answer-value mt-1 wrap-anywhere">{math ? renderBankMathText(answer) : answer}</dd>
       </div>
       <div className="px-1">
         <dt className="text-ui-meta text-muted-foreground">解析</dt>
-        <dd className="mt-1 wrap-anywhere text-read-body">{math ? renderBankMathText(explanation) : explanation}</dd>
+        <dd className="question-explanation mt-1 wrap-anywhere">{math ? renderBankMathText(explanation) : explanation}</dd>
       </div>
     </dl>
   );
@@ -111,7 +111,7 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
         <section data-question-create-material="" aria-label="公共材料"
           className="grid min-w-0 gap-3 rounded-lg bg-muted px-4 py-4 sm:px-5">
           <h4 className="text-ui-action font-semibold">公共材料</h4>
-          <p className="wrap-anywhere text-read-body">{renderBankMathText(question.material)}</p>
+          <p className="question-reading wrap-anywhere">{renderBankMathText(question.material)}</p>
           <Table aria-label="售价提高与每天销售量" className="max-w-md tabular-nums">
             <TableHeader>
               <TableRow className="bg-card hover:bg-card">
@@ -136,7 +136,7 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
                 <span className="font-semibold">第 {id} 题</span>
                 <span className="text-muted-foreground">{points} 分</span>
               </h4>
-              <p className="wrap-anywhere text-ui-title">{renderBankMathText(stem)}</p>
+              <p className="question-prompt wrap-anywhere">{renderBankMathText(stem)}</p>
               {showSolution && <AnswerDetails answer={answer} explanation={explanation} math />}
             </li>
           ))}
@@ -148,9 +148,9 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
   if (question.kind === "boolean") {
     return (
       <div className="grid min-w-0 gap-4">
-        <p lang="en" className="rounded-lg bg-muted px-4 py-3 text-read-body">{question.passage}</p>
+        <p lang="en" className="question-reading rounded-lg bg-muted px-4 py-3">{question.passage}</p>
         <div className="grid gap-1">
-          <p lang="en" className="text-ui-title font-medium">{question.stem}（　）</p>
+          <p lang="en" className="question-prompt">{question.stem}（　）</p>
           <p className="text-ui-meta text-muted-foreground">请判断正误（√ / ×）</p>
         </div>
         {showSolution && (
@@ -162,7 +162,7 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
 
   return (
     <div className="grid min-w-0 gap-5">
-      <p className="text-ui-title font-medium">{question.stem}</p>
+      <p className="question-prompt">{question.stem}</p>
       <ol role="list" aria-label="选项"
         className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-1 rounded-lg bg-muted p-2 text-read-body">
         {question.options.map(({ id, content }) => {

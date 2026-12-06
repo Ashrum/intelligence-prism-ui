@@ -1,0 +1,42 @@
+.question-prompt {
+  font-size: var(--ole-typography-scale-section-title-font-size);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+  line-height: var(--ole-typography-scale-section-title-line-height);
+  color: var(--ole-text-primary);
+  text-wrap: pretty;
+}
+
+.question-reading,
+.question-explanation,
+.question-answer-value {
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  line-height: var(--ole-typography-scale-reading-body-line-height);
+}
+
+.question-reading,
+.question-explanation {
+  color: var(--ole-text-secondary);
+  max-inline-size: 66ch;
+}
+
+.question-answer-value {
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+  color: var(--ole-feedback-success-subtle-fg);
+}
+
+.question-solution-container {
+  container: question-bank-detail / inline-size;
+}
+
+.question-solution-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .875rem 1.25rem;
+  align-items: start;
+}
+
+@container question-bank-detail (min-width: 34rem) {
+  .question-solution-layout[data-with-figure] {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 34%);
+  }
+}

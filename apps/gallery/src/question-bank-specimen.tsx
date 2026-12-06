@@ -1,20 +1,29 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import {
-  Button, Card, Collapsible, CollapsiblePanel, CollapsibleTrigger, Menu, MenuItem, MenuPopup, MenuTrigger,
+  Button, Card, Collapsible, CollapsiblePanel, CollapsibleTrigger,
   Tabs, TabsList, TabsPanel, TabsTab, Toolbar, ToolbarButton, ToolbarGroup,
 } from "@ole/ui";
-import { Check, ChevronDown, MoreHorizontal, Plus, Star } from "lucide-react";
+import { Check, ChevronDown, GitBranch, MessageSquare, Plus, Repeat2, Star } from "lucide-react";
 import { GallerySelect } from "./gallery-select";
 import { bankQuestions, bankReadingParts, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { renderBankMathText } from "./question-bank-text";
+import { QuestionAnswerFigure } from "./question-answer-figure";
+import { QuestionBankBasket, sameQuestionVersion } from "./question-bank-basket";
+import { QuestionFeedbackDialog, questionFeedbackCount, type QuestionFeedbackRecord } from "./question-feedback";
+import { QuestionRelatedPracticeDialog } from "./question-related-practice";
 import "./question-bank-specimen.css";
 
-function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderText }: {
+type TeacherAction = "derived" | "variant" | "report" | "history";
+type OpenAction = (action: TeacherAction, trigger: HTMLButtonElement) => void;
+
+function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderText, feedbackCount, onAction }: {
   question: BankQuestion;
   answerOption?: NonNullable<BankQuestion["options"]>[number];
   tab: string;
   onTabChange: (tab: string) => void;
   renderText: (text: string) => ReactNode;
+  feedbackCount: number;
+  onAction: OpenAction;
 }) {
   return (
     <Tabs value={tab} onValueChange={onTabChange} className="min-w-0 gap-4">
@@ -25,23 +34,26 @@ function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderT
         <TabsTab value="archive" className="question-bank-specimen__tab">题目档案</TabsTab>
       </TabsList>
       <TabsPanel value="answer" className="min-w-0">
-        <dl className="question-bank-specimen__solution grid min-w-0 gap-4">
-          <div className="question-bank-specimen__answer grid min-w-0 gap-x-4 gap-y-1 rounded-lg bg-success px-3.5 py-2.5 text-success-foreground">
-            <dt className="text-ui-meta font-medium text-success-foreground">参考答案</dt>
-            <dd className="min-w-0 whitespace-pre-wrap wrap-anywhere text-read-body font-semibold">
-              {answerOption ? (
-                <span className="flex min-w-0 items-baseline gap-3">
-                  <span className="shrink-0 font-mono">{answerOption.id}</span>
-                  <span className="min-w-0" lang={question.subject === "英语" ? "en" : undefined}>{renderText(answerOption.content)}</span>
-                </span>
-              ) : renderText(question.answer)}
-            </dd>
-          </div>
-          <div className="grid min-w-0 gap-0.5 px-0.5">
-            <dt className="text-ui-meta text-muted-foreground">解析</dt>
-            <dd className="whitespace-pre-wrap wrap-anywhere text-read-body">{renderText(question.explanation)}</dd>
-          </div>
-        </dl>
+        <div className="question-solution-layout" data-with-figure={question.answerFigure ? true : undefined}>
+          <dl className="question-bank-specimen__solution grid min-w-0 content-start gap-3">
+            <div className="question-bank-specimen__answer grid min-w-0 gap-x-4 gap-y-1 rounded-lg bg-success px-3.5 py-2.5 text-success-foreground">
+              <dt className="text-ui-meta font-medium text-success-foreground">参考答案</dt>
+              <dd className="question-answer-value min-w-0 whitespace-pre-wrap wrap-anywhere">
+                {answerOption ? (
+                  <span className="flex min-w-0 items-baseline gap-3">
+                    <span className="shrink-0 font-mono">{answerOption.id}</span>
+                    <span className="min-w-0" lang={question.subject === "英语" ? "en" : undefined}>{renderText(answerOption.content)}</span>
+                  </span>
+                ) : renderText(question.answer)}
+              </dd>
+            </div>
+            <div className="grid min-w-0 gap-0.5 px-0.5">
+              <dt className="text-ui-meta text-muted-foreground">解析</dt>
+              <dd className="question-explanation whitespace-pre-wrap wrap-anywhere">{renderText(question.explanation)}</dd>
+            </div>
+          </dl>
+          {question.answerFigure && <QuestionAnswerFigure figure={question.answerFigure} />}
+        </div>
       </TabsPanel>
       <TabsPanel value="teaching" className="min-w-0">
         <dl className="question-bank-specimen__facts">
@@ -59,13 +71,15 @@ function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderT
           <div><dt>题型与结构</dt><dd>{question.kind}{question.options && `，${question.options.length} 个选项`}</dd></div>
           <div><dt>来源</dt><dd>{question.source}</dd></div>
           <div><dt>题目名称</dt><dd>{question.title}</dd></div>
+          <div><dt>本地反馈</dt><dd><Button size="sm" variant="link" className="h-auto p-0"
+            onClick={(event) => onAction("history", event.currentTarget)}>查看反馈记录（{feedbackCount}）</Button></dd></div>
         </dl>
       </TabsPanel>
     </Tabs>
   );
 }
 
-function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenChange, onFavorite, onBasket }: {
+function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenChange, onFavorite, onBasket, feedbackCount, onAction }: {
   question: BankQuestion;
   index: number;
   open: boolean;
@@ -74,6 +88,8 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
   onOpenChange: (open: boolean) => void;
   onFavorite: () => void;
   onBasket: () => void;
+  feedbackCount: number;
+  onAction: OpenAction;
 }) {
   const headingId = useId();
   const [tab, setTab] = useState("answer");
@@ -105,14 +121,14 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
           <span className="question-bank-specimen__topic min-w-0 wrap-anywhere">{question.knowledge}</span>
         </header>
         <div className="question-bank-specimen__copy min-w-0 text-read-body text-foreground">
-          <p lang={bodyLanguage} className="question-bank-specimen__stem whitespace-pre-wrap wrap-anywhere font-sans text-ui-title">{renderText(prompt)}</p>
+          <p lang={bodyLanguage} className="question-prompt question-bank-specimen__stem whitespace-pre-wrap wrap-anywhere">{renderText(prompt)}</p>
           {passage && <p lang={bodyLanguage} data-question-material=""
-            className="question-bank-specimen__material mt-2.5 border-s-2 border-border py-0.5 ps-3 font-sans text-read-body whitespace-pre-wrap wrap-anywhere">
+            className="question-reading question-bank-specimen__material mt-2 border-s-2 border-border py-0.5 ps-3 whitespace-pre-wrap wrap-anywhere">
             {renderText(passage)}
           </p>}
           {question.options && (
             <ol aria-label="题目选项（只读）" data-compact={compactOptions || undefined}
-              className="question-bank-specimen__options mt-4 grid list-none gap-x-5 gap-y-1.5">
+              className="question-bank-specimen__options mt-2.5 grid list-none gap-x-5 gap-y-1.5">
               {question.options.map(({ id, content }) => {
                 const correct = showAnswer && answerOption?.id === id;
 
@@ -125,29 +141,31 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
             </ol>
           )}
         </div>
-        <Toolbar aria-label={`${accessibleTitle}操作`} className="question-bank-specimen__actions mt-4 flex-wrap items-center gap-y-2 rounded-none border-0 bg-transparent p-0">
-          <ToolbarGroup>
+        <Toolbar aria-label={`${accessibleTitle}操作`} className="question-bank-specimen__actions flex-wrap items-center rounded-none border-0 bg-transparent p-0">
+          <ToolbarGroup className="question-bank-specimen__action-group">
             <CollapsibleTrigger render={<ToolbarButton render={<Button variant="ghost" size="sm" />} />}
               aria-label={`${accessibleTitle}详情`}>
               <ChevronDown aria-hidden="true" className={open ? "rotate-180" : undefined} />{open ? "收起详情" : "查看详情"}
             </CollapsibleTrigger>
+            <ToolbarButton render={<Button variant="ghost" size="sm" />} aria-label={`衍生题：${accessibleTitle}`}
+              aria-haspopup="dialog" onClick={(event) => onAction("derived", event.currentTarget)}>
+              <GitBranch aria-hidden="true" />衍生题
+            </ToolbarButton>
+            <ToolbarButton render={<Button variant="ghost" size="sm" />} aria-label={`变式题：${accessibleTitle}`}
+              aria-haspopup="dialog" onClick={(event) => onAction("variant", event.currentTarget)}>
+              <Repeat2 aria-hidden="true" />变式题
+            </ToolbarButton>
           </ToolbarGroup>
-          <ToolbarGroup className="ms-auto min-w-0 flex-wrap justify-end">
-            {favorite && <span className="inline-flex items-center gap-1 pe-1.5 text-ui-meta text-muted-foreground">
-              <Star aria-hidden="true" className="size-3 fill-current text-primary" />已收藏
-            </span>}
-            <Menu>
-              <MenuTrigger render={<ToolbarButton render={<Button variant="ghost" size="icon-sm" />} />}
-                aria-label={`${accessibleTitle}更多操作`}>
-                <MoreHorizontal aria-hidden="true" />
-              </MenuTrigger>
-              <MenuPopup align="end">
-                <MenuItem onClick={onFavorite}>
-                  <Star aria-hidden="true" className={favorite ? "fill-current" : undefined} />{favorite ? "取消收藏" : "收藏"}
-                </MenuItem>
-              </MenuPopup>
-            </Menu>
-            <ToolbarButton render={<Button variant={inBasket ? "secondary" : "outline"} size="sm" className="min-w-27" />}
+          <ToolbarGroup className="question-bank-specimen__action-group question-bank-specimen__save-group">
+            <ToolbarButton render={<Button variant="ghost" size="sm" />} aria-pressed={favorite}
+              aria-label={`${favorite ? "取消收藏" : "收藏"}：${accessibleTitle}`} onClick={onFavorite}>
+              <Star aria-hidden="true" className={favorite ? "fill-current" : undefined} />{favorite ? "已收藏" : "收藏"}
+            </ToolbarButton>
+            <ToolbarButton render={<Button variant="ghost" size="sm" />} aria-label={`反馈：${accessibleTitle}`}
+              aria-haspopup="dialog" onClick={(event) => onAction("report", event.currentTarget)}>
+              <MessageSquare aria-hidden="true" />{feedbackCount ? "已反馈" : "反馈"}
+            </ToolbarButton>
+            <ToolbarButton render={<Button variant={inBasket ? "secondary" : "outline"} size="sm" />}
               aria-label={`${inBasket ? "移出试题篮" : "加入试题篮"}：${accessibleTitle}`} aria-pressed={inBasket} onClick={onBasket}>
               {inBasket ? <><Check aria-hidden="true" />已加入</> : <><Plus aria-hidden="true" />加入试题篮</>}
             </ToolbarButton>
@@ -155,7 +173,8 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
         </Toolbar>
         <CollapsiblePanel className="motion-reduce:transition-none">
           <div className="question-bank-specimen__details mt-3 min-w-0 rounded-xl bg-background px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
-            <QuestionBankDetails question={question} answerOption={answerOption} tab={tab} onTabChange={setTab} renderText={renderText} />
+            <QuestionBankDetails question={question} answerOption={answerOption} tab={tab} onTabChange={setTab}
+              renderText={renderText} feedbackCount={feedbackCount} onAction={onAction} />
           </div>
         </CollapsiblePanel>
       </Card>
@@ -171,40 +190,63 @@ export default function QuestionBankSpecimen() {
   const [subject, setSubject] = useState("数学");
   const [openQuestion, setOpenQuestion] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
-  const [basket, setBasket] = useState<string[]>([]);
+  const [basket, setBasket] = useState<BankQuestion[]>([]);
+  const [records, setRecords] = useState<QuestionFeedbackRecord[]>([]);
+  const [target, setTarget] = useState<BankQuestion>(bankQuestions[0]!);
+  const [action, setAction] = useState<TeacherAction | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState("");
   const questions = bankQuestions.filter((question) => question.subject === subject);
 
+  function toggleBasket(question: BankQuestion) {
+    const matches = (item: BankQuestion) => sameQuestionVersion(item, question);
+    const removing = basket.some(matches);
+    setBasket((previous) => previous.some(matches) ? previous.filter((item) => !matches(item)) : [...previous, question]);
+    setNotice(`${question.title}${removing ? "已移出试题篮" : "已加入试题篮"}`);
+  }
+
   return (
     <section aria-label="题库题卡示例" data-stage-specimen="" data-question-bank-specimen="" data-visual-scope="component"
-      className="question-bank-specimen mx-auto grid w-full min-w-0 max-w-3xl gap-4">
-      <div className="flex min-w-0 items-center justify-between gap-3 px-1">
+      className="question-bank-specimen mx-auto grid w-full min-w-0 gap-3.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-1">
         <GallerySelect label="学科" showLabel size="sm" options={questionSubjects} value={subject} onValueChange={(value) => {
           setSubject(value);
           setOpenQuestion(null);
           setNotice("");
         }} />
         <p role="status" className="shrink-0 text-ui-meta text-muted-foreground">共 <span className="font-mono tabular-nums">{questions.length}</span> 题</p>
+        <div className="ms-auto"><QuestionBankBasket items={basket} onRemove={toggleBasket} /></div>
       </div>
       <section aria-label="题库结果" className="grid min-w-0 gap-3.5">
         {questions.map((question, index) => {
-          const favorite = favorites.includes(question.id);
-          const inBasket = basket.includes(question.id);
+          const key = `${question.id}@${question.version}`;
+          const favorite = favorites.includes(key);
+          const inBasket = basket.some((item) => sameQuestionVersion(item, question));
 
           return <BankQuestionCard key={question.id} question={question} index={index} open={openQuestion === question.id}
             favorite={favorite} inBasket={inBasket}
+            feedbackCount={questionFeedbackCount(records, question)}
+            onAction={(next, button) => {
+              trigger.current = button;
+              setTarget(question);
+              setAction(next);
+            }}
             onOpenChange={(open) => setOpenQuestion((current) => open ? question.id : current === question.id ? null : current)}
             onFavorite={() => {
-              setFavorites((previous) => toggleQuestion(previous, question.id));
+              setFavorites((previous) => toggleQuestion(previous, key));
               setNotice(`第 ${index + 1} 题${favorite ? "已取消收藏" : "已收藏"}`);
             }}
-            onBasket={() => {
-              setBasket((previous) => toggleQuestion(previous, question.id));
-              setNotice(`第 ${index + 1} 题${inBasket ? "已移出试题篮" : "已加入试题篮"}`);
-            }} />;
+            onBasket={() => toggleBasket(question)} />;
         })}
       </section>
-      <p role="status" className="sr-only">{notice}</p>
+      <QuestionRelatedPracticeDialog question={target} mode={action === "derived" || action === "variant" ? action : null}
+        onClose={() => setAction(null)} returnFocus={trigger} basket={basket} onToggleBasket={toggleBasket} />
+      <QuestionFeedbackDialog question={target} mode={action === "report" || action === "history" ? action : null}
+        onClose={() => setAction(null)} returnFocus={trigger} records={records} onSave={(record) => {
+          setRecords((previous) => [...previous, record]);
+          setNotice("反馈已保存，可在题目档案中查看。");
+        }} />
+      <p role="status" className={notice.startsWith("反馈已保存") ? "text-ui-meta text-muted-foreground" : "sr-only"}>{notice}</p>
     </section>
   );
 }
