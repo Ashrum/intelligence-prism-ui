@@ -179,7 +179,7 @@ export function AgentComposer({
     }
   }
 
-  const { toolbar, selectedTools, trailingTools, selection } = configureAgentComposerControls(
+  const { toolbar, selectedTools, trailingTools, submissionTools, selection } = configureAgentComposerControls(
     controls, Boolean(props.disabled || props.readOnly),
     usage ? { usage, open: () => usagePopover.open(usageTriggerId) } : undefined,
   );
@@ -193,7 +193,7 @@ export function AgentComposer({
     renderContentSources={sources ? (label, disabled, picker) =>
       <AgentComposerSourceMenu config={sources} label={label} disabled={disabled} picker={picker} /> : undefined}
     renderTools={toolbar ? <>{toolbar}{customTools}</> : customTools}
-    renderTrailingTools={usage
+    renderSubmissionTools={submissionTools} renderTrailingTools={usage
       ? <><AgentComposerUsagePopover usage={usage} triggerId={usageTriggerId} handle={usagePopover} />{trailingTools}</>
       : trailingTools} />;
 }

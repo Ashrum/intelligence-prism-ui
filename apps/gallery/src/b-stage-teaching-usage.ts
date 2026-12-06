@@ -1,6 +1,6 @@
 import type { AgentComposerPreset, AgentComposerUsage, ComposerDraft } from "@ole/ui/ai";
 import { composerScenes, composerTools, resolveTeachingReference } from "./b-stage-composer-catalog";
-import type { Conversation, Dispatch, Exchange, InputOptions } from "./b-stage-teaching-flow";
+import type { Conversation, Dispatch, InputOptions } from "./b-stage-teaching-flow";
 
 export const teachingModels = {
   basic: {
@@ -46,16 +46,21 @@ function estimateTokens(text: string) {
 }
 
 type PromptContent = Pick<ComposerDraft, "parts" | "attachments">;
+type HistoryContext = Pick<Conversation, "exchanges" | "history">;
+
+export function estimateTeachingHistory({ exchanges, history }: HistoryContext) {
+  return exchanges.slice(history.start).reduce((total, exchange) =>
+    total + exchange.usage.historyTokens + estimateTokens(exchange.reply), estimateTokens(history.summary?.text ?? ""));
+}
 
 function contextBreakdown(
-  content: PromptContent, previous: readonly Exchange[], preset: AgentComposerPreset, options: InputOptions,
+  content: PromptContent, history: HistoryContext, preset: AgentComposerPreset, options: InputOptions,
 ) {
   const toolNames = composerTools.filter(({ id }) => options.tools.includes(id)).map(({ label }) => label);
   const effortLabel = teachingModels[options.model].efforts.find(({ id }) => id === options.effort)?.label ?? "";
   const responseStyle = options.responseStyle === "steps" ? "分步回答" : "简洁回答";
   const setup = estimateTokens([composerScenes[preset], effortLabel, responseStyle, ...toolNames].join(" "));
-  const conversation = previous.reduce((total, exchange) =>
-    total + exchange.usage.historyTokens + estimateTokens(exchange.reply), 0);
+  const conversation = estimateTeachingHistory(history);
   const draft = content.parts.reduce((total, part) =>
     total + (part.type === "text" ? estimateTokens(part.text) : 0), 0);
   const references = content.parts.reduce((total, part) => {
@@ -67,10 +72,14 @@ function contextBreakdown(
   return { setup, conversation, draft, materials: references + attachments };
 }
 
-export function measureAcceptedTeachingInput(dispatch: Dispatch, previous: readonly Exchange[], acceptedAt: number) {
+export type TeachingInputUsage = { inputTokens: number; historyTokens: number; acceptedAt: number };
+
+export function measureAcceptedTeachingInput(
+  dispatch: Dispatch, history: HistoryContext, acceptedAt: number,
+): TeachingInputUsage {
   const { intent, snapshot, options, preset } = dispatch;
   const attachments = snapshot.attachments.filter(({ id }) => intent.attachmentIds.includes(id));
-  const { setup, conversation, draft, materials } = contextBreakdown({ parts: intent.parts, attachments }, previous, preset, options);
+  const { setup, conversation, draft, materials } = contextBreakdown({ parts: intent.parts, attachments }, history, preset, options);
   return {
     inputTokens: setup + conversation + draft + materials,
     historyTokens: draft + materials,
@@ -85,10 +94,10 @@ export function teachingUsage(
 ): { usage: AgentComposerUsage; nextResetAt: number } {
   const breakdown = contextBreakdown({
     parts: draft.parts, attachments: draft.attachments.filter(({ status }) => status === "ready"),
-  }, room.exchanges, room.preset, room.options);
+  }, room, room.preset, room.options);
   const segments = [
     { id: "instructions-tools", label: "设置与工具", tokens: breakdown.setup },
-    { id: "conversation", label: "会话历史", tokens: breakdown.conversation },
+    { id: "conversation", label: room.history.summary ? "会话历史与摘要" : "会话历史", tokens: breakdown.conversation },
     { id: "draft", label: "草稿", tokens: breakdown.draft },
     { id: "materials", label: "材料与引用", tokens: breakdown.materials },
   ];

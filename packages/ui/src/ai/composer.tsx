@@ -124,6 +124,7 @@ interface ComposerSurfaceProps extends ComposerProps {
   renderTools?: ReactNode;
   renderSelectedTools?: ReactNode;
   renderTrailingTools?: ReactNode;
+  renderSubmissionTools?: ReactNode;
   renderContentSources?: (label: string, disabled: boolean, picker?: FileUploadPicker) => ReactElement;
   requestOptions?: ComposerRequestOptions;
   isSubmissionPending?: (draft: ComposerDraft) => boolean;
@@ -137,7 +138,7 @@ export function ComposerSurface({
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
-  renderSelectedTools, renderTrailingTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
+  renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, maxInputHeight, onEscape, renderSubmit, submitContent,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
@@ -482,7 +483,9 @@ export function ComposerSurface({
       </p>}
       {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)",
-        (generationControls != null || renderTools != null || renderTrailingTools != null || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap")}>
+        (generationControls != null || renderTools != null || renderTrailingTools != null
+          || renderSubmissionTools != null || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
+        (renderTrailingTools != null || renderSubmissionTools != null) && "@container/agent-actions")}>
         {onAddFiles ? <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
           label={copy.addFiles} disabled={!canChange} onValueChange={onAddFiles} onReject={onRejectFiles}
           renderPicker={renderContentSources ? (picker) => renderContentSources(copy.addFiles, !canChange, picker) : undefined} />
@@ -492,10 +495,13 @@ export function ComposerSurface({
           disabled={!canChange} onClick={() => {
             for (const id of retryableIds()) onRetryAttachment(id);
           }}>{copy.retryAttachments}</Button>}
-        {renderTrailingTools ? <>
+        {renderTrailingTools || renderSubmissionTools ? <>
           {textOnlySend}
-          <div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)">
-            {renderTrailingTools}{generationControls}{send}
+          <div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8) @max-sm/agent-actions:gap-(--ole-spacing-4)">
+            {renderTrailingTools}{generationControls}
+            {renderSubmissionTools ? <div className="ms-auto flex shrink-0 items-center gap-(--ole-spacing-8) @max-sm/agent-actions:gap-(--ole-spacing-4)">
+              {renderSubmissionTools}{send}
+            </div> : send}
           </div>
         </> : <>{generationControls}{textOnlySend}{send}</>}
       </ComposerActions>

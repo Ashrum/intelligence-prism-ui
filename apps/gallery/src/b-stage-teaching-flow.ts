@@ -6,7 +6,7 @@ import {
 import { newTeachingDraft, newTeachingDrafts, type TeachingDrafts, type TeachingSession } from "./b-stage-teaching-drafts";
 
 import { composerScenes, replyForTeachingSubmission, resolveTeachingReference as resolveReference, searchTeachingReferences } from "./b-stage-composer-catalog";
-import { measureAcceptedTeachingInput, teachingModels } from "./b-stage-teaching-usage";
+import { estimateTeachingHistory, measureAcceptedTeachingInput, teachingModels, type TeachingInputUsage } from "./b-stage-teaching-usage";
 const teachingParts: readonly ComposerPart[] = [
   { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
   { type: "reference", id: "overview", version: "v3" },
@@ -36,13 +36,16 @@ export type Exchange = Dispatch & {
   message: ReadableMessage;
   reply: string;
   fullReply: string;
-  usage: ReturnType<typeof measureAcceptedTeachingInput>;
+  usage: TeachingInputUsage;
   generation: "running" | "stopping" | "stopped" | "completed";
   stopAt?: number;
   holdOpen?: boolean;
 };
+type TeachingHistory = { start: number; summary?: { first: number; text: string } };
 export type Conversation = {
   workspace: TeachingDrafts;
+  history: TeachingHistory;
+  previousHistory?: TeachingHistory;
   pending: readonly Pending[];
   exchanges: readonly Exchange[];
   receipt?: ComposerReceipt;
@@ -85,10 +88,10 @@ function makeMessage(intent: ComposerSubmitIntent, draft: ComposerDraft): Readab
 
 const teachingReply = "先从图像上找出两个格点，计算纵向变化和横向变化的比值。让学生分别写出两条直线的斜率，再比较哪一条上升更快。";
 
-function newExchange(dispatch: Dispatch, previous: readonly Exchange[], acceptedAt: number): Exchange {
+function newExchange(dispatch: Dispatch, room: Conversation, acceptedAt: number): Exchange {
   return {
     ...dispatch, message: makeMessage(dispatch.intent, dispatch.snapshot), reply: "",
-    usage: measureAcceptedTeachingInput(dispatch, previous, acceptedAt),
+    usage: measureAcceptedTeachingInput(dispatch, room, acceptedAt),
     fullReply: replyForTeachingSubmission({ preset: dispatch.preset, intent: dispatch.intent, toolIds: dispatch.options.tools }),
     generation: "running",
   };
@@ -98,7 +101,7 @@ export function newConversation(session: TeachingSession, state: string, workspa
   const settings = workspace.recovered?.[workspace.activeDraft];
   const defaultPreset = session === "teaching" ? "teaching" : "general";
   const conversation: Conversation = {
-    workspace, pending: [], exchanges: [],
+    workspace, pending: [], exchanges: [], history: { start: 0 },
     preset: settings && Object.hasOwn(composerScenes, settings.preset) ? settings.preset : defaultPreset,
     options: localInputOptions(settings?.request),
     receiptMode: "auto", sendKey: "always",
@@ -113,7 +116,7 @@ export function newConversation(session: TeachingSession, state: string, workspa
   const intent = captureComposerSubmission(snapshot, "initial-submission", {
     selection: { modelId: "basic", effortId: "quick", toolIds: [], responseStyleId: "concise" },
   });
-  const exchange = newExchange({ intent, snapshot, options: localInputOptions(intent.options), preset: "teaching", automatic: true }, [], Date.now());
+  const exchange = newExchange({ intent, snapshot, options: localInputOptions(intent.options), preset: "teaching", automatic: true }, conversation, Date.now());
   return {
     ...conversation,
     workspace: { activeDraft: "next", drafts: { next: { ...newTeachingDraft(session, "next"), revision: 1 } } },
@@ -212,7 +215,7 @@ export function acceptTeachingSubmission(room: Conversation, pending: Pending, n
   const next = clearSnapshot(room, intent);
   return {
     ...next, pending: room.pending.slice(1),
-    exchanges: [...room.exchanges, newExchange(current, room.exchanges, now)],
+    exchanges: [...room.exchanges, newExchange(current, room, now)],
     receipt: { status: "accepted", identity: intent.identity },
     acceptedReceipt: { status: "accepted", identity: intent.identity },
     notice: {
@@ -226,6 +229,48 @@ export function acceptTeachingSubmission(room: Conversation, pending: Pending, n
 export function pendingLabel({ intent, snapshot }: Dispatch) {
   const text = intent.parts.map((part) => part.type === "text" ? part.text : resolveReference(part)?.label ?? "").join("").trim();
   return text || snapshot.attachments.filter(({ id }) => intent.attachmentIds.includes(id)).map(({ name }) => name).join("、");
+}
+
+export function hasTeachingContext(room: Conversation) {
+  return room.history.start < room.exchanges.length || Boolean(room.history.summary);
+}
+
+function compactExcerpt(text: string, limit: number) {
+  const characters = [...text.replace(/\s+/g, " ").trim()];
+  return characters.length <= limit ? characters.join("") : characters.slice(0, limit - 1).join("") + "…";
+}
+
+export function changeTeachingHistory(room: Conversation, action: "clear" | "compact" | "undo"): Conversation {
+  if (busy(room)) return { ...room, notice: { text: "请在生成和待发消息处理结束后调整上下文。" } };
+  if (action === "undo") {
+    if (!room.previousHistory) return room;
+    return { ...room, history: room.previousHistory, previousHistory: undefined, notice: { text: "已恢复上一次上下文。" } };
+  }
+  if (action === "clear") {
+    if (!hasTeachingContext(room)) return { ...room, notice: { text: "当前上下文没有历史消息。" } };
+    return {
+      ...room, history: { start: room.exchanges.length }, previousHistory: room.history,
+      notice: { text: "已开始新的上下文，可在输入区撤销。" },
+    };
+  }
+
+  // Keep the newest exchange in full and shorten only the preceding active history.
+  const start = room.exchanges.length - 1;
+  if (start <= room.history.start) return { ...room, notice: { text: "当前上下文没有足够的较早对话可压缩。" } };
+  const excerpts = room.exchanges.slice(room.history.start, start).map((exchange) => [
+    compactExcerpt(pendingLabel(exchange), 24), compactExcerpt(exchange.reply, 36),
+  ].filter(Boolean).join(" / "));
+  const combined = [room.history.summary?.text, ...excerpts].filter(Boolean).join("\n");
+  const characters = [...combined];
+  const text = characters.length > 360 ? characters.slice(0, 359).join("") + "…" : combined;
+  if (!text) return { ...room, notice: { text: "较早对话没有可摘录的文字。" } };
+  const history = { start, summary: { first: room.history.summary?.first ?? room.history.start + 1, text } };
+  const saved = estimateTeachingHistory(room) - estimateTeachingHistory({ exchanges: room.exchanges, history });
+  if (saved <= 0) return { ...room, notice: { text: "本地摘要不会缩短上下文，已保留当前内容。" } };
+  return {
+    ...room, history, previousHistory: room.history,
+    notice: { text: "已压缩较早对话，当前上下文约减少 " + saved + " Token。" },
+  };
 }
 
 export function cancelTeachingSubmission(room: Conversation, pending: Pending): Conversation {

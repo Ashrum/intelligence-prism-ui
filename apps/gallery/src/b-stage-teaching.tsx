@@ -1,4 +1,7 @@
-import { Button, Menu, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@ole/ui";
+import {
+  AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
+  Button, Menu, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+} from "@ole/ui";
 import {
   AgentComposer, AiStateChip, AiTaskStateChip, Attachment, GenerationControls, InlineCitation, LocalAttachmentPreview, Message, Trace,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
@@ -10,10 +13,11 @@ import {
   type LocalTeachingAttachment, type TeachingSession,
 } from "./b-stage-teaching-drafts";
 import {
-  acceptTeachingSubmission, advanceTeachingConversation, busy, cancelTeachingSubmission, changeTeachingDraft, hasTeachingJob,
+  acceptTeachingSubmission, advanceTeachingConversation, busy, cancelTeachingSubmission, changeTeachingDraft, changeTeachingHistory,
+  hasTeachingContext, hasTeachingJob,
   localInputOptions, newConversation, pendingLabel, resolveReference, searchMentions, submitToConversation,
   teachingDraftsForStorage,
-  type Conversation, type Dispatch, type Pending,
+  type Conversation, type Exchange, type Pending,
 } from "./b-stage-teaching-flow";
 import { composerCommandsForPreset, composerScenes, composerTools, teachingSources } from "./b-stage-composer-catalog";
 import { useTeachingComposerVoice } from "./b-stage-composer-voice";
@@ -65,8 +69,8 @@ function initialWorkspace(state: string, persist: boolean): Workspace {
   };
 }
 
-function SubmissionDetails({ dispatch }: { dispatch: Dispatch }) {
-  const { options, intent, preset } = dispatch;
+function SubmissionDetails({ dispatch }: { dispatch: Exchange }) {
+  const { options, intent, preset, usage } = dispatch;
   const model = models[options.model];
   const toolLabels = composerTools.filter(({ id }) => options.tools.includes(id)).map(({ label }) => label);
   return <Popover>
@@ -80,6 +84,7 @@ function SubmissionDetails({ dispatch }: { dispatch: Dispatch }) {
         <dt>工具</dt><dd>{toolLabels.join("、") || "未选择"}</dd>
         <dt>回复风格</dt><dd>{responseStyles.find(({ id }) => id === options.responseStyle)?.label ?? "简洁"}</dd>
         <dt>已附材料</dt><dd>{intent.attachmentIds.length} 份</dd>
+        <dt>本次输入估算</dt><dd data-teaching-input-tokens={usage.inputTokens}>{usage.inputTokens.toLocaleString("zh-CN")} Token</dd>
       </dl>
     </PopoverPopup>
   </Popover>;
@@ -101,6 +106,9 @@ export default function TeachingStage({ state }: { state: string }) {
   const [workspace, setWorkspace] = useState(() => initialWorkspace(state, persist));
   const [voiceMode, setVoiceMode] = useState<keyof typeof voiceModes>("record");
   const [replySettingsOpen, setReplySettingsOpen] = useState(false);
+  const [clearContextFor, setClearContextFor] = useState<TeachingSession | null>(null);
+  const cancelClear = useRef<HTMLButtonElement>(null);
+  const composerRegion = useRef<HTMLDivElement>(null);
   const receipts = useRef<AgentComposerReceiptHandle>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploads = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -220,6 +228,18 @@ export default function TeachingStage({ state }: { state: string }) {
     }
     if (id === "model") {
       setReplySettingsOpen(true);
+      return;
+    }
+    if (id === "compact") {
+      changeRoom(session, (previous) => changeTeachingHistory(previous, "compact"));
+      return;
+    }
+    if (id === "clear") {
+      if (busy(room) || !hasTeachingContext(room)) {
+        changeRoom(session, (previous) => changeTeachingHistory(previous, "clear"));
+      } else {
+        setClearContextFor(session);
+      }
       return;
     }
     const command = commands.find((item) => item.id === id);
@@ -373,6 +393,7 @@ export default function TeachingStage({ state }: { state: string }) {
   const voiceBusy = voice?.state === "recording" || voice?.state === "processing";
   const empty = room.exchanges.length === 0;
   const enqueue = busy(room);
+  const historySummary = room.history.summary;
 
   return <section className="b-teaching-stage" data-stage-specimen="" data-teaching-session={session}
     data-teaching-empty={empty || undefined} aria-label="Agent 输入与草稿">
@@ -407,6 +428,21 @@ export default function TeachingStage({ state }: { state: string }) {
         </PopoverPopup>
       </Popover>
     </header>
+    <AlertDialog open={clearContextFor !== null} onOpenChange={(open) => { if (!open) setClearContextFor(null); }}>
+      <AlertDialogPopup initialFocus={cancelClear}
+        finalFocus={() => composerRegion.current?.querySelector<HTMLElement>('[contenteditable="true"]') ?? true}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>开始新的上下文？</AlertDialogTitle>
+          <AlertDialogDescription>后续请求将从这里积累会话历史。你仍可回读已发消息、查看累计用量或撤销此操作。</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose ref={cancelClear} render={<Button variant="outline" />}>取消</AlertDialogClose>
+          <AlertDialogClose render={<Button />} onClick={() => {
+            if (clearContextFor) changeRoom(clearContextFor, (previous) => changeTeachingHistory(previous, "clear"));
+          }}>确认开始</AlertDialogClose>
+        </AlertDialogFooter>
+      </AlertDialogPopup>
+    </AlertDialog>
     <div className="b-teaching-workspace">
       <div className="b-teaching-conversation" data-teaching-conversation="" aria-label="会话消息">
         {empty && <p className="b-teaching-prompt">{session === "project" ? "我们先看哪份材料？" : "这节课想准备什么？"}</p>}
@@ -446,14 +482,27 @@ export default function TeachingStage({ state }: { state: string }) {
           </div>;
         })}
       </div>
-      <div className="b-teaching-composer">
+      <div ref={composerRegion} className="b-teaching-composer">
         {queue.length > 0 && <ul role="list" aria-label="待发消息" className="b-teaching-queue">
           {queue.map((pending) => <li key={pending.intent.identity.submissionId}>
             <span className="b-teaching-queue-label">{pendingLabel(pending)}</span>
             <Button type="button" size="xs" variant="ghost" onClick={() => cancel(pending)}>取消待发</Button>
           </li>)}
         </ul>}
-        {(parkedDraft || recoverableDrafts.length > 0 || requiresCheck) && <div className="b-teaching-recovery">
+        {(parkedDraft || recoverableDrafts.length > 0 || requiresCheck || room.history.start > 0) && <div className="b-teaching-recovery">
+          {historySummary && <Popover>
+            <PopoverTrigger render={<Button type="button" size="xs" variant="outline" />}>查看上下文摘要</PopoverTrigger>
+            <PopoverPopup align="start" side="top" className="b-teaching-popup" data-teaching-context-summary="">
+              <PopoverTitle className="text-sm">上下文摘要</PopoverTitle>
+              <p className="b-teaching-demo-note">会话第 {historySummary.first} 至 {room.history.start} 轮的本地摘录。</p>
+              <p className="whitespace-pre-wrap break-words text-ui-body">{historySummary.text}</p>
+            </PopoverPopup>
+          </Popover>}
+          {room.history.start > 0 && !historySummary && <span data-teaching-context-boundary="" className="text-ui-meta text-muted-foreground">
+            上下文从第 {room.history.start + 1} 轮开始
+          </span>}
+          {room.previousHistory && <Button type="button" size="xs" variant="ghost" disabled={enqueue}
+            onClick={() => changeRoom(session, (previous) => changeTeachingHistory(previous, "undo"))}>撤销上下文更改</Button>}
           {parkedDraft && <Button type="button" size="xs" variant="ghost" onClick={() => {
             changeRoom(session, (previous) => ({ ...previous, ...previous.parkedSettings, parkedSettings: undefined, workspace: {
               ...previous.workspace, activeDraft: previous.workspace.parkedDraft ?? previous.workspace.activeDraft, parkedDraft: undefined,

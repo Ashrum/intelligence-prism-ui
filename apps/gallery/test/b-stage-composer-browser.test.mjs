@@ -400,7 +400,7 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   await editor.press("Enter");
   await visible(button(page, "关闭模型与回复设置"));
   await page.keyboard.press("Escape");
-  assert.equal(await button(page, "模型与回复设置").evaluate((el) => el === document.activeElement), true);
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "模型与回复设置");
 }));
 
 test("detailed suggestions fit 320px and accept a touch selection", { skip: !gallery }, () => scenario(async (page) => {

@@ -163,6 +163,8 @@ async function verifyUsageAndEditor(page, stage, input, method) {
   const edited = await readPanel();
   assert.notEqual(edited.snapshot, empty.snapshot, "Typing did not update context accounting");
   await input.fill("");
+  assert.equal(await input.textContent(), "", "Empty editor contains text");
+  assert.ok(await button(stage, "发送").isDisabled(), "Cleared draft can be sent");
   await configureTool(page, stage, "材料核对", false);
   const remove = stage.getByRole("button", { name: /取消工具.*材料核对/ });
   await activate(remove, method);
@@ -197,11 +199,6 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
 
   await visible(input);
   await visible(composer.and(stage.locator('[data-teaching-session="project"]')));
-  const usageAndEditor = await verifyUsageAndEditor(page, stage, input, method);
-  if (verifyCapabilities) {
-    await chooseModel(page, stage, "分析演示", "深入", "分步");
-    await configureTool(page, stage, "材料核对", false);
-  }
   const initialSession = stage.getByRole("combobox", { name: "会话", exact: true });
   assert.equal((await initialSession.innerText()).trim(), "项目材料");
   assert.equal(await input.innerText(), "");
@@ -209,6 +206,11 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   assert.equal(await sent.count(), 0);
   assert.ok(await send.isDisabled(), "Blank project draft can be sent");
 
+  const usageAndEditor = await verifyUsageAndEditor(page, stage, input, method);
+  if (verifyCapabilities) {
+    await chooseModel(page, stage, "分析演示", "深入", "分步");
+    await configureTool(page, stage, "材料核对", false);
+  }
   if (hasTouch) await input.tap();
   await input.fill(draftA);
   await attachTeachingFiles(page, stage, [filePayload(keepFile), filePayload(removedFile)], method);
@@ -288,8 +290,8 @@ async function chooseModel(page, stage, model, effort, style) {
   await trigger.click();
   const choices = page.getByRole("radiogroup", { name: "模型", exact: true });
   await choices.getByRole("radio", { name: model, exact: true }).click();
-  const fixed = page.getByRole("radio", { name: "固定档位", exact: true });
-  await fixed.click();
+  const adaptive = page.getByRole("switch", { name: "自适应思考", exact: true });
+  if (await adaptive.isChecked()) await adaptive.click();
   await page.getByRole("radiogroup", { name: "推理档位", exact: true }).getByRole("radio", { name: effort, exact: true }).click();
   await selectTeachingOption(page, page, "回答风格", style);
   await page.keyboard.press("Escape");

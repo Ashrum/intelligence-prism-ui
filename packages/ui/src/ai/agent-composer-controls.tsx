@@ -14,6 +14,7 @@ import { Progress } from "../coss/progress.js";
 import { Radio, RadioGroup } from "../coss/radio-group.js";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../coss/select.js";
 import { Spinner } from "../coss/spinner.js";
+import { Switch } from "../coss/switch.js";
 import { AgentComposerUsageSummary, type AgentComposerUsage } from "./agent-composer-usage.js";
 import type { ComposerRequestOptions } from "./draft.js";
 
@@ -245,9 +246,9 @@ function SettingRadio({ option, tier, selected, disabled, radioRef }: {
     selected && "bg-muted",
     disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-muted",
   )}>
-    <Radio ref={radioRef} id={id} value={option.id} className="mt-0.5"
+    <Radio ref={radioRef} id={id} value={option.id} className="order-last mt-0.5"
       aria-labelledby={`${id}-label`} aria-describedby={descriptionId || undefined} />
-    <span className="min-w-0">
+    <span className="min-w-0 flex-1">
       <span className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-4)">
         <span id={`${id}-label`} className="wrap-anywhere">{option.label}</span>
         {tier && <Badge id={`${id}-tier`} size="sm" variant="secondary"
@@ -282,20 +283,42 @@ function ModelChoices({ settings, disabled, selectedRef }: {
   </div>;
 }
 
+function EffortSegment({ option, selected, isDefault }: {
+  option: NonNullable<AgentComposerModel["efforts"]>[number];
+  selected: boolean;
+  isDefault: boolean;
+}) {
+  const id = useId();
+  return <Label htmlFor={id} className={cn(
+    "relative min-h-(--ole-interaction-min-hit-target) min-w-[min(4rem,100%)] max-w-full flex-1 justify-center rounded-sm border border-transparent px-(--ole-spacing-8) py-(--ole-spacing-4) text-xs leading-4",
+    "has-[:focus-visible]:ring-[length:var(--ole-border-focus-ring-width)] has-[:focus-visible]:ring-ring",
+    "has-[[aria-disabled=true]]:cursor-not-allowed has-[[aria-disabled=true]]:text-disabled-foreground",
+    selected
+      ? "border-[color:var(--ole-accent-blue-ui)] bg-[color:var(--ole-accent-blue-subtle-bg)] text-[color:var(--ole-accent-blue-subtle-fg)]"
+      : "cursor-pointer hover:bg-accent",
+  )}>
+    <Radio id={id} value={option.id} aria-labelledby={`${id}-label`}
+      aria-description={option.description ?? (isDefault ? "默认" : undefined)}
+      className="absolute inset-0 size-full opacity-0 sm:size-full" />
+    <span id={`${id}-label`} className="min-w-0 wrap-anywhere">{option.label}</span>
+    {isDefault && <span className="text-xs font-normal">默认</span>}
+  </Label>;
+}
+
 function EffortChoices({ settings, disabled, lastFixed }: {
   settings: ModelSettings;
   disabled: boolean;
   lastFixed: Map<string, string>;
 }) {
   const { config, effort, model } = settings;
-  const titleId = useId();
+  const adaptiveLabelId = useId();
   if (!model.efforts?.length || effort === undefined) return null;
   const auto = model.efforts.find(({ id }) => id === model.autoEffortId);
   const fixed = model.efforts.filter(({ id }) => id !== auto?.id);
   const last = lastFixed.get(model.id);
   const firstFixed = fixed.find(({ id }) => id === last) ?? fixed.find(({ id }) => id === model.defaultEffort) ?? fixed[0];
-  const showMode = Boolean(auto && firstFixed);
-  const choices = showMode ? fixed : model.efforts;
+  const isAdaptive = effort === auto?.id;
+  const choices = auto && firstFixed ? fixed : model.efforts;
 
   function setEffort(effortId: string) {
     if (!model.efforts?.some(({ id }) => id === effortId) || effortId === effort) return;
@@ -305,18 +328,17 @@ function EffortChoices({ settings, disabled, lastFixed }: {
   }
 
   return <div className="grid gap-(--ole-spacing-4) border-t border-border pt-(--ole-spacing-12)">
-    <p id={titleId} className="text-sm font-medium">思考强度</p>
-    {auto && firstFixed && <RadioGroup aria-label="思考方式" value={effort === auto.id ? "auto" : "fixed"} disabled={disabled}
-      className="flex-row flex-wrap gap-(--ole-spacing-4)"
-      onValueChange={(value) => setEffort(value === "auto" ? auto.id : firstFixed.id)}>
-      <SettingRadio option={{ id: "auto", label: "自适应" }} selected={effort === auto.id} disabled={disabled} />
-      <SettingRadio option={{ id: "fixed", label: "固定档位" }} selected={effort !== auto.id} disabled={disabled} />
-    </RadioGroup>}
-    {(!showMode || effort !== auto?.id) && <RadioGroup aria-label="推理档位" value={effort} disabled={disabled}
-      className="flex-row flex-wrap gap-(--ole-spacing-4)" onValueChange={setEffort}>
-      {choices.map((option) => <SettingRadio key={option.id} option={option}
-        tier={option.id === model.defaultEffort ? "默认" : undefined}
-        selected={effort === option.id} disabled={disabled} />)}
+    {auto && firstFixed
+      ? <Label htmlFor={adaptiveLabelId} className="min-h-(--ole-control-height-sm) justify-between text-sm">
+        <span>自适应思考</span>
+        <Switch id={adaptiveLabelId} aria-label="自适应思考" checked={isAdaptive} disabled={disabled}
+          onCheckedChange={(checked) => setEffort(checked ? auto.id : firstFixed.id)} />
+      </Label>
+      : <p className="text-sm font-medium">思考强度</p>}
+    {(!isAdaptive || !firstFixed) && <RadioGroup aria-label="推理档位" value={effort} disabled={disabled}
+      className="flex-row flex-wrap gap-(--ole-spacing-4) rounded-md bg-muted p-(--ole-spacing-4)" onValueChange={setEffort}>
+      {choices.map((option) => <EffortSegment key={option.id} option={option}
+        selected={effort === option.id} isDefault={option.id === model.defaultEffort} />)}
     </RadioGroup>}
   </div>;
 }
@@ -349,12 +371,13 @@ function ReplySettings({ selection, disabled, config, usageLink, children }: {
       usageLink?.open();
     }}>
     <PopoverTrigger id={id} ref={trigger} aria-label="模型与回复设置" aria-description={currentSelection || undefined}
-      title={currentSelection || "模型与回复设置"} render={<Button type="button" variant="ghost" size="sm" className="min-w-0 max-w-full" />}>
-      <span className="max-w-28 truncate">{modelLabel ?? "回复设置"}</span>
+      title={currentSelection || "模型与回复设置"} render={<Button type="button" variant="ghost" size="sm"
+        className="min-w-0 max-w-full @max-sm/agent-actions:gap-(--ole-spacing-4) @max-sm/agent-actions:px-(--ole-spacing-4)" />}>
+      <span className="max-w-28 truncate @max-sm/agent-actions:max-w-19">{modelLabel ?? "回复设置"}</span>
       {effortLabel && <Badge variant="secondary" size="sm" className="min-w-0 max-w-18">
         <span className="truncate">{effortLabel}</span>
       </Badge>}
-      <ChevronDown aria-hidden="true" />
+      <ChevronDown aria-hidden="true" className="@max-sm/agent-actions:hidden" />
     </PopoverTrigger>
     <PopoverPopup align="end" side="top" className="w-88 max-w-(--available-width)"
       initialFocus={() => (!disabled ? selected.current : null) ?? close.current}
@@ -421,6 +444,7 @@ export function configureAgentComposerControls(
     selection,
     toolbar: tools && toolIds ? <ToolMenu config={tools} active={toolIds} disabled={disabled} /> : undefined,
     selectedTools: tools && toolIds?.length ? <SelectedTools config={tools} active={toolIds} disabled={disabled} /> : undefined,
-    trailingTools: settings || voice ? <>{settings}{voice && <VoiceActions voice={voice} disabled={disabled} />}</> : undefined,
+    trailingTools: settings,
+    submissionTools: voice ? <VoiceActions voice={voice} disabled={disabled} /> : undefined,
   };
 }

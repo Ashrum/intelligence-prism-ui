@@ -240,7 +240,10 @@ function ComposerSuggestions({
       event.stopPropagation();
       onOpenChange(false);
       setHighlightedValue(undefined);
-    } else if (event.key === "Tab" && selectSuggestionOnTab && !event.shiftKey && highlightedId) {
+    } else if (
+      event.key === "Tab" && selectSuggestionOnTab && highlightedId &&
+      !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
+    ) {
       // Open Claude UI RichComposerWithMentions uses forward Tab to accept a highlighted option.
       const item = enabledItems.find((option) => option.id === highlightedId);
       if (!item) return;

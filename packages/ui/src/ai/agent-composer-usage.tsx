@@ -241,8 +241,11 @@ export function AgentComposerUsagePopover({ usage, triggerId, handle }: {
   return <Popover handle={handle} onOpenChange={(open, { reason }) => {
     returnFocus.current = !open && (reason === "escape-key" || reason === "close-press");
   }}>
-    <PopoverTrigger ref={trigger} id={triggerId} render={<Button type="button" variant="ghost" size="sm" />}>
-      <ChartNoAxesColumnIncreasing aria-hidden="true" />{title}
+    <PopoverTrigger ref={trigger} id={triggerId} aria-label={title} title={title}
+      render={<Button type="button" variant="ghost" size="sm" className="@max-sm/agent-actions:px-(--ole-spacing-4)" />}>
+      <ChartNoAxesColumnIncreasing aria-hidden="true" />
+      <span className="@max-sm/agent-actions:hidden">{title}</span>
+      <span className="hidden @max-sm/agent-actions:inline">用量</span>
     </PopoverTrigger>
     <PopoverPopup align="end" side="top" className="w-88 max-w-(--available-width)" initialFocus={close}
       finalFocus={() => returnFocus.current ? trigger.current : false}>
