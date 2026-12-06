@@ -7,7 +7,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { specimenProfiles } from "../src/specimen-profiles.ts";
-import { isStageId, stageStates } from "../src/b-stage-routes.ts";
+import { agentEvidenceSpecimenId, isStageSpecimen, stageStates } from "../src/b-stage-routes.ts";
+import { galleryNumbers } from "../src/gallery-numbering.ts";
 import { openPresetControls } from "./preset-controls.mjs";
 
 const require = createRequire(import.meta.url);
@@ -510,6 +511,10 @@ test("directory switches at 768px and the L1 Command opens the same Specimen on 
 });
 
 test("all Overview entries open their registered Specimen stage", async () => {
+  const { assets } = JSON.parse(await readFile(new URL("../../../docs/legacy-anchors.lock.json", import.meta.url), "utf8"));
+  const legacyEmbeds = new Set(assets.filter(({ kind }) => kind === "fixture" || kind === "component")
+    .map(({ canonicalId }) => canonicalId));
+  const numberedIds = Object.entries(galleryNumbers).sort((left, right) => left[1] - right[1]).map(([id]) => id);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   try {
     const page = await context.newPage();
@@ -520,32 +525,45 @@ test("all Overview entries open their registered Specimen stage", async () => {
     await page.goto(new URL("?view=overview", base).href);
     const links = page.locator("[data-specimen-index] tr[data-specimen-id] a");
     await links.first().waitFor();
-    const urls = await links.evaluateAll((anchors) => anchors.map((el) => el.href));
-    assert.equal(urls.length, specimenCount);
+    const urls = (await links.evaluateAll((anchors) => anchors.map((el) => el.href))).map((href) => new URL(href));
+    const routeIds = urls.map((url) => decodeURIComponent(url.hash.slice(1)));
+    assert.deepEqual(routeIds, numberedIds);
+    assert.equal(routeIds.length, specimenCount);
     const mounted = [];
-    for (const url of urls) {
-      await page.goto(url);
-      const id = decodeURIComponent(new URL(url).hash.slice(1));
+    const mountedStages = [];
+    for (const [index, url] of urls.entries()) {
+      const id = routeIds[index];
+      const label = `#${galleryNumbers[id]} ${id}`;
+      if (id === agentEvidenceSpecimenId) assert.equal(url.searchParams.get("demo"), "agent", label);
+      const bStage = isStageSpecimen(id, url);
+      // Frozen non-home entries use the legacy iframe unless the link selects a registered stage.
+      const expectedMount = legacyEmbeds.has(id) && !bStage ? "iframe" : "inline";
+      await page.goto(url.href);
       const specimen = page.locator('main [data-specimen-id="' + id + '"]');
       const stage = specimen.locator("[data-specimen-stage]");
       await stage.waitFor();
-      assert.equal(await specimen.locator(`a[href="/preview/${id}"], a[href^="/preview/${id}?"]`).count(), 1, id);
-      const bStage = isStageId(id);
+      assert.equal(await stage.locator(`[data-stage-id="${id}"]`).count(), bStage ? 1 : 0, label);
+      if (bStage) mountedStages.push(id);
+      assert.equal(await specimen.locator(`a[href="/preview/${id}"], a[href^="/preview/${id}?"]`).count(), 1, label);
       const preview = stage.getByRole("group", { name: bStage ? "样例设置" : "单品工具栏", exact: true })
         .getByRole("link", { name: bStage ? "独立预览" : "在新窗口打开独立预览", exact: true });
-      assert.equal(await preview.getAttribute("target"), "_blank", id);
+      assert.equal(await preview.getAttribute("target"), "_blank", label);
       const iframe = stage.locator("iframe[data-gallery-embedded-stage]");
-      const embedded = await iframe.count() > 0;
+      const embedded = expectedMount === "iframe";
+      assert.equal(await iframe.count(), embedded ? 1 : 0, `${label} should mount ${expectedMount}`);
       const root = embedded ? iframe.contentFrame() : stage;
       const body = root.locator("[data-visual-scope=component]").first();
       await body.waitFor();
-      assert.ok(await body.evaluate((node) => node.childElementCount > 0), id);
-      assert.equal(await overflow(page), 0, id);
-      if (embedded) assert.equal(await overflow(iframe.contentFrame()), 0, id);
-      mounted.push({ id, mount: embedded ? "iframe" : "inline", mode: await stage.getAttribute("data-stage-mode") });
+      assert.ok(await body.evaluate((node) => node.childElementCount > 0), label);
+      assert.equal(await overflow(page), 0, label);
+      if (embedded) assert.equal(await overflow(root), 0, label);
+      mounted.push({ id, mount: expectedMount, mode: await stage.getAttribute("data-stage-mode") });
     }
-    assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 28);
-    assert.deepEqual(mounted.filter(({ mount, id }) => mount === "inline" && isStageId(id)).map(({ id }) => id).sort(), Object.keys(stageStates).sort());
+    assert.deepEqual(mountedStages.sort(), Object.keys(stageStates).sort());
+
+    await page.goto(new URL(`?view=specimen#${agentEvidenceSpecimenId}`, base).href);
+    const compatibilityFrame = page.locator(`[data-specimen-id="${agentEvidenceSpecimenId}"] iframe[data-gallery-embedded-stage]`);
+    await compatibilityFrame.contentFrame().locator(`main[data-gallery-example="${agentEvidenceSpecimenId}"]`).waitFor();
     assert.deepEqual(errors, []);
     if (output) await writeFile(resolve(output, "route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
   } finally {
