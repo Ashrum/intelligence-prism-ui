@@ -298,7 +298,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",
-    description: "查看学生卷面如何在名单原位显现，核对缺页并补扫。", api: "@ole/ui · Card + Badge",
+    description: "查看学生卷面如何在名单原位显现，核对缺页并补扫。", api: "@ole/ui · Card + Avatar",
   },
   {
     id: "education", canonicalId: "grading-monitor", title: "批阅任务监控器",

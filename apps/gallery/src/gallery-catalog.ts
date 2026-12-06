@@ -564,7 +564,7 @@ const teacherMediaExamples: GalleryExample[] = [
     hosts: [{ label: "智能批阅 · 学生试卷", href: `${gradingWorkbench}/SmartGradingReceive.tsx` }],
     history: [{ label: "Dots Engine · Scan Bar", href: "https://dotsengine.dev/r/scan-bar.json" }],
     related: [{ label: "查看顶部批阅任务监控器", href: "?view=specimen&group=education#grading-monitor" }],
-    recipes: coss("card", "badge", "button"), extension: "合成班级使用本地扫描样张，收卷与顶部监控共享回执。" },
+    recipes: coss("card", "avatar", "badge", "button"), extension: "合成班级使用本地扫描样张，收卷与顶部监控共享回执。" },
   { id: "grading-monitor", label: "批阅任务监控器", sample: demo("teacher-scan-specimen"), href: "./#grading-monitor",
     exports: specimenProfiles["grading-monitor"]!.components, implementation: scanSources,
     action: "查看扫描、试卷解析与 AI 批阅进度，从任务摘要定位到需要核对的卷面。", states: "连续扫描、待核对、边收边批和完成。",

@@ -23,11 +23,16 @@
   padding-block: var(--ole-spacing-12);
 }
 
-.teacher-scan-roster > .teacher-scan-section-header {
-  margin-block-end: var(--ole-spacing-8);
-  padding-inline: var(--ole-spacing-8);
-  border-radius: var(--ole-radius-md);
+.teacher-scan-roster {
+  padding: var(--ole-spacing-16);
+  border-radius: var(--ole-radius-floating);
   background: var(--ole-surface-layer-1);
+}
+
+.teacher-scan-roster > .teacher-scan-section-header {
+  align-items: baseline;
+  margin-block-end: var(--ole-spacing-16);
+  padding: 0;
 }
 
 .teacher-scan-section-header,
@@ -35,7 +40,6 @@
 .teacher-scan-monitor-identity,
 .teacher-scan-monitor-readout,
 .teacher-scan-monitor-actions,
-.teacher-scan-card-heading,
 .teacher-scan-card-caption,
 .teacher-scan-other-heading,
 .teacher-scan-review-controls {
@@ -134,7 +138,7 @@
 
 .teacher-scan-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ole-spacing-8);
   margin: 0;
   padding: 0;
@@ -144,42 +148,74 @@
 
 .teacher-scan-card {
   display: grid;
-  grid-template-rows: auto 6.5rem auto auto;
-  gap: var(--ole-spacing-6);
+  --student-layout: "seat name paper" minmax(0, 1fr)
+                    "seat status paper" minmax(0, 1fr) / auto minmax(0, 1fr) 31%;
+  grid-template: var(--student-layout);
+  align-items: center;
+  gap: var(--ole-spacing-6) var(--ole-spacing-8);
   min-inline-size: 0;
-  padding: var(--ole-spacing-8);
-  border-radius: var(--ole-radius-lg);
-}
-
-.teacher-scan-card-heading {
-  gap: var(--ole-spacing-6);
-  font-size: var(--ole-typography-scale-ui-control-font-size);
-}
-
-.teacher-scan-seat {
-  color: var(--ole-text-muted);
-  font-size: var(--ole-typography-scale-metadata-font-size);
-  font-variant-numeric: tabular-nums;
-}
-
-.teacher-scan-thumbnail {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  overflow: clip;
-  border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-sm);
+  block-size: 7.25rem;
+  padding: var(--ole-spacing-8) var(--ole-spacing-12);
+  border-color: transparent;
+  border-radius: var(--ole-radius-floating);
   background: var(--ole-surface-layer-2);
 }
 
+.teacher-scan-card[data-receipt="waiting"] {
+  background: var(--ole-surface-layer-1);
+  border-color: var(--ole-border-subtle);
+}
+
+.teacher-scan-seat {
+  grid-area: seat;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  color: var(--ole-text-secondary);
+  font-family: var(--ole-typography-font-family-sans);
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-scan-card:not([data-receipt="waiting"]) .teacher-scan-seat {
+  color: var(--ole-accent-blue-subtle-fg);
+}
+
+.teacher-scan-seat-fill { background: var(--ole-accent-blue-subtle-bg); }
+
+.teacher-scan-name {
+  grid-area: name;
+  align-self: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ole-text-primary);
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+  white-space: nowrap;
+}
+
+.teacher-scan-thumbnail {
+  grid-area: paper;
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  align-self: stretch;
+  max-inline-size: 100%;
+  aspect-ratio: 1240 / 1754;
+}
+
 .teacher-scan-thumbnail img {
+  grid-area: 1 / 1;
   display: block;
   block-size: 100%;
-  max-inline-size: 100%;
   inline-size: 100%;
   object-fit: contain;
   opacity: 0;
 }
+
+.teacher-scan-thumbnail .teacher-scan-meta { grid-area: 1 / 1; }
 
 .teacher-scan-thumbnail img[data-image-ready] {
   opacity: 1;
@@ -189,42 +225,88 @@
   .teacher-scan-thumbnail img.teacher-media-reveal[data-image-ready] { opacity: 0; }
 }
 
-.teacher-scan-thumbnail > * {
-  grid-area: 1 / 1;
+.teacher-scan-card-caption {
+  grid-area: status;
+  align-self: start;
+  gap: var(--ole-spacing-4) var(--ole-spacing-6);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
 }
 
-.teacher-scan-placeholder {
-  display: grid;
-  place-items: center;
-  block-size: calc(100% - var(--ole-spacing-12));
-  max-inline-size: 100%;
-  aspect-ratio: 1240 / 1754;
-  border: var(--ole-border-width) dashed var(--ole-border-subtle);
-  border-radius: var(--ole-radius-sm);
+.teacher-scan-page-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ole-spacing-4);
+  white-space: nowrap;
+}
+
+.teacher-scan-open-icon {
+  inline-size: .875rem;
+  block-size: .875rem;
   color: var(--ole-text-muted);
 }
 
-.teacher-scan-placeholder svg {
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-}
-
-.teacher-scan-card-caption {
-  align-content: start;
-  min-block-size: 1.5rem;
-  gap: var(--ole-spacing-4);
-}
-
-.teacher-scan-card-action {
-  display: flex;
+.teacher-scan-card-status {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  min-block-size: var(--ole-interaction-min-hit-target);
+  gap: var(--ole-spacing-6);
+  white-space: nowrap;
+  color: var(--ole-text-secondary);
 }
 
-.teacher-scan-card-action [data-teacher-dots] {
+.teacher-scan-card-status::before {
+  content: "";
+  inline-size: var(--ole-spacing-6);
+  block-size: var(--ole-spacing-6);
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-feedback-success-ui);
+}
+
+.teacher-scan-card[data-receipt="waiting"] .teacher-scan-card-status::before {
+  border: var(--ole-border-width) solid var(--ole-text-muted);
+  background: transparent;
+}
+
+.teacher-scan-card[data-parse="pending"] .teacher-scan-card-status::before {
+  background: var(--ole-accent-blue-ui);
+}
+
+.teacher-scan-open {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border-radius: inherit;
+  color: var(--ole-text-muted);
+}
+
+.teacher-scan-open:is(:hover, :focus-visible) {
+  color: var(--ole-text-primary);
+  background: transparent;
+  border-color: var(--ole-border-control);
+}
+
+.teacher-scan-arrival {
+  position: absolute;
+  inset-inline-start: var(--ole-spacing-12);
+  inset-block-end: var(--ole-spacing-4);
+  display: flex;
+}
+
+.teacher-scan-arrival [data-teacher-dots] {
   --dots-width: 30px;
   --dots-height: 10px;
+}
+
+.teacher-scan-scene[data-scan-view="cards"] .teacher-scan-monitor-actions {
+  min-block-size: var(--ole-control-height-sm);
+}
+
+@container teacher-scan (min-width: 42rem) {
+  .teacher-scan-scene[data-scan-view="cards"] .teacher-scan-monitor-row {
+    grid-template-columns: minmax(9.5rem, 1fr) minmax(12rem, 2.1fr) 17.5rem;
+  }
 }
 
 .teacher-scan-other-list,
@@ -343,7 +425,7 @@
 
 @container teacher-scan (max-width: 46rem) {
   .teacher-scan-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -358,16 +440,26 @@
   }
 }
 
-@container teacher-scan (max-width: 31rem) {
+@container teacher-scan (max-width: 36rem) {
   .teacher-scan-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @container teacher-scan (max-width: 25rem) {
-  .teacher-scan-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .teacher-scan-roster, .teacher-scan-card {
+    padding: var(--ole-spacing-8);
   }
+  .teacher-scan-card {
+    block-size: 7rem;
+    grid-template: "seat paper" minmax(0, 1fr)
+                   "name paper" auto
+                   "status status" auto / minmax(0, 1fr) 34%;
+  }
+  .teacher-scan-seat { inline-size: 1.5rem; block-size: 1.5rem; }
+  .teacher-scan-arrival { inset-inline: auto var(--ole-spacing-8); inset-block-end: var(--ole-spacing-4); }
+  .teacher-scan-arrival [data-teacher-dots] { --dots-width: 18px; --dots-height: 6px; }
+  .teacher-scan-card-caption { gap: var(--ole-spacing-4); }
 }
 
 @container teacher-scan (max-width: 20rem) {
@@ -376,8 +468,14 @@
   }
 }
 
-@container teacher-scan (max-width: 15rem) {
+@container teacher-scan (max-width: 19rem) {
   .teacher-scan-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .teacher-scan-card {
+    grid-template: var(--student-layout);
+    block-size: 5.25rem;
+    padding-inline: var(--ole-spacing-12);
+  }
+  .teacher-scan-arrival { inset-inline: var(--ole-spacing-12) auto; }
 }

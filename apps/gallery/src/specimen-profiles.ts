@@ -9,7 +9,7 @@ export interface SpecimenProfile {
 
 const scanComponents = [
   "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
-  "AlertDialogPopup", "AlertDialogTitle", "Badge", "Button", "Card", "Dialog", "DialogClose",
+  "AlertDialogPopup", "AlertDialogTitle", "Avatar", "AvatarFallback", "Badge", "Button", "Card", "Dialog", "DialogClose",
   "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle",
   "Drawer", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
   "DrawerPopup", "DrawerTitle", "PaperStage", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",

@@ -142,6 +142,12 @@ test("#95 accepts a missing back only on confirmation and unlocks the original q
     await expectProgress(grading(scene), 0, 6);
     await intake.getByText(/15 页/).waitFor();
 
+    await fiveReview.scrollIntoViewIfNeeded();
+    const cardBeforeReview = await five.boundingBox();
+    const trigger = await fiveReview.boundingBox();
+    assert.ok(cardBeforeReview && trigger);
+    assert.ok(trigger.width >= cardBeforeReview.width - 2 && trigger.height >= cardBeforeReview.height - 2,
+      "the receipt opens from the whole student card");
     await fiveReview.press("Enter");
     await button(fivePaper, "关闭扫描详情").and(focus(page)).waitFor();
     assert.equal(await button(fivePaper, "背面").isDisabled(), true);
@@ -168,6 +174,7 @@ test("#95 accepts a missing back only on confirmation and unlocks the original q
     await fivePaper.waitFor({ state: "hidden" });
     await button(five, "查看答卷 · 陈向宁").and(focus(page)).waitFor();
     await five.getByText("2 页", { exact: true }).waitFor();
+    assert.deepEqual(await five.boundingBox(), cardBeforeReview, "return to the same place in the roster");
 
     await sevenReview.press("Enter");
     await sevenPaper.getByText(/第 8 题候选识别为 C/).waitFor();

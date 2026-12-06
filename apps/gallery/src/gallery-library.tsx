@@ -451,15 +451,24 @@ function ExportRetryMiniature() {
 }
 
 function StudentScanMiniature() {
-  return <div className="flex items-stretch gap-2 text-left">
-    <div className="w-20 rounded-lg border border-border bg-card px-2 py-1.5 text-card-foreground">
-      <img src={scanCover} loading="lazy" alt="" className="mx-auto h-16 w-auto border border-border object-contain" />
-      <p className="mt-1 text-ui-meta">01 · 已收</p>
-    </div>
-    <div className="w-20 rounded-lg border border-dashed border-border bg-muted px-2 py-1.5 text-muted-foreground">
-      <div className="grid h-16 place-items-center"><Scan size={18} /></div>
-      <p className="mt-1 text-ui-meta">02 · 待收</p>
-    </div>
+  return <div className="flex max-w-full items-stretch gap-2 text-left">
+    <Card className="grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-xl border-transparent bg-muted p-2.5">
+      <div className="grid gap-1">
+        <div className="flex items-center gap-1">
+          <Avatar className="size-5 tabular-nums"><AvatarFallback className="bg-[var(--ole-accent-blue-subtle-bg)] text-[var(--ole-accent-blue-subtle-fg)]">01</AvatarFallback></Avatar>
+          <strong className="text-ui-meta font-semibold">林书禾</strong>
+        </div>
+        <span className="text-ui-meta text-muted-foreground">已收齐 · 2 页</span>
+      </div>
+      <img src={scanCover} loading="lazy" alt="" className="h-14 w-auto object-contain" />
+    </Card>
+    <Card className="justify-center gap-1 rounded-xl p-2.5">
+      <div className="flex items-center gap-1">
+        <Avatar className="size-5 tabular-nums"><AvatarFallback>05</AvatarFallback></Avatar>
+        <strong className="text-ui-meta font-semibold">陈向宁</strong>
+      </div>
+      <p className="text-ui-meta text-muted-foreground">待收</p>
+    </Card>
   </div>;
 }
 

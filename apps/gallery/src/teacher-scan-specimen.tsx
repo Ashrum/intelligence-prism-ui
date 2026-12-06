@@ -1,9 +1,9 @@
 import {
-  Badge, Button, Card, Drawer, DrawerClose, DrawerDescription, DrawerFooter, DrawerHeader, DrawerPanel,
+  Avatar, AvatarFallback, Badge, Button, Card, Drawer, DrawerClose, DrawerDescription, DrawerFooter, DrawerHeader, DrawerPanel,
   DrawerPopup, DrawerTitle, PaperStage,
   Progress, ProgressIndicator, ProgressTrack, type BadgeProps,
 } from "@ole/ui";
-import { ArrowRight, FileCheck2, FileScan, ScanLine, X } from "lucide-react";
+import { ArrowUpRight, FileCheck2, ScanLine, X } from "lucide-react";
 import { OtherScanTasks } from "./teacher-other-scan-tasks";
 import { TeacherActivityDots, type TeacherDotsPattern } from "./teacher-activity-dots";
 import { type MouseEvent, type ReactNode, useEffect, useId, useReducer, useRef, useState } from "react";
@@ -44,6 +44,7 @@ function StudentScanCard({ student, sheet, onOpen }: {
   const action = wantsReview ? "核对卷面" : "查看答卷";
   const [wasWaiting] = useState(!sheet);
   const arrived = wasWaiting && sheet?.arrivedAt !== undefined;
+  const captionId = useId();
 
   async function showDecodedImage(image: HTMLImageElement) {
     try {
@@ -57,30 +58,30 @@ function StudentScanCard({ student, sheet, onOpen }: {
   return (
     <Card render={<li />} className="teacher-scan-card" data-scan-student={seat(student.id)}
       data-receipt={sheet?.receipt ?? "waiting"} data-parse={sheet?.parse} data-arrival={arrived || undefined}>
-      <div className="teacher-scan-card-heading">
-        <span className="teacher-scan-seat" aria-label={`${seat(student.id)} 号`}>{seat(student.id)}</span>
-        <strong>{student.name}</strong>
-      </div>
-      <div className="teacher-scan-thumbnail">
-        {!imageReady && (imageFailed
-          ? <span className="teacher-scan-meta">卷面图加载失败</span>
-          : <span className="teacher-scan-placeholder" aria-hidden="true"><FileScan /></span>)}
-        {sheet && <img className={arrived ? "teacher-media-reveal" : undefined} src={scanImage(student, "front")}
+      <Avatar className="teacher-scan-seat" id={`${captionId}-seat`} aria-label={`座号 ${seat(student.id)}`}>
+        <AvatarFallback className={sheet ? "teacher-scan-seat-fill" : undefined}>{seat(student.id)}</AvatarFallback>
+      </Avatar>
+      <strong className="teacher-scan-name" title={student.name}>{student.name}</strong>
+      {sheet && <div className="teacher-scan-thumbnail">
+        {imageFailed && <span className="teacher-scan-meta">卷面图加载失败</span>}
+        <img className={arrived ? "teacher-media-reveal" : undefined} src={scanImage(student, "front")}
           alt="" width="1240" height="1754" decoding="async" loading={arrived ? "eager" : "lazy"}
           data-image-ready={imageReady || undefined} onLoad={event => void showDecodedImage(event.currentTarget)}
-          onError={() => setImageFailed(true)} />}
+          onError={() => setImageFailed(true)} />
+      </div>}
+      <div className="teacher-scan-card-caption" id={captionId}>
+        {wantsReview
+          ? <Badge variant={status.variant}>{status.label}</Badge>
+          : <span className="teacher-scan-card-status">{status.label}</span>}
+        {sheet && <span className="teacher-scan-page-count">
+          <span className="teacher-scan-meta">{sheet.receipt === "missing-back" ? "1/2 页" : "2 页"}</span>
+          <ArrowUpRight className="teacher-scan-open-icon" aria-hidden="true" />
+        </span>}
       </div>
-      <div className="teacher-scan-card-caption">
-        <Badge variant={status.variant} size="sm">{status.label}</Badge>
-        {sheet && <span className="teacher-scan-meta">{sheet.receipt === "missing-back" ? "1/2 页" : "2 页"}</span>}
-      </div>
-      <div className="teacher-scan-card-action">
-        {sheet && <Button size="xs" variant="link" className="min-h-6 px-0" aria-haspopup="dialog"
-          aria-label={`${action} · ${student.name}`} onClick={event => onOpen(event, { type: "paper", student })}>
-          {action}<ArrowRight aria-hidden="true" />
-        </Button>}
-        {arrived && imageReady && <TeacherActivityDots pattern="scan-bar" once />}
-      </div>
+      {arrived && imageReady && <div className="teacher-scan-arrival"><TeacherActivityDots pattern="scan-bar" once /></div>}
+      {sheet && <Button size="icon-xs" variant="ghost" className="teacher-scan-open" aria-haspopup="dialog"
+        aria-label={`${action} · ${student.name}`} aria-describedby={`${captionId}-seat ${captionId}`} title={action}
+        onClick={event => onOpen(event, { type: "paper", student })} />}
     </Card>
   );
 }
