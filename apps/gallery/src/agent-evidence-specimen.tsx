@@ -17,12 +17,10 @@ const projectMaterial = {
   pages: {
     3: {
       title: "首期交付范围",
-      summary: "首期先跑通桌面端的核心流程，统一后的通用交互再用于各业务场景。",
       excerpt: "聚焦桌面端核心链路，先收口通用交互再叠加业务上下文。",
     },
     4: {
       title: "附件与发送键",
-      summary: "附件上传在弱网下失败时，要保留草稿并允许就地重试。默认发送快捷键仍待确认。",
       excerpt: "弱网下附件上传失败不能丢失已编辑草稿。默认发送快捷键需要单独确认。",
     },
   },
@@ -82,8 +80,9 @@ function CitationPreview({ page, inline, open, onOpenChange, onOpenSurface, trig
     skipReturnFocus.current = !next && (reason === "outside-press" || reason === "focus-out");
     onOpenChange(next);
   }}>
-    <EvidencePopover.Trigger ref={triggerRef} openOnHover className={inline ? "agent-evidence-citation" : undefined}
-      render={<Button size="xs" variant={inline ? "secondary" : "ghost"} />}
+    <EvidencePopover.Trigger ref={triggerRef} openOnHover
+      className={inline ? "agent-evidence-citation" : "agent-evidence-source-citation"}
+      render={<Button size="xs" variant={inline ? "link" : "ghost"} />}
       aria-label={inline ? `查看${label}证据` : undefined}>
       {label}
     </EvidencePopover.Trigger>
@@ -191,14 +190,19 @@ export default function AgentEvidenceSpecimen({ access }: { access: "readable" |
     <SplitReviewPane mode={mode} defaultSecondarySize={500} resizeLabel="调整对话与原文宽度" className="h-auto"
       primary={<div hidden={mode === "secondary"} className="agent-evidence-conversation">
         <div className="agent-evidence-thread">
-          <Message align="end" aria-label="你的提问">
+          <Message align="end" aria-label="你的提问" className="agent-evidence-user-message">
             <p className="agent-evidence-question text-read-body">梳理这份项目材料的重点，列出待确认事项。</p>
           </Message>
           <div className="agent-evidence-reply">
-            <Message author={<span className="agent-evidence-author">OLE Agent</span>}>
+            <Message aria-label="OLE Agent 的回复">
               {readable && <div className="agent-evidence-answer">
-                <h2 className="agent-evidence-answer-title">桌面端首期交付</h2>
-                {pages.map((page) => <p key={page}>{projectMaterial.pages[page].summary}{" "}{citation(page, "answer")}</p>)}
+                <p>
+                  <strong>首期聚焦桌面端核心流程</strong>，先统一通用交互，再接入各业务场景。{" "}{citation(3, "answer")}
+                </p>
+                <p>
+                  弱网下即使附件上传失败，也要保留已写的草稿。现在还需要确认的是<strong>默认用哪个快捷键发送</strong>。{" "}
+                  {citation(4, "answer")}
+                </p>
               </div>}
               <p ref={revokedStatus} role="status" aria-atomic="true" tabIndex={readable ? undefined : -1}
                 className={readable ? "sr-only" : "agent-evidence-focus text-read-body text-muted-foreground"}>
@@ -219,10 +223,12 @@ export default function AgentEvidenceSpecimen({ access }: { access: "readable" |
         </div>
         <Field className="agent-evidence-draft">
           <FieldLabel className="sr-only">后续跟进草稿</FieldLabel>
-          <Textarea unstyled rows={2} value={draft} placeholder="记下还要核对的问题…"
+          <Textarea unstyled rows={1} value={draft} placeholder="记下还要核对的问题…"
             className="agent-evidence-draft-input" data-agent-evidence-draft-text=""
             onChange={(event) => setDraft(event.currentTarget.value)} />
-          <FieldDescription className={draft.trim() ? "text-ui-meta" : "sr-only"}>仅本页暂存</FieldDescription>
+          <FieldDescription className={draft.trim() ? "agent-evidence-draft-description text-ui-meta" : "sr-only"}>
+            仅本页暂存
+          </FieldDescription>
         </Field>
       </div>}
       secondary={readable && surface && <section className="agent-evidence-surface" aria-label="证据工作面">

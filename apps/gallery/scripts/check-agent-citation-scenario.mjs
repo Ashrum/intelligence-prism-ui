@@ -16,16 +16,15 @@ const sourceId = "project-materials-pdf";
 const sourceFile = "项目材料.pdf";
 const materialVersion = "材料版本 1";
 const previewAction = "查看原文";
-const answerTitle = "桌面端首期交付";
 const answerParagraphs = [
-  "首期先跑通桌面端的核心流程，统一后的通用交互再用于各业务场景。",
-  "附件上传在弱网下失败时，要保留草稿并允许就地重试。默认发送快捷键仍待确认。",
+  { page: 3, body: "首期聚焦桌面端核心流程，先统一通用交互，再接入各业务场景。" },
+  { page: 4, body: "弱网下即使附件上传失败，也要保留已写的草稿。现在还需要确认的是默认用哪个快捷键发送。" },
 ];
 const artifactName = "项目核对清单";
 const reviewedItem = "首期交付聚焦桌面端核心链路。";
 const draftItem = "请确认首期是否只覆盖桌面端核心链路。";
 const protectedText = [
-  sourceId, sourceFile, materialVersion, answerTitle, ...answerParagraphs,
+  sourceId, sourceFile, materialVersion,
   ...Object.values(evidence).flatMap(({ heading, excerpt }) => [heading, excerpt]),
   "原文节选",
   artifactName, reviewedItem, draftItem,
@@ -35,6 +34,7 @@ const protectedText = [
 ];
 const draftValue = "我会核对首期范围和附件恢复，再写教研反馈。";
 const pageLabel = (number) => "第 " + number + " 页";
+const citationLabel = (number) => "查看" + pageLabel(number) + "证据";
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const text = (scope, value) => scope.getByText(value, { exact: true });
 const visible = (locator) => locator.waitFor({ state: "visible" });
@@ -224,7 +224,33 @@ async function verifyPreviewBounds(popup, trigger) {
   return { ...bounds, anchor, side, crossAxisOverlapPx };
 }
 
-async function verifyRevoked(page, { stage, presetGroup, work, draft, mode, popup, pointer }) {
+async function verifyReadableReply(page, reply) {
+  await visible(reply);
+  assert.equal(await reply.getByRole("heading").count(), 0, "The answer should open with its prose");
+  assert.equal(await text(reply, "OLE Agent").isVisible(), false, "The accessible reply label should not repeat as a visible byline");
+  const paragraphs = reply.locator("p").filter({ has: page.locator('[data-slot="ai-evidence-trigger"]') });
+  assert.equal(await paragraphs.count(), answerParagraphs.length, "Expected two cited response paragraphs");
+
+  const protectedCopy = [];
+  for (const [index, expected] of answerParagraphs.entries()) {
+    const paragraph = paragraphs.nth(index);
+    await visible(button(paragraph, citationLabel(expected.page)));
+    assert.equal(await paragraph.getByRole("button").count(), 1, "Each response paragraph should cite its own page");
+    const copy = await paragraph.evaluate((node) => {
+      const normalize = (value) => value.replace(/\s+/g, " ").trim();
+      const prose = node.cloneNode(true);
+      prose.querySelector('[data-slot="ai-evidence-trigger"]').remove();
+      return { visible: normalize(node.innerText), prose: normalize(prose.textContent) };
+    });
+    assert.equal(copy.prose, expected.body, "Unexpected response on cited page " + expected.page);
+    assert.ok(copy.visible.includes(expected.body), "The complete response should render in its cited paragraph");
+    const sentences = copy.prose.split("。").filter(Boolean);
+    protectedCopy.push(copy.visible, copy.prose, ...sentences);
+  }
+  return protectedCopy;
+}
+
+async function verifyRevoked(page, { stage, presetGroup, work, sources, draft, mode, popup, pointer, replyCopy }) {
   const revoke = button(presetGroup, "访问已撤回");
   if (mode === "工作面打开") await visible(work);
   else await work.waitFor({ state: "hidden" });
@@ -238,13 +264,14 @@ async function verifyRevoked(page, { stage, presetGroup, work, draft, mode, popu
   const notice = stage.getByRole("status").and(text(stage, "来源访问已撤回"));
   await visible(notice);
   await focused(page, notice);
-  await work.waitFor({ state: "hidden" });
+  await work.waitFor({ state: "detached" });
+  await stage.locator('[data-slot="ai-stage-artifact"]').waitFor({ state: "detached" });
   const portal = page.locator('[data-slot="ai-evidence-popover"]');
   await portal.waitFor({ state: "detached" });
   const material = page.locator("[data-evidence-source], [data-evidence-version], [data-evidence-page]");
   await material.first().waitFor({ state: "detached" });
   await stage.locator('[data-slot="ai-evidence-trigger"]').first().waitFor({ state: "detached" });
-  await stage.getByRole("region", { name: "来源", exact: true }).waitFor({ state: "hidden" });
+  await sources.waitFor({ state: "detached" });
   await visible(draft);
   assert.equal(await draft.inputValue(), draftValue, "Draft changed on permission revocation");
   const leaked = await page.locator("body").evaluate((root, expected) => {
@@ -254,7 +281,7 @@ async function verifyRevoked(page, { stage, presetGroup, work, draft, mode, popu
       Array.from(node.attributes, ({ value }) => normalize(value)));
     return expected.filter((value) => text.includes(value)
       || attributes.some((values) => values.some((attribute) => attribute.includes(value))));
-  }, protectedText);
+  }, [...protectedText, ...replyCopy]);
   assert.deepEqual(leaked, [], "Protected source or derivative remains in the DOM after revocation");
   return { mode, focus: await notice.innerText(), draftRetained: true, portalRemoved: true, protectedTextMatches: leaked };
 }
@@ -262,28 +289,28 @@ async function verifyRevoked(page, { stage, presetGroup, work, draft, mode, popu
 export async function verifyCitationScenario(page, stage, presetGroup, { hasTouch }) {
   const pointer = hasTouch ? "touch" : "pointer";
   const draft = stage.getByRole("textbox", { name: "后续跟进草稿", exact: true });
-  const sources = stage.getByRole("region", { name: "来源", exact: true });
-  const bodyTrigger = (number) => button(stage, "查看第 " + number + " 页证据");
+  const reply = stage.getByRole("article", { name: "OLE Agent 的回复", exact: true });
+  const sources = stage.getByRole("region", { name: "来源", exact: true, includeHidden: true });
+  const bodyTrigger = (number) => button(reply, citationLabel(number));
   const listTrigger = (number) => button(sources, pageLabel(number));
   const fileTrigger = button(sources, sourceFile);
-  const work = stage.getByRole("region", { name: "证据工作面", exact: true });
+  const work = stage.getByRole("region", { name: "证据工作面", exact: true, includeHidden: true });
   const workHeading = work.getByRole("heading", { name: sourceFile, exact: true });
   const workTabs = work.getByRole("tablist", { name: "工作面视图", exact: true });
   const original = workTabs.getByRole("tab", { name: "原文", exact: true });
   const checklist = workTabs.getByRole("tab", { name: artifactName, exact: true });
   const openWork = (popup, method) => activate(button(popup, previewAction), method);
+  const replyCopy = await verifyReadableReply(page, reply);
   const reopenAccess = async () => {
     await button(presetGroup, "可读").press("Enter");
     await visible(sources);
+    assert.deepEqual(await verifyReadableReply(page, reply), replyCopy, "The readable response changed after access was restored");
     assert.equal(await draft.inputValue(), draftValue, "Draft changed when access was restored");
   };
-  const revokeAccess = (mode, popup) => verifyRevoked(page, { stage, presetGroup, work, draft, mode, popup, pointer });
+  const revokeAccess = (mode, popup) => verifyRevoked(page, { stage, presetGroup, work, sources, draft, mode, popup, pointer, replyCopy });
   const pickOriginalPage = (number) => work.getByRole("tablist", { name: "原文页码", exact: true })
     .getByRole("tab", { name: pageLabel(number), exact: true });
 
-  await visible(text(stage, answerTitle));
-  const answer = (await stage.innerText()).replace(/\s+/g, " ");
-  for (const paragraph of answerParagraphs) assert.ok(answer.includes(paragraph), "Missing readable answer: " + paragraph);
   await visible(fileTrigger);
   assert.equal(await sources.locator('[data-slot="ai-evidence-trigger"]').count(), 2, "The file should expose two cited pages");
   const listedMaterial = await materialIdentity(sources.locator("[data-evidence-source]"), undefined, fileTrigger);
