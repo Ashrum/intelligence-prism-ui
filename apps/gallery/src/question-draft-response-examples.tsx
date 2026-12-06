@@ -114,7 +114,7 @@ function MatchingLists({ question }: { question: (typeof draftResponseQuestions)
       ].map(({ label, items }) => (
         <section key={label} className="min-w-0 space-y-2">
           <h4 className="text-ui-action font-semibold">{label}</h4>
-          <ol role="list" aria-label={label} className="grid gap-2 text-read-body">
+          <ol role="list" aria-label={label} className="question-body grid gap-2">
             {items.map(({ id, text }) => (
               <li key={id} className="flex min-w-0 gap-1.5 sm:gap-2">
                 <span className="shrink-0 font-mono text-muted-foreground">{id}.</span>
@@ -164,7 +164,7 @@ export function DraftResponsePreview({ question, showSolution }: { question: Dra
               {question.rubric.map(({ label, range, description }) => (
                 <div key={label} className="grid gap-0.5">
                   <dt className="text-ui-meta font-semibold tabular-nums">{label} · {range} 分</dt>
-                  <dd className="text-read-body wrap-anywhere">{description}</dd>
+                  <dd className="question-body wrap-anywhere">{description}</dd>
                 </div>
               ))}
             </dl>

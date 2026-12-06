@@ -521,6 +521,7 @@ const classroomQuestionExample: GalleryExample = {
     "apps/gallery/src/question-bank-examples.ts", "apps/gallery/src/question-bank-specimen.css", demo("question-bank-text"),
     demo("question-bank-basket"), demo("question-answer-figure"), demo("question-feedback"), demo("question-related-practice"),
     "apps/gallery/src/question-related-examples.ts", "apps/gallery/src/question-typography.css", "apps/gallery/src/question-answer-figure.css",
+    demo("question-parts"), "apps/gallery/src/question-probability-practice.ts",
     "apps/gallery/src/question-chemistry-examples.ts", demo("question-chemistry-text"), demo("question-structure-figure"),
     "apps/gallery/src/question-structure-figure.css", "apps/gallery/src/question-practice-client.ts", "apps/gallery/question-practice-preview.mjs",
     "apps/gallery/src/question-stem-practice-sets.ts", "apps/gallery/src/question-humanities-practice-sets.ts", demo("question-draft-response-examples"),

@@ -69,7 +69,7 @@ test("the default question bank shows seven subjects and preserves question acti
 
     await first.waitFor();
     assert.match(await subjectPicker.innerText(), /数学/);
-    assert.equal(await cards.count(), 2);
+    assert.equal(await cards.count(), 3);
     assert.equal(await toolbar.locator('[data-preset="bank"]').getAttribute("aria-pressed"), "true");
     await superscript.waitFor();
     assert.equal(await superscript.evaluate((element) => element.namespaceURI), "http://www.w3.org/1998/Math/MathML");
@@ -138,6 +138,40 @@ test("the default question bank shows seven subjects and preserves question acti
     await favorite(first).waitFor();
     await inBasket.click();
     await first.getByRole("button", { name: /^加入试题篮/, pressed: false }).waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test("the two-part probability question keeps its answers paired and counts once in the basket", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+  try {
+    await page.goto(new URL(`?view=specimen#${specimenId}`, base).href);
+    const bank = page.locator("[data-question-bank-specimen]");
+    const card = bank.locator('[data-question-id="q-nine-351"]');
+    const parts = (scope) => scope.getByRole("list", { name: "题目小问", exact: true }).getByRole("listitem");
+    const answers = (scope) => scope.getByRole("list", { name: "分问答案与解析" }).getByRole("listitem");
+    await parts(card).nth(1).getByText("不放回。", { exact: true }).waitFor();
+    assert.equal(await answers(card).count(), 0);
+    await card.getByRole("button", { name: /详情$/ }).click();
+    assert.match(await answers(card).nth(0).innerText(), /4\/9/);
+    assert.match(await answers(card).nth(1).innerText(), /1\/3/);
+    await card.getByRole("tab", { name: "题目档案" }).click();
+    await card.getByText("解答题，共 2 小问，整题计分").waitFor();
+    await card.getByRole("button", { name: /^加入试题篮：/ }).click();
+    await bank.getByRole("button", { name: /^试题篮/ }).click();
+    const basket = page.getByRole("dialog", { name: "试题篮", exact: true });
+    await basket.getByRole("status").filter({ hasText: "共 1 题 · 8 分" }).waitFor();
+    assert.equal(await parts(basket).count(), 2);
+    assert.equal(await answers(basket).count(), 0);
+    await basket.getByRole("button", { name: "关闭试题篮" }).click();
+    await card.getByRole("button", { name: /^变式题：/ }).click();
+    const dialog = page.getByRole("dialog", { name: "变式题", exact: true });
+    const candidate = dialog.locator("[data-related-question-id]").first();
+    await parts(candidate).nth(1).waitFor();
+    await candidate.getByRole("button", { name: "候选 1答案与解析" }).click();
+    assert.match(await answers(candidate).nth(0).innerText(), /9\/16/);
+    assert.match(await answers(candidate).nth(1).innerText(), /1\/2/);
   } finally {
     await page.close();
   }
@@ -705,7 +739,18 @@ test("revealing, concealing and changing a question keep the projected layers in
     await button("下一题").press("Enter");
     await stage.getByText(/应满足什么条件/).waitFor();
     await assertPromptOnly();
+    await button("下一题").click();
+    const subquestions = stage.getByRole("list", { name: "题目小问" });
+    await subquestions.getByText("不放回。", { exact: true }).waitFor();
     assert.ok(await button("下一题").isDisabled());
+    await assertPromptOnly();
+    await button("揭示答案").click();
+    await stage.getByRole("list", { name: "分问答案" }).getByText("4/9", { exact: true }).waitFor();
+    assert.equal(await stage.getByRole("list", { name: "分问解析" }).count(), 0);
+    await button("展开解析").click();
+    await stage.getByRole("list", { name: "分问解析" }).getByText(/共 6 种等可能的有序结果/).waitFor();
+    await button("上一题").click();
+    await assertPromptOnly();
     await button("上一题").press("Space");
     await stage.getByText(/两根之和是多少/).waitFor();
     await button("上一题").press("Space");

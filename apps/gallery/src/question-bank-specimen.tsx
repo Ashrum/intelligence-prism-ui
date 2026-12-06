@@ -7,6 +7,7 @@ import { Check, ChevronDown, GitBranch, MessageSquare, Plus, Repeat2, Star } fro
 import { GallerySelect } from "./gallery-select";
 import { bankQuestions, bankReadingParts, hasCompactNumericOptions, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { bankTextRenderer } from "./question-bank-text";
+import { QuestionParts } from "./question-parts";
 import { QuestionStructureFigure } from "./question-structure-figure";
 import { QuestionAnswerFigure } from "./question-answer-figure";
 import { QuestionBankBasket, sameQuestionVersion } from "./question-bank-basket";
@@ -36,9 +37,10 @@ function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderT
       </TabsList>
       <TabsPanel value="answer" className="min-w-0">
         <div className="question-solution-layout" data-with-figure={question.answerFigure ? true : undefined}>
+          {question.parts ? <QuestionParts parts={question.parts} display="solution" format={renderText} /> :
           <dl className="question-bank-specimen__solution grid min-w-0 content-start gap-3">
             <div className="question-bank-specimen__answer grid min-w-0 gap-x-4 gap-y-1 rounded-lg bg-success px-3.5 py-2.5 text-success-foreground">
-              <dt className="text-ui-meta font-medium text-success-foreground">参考答案</dt>
+              <dt className="text-ui-meta text-success-foreground">参考答案</dt>
               <dd className="question-answer-value min-w-0 whitespace-pre-wrap wrap-anywhere">
                 {answerOption ? (
                   <span className="flex min-w-0 items-baseline gap-3">
@@ -52,7 +54,7 @@ function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderT
               <dt className="text-ui-meta text-muted-foreground">解析</dt>
               <dd className="question-explanation whitespace-pre-wrap wrap-anywhere">{renderText(question.explanation)}</dd>
             </div>
-          </dl>
+          </dl>}
           {question.answerFigure && <QuestionAnswerFigure figure={question.answerFigure} />}
         </div>
       </TabsPanel>
@@ -69,7 +71,7 @@ function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderT
           <span className="text-success-text">可用</span>
         </div>
         <dl className="question-bank-specimen__facts">
-          <div><dt>题型与结构</dt><dd>{question.kind}{question.options && `，${question.options.length} 个选项`}</dd></div>
+          <div><dt>题型与结构</dt><dd>{question.kind}{question.parts && `，共 ${question.parts.length} 小问，整题计分`}{question.options && `，${question.options.length} 个选项`}</dd></div>
           <div><dt>来源</dt><dd>{question.source}</dd></div>
           <div><dt>题目名称</dt><dd>{question.title}</dd></div>
           <div><dt>本地反馈</dt><dd><Button size="sm" variant="link" className="h-auto p-0"
@@ -114,6 +116,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className="question-bank-specimen__kind font-semibold whitespace-nowrap">{question.kind}</span>
+            {question.parts && <span className="whitespace-nowrap">{question.parts.length} 小问</span>}
           </div>
           <div className="question-bank-specimen__metadata flex shrink-0 items-center gap-2.5 whitespace-nowrap sm:gap-4">
             <span>{question.difficulty}</span>
@@ -121,13 +124,14 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
           </div>
           <span className="question-bank-specimen__topic min-w-0 wrap-anywhere">{question.knowledge}</span>
         </header>
-        <div className="question-bank-specimen__copy min-w-0 text-read-body text-foreground">
+        <div className="question-bank-specimen__copy question-body min-w-0 text-foreground">
           <p lang={bodyLanguage} className="question-prompt question-bank-specimen__stem whitespace-pre-wrap wrap-anywhere">{renderText(prompt)}</p>
           {passage && <p lang={bodyLanguage} data-question-material=""
             className="question-reading question-bank-specimen__material mt-2 border-s-2 border-border py-0.5 ps-3 whitespace-pre-wrap wrap-anywhere">
             {renderText(passage)}
           </p>}
           {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
+          {question.parts && <div className="mt-2"><QuestionParts parts={question.parts} display="stem" format={renderText} /></div>}
           {question.options && (
             <ol aria-label="题目选项（只读）" data-compact={compactOptions || undefined}
               className="question-bank-specimen__options mt-2.5 grid list-none gap-x-5 gap-y-1.5">

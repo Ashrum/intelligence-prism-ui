@@ -4,6 +4,7 @@ import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { bankQuestions, bankReadingParts, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { GallerySelect } from "./gallery-select";
 import { bankTextRenderer } from "./question-bank-text";
+import { QuestionParts } from "./question-parts";
 import { QuestionStructureFigure } from "./question-structure-figure";
 import { QuestionAnswerFigure } from "./question-answer-figure";
 import "./question-typography.css";
@@ -36,7 +37,7 @@ const secondMathQuestion = {
   answer: "B",
   explanation: "x−2=±5，得 x=7 或 −3，两根和为4。因此选B。",
 };
-type ProjectionQuestion = Pick<BankQuestion, "id" | "subject" | "kind" | "stem" | "points" | "options" | "answer" | "explanation" | "promptStartsAt" | "answerFigure" | "diagram">;
+type ProjectionQuestion = Pick<BankQuestion, "id" | "subject" | "kind" | "stem" | "parts" | "points" | "options" | "answer" | "explanation" | "promptStartsAt" | "answerFigure" | "diagram">;
 const projectionQuestions = bankQuestions.flatMap<ProjectionQuestion>((question) =>
   question.id === "q-nine-001" ? [question, secondMathQuestion] : [question]);
 
@@ -93,6 +94,7 @@ function ClassroomReview() {
         {passage && <p lang={subject === "英语" ? "en" : undefined}
           className="max-w-prose border-s-2 border-[var(--ole-accent-blue-ui)] ps-4 text-read-body">{formatText(passage)}</p>}
         {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
+        {question.parts && <div className="text-read-body"><QuestionParts parts={question.parts} display="stem" format={formatText} /></div>}
       </CardHeader>
       <CardPanel className="px-5 sm:px-8">
         {question.options && <ul role="list" aria-label="选项" className="grid grid-cols-2 gap-x-6 gap-y-2 text-read-body tabular-nums">
@@ -112,16 +114,18 @@ function ClassroomReview() {
               {answerVisible && (
                 <section className="space-y-1">
                   <h4 className="text-ui-action text-muted-foreground">标准答案</h4>
+                  {question.parts ? <QuestionParts parts={question.parts} display="answer" format={formatText} /> :
                   <p className="question-answer-value tabular-nums">
                     {formatText(question.options ? `${question.answer}. ${question.options.find((option) => option.id === question.answer)?.content}` : question.answer)}
-                  </p>
+                  </p>}
                 </section>
               )}
               <div id={explanationId} hidden={!explanationVisible}>
                 {explanationVisible && (
                   <section className="space-y-1">
                     <h4 className="text-ui-action text-muted-foreground">答案解析</h4>
-                    <p className="question-explanation">{formatText(question.explanation)}</p>
+                    {question.parts ? <QuestionParts parts={question.parts} display="explanation" format={formatText} />
+                      : <p className="question-explanation">{formatText(question.explanation)}</p>}
                   </section>
                 )}
               </div>

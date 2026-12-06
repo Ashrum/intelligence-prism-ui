@@ -2,10 +2,11 @@ import type { BankQuestion } from "./question-bank-examples";
 import { chemistryPractice, chemistryMorePractice } from "./question-chemistry-examples.ts";
 import { humanitiesMorePractice } from "./question-humanities-practice-sets.ts";
 import { stemMorePractice } from "./question-stem-practice-sets.ts";
+import { probabilityPractice } from "./question-probability-practice.ts";
 
 export type RelatedPracticeMode = "derived" | "variant";
 
-export type PracticeContent = Pick<BankQuestion, "stem" | "answer" | "explanation" | "options" | "promptStartsAt" | "diagram"> & {
+export type PracticeContent = Pick<BankQuestion, "stem" | "parts" | "answer" | "explanation" | "options" | "promptStartsAt" | "diagram"> & {
   teachingUse: string;
   title?: string;
   knowledge?: string;
@@ -18,6 +19,7 @@ export type PracticeContent = Pick<BankQuestion, "stem" | "answer" | "explanatio
 // See src/mocks/workspace/{math-nine,high-school}-seed-variants.ts and seed-variant-authoring.ts.
 const practiceByOriginal: Partial<Record<string, Record<RelatedPracticeMode, PracticeContent>>> = {
   ...chemistryPractice,
+  "q-nine-351": { variant: probabilityPractice.variant[0]!, derived: probabilityPractice.derived[0]! },
   "q-nine-001": {
     variant: {
       workbenchId: "q-nine-001-w142-5",
@@ -196,6 +198,7 @@ const practiceByOriginal: Partial<Record<string, Record<RelatedPracticeMode, Pra
 
 const moreByOriginal: Partial<Record<string, Record<RelatedPracticeMode, readonly PracticeContent[]>>> = {
   ...chemistryMorePractice, ...stemMorePractice, ...humanitiesMorePractice,
+  "q-nine-351": { variant: probabilityPractice.variant.slice(1), derived: probabilityPractice.derived.slice(1) },
 };
 
 // The Gallery serves each simulated response independently so requests can be cancelled or retried.

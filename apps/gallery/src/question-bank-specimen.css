@@ -41,12 +41,11 @@
 }
 
 .question-bank-specimen__stem {
-  max-inline-size: 34em;
-  text-wrap: pretty;
+  max-inline-size: 46rem;
 }
 
 .question-bank-specimen__material {
-  max-inline-size: 37rem;
+  max-inline-size: 42rem;
   text-wrap: pretty;
 }
 
@@ -118,6 +117,9 @@
 .question-bank-specimen__tab {
   flex: 0 1 auto;
   min-inline-size: 0;
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  font-weight: var(--ole-typography-scale-ui-control-font-weight);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
 }
 
 .question-bank-specimen__details {
@@ -131,6 +133,10 @@
 .question-bank-specimen__answer {
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: baseline;
+}
+
+.question-bank-specimen__answer dt {
+  font-weight: var(--ole-typography-scale-metadata-font-weight);
 }
 
 .question-bank-specimen__facts {
@@ -154,8 +160,9 @@
 .question-bank-specimen__facts dd {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: var(--ole-typography-scale-reading-body-font-size);
-  line-height: var(--ole-typography-scale-reading-body-line-height);
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  font-weight: var(--ole-typography-scale-ui-control-font-weight);
+  line-height: calc(var(--ole-typography-scale-ui-control-line-height) + var(--ole-spacing-2));
 }
 
 @container question-bank-card (min-width: 15rem) {
@@ -193,6 +200,7 @@
   .question-bank-specimen__tab {
     padding-inline: .375rem;
     font-size: var(--ole-typography-scale-metadata-font-size);
+    line-height: var(--ole-typography-scale-metadata-line-height);
   }
 
   .question-bank-specimen__facts > div,

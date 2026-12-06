@@ -6,7 +6,7 @@ const kindByResponse = { single: "单选题", fill: "填空题", long: "解答�
 
 function practiceQuestion(original: BankQuestion, mode: RelatedPracticeMode, content: PracticeContent, index: number) {
   const { workbenchId, teachingUse, response = original.response, title = original.title, knowledge = original.knowledge,
-    stem, promptStartsAt, options, answer, explanation } = content;
+    stem, parts, promptStartsAt, options, answer, explanation } = content;
   const question: BankQuestion = {
     id: workbenchId ?? `gallery-${original.id}-${original.version}-${mode}${index === 0 ? "" : `-${index + 1}`}`,
     version: "v1",
@@ -20,6 +20,7 @@ function practiceQuestion(original: BankQuestion, mode: RelatedPracticeMode, con
     knowledge,
     response,
     stem,
+    parts,
     promptStartsAt,
     diagram: content.diagram,
     options,

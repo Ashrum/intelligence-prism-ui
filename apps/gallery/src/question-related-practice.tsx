@@ -7,6 +7,7 @@ import { AiTaskStateChip } from "@ole/ui/ai";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { bankReadingParts, hasCompactNumericOptions, type BankQuestion } from "./question-bank-examples";
 import { bankTextRenderer } from "./question-bank-text";
+import { QuestionParts } from "./question-parts";
 import { loadPracticeGroup, type PracticeCandidate } from "./question-practice-client";
 import type { RelatedPracticeMode } from "./question-related-examples";
 import { QuestionStructureFigure } from "./question-structure-figure";
@@ -37,13 +38,14 @@ function PracticeItem({ candidate, number, added, onToggleBasket }: {
           {added ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}{added ? "已加入" : "加入试题篮"}
         </Button>
       </div>
-      <p lang={lang} className="whitespace-pre-wrap wrap-anywhere text-read-body font-medium">{format(prompt)}</p>
+      <p lang={lang} className="question-prompt whitespace-pre-wrap wrap-anywhere">{format(prompt)}</p>
       {passage && <p lang={lang} className="question-reading border-s-2 border-border ps-3 whitespace-pre-wrap wrap-anywhere">{format(passage)}</p>}
       {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
+      {question.parts && <div className="question-body"><QuestionParts parts={question.parts} display="stem" format={format} /></div>}
       {question.options && <ol aria-label="题目选项" className={hasCompactNumericOptions(question)
         ? "grid max-w-sm grid-cols-2 gap-x-4 gap-y-1 @min-[23rem]:grid-cols-4"
         : "grid grid-cols-1 gap-x-4 gap-y-1 @min-[28rem]:grid-cols-2"}>
-        {question.options.map(({ id, content }) => <li key={id} className="flex items-baseline gap-2 wrap-anywhere text-ui-body">
+        {question.options.map(({ id, content }) => <li key={id} className="question-body flex items-baseline gap-2 wrap-anywhere">
           <span className="font-mono text-ui-meta text-muted-foreground">{id}</span><span lang={lang}>{format(content)}</span>
         </li>)}
       </ol>}
@@ -54,10 +56,11 @@ function PracticeItem({ candidate, number, added, onToggleBasket }: {
         </CollapsibleTrigger>
         <CollapsiblePanel>
           <dl className="mt-1 grid min-w-0 gap-2 rounded-lg bg-muted/50 px-3 py-2">
-            <div><dt className="text-ui-meta text-muted-foreground">参考答案</dt>
+            {question.parts ? <div><dt className="sr-only">分问讲解</dt><dd><QuestionParts parts={question.parts} display="solution" format={format} /></dd></div>
+            : <><div><dt className="text-ui-meta text-muted-foreground">参考答案</dt>
               <dd className="question-answer-value wrap-anywhere">{option ? <><span className="me-2 font-mono">{option.id}</span>{format(option.content)}</> : format(question.answer)}</dd></div>
-            <div><dt className="text-ui-meta text-muted-foreground">解析</dt><dd className="question-explanation wrap-anywhere">{format(question.explanation)}</dd></div>
-            <div><dt className="text-ui-meta text-muted-foreground">教学用法</dt><dd className="text-ui-body">{teachingUse}</dd></div>
+            <div><dt className="text-ui-meta text-muted-foreground">解析</dt><dd className="question-explanation wrap-anywhere">{format(question.explanation)}</dd></div></>}
+            <div><dt className="text-ui-meta text-muted-foreground">教学用法</dt><dd className="question-body">{teachingUse}</dd></div>
             <div className="text-ui-meta text-muted-foreground"><dt>练习来源</dt><dd>{question.source} · <span className="wrap-anywhere font-mono">{question.id} · {question.version}</span></dd></div>
           </dl>
         </CollapsiblePanel>

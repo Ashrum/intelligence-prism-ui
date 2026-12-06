@@ -171,7 +171,7 @@ function QuestionPreview({ question, viewer }: { question: PreviewQuestion; view
     <div className="grid min-w-0 gap-5">
       <p className="question-prompt">{question.stem}</p>
       <ol role="list" aria-label="选项"
-        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-1 rounded-lg bg-muted p-2 text-read-body">
+        className="question-body grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-1 rounded-lg bg-muted p-2">
         {question.options.map(({ id, content }) => {
           const correct = showSolution && question.answerIds.includes(id);
           return (

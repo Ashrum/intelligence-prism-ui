@@ -2,6 +2,8 @@ import { horizontalForcesAnswerFigure, quadraticCoefficientAnswerFigure, type Qu
 import { chemistryQuestions } from './question-chemistry-examples'
 import type { QuestionStructureDiagram } from './question-structure-figure'
 
+export type BankQuestionPart = { stem: string; answer: string; explanation: string }
+
 export type BankQuestion = {
   id: string
   version: string
@@ -10,6 +12,7 @@ export type BankQuestion = {
   kind: string
   response: 'single' | 'fill' | 'long'
   stem: string
+  parts?: readonly BankQuestionPart[]
   diagram?: QuestionStructureDiagram
   promptStartsAt?: string
   points: number
@@ -66,6 +69,28 @@ export const bankQuestions: readonly BankQuestion[] = [
     chapter: '21.1 一元二次方程',
     answer: 'm≠2',
     explanation: '二次项系数不能为零，所以 m−2≠0。',
+  },
+  // math-nine-expansion-probability.ts, lesson(347, '25.2'), n=2, fifth entry.
+  // The source is one long-answer record. Its two numbered conditions share the score.
+  {
+    id: 'q-nine-351',
+    version: 'v1',
+    subject: '数学',
+    title: '不同试验不混用分母',
+    kind: '解答题',
+    response: 'long',
+    stem: '袋中有 2 个红球和 1 个蓝球，球仅颜色不同。比较随机抽两次均为红球的概率。',
+    parts: [
+      { stem: '每次放回搅匀。', answer: '4/9', explanation: '给各球编号。有放回时，两次各有 3 种可能，共 9 种等可能的有序结果，其中两次均为红球的有 4 种。' },
+      { stem: '不放回。', answer: '1/3', explanation: '不放回时，第一次有 3 种可能，第二次只剩 2 种，共 6 种等可能的有序结果。两次均为红球的有 2 种，概率为 2/6，即 1/3。' },
+    ],
+    points: 8,
+    difficulty: '提升',
+    source: '本校数学教研组',
+    knowledge: '列表法与树状图法',
+    chapter: '25.2 用列举法求概率',
+    answer: '（1）4/9；（2）1/3。',
+    explanation: '给各球编号。有放回共有 9 种等可能有序结果，红红有 4 种；不放回共有 6 种，红红有 2 种。分别相除得到两概率。',
   },
   // src/mocks/workspace/high-school-subjects.ts:29
   {

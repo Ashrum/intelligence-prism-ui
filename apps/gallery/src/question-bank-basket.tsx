@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, useBasketDrawer } from "@ole/ui";
 import { bankReadingParts, type BankQuestion } from "./question-bank-examples";
 import { bankTextRenderer } from "./question-bank-text";
+import { QuestionParts } from "./question-parts";
 import { QuestionStructureFigure } from "./question-structure-figure";
 
 type BasketProps = { items: readonly BankQuestion[]; onRemove: (question: BankQuestion) => void };
@@ -44,9 +45,10 @@ function BasketContents({ items, onRemove }: BasketProps) {
                   onRemove(item);
                 }}>移出</Button>
               </div>
-              <p className="wrap-anywhere text-read-body" lang={language}>{format(prompt)}</p>
+              <p className="question-body wrap-anywhere" lang={language}>{format(prompt)}</p>
               {passage && <p className="question-reading wrap-anywhere border-s-2 border-border ps-2" lang={language}>{format(passage)}</p>}
               {item.diagram && <QuestionStructureFigure diagram={item.diagram} />}
+              {item.parts && <div className="question-body"><QuestionParts parts={item.parts} display="stem" format={format} /></div>}
               <span className="wrap-anywhere font-mono text-ui-meta text-muted-foreground">{item.id} · {item.version}</span>
             </li>;
           })}

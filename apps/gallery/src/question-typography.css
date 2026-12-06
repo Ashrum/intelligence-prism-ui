@@ -1,27 +1,39 @@
+.question-body,
+.question-prompt,
+.question-reading,
+.question-explanation,
+.question-answer-value {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  font-weight: var(--ole-typography-scale-ui-control-font-weight);
+  line-height: calc(var(--ole-typography-scale-ui-control-line-height) + var(--ole-spacing-2));
+}
+
 .question-prompt {
-  font-size: var(--ole-typography-scale-section-title-font-size);
-  font-weight: var(--ole-typography-scale-section-title-font-weight);
-  line-height: var(--ole-typography-scale-section-title-line-height);
   color: var(--ole-text-primary);
   text-wrap: pretty;
 }
 
 .question-reading,
-.question-explanation,
+.question-explanation {
+  color: var(--ole-text-secondary);
+  max-inline-size: 72ch;
+}
+
 .question-answer-value {
+  color: var(--ole-feedback-success-subtle-fg);
+}
+
+[data-classroom-question-specimen] :is(.question-answer-value, .question-explanation) {
   font-size: var(--ole-typography-scale-reading-body-font-size);
   line-height: var(--ole-typography-scale-reading-body-line-height);
 }
 
-.question-reading,
-.question-explanation {
-  color: var(--ole-text-secondary);
-  max-inline-size: 66ch;
+[data-classroom-question-specimen] .question-answer-value {
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
 }
 
-.question-answer-value {
-  font-weight: var(--ole-typography-scale-section-title-font-weight);
-  color: var(--ole-feedback-success-subtle-fg);
+[data-classroom-question-specimen] .question-explanation {
+  max-inline-size: 66ch;
 }
 
 .question-solution-container {
