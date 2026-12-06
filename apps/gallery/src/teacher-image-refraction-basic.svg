@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <title>光从空气射入玻璃，基础示意图</title>
+  <!-- I = (320,178). The ray directions have angles to the normal of 45° and
+       asin(sin(45°)/1.50) ≈ 28.13°, with both directions pointing downwards. -->
+  <defs>
+    <marker id="ray-arrow" viewBox="0 0 14 14" markerWidth="14" markerHeight="14"
+      markerUnits="userSpaceOnUse" refX="10" refY="7" orient="auto">
+      <path d="M0 0 14 7 0 14Z" fill="#1855b6"/>
+    </marker>
+  </defs>
+  <path fill="#ffffff" d="M0 0h640v360H0z"/>
+  <path fill="#eaf2ff" d="M0 178h640v182H0z"/>
+  <path d="M0 178H640" stroke="#879fbd" stroke-width="2"/>
+  <path d="M320 38V322" stroke="#62738a" stroke-width="2" stroke-dasharray="6 6"/>
+  <g fill="none" stroke="#1855b6" stroke-width="4" stroke-linecap="round" marker-mid="url(#ray-arrow)">
+    <path d="M198 56 253 111 320 178"/>
+    <path d="M320 178 366.50 265 395.90 320"/>
+  </g>
+  <circle cx="320" cy="178" r="4" fill="#1855b6"/>
+  <g fill="#243c5d" font-family="system-ui, sans-serif" font-weight="600" font-size="27">
+    <text x="42" y="70">空气</text>
+    <text x="42" y="231">玻璃</text>
+  </g>
+  <g fill="#243c5d" font-family="system-ui, sans-serif" font-size="24">
+    <text x="343" y="56">法线</text>
+    <text x="145" y="132">入射光线</text>
+    <text x="399" y="276">折射光线</text>
+  </g>
+</svg>

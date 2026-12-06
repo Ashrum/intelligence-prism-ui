@@ -554,10 +554,41 @@ const classroomQuestionExample: GalleryExample = {
   extension: "题库使用工作台自带的跨学科样题。新建预览另外展示草稿和材料小问。收藏、入篮和讲评操作仅在当前样例内生效。",
 };
 
+const gradingWorkbench = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading";
+const dotsSources = [demo("teacher-activity-dots"), "apps/gallery/src/teacher-activity-dots.css", "apps/gallery/src/teacher-dots-assets/SOURCE.md"];
+const scanSources = [demo("teacher-other-scan-tasks"), "apps/gallery/src/teacher-scan-model.ts", "apps/gallery/src/teacher-scan-specimen.css", "apps/gallery/src/teacher-media-motion.css", ...dotsSources];
+const teacherMediaExamples: GalleryExample[] = [
+  { id: "student-scan", label: "学生答卷扫描卡", sample: demo("teacher-scan-specimen"), href: "./#student-scan",
+    exports: specimenProfiles["student-scan"]!.components, implementation: scanSources,
+    action: "在固定座号上接收正反面，打开学生原卷，核对缺页并补扫。", states: "待收、已收、缺背面、补扫和解析核对。",
+    hosts: [{ label: "智能批阅 · 学生试卷", href: `${gradingWorkbench}/SmartGradingReceive.tsx` }],
+    history: [{ label: "Dots Engine · Scan Bar", href: "https://dotsengine.dev/r/scan-bar.json" }],
+    related: [{ label: "查看顶部批阅任务监控器", href: "?view=specimen&group=education#grading-monitor" }],
+    recipes: coss("card", "badge", "button"), extension: "合成班级使用本地扫描样张，收卷与顶部监控共享回执。" },
+  { id: "grading-monitor", label: "批阅任务监控器", sample: demo("teacher-scan-specimen"), href: "./#grading-monitor",
+    exports: specimenProfiles["grading-monitor"]!.components, implementation: scanSources,
+    action: "查看扫描、试卷解析与 AI 批阅进度，从任务摘要定位到需要核对的卷面。", states: "连续扫描、待核对、边收边批和完成。",
+    hosts: [{ label: "工作台首页 · 任务监控", href: `${gradingWorkbench}/next/GradingHomeNext.tsx#L189` },
+      { label: "扫描状态", href: `${gradingWorkbench}/next/GradingScanStatus.tsx` },
+      { label: "批阅进度", href: `${gradingWorkbench}/next/GradingWorkOverview.tsx` }],
+    history: [{ label: "Dots Engine · Radar Circle", href: "https://dotsengine.dev/r/radar-circle.json" }],
+    related: [{ label: "查看学生答卷扫描卡", href: "?view=specimen&group=education#student-scan" }],
+    recipes: coss("progress", "popover"), extension: "各环节使用各自的进度单位。样例用本地回执演示扫描与批阅并行。" },
+  { id: "teaching-image", label: "教学配图生成", sample: demo("teacher-image-specimen"), href: "./#teaching-image",
+    exports: specimenProfiles["teaching-image"]!.components, aiExports: ["AiTaskStateChip", "AiStateChip"],
+    action: "生成折射示意图，在原图可用时查看新版本，确认采用或从失败状态重试。", states: "首次生成、生成中、候选就绪、失败重试与采用版本。",
+    implementation: ["apps/gallery/src/teacher-image-specimen.css", "apps/gallery/src/teacher-media-motion.css",
+      "apps/gallery/src/teacher-image-refraction-basic.svg", "apps/gallery/src/teacher-image-refraction-angles.svg",
+      shared("ai/task-state-chip"), "packages/ui/styles/ai-task-state-chip.css", ...dotsSources],
+    history: [{ label: "Dots Engine · Orbit Circle", href: "https://dotsengine.dev/r/orbit-circle.json" }],
+    recipes: coss("card", "dialog"), related: [{ label: "题库题卡与变式生成", href: "?view=specimen&group=education#classroom-question" }],
+    extension: "画廊模拟生成，预览本地教学插图。采用动作仅更新本次样例。" },
+];
+
 export const galleryGroups: GalleryGroup[] = [
   ...teacherActionGroups.map((group) => ({
     ...group,
-    examples: group.label === "题目与工作面" ? [...group.examples, classroomQuestionExample] : group.examples,
+    examples: group.label === "题目与工作面" ? [...group.examples, classroomQuestionExample, ...teacherMediaExamples] : group.examples,
     fixture: true,
     collection: "教师动作",
   })),

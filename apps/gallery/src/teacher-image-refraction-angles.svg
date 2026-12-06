@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <title>光从空气射入玻璃，入射角与折射角标注图</title>
+  <!-- I = (320,178). The angle arcs are centered on I and run from each
+       ray to the corresponding half of the normal. n(air) = 1, n(glass) = 1.50. -->
+  <defs>
+    <marker id="ray-arrow" viewBox="0 0 14 14" markerWidth="14" markerHeight="14"
+      markerUnits="userSpaceOnUse" refX="10" refY="7" orient="auto">
+      <path d="M0 0 14 7 0 14Z" fill="#1855b6"/>
+    </marker>
+  </defs>
+  <path fill="#ffffff" d="M0 0h640v360H0z"/>
+  <path fill="#eaf2ff" d="M0 178h640v182H0z"/>
+  <path d="M0 178H640" stroke="#879fbd" stroke-width="2"/>
+  <path d="M320 38V322" stroke="#62738a" stroke-width="2" stroke-dasharray="6 6"/>
+  <g fill="none" stroke="#98531a" stroke-width="2.25" stroke-linecap="round">
+    <path d="M278.99 136.99A58 58 0 0 1 320 120"/>
+    <path d="M348.28 230.92A60 60 0 0 1 320 238"/>
+    <path d="M304 109 298 123M345 249 337 236"/>
+  </g>
+  <g fill="none" stroke="#1855b6" stroke-width="4" stroke-linecap="round" marker-mid="url(#ray-arrow)">
+    <path d="M198 56 253 111 320 178"/>
+    <path d="M320 178 366.50 265 395.90 320"/>
+  </g>
+  <circle cx="320" cy="178" r="4" fill="#1855b6"/>
+  <g fill="#243c5d" font-family="system-ui, sans-serif" font-weight="600" font-size="27">
+    <text x="42" y="70">空气</text>
+    <text x="42" y="231">玻璃</text>
+  </g>
+  <g fill="#243c5d" font-family="system-ui, sans-serif" font-size="24">
+    <text x="343" y="56">法线</text>
+    <text x="145" y="132">入射光线</text>
+    <text x="399" y="276">折射光线</text>
+    <text x="42" y="101">n ≈ 1.00</text>
+    <text x="42" y="262">n = 1.50</text>
+  </g>
+  <g fill="#804411" font-family="system-ui, sans-serif" font-weight="600" font-size="28">
+    <text x="306" y="101" text-anchor="end">45°</text>
+    <text x="361" y="243">≈ 28°</text>
+  </g>
+</svg>

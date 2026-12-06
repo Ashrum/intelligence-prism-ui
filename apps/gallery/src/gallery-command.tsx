@@ -3,7 +3,7 @@ import {
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
 import { AppWindow, AtSign, BadgeCheck, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
-import { Bell, Bookmark, CircleDot, FormInput, Inbox, Info, ListMinus, ListTree, PanelLeft, Palette, Ruler, ShoppingBasket, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { Activity, Bell, Bookmark, CircleDot, FileImage, FormInput, Inbox, Info, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShoppingBasket, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
 import { directoryShortLabels } from "./gallery-directory-labels";
@@ -38,6 +38,7 @@ const featuredIcons = {
   controls: GroupIcon, "ai-question-basket": ShoppingBasket, reminders: Bell, toolbar: PanelLeft,
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList, "classroom-question": ClipboardList,
   list: ListChecks,
+  "student-scan": Scan, "grading-monitor": Activity, "teaching-image": FileImage,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
   navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
   input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,

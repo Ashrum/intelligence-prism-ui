@@ -7,7 +7,28 @@ export interface SpecimenProfile {
   inlineDebug: boolean;
 }
 
+const scanComponents = [
+  "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
+  "AlertDialogPopup", "AlertDialogTitle", "Badge", "Button", "Card", "Dialog", "DialogClose",
+  "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle",
+  "Drawer", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
+  "DrawerPopup", "DrawerTitle", "PaperStage", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
+  "Progress", "ProgressIndicator", "ProgressTrack",
+];
+
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "student-scan": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: scanComponents,
+  },
+  "grading-monitor": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: scanComponents,
+  },
+  "teaching-image": {
+    layout: "reading", stageMode: "auto", inlineDebug: false,
+    components: ["Card", "CardTitle", "CardHeader", "CardDescription", "CardFooter", "CardPanel", "Button", "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger"],
+  },
   field: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Field", "FieldLabel", "FieldDescription", "FieldError", "Input", "Textarea", "Button", "Card"],

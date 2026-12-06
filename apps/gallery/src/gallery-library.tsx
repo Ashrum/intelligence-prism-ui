@@ -17,6 +17,8 @@ import { EmptyMiniature } from "./empty-specimen";
 import { FieldMiniature } from "./field-specimen";
 import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
+import scanCover from "./teacher-scan-assets/student-01-front.jpg";
+import refractionFigure from "./teacher-image-refraction-angles.svg?no-inline";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
@@ -448,6 +450,36 @@ function ExportRetryMiniature() {
   </div>;
 }
 
+function StudentScanMiniature() {
+  return <div className="flex items-stretch gap-2 text-left">
+    <div className="w-20 rounded-lg border border-border bg-card px-2 py-1.5 text-card-foreground">
+      <img src={scanCover} loading="lazy" alt="" className="mx-auto h-16 w-auto border border-border object-contain" />
+      <p className="mt-1 text-ui-meta">01 · 已收</p>
+    </div>
+    <div className="w-20 rounded-lg border border-dashed border-border bg-muted px-2 py-1.5 text-muted-foreground">
+      <div className="grid h-16 place-items-center"><Scan size={18} /></div>
+      <p className="mt-1 text-ui-meta">02 · 待收</p>
+    </div>
+  </div>;
+}
+
+function GradingMonitorMiniature() {
+  return <Card className="grid w-56 gap-2 px-3 py-2.5 text-left">
+    <p className="text-ui-hint font-medium">任务监控</p>
+    {([["扫描收卷", 7, 12], ["AI 批阅", 3, 7]] as const).map(([label, current, total]) =>
+      <Progress key={label} value={current} max={total}>
+        <div className="flex justify-between text-ui-meta"><ProgressLabel>{label}</ProgressLabel><span className="tabular-nums">{current} / {total}</span></div>
+        <ProgressTrack><ProgressIndicator /></ProgressTrack>
+      </Progress>)}
+  </Card>;
+}
+
+function TeachingImageMiniature() {
+  return <div data-ole-context="paperForcedLight" className="overflow-hidden rounded-lg border border-border bg-background">
+    <img src={refractionFigure} width={174} height={98} alt="" loading="lazy" />
+  </div>;
+}
+
 function ClassroomQuestionMiniature() {
   return <Card className="w-full max-w-72 gap-2 rounded-xl p-3.5 text-left">
     <p className="flex items-center gap-2 text-ui-meta text-muted-foreground">
@@ -480,6 +512,9 @@ const featuredPreviews = {
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
+  "student-scan": { Icon: Scan, Miniature: StudentScanMiniature },
+  "grading-monitor": { Icon: ListChecks, Miniature: GradingMonitorMiniature },
+  "teaching-image": { Icon: FileImage, Miniature: TeachingImageMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },

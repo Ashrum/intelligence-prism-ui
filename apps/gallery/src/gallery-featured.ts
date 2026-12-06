@@ -296,6 +296,18 @@ export const featuredSpecimens = ([
     description: "查看批阅待办和处理进度，也可切换到试卷资源，筛选试卷并入篮。",
     api: "@ole/ui · Collapsible + FilterSummaryList",
   },
+  {
+    id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",
+    description: "查看学生卷面如何在名单原位显现，核对缺页并补扫。", api: "@ole/ui · Card + Badge",
+  },
+  {
+    id: "education", canonicalId: "grading-monitor", title: "批阅任务监控器",
+    description: "同时查看扫描、解析和批阅进度，定位需要教师核对的答卷。", api: "@ole/ui · Progress + Popover",
+  },
+  {
+    id: "education", canonicalId: "teaching-image", title: "教学配图生成",
+    description: "为光的折射生成教学配图，预览候选版本并选择要采用的图。", api: "@ole/ui/ai · AiStateChip / AiTaskStateChip",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId & keyof typeof galleryNumbers;

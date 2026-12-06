@@ -405,6 +405,9 @@ function DataDisplayContent() {
 }
 
 const ClassroomQuestionSpecimen = lazy(() => import("./classroom-question-specimen"));
+const TeacherScanSpecimen = lazy(() => import("./teacher-scan-specimen"));
+const TeacherMonitorSpecimen = lazy(async () => ({ default: (await import("./teacher-scan-specimen")).TeacherMonitorSpecimen }));
+const TeacherImageSpecimen = lazy(() => import("./teacher-image-specimen"));
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
@@ -467,6 +470,9 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "filter-list-bulk": () => <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>,
   "paper-sortable": () => <PaperSortableDemo />,
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
+  "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
+  "grading-monitor": () => <ShowcaseFrame id="grading-monitor" title="批阅任务监控器" resettable><TeacherMonitorSpecimen state="concurrent" /></ShowcaseFrame>,
+  "teaching-image": () => <ShowcaseFrame id="teaching-image" title="教学配图生成" resettable><TeacherImageSpecimen state="create" /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

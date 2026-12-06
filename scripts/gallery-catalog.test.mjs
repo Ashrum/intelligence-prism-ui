@@ -69,7 +69,7 @@ test("teachers can look up each action and open its independent fixture", () => 
     const fixture = teacherActionExamples.find(({ id }) => id === target);
     assert.equal(exampleHref(fixture, true), `?fixture=${target}`);
   }
-  assert.deepEqual(ids("教师动作").sort(), [...Object.values(searchTargets), "classroom-question"].sort());
+  assert.deepEqual(ids("教师动作").sort(), [...Object.values(searchTargets), "classroom-question", "student-scan", "grading-monitor", "teaching-image"].sort());
   const classroomQuestion = galleryGroups.find(({ label }) => label === "题目与工作面").examples
     .find(({ id }) => id === "classroom-question");
   assert.equal(exampleHref(classroomQuestion, true), "./#classroom-question");

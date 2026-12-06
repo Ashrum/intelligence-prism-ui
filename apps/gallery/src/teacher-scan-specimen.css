@@ -1,0 +1,383 @@
+.teacher-scan-scene {
+  container: teacher-scan / inline-size;
+  display: grid;
+  gap: var(--ole-spacing-12);
+  inline-size: min(100%, 65rem);
+  margin-inline: auto;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.teacher-scan-monitor,
+.teacher-scan-roster {
+  min-inline-size: 0;
+}
+
+.teacher-scan-monitor {
+  padding-inline: var(--ole-spacing-16);
+  border-radius: var(--ole-radius-lg);
+  background: var(--ole-surface-layer-1);
+}
+
+.teacher-scan-monitor > .teacher-scan-section-header {
+  padding-block: var(--ole-spacing-12);
+}
+
+.teacher-scan-roster > .teacher-scan-section-header {
+  margin-block-end: var(--ole-spacing-8);
+  padding-inline: var(--ole-spacing-8);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-1);
+}
+
+.teacher-scan-section-header,
+.teacher-scan-section-title,
+.teacher-scan-monitor-identity,
+.teacher-scan-monitor-readout,
+.teacher-scan-monitor-actions,
+.teacher-scan-card-heading,
+.teacher-scan-card-caption,
+.teacher-scan-other-heading,
+.teacher-scan-review-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+}
+
+.teacher-scan-section-header {
+  justify-content: space-between;
+  padding-block: var(--ole-spacing-4) var(--ole-spacing-8);
+}
+
+.teacher-scan-section-header h2 {
+  margin: 0;
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  line-height: var(--ole-typography-scale-reading-body-line-height);
+  font-weight: 600;
+}
+
+.teacher-scan-roster-heading {
+  display: grid;
+  gap: var(--ole-spacing-4);
+}
+
+.teacher-scan-monitor-row {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 1fr) minmax(12rem, 2.1fr) minmax(12.5rem, 13.5rem);
+  align-items: center;
+  gap: var(--ole-spacing-12);
+  padding-block: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.teacher-scan-monitor-identity > strong {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.teacher-scan-monitor-facts,
+.teacher-scan-grading-detail {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  min-inline-size: 0;
+}
+
+.teacher-scan-monitor-readout,
+.teacher-scan-meta {
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+  color: var(--ole-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-scan-monitor-readout strong {
+  color: var(--ole-text-primary);
+  font-weight: 600;
+}
+
+.teacher-scan-monitor-actions {
+  justify-content: flex-start;
+  gap: var(--ole-spacing-4);
+}
+
+.teacher-scan-receipt-track {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--ole-spacing-2);
+}
+
+.teacher-scan-receipt-track > span {
+  block-size: var(--ole-spacing-6);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-sm);
+  background: var(--ole-surface-layer-2);
+}
+
+.teacher-scan-receipt-track > [data-receipt="complete"] {
+  border-color: var(--ole-accent-blue-ui);
+  background: var(--ole-accent-blue-ui);
+}
+
+.teacher-scan-receipt-track > [data-receipt="missing-back"] {
+  border-style: dashed;
+  border-color: var(--ole-status-issue-action-required-border);
+  background: var(--ole-status-issue-action-required-bg);
+}
+
+.teacher-scan-roster-count {
+  overflow-wrap: anywhere;
+}
+
+.teacher-scan-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--ole-spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+
+.teacher-scan-card {
+  display: grid;
+  grid-template-rows: auto 6.5rem auto auto;
+  gap: var(--ole-spacing-6);
+  min-inline-size: 0;
+  padding: var(--ole-spacing-8);
+  border-radius: var(--ole-radius-lg);
+}
+
+.teacher-scan-card-heading {
+  gap: var(--ole-spacing-6);
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+}
+
+.teacher-scan-seat {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-scan-thumbnail {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: clip;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-sm);
+  background: var(--ole-surface-layer-2);
+}
+
+.teacher-scan-thumbnail img {
+  display: block;
+  block-size: 100%;
+  max-inline-size: 100%;
+  inline-size: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+
+.teacher-scan-thumbnail img[data-image-ready] {
+  opacity: 1;
+}
+
+@starting-style {
+  .teacher-scan-thumbnail img.teacher-media-reveal[data-image-ready] { opacity: 0; }
+}
+
+.teacher-scan-thumbnail > * {
+  grid-area: 1 / 1;
+}
+
+.teacher-scan-placeholder {
+  display: grid;
+  place-items: center;
+  block-size: calc(100% - var(--ole-spacing-12));
+  max-inline-size: 100%;
+  aspect-ratio: 1240 / 1754;
+  border: var(--ole-border-width) dashed var(--ole-border-subtle);
+  border-radius: var(--ole-radius-sm);
+  color: var(--ole-text-muted);
+}
+
+.teacher-scan-placeholder svg {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.teacher-scan-card-caption {
+  align-content: start;
+  min-block-size: 1.5rem;
+  gap: var(--ole-spacing-4);
+}
+
+.teacher-scan-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--ole-interaction-min-hit-target);
+}
+
+.teacher-scan-card-action [data-teacher-dots] {
+  --dots-width: 30px;
+  --dots-height: 10px;
+}
+
+.teacher-scan-other-list,
+.teacher-scan-grading-roster {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teacher-scan-other-list {
+  margin-block-start: var(--ole-spacing-8);
+}
+
+.teacher-scan-other-list li {
+  display: grid;
+  gap: var(--ole-spacing-6);
+  padding-block-start: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.teacher-scan-other-heading {
+  justify-content: space-between;
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+}
+
+.teacher-scan-drawer {
+  max-inline-size: 34rem;
+}
+
+.teacher-scan-drawer-panel,
+.teacher-scan-review-notice {
+  display: grid;
+  gap: var(--ole-spacing-12);
+  justify-items: start;
+}
+
+.teacher-scan-drawer-panel > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.teacher-scan-drawer-panel > :where(section, div.teacher-scan-grading-detail) {
+  inline-size: 100%;
+}
+
+.teacher-scan-review-notice,
+.teacher-scan-review-result {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+}
+
+.teacher-scan-review-result {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-6);
+}
+
+.teacher-scan-review-result svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.teacher-scan-paper {
+  margin: 0;
+  overflow: hidden;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.teacher-scan-paper img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.teacher-scan-paper figcaption {
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding: var(--ole-spacing-6) var(--ole-spacing-8);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  color: var(--ole-text-muted);
+}
+
+/* The question box is fixed to the matching 1240 × 1754 Gallery scan asset. */
+.teacher-scan-paper[data-question] .teacher-scan-original {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1026 / 541;
+}
+
+.teacher-scan-paper[data-question] img {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  max-inline-size: none;
+  inline-size: calc(100% * 1240 / 1026);
+  transform: translate(-8.47%, -59.24%);
+}
+
+.teacher-scan-grading-roster {
+  gap: 0;
+}
+
+.teacher-scan-grading-roster li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-block: var(--ole-spacing-8);
+  overflow-wrap: anywhere;
+}
+
+@container teacher-scan (max-width: 46rem) {
+  .teacher-scan-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container teacher-scan (max-width: 37rem) {
+  .teacher-scan-monitor-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .teacher-scan-monitor-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@container teacher-scan (max-width: 31rem) {
+  .teacher-scan-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container teacher-scan (max-width: 25rem) {
+  .teacher-scan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container teacher-scan (max-width: 20rem) {
+  .teacher-scan-monitor-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container teacher-scan (max-width: 15rem) {
+  .teacher-scan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

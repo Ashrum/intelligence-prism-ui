@@ -1,0 +1,13 @@
+/* Reveal newly available paper and image content in its reserved frame. */
+.teacher-media-reveal {
+  opacity: 1;
+  transition: opacity var(--ole-motion-duration-normal) var(--ole-motion-easing-standard);
+}
+
+@starting-style {
+  .teacher-media-reveal { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher-media-reveal { transition: none; }
+}
