@@ -17,7 +17,7 @@ async function openPage(t, options = {}) {
   return page;
 }
 
-test("the Agent catalog routes number 77 to the pilot and keeps Pack E deep links working", async (t) => {
+test("the Agent catalog opens number 77 directly and keeps Pack E deep links working", async (t) => {
   const page = await openPage(t);
   const id = "ai-inline-citation";
   const stage = page.locator(`[data-stage-id="${id}"]`);
@@ -44,8 +44,10 @@ test("the Agent catalog routes number 77 to the pilot and keeps Pack E deep link
   await packE.waitFor();
 
   await page.goto(new URL(`?view=specimen#${id}`, base).href);
-  const legacy = page.locator(`[data-specimen-id="${id}"] iframe`);
-  await legacy.contentFrame().getByRole("button", { name: "课堂练习固定版 · V1", exact: true }).waitFor();
+  await stage.locator('[data-stage-state="readable"]').waitFor();
+  assert.equal(await page.locator(`[data-specimen-id="${id}"] iframe`).count(), 0);
+  await page.locator('[data-preset="split"]').click();
+  await stage.locator('[data-mode="split"] [role="tabpanel"][data-evidence-page="3"]').waitFor();
   await page.goto(new URL(`preview/${id}`, base).href);
   await packE.waitFor();
   for (const query of ["", "?demo=agent&gallery-host=flow", "?demo=agent&gallery-host=library"]) {
@@ -112,6 +114,94 @@ test("the Agent catalog routes number 77 to the pilot and keeps Pack E deep link
   await stage.locator('[data-stage-state="readable"]').waitFor();
   assert.equal(new URL(page.url()).searchParams.get("demo"), "agent");
   assert.equal(new URL(page.url()).hash, "#" + id);
+});
+
+test("the split review specimen resizes, returns focus to its source, and clears on revocation", async (t) => {
+  const page = await openPage(t);
+  await page.goto(new URL("?view=specimen#split-review-pane", base).href);
+  const stage = page.locator('[data-stage-id="split-review-pane"]');
+  const pane = stage.locator('[data-slot="split-review-pane"]');
+  const layout = stage.getByRole("group", { name: "审阅布局" });
+  const width = stage.locator("[data-evidence-proportion]");
+  const original = (number) => pane.locator(`[data-evidence-page="${number}"][data-evidence-version="1"]`);
+  const work = stage.getByRole("region", { name: "证据工作面" });
+  const draft = stage.getByRole("textbox", { name: "后续跟进草稿" });
+
+  await original(3).waitFor();
+  assert.equal(await pane.getAttribute("data-mode"), "split");
+  const handle = pane.getByRole("separator", { name: "调整对话与原文宽度" });
+  await width.filter({ hasText: /^工作面占比 50%$/ }).waitFor();
+  await handle.press("ArrowLeft");
+  await width.filter({ hasNotText: "50%" }).waitFor();
+  await stage.getByRole("button", { name: "恢复 50% 比例" }).click();
+  await width.filter({ hasText: /^工作面占比 50%$/ }).waitFor();
+  const handleBox = await handle.boundingBox();
+  assert.ok(handleBox);
+  const centerX = handleBox.x + handleBox.width / 2;
+  const centerY = handleBox.y + handleBox.height / 2;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  await page.mouse.move(centerX - 36, centerY, { steps: 6 });
+  await width.filter({ hasNotText: "50%" }).waitFor();
+  await page.mouse.up();
+  await stage.getByRole("button", { name: "恢复 50% 比例" }).click();
+  await width.filter({ hasText: /^工作面占比 50%$/ }).waitFor();
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await width.filter({ hasNotText: "50%" }).waitFor();
+  await stage.getByRole("button", { name: "恢复 50% 比例" }).click();
+  await width.filter({ hasText: /^工作面占比 50%$/ }).waitFor();
+  await layout.getByRole("button", { name: "独占工作面" }).click();
+  assert.equal(await pane.getAttribute("data-mode"), "secondary");
+  assert.ok(await pane.locator('[data-slot="split-review-primary"]').evaluate((element) => element.inert));
+  await layout.getByRole("button", { name: "仅对话" }).click();
+  await work.waitFor({ state: "detached" });
+
+  await draft.fill("请核对附件恢复");
+  const origin = stage.getByRole("region", { name: "来源" }).getByRole("button", { name: "第 4 页", exact: true });
+  const precedingSource = stage.getByRole("region", { name: "来源" }).getByRole("button", { name: "第 3 页", exact: true });
+  await precedingSource.focus();
+  await page.keyboard.press("Tab");
+  await origin.and(page.locator(":focus-visible")).waitFor();
+  assert.equal(await origin.evaluate((element) => getComputedStyle(element).outlineWidth), "2px");
+  await draft.click();
+  await origin.click();
+  assert.equal(await origin.evaluate((element) => element.matches(":focus-visible")), false);
+  const popup = page.locator('[data-slot="ai-evidence-popover"]');
+  await popup.getByRole("button", { name: "查看原文" }).click();
+  await original(4).waitFor();
+  assert.equal(await origin.getAttribute("aria-current"), "true");
+  await page.keyboard.press("Escape");
+  await origin.and(page.locator(":focus")).waitFor();
+  assert.equal(await origin.getAttribute("aria-current"), null);
+
+  await layout.getByRole("button", { name: "并排", exact: true }).click();
+  await original(4).waitFor();
+  await work.getByRole("button", { name: "关闭工作面" }).click();
+  await layout.getByRole("button", { name: "并排", exact: true }).and(page.locator(":focus")).waitFor();
+
+  await origin.press("Enter");
+  await popup.getByRole("button", { name: "查看原文" }).press("Enter");
+  await work.getByRole("tab", { name: "项目核对清单" }).click();
+  await work.getByRole("tab", { name: /^V1 草稿/ }).click();
+  await page.locator('[data-preset="revoked"]').click();
+  const status = stage.getByRole("status").filter({ hasText: "来源访问已撤回" });
+  await status.and(page.locator(":focus")).waitFor();
+  assert.equal(await work.count(), 0);
+  assert.equal(await origin.count(), 0);
+  assert.equal(await popup.count(), 0);
+  assert.equal(await draft.inputValue(), "请核对附件恢复");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(new URL("/preview/split-review-pane", base).href);
+  await original(3).waitFor();
+  assert.equal(await pane.getAttribute("data-mode"), "secondary");
+  await work.getByRole("button", { name: "关闭工作面" }).click();
+  await draft.waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+
+  await page.goto(new URL("?component=split-review-pane", base).href);
+  await page.getByRole("button", { name: "右侧", exact: true }).waitFor();
+  assert.equal(await stage.count(), 0);
 });
 
 async function assertPreviewSettingsFit(popup, width) {

@@ -535,7 +535,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
       const id = routeIds[index];
       const label = `#${galleryNumbers[id]} ${id}`;
       if (id === agentEvidenceSpecimenId) assert.equal(url.searchParams.get("demo"), "agent", label);
-      const bStage = isStageSpecimen(id, url);
+      const bStage = isStageSpecimen(id);
       // Frozen non-home entries use the legacy iframe unless the link selects a registered stage.
       const expectedMount = legacyEmbeds.has(id) && !bStage ? "iframe" : "inline";
       await page.goto(url.href);
@@ -562,8 +562,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
     assert.deepEqual(mountedStages.sort(), Object.keys(stageStates).sort());
 
     await page.goto(new URL(`?view=specimen#${agentEvidenceSpecimenId}`, base).href);
-    const compatibilityFrame = page.locator(`[data-specimen-id="${agentEvidenceSpecimenId}"] iframe[data-gallery-embedded-stage]`);
-    await compatibilityFrame.contentFrame().locator(`main[data-gallery-example="${agentEvidenceSpecimenId}"]`).waitFor();
+    await page.locator(`[data-stage-id="${agentEvidenceSpecimenId}"] [data-agent-experience="evidence"]`).waitFor();
     assert.deepEqual(errors, []);
     if (output) await writeFile(resolve(output, "route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
   } finally {

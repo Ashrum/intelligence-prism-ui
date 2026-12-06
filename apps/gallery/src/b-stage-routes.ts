@@ -14,7 +14,8 @@ export const stageStates = {
   "ai-tool": { running: "运行中", complete: "已完成", failed: "失败与重试", chain: "多步工具链" },
   "ai-confirmation": { pending: "待审批", approved: "已批准与撤回", recovery: "失败与回执核对", revoked: "权限已撤回" },
   "ai-stage-artifact-shell": { versions: "版本对照" },
-  [agentEvidenceSpecimenId]: { readable: "可读", revoked: "访问已撤回" },
+  [agentEvidenceSpecimenId]: { readable: "可读", split: "并排对照", revoked: "访问已撤回" },
+  "split-review-pane": { split: "并排阅读", primary: "仅对话", secondary: "工作面独占", revoked: "撤权清屏" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
   "classroom-question": { bank: "题库题卡", create: "新建题目预览", review: "课堂讲评" },
@@ -112,12 +113,10 @@ export function isStageId(id: string): id is StageId {
   return Object.hasOwn(stageStates, id);
 }
 
-export function isStageSpecimen(id: string, url: URL): id is StageId {
-  return isStageId(id) && (id !== agentEvidenceSpecimenId || url.searchParams.get("demo") === "agent");
-}
+export const isStageSpecimen = isStageId;
 
 export function isAgentReadingStage(id: StageId) {
-  return id === agentEvidenceSpecimenId || id === teachingInputSpecimenId || id === composerSpecimenId ||
+  return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId || id === composerSpecimenId ||
     id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation";
 }
 

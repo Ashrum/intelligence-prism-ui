@@ -54,11 +54,11 @@ export const agentEvidenceExample: GalleryExample = {
   label: "证据引用与回看",
   sample: demo("agent-evidence-specimen"),
   exports: ["Button", "Field", "FieldDescription", "FieldLabel", "PopoverClose", "SplitReviewPane", "Tabs", "TabsList", "TabsTab", "TabsPanel", "Textarea"],
-  aiExports: ["EvidencePopover", "Message"],
+  aiExports: ["AgentMessage", "ConfidenceBadge", "EvidencePopover", "SourcesBar"],
   action: "沿着回复中的引用查看材料原文，也可以打开文件回看关联清单。",
-  states: "预设为可读和访问已撤回。工作面关闭时只显示对话，打开后随画布宽度进入并排或工作面独占，支持切换原文页码和回看清单。",
+  states: "可读、并排对照、访问已撤回。并排预设直达引用所指的固定版本和页码。窄画布改用工作面独占。",
   extension: "桌面悬停页码可速览摘录，键盘和触屏可直接打开。使用受控 EvidencePopover 管理引用和焦点。Gallery 使用合成材料和本地访问预设。撤权隐藏预览、原文与清单，保留后续跟进草稿。清单复用第 94 号样例的制品工作面。",
-  implementation: [shared("ai/primitives/evidence-popover"), shared("coss/popover"), shared("ai/presentation"),
+  implementation: [shared("ai/primitives/evidence-popover"), shared("ai/primitives/sources-bar"), shared("coss/popover"), shared("ai/presentation"),
     shared("layout/split-review-pane"), "apps/gallery/src/agent-evidence-specimen.css", demo("agent-artifact-specimen"),
     shared("ai/primitives/stage-artifact-shell")],
   recipes: coss("popover", "tabs"),
@@ -70,6 +70,17 @@ export const agentEvidenceExample: GalleryExample = {
 
 export function catalogSpecimenExample(example: GalleryExample) {
   if (example.id === agentEvidenceSpecimenId) return agentEvidenceExample;
+  if (example.id === "split-review-pane") return {
+    ...example,
+    sample: demo("agent-split-review-specimen"),
+    aiExports: agentEvidenceExample.aiExports,
+    action: "并排核对对话和固定版本原文，拖动或用方向键调整比例，也可独占工作面或回到原引用。",
+    states: "并排阅读、仅对话、工作面独占、撤权清屏。撤权后保留跟进草稿。",
+    implementation: [...new Set([...(example.implementation ?? []), demo("agent-evidence-specimen"),
+      ...(agentEvidenceExample.implementation ?? [])])],
+    related: [...(example.related ?? []),
+      { label: "Pack E · SplitReviewPane 兼容夹具", href: "./?component=split-review-pane" }],
+  };
   if (example.id !== teachingInputSpecimenId) return example;
   return {
     ...example,

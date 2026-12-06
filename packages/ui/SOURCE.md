@@ -45,3 +45,7 @@ The conversation variants and slots adapt the OLE prototype at `d2dcb154c079e8ff
 ## Agent execution chain
 
 The execution trace, tool call card, and approval gate use the compound slots and state vocabulary from OLE prototype `d2dcb154c079e8ffabe136fd6aac891679853e0a` under `src/ai/primitives/{execution-trace,tool-call-card,approval-gate}.tsx` and `src/ai/presentation.tsx`. The implementation uses the existing OLE disclosure, underline tabs, and scoped alert dialog with the same [MIT notice](LICENSE). The conversation styling references the [Open Claude UI documentation](https://openclaudeui.com/docs).
+
+## Agent evidence and sources
+
+`src/ai/primitives/sources-bar.tsx` adapts the OLE implementation at `d2dcb154c079e8ffabe136fd6aac891679853e0a`. That prototype drew on the shadcn/ui Base [sources example](https://github.com/shadcn-ui/ui/blob/28ec0d7ad085fac9a03605318684cc8faa29917b/apps/v4/examples/base/sources-demo.tsx). The scoped preview in `src/ai/primitives/evidence-popover.tsx` follows the [inline citation example](https://github.com/shadcn-ui/ui/blob/28ec0d7ad085fac9a03605318684cc8faa29917b/apps/v4/examples/base/inline-citation-demo.tsx) from the same revision. OLE supplies the disclosure, styling, and source identity and focus handling. The package [LICENSE](LICENSE) includes the shadcn MIT notice.

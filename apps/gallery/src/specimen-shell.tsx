@@ -12,7 +12,7 @@ import { GalleryLoading } from "./gallery-loading";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
 import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
-import { agentEvidenceSpecimenId, isStageSpecimen } from "./b-stage-routes";
+import { isStageSpecimen } from "./b-stage-routes";
 import { galleryHref, galleryRouteGroups, goldenSpecimenId, previewHref, type GalleryEntry } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
@@ -129,9 +129,9 @@ type SpecimenShellProps = GalleryDisplay & {
 
 export function SpecimenShell({ entry, theme, density, renderHomeSample }: SpecimenShellProps) {
   const { canonicalId: id } = entry;
-  const showStage = isStageSpecimen(id, new URL(window.location.href));
+  const showStage = isStageSpecimen(id);
   const example = showStage ? catalogSpecimenExample(entry.example) : entry.example;
-  const featured = showStage || id !== agentEvidenceSpecimenId ? featuredSpecimen(id) : undefined;
+  const featured = featuredSpecimen(id);
   const layout = featured ? "wide" : specimenProfiles[id]?.layout ?? "wide";
   const category = galleryRouteGroups.find(({ id }) => id === entry.asset.group);
   const categoryHref = featured ? galleryHref(`?view=library&group=${featured.id}`)

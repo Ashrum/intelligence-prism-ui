@@ -1,6 +1,9 @@
 .agent-evidence-specimen {
   inline-size: 100%;
   min-inline-size: 0;
+  color: var(--ole-text-primary);
+  --agent-evidence-gutter: clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-32));
+  --agent-evidence-radius: calc(var(--ole-radius-floating) + var(--ole-spacing-2));
 }
 
 .b-stage-sheet:not([data-stage-background="clean"]) .agent-evidence-specimen {
@@ -12,7 +15,7 @@
   max-inline-size: 52rem;
   margin-inline: auto;
   padding: clamp(var(--ole-spacing-20), 4vw, var(--ole-spacing-48))
-    clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-32))
+    var(--agent-evidence-gutter)
     clamp(var(--ole-spacing-24), 4vw, var(--ole-spacing-48));
 }
 
@@ -25,8 +28,8 @@
   align-content: start;
 }
 
-.agent-evidence-conversation { gap: clamp(var(--ole-spacing-32), 5vw, var(--ole-spacing-48)); }
-.agent-evidence-thread { gap: clamp(var(--ole-spacing-24), 4vw, var(--ole-spacing-32)); }
+.agent-evidence-conversation { gap: clamp(var(--ole-spacing-24), 4vw, var(--ole-spacing-40)); }
+.agent-evidence-thread { gap: clamp(var(--ole-spacing-20), 3vw, var(--ole-spacing-32)); }
 .agent-evidence-reply { gap: var(--ole-spacing-12); }
 .agent-evidence-answer { gap: var(--ole-spacing-12); }
 
@@ -51,18 +54,15 @@
   line-height: var(--ole-typography-scale-section-title-line-height);
 }
 
-.agent-evidence-citation {
+.agent-evidence-citation,
+.agent-evidence-source-citation {
   min-inline-size: var(--ole-interaction-min-hit-target);
   min-block-size: var(--ole-interaction-min-hit-target);
   padding-inline: var(--ole-spacing-4);
   vertical-align: baseline;
   font-variant-numeric: tabular-nums;
-  text-decoration-line: underline;
-  text-underline-offset: 0.2em;
 }
 
-.agent-evidence-sources,
-.agent-evidence-source-row,
 .agent-evidence-surface-header,
 .agent-evidence-document,
 .agent-evidence-pagination,
@@ -73,31 +73,21 @@
   align-items: center;
 }
 
-.agent-evidence-sources,
-.agent-evidence-source-row {
-  flex-wrap: wrap;
-  gap: var(--ole-spacing-4);
-}
-
-.agent-evidence-sources { gap: var(--ole-spacing-4) var(--ole-spacing-8); }
-
-.agent-evidence-file { max-inline-size: 100%; }
-.agent-evidence-file span { overflow-wrap: anywhere; white-space: normal; }
-
-.agent-evidence-source-citation {
-  color: var(--ole-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
 .agent-evidence-draft {
   align-items: stretch;
   gap: 0;
+  padding-block: var(--ole-spacing-4);
   border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--ole-radius-floating);
+  border-radius: var(--agent-evidence-radius);
   background: var(--ole-surface-layer-1);
+  box-shadow: var(--ole-shadow-tooltip);
 }
 
 .agent-evidence-draft:focus-within {
+  border-color: var(--ole-border-strong);
+}
+
+.agent-evidence-draft:has(textarea:focus-visible) {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);
 }
@@ -179,6 +169,7 @@
   align-content: start;
   gap: var(--ole-spacing-16);
   padding: clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-24));
+  color: var(--ole-text-primary);
   background: var(--ole-surface-layer-1);
 }
 
@@ -217,7 +208,9 @@
   gap: var(--ole-spacing-12);
   min-block-size: 10rem;
   padding: clamp(var(--ole-spacing-16), 3vw, var(--ole-spacing-24));
-  border-radius: var(--ole-radius-lg);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--agent-evidence-radius);
+  color: var(--ole-text-primary);
   background: var(--ole-surface-layer-0);
   align-content: start;
   overflow-wrap: anywhere;
@@ -228,4 +221,18 @@
 .agent-evidence-focus:focus-visible {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);
+}
+
+.agent-evidence-review-controls,
+.agent-evidence-review-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ole-spacing-8) var(--ole-spacing-12);
+}
+
+.agent-evidence-review-controls {
+  justify-content: space-between;
+  padding: var(--ole-spacing-8) var(--agent-evidence-gutter);
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
 }

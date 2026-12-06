@@ -210,7 +210,7 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   }
   const location = new URL(window.location.href);
   location.search = currentSearch;
-  if (isStageSpecimen(canonicalId, location)) {
+  if (isStageSpecimen(canonicalId)) {
     for (const [key, value] of stageParameters(canonicalId, stageOptions(canonicalId, location))) params.set(key, value);
     if (canonicalId === "status-labels") {
       const evidence = readBadgeEvidence(location);
@@ -236,9 +236,7 @@ function isTeachingLayout(id: string): id is "list" | "split" | "grading" {
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
   const params = sampleParameters(canonicalId, currentSearch);
-  if (canonicalId === agentEvidenceSpecimenId && new URLSearchParams(currentSearch).get("demo") === "agent") {
-    params.set("demo", "agent");
-  }
+  if (canonicalId === agentEvidenceSpecimenId) params.set("demo", "agent");
   if (originalPreviewIds.has(canonicalId) && isStageId(canonicalId) && !params.has("state")) {
     const location = new URL(window.location.href);
     location.search = currentSearch;
@@ -344,11 +342,11 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const embeddedHost = url.searchParams.get(embeddedHostParameter);
     const legacyFlow = embedded && embeddedHost === "flow";
     const originalPreview = !embedded && originalPreviewIds.has(id) && isStageId(id) && !hasStageOptions(id, url);
-    // #77 uses the same stable catalog ID as the Pack E fixture. Only the explicit
-    // pilot preview opens the new canvas. The legacy iframe hosts retain Pack E.
+    // Preserve the bare #77 preview and legacy iframe hosts as Pack E entry points.
+    // Specimen links to the reading preview include demo=agent.
     if (entry && id === agentEvidenceSpecimenId) {
       const legacyEmbed = legacyFlow || (embedded && embeddedHost === "library");
-      return !legacyEmbed && isStageSpecimen(id, url) ? { kind: "stage", entry, preview: !embedded, embedded } : standaloneRoute(entry, !embedded, embedded);
+      return !legacyEmbed && url.searchParams.get("demo") === "agent" ? { kind: "stage", entry, preview: !embedded, embedded } : standaloneRoute(entry, !embedded, embedded);
     }
     if (entry && isStageId(id) && !legacyFlow && !originalPreview) return { kind: "stage", entry, preview: !embedded, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
@@ -374,7 +372,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
-  if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId, url)) return { kind: "gallery", view: "library" };
+  if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId)) return { kind: "gallery", view: "library" };
   const originalFlow = isStageId(stageId) && originalFlowIds.has(stageId) && !hasStageOptions(stageId, url);
   if (stageId !== agentEvidenceSpecimenId && isStageId(stageId) && (!view && !path && !originalFlow ||
     view === "components" && hasStageOptions(stageId, url))) {

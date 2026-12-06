@@ -658,7 +658,7 @@ export function GalleryLibrary() {
   }
 
   const browse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
-  if (browse && isStageSpecimen(browse, url)) return <section className="gallery-library" aria-label="嵌入预览">
+  if (browse && isStageSpecimen(browse)) return <section className="gallery-library" aria-label="嵌入预览">
     <Button size="sm" variant="ghost" className="justify-self-start" render={<a href={galleryHref("?view=library")} />}>返回组件库</Button>
     <StagePreview id={browse} standaloneLink />
   </section>;

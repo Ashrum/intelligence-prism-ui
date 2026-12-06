@@ -1,7 +1,7 @@
 import { Button, Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger } from "@ole/ui";
 import { CalendarDays, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { agentEvidenceSpecimenId, isStageSpecimen, readBadgeEvidence } from "./b-stage-routes";
+import { readBadgeEvidence } from "./b-stage-routes";
 import { GalleryCommand } from "./gallery-command";
 import { GalleryDesktopHeader } from "./gallery-desktop-header";
 import { featuredGalleryGroups, featuredSpecimens, featuredSpecimen, featuredGroupForUrl } from "./gallery-featured";
@@ -34,9 +34,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const overviewCategory = view === "overview" ? readOverviewCategory(navigation.url) : undefined;
   const activeSpecimenId = navigation.activeCanonicalId ?? "";
   const currentFeaturedGroup = view === "specimen"
-    ? activeSpecimenId === agentEvidenceSpecimenId && !isStageSpecimen(activeSpecimenId, navigation.url)
-      ? undefined : featuredSpecimen(activeSpecimenId)
-    : featuredGroupForUrl(navigation.url);
+    ? featuredSpecimen(activeSpecimenId) : featuredGroupForUrl(navigation.url);
   const currentSidebarCategory = overviewCategory ?? currentFeaturedGroup?.id;
   const main = useRef<HTMLElement>(null);
   const search = useRef<HTMLButtonElement>(null);
