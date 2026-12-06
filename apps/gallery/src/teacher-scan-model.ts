@@ -12,7 +12,7 @@ const feedOrder = [1, 3, 2, 4, 6, 5, 7, 9, 11, 8, 10, 12];
 type Receipt = "complete" | "missing-back";
 type Parse = "pending" | "ready" | "question";
 type ScanMode = "idle" | "running" | "paused" | "finished";
-export type ScanPreset = "scanning" | "exception" | "concurrent";
+export type ScanPreset = "scanning" | "exception" | "concurrent" | "complete";
 export type ScanSheet = { receipt: Receipt; parse: Parse; batch: number; graded: boolean; arrivedAt?: number };
 export type ScanState = {
   sheets: Partial<Record<number, ScanSheet>>;
@@ -31,7 +31,7 @@ type ScanAction =
   | { type: "verify"; student: number; issue: "missing-back" | "parse-issue" };
 
 export function scanPreset(value: string): ScanPreset {
-  if (value === "exception" || value === "concurrent") return value;
+  if (value === "exception" || value === "concurrent" || value === "complete") return value;
   return "scanning";
 }
 
@@ -42,18 +42,21 @@ function receive(student: number, parsed = false): ScanSheet {
   return { receipt, parse, batch, graded: false };
 }
 
-export function createScanState(preset: ScanPreset): ScanState {
-  const initialCount = { scanning: 4, exception: 8, concurrent: 8 }[preset];
-  const sheets = Object.fromEntries(feedOrder.slice(0, initialCount).map(student => {
+export function createScanState(preset: ScanPreset, monitor = false): ScanState {
+  const blocked = monitor && preset === "exception";
+  const complete = preset === "complete";
+  const initialCount = { scanning: 4, exception: blocked ? scanRoster.length : 8, concurrent: 8, complete: scanRoster.length }[preset];
+  const sheets = Object.fromEntries(feedOrder.slice(0, initialCount).map((student): [number, ScanSheet] => {
+    if (complete) return [student, { ...receive(student), receipt: "complete", parse: "ready", graded: true }];
     const sheet = receive(student, true);
-    const graded = preset === "concurrent" && [1, 2, 3].includes(student);
+    const graded = blocked ? sheet.parse === "ready" : preset === "concurrent" && [1, 2, 3].includes(student);
     return [student, { ...sheet, graded }];
   }));
   return {
     sheets,
-    scanMode: { scanning: "idle", exception: "paused", concurrent: "running" }[preset] as ScanMode,
+    scanMode: { scanning: "idle", exception: blocked ? "finished" : "paused", concurrent: "running", complete: "finished" }[preset] as ScanMode,
     scanRun: 0,
-    gradingStarted: preset === "concurrent",
+    gradingStarted: preset === "concurrent" || blocked || complete,
     scanSamples: [],
     announcement: "",
   };

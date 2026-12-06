@@ -23,7 +23,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "grading-monitor": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [...scanComponents, "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "Toggle", "ToggleGroup", "ToggleGroupItem"],
+    components: [...scanComponents, "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "Toggle", "ToggleGroup", "ToggleGroupItem", "Tooltip", "TooltipPopup"],
   },
   "teaching-image": {
     layout: "reading", stageMode: "auto", inlineDebug: false,

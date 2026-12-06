@@ -6,7 +6,7 @@ export const stageStates = {
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
   "classroom-question": { bank: "题库题卡", create: "新建题目预览", review: "课堂讲评" },
   "student-scan": { scanning: "连续收卷", exception: "异常核对", concurrent: "边收边批" },
-  "grading-monitor": { concurrent: "边收边批", scanning: "连续收卷", exception: "异常核对" },
+  "grading-monitor": { exception: "异常核对", concurrent: "边收边批", scanning: "连续收卷", complete: "批阅完成" },
   "teaching-image": { create: "首次生成", regenerate: "更换版本", retry: "失败重试" },
   list: { queue: "批阅待办", resources: "试卷资源" },
   command: { inline: "行内", empty: "无结果" },

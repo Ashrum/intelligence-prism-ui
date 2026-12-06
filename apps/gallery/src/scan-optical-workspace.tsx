@@ -141,7 +141,7 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
     const sheet = state.sheets[student.id];
     return { student, sheet, phase: receiptPhase(sheet, student.id === activeSeat) };
   });
-  const firstException = state.scanMode === "paused" && state.scanRun === 0 && (
+  const firstException = state.scanMode !== "running" && state.scanRun === 0 && !latest && (
     candidates.find(({ phase }) => phase === "question") ?? candidates.find(({ phase }) => phase === "missing")
   );
   const follow = (firstException ? firstException.student.id : undefined) ??

@@ -7,6 +7,8 @@ import { ArrowUpRight, FileCheck2, ScanLine, X } from "lucide-react";
 import { OtherScanTasks } from "./teacher-other-scan-tasks";
 import { opticalParseDuration, opticalScanDuration } from "./scan-optical-matrix";
 import { ScanOpticalWorkspace } from "./scan-optical-workspace";
+import { ScanTaskDeck, type ScanTaskStage } from "./scan-task-deck";
+import { ScanTaskReview } from "./scan-task-review";
 import { scanImage, seat, type ScanStudent as Student, type ScanSide as Side } from "./teacher-scan-media";
 import { TeacherActivityDots, type TeacherDotsPattern } from "./teacher-activity-dots";
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
@@ -17,9 +19,9 @@ import {
 } from "./teacher-scan-model";
 import "./teacher-media-motion.css";
 import "./teacher-scan-specimen.css";
-import "./scan-optical-pipeline.css";
 
 type Detail = { type: "paper"; student: Student; locate?: boolean } | { type: "grading" };
+type ReviewIssue = "missing-back" | "parse-issue";
 
 function sheetStatus(sheet?: ScanSheet): { label: string; variant: BadgeProps["variant"] } {
   if (!sheet) return { label: "待收", variant: "outline" };
@@ -90,23 +92,10 @@ function ScanProgress({ label, value, total, readout }: {
   </Progress>;
 }
 
-function MonitorRow({ group, label, tone, meter, count, detail, actions, activity, compact }: {
+function MonitorRow({ group, label, tone, meter, count, detail, actions, activity }: {
   group: string; label: string; tone: BadgeProps["variant"]; meter?: ReactNode;
-  count: string; detail: string; actions?: ReactNode; activity?: TeacherDotsPattern; compact?: boolean;
+  count: string; detail: string; actions?: ReactNode; activity?: TeacherDotsPattern;
 }) {
-  if (compact) return <div className="scan-optical-phase" role="group" aria-label={group}>
-    <div className="scan-optical-phase-heading">
-      <strong>{group}</strong>
-      {activity && <TeacherActivityDots pattern={activity} />}
-      <span className="scan-optical-count">{count}</span>
-    </div>
-    {meter}
-    <div className="scan-optical-phase-meta">
-      <span>{label}</span>
-      <span>{detail}</span>
-      {actions}
-    </div>
-  </div>;
   return <div className="teacher-scan-monitor-row" aria-label={group} role="group">
     <div className="teacher-scan-monitor-identity">
       <strong>{group}</strong><Badge variant={tone}>{label}</Badge>
@@ -178,8 +167,12 @@ function PaperReview({ student, sheet, locate = false, onVerify }: {
 }
 
 function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "monitor" }) {
-  const [state, dispatch] = useReducer(changeScanState, preset, createScanState);
+  const optical = view === "monitor";
+  const [state, dispatch] = useReducer(changeScanState, preset, initial => createScanState(initial, optical));
   const [detail, setDetail] = useState<Detail | null>(null);
+  const [inlineReview, setInlineReview] = useState<{ student: Student; issue: ReviewIssue } | null>(null);
+  const inlineTrigger = useRef<HTMLButtonElement>(null);
+  const inlineId = useId();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [reviewSession, setReviewSession] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -191,7 +184,6 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
 
   const counts = scanMetrics(state);
   const total = scanRoster.length;
-  const optical = view === "monitor";
   const scanNext = state.scanMode === "running" ? nextReceipt(state) : undefined;
   const activeSeat = scanNext ?? (state.scanMode === "paused" && state.scanRun > 0 ? nextReceipt(state) : undefined);
   const gradeNext = state.gradingStarted ? nextGrading(state) : undefined;
@@ -206,9 +198,9 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
   const label = scanning ? "正在扫描" : optical && state.scanMode === "paused" && activeSeat ? "收卷已暂停"
     : counts.missing ? "缺页待核对" : state.scanMode === "finished" ? "收卷完成" : "等待接收";
   const receiptDetail = [
-    !optical && `第 ${currentBatch} 批`,
+    `第 ${currentBatch} 批`,
     `${counts.pages} 页`, `待收 ${optical && activeSeat !== undefined ? remaining - 1 : remaining} 人`,
-    !optical && counts.missing > 0 && `${counts.missing} 份缺背面`,
+    counts.missing > 0 && `${counts.missing} 份缺背面`,
     estimate !== undefined && `预计约 ${estimate} 秒`,
   ].filter(Boolean).join(" · ");
   const parseLabel = counts.pendingParse ? "正在解析" : counts.parseIssues ? "识别待核对" : "已解析";
@@ -216,8 +208,8 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
   const parseReadout = `已解析 ${counts.parsed}/${parseTotal} 份`;
   const parseDetail = [
     counts.pendingParse > 0 && `${counts.pendingParse} 份待解析`,
-    counts.parseIssues > 0 && (optical && !counts.pendingParse ? `${counts.parseIssues} 份` : `${counts.parseIssues} 份作答识别待核对`),
-  ].filter(Boolean).join(" · ") || (optical ? "" : "已解析答卷均可批阅");
+    counts.parseIssues > 0 && `${counts.parseIssues} 份作答识别待核对`,
+  ].filter(Boolean).join(" · ") || "已解析答卷均可批阅";
   const gradingLabel = !state.gradingStarted ? "等待批阅"
     : gradingActive ? "正在批阅" : counts.graded === total ? "批阅完成" : "等待可批答卷";
   const missingStudent = scanRoster.find(student => state.sheets[student.id]?.receipt === "missing-back");
@@ -267,10 +259,73 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
     rosterTitle.current?.focus();
   }
 
+  function closeInlineReview() {
+    setInlineReview(null);
+    const source = inlineTrigger.current;
+    (source?.isConnected ? source : receiptAction.current)?.focus();
+  }
+
+  function reviewAction(student: Student | undefined, issue: ReviewIssue, title: string) {
+    if (!student) return null;
+    const expanded = inlineReview?.issue === issue && inlineReview.student.id === student.id;
+    return <Button size="sm" variant={optical ? "outline" : "link"}
+      data-review-action={issue} aria-expanded={optical ? expanded : undefined}
+      aria-controls={optical && expanded ? inlineId : undefined} aria-haspopup={optical ? undefined : "dialog"}
+      onClick={event => {
+        if (!optical) openDetail(event, { type: "paper", student, locate: issue === "parse-issue" });
+        else if (expanded) closeInlineReview();
+        else {
+          inlineTrigger.current = event.currentTarget;
+          setInlineReview({ student, issue });
+        }
+      }}>{title}</Button>;
+  }
+
+  const scanAction = <Button variant="outline" size="sm" disabled={state.scanMode === "finished"}
+    onClick={() => dispatch({ type: "toggle-scanning" })}>
+    <ScanLine aria-hidden="true" />
+    {scanning ? "暂停模拟扫描" : state.scanMode === "idle" ? "开始模拟扫描" : state.scanMode === "paused" ? "继续模拟扫描" : "模拟扫描已结束"}
+  </Button>;
+  const stages: (ScanTaskStage & { tone: BadgeProps["variant"]; activity?: TeacherDotsPattern })[] = [
+    {
+      name: "收卷", label, count: readout, detail: receiptDetail, progressLabel: "答卷扫描进度",
+      value: counts.received, total, tone: !scanning && counts.missing ? "action-required" : scanning ? "info" : "outline",
+      activity: scanning ? "scan-bar" : undefined,
+      actions: <>
+        {reviewAction(missingStudent, "missing-back", "核对缺背面")}
+        <Button ref={receiptAction} size="sm" variant="link" onClick={showReceipts}>查看收卷</Button>
+        <OtherScanTasks />
+      </>,
+    },
+    {
+      name: "试卷解析", label: parseLabel, count: parseReadout, detail: parseDetail, progressLabel: "完整答卷的试卷解析进度",
+      upstream: counts.missing ? `${counts.missing} 份待补页` : undefined,
+      value: counts.parsed, total: parseTotal, tone: counts.parseIssues ? "review-recommended" : counts.pendingParse ? "info" : "outline",
+      activity: counts.pendingParse ? "radar-circle" : undefined,
+      actions: reviewAction(parseStudent, "parse-issue", "核对第 8 题"),
+    },
+    {
+      name: "AI 批阅", label: gradingLabel, count: gradingReadout, detail: `${counts.verified} 份可批 · ${counts.verified - counts.graded} 份待批`,
+      upstream: counts.received > counts.verified ? `${counts.received - counts.verified} 份等待上游` : undefined,
+      progressLabel: "可批答卷的批阅进度", value: counts.graded, total: counts.verified, tone: gradingActive ? "info" : "outline",
+      activity: gradingActive && !scanning && !counts.pendingParse ? "orbit-circle" : undefined,
+      actions: state.gradingStarted
+        ? <Button size="sm" variant="link" aria-haspopup="dialog" onClick={event => openDetail(event, { type: "grading" })}>查看进度</Button>
+        : <Button size="sm" variant="outline" disabled={!counts.verified} onClick={() => dispatch({ type: "start-grading" })}>开始模拟批阅</Button>,
+    },
+  ];
+  const reviewSheet = inlineReview && state.sheets[inlineReview.student.id];
+
   return <div className="teacher-scan-scene" data-stage-specimen="" data-visual-scope="component"
     data-scan-view={view} data-scan-preset={preset} data-scan-mode={state.scanMode}>
     <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{state.announcement}</div>
-    <Card render={<section />} className={optical ? "scan-optical-pipeline" : "teacher-scan-monitor"} aria-labelledby={monitorHeading}>
+    {optical ? <ScanTaskDeck state={state} activeSeat={activeSeat} stages={stages} scanAction={scanAction}>
+      {inlineReview && reviewSheet && <div id={inlineId}>
+        <ScanTaskReview student={inlineReview.student}
+          sheet={reviewSheet} issue={inlineReview.issue} onClose={closeInlineReview}
+          onVerify={issue => dispatch({ type: "verify", student: inlineReview.student.id, issue })} />
+      </div>}
+    </ScanTaskDeck> : <Card render={<section />} className="teacher-scan-monitor" aria-labelledby={monitorHeading}>
       <header className="teacher-scan-section-header">
         <div className="teacher-scan-roster-heading">
           <div className="teacher-scan-section-title">
@@ -278,48 +333,18 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
           </div>
           <p className="teacher-scan-meta">{scanTitle} · {scanClass}</p>
         </div>
-        <div className="scan-heading-actions">
-          {optical && <>
-            <Button ref={receiptAction} variant="ghost" size="sm" onClick={showReceipts}>查看收卷</Button>
-            <OtherScanTasks />
-          </>}
-          <Button variant="outline" size="sm" disabled={state.scanMode === "finished"}
-            onClick={() => dispatch({ type: "toggle-scanning" })}>
-            <ScanLine aria-hidden="true" />
-            {scanning ? "暂停模拟扫描" : state.scanMode === "idle" ? "开始模拟扫描" : state.scanMode === "paused" ? "继续模拟扫描" : "模拟扫描已结束"}
-          </Button>
-        </div>
+        {scanAction}
       </header>
-      <MonitorRow compact={optical} group="收卷" label={label} tone={!scanning && counts.missing ? "action-required" : scanning ? "info" : "outline"}
-        activity={scanning ? "scan-bar" : undefined}
-        count={readout} detail={receiptDetail}
-        meter={<Progress value={counts.received} max={total} aria-label="答卷扫描进度" aria-valuetext={readout}>
+      {stages.map((stage, index) => <MonitorRow key={stage.name} group={stage.name} label={stage.label}
+        tone={stage.tone} count={stage.count} detail={stage.detail} actions={stage.actions} activity={stage.activity}
+        meter={index === 0 ? <Progress value={stage.value} max={stage.total} aria-label={stage.progressLabel} aria-valuetext={stage.count}>
           <div className="teacher-scan-receipt-track" aria-hidden="true">{scanRoster.map(student => {
-            const sheet = state.sheets[student.id];
-            const receipt = sheet?.receipt ?? "waiting";
+            const receipt = state.sheets[student.id]?.receipt ?? "waiting";
             const status = receipt === "waiting" ? "待收" : receipt === "missing-back" ? "缺背面" : "已收";
             return <span key={student.id} data-receipt={receipt} title={`${seat(student.id)} ${student.name} · ${status}`} />;
           })}</div>
-        </Progress>}
-        actions={<>
-          {missingStudent && <Button size="sm" variant="link" aria-haspopup="dialog"
-            onClick={event => openDetail(event, { type: "paper", student: missingStudent })}>核对缺背面</Button>}
-          {!optical && <><Button ref={receiptAction} size="sm" variant="link" onClick={showReceipts}>查看收卷</Button><OtherScanTasks /></>}
-        </>} />
-      <MonitorRow compact={optical} group="试卷解析" label={parseLabel} tone={counts.parseIssues ? "review-recommended" : counts.pendingParse ? "info" : "outline"}
-        activity={counts.pendingParse ? "radar-circle" : undefined}
-        count={parseReadout} detail={parseDetail}
-        meter={<ScanProgress label="完整答卷的试卷解析进度" value={counts.parsed} total={parseTotal} readout={parseReadout} />}
-        actions={parseStudent && <Button size="sm" variant="link" aria-haspopup="dialog"
-          onClick={event => openDetail(event, { type: "paper", student: parseStudent, locate: true })}>核对第 8 题</Button>} />
-      <MonitorRow compact={optical} group="AI 批阅" label={gradingLabel} tone={gradingActive ? "info" : "outline"}
-        activity={gradingActive && !scanning && !counts.pendingParse ? "orbit-circle" : undefined}
-        count={gradingReadout} detail={`${counts.verified} 份可批 · ${counts.verified - counts.graded} 份待批`}
-        meter={counts.verified > 0 && <ScanProgress label="可批答卷的批阅进度" value={counts.graded} total={counts.verified} readout={gradingReadout} />}
-        actions={state.gradingStarted
-          ? <Button size="sm" variant="link" aria-haspopup="dialog" onClick={event => openDetail(event, { type: "grading" })}>查看进度</Button>
-          : <Button size="sm" variant="outline" disabled={!counts.verified} onClick={() => dispatch({ type: "start-grading" })}>开始模拟批阅</Button>} />
-    </Card>
+        </Progress> : stage.total > 0 && <ScanProgress label={stage.progressLabel} value={stage.value} total={stage.total} readout={stage.count} />} />)}
+    </Card>}
     {optical ? <ScanOpticalWorkspace state={state} activeSeat={activeSeat} getScanElapsed={getScanElapsed} rosterHeadingRef={rosterTitle}
       onReview={(event, student, locate) => openDetail(event, { type: "paper", student, locate })} />
     : <section className="teacher-scan-roster" aria-labelledby={rosterHeading}>

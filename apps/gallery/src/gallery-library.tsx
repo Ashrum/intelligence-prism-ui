@@ -18,7 +18,7 @@ import { FieldMiniature } from "./field-specimen";
 import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import scanCover from "./teacher-scan-assets/student-01-front.jpg";
-import { ScanOpticalMatrix } from "./scan-optical-matrix";
+import { ScanTaskDeckMiniature } from "./scan-task-deck";
 import refractionFigure from "./teacher-image-refraction-angles.svg?no-inline";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
@@ -473,23 +473,6 @@ function StudentScanMiniature() {
   </div>;
 }
 
-function GradingMonitorMiniature() {
-  return <Card className="grid max-w-full gap-2 p-3 text-left">
-    <div className="flex items-center justify-between gap-6 text-ui-meta">
-      <strong>任务监控</strong><span className="tabular-nums text-muted-foreground">已收 4 / 12</span>
-    </div>
-    <div className="flex items-center gap-3">
-      <div className="rounded-lg bg-background px-3 py-1" data-ole-context="dark">
-        <ScanOpticalMatrix src={scanCover} phase="ready" side="front" compact paused />
-      </div>
-      <div className="grid gap-1 text-ui-meta">
-        <span>01 林书禾 <span className="text-muted-foreground">· 已收齐</span></span>
-        <span>06 苏时雨 <span className="text-muted-foreground">· 扫描中</span></span>
-      </div>
-    </div>
-  </Card>;
-}
-
 function TeachingImageMiniature() {
   return <div data-ole-context="paperForcedLight" className="overflow-hidden rounded-lg border border-border bg-background">
     <img src={refractionFigure} width={174} height={98} alt="" loading="lazy" />
@@ -529,7 +512,7 @@ const featuredPreviews = {
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
   "student-scan": { Icon: Scan, Miniature: StudentScanMiniature },
-  "grading-monitor": { Icon: ListChecks, Miniature: GradingMonitorMiniature },
+  "grading-monitor": { Icon: ListChecks, Miniature: ScanTaskDeckMiniature },
   "teaching-image": { Icon: FileImage, Miniature: TeachingImageMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
