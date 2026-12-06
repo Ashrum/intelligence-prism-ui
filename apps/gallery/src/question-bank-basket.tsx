@@ -45,7 +45,7 @@ function BasketContents({ items, onRemove }: BasketProps) {
                   onRemove(item);
                 }}>移出</Button>
               </div>
-              <p className="question-body wrap-anywhere" lang={language}>{format(prompt)}</p>
+              <p className="question-prompt wrap-anywhere" lang={language}>{format(prompt)}</p>
               {passage && <p className="question-reading wrap-anywhere border-s-2 border-border ps-2" lang={language}>{format(passage)}</p>}
               {item.diagram && <QuestionStructureFigure diagram={item.diagram} />}
               {item.parts && <div className="question-body"><QuestionParts parts={item.parts} display="stem" format={format} /></div>}

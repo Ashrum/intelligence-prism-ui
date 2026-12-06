@@ -9,6 +9,7 @@
 }
 
 .question-prompt {
+  font-weight: var(--font-weight-medium);
   color: var(--ole-text-primary);
   text-wrap: pretty;
 }
