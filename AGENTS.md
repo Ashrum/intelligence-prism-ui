@@ -1,5 +1,9 @@
 # ole-ui-system
 
+- **Status**: Frozen
+
+本状态适用于本指令文件。组件包、规范及生产准入以各自版本与回执为准。
+
 视觉外参统一按 [DESIGN.md §1][external] 执行。公共组件源码配方准入按 [M1 来源与分层][m1]和[选型索引][selection]执行，保留移植代码的 `SOURCE.md` 与 `LICENSE`。
 
 黄金样本按用途引用：GR-01 智能批阅列表页（`/teacher/grading`）用于产品列表页；GR-02 Gallery（`apps/gallery`）用于组件展示、文档与标本验收，其他黄金样本暂不编号。Gallery 历史签收名为 [GAL-02.2][gallery-golden]。公共组件与学科工具的接口分别查 `@ole/ui`、`@ole/subject-tools` 对应版本的公开导出。
