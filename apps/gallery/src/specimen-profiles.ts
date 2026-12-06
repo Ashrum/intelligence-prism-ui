@@ -26,8 +26,10 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: scanComponents,
   },
   "teaching-image": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Card", "CardTitle", "CardHeader", "CardDescription", "CardFooter", "CardPanel", "Button", "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger"],
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["Badge", "Button", "Card", "CardAction", "CardDescription", "CardFooter", "CardHeader", "CardPanel", "CardTitle",
+      "Dialog", "DialogClose", "DialogDescription", "DialogHeader", "DialogPopup", "DialogTitle", "DialogTrigger",
+      "Kbd", "Progress", "ProgressIndicator", "ProgressTrack", "ToggleGroup", "ToggleGroupItem"],
   },
   field: {
     layout: "reading", stageMode: "auto", inlineDebug: false,

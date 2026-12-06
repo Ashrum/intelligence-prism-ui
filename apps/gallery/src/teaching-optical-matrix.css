@@ -1,0 +1,20 @@
+.teaching-optical-matrix {
+  display: block;
+  box-sizing: border-box;
+  color: var(--ole-text-primary);
+  background: var(--ole-surface-layer-0);
+}
+
+.teaching-optical-matrix[data-teaching-optical-matrix="hero"] {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.teaching-optical-matrix[data-teaching-optical-matrix="compact"] {
+  inline-size: 96px;
+  block-size: 24px;
+  flex: none;
+  border-radius: var(--ole-radius-sm);
+  box-shadow: inset 0 0 0 var(--ole-border-width) var(--ole-border-subtle);
+}

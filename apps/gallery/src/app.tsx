@@ -472,7 +472,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
   "grading-monitor": () => <ShowcaseFrame id="grading-monitor" title="批阅任务监控器" resettable><TeacherMonitorSpecimen state="exception" /></ShowcaseFrame>,
-  "teaching-image": () => <ShowcaseFrame id="teaching-image" title="教学配图生成" resettable><TeacherImageSpecimen state="create" /></ShowcaseFrame>,
+  "teaching-image": () => <ShowcaseFrame id="teaching-image" title="教学配图生成" resettable><TeacherImageSpecimen /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

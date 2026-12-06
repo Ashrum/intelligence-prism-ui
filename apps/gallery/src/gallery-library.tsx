@@ -19,7 +19,7 @@ import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import { StudentReceiptMiniature } from "./scan-optical-workspace";
 import { ScanTaskDeckMiniature } from "./scan-task-deck";
-import refractionFigure from "./teacher-image-refraction-angles.svg?no-inline";
+import { TeachingImageMiniature } from "./teaching-image-workspace";
 import { lazy, Suspense, type ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
@@ -448,12 +448,6 @@ function ExportRetryMiniature() {
   return <div className="grid gap-2 rounded-lg border border-border bg-card p-3 text-left text-ui-meta">
     <span className="inline-flex items-center gap-2 font-medium"><Download size={14} />作业导出</span>
     <div className="flex items-center gap-3"><span className="tabular-nums">已完成 8 / 12</span><Badge variant="warning">4 份待重试</Badge></div>
-  </div>;
-}
-
-function TeachingImageMiniature() {
-  return <div data-ole-context="paperForcedLight" className="overflow-hidden rounded-lg border border-border bg-background">
-    <img src={refractionFigure} width={174} height={98} alt="" loading="lazy" />
   </div>;
 }
 

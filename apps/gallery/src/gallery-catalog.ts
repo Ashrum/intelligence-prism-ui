@@ -580,13 +580,13 @@ const teacherMediaExamples: GalleryExample[] = [
     recipes: coss("progress", "toggle-group", "popover", "tooltip"), extension: "监控参照 OLE Task Monitor，每列是一名学生。查看收卷与异常处理沿用 95 号的双栏看卷。" },
   { id: "teaching-image", label: "教学配图生成", sample: demo("teacher-image-specimen"), href: "./#teaching-image",
     exports: specimenProfiles["teaching-image"]!.components, aiExports: ["AiTaskStateChip", "AiStateChip"],
-    action: "生成折射示意图，在原图可用时查看新版本，确认采用或从失败状态重试。", states: "首次生成、生成中、候选就绪、失败重试与采用版本。",
-    implementation: ["apps/gallery/src/teacher-image-specimen.css", "apps/gallery/src/teacher-media-motion.css",
+    action: "观察折射光路逐步成形，后台精绘时查看原图，放大比较并采用课堂配图。", states: "待生成、光学合成、基础版、后台精绘、双版本、物理校验异常和失败重试。",
+    implementation: [demo("teaching-image-workspace"), "apps/gallery/src/teaching-image-workspace.css", "apps/gallery/src/teacher-image-model.ts",
+      demo("teaching-optical-matrix"), "apps/gallery/src/teaching-optical-matrix.css",
       "apps/gallery/src/teacher-image-refraction-basic.svg", "apps/gallery/src/teacher-image-refraction-angles.svg",
-      shared("ai/task-state-chip"), "packages/ui/styles/ai-task-state-chip.css", ...dotsSources],
-    history: [{ label: "Dots Engine · Orbit Circle", href: "https://dotsengine.dev/r/orbit-circle.json" }],
-    recipes: coss("card", "dialog"), related: [{ label: "题库题卡与变式生成", href: "?view=specimen&group=education#classroom-question" }],
-    extension: "画廊模拟生成，预览本地教学插图。采用动作仅更新本次样例。" },
+      shared("ai/task-state-chip"), "packages/ui/styles/ai-task-state-chip.css"],
+    recipes: coss("card", "dialog", "toggle-group"), related: [{ label: "题库题卡与变式生成", href: "?view=specimen&group=education#classroom-question" }],
+    extension: "参照 OLE Diagram Synthesizer。光学点阵演示合成过程，基础版和角度标注版均为本地 SVG；教师确认后才更新本次样例的用图。" },
 ];
 
 export const galleryGroups: GalleryGroup[] = [

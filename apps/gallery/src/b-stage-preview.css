@@ -93,6 +93,24 @@
   gap: var(--ole-spacing-4);
 }
 
+@container specimen-workspace (max-width: 32rem) {
+  .b-stage:has([data-stage-scene="teaching-image"]) .b-stage-controls,
+  .b-stage:has([data-stage-scene="teaching-image"]) .b-stage-view-options {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .b-stage:has([data-stage-scene="teaching-image"]) [aria-label="场景预设"] {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+  }
+
+  .b-stage[data-inspector-open] [data-stage-scene="teaching-image"] .b-stage-viewport {
+    inline-size: calc(100% - 2 * var(--ole-spacing-8));
+    margin-block: var(--ole-spacing-16) var(--ole-spacing-24);
+  }
+}
+
 @container specimen-workspace (min-width: 52rem) {
   .b-stage[data-inspector-open] :is(.b-stage-controls, .b-stage-view-options, .b-stage-tools) {
     flex-wrap: nowrap;

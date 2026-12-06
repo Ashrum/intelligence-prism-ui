@@ -306,7 +306,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "education", canonicalId: "teaching-image", title: "教学配图生成",
-    description: "为光的折射生成教学配图，预览候选版本并选择要采用的图。", api: "@ole/ui/ai · AiStateChip / AiTaskStateChip",
+    description: "看光线在点阵中成形，比较基础图与角度标注图，再选择课堂使用的版本。", api: "@ole/ui/ai · AiStateChip / AiTaskStateChip",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
