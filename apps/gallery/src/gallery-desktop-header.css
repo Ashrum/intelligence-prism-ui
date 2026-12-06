@@ -86,8 +86,8 @@
 }
 
 .gallery-desktop-header-icon {
-  inline-size: 34px;
-  block-size: 34px;
+  min-inline-size: 34px;
+  min-block-size: 34px;
   color: var(--ole-text-muted);
 }
 
@@ -131,7 +131,7 @@
 @media (width < 520px) {
   .gallery-desktop-header { gap: var(--ole-spacing-4); padding-inline: var(--ole-spacing-8); }
   .gallery-desktop-header-brand { gap: var(--ole-spacing-4); margin-inline-start: 0; }
-  .gallery-desktop-header-icon { inline-size: 40px; block-size: 40px; }
+  .gallery-desktop-header-icon { min-inline-size: 40px; min-block-size: 40px; }
 }
 
 @media (width < 375px) {

@@ -146,22 +146,6 @@ function FieldPublicationCode() {
   );
 }
 
-export function FieldMiniature() {
-  return (
-    <Card className="w-full max-w-60 rounded-(--ole-radius-floating) border-border p-3 text-start" aria-hidden="true">
-      <Field className="gap-1.5">
-        <FieldLabel nativeLabel={false} render={<span />} className="text-ui-meta">
-          资料名称 <span className="font-normal text-muted-foreground">必填</span>
-        </FieldLabel>
-        <Input size="sm" readOnly render={({ className }) => (
-          <span className={`${className} block truncate`}>{exampleName}</span>
-        )} />
-        <FieldDescription>{nameDescription}</FieldDescription>
-      </Field>
-    </Card>
-  );
-}
-
 export default function FieldSpecimen({ state }: { state: string }) {
   if (state === "publication-code") return <FieldPublicationCode />;
   const preset = state === "invalid" || state === "readonly" ? state : "publish";

@@ -124,16 +124,3 @@ export default function EmptySpecimen({ state }: { state: string }) {
     </Card>
   );
 }
-
-export function EmptyMiniature() {
-  return (
-    <Card className="w-full max-w-56 rounded-(--ole-radius-floating) border-border">
-      <Empty className="gap-0 px-3 py-3 md:py-3">
-        <EmptyHeader>
-          <EmptyMedia variant="icon" className="mb-2"><FolderOpen aria-hidden="true" /></EmptyMedia>
-          <EmptyTitle className="text-ui-body">{materialsTitle}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    </Card>
-  );
-}

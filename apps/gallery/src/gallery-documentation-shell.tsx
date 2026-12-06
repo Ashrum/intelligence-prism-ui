@@ -17,7 +17,8 @@ import { GalleryStatus, GallerySurface, isPlainLinkClick, useMediaQuery, type Ga
 import "./gallery-desktop-layout.css";
 
 const categoryIcons = { agent: MessageCircle, component: CalendarDays, education: ListOrdered };
-type FocusRequest = { anchor: string; cold?: boolean };
+type GalleryReturnLink = { page: string; href: string; scrollY: number };
+type FocusRequest = { anchor: string; cold?: boolean; returnLink?: GalleryReturnLink };
 
 export function GalleryDocumentationShell({ view, theme, density, onThemeChange, children }: GallerySurfaceProps & {
   view: DocumentationGalleryView;
@@ -46,6 +47,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const retainedFocusHash = useRef<string | null>(null);
   const commandResultHref = useRef<string | null>(null);
   const presentedRoute = useRef<string | null>(null);
+  const returnLink = useRef<GalleryReturnLink | undefined>(undefined);
 
   const openCommand = useCallback(() => {
     if (commandOpen) return;
@@ -124,8 +126,10 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
       if (focusOwner === "stage" || focusOwner === "control") retainedFocusHash.current = window.location.hash;
     }
     function clearRetainedFocus() { retainedFocusHash.current = null; }
-    function restore() {
+    function restore(event: PopStateEvent) {
       clearRetainedFocus();
+      const saved = event.state?.galleryReturnLink;
+      returnLink.current = saved?.page === window.location.href ? saved : undefined;
       setRestoration((value) => value + 1);
     }
     window.addEventListener(galleryLocationChange, noteFocusOwner, true);
@@ -154,6 +158,11 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     const previous = presentedRoute.current;
     if (key === previous) return;
     presentedRoute.current = key;
+    if ((view === "library" || view === "overview") && returnLink.current) {
+      requestFocus({ anchor: "gallery-main", returnLink: returnLink.current });
+      returnLink.current = undefined;
+      return;
+    }
     if (retainFocus || commandOwnsFocus || badgeEvidenceOwnsFocus) {
       setFocusRequest(null);
       focusAfterDrawer.current = null;
@@ -170,6 +179,16 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     if (!root) return;
     let observer: MutationObserver | undefined;
     const focusTarget = () => {
+      const saved = focusRequest.returnLink;
+      if (saved) {
+        const link = Array.from(root.querySelectorAll<HTMLAnchorElement>("a[href]")).find((item) => item.href === saved.href);
+        if (link) {
+          link.focus({ preventScroll: true });
+          window.scrollTo({ top: saved.scrollY, behavior: "instant" });
+          link.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+          return true;
+        }
+      }
       // Let the specimen finish restoring the evidence link after browser history traversal.
       const focused = document.activeElement;
       if (view === "specimen" && anchor === "status-labels" && (root.querySelector("[data-badge-restoring-focus]") ||
@@ -248,6 +267,10 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     if (route.kind === "gallery" &&
       (route.view === "library" || route.view === "overview" || route.view === "specimen" || route.view === "audit")) {
       event.preventDefault();
+      if ((view === "library" || view === "overview") && route.view === "specimen") {
+        const galleryReturnLink: GalleryReturnLink = { page: window.location.href, href: link.href, scrollY: window.scrollY };
+        window.history.replaceState({ ...window.history.state, galleryReturnLink }, "");
+      }
       navigate(target, route.view);
     }
   }
@@ -270,22 +293,25 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const sidebar = <div className="gallery-sidebar gal-rail" data-gallery-sidebar="" data-visual-scope="chrome">
     <div ref={sidebarScroll} className="gal-rail-scroll">
       <nav className="gal-rail-nav" aria-label="主导航">
-        {topLinks.map(({ label, view: targetView, count, target, icon: Icon }) =>
-          <a key={targetView} href={galleryLinkHref(target)} className="gal-rail-link"
-            aria-current={view === targetView && (view === "overview" || !currentFeaturedGroup) ? "page" : undefined}
-            onClick={(event) => followLink(event, target, targetView)}>
+        {topLinks.map(({ label, view: targetView, count, target, icon: Icon }) => {
+          const current = view === targetView && (view === "overview" || !currentFeaturedGroup);
+          return <Button key={targetView} variant={current ? "secondary" : "ghost"} focusMode="inset" className="gal-rail-link"
+            aria-current={current ? "page" : undefined}
+            render={<a href={galleryLinkHref(target)} onClick={(event) => followLink(event, target, targetView)} />}>
             <Icon aria-hidden="true" /><span>{label}</span><span className="gal-rail-count">{count}</span>
-          </a>)}
+          </Button>;
+        })}
       </nav>
       {view === "overview" ? <nav className="gal-rail-nav" aria-label="样例分类">
         <h2>样例分类</h2>
         {galleryOverviewCategories.map(({ id, label, count }) => {
           const target = overviewCategoryUrl(navigation.url, id);
-          return <a key={id} href={galleryLinkHref(target)} className="gal-rail-link"
-            aria-current={overviewCategory === id ? "location" : undefined}
-            onClick={(event) => followLink(event, target, "overview")}>
+          const current = overviewCategory === id;
+          return <Button key={id} variant={current ? "secondary" : "ghost"} focusMode="inset" className="gal-rail-link"
+            aria-current={current ? "location" : undefined}
+            render={<a href={galleryLinkHref(target)} onClick={(event) => followLink(event, target, "overview")} />}>
             <span>{label}</span><span className="gal-rail-count">{count}</span>
-          </a>;
+          </Button>;
         })}
       </nav> : <nav className="gal-rail-nav" aria-label="精选分类">
         <h2>精选分类</h2>
@@ -293,11 +319,12 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           const Icon = categoryIcons[group.id];
           const target = new URL(galleryHref("?view=library"), navigation.url);
           target.searchParams.set("group", group.id);
-          return <a key={group.id} href={galleryLinkHref(target)} className="gal-rail-link"
-            aria-current={currentFeaturedGroup?.id === group.id ? "location" : undefined}
-            onClick={(event) => followLink(event, target, "library")}>
+          const current = currentFeaturedGroup?.id === group.id;
+          return <Button key={group.id} variant={current ? "secondary" : "ghost"} focusMode="inset" className="gal-rail-link"
+            aria-current={current ? "location" : undefined}
+            render={<a href={galleryLinkHref(target)} onClick={(event) => followLink(event, target, "library")} />}>
             <Icon aria-hidden="true" /><span>{group.label}</span><span className="gal-rail-count">{group.count}</span>
-          </a>;
+          </Button>;
         })}
       </nav>}
     </div>

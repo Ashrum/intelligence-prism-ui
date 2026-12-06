@@ -1,6 +1,7 @@
 import { Button, type OleDensity } from "@ole/ui";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { gallerySearchRequest, hasOpenModal, isGallerySearchAvailable } from "./gallery-keyboard";
+import { GalleryLoading } from "./gallery-loading";
 import { embeddedHostParameter, embeddedHref, type GalleryEntry } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
 import { specimenProfiles } from "./specimen-profiles";
@@ -191,11 +192,11 @@ export function EmbeddedShowcase({ entry, current, theme, density }: GalleryDisp
     <Button data-role="sandbox-control" type="button" size="sm" variant="ghost" aria-expanded={active} aria-controls={stageId}
       onClick={() => { setActive(!active); setReady(false); }}>{active ? "卸载演示" : "加载演示"}</Button>
     {active && ready && <Button data-role="sandbox-control" type="button" size="sm" variant="ghost" onClick={focusStage}>进入演示</Button>}
-    {active && !ready && <p role="status">正在准备演示…</p>}
   </div>;
 
   return <ShowcaseFrame id={entry.flowAnchor} entry={entry} embeddedControls={controls}>
     <div id={stageId} className="gallery-embedded-stage" hidden={!active}>
+      {active && !ready && <GalleryLoading label="正在准备演示…" />}
       {active && <ActiveEmbeddedStage entry={entry} theme={theme} density={density} frame={frame} ready={ready} onReady={setReady} />}
     </div>
   </ShowcaseFrame>;
@@ -205,8 +206,8 @@ export function EmbeddedSpecimenStage({ entry, theme, density, frame }: GalleryD
   entry: GalleryEntry; frame: RefObject<HTMLIFrameElement | null>;
 }) {
   const [ready, setReady] = useState(false);
-  return <div className="gallery-embedded-stage" aria-busy={!ready}>
-    {!ready && <p className="text-ui-meta" role="status">正在准备演示…</p>}
+  return <div className="gallery-embedded-stage">
+    {!ready && <GalleryLoading label="正在准备演示…" />}
     <ActiveEmbeddedStage entry={entry} theme={theme} density={density} frame={frame} ready={ready} onReady={setReady}
       externalPresets />
   </div>;

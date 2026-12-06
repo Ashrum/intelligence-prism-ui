@@ -94,13 +94,12 @@
 }
 
 @container specimen-workspace (max-width: 32rem) {
-  .b-stage:has([data-stage-scene="teaching-image"]) .b-stage-controls,
-  .b-stage:has([data-stage-scene="teaching-image"]) .b-stage-view-options {
+  .b-stage-control-row :is(.b-stage-controls, .b-stage-view-options) {
     min-inline-size: 0;
     max-inline-size: 100%;
   }
 
-  .b-stage:has([data-stage-scene="teaching-image"]) [aria-label="场景预设"] {
+  .b-stage-control-row .b-stage-controls [aria-label="场景预设"] {
     max-inline-size: 100%;
     flex-wrap: wrap;
   }

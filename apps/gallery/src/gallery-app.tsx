@@ -1,22 +1,24 @@
 import { lazy, Suspense, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, type OleDensity } from "@ole/ui";
+import StagePreview from "./b-stage-preview";
 import { EmbeddedDocument, readEmbeddedDisplay, subscribeToEmbeddedDisplay } from "./gallery-embedded";
 import { GallerySelect } from "./gallery-select";
 import { GalleryReview } from "./gallery-index";
 import { GalleryLibrary } from "./gallery-library";
+import { GalleryLoading } from "./gallery-loading";
 import { GalleryOverview } from "./gallery-overview";
 import { GalleryDocumentationShell } from "./gallery-documentation-shell";
 import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
+import { SpecimenShell } from "./specimen-shell";
 import {
   galleryLocationHref, layoutFixtureHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
 import { isStageId } from "./b-stage-routes";
-const StagePreview = lazy(() => import("./b-stage-preview"));
-const SpecimenShell = lazy(async () => ({ default: (await import("./specimen-shell")).SpecimenShell }));
 const HomeSample = lazy(() => import("./app"));
 function renderHomeSample(entry: GalleryEntry, standalone = false) {
-  return <Suspense fallback={<p role="status">正在加载样例…</p>}><HomeSample entry={entry} standalone={standalone} /></Suspense>;
+  const sample = <HomeSample entry={entry} standalone={standalone} />;
+  return standalone ? <Suspense fallback={<GalleryLoading />}>{sample}</Suspense> : sample;
 }
 const LayoutFixtures = lazy(async () => ({ default: (await import("./layout-fixtures")).LayoutFixtures }));
 const PackEFixtures = lazy(async () => ({ default: (await import("./pack-e-fixtures")).PackEFixtures }));
@@ -105,9 +107,7 @@ export function App() {
   if (route.kind === "stage") {
     const { entry } = route;
     if (!isStageId(entry.canonicalId)) throw new Error("Unknown specimen");
-    const scene = <Suspense fallback={<p role="status">正在加载样例…</p>}>
-      <StagePreview id={entry.canonicalId} documentTheme={embedded ? undefined : theme} />
-    </Suspense>;
+    const scene = <StagePreview id={entry.canonicalId} documentTheme={embedded ? undefined : theme} />;
     return embedded
       ? <EmbeddedDocument theme={theme} density={density} entry={entry}>{scene}</EmbeddedDocument>
       : <GalleryPreview theme={theme} density={density} preferences={preferences} title={entry.example.label}
@@ -115,7 +115,7 @@ export function App() {
   }
   if (route.kind === "agent-contract") {
     return <GalleryPreview theme={theme} density={density} preferences={preferences} title="Agent UI 0.7.0 候选">
-      <Suspense fallback={<p role="status">正在加载演示…</p>}>
+      <Suspense fallback={<GalleryLoading label="正在加载演示…" />}>
         <AgentContractFixture theme={theme} initialScenario={url.searchParams.get("state") === "completed" ? "completed" : undefined} />
       </Suspense>
     </GalleryPreview>;
@@ -135,7 +135,7 @@ export function App() {
       preview={preview} embedded={embedded} theme={theme} density={density} themeSelector={themeSelector} routeLink={routeLink} />
       : <PackEFixtures key={entry.canonicalId} page={{ example: entry.example, fixture: entry.kind === "fixture" }}
         embedded={embedded} theme={theme} density={density} themeSelector={<>{themeSelector}{routeLink}</>} />;
-    return <Suspense fallback={<p role="status">正在加载演示…</p>}>
+    return <Suspense fallback={<GalleryLoading />}>
       {embedded ? <EmbeddedDocument entry={entry} theme={theme} density={density}>{host}</EmbeddedDocument> : host}
     </Suspense>;
   }
@@ -156,7 +156,7 @@ export function App() {
   let content: ReactNode;
   switch (route.view) {
     case "specimen": {
-      content = <Suspense fallback={<p role="status">正在加载样例…</p>}><SpecimenShell key={route.entry.canonicalId} entry={route.entry} theme={theme} density={density} renderHomeSample={renderHomeSample} /></Suspense>;
+      content = <SpecimenShell key={route.entry.canonicalId} entry={route.entry} theme={theme} density={density} renderHomeSample={renderHomeSample} />;
       break;
     }
     case "overview":
@@ -167,7 +167,9 @@ export function App() {
       break;
     case "components":
     case "audit":
-      content = <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit={route.view === "audit"} />;
+      content = <Suspense fallback={<GalleryLoading />}>
+        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit={route.view === "audit"} />
+      </Suspense>;
       break;
     default:
       content = <GalleryReview teacherOnly={route.view === "agent"} />;

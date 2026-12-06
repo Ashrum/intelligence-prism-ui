@@ -10,11 +10,6 @@
   min-inline-size: 0;
 }
 
-.gallery-embedded-actions > p {
-  color: var(--ole-text-secondary);
-  font-size: var(--ole-typography-scale-metadata-font-size);
-}
-
 .gallery-embedded-frame {
   --gallery-embedded-frame-height: calc(var(--gallery-embedded-content-height, 1px) + 2 * var(--ole-border-width));
   --gallery-embedded-viewport-height: calc(100dvh - var(--gallery-topbar-size, 0px) - var(--ole-spacing-24));

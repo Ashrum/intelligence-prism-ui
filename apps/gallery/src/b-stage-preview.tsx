@@ -1,6 +1,7 @@
 import { Button, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext } from "@ole/ui";
 import { ExternalLink, RotateCcw } from "lucide-react";
 import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { GalleryLoading } from "./gallery-loading";
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
@@ -153,7 +154,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     data-stage-background={fullCanvas || background !== "ruler" ? background : undefined}
     data-ole-context={theme} data-prism-theme={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
-      <Suspense fallback={<p role="status">正在加载样例…</p>}>
+      <Suspense fallback={<GalleryLoading />}>
         <div data-stage-state={state} data-visual-scope="component" key={sharedStatePresets.has(id) ? generation : state + generation}>
           {OriginalExample ? <section lang="en" data-stage-specimen="" className="mx-auto grid w-full max-w-4xl gap-4">
             <OriginalExample />
@@ -192,14 +193,15 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
       </div>
       <div className="b-stage-tools" role="group" aria-label="样例设置">
         {!fullCanvas && widthSetting}
-        <Button size="xs" variant="ghost" onClick={reset}>
+        <Button size="sm" variant="ghost" className="text-xs" onClick={reset}>
           {detail && <RotateCcw aria-hidden="true" />}重置
         </Button>
         {standaloneLink && (detail ? <GalleryTooltip description="在新窗口打开独立预览"
-          trigger={<Button size="xs" variant="ghost" aria-label="独立预览"
+          trigger={<Button size="sm" variant="ghost" className="text-xs" aria-label="独立预览"
             render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />} />}>
           <ExternalLink aria-hidden="true" /><span className="b-stage-action-label">独立预览</span>
-        </GalleryTooltip> : <Button size="xs" variant="ghost" render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />}>
+        </GalleryTooltip> : <Button size="sm" variant="ghost" className="text-xs"
+          render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />}>
           独立预览
         </Button>)}
         {detail?.actions}

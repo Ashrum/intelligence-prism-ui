@@ -13,17 +13,16 @@ import {
 } from "lucide-react";
 import { Bell, Circle, CircleDot, FileImage, Info, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
-import { EmptyMiniature } from "./empty-specimen";
-import { FieldMiniature } from "./field-specimen";
-import { SkeletonMiniature } from "./skeleton-specimen";
+import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
+import { DeferredLibraryPreview, type DeferredMiniature } from "./gallery-deferred-miniature";
+import { SkeletonMiniature } from "./skeleton-miniature";
 import coordinateImage from "./fixtures/coordinate-example.png";
 import wrongArea from "./fixtures/answer-review/math-wrong-detail.webp";
 import fullArea from "./fixtures/answer-review/math-full-detail.webp";
-import { ScanTaskDeckMiniature } from "./scan-task-deck";
-import { TeachingImageMiniature } from "./teaching-image-workspace";
-import { lazy, Suspense, type ComponentType } from "react";
+import type { ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
+import StagePreview from "./b-stage-preview";
 import { isStageId } from "./b-stage-routes";
 import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, shortcutSpecimens, type FeaturedSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
@@ -32,13 +31,6 @@ import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
 import { galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
-
-const StagePreview = lazy(() => import("./b-stage-preview"));
-const StudentReceiptMiniature = lazy(async () => ({ default: (await import("./scan-optical-workspace")).StudentReceiptMiniature }));
-
-function StudentReceiptPreview() {
-  return <Suspense fallback={null}><StudentReceiptMiniature /></Suspense>;
-}
 
 function ComposerMiniature() {
   return <div className="library-mini-composer">
@@ -504,14 +496,16 @@ function RubricReviewMiniature() {
   </div>;
 }
 
-const featuredPreviews = {
+type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
+
+const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
-  "student-scan": { Icon: Scan, Miniature: StudentReceiptPreview },
-  "grading-monitor": { Icon: ListChecks, Miniature: ScanTaskDeckMiniature },
-  "teaching-image": { Icon: FileImage, Miniature: TeachingImageMiniature },
+  "student-scan": { Icon: Scan, deferred: "student-scan" },
+  "grading-monitor": { Icon: ListChecks, deferred: "grading-monitor" },
+  "teaching-image": { Icon: FileImage, deferred: "teaching-image" },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
   grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },
@@ -561,7 +555,7 @@ const featuredPreviews = {
   stepper: { Icon: ListOrdered, Miniature: StepperMiniature },
   "status-labels": { Icon: BadgeCheck, Miniature: BadgeMiniature },
   dialog: { Icon: AppWindow, Miniature: DialogMiniature },
-} satisfies Record<FeaturedSpecimen["canonicalId"], { Icon: LucideIcon; Miniature: ComponentType }>;
+};
 
 const firstRowSpecimenIds: readonly FeaturedSpecimen["canonicalId"][] = ["field", "loading-states", "empty"];
 
@@ -571,7 +565,8 @@ function FeaturedCard({ specimen, spotlight, search }: {
   search: string;
 }) {
   const { canonicalId, title, description, api, galleryNumber } = specimen;
-  const { Icon, Miniature } = featuredPreviews[canonicalId];
+  const preview = featuredPreviews[canonicalId];
+  const { Icon } = preview;
   const titleId = `library-title-${canonicalId}`;
   const descriptionId = `library-description-${canonicalId}`;
   const numberId = `library-number-${canonicalId}`;
@@ -593,9 +588,10 @@ function FeaturedCard({ specimen, spotlight, search }: {
       <Kbd aria-hidden="true">{galleryNumber}</Kbd>
     </div>
     <span id={numberId} className="sr-only">样例编号 {galleryNumber}</span>
-    <div className="gallery-library-stage" data-library-stage="" data-library-preview-ready="" aria-hidden="true">
-      <Miniature />
-    </div>
+    {"deferred" in preview ? <DeferredLibraryPreview id={preview.deferred} /> :
+      <div className="gallery-library-stage" data-library-stage="" data-library-preview-ready="" aria-hidden="true">
+        <preview.Miniature />
+      </div>}
     <code className="gallery-library-api">{api}</code>
   </a>;
 }
@@ -633,7 +629,7 @@ export function GalleryLibrary() {
   const browse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
   if (browse && isStageId(browse)) return <section className="gallery-library" aria-label="嵌入预览">
     <Button size="sm" variant="ghost" className="justify-self-start" render={<a href={galleryHref("?view=library")} />}>返回组件库</Button>
-    <Suspense fallback={<p role="status">正在加载样例…</p>}><StagePreview id={browse} standaloneLink /></Suspense>
+    <StagePreview id={browse} standaloneLink />
   </section>;
 
   const showFeatured = !selection.anchor && !query && !scenario;

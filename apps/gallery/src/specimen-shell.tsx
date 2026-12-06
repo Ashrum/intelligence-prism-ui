@@ -2,13 +2,13 @@ import {
   Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
   Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, ScrollArea, Tabs, TabsList, TabsPanel, TabsTab,
 } from "@ole/ui";
-import { CodeBlock } from "@ole/ui/ai";
 import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "lucide-react";
-import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
 import { featuredSpecimen } from "./gallery-featured";
 import { ExampleDetails } from "./gallery-index";
+import { GalleryLoading } from "./gallery-loading";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
 import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
@@ -20,6 +20,8 @@ import { specimenProfiles } from "./specimen-profiles";
 import source from "./layout-fixtures.tsx?scene-source";
 import "./specimen-shell.css";
 
+const CodeBlock = lazy(() => import("./specimen-code-block"));
+
 const viewportPresets = {
   auto: "跟随宽度",
   tablet: "平板 768 px",
@@ -27,8 +29,6 @@ const viewportPresets = {
 };
 
 const smallStageTool = "text-muted-foreground hover:text-foreground focus-visible:text-foreground";
-const toolbarButton = `specimen-tool ${smallStageTool}`;
-const docsTab = "text-[length:var(--specimen-docs-font-size)] sm:text-[length:var(--specimen-docs-font-size)] not-data-disabled:data-active:font-medium";
 
 function specimenImport(names: readonly string[] | undefined, module: string) {
   if (!names?.length) return "";
@@ -84,8 +84,10 @@ function SpecimenCodeExample({ example }: { example: GalleryExample }) {
         <span>{teaching ? "TypeScript" : "TSX"}</span>
         <Button size="sm" variant="ghost" className={smallStageTool} onClick={() => void copyImports(snippet)}>复制代码</Button>
       </div>
-      <CodeBlock code={snippet} className="rounded-none border-0 bg-card"
-        highlighted={<span className="specimen-code-text whitespace-pre-wrap wrap-anywhere">{snippet}</span>} />
+      <Suspense fallback={<GalleryLoading label="正在加载代码…" />}>
+        <CodeBlock code={snippet} className="rounded-none border-0 bg-card"
+          highlighted={<span className="specimen-code-text whitespace-pre-wrap wrap-anywhere">{snippet}</span>} />
+      </Suspense>
     </div>
     <p role="status" className={copy ? "specimen-copy-status" : "sr-only"}>
       {copy === "copied" ? "已复制代码。" : copy === "manual" ? "请选择代码并手动复制。" : ""}
@@ -139,11 +141,11 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
 
   const actions = <>
     <GalleryTooltip description={copy === "copied" ? `已复制当前${copyTarget}` : `复制当前${copyTarget}`}
-      trigger={<Button size="xs" variant="ghost" aria-label={`复制${copyTarget}`} onClick={() => void copyLink()} />}>
+      trigger={<Button size="sm" variant="ghost" className="text-xs" aria-label={`复制${copyTarget}`} onClick={() => void copyLink()} />}>
       {copy === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       <span className="b-stage-action-label specimen-copy-label">{copy === "copied" ? "已复制链接" : `复制${copyTarget}`}</span>
     </GalleryTooltip>
-    <Button ref={inspectorTrigger} size="xs" variant={inspectorOpen ? "secondary" : "ghost"}
+    <Button ref={inspectorTrigger} size="sm" variant={inspectorOpen ? "secondary" : "ghost"} className="text-xs"
       aria-expanded={inspectorOpen} aria-controls={inspectorId}
       onClick={() => setInspectorOpen((open) => !open)}>
       <PanelRight aria-hidden="true" />检定面板
@@ -162,10 +164,11 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
       </Button>
     </div>
     <Tabs defaultValue="usage" className="specimen-inspector-tabs">
-      <TabsList variant="underline" size="sm" aria-label="单品资料" className="specimen-inspector-tablist">
-        <TabsTab value="usage" className={docsTab}>使用方式</TabsTab>
-        <TabsTab value="sources" className={docsTab} aria-label="公开 API 与来源">API 与来源</TabsTab>
-        <TabsTab value="acceptance" className={docsTab}>验收信息</TabsTab>
+      <TabsList variant="underline" size="sm" aria-label="单品资料"
+        className="specimen-inspector-tablist w-full flex-wrap justify-start">
+        <TabsTab value="usage" className="grow-0">使用方式</TabsTab>
+        <TabsTab value="sources" className="grow-0" aria-label="公开 API 与来源">API 与来源</TabsTab>
+        <TabsTab value="acceptance" className="grow-0">验收信息</TabsTab>
       </TabsList>
       <TabsPanel value="usage" className="specimen-docs-panel specimen-inspector-panel focus-visible:ring-2 focus-visible:ring-ring">
         <dl className="specimen-metadata">
@@ -284,11 +287,11 @@ function LegacySpecimenStage({ entry, theme, density, renderHomeSample, layout, 
         <GallerySelect label="视口预设" size="sm" options={viewportPresets} value={viewport} onValueChange={setViewport} />
       </div>
       <div className="b-stage-tools" role="group" aria-label="样例设置">
-        <Button size="xs" variant="ghost" className={toolbarButton} onClick={reset}>
+        <Button size="sm" variant="ghost" className={`text-xs ${smallStageTool}`} onClick={reset}>
           <RotateCcw aria-hidden="true" />重置
         </Button>
         <GalleryTooltip description="在新窗口打开独立预览"
-          trigger={<Button size="xs" variant="ghost" aria-label="在新窗口打开独立预览"
+          trigger={<Button size="sm" variant="ghost" className="text-xs" aria-label="在新窗口打开独立预览"
             render={<a href={standaloneHref} target="_blank" rel="noopener noreferrer" />} />}>
           <Maximize2 aria-hidden="true" /><span className="b-stage-action-label">独立预览</span>
         </GalleryTooltip>

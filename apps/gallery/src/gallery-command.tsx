@@ -138,7 +138,8 @@ export function GalleryCommandButton({ buttonRef, focusReturned, onBlur, onClick
   onClick: () => void;
 }) {
   return <Button ref={buttonRef} size="sm" variant="outline" aria-haspopup="dialog" aria-label="搜索组件、API 或场景"
-    aria-keyshortcuts="/ Control+K Meta+K" className="gallery-command-trigger"
+    aria-keyshortcuts="/ Control+K Meta+K"
+    className="gallery-command-trigger bg-secondary text-muted-foreground hover:border-input hover:bg-card active:bg-accent"
     data-gallery-command-focus-returned={focusReturned ? "" : undefined}
     onBlur={onBlur} onClick={onClick}>
     <Search aria-hidden="true" />
@@ -187,7 +188,7 @@ function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElemen
       <div className="gallery-command-input-actions">
         <AutocompleteClear aria-label="清空搜索"
           render={({ className: _className, ...clearProps }) => (
-            <Button {...clearProps} tabIndex={0} variant="ghost" size="sm" className="focus-visible:ring-0">清空</Button>
+            <Button {...clearProps} tabIndex={0} variant="ghost" size="sm" focusMode="inset">清空</Button>
           )} />
         <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="icon-sm" />}>
           <X aria-hidden="true" />
