@@ -1,9 +1,8 @@
 "use client";
 
-import { useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
-import { PopoverCreateHandle } from "../coss/popover.js";
+import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { AgentComposerSourceMenu, configureAgentComposerControls, type AgentComposerControls } from "./agent-composer-controls.js";
-import { AgentComposerUsagePopover, type AgentComposerUsage } from "./agent-composer-usage.js";
+import type { AgentComposerUsage } from "./agent-composer-usage.js";
 import type { AgentDomainContext, AgentDomainSlots } from "./agent-contract.js";
 import { ComposerSurface, type ComposerChangeReason, type ComposerProps } from "./composer.js";
 import {
@@ -89,8 +88,6 @@ export function AgentComposer({
   const active = useRef(new Map<string, ComposerSubmitIntent>());
   const settled = useRef(new Set<string>());
   const [, refreshPending] = useState(0);
-  const usageTriggerId = useId();
-  const [usagePopover] = useState(() => PopoverCreateHandle());
 
   function writeDraft(next: ComposerDraft) {
     draftRef.current = next;
@@ -181,7 +178,7 @@ export function AgentComposer({
 
   const { toolbar, selectedTools, trailingTools, submissionTools, selection } = configureAgentComposerControls(
     controls, Boolean(props.disabled || props.readOnly),
-    usage ? { usage, open: () => usagePopover.open(usageTriggerId) } : undefined,
+    usage,
   );
   const customTools = render?.(preset);
   const sources = controls?.sources?.options.length ? controls.sources : undefined;
@@ -193,8 +190,7 @@ export function AgentComposer({
     renderContentSources={sources ? (label, disabled, picker) =>
       <AgentComposerSourceMenu config={sources} label={label} disabled={disabled} picker={picker} /> : undefined}
     renderTools={toolbar ? <>{toolbar}{customTools}</> : customTools}
-    renderSubmissionTools={submissionTools} renderTrailingTools={trailingTools}
-    renderUsageTool={usage && <AgentComposerUsagePopover usage={usage} triggerId={usageTriggerId} handle={usagePopover} />} />;
+    renderSubmissionTools={submissionTools} renderTrailingTools={trailingTools} />;
 }
 
 type PresetComposerProps = Omit<AgentComposerProps, keyof AgentComposerDraftProps | "preset"> & AgentComposerDraftProps;

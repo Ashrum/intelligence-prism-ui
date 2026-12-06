@@ -140,6 +140,7 @@ export function teachingUsage(
       cost: {
         amount: estimateOnlineCny(input, output),
         currency: "CNY", label: "本会话参考费用", status: "estimated",
+        sourceLabel: onlinePrice.model + " 北京区参考价",
         detail: "按 OLE 工作台的 " + onlinePrice.model + " 北京区参考价折算（人民币／百万 Token）。" +
           "输入 " + onlinePrice.input + "、输出 " + onlinePrice.output + "、缓存命中 " + onlinePrice.cached +
           "。演示用量按文字和附件名称估算。",

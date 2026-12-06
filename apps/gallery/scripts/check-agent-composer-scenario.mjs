@@ -161,29 +161,130 @@ async function selectChineseText(page, editor, checkNoHandoff) {
   }
 }
 
+const modelUsageTitle = "模型与用量";
+const usageContent = '[data-slot="agent-composer-usage-content"]';
+const limitsContent = '[data-slot="agent-composer-limits-content"]';
+
+async function openModelUsage(page, stage, method) {
+  const trigger = button(stage, modelUsageTitle);
+  await visible(trigger);
+  assert.equal(await trigger.count(), 1, "The composer exposes multiple model and usage entries");
+  for (const oldName of ["模型与回复设置", "用量与费用"]) {
+    assert.equal(await button(stage, oldName).count(), 0, "A separate composer entry is still present: " + oldName);
+  }
+  await visible(button(stage, "Thinking"));
+  const ring = trigger.locator('[data-slot="agent-composer-usage-ring"]');
+  await visible(ring);
+  assert.equal(await ring.locator("circle[stroke-dashoffset]").count(), 1, "The usage marker must draw the reported share of the ring");
+  const marker = await ring.boundingBox();
+  assert.ok(marker && marker.width <= 24 && marker.height <= 24, "The usage ring is too large for the trigger");
+  await activate(trigger, method);
+  const panel = page.getByRole("dialog", { name: modelUsageTitle, exact: true });
+  await visible(panel);
+  assert.equal(await panel.count(), 1);
+  return { trigger, panel };
+}
+
+async function selectModelUsageTab(page, panel, name, method) {
+  const tabs = panel.getByRole("tablist", { name: modelUsageTitle, exact: true });
+  const tab = tabs.getByRole("tab", { name, exact: true });
+  await visible(tab);
+  if (await tab.getAttribute("aria-selected") !== "true") await activate(tab, method);
+  await visible(tab.and(page.locator('[aria-selected="true"]')));
+  const content = panel.getByRole("tabpanel", { name, exact: true });
+  await visible(content);
+  return content;
+}
+
+async function closeModelUsage(page, trigger, panel, method = "keyboard") {
+  if (method === "touch") await button(panel, "关闭" + modelUsageTitle).tap();
+  else await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "hidden" });
+  await visible(trigger.and(page.locator(":focus")));
+}
+
+async function modelUsagePanelSize(panel, name, { expanded = false } = {}) {
+  const geometry = await panel.evaluate((node) => {
+    const viewport = node.querySelector('[data-slot="popover-viewport"]');
+    const rect = node.getBoundingClientRect();
+    return {
+      x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+      windowWidth: innerWidth, windowHeight: innerHeight,
+      clientWidth: viewport?.clientWidth, scrollWidth: viewport?.scrollWidth,
+      clientHeight: viewport?.clientHeight, scrollHeight: viewport?.scrollHeight,
+    };
+  });
+  const { x, y, width, height, windowWidth, windowHeight, clientWidth, scrollWidth, clientHeight, scrollHeight } = geometry;
+  const heightLimit = Math.min(windowHeight * 0.52 + 16, 356);
+  const message = name + " panel exceeds its viewport or size limit: " + JSON.stringify(geometry);
+  assert.ok(x >= -1 && y >= -1 && x + width <= windowWidth + 1 && y + height <= windowHeight + 1, message);
+  assert.ok(height <= heightLimit, message);
+  assert.ok(clientWidth > 0 && scrollWidth <= clientWidth + 1, message);
+  if (!expanded) assert.ok(clientHeight > 0 && scrollHeight <= clientHeight + 1, message);
+  return Math.round(height);
+}
+
 async function verifyUsageAndEditor(page, stage, input, method) {
-  const trigger = button(stage, "用量与费用");
-  const panel = page.getByRole("dialog", { name: "用量与费用", exact: true });
-  async function readPanel() {
-    await activate(trigger, method);
-    await visible(panel);
-    const context = panel.getByRole("meter", { name: "上下文已用", exact: true });
+  async function readPanel(verifyTabs = false) {
+    const { trigger, panel } = await openModelUsage(page, stage, method);
+    const model = await selectModelUsageTab(page, panel, "模型", method);
+    await visible(model.getByRole("radiogroup", { name: "模型", exact: true }));
+    assert.equal(await model.getByRole("meter").count(), 0, "Usage appears again on the model tab");
+    assert.equal(await model.locator(usageContent + "," + limitsContent).count(), 0);
+    const panelHeights = { model: await modelUsagePanelSize(panel, "Model") };
+    if (verifyTabs && method === "keyboard") {
+      const modelTab = panel.getByRole("tab", { name: "模型", exact: true });
+      await modelTab.press("ArrowRight");
+      await visible(panel.getByRole("tab", { name: "用量", exact: true }).and(page.locator(":focus")));
+    }
+
+    const usage = await selectModelUsageTab(page, panel, "用量", method);
+    await visible(usage.locator(usageContent));
+    const context = usage.getByRole("meter", { name: "上下文已用", exact: true });
     await visible(context);
-    const values = await panel.getByRole("meter").count();
-    assert.ok(values >= 5, "Expected context and both windows for each demo group");
-    const bounds = await panel.boundingBox();
-    const { width } = page.viewportSize();
-    assert.ok(bounds && bounds.x >= -1 && bounds.x + bounds.width <= width + 1, "Usage panel crosses viewport edges");
-    const snapshot = await panel.innerText();
-    const contextValue = await context.getAttribute("aria-valuenow");
-    if (method === "touch") await button(panel, "关闭用量与费用").tap();
-    else await page.keyboard.press("Escape");
-    await panel.waitFor({ state: "hidden" });
-    await visible(trigger.and(page.locator(":focus")));
-    return { snapshot, contextValue, meters: values };
+    assert.equal(await usage.getByRole("meter").count(), 1);
+    for (const title of ["输入", "输出", "合计"]) await visible(label(usage, title));
+    const cost = usage.locator('[data-slot="agent-composer-usage-cost"]');
+    await visible(cost);
+    assert.equal(await cost.count(), 1, "Usage reference cost is repeated");
+    const details = button(usage, "用量明细");
+    const detailsContent = usage.locator('[data-slot="agent-composer-usage-details"]');
+    await visible(details.and(page.locator('[aria-expanded="false"]')));
+    await detailsContent.waitFor({ state: "hidden" });
+    panelHeights.usage = await modelUsagePanelSize(panel, "Usage");
+    const contextValue = Number(await context.getAttribute("aria-valuenow"));
+    if (!verifyTabs) await visible(context.locator('[data-slot="agent-composer-context-segment"][data-segment="draft"]'));
+
+    let quotaMeters;
+    if (verifyTabs) {
+      await activate(details, method);
+      await visible(details.and(page.locator('[aria-expanded="true"]')));
+      await visible(label(detailsContent, "草稿"));
+      await visible(label(detailsContent, "材料与引用"));
+      await visible(label(detailsContent, "缓存读取"));
+      await visible(label(detailsContent, "缓存写入"));
+      assert.equal(await label(detailsContent, "未上报").count(), 2);
+      await visible(detailsContent.getByText(/Qwen3\.8-Flash/u));
+      await modelUsagePanelSize(panel, "Expanded usage", { expanded: true });
+      await activate(details, method);
+      await visible(details.and(page.locator('[aria-expanded="false"]')));
+
+      const quota = await selectModelUsageTab(page, panel, "额度", method);
+      await visible(quota.locator(limitsContent));
+      quotaMeters = await quota.getByRole("meter").count();
+      assert.equal(quotaMeters, 4, "Expected 5-hour and weekly windows for both model groups");
+      const resetTimes = await quota.locator("time").evaluateAll((times) => times.map((time) => time.dateTime));
+      assert.equal(resetTimes.length, quotaMeters);
+      assert.ok(resetTimes.every((time) => Number.isFinite(Date.parse(time))), "The quota resets omit valid timestamps");
+      assert.equal(await quota.locator(usageContent).count(), 0);
+      assert.equal(await quota.locator('[data-slot="agent-composer-usage-cost"]').count(), 0);
+      panelHeights.quota = await modelUsagePanelSize(panel, "Quota");
+    }
+    await closeModelUsage(page, trigger, panel, verifyTabs ? "keyboard" : method);
+    return { contextValue, quotaMeters, panelHeights };
   }
 
-  const empty = await readPanel();
+  const empty = await readPanel(true);
   const longText = "请核对材料的版本，列出需要进一步查证的教学目标。".repeat(100);
   await input.fill(longText);
   const expand = button(stage, "展开草稿");
@@ -198,7 +299,7 @@ async function verifyUsageAndEditor(page, stage, input, method) {
   assert.equal(await input.textContent(), longText);
   await activate(collapse, method);
   const edited = await readPanel();
-  assert.notEqual(edited.snapshot, empty.snapshot, "Typing did not update context accounting");
+  assert.ok(edited.contextValue > empty.contextValue, "Typing did not update context accounting");
   await input.fill("");
   assert.equal(await input.textContent(), "", "Empty editor contains text");
   assert.ok(await button(stage, "发送").isDisabled(), "Cleared draft can be sent");
@@ -211,7 +312,8 @@ async function verifyUsageAndEditor(page, stage, input, method) {
   await visible(item);
   assert.equal(await item.getAttribute("aria-checked"), "false");
   await page.keyboard.press("Escape");
-  return { meters: edited.meters, compactHeight, expandedHeight, contextChanged: true, removableTools: true };
+  return { meters: empty.quotaMeters + 1, compactHeight, expandedHeight, contextChanged: true,
+    removableTools: true, panelHeights: empty.panelHeights };
 }
 
 export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapabilities }) {
@@ -350,10 +452,9 @@ async function configureTool(page, stage, name, checked) {
 }
 
 async function chooseModel(page, stage, model, effort, style) {
-  const trigger = button(stage, "模型与回复设置");
-  await trigger.click();
-  const panel = page.getByRole("dialog", { name: "模型与回复设置", exact: true });
-  const choices = panel.getByRole("radiogroup", { name: "模型", exact: true });
+  const { trigger, panel } = await openModelUsage(page, stage, "pointer");
+  const modelTab = await selectModelUsageTab(page, panel, "模型", "pointer");
+  const choices = modelTab.getByRole("radiogroup", { name: "模型", exact: true });
   const selected = choices.getByRole("radio", { name: model, exact: true });
   await selected.click();
   await visible(panel);
@@ -370,9 +471,8 @@ async function chooseModel(page, stage, model, effort, style) {
 }
 
 async function verifyNormalSettings(page, stage) {
-  const replySettings = button(stage, "模型与回复设置");
-  await replySettings.press("Enter");
-  const panel = page.getByRole("dialog", { name: "模型与回复设置", exact: true });
+  const { panel } = await openModelUsage(page, stage, "keyboard");
+  await selectModelUsageTab(page, panel, "模型", "keyboard");
   await visible(panel.getByRole("radiogroup", { name: "模型", exact: true }));
   await visible(label(panel, "开启 Thinking 后可调节推理档位。"));
   assert.equal(await panel.getByRole("switch", { name: "自适应思考", exact: true }).count(), 0);
@@ -588,9 +688,9 @@ export async function verifyTeachingPersistence(page) {
   await waitForMaterialStatus(materials, recovered, "待核对");
   await button(stage, "重新核对附件").press("Enter");
   await waitForReadyMaterial(materials, recovered);
-  const options = button(stage, "模型与回复设置");
-  await options.press("Enter");
-  const model = page.getByRole("radiogroup", { name: "模型", exact: true });
+  const { panel } = await openModelUsage(page, stage, "keyboard");
+  const restoredModel = await selectModelUsageTab(page, panel, "模型", "keyboard");
+  const model = restoredModel.getByRole("radiogroup", { name: "模型", exact: true });
   await visible(model);
   assert.ok(await model.getByRole("radio", { name: "分析演示", exact: true }).isChecked());
   assert.ok(await page.getByRole("radiogroup", { name: "推理档位", exact: true }).getByRole("radio", { name: "深入", exact: true }).isChecked());
@@ -647,8 +747,30 @@ export async function verifyTeachingStandalone(page, base, hasTouch) {
   await page.keyboard.press("Escape");
   await toolbar.waitFor({ state: "hidden" });
   await visible(settings.and(page.locator(":focus")));
+
+  const standaloneStage = page.locator("[data-teaching-session]");
+  const standalonePanel = await openModelUsage(page, standaloneStage, method);
+  await selectModelUsageTab(page, standalonePanel.panel, "模型", method);
+  await modelUsagePanelSize(standalonePanel.panel, "Standalone model");
+  await closeModelUsage(page, standalonePanel.trigger, standalonePanel.panel);
+
   await activate(page.getByRole("link", { name: "返回样例详情", exact: true }), method);
   await visible(page.locator('[data-specimen-id="' + teachingScenarioId + '"]'));
-  assert.equal(new URL(page.url()).hash, "#" + teachingScenarioId);
-  return { route: url, returnedTo: page.url(), settingsReturnedFocus: true };
+  const returnedTo = page.url();
+  assert.equal(new URL(returnedTo).hash, "#" + teachingScenarioId);
+
+  const sentRoute = new URL("/?view=specimen&group=agent&state=sent#" + teachingScenarioId, base).href;
+  const sentResponse = await page.goto(sentRoute, { waitUntil: "domcontentloaded" });
+  assert.ok(sentResponse?.ok(), "The public sent specimen returned an error");
+  const sentStage = page.locator('[data-specimen-id="' + teachingScenarioId + '"] [data-stage-state="sent"]');
+  await visible(sentStage.locator('[data-teaching-conversation] [data-attachment-count]'));
+  const sentPanel = await openModelUsage(page, sentStage, method);
+  const sentUsage = await selectModelUsageTab(page, sentPanel.panel, "用量", method);
+  await visible(sentUsage.locator('[data-slot="agent-composer-usage-cost"]'));
+  await modelUsagePanelSize(sentPanel.panel, "Public sent usage");
+  await closeModelUsage(page, sentPanel.trigger, sentPanel.panel);
+
+  await page.goto(returnedTo, { waitUntil: "domcontentloaded" });
+  await visible(page.locator('[data-specimen-id="' + teachingScenarioId + '"] [data-stage-state="draft"]'));
+  return { route: url, returnedTo, sentRoute, singleModelUsageOnBothRoutes: true, settingsReturnedFocus: true };
 }

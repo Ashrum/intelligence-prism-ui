@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowRight, ChevronDown, Lightbulb, Mic, Plus, Square, Wrench, X } from "lucide-react";
-import { useId, useRef, type ReactNode, type Ref } from "react";
+import { ChevronDown, Lightbulb, Mic, Plus, Square, Wrench, X } from "lucide-react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FileUploadPicker } from "../particles/file-upload.js";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
@@ -15,8 +15,9 @@ import { Radio, RadioGroup } from "../coss/radio-group.js";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../coss/select.js";
 import { Spinner } from "../coss/spinner.js";
 import { Switch } from "../coss/switch.js";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../coss/tabs.js";
 import { Toggle } from "../coss/toggle.js";
-import { AgentComposerSettingsPopup, AgentComposerUsageSummary, type AgentComposerUsage } from "./agent-composer-usage.js";
+import { AgentComposerLimitsTab, AgentComposerSettingsPopup, AgentComposerUsageTab, type AgentComposerUsage } from "./agent-composer-usage.js";
 import type { ComposerRequestOptions } from "./draft.js";
 
 export interface AgentComposerOption {
@@ -266,15 +267,16 @@ function SettingRadio({ option, tier, selected, disabled, radioRef }: {
   </Label>;
 }
 
-function ModelChoices({ settings, disabled, selectedRef }: {
+function ModelChoices({ settings, disabled, selectedRef, hideHeading }: {
   settings: ModelSettings;
   disabled: boolean;
   selectedRef: Ref<HTMLSpanElement>;
+  hideHeading?: boolean;
 }) {
   const { config, effort, model } = settings;
   const labelId = useId();
   return <div className="grid gap-(--ole-spacing-4)">
-    <p id={labelId} className="text-sm font-medium">模型</p>
+    <p id={labelId} className={hideHeading ? "sr-only" : "text-sm font-medium"}>模型</p>
     <RadioGroup aria-labelledby={labelId} value={model.id} disabled={disabled} className="gap-(--ole-spacing-4)"
       onValueChange={(modelId) => {
         const next = config.options.find(({ id }) => id === modelId);
@@ -348,70 +350,120 @@ function EffortChoices({ settings, disabled, lastFixed }: {
   </div>;
 }
 
-function ReplySettings({ selection, thinking, disabled, config, usageLink, children }: {
+type SettingsTab = "model" | "usage" | "limits";
+
+function contextPercent(usage: AgentComposerUsage | undefined) {
+  const used = usage?.context?.usedTokens;
+  const capacity = usage?.context?.capacityTokens;
+  return typeof used === "number" && Number.isFinite(used) && used >= 0 &&
+    typeof capacity === "number" && Number.isFinite(capacity) && capacity > 0 ? used / capacity * 100 : undefined;
+}
+
+function ContextRing({ percent }: { percent?: number }) {
+  const radius = 10;
+  const circumference = 2 * Math.PI * radius;
+  const known = percent !== undefined && Number.isFinite(percent);
+  const strokeOffset = known ? circumference * (1 - Math.min(percent, 100) / 100) : circumference;
+  return <svg viewBox="0 0 24 24" aria-hidden="true" data-slot="agent-composer-usage-ring" className="size-4 shrink-0 -rotate-90">
+    <circle cx="12" cy="12" r={radius} fill="none" strokeWidth="2.5"
+      strokeDasharray={known ? undefined : "2 2"} className="stroke-input" />
+    {known && <circle cx="12" cy="12" r={radius} fill="none" strokeWidth="2.5"
+      strokeDasharray={circumference} strokeDashoffset={strokeOffset} className="stroke-[color:var(--ole-accent-blue-ui)]" />}
+  </svg>;
+}
+
+function ReplySettings({ selection, thinking, disabled, config, hasModelSettings, usage, children }: {
   selection?: ModelSettings;
   thinking?: boolean;
   disabled: boolean;
   config?: AgentComposerControls["replySettings"];
-  usageLink?: { usage: AgentComposerUsage; open: () => void };
+  hasModelSettings: boolean;
+  usage?: AgentComposerUsage;
   children: ReactNode;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const selected = useRef<HTMLSpanElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
   const returnFocus = useRef(false);
-  const showUsage = useRef(false);
   const lastFixed = useRef(new Map<string, string>());
+  const firstTab: SettingsTab = hasModelSettings ? "model" : "usage";
+  const [tab, setTab] = useState<SettingsTab>(firstTab);
+  useLayoutEffect(() => {
+    if (!config?.open) setTab(firstTab);
+  }, [config?.open, firstTab]);
+
   const modelLabel = selection?.model.label;
   const effortLabel = thinking === false ? undefined
     : selection?.model.efforts?.find(({ id: effortId }) => effortId === selection.effort)?.label;
-  const currentSelection = [modelLabel, effortLabel].filter(Boolean).join(" · ");
+  const percent = contextPercent(usage);
+  const contextText = percent !== undefined && Number.isFinite(percent)
+    ? `上下文占用 ${new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 }).format(percent / 100)}`
+    : usage?.context?.capacityTokens === null ? "上下文无上限" : usage ? "上下文占用暂无数据" : undefined;
+  const title = usage ? (hasModelSettings ? "模型与用量" : "用量与费用") : "模型与回复设置";
+  const description = [modelLabel, effortLabel, contextText].filter(Boolean).join(" · ");
+  const closeButton = <PopoverClose ref={close} aria-label={`关闭${title}`}
+    render={<Button type="button" variant="ghost" size="icon-sm" />}>
+    <X aria-hidden="true" />
+  </PopoverClose>;
+
+  function changeTab(value: unknown) {
+    if (value !== "model" && value !== "usage" && value !== "limits") return;
+    setTab(value);
+    const viewport = tabs.current?.closest<HTMLElement>('[data-slot="popover-viewport"]');
+    if (viewport) viewport.scrollTop = 0;
+  }
+
+  const modelSettings = <div className="grid min-w-0 gap-(--ole-spacing-8) text-sm">
+    {selection && <>
+      <ModelChoices settings={selection} disabled={disabled} selectedRef={selected} hideHeading={Boolean(usage)} />
+      {thinking !== false && <EffortChoices settings={selection} disabled={disabled} lastFixed={lastFixed.current} />}
+    </>}
+    {children}
+  </div>;
+
   return <Popover open={config?.open} triggerId={config ? id : undefined}
     onOpenChange={(open, { reason }) => {
-      returnFocus.current = !open && !showUsage.current && (reason === "escape-key" || reason === "close-press");
+      if (open) setTab(firstTab);
+      returnFocus.current = !open && (reason === "escape-key" || reason === "close-press");
       config?.onOpenChange(open);
-    }}
-    onOpenChangeComplete={(open) => {
-      if (open || !showUsage.current) return;
-      showUsage.current = false;
-      usageLink?.open();
     }}>
-    <PopoverTrigger id={id} ref={trigger} aria-label="模型与回复设置" aria-description={currentSelection || undefined}
-      title={currentSelection || "模型与回复设置"} render={<Button type="button" variant="ghost" size="sm"
+    <PopoverTrigger id={id} ref={trigger} aria-label={title} aria-description={description || undefined}
+      title={description || title} render={<Button type="button" variant="ghost" size="sm"
         className="min-w-0 max-w-full @max-sm/agent-actions:gap-(--ole-spacing-4) @max-sm/agent-actions:px-(--ole-spacing-4)" />}>
-      <span className="max-w-28 truncate @max-sm/agent-actions:max-w-19">{modelLabel ?? "回复设置"}</span>
-      {effortLabel && <Badge variant="secondary" size="sm" className="min-w-0 max-w-18">
+      <span className="max-w-28 truncate @max-sm/agent-actions:max-w-19">{modelLabel ?? (usage && !hasModelSettings ? title : "回复设置")}</span>
+      {usage && <ContextRing percent={percent} />}
+      {!usage && effortLabel && <Badge variant="secondary" size="sm" className="min-w-0 max-w-18">
         <span className="truncate">{effortLabel}</span>
       </Badge>}
-      <ChevronDown aria-hidden="true" className="@max-sm/agent-actions:hidden" />
+      {!usage && <ChevronDown aria-hidden="true" className="@max-sm/agent-actions:hidden" />}
     </PopoverTrigger>
     <AgentComposerSettingsPopup
       initialFocus={() => (!disabled ? selected.current : null) ?? close.current}
       finalFocus={() => returnFocus.current ? trigger.current : false}>
-      <div className="flex items-center justify-between gap-(--ole-spacing-8)">
-        <PopoverTitle className="text-base">模型与回复设置</PopoverTitle>
-        <PopoverClose ref={close} aria-label="关闭模型与回复设置" render={<Button type="button" variant="ghost" size="icon-sm" />}>
-          <X aria-hidden="true" />
-        </PopoverClose>
-      </div>
-      <div className="mt-(--ole-spacing-8) grid min-w-0 gap-(--ole-spacing-12) text-sm">
-        {selection && <>
-          <ModelChoices settings={selection} disabled={disabled} selectedRef={selected} />
-          {thinking !== false ? <EffortChoices settings={selection} disabled={disabled} lastFixed={lastFixed.current} />
-            : selection.model.supportsThinking && selection.model.efforts?.length
-              ? <p className="text-xs text-muted-foreground">开启 Thinking 后可调节推理档位。</p>
-              : null}
-        </>}
-        {children}
-        {usageLink && <>
-          <AgentComposerUsageSummary usage={usageLink.usage} />
-          <PopoverClose onClick={() => { showUsage.current = true; }}
-            render={<Button type="button" variant="outline" size="sm" className="justify-self-start" />}>
-            查看完整用量与费用 <ArrowRight aria-hidden="true" />
-          </PopoverClose>
-        </>}
-      </div>
+      {usage ? <>
+        <PopoverTitle className="sr-only">{title}</PopoverTitle>
+        <Tabs ref={tabs} value={tab} onValueChange={changeTab} className="min-w-0 gap-(--ole-spacing-8)">
+          <div className="sticky top-0 z-10 flex min-w-0 items-center justify-between gap-(--ole-spacing-4) bg-popover">
+            <TabsList aria-label={title} size="sm" activateOnFocus className="min-w-0 flex-1">
+              {hasModelSettings && <TabsTab value="model">模型</TabsTab>}
+              <TabsTab value="usage">用量</TabsTab>
+              <TabsTab value="limits">额度</TabsTab>
+            </TabsList>
+            {closeButton}
+          </div>
+          {hasModelSettings && <TabsPanel value="model" className="min-w-0">{modelSettings}</TabsPanel>}
+          <TabsPanel value="usage" className="min-w-0"><AgentComposerUsageTab usage={usage} /></TabsPanel>
+          <TabsPanel value="limits" className="min-w-0"><AgentComposerLimitsTab usage={usage} /></TabsPanel>
+        </Tabs>
+      </> : <>
+        <div className="flex items-center justify-between gap-(--ole-spacing-8)">
+          <PopoverTitle className="text-base">{title}</PopoverTitle>
+          {closeButton}
+        </div>
+        <div className="mt-(--ole-spacing-8)">{modelSettings}</div>
+      </>}
     </AgentComposerSettingsPopup>
   </Popover>;
 }
@@ -420,7 +472,7 @@ function ReplySettings({ selection, thinking, disabled, config, usageLink, child
 export function configureAgentComposerControls(
   controls: AgentComposerControls | undefined,
   disabled: boolean,
-  usageLink?: { usage: AgentComposerUsage; open: () => void },
+  usage?: AgentComposerUsage,
 ) {
   const modelConfig = controls?.model;
   const model = modelConfig?.options.find(({ id }) => id === modelConfig.value) ?? modelConfig?.options[0];
@@ -434,7 +486,7 @@ export function configureAgentComposerControls(
   const styleConfig = controls?.responseStyle;
   const style = styleConfig?.options.find(({ id }) => id === styleConfig.value) ?? styleConfig?.options[0];
   const usageConfig = controls?.usage;
-  const usage = usageConfig && Number.isFinite(usageConfig.used) && Number.isFinite(usageConfig.limit)
+  const legacyUsage = usageConfig && Number.isFinite(usageConfig.used) && Number.isFinite(usageConfig.limit)
     && usageConfig.used >= 0 && usageConfig.limit > 0 && usageConfig.unit.trim() ? usageConfig : undefined;
   const voice = controls?.voice;
 
@@ -447,12 +499,12 @@ export function configureAgentComposerControls(
   } : undefined;
 
   const modelSettings = modelConfig && model ? { config: modelConfig, model, effort } : undefined;
-  const settings = model || style || usage ?
-    <ReplySettings selection={modelSettings} thinking={thinking}
-      disabled={disabled} config={controls?.replySettings} usageLink={usageLink}>
+  const settings = model || style || usage || legacyUsage ?
+    <ReplySettings selection={modelSettings} thinking={thinking} hasModelSettings={Boolean(model || style)}
+      disabled={disabled} config={controls?.replySettings} usage={usage}>
       {styleConfig && style && <Choice label="回答风格" options={styleConfig.options} value={style.id}
         disabled={disabled} onChange={styleConfig.onChange} />}
-      {usage && !usageLink && <Usage {...usage} />}
+      {legacyUsage && !usage && <Usage {...legacyUsage} />}
     </ReplySettings> : undefined;
 
   const thinkingToggle = thinkingConfig && thinkingSupported ? <Toggle type="button" size="sm" aria-label="Thinking"

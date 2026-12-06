@@ -398,9 +398,9 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   await editor.fill("/model");
   await visible(options.getByRole("option", { name: "模型设置", exact: true }));
   await editor.press("Enter");
-  await visible(button(page, "关闭模型与回复设置"));
+  await visible(button(page, "关闭模型与用量"));
   await page.keyboard.press("Escape");
-  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "模型与回复设置");
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "模型与用量");
 }));
 
 test("detailed suggestions fit 320px and accept a touch selection", { skip: !gallery }, () => scenario(async (page) => {

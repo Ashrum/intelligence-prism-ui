@@ -129,7 +129,6 @@ interface ComposerSurfaceProps extends ComposerProps {
   renderSelectedTools?: ReactNode;
   renderTrailingTools?: ReactNode;
   renderSubmissionTools?: ReactNode;
-  renderUsageTool?: ReactNode;
   renderContentSources?: (label: string, disabled: boolean, picker?: FileUploadPicker) => ReactElement;
   requestOptions?: ComposerRequestOptions;
   isSubmissionPending?: (draft: ComposerDraft) => boolean;
@@ -143,7 +142,7 @@ export function ComposerSurface({
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
-  renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderUsageTool, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
+  renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, appearance, maxInputHeight, onEscape, renderSubmit, submitContent,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
@@ -319,7 +318,7 @@ export function ComposerSurface({
   const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
   const send = <ComposerSubmit aria-label={submitContent === undefined ? undefined : copy.send}
     render={renderSubmit ?? <Button variant={submitVariant} size="sm" className="ms-auto" />}>{submitContent ?? copy.send}</ComposerSubmit>;
-  const hasTrailingActions = renderTrailingTools != null || renderSubmissionTools != null || renderUsageTool != null;
+  const hasTrailingActions = renderTrailingTools != null || renderSubmissionTools != null;
   const textOnlySend = allowTextOnlySubmit && failedAttachments && <TextOnlySubmit disabled={Boolean(!canChange || blocked || !hasText)}
     description={textOnlyDescription} onClick={() => void submit({ mode: "text-only" })}>{copy.textOnly}</TextOnlySubmit>;
 
@@ -409,7 +408,7 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border shadow-(--ole-shadow-tooltip) transition-shadow hover:border-input hover:shadow-(--ole-shadow-sticky-bar) focus-within:border-ring focus-within:shadow-(--ole-shadow-menu) motion-reduce:transition-none [--composer-radius:var(--ole-radius-floating)] sm:[--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))]",
+        tileAttachments && "border-input transition-colors hover:border-[color:var(--ole-border-strong)] focus-within:border-ring motion-reduce:transition-none [--composer-radius:var(--ole-radius-floating)] sm:[--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))]",
         expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
@@ -550,11 +549,11 @@ export function ComposerSurface({
           }}>{copy.retryAttachments}</Button>}
         {hasTrailingActions ? <>
           {textOnlySend}
-          {renderUsageTool && <div className="ms-auto @max-sm/agent-actions:ms-0">{renderUsageTool}</div>}
-          <div className={cn("flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)",
-            "@max-sm/agent-actions:gap-(--ole-spacing-4)", renderUsageTool ? "@max-sm/agent-actions:ms-auto" : "ms-auto")}>
+          <div className={cn("ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)",
+            "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-12) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-12)")}>
             {renderTrailingTools}{generationControls}
-            {renderSubmissionTools ? <div className="ms-auto flex shrink-0 items-center gap-(--ole-spacing-8) @max-sm/agent-actions:gap-(--ole-spacing-4)">
+            {renderSubmissionTools ? <div className={cn("ms-auto flex shrink-0 items-center gap-(--ole-spacing-8)",
+              "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-16) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-16)")}>
               {renderSubmissionTools}{send}
             </div> : send}
           </div>
