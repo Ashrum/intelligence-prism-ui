@@ -78,26 +78,62 @@ function cardPositions(list) {
   });
 }
 
+const classroomReceipt = (scene) => progress(scene, "班级收卷进度");
+const receiptWindow = (card) => card.locator("[data-receipt-window]");
+const receiptFilter = (scene, name) => button(scene.getByRole("group", { name: "筛选学生答卷", exact: true }), name);
+const decodedOriginal = (dialog, name) => dialog.locator("[data-evidence-ready]").getByRole("img", { name });
+
+async function openCardTaskProgress(scene) {
+  const toggle = button(scene, "任务进度");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+  assert.equal(await scene.getByRole("progressbar").count(), 1);
+  await toggle.press("Enter");
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  await scene.getByRole("progressbar", { name: "可批答卷的批阅进度", exact: true }).waitFor();
+  return toggle;
+}
+
 test("#95 fills the original seat on each receipt and pauses without counting another paper", async () => {
   await withSpecimen("student-scan", "scanning", async (page, scene) => {
     const list = roster(scene);
     const six = student(scene, "06");
     const five = student(scene, "05");
     const seven = student(scene, "07");
+    const sixWindow = receiptWindow(six);
     await five.waitFor();
     await page.evaluate(async () => { await document.fonts.ready; });
     const before = await cardPositions(list);
     const originalNodes = await list.evaluateHandle((element) => [...element.children]);
     assert.deepEqual(before.map(([seat]) => seat), Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0")));
-    await expectProgress(received(scene), 4, 12);
+    await expectProgress(classroomReceipt(scene), 4, 12);
+    await sixWindow.locator('[data-optical-matrix="micro"][data-phase="waiting"]').waitFor();
+    const originalWindow = await sixWindow.elementHandle();
     assert.equal(await six.locator("img").count(), 0);
+    assert.equal(await six.getByRole("button").count(), 0);
 
+    const startedAt = await page.evaluate(() => performance.now());
     await button(scene, "开始模拟扫描").press("Enter");
     await button(scene, "暂停模拟扫描").waitFor();
-    assert.equal(await received(scene).getAttribute("aria-valuenow"), "4");
+    await sixWindow.locator('[data-optical-matrix="micro"][data-phase="scanning"]').waitFor();
+    assert.equal(await classroomReceipt(scene).getAttribute("aria-valuenow"), "4");
     assert.equal(await six.getAttribute("data-receipt"), "waiting");
 
-    await expectProgress(received(scene), 5, 12);
+    // Let a real feed advance before pausing. The combined elapsed time crosses
+    // one full feed, so a timer that kept running in pause would count a paper.
+    await page.waitForTimeout(1250);
+    await button(scene, "暂停模拟扫描").press("Space");
+    await button(scene, "继续模拟扫描").waitFor();
+    await six.locator("xpath=self::*[@data-scan-paused]").waitFor();
+    const pausedAt = await page.evaluate(() => performance.now());
+    await page.waitForTimeout(2100);
+    assert.equal(await classroomReceipt(scene).getAttribute("aria-valuenow"), "4");
+    assert.equal(await sixWindow.getAttribute("data-window-state"), "scanning");
+
+    const resumedAt = await page.evaluate(() => performance.now());
+    await button(scene, "继续模拟扫描").press("Enter");
+    await expectProgress(classroomReceipt(scene), 5, 12, 2850);
+    const receivedAt = await page.evaluate(() => performance.now());
+    assert.ok(pausedAt - startedAt + receivedAt - resumedAt >= 2850, "the visible feed needs a full scan cycle");
     await button(scene, "暂停模拟扫描").press("Space");
     await button(scene, "继续模拟扫描").waitFor();
     await six.getByRole("button", { name: /查看答卷/ }).waitFor();
@@ -105,26 +141,37 @@ test("#95 fills the original seat on each receipt and pauses without counting an
     assert.equal(await seven.getAttribute("data-receipt"), "waiting");
     assert.equal(await list.evaluate((element, originals) => [...element.children].every((item, i) => item === originals[i]), originalNodes), true);
     assert.deepEqual(await cardPositions(list), before);
-    assert.deepEqual((await scanImage(six.locator("img"))).size, [1240, 1754]);
-    assert.equal(await six.locator("img").evaluate((image) => {
+    assert.equal(await sixWindow.evaluate((element, original) => element === original, originalWindow), true);
+    const originalPaper = sixWindow.locator("img[data-image-ready]");
+    const face = await scanImage(originalPaper);
+    assert.deepEqual(face.size, [1240, 1754]);
+    assert.match(new URL(face.source).pathname, /student-06-front[^/]*\.jpg$/);
+    assert.equal(await originalPaper.evaluate((image) => {
       const style = getComputedStyle(image);
       return matchMedia("(prefers-reduced-motion: reduce)").matches && style.transitionDuration === "0s" && style.animationName === "none";
     }), true);
 
+    const taskToggle = await openCardTaskProgress(scene);
     await button(scene, "开始模拟批阅").press("Enter");
     await expectProgress(grading(scene), 1, 5);
-    assert.equal(await received(scene).getAttribute("aria-valuenow"), "5");
+    assert.equal(await classroomReceipt(scene).getAttribute("aria-valuenow"), "5");
     assert.equal(await five.getAttribute("data-receipt"), "waiting");
+    await button(scene, "查看进度").waitFor();
+    await taskToggle.press("Enter");
+    assert.equal(await taskToggle.getAttribute("aria-expanded"), "false");
+    await scene.getByRole("progressbar", { name: "可批答卷的批阅进度", exact: true }).waitFor({ state: "hidden" });
+    assert.equal(await scene.getByRole("progressbar").count(), 1);
 
     await button(scene, "继续模拟扫描").press("Enter");
     await button(scene, "暂停模拟扫描").waitFor();
-    assert.equal(await received(scene).getAttribute("aria-valuenow"), "5");
+    assert.equal(await classroomReceipt(scene).getAttribute("aria-valuenow"), "5");
     await five.getByText("缺背面", { exact: true }).waitFor();
-    await expectProgress(received(scene), 6, 12);
+    await expectProgress(classroomReceipt(scene), 6, 12);
     assert.equal(await seven.getAttribute("data-receipt"), "waiting");
     assert.equal(await list.evaluate((element, originals) => [...element.children].every((item, i) => item === originals[i]), originalNodes), true);
     assert.deepEqual(await cardPositions(list), before);
     await originalNodes.dispose();
+    await originalWindow?.dispose();
   });
 });
 
@@ -137,7 +184,8 @@ test("#95 accepts a missing back only on confirmation and unlocks the original q
     const fivePaper = page.getByRole("dialog", { name: "陈向宁的答卷", exact: true });
     const sevenPaper = page.getByRole("dialog", { name: "许知遥的答卷", exact: true });
     const intake = row(scene, "收卷");
-    await expectProgress(received(scene), 8, 12);
+    await expectProgress(classroomReceipt(scene), 8, 12);
+    await openCardTaskProgress(scene);
     await expectProgress(parsed(scene), 7, 7);
     await expectProgress(grading(scene), 0, 6);
     await intake.getByText(/15 页/).waitFor();
@@ -151,20 +199,20 @@ test("#95 accepts a missing back only on confirmation and unlocks the original q
     await fiveReview.press("Enter");
     await button(fivePaper, "关闭扫描详情").and(focus(page)).waitFor();
     assert.equal(await button(fivePaper, "背面").isDisabled(), true);
-    const front = await scanImage(fivePaper.getByRole("img", { name: "陈向宁的答卷正面", exact: true }));
+    const front = await scanImage(decodedOriginal(fivePaper, "陈向宁的答卷正面"));
     assert.equal(front.paperTheme, "paperForcedLight");
     await button(fivePaper, "模拟补扫背面").press("Enter");
-    const back = await scanImage(fivePaper.getByRole("img", { name: /陈向宁的答卷背面/ }));
+    const back = await scanImage(decodedOriginal(fivePaper, /陈向宁的答卷背面/));
     assert.deepEqual(back.size, [1240, 1754]);
     assert.notEqual(back.source, front.source);
-    assert.equal(await received(scene).getAttribute("aria-valuenow"), "8");
+    assert.equal(await classroomReceipt(scene).getAttribute("aria-valuenow"), "8");
     assert.equal(await five.getAttribute("data-receipt"), "missing-back");
     assert.equal(await grading(scene).getAttribute("aria-valuemax"), "6");
     await intake.getByText(/15 页/).waitFor({ state: "attached" });
 
     await button(fivePaper, "确认背面并补齐").press("Enter");
     await fivePaper.getByText(/已补齐背面/).waitFor();
-    await expectProgress(received(scene), 8, 12);
+    await expectProgress(classroomReceipt(scene), 8, 12);
     await intake.getByText(/16 页/).waitFor({ state: "attached" });
     await expectProgress(parsed(scene), 7, 8);
     await expectProgress(grading(scene), 0, 6);
@@ -176,20 +224,27 @@ test("#95 accepts a missing back only on confirmation and unlocks the original q
     await five.getByText("2 页", { exact: true }).waitFor();
     assert.deepEqual(await five.boundingBox(), cardBeforeReview, "return to the same place in the roster");
 
+    await receiptFilter(scene, "待收").press("Enter");
+    assert.deepEqual((await cardPositions(roster(scene))).map(([seat]) => seat), ["08", "10", "11", "12"]);
+    await receiptFilter(scene, "待核对").press("Enter");
+    assert.deepEqual((await cardPositions(roster(scene))).map(([seat]) => seat), ["07"]);
     await sevenReview.press("Enter");
     await sevenPaper.getByText(/第 8 题候选识别为 C/).waitFor();
     assert.equal(await button(sevenPaper, "确认原卷圈选 B").count(), 0);
     await button(sevenPaper, "定位第 8 题").press("Enter");
-    const evidence = await scanImage(sevenPaper.getByRole("img", { name: /第 8 题.*原卷手写圈选 B/ }));
+    const evidence = await scanImage(decodedOriginal(sevenPaper, /第 8 题.*原卷手写圈选 B/));
     assert.deepEqual(evidence.size, [1240, 1754]);
     assert.equal(evidence.paperTheme, "paperForcedLight");
     assert.equal(await grading(scene).getAttribute("aria-valuemax"), "7");
     await button(sevenPaper, "确认原卷圈选 B").press("Enter");
     await sevenPaper.getByText(/已按原卷更正为 B/).waitFor();
     await expectProgress(grading(scene), 0, 8);
-    await expectProgress(received(scene), 8, 12);
+    await expectProgress(classroomReceipt(scene), 8, 12);
     await button(sevenPaper, "关闭扫描详情").press("Escape");
     await sevenPaper.waitFor({ state: "hidden" });
+    await receiptFilter(scene, "待核对").and(focus(page)).waitFor();
+    assert.equal(await seven.count(), 0);
+    await receiptFilter(scene, "全部").press("Enter");
     await seven.getByText("已收齐", { exact: true }).waitFor();
   });
 });

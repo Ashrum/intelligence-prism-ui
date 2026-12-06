@@ -17,7 +17,7 @@ import { EmptyMiniature } from "./empty-specimen";
 import { FieldMiniature } from "./field-specimen";
 import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
-import scanCover from "./teacher-scan-assets/student-01-front.jpg";
+import { StudentReceiptMiniature } from "./student-receipt-card";
 import { ScanTaskDeckMiniature } from "./scan-task-deck";
 import refractionFigure from "./teacher-image-refraction-angles.svg?no-inline";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -451,28 +451,6 @@ function ExportRetryMiniature() {
   </div>;
 }
 
-function StudentScanMiniature() {
-  return <div className="flex max-w-full items-stretch gap-2 text-left">
-    <Card className="grid grid-cols-[1fr_auto] items-center gap-x-2 rounded-xl border-transparent bg-muted p-2.5">
-      <div className="grid gap-1">
-        <div className="flex items-center gap-1">
-          <Avatar className="size-5 tabular-nums"><AvatarFallback className="bg-[var(--ole-accent-blue-subtle-bg)] text-[var(--ole-accent-blue-subtle-fg)]">01</AvatarFallback></Avatar>
-          <strong className="text-ui-meta font-semibold">林书禾</strong>
-        </div>
-        <span className="text-ui-meta text-muted-foreground">已收齐 · 2 页</span>
-      </div>
-      <img src={scanCover} loading="lazy" alt="" className="h-14 w-auto object-contain" />
-    </Card>
-    <Card className="justify-center gap-1 rounded-xl p-2.5">
-      <div className="flex items-center gap-1">
-        <Avatar className="size-5 tabular-nums"><AvatarFallback>05</AvatarFallback></Avatar>
-        <strong className="text-ui-meta font-semibold">陈向宁</strong>
-      </div>
-      <p className="text-ui-meta text-muted-foreground">待收</p>
-    </Card>
-  </div>;
-}
-
 function TeachingImageMiniature() {
   return <div data-ole-context="paperForcedLight" className="overflow-hidden rounded-lg border border-border bg-background">
     <img src={refractionFigure} width={174} height={98} alt="" loading="lazy" />
@@ -511,7 +489,7 @@ const featuredPreviews = {
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
-  "student-scan": { Icon: Scan, Miniature: StudentScanMiniature },
+  "student-scan": { Icon: Scan, Miniature: StudentReceiptMiniature },
   "grading-monitor": { Icon: ListChecks, Miniature: ScanTaskDeckMiniature },
   "teaching-image": { Icon: FileImage, Miniature: TeachingImageMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },

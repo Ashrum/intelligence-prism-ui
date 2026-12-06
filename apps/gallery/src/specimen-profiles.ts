@@ -9,7 +9,7 @@ export interface SpecimenProfile {
 
 const scanComponents = [
   "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
-  "AlertDialogPopup", "AlertDialogTitle", "Avatar", "AvatarFallback", "Badge", "Button", "Card", "Dialog", "DialogClose",
+  "AlertDialogPopup", "AlertDialogTitle", "Badge", "Button", "Dialog", "DialogClose",
   "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle",
   "Drawer", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
   "DrawerPopup", "DrawerTitle", "PaperStage", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
@@ -19,7 +19,7 @@ const scanComponents = [
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "student-scan": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: scanComponents,
+    components: [...scanComponents, "Card", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Empty", "EmptyHeader", "EmptyTitle", "ToggleGroup", "ToggleGroupItem", "Tooltip", "TooltipPopup"],
   },
   "grading-monitor": {
     layout: "wide", stageMode: "auto", inlineDebug: false,

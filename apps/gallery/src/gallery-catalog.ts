@@ -556,19 +556,21 @@ const classroomQuestionExample: GalleryExample = {
 
 const gradingWorkbench = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading";
 const dotsSources = [demo("teacher-activity-dots"), "apps/gallery/src/teacher-activity-dots.css", "apps/gallery/src/teacher-dots-assets/SOURCE.md"];
-const scanSources = [demo("teacher-other-scan-tasks"), "apps/gallery/src/teacher-scan-model.ts", "apps/gallery/src/teacher-scan-media.ts", "apps/gallery/src/teacher-scan-specimen.css", "apps/gallery/src/teacher-media-motion.css", ...dotsSources];
+const scanSources = [demo("student-paper-review"), demo("scan-task-deck"), "apps/gallery/src/scan-task-deck.css",
+  demo("scan-optical-matrix"), "apps/gallery/src/scan-optical-matrix.css", demo("teacher-other-scan-tasks"), "apps/gallery/src/teacher-scan-model.ts", "apps/gallery/src/teacher-scan-media.ts", "apps/gallery/src/teacher-scan-specimen.css", "apps/gallery/src/teacher-media-motion.css", ...dotsSources];
 const teacherMediaExamples: GalleryExample[] = [
   { id: "student-scan", label: "学生答卷扫描卡", sample: demo("teacher-scan-specimen"), href: "./#student-scan",
-    exports: specimenProfiles["student-scan"]!.components, implementation: scanSources,
-    action: "在固定座号上接收正反面，打开学生原卷，核对缺页并补扫。", states: "待收、已收、缺背面、补扫和解析核对。",
+    exports: specimenProfiles["student-scan"]!.components, implementation: [demo("student-receipt-board"), "apps/gallery/src/student-receipt-board.css",
+      demo("student-receipt-card"), "apps/gallery/src/student-receipt-card.css", ...scanSources],
+    action: "按座号看进纸点阵原位显出扫描卷面，筛选待收、待核对的答卷，在原卷上补扫和核对。", states: "待收、已收、缺背面、补扫和解析核对。",
     hosts: [{ label: "智能批阅 · 学生试卷", href: `${gradingWorkbench}/SmartGradingReceive.tsx` }],
     history: [{ label: "Dots Engine · Scan Bar", href: "https://dotsengine.dev/r/scan-bar.json" }],
     related: [{ label: "查看顶部批阅任务监控器", href: "?view=specimen&group=education#grading-monitor" }],
-    recipes: coss("card", "avatar", "badge", "button"), extension: "合成班级使用本地扫描样张，收卷与顶部监控共享回执。" },
+    recipes: coss("card", "toggle-group", "progress", "collapsible"), extension: "合成班级使用本地扫描样张，收卷与顶部监控共享回执。" },
   { id: "grading-monitor", label: "批阅任务监控器", sample: demo("teacher-scan-specimen"), href: "./#grading-monitor",
     exports: specimenProfiles["grading-monitor"]!.components,
-    implementation: [demo("scan-task-deck"), "apps/gallery/src/scan-task-deck.css", demo("scan-task-review"), "apps/gallery/src/scan-task-review.css",
-      demo("scan-optical-workspace"), "apps/gallery/src/scan-optical-workspace.css", demo("scan-optical-matrix"), "apps/gallery/src/scan-optical-matrix.css", ...scanSources],
+    implementation: [demo("scan-task-review"), "apps/gallery/src/scan-task-review.css",
+      demo("scan-optical-workspace"), "apps/gallery/src/scan-optical-workspace.css", ...scanSources],
     action: "按座号对照收卷、解析和批阅三行状态，在监控下方核对缺背面或第 8 题，也可打开原卷。",
     states: "异常核对、边收边批、连续收卷、批阅完成。",
     hosts: [{ label: "工作台首页 · 任务监控", href: `${gradingWorkbench}/next/GradingHomeNext.tsx#L189` },

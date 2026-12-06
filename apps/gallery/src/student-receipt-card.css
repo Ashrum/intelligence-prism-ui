@@ -1,0 +1,195 @@
+.student-receipt-card {
+  --student-receipt-led: var(--ole-border-strong);
+  --student-receipt-status: var(--ole-text-secondary);
+  display: grid;
+  grid-template-columns: min(34%, var(--student-receipt-window-width, 4.25rem)) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ole-spacing-12);
+  min-inline-size: 0;
+  min-block-size: 7.75rem;
+  padding: var(--ole-spacing-12);
+  border-color: var(--ole-border-subtle);
+  border-radius: var(--ole-radius-floating);
+  background: var(--ole-surface-layer-1);
+  text-align: start;
+}
+
+.student-receipt-card[data-scan-phase="scanning"] {
+  --student-receipt-led: var(--ole-accent-blue-ui);
+  --student-receipt-status: var(--ole-accent-blue-subtle-fg);
+  border-color: var(--ole-accent-blue-ui);
+}
+
+.student-receipt-card[data-scan-phase="parsing"] {
+  --student-receipt-led: var(--ole-accent-blue-ui);
+}
+
+.student-receipt-card[data-scan-phase="ready"] {
+  --student-receipt-led: var(--ole-feedback-success-ui);
+}
+
+.student-receipt-card:is([data-scan-phase="missing"], [data-scan-phase="question"]) {
+  --student-receipt-led: var(--ole-accent-magenta-ui);
+  --student-receipt-status: var(--ole-accent-magenta-subtle-fg);
+}
+
+.student-receipt-card__window {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  aspect-ratio: 1240 / 1754;
+  inline-size: 100%;
+  overflow: hidden;
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-md);
+  background: var(--ole-surface-layer-2);
+}
+
+.student-receipt-card__window .scan-optical-matrix[data-optical-matrix="micro"] {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.student-receipt-card__window .scan-optical-matrix[data-phase="waiting"] {
+  background-color: transparent;
+}
+
+.student-receipt-card__window img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.student-receipt-card__window img:not([data-image-ready]) {
+  opacity: 0;
+}
+
+.student-receipt-card__preview-error {
+  position: absolute;
+  max-inline-size: 100%;
+  padding: var(--ole-spacing-2);
+  background: var(--ole-surface-layer-2);
+  color: var(--ole-text-secondary);
+  text-align: center;
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+}
+
+.student-receipt-card__copy {
+  display: grid;
+  gap: var(--ole-spacing-6);
+  min-inline-size: 0;
+}
+
+.student-receipt-card__heading,
+.student-receipt-card__pages {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ole-spacing-4);
+}
+
+.student-receipt-card__heading strong {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ole-text-primary);
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  font-weight: var(--ole-typography-scale-section-title-font-weight);
+  line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
+.student-receipt-card__seat {
+  flex: none;
+  font-family: var(--ole-typography-font-family-mono);
+}
+
+.student-receipt-card__seat,
+.student-receipt-card__readout {
+  color: var(--ole-text-muted);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.student-receipt-card__readout {
+  display: grid;
+  gap: var(--ole-spacing-2);
+}
+
+.student-receipt-card__status {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ole-spacing-6);
+  color: var(--student-receipt-status);
+  overflow-wrap: anywhere;
+}
+
+.student-receipt-card__status::before {
+  content: "";
+  flex: none;
+  align-self: start;
+  inline-size: var(--ole-spacing-6);
+  block-size: var(--ole-spacing-6);
+  margin-block-start: var(--ole-spacing-6);
+  border: var(--ole-border-width) solid var(--student-receipt-led);
+  border-radius: var(--ole-radius-pill);
+  background: var(--student-receipt-led);
+}
+
+.student-receipt-card[data-scan-phase="waiting"] .student-receipt-card__status::before {
+  background: transparent;
+}
+
+.student-receipt-card__pages {
+  align-items: center;
+  margin-inline-start: var(--ole-spacing-12);
+}
+
+.student-receipt-card__open-icon {
+  flex: none;
+  inline-size: var(--ole-spacing-12);
+  block-size: var(--ole-spacing-12);
+}
+
+.student-receipt-card__open {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  padding: 0;
+}
+
+.student-receipt-card__open:is(:hover, :focus-visible) {
+  background: transparent;
+  border-color: var(--ole-border-control);
+}
+
+.student-receipt-miniature {
+  --student-receipt-window-width: 2.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: var(--ole-spacing-8);
+  inline-size: 100%;
+  max-inline-size: 22rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-receipt-miniature .student-receipt-card {
+  min-block-size: 4.75rem;
+  padding: var(--ole-spacing-8);
+  gap: var(--ole-spacing-8);
+}
+
+.student-receipt-miniature .student-receipt-card__heading strong {
+  font-size: var(--ole-typography-scale-ui-control-font-size);
+}

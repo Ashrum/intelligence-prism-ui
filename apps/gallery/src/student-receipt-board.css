@@ -1,0 +1,73 @@
+.student-receipt-board {
+  min-width: 0;
+  padding: clamp(.875rem, 2.6cqi, 1.75rem);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-floating);
+  background: var(--ole-surface-layer-1);
+  color: var(--ole-text-primary);
+}
+
+.student-receipt-board-header,
+.student-receipt-board-controls,
+.student-receipt-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ole-spacing-8);
+}
+
+.student-receipt-board-header {
+  flex-wrap: wrap;
+}
+
+.student-receipt-board-header h2 {
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.student-receipt-board-header p,
+.student-receipt-board-controls > span,
+.student-receipt-readout {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: 1.5;
+}
+
+.student-receipt-board-header p { margin-block-start: var(--ole-spacing-4); }
+.student-receipt-board-controls { gap: var(--ole-spacing-12); }
+.student-receipt-summary { margin-block: var(--ole-spacing-16); }
+.student-receipt-readout { margin-block-end: var(--ole-spacing-8); font-variant-numeric: tabular-nums; }
+.student-receipt-readout strong { color: var(--ole-text-primary); font-size: 1rem; font-weight: 600; }
+.student-receipt-filters { max-width: 100%; }
+.student-receipt-filters span { font-size: var(--ole-typography-scale-metadata-font-size); font-weight: 400; }
+
+.student-receipt-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ole-spacing-8);
+  list-style: none;
+  padding: 0;
+  margin: var(--ole-spacing-12) 0 var(--ole-spacing-16);
+}
+
+.student-receipt-empty { min-height: 9rem; }
+.student-receipt-tasks { border-block-start: var(--ole-border-width) solid var(--ole-border-subtle); padding-block-start: var(--ole-spacing-8); }
+.student-receipt-tasks > button { color: var(--ole-text-secondary); }
+.student-receipt-tasks > button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.student-receipt-tasks .scan-task-deck { margin-block-start: var(--ole-spacing-8); }
+
+@container teacher-scan (max-width: 48rem) {
+  .student-receipt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container teacher-scan (max-width: 36rem) {
+  .student-receipt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container teacher-scan (max-width: 22rem) {
+  .student-receipt-grid {
+    --student-receipt-window-width: 2.875rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .student-receipt-grid > li { min-block-size: 5.25rem; padding-block: var(--ole-spacing-8); }
+  .student-receipt-board-controls { flex-direction: row-reverse; }
+}
