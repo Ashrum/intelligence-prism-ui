@@ -4,7 +4,7 @@ import {
 } from "@ole/ui";
 import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import type { GalleryExample } from "./gallery-catalog";
+import { agentEvidenceExample, catalogSpecimenExample, type GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
 import { featuredSpecimen } from "./gallery-featured";
 import { ExampleDetails } from "./gallery-index";
@@ -12,7 +12,7 @@ import { GalleryLoading } from "./gallery-loading";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
 import { GalleryTooltip } from "./gallery-tooltip";
 import StagePreview from "./b-stage-preview";
-import { isStageId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, isStageSpecimen } from "./b-stage-routes";
 import { galleryHref, galleryRouteGroups, goldenSpecimenId, previewHref, type GalleryEntry } from "./gallery-routes";
 import { GallerySelect } from "./gallery-select";
 import { SpecimenShowcaseMount } from "./showcase-frame";
@@ -61,11 +61,28 @@ setDraft((current) =>
   ),
 );`;
 
+const evidenceExample = `import { Button } from "@ole/ui";
+import { EvidencePopover } from "@ole/ui/ai";
+
+<EvidencePopover open={canRead && previewOpen}
+  onOpenChange={(open) => setPreviewOpen(canRead && open)}>
+  {canRead && <>
+    <EvidencePopover.Trigger openOnHover={false}>
+      {selectedPageLabel}
+    </EvidencePopover.Trigger>
+    <EvidencePopover.Content title={source.name} description={selectedPageLabel}>
+      <Button size="sm" onClick={openSource}>打开原文</Button>
+    </EvidencePopover.Content>
+  </>}
+</EvidencePopover>`;
+
 function SpecimenCodeExample({ example }: { example: GalleryExample }) {
   const [copy, setCopy] = useState<"copied" | "manual">();
   const teaching = example.id === goldenSpecimenId;
-  const snippet = teaching ? receiptExample : [specimenImport(example.exports, "@ole/ui"), specimenImport(example.aiExports, "@ole/ui/ai"), specimenImport(example.subjectExports, "@ole/subject-tools")]
-    .filter(Boolean).join("\n");
+  const evidence = example === agentEvidenceExample;
+  const snippet = teaching ? receiptExample : evidence ? evidenceExample
+    : [specimenImport(example.exports, "@ole/ui"), specimenImport(example.aiExports, "@ole/ui/ai"), specimenImport(example.subjectExports, "@ole/subject-tools")]
+      .filter(Boolean).join("\n");
   if (!snippet) return null;
 
   async function copyImports(code: string) {
@@ -78,7 +95,7 @@ function SpecimenCodeExample({ example }: { example: GalleryExample }) {
   }
 
   return <div className="specimen-imports" data-specimen-imports="">
-    <h2>{teaching ? "收到回执后更新草稿" : "导入"}</h2>
+    <h2>{teaching ? "收到回执后更新草稿" : evidence ? "打开获权的证据预览" : "导入"}</h2>
     <div className="specimen-code rounded-lg border border-border/80">
       <div className="specimen-code-header">
         <span>{teaching ? "TypeScript" : "TSX"}</span>
@@ -111,8 +128,10 @@ type SpecimenShellProps = GalleryDisplay & {
 };
 
 export function SpecimenShell({ entry, theme, density, renderHomeSample }: SpecimenShellProps) {
-  const { canonicalId: id, example } = entry;
-  const featured = featuredSpecimen(id);
+  const { canonicalId: id } = entry;
+  const showStage = isStageSpecimen(id, new URL(window.location.href));
+  const example = showStage ? catalogSpecimenExample(entry.example) : entry.example;
+  const featured = showStage || id !== agentEvidenceSpecimenId ? featuredSpecimen(id) : undefined;
   const layout = featured ? "wide" : specimenProfiles[id]?.layout ?? "wide";
   const category = galleryRouteGroups.find(({ id }) => id === entry.asset.group);
   const categoryHref = featured ? galleryHref(`?view=library&group=${featured.id}`)
@@ -122,7 +141,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   const [copyResult, setCopyResult] = useState<{ href: string; result: "copied" | "manual" }>();
   const inspectorTrigger = useRef<HTMLButtonElement>(null);
   const copy = copyResult?.href === window.location.href ? copyResult.result : undefined;
-  const copyTarget = isStageId(id) ? "预设链接" : "样例链接";
+  const copyTarget = showStage ? "预设链接" : "样例链接";
 
   async function copyLink() {
     const href = window.location.href;
@@ -217,7 +236,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
         </Badge>
       </div>
     </header>
-    {isStageId(id) ? <StagePreview id={id} standaloneLink detail={{ theme, actions, inspector, inspectorOpen }} /> :
+    {showStage ? <StagePreview id={id} standaloneLink detail={{ theme, actions, inspector, inspectorOpen }} /> :
       <LegacySpecimenStage entry={entry} theme={theme} density={density} renderHomeSample={renderHomeSample}
         layout={layout} actions={actions} inspector={inspector} inspectorOpen={inspectorOpen} />}
   </section>;

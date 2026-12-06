@@ -1,4 +1,5 @@
-import type { StageId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, type StageId } from "./b-stage-routes.ts";
+import { agentEvidenceExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
 
 const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景" } as const;
@@ -308,6 +309,10 @@ export const featuredSpecimens = ([
     id: "agent", canonicalId: "ai-stage-artifact-shell", title: "制品工作面",
     description: "对照项目核对清单的草稿与已确认版本，导出当前版本的文本。",
     api: "@ole/ui/ai · StageArtifactShell",
+  },
+  {
+    id: "agent", canonicalId: agentEvidenceSpecimenId, title: agentEvidenceExample.label,
+    description: agentEvidenceExample.action, api: "@ole/ui/ai · EvidencePopover",
   },
   {
     id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",

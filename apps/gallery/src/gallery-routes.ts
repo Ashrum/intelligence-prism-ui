@@ -1,4 +1,4 @@
-import { badgeEvidenceParameter, hasStageOptions, isBookmarkSearch, isStageId, readBadgeEvidence, stageOptions, stageParameters, stageStates } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates } from "./b-stage-routes";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
 
 type LockedAsset = {
@@ -208,9 +208,9 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   if (canonicalId === "breadcrumbs" && current.has("breadcrumb-resource")) {
     params.set("breadcrumb-resource", current.get("breadcrumb-resource")!);
   }
-  if (isStageId(canonicalId)) {
-    const location = new URL(window.location.href);
-    location.search = currentSearch;
+  const location = new URL(window.location.href);
+  location.search = currentSearch;
+  if (isStageSpecimen(canonicalId, location)) {
     for (const [key, value] of stageParameters(canonicalId, stageOptions(canonicalId, location))) params.set(key, value);
     if (canonicalId === "status-labels") {
       const evidence = readBadgeEvidence(location);
@@ -236,6 +236,9 @@ function isTeachingLayout(id: string): id is "list" | "split" | "grading" {
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
   const params = sampleParameters(canonicalId, currentSearch);
+  if (canonicalId === agentEvidenceSpecimenId && new URLSearchParams(currentSearch).get("demo") === "agent") {
+    params.set("demo", "agent");
+  }
   if (originalPreviewIds.has(canonicalId) && isStageId(canonicalId) && !params.has("state")) {
     const location = new URL(window.location.href);
     location.search = currentSearch;
@@ -249,11 +252,20 @@ export function specimenHref(canonicalId: string, currentSearch = window.locatio
   const params = new URLSearchParams({ view: "specimen" });
   const group = current.get("group");
   if (group) params.set("group", group);
+  if (canonicalId === agentEvidenceSpecimenId && current.get("demo") === "agent") params.set("demo", "agent");
   for (const [key, value] of sampleParameters(canonicalId, currentSearch)) params.set(key, value);
   if (canonicalId === "controls" && !current.has("controls") && !current.has("state") && !params.has("state") && isBookmarkSearch(current.get("query") ?? "")) {
     params.set("state", "bookmark-state");
   }
   return galleryHref(`?${params}#${encodeURIComponent(canonicalId)}`);
+}
+
+export function catalogSpecimenHref(canonicalId: string, currentSearch = window.location.search) {
+  if (canonicalId !== agentEvidenceSpecimenId) return specimenHref(canonicalId, currentSearch);
+  const params = new URLSearchParams(currentSearch);
+  params.set("group", "agent");
+  params.set("demo", "agent");
+  return specimenHref(canonicalId, params.toString());
 }
 
 export const embeddedHostParameter = "gallery-host";
@@ -289,7 +301,7 @@ function decodeId(value: string) {
 export function galleryAnchor(hash: string) {
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const sample = path === "browse" ? new URLSearchParams(query).get("sample") : null;
-  const anchor = decodeId(sample && isStageId(sample) ? sample : path ?? "");
+  const anchor = decodeId(sample && sample !== agentEvidenceSpecimenId && isStageId(sample) ? sample : path ?? "");
   return anchor === "top-bar" ? "teacher-topbar" : anchor;
 }
 
@@ -329,8 +341,15 @@ export function readGalleryRoute(url: URL): GalleryRoute {
       (embedded || !Object.hasOwn(stageStates[id], url.searchParams.get("state") ?? ""))) {
       return standaloneRoute(entry, !embedded, embedded);
     }
-    const legacyFlow = embedded && url.searchParams.get(embeddedHostParameter) === "flow";
+    const embeddedHost = url.searchParams.get(embeddedHostParameter);
+    const legacyFlow = embedded && embeddedHost === "flow";
     const originalPreview = !embedded && originalPreviewIds.has(id) && isStageId(id) && !hasStageOptions(id, url);
+    // #77 uses the same stable catalog ID as the Pack E fixture. Only the explicit
+    // pilot preview opens the new canvas. The legacy iframe hosts retain Pack E.
+    if (entry && id === agentEvidenceSpecimenId) {
+      const legacyEmbed = legacyFlow || (embedded && embeddedHost === "library");
+      return !legacyEmbed && isStageSpecimen(id, url) ? { kind: "stage", entry, embedded } : standaloneRoute(entry, !embedded, embedded);
+    }
     if (entry && isStageId(id) && !legacyFlow && !originalPreview) return { kind: "stage", entry, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
     return { kind: "missing", id: id || rawId };
@@ -341,7 +360,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const component = url.searchParams.get("component");
   const entry = entriesByLegacyHref.get(fixture ? `?fixture=${fixture}` : `?component=${component ?? ""}`);
   if (entry) {
-    if (!isTeachingLayout(entry.canonicalId) && isStageId(entry.canonicalId) && hasStageOptions(entry.canonicalId, url)) {
+    if (entry.canonicalId !== agentEvidenceSpecimenId && !isTeachingLayout(entry.canonicalId) &&
+      isStageId(entry.canonicalId) && hasStageOptions(entry.canonicalId, url)) {
       return { kind: "stage", entry, embedded: false };
     }
     return standaloneRoute(entry, false, false);
@@ -351,9 +371,9 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
-  if (url.hash.startsWith("#browse?") && isStageId(stageId)) return { kind: "gallery", view: "library" };
+  if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId, url)) return { kind: "gallery", view: "library" };
   const originalFlow = isStageId(stageId) && originalFlowIds.has(stageId) && !hasStageOptions(stageId, url);
-  if (isStageId(stageId) && (!view && !path && !originalFlow ||
+  if (stageId !== agentEvidenceSpecimenId && isStageId(stageId) && (!view && !path && !originalFlow ||
     view === "components" && hasStageOptions(stageId, url))) {
     return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(stageId)! };
   }

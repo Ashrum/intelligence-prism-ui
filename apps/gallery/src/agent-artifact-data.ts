@@ -1,5 +1,6 @@
 export const projectChecklistName = "项目核对清单";
-export const projectChecklistSource = "项目材料.pdf · 第 3–4 页";
+export const projectMaterialName = "项目材料.pdf";
+export const projectChecklistSource = `${projectMaterialName} · 第 3–4 页`;
 
 const projectRecoveryRule = {
   draft: "请确认附件失败后是否继续保留编辑草稿。",

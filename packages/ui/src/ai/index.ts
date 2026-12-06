@@ -35,3 +35,6 @@ export {
   StageArtifactShell, type StageArtifactShellProps, type StageArtifactStatus, type StageArtifactHeaderProps,
   type StageArtifactSlotProps, type StageArtifactFooterProps,
 } from "./primitives/stage-artifact-shell.js";
+export {
+  EvidencePopover, type EvidencePopoverProps, type EvidencePopoverTriggerProps, type EvidencePopoverContentProps,
+} from "./primitives/evidence-popover.js";

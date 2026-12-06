@@ -11,7 +11,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, Circle, CircleDot, FileImage, Info, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
 import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
@@ -24,14 +24,27 @@ import type { ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
 import StagePreview from "./b-stage-preview";
-import { isStageId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, isStageSpecimen } from "./b-stage-routes";
 import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, shortcutSpecimens, type FeaturedSpecimen } from "./gallery-featured";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-library-categories";
-import { galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./gallery-routes";
+import { catalogSpecimenHref, galleryAnchor, galleryHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
+
+function EvidenceMiniature() {
+  return <Card className="w-full min-w-0 max-w-xs gap-2 p-2 text-ui-meta">
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <strong>证据来源</strong><Badge size="sm" variant="outline">固定版本</Badge>
+    </div>
+    <p className="text-muted-foreground">打开获权的原文页码。</p>
+    <span className="flex flex-wrap gap-2">
+      <Badge size="sm" variant="outline"><Link2 aria-hidden="true" />原文</Badge>
+      <Badge size="sm" variant="outline"><Link2 aria-hidden="true" />关联清单</Badge>
+    </span>
+  </Card>;
+}
 
 function StageArtifactMiniature() {
   const { draft, reviewed } = projectChecklistVersions;
@@ -517,6 +530,7 @@ type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "ai-stage-artifact-shell": { Icon: FileSpreadsheet, Miniature: StageArtifactMiniature },
+  [agentEvidenceSpecimenId]: { Icon: Link2, Miniature: EvidenceMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
@@ -593,7 +607,7 @@ function FeaturedCard({ specimen, spotlight, search }: {
   if (canonicalId === "group") entryParams.set("state", "handout");
   if (canonicalId === "toolbar") entryParams.set("state", "image");
   if (canonicalId === "menu") entryParams.set("state", "account");
-  return <a href={specimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
+  return <a href={catalogSpecimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
     data-library-card={canonicalId} data-library-featured={spotlight || undefined}
     aria-labelledby={titleId} aria-describedby={`${descriptionId} ${numberId}`} aria-keyshortcuts={shortcut}>
     <div className="gallery-library-card-header">
@@ -619,7 +633,7 @@ function LibraryResults({ entries, search }: { entries: readonly GalleryEntry[];
     {entries.map(({ canonicalId, example }) => {
       const featured = featuredSpecimen(canonicalId);
       return <li key={canonicalId}>
-        <a href={specimenHref(canonicalId, search)}>
+        <a href={catalogSpecimenHref(canonicalId, search)}>
           <span>{featured?.title ?? example.label}</span>
           <span>{featured?.description ?? example.action}</span>
         </a>
@@ -644,7 +658,7 @@ export function GalleryLibrary() {
   }
 
   const browse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
-  if (browse && isStageId(browse)) return <section className="gallery-library" aria-label="嵌入预览">
+  if (browse && isStageSpecimen(browse, url)) return <section className="gallery-library" aria-label="嵌入预览">
     <Button size="sm" variant="ghost" className="justify-self-start" render={<a href={galleryHref("?view=library")} />}>返回组件库</Button>
     <StagePreview id={browse} standaloneLink />
   </section>;

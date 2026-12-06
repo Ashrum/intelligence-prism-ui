@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, type OleDensity } from "@ole/ui";
 import StagePreview from "./b-stage-preview";
+import { catalogSpecimenExample } from "./gallery-catalog";
 import { EmbeddedDocument, readEmbeddedDisplay, subscribeToEmbeddedDisplay } from "./gallery-embedded";
 import { GallerySelect } from "./gallery-select";
 import { GalleryReview } from "./gallery-index";
@@ -110,7 +111,7 @@ export function App() {
     const scene = <StagePreview id={entry.canonicalId} documentTheme={embedded ? undefined : theme} />;
     return embedded
       ? <EmbeddedDocument theme={theme} density={density} entry={entry}>{scene}</EmbeddedDocument>
-      : <GalleryPreview theme={theme} density={density} preferences={preferences} title={entry.example.label}
+      : <GalleryPreview theme={theme} density={density} preferences={preferences} title={catalogSpecimenExample(entry.example).label}
           detailHref={specimenHref(entry.canonicalId)}>{scene}</GalleryPreview>;
   }
   if (route.kind === "agent-contract") {

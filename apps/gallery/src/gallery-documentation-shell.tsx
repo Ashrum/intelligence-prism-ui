@@ -1,7 +1,7 @@
 import { Button, Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger } from "@ole/ui";
 import { CalendarDays, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { readBadgeEvidence } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, isStageSpecimen, readBadgeEvidence } from "./b-stage-routes";
 import { GalleryCommand } from "./gallery-command";
 import { GalleryDesktopHeader } from "./gallery-desktop-header";
 import { featuredGalleryGroups, featuredSpecimens, featuredSpecimen, featuredGroupForUrl } from "./gallery-featured";
@@ -9,8 +9,8 @@ import { GalleryNavigationContext, galleryLinkHref, linkToGalleryView, useGaller
 import { EmptyGalleryResults, GalleryScenarioFilters } from "./gallery-index";
 import { gallerySearchRequest, isGallerySearchAvailable } from "./gallery-keyboard";
 import {
-  componentDirectorySearchId, galleryEntries, galleryHref, galleryLocationChange, galleryOverviewCategories,
-  overviewCategoryUrl, readGalleryRoute, readOverviewCategory, specimenHref,
+  catalogSpecimenHref, componentDirectorySearchId, galleryEntries, galleryHref, galleryLocationChange, galleryOverviewCategories,
+  overviewCategoryUrl, readGalleryRoute, readOverviewCategory,
   type DocumentationGalleryView, type GalleryEntry,
 } from "./gallery-routes";
 import { GalleryStatus, GallerySurface, isPlainLinkClick, useMediaQuery, type GallerySurfaceProps, type GalleryTheme } from "./gallery-shell";
@@ -32,8 +32,10 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const [restoration, setRestoration] = useState(0);
   const overviewCategory = view === "overview" ? readOverviewCategory(navigation.url) : undefined;
+  const activeSpecimenId = navigation.activeCanonicalId ?? "";
   const currentFeaturedGroup = view === "specimen"
-    ? featuredSpecimen(navigation.activeCanonicalId ?? "")
+    ? activeSpecimenId === agentEvidenceSpecimenId && !isStageSpecimen(activeSpecimenId, navigation.url)
+      ? undefined : featuredSpecimen(activeSpecimenId)
     : featuredGroupForUrl(navigation.url);
   const currentSidebarCategory = overviewCategory ?? currentFeaturedGroup?.id;
   const main = useRef<HTMLElement>(null);
@@ -276,7 +278,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   }
 
   function selectCommandResult(entry: GalleryEntry, state?: string) {
-    const target = new URL(specimenHref(entry.canonicalId, navigation.url.search), navigation.url);
+    const target = new URL(catalogSpecimenHref(entry.canonicalId, navigation.url.search), navigation.url);
     if (state) target.searchParams.set("state", state);
     commandResultHref.current = target.href !== window.location.href ? target.href : null;
     setFocusRequest(null);

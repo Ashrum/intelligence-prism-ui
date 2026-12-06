@@ -9,11 +9,13 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { measureSpecimenSandwich, measureLayoutBalance, measureSurface } from "./measure-visual-contract.mjs";
 import { artifactId, verifyArtifact, verifyRelatedDates } from "./check-golden-specimens.mjs";
+import { citationScenarioId, verifyCitationScenario } from "./check-agent-citation-scenario.mjs";
 
 const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
   "audit-only": { type: "boolean" },
   "golden-only": { type: "boolean" },
+  "agent-77-only": { type: "boolean" },
   "source-only": { type: "boolean" },
 } }).values;
 const galleryDir = fileURLToPath(new URL("../", import.meta.url));
@@ -1265,6 +1267,64 @@ async function artifactOne(viewport, theme) {
   }
 }
 
+async function recordCitationScenario() {
+  const id = citationScenarioId;
+  const number = galleryNumbers[id];
+  if (number !== 77 || galleryNumbers[artifactId] !== 94) {
+    throw new Error("The Agent application scenario requires Gallery specimen #77 and artifact #94");
+  }
+  const route = new URL("?view=specimen&group=agent&demo=agent#" + id, base).href;
+  const runs = [];
+  const infrastructureFailures = [];
+  for (const viewport of [referenceViewport, { width: 390, height: 844 }, { width: 320, height: 844 }]) {
+    for (const theme of ["light", "dark"]) {
+      const run = { id, number, viewport, theme, route, status: "infra-failed" };
+      let scenario;
+      try {
+        scenario = await createScenario(viewport, theme, route, {
+          hasTouch: viewport.width < contract.profiles.showcase.drawerBreakpointPx,
+        });
+        const { page } = scenario;
+        const host = page.locator('[data-specimen-id=' + quote(id) + ']');
+        const stage = host.locator(publicComponent(id));
+        await settle(stage.and(host.locator('[data-stage-state="readable"]')));
+        const presets = host.getByRole("group", { name: "场景预设", exact: true });
+        const source = await captureStatus(page);
+        run.binding = { ...scenario.binding, statusRevision: source?.revision ?? null,
+          statusRevisionKind: source?.revisionKind ?? null, packageProvenance: source?.packageProvenance ?? null };
+        run.rendered = await stage.evaluate((node) => ({
+          width: innerWidth, height: innerHeight,
+          theme: node.closest("[data-ole-context]")?.getAttribute("data-ole-context") ?? null,
+        }));
+        if (run.rendered.width !== viewport.width || run.rendered.height !== viewport.height || run.rendered.theme !== theme) {
+          throw new Error("Agent scenario rendered in an unexpected viewport or theme: " + JSON.stringify(run.rendered));
+        }
+        run.interaction = await verifyCitationScenario(page, stage, presets);
+      } catch (error) {
+        run.infrastructureError = error.message.split("\n").filter((line) => line.trim()).slice(0, 4).join(" ");
+      } finally {
+        await scenario?.context.close();
+      }
+      run.infrastructureFailures = [
+        ...(run.infrastructureError ? [run.infrastructureError] : []),
+        ...(scenario?.runtimeErrors ?? []),
+      ];
+      run.status = run.infrastructureFailures.length ? "infra-failed" : "pass";
+      runs.push(run);
+      infrastructureFailures.push(...run.infrastructureFailures.map((cause) => ({ id, number, viewport, theme, cause })));
+    }
+  }
+  return {
+    title: "Gallery M5 · #77 行内引用应用场景",
+    id, number, relatedArtifact: { id: artifactId, number: galleryNumbers[artifactId] }, route,
+    binding: baseBinding,
+    checkerSha256: hash(await readFile(new URL("./check-agent-citation-scenario.mjs", import.meta.url))),
+    sampling: "1440px、390px、320px 各实跑明暗主题。逐个从正文和来源列表进入原文，核对文件、材料版本、页码、制品版本和草稿。关闭回焦，并在关闭、引用浮层打开及工作面打开三种状态模拟撤权。",
+    limits: "样例使用合成材料与模拟权限变更。本项检查浏览器交互和渲染结果。",
+    runs, infrastructureFailures,
+  };
+}
+
 async function recordGolden() {
   const runs = [];
   const wideScreenBalance = await recordBalance();
@@ -1317,11 +1377,13 @@ async function recordGolden() {
       infrastructureFailures.push({ id, viewport, theme, cause });
     }
   }
+  const agentApplicationScenarios = await recordCitationScenario();
+  infrastructureFailures.push(...agentApplicationScenarios.infrastructureFailures);
   return { title: "Gallery Phase 1A-DesignMe · M5 Draft", binding: baseBinding, route: goldenRoute, sourceScan,
     goldenSpecimensCheckerSha256: hash(await readFile(new URL("./check-golden-specimens.mjs", import.meta.url))),
-    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。制品工作面 #94 与日期表单联动另覆盖桌面与窄屏的明暗状态，以及 320px 暗色。",
+    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。制品工作面 #94 与日期表单联动另覆盖桌面与窄屏的明暗状态，以及 320px 暗色。行内引用应用场景 #77 在桌面、390px 与 320px 的两种主题独立实测。",
     limits: "Draft v" + contract.version + " 提示级审计。回执取自本地样例状态机。对比度与热区以浏览器计算样式、轴向探针和实际焦点为据。仅覆盖报告列出的样例状态。",
-    runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, publicStages, infrastructureFailures };
+    runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, publicStages, agentApplicationScenarios, infrastructureFailures };
 }
 
 async function save(relative, report, aliases = []) {
@@ -1331,7 +1393,7 @@ async function save(relative, report, aliases = []) {
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, bytes);
   }
-  const warnings = Object.values(report.statusByRule).reduce((total, group) => total + group.warn, 0);
+  const warnings = report.statusByRule && Object.values(report.statusByRule).reduce((total, group) => total + group.warn, 0);
   console.log(JSON.stringify({ file, samples: report.samples ?? report.runs.length, warnings,
     wideScreenBalance: report.wideScreenBalance?.statusByRule, infrastructureFailures: report.infrastructureFailures }));
   if (report.infrastructureFailures.length) process.exitCode = 2;
@@ -1341,12 +1403,17 @@ try {
   if (expectedSha && (expectedSha !== baseBinding.repoHead || baseBinding.repoDirty)) {
     throw new Error("Expected a clean worktree at " + expectedSha + ", got " + baseBinding.repoHead + " (dirty=" + baseBinding.repoDirty + ")");
   }
-  if (cli["audit-only"] && cli["golden-only"]) throw new Error("Choose at most one report filter");
-  if (!cli["golden-only"]) {
-    // Preserve the existing report path for consumers of earlier M5 receipts.
-    await save("m5-97-distribution.json", await recordAudit(), ["m5-65-distribution.json"]);
+  const filters = ["audit-only", "golden-only", "agent-77-only"];
+  if (filters.filter((filter) => cli[filter]).length > 1) throw new Error("Choose at most one report filter");
+  if (cli["agent-77-only"]) {
+    await save("agent-77-pilot/m5-report.json", await recordCitationScenario());
+  } else {
+    if (!cli["golden-only"]) {
+      // Preserve the existing report path for consumers of earlier M5 receipts.
+      await save("m5-97-distribution.json", await recordAudit(), ["m5-65-distribution.json"]);
+    }
+    if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
   }
-  if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
 } finally {
   await browser.close();
 }

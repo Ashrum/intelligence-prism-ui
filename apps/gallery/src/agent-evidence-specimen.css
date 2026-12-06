@@ -1,0 +1,85 @@
+.agent-evidence-specimen {
+  inline-size: 100%;
+  max-inline-size: 70rem;
+  min-inline-size: 0;
+  margin-inline: auto;
+}
+
+.agent-evidence-conversation,
+.agent-evidence-surface {
+  min-inline-size: 0;
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  padding: clamp(var(--ole-spacing-4), 1vw, var(--ole-spacing-16));
+}
+
+.agent-evidence-conversation:not([hidden]),
+.agent-evidence-surface {
+  display: grid;
+  gap: var(--ole-spacing-16);
+  align-content: start;
+}
+
+.agent-evidence-findings {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  padding-inline-start: var(--ole-spacing-20);
+  list-style: disc;
+}
+
+.agent-evidence-citation { vertical-align: baseline; }
+
+.agent-evidence-sources {
+  display: grid;
+  gap: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-block-start: var(--ole-spacing-12);
+}
+
+.agent-evidence-source-head,
+.agent-evidence-source-row,
+.agent-evidence-surface-header,
+.agent-evidence-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ole-spacing-4) var(--ole-spacing-8);
+}
+
+.agent-evidence-file {
+  display: inline-flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--ole-spacing-4);
+  overflow-wrap: anywhere;
+}
+
+.agent-evidence-file svg {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--ole-text-secondary);
+}
+
+.agent-evidence-surface-header { justify-content: space-between; }
+
+.agent-evidence-popover { inline-size: min(20rem, var(--available-width)); }
+
+.agent-evidence-preview-actions { margin-block-start: var(--ole-spacing-8); }
+
+.agent-evidence-excerpt {
+  margin-block-start: var(--ole-spacing-4);
+  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding-inline-start: var(--ole-spacing-8);
+  overflow-wrap: anywhere;
+}
+
+.agent-evidence-page {
+  padding-block: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.agent-evidence-focus:focus-visible {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: var(--ole-border-focus-ring-offset);
+}

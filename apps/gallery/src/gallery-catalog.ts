@@ -1,4 +1,4 @@
-import { bookmarkSearchAliases, isBookmarkSearch, stageStates } from "./b-stage-routes.ts";
+import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates } from "./b-stage-routes.ts";
 import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
@@ -48,6 +48,29 @@ const workbenchReference = (label: string, path: string): Reference => ({
 });
 const reuiBase = (name: string) => `https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/reui/${name}.tsx`;
 const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/${name}.tsx` }];
+
+export const agentEvidenceExample: GalleryExample = {
+  id: agentEvidenceSpecimenId,
+  label: "证据引用与回看",
+  sample: demo("agent-evidence-specimen"),
+  exports: ["Button", "Field", "FieldLabel", "PopoverClose", "SplitReviewPane", "Tabs", "TabsList", "TabsTab", "TabsPanel", "Textarea"],
+  aiExports: ["EvidencePopover", "Message"],
+  action: "从 Agent 回复预览引用，打开固定版本的原文，回看关联清单。",
+  states: "预设为可读和访问已撤回。工作面关闭时只显示对话，打开后随画布宽度进入并排或工作面独占，支持切换原文页码和回看清单。",
+  extension: "用受控 EvidencePopover 管理预览开启与回焦。Gallery 使用合成材料和本地访问预设。撤权隐藏预览、原文与清单，保留后续跟进草稿。清单复用第 94 号样例的制品工作面。",
+  implementation: [shared("ai/primitives/evidence-popover"), shared("coss/popover"), shared("ai/presentation"),
+    shared("layout/split-review-pane"), "apps/gallery/src/agent-evidence-specimen.css", demo("agent-artifact-specimen"),
+    shared("ai/primitives/stage-artifact-shell")],
+  recipes: coss("popover", "tabs"),
+  related: [
+    { label: "制品工作面 · 第 94 号样例", href: "?view=specimen#ai-stage-artifact-shell" },
+    { label: "Pack E · InlineCitation 兼容夹具", href: "./?component=ai-inline-citation" },
+  ],
+};
+
+export function catalogSpecimenExample(example: GalleryExample) {
+  return example.id === agentEvidenceSpecimenId ? agentEvidenceExample : example;
+}
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
@@ -635,28 +658,32 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
   }
   return example.href ?? (fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`);
 }
-export const catalogSourcePaths = [...new Set(galleryGroups.flatMap(({ examples }) =>
-  examples.flatMap(({ sample, implementation = [] }) => [sample, ...implementation])))].sort();
+export const catalogSourcePaths = [...new Set([
+  ...galleryGroups.flatMap(({ examples }) => examples),
+  agentEvidenceExample,
+].flatMap(({ sample, implementation = [] }) => [sample, ...implementation]))].sort();
 
 const searchText = (value: string) => value.normalize("NFKC").toLowerCase();
 const searchTerms = (query: string) => searchText(query).trim().split(/\s+/).filter(Boolean);
 
+function indexExample(group: Pick<GalleryGroup, "collection" | "label">, example: GalleryExample) {
+  const { id, label, exports, action, states, extension, aiExports = [], options = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
+  const apiNames = [...exports, ...aiExports, ...(example.subjectExports ?? [])].map(searchText);
+  const controls = options.map(({ component, family, values }) => ({
+    names: (family ? [component, family] : [component]).map(searchText),
+    values: values.map(searchText),
+  }));
+  const presetAliases = id === "controls" ? bookmarkSearchAliases : [];
+  const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, ...presetAliases, example.practice?.label, action, states, extension,
+    ...controls.flatMap(({ values }) => values),
+    ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" "));
+  return { example, apiNames, text, controls };
+}
 const searchIndex = galleryGroups.map((group) => ({
   group,
-  entries: group.examples.map((example) => {
-    const { id, label, exports, action, states, extension, aiExports = [], options = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
-    const apiNames = [...exports, ...aiExports, ...(example.subjectExports ?? [])].map(searchText);
-    const controls = options.map(({ component, family, values }) => ({
-      names: (family ? [component, family] : [component]).map(searchText),
-      values: values.map(searchText),
-    }));
-    const presetAliases = id === "controls" ? bookmarkSearchAliases : [];
-    const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, ...presetAliases, example.practice?.label, action, states, extension,
-      ...controls.flatMap(({ values }) => values),
-      ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" "));
-    return { example, apiNames, text, controls };
-  }),
+  entries: group.examples.map((example) => indexExample(group, example)),
 }));
+const agentEvidenceSearchEntry = indexExample({ label: "通用 Agent" }, agentEvidenceExample);
 const searchEntries = searchIndex.flatMap(({ entries }) => entries);
 const knownApis = new Set(searchEntries.flatMap(({ apiNames }) => apiNames));
 const knownOptions = new Set(searchEntries.flatMap(({ controls }) => controls.flatMap(({ values }) => values)));
@@ -672,17 +699,19 @@ function requestedControlOptions(terms: string[]) {
   return matches;
 }
 
-export function findGalleryExamples(query: string) {
+export function findGalleryExamples(query: string, includeAgentEvidence = false) {
   const terms = searchTerms(query);
   const options = [...requestedControlOptions(terms)];
   const requiredApis = options.length ? terms.filter((term) => knownApis.has(term)) : [];
+  const matches = ({ apiNames, text, controls }: ReturnType<typeof indexExample>) =>
+    terms.every((term) => text.includes(term)) &&
+    requiredApis.every((api) => apiNames.includes(api)) &&
+    options.every(([api, values]) => controls.some((control) => control.names.includes(api) &&
+      values.every((value) => control.values.includes(value))));
+  const matchesAgentEvidence = includeAgentEvidence && matches(agentEvidenceSearchEntry);
   return searchIndex.map(({ group, entries }) => ({
     ...group,
-    examples: entries.filter(({ apiNames, text, controls }) =>
-      terms.every((term) => text.includes(term)) &&
-      requiredApis.every((api) => apiNames.includes(api)) &&
-      options.every(([api, values]) => controls.some((control) => control.names.includes(api) &&
-        values.every((value) => control.values.includes(value)))))
+    examples: entries.filter((entry) => matches(entry) || matchesAgentEvidence && entry.example.id === agentEvidenceSpecimenId)
       .map(({ example }) => example),
   })).filter(({ examples }) => examples.length > 0);
 }

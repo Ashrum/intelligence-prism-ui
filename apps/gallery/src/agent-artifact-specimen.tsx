@@ -18,7 +18,11 @@ function exportChecklist(version: (typeof projectChecklistVersions)[VersionId]) 
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function ChecklistArtifact({ versionId, onVersionChange }: { versionId: VersionId; onVersionChange: (version: VersionId) => void }) {
+export function ChecklistArtifact({ versionId, onVersionChange, allowExport = true }: {
+  versionId: VersionId;
+  onVersionChange: (version: VersionId) => void;
+  allowExport?: boolean;
+}) {
   const [download, setDownload] = useState("");
   const version = projectChecklistVersions[versionId];
 
@@ -34,7 +38,7 @@ function ChecklistArtifact({ versionId, onVersionChange }: { versionId: VersionI
           {entry.label}<Badge size="sm" variant="secondary">{entry.items.length} 项</Badge>
         </TabsTab>)}
       </TabsList></StageArtifactShell.Tabs>}
-      footer={<StageArtifactShell.Footer exportLabel={"导出 " + version.number + " 文本"} onExport={() => {
+      footer={allowExport && <StageArtifactShell.Footer exportLabel={"导出 " + version.number + " 文本"} onExport={() => {
         exportChecklist(version);
         setDownload("已请求下载 " + version.filename);
       }} />}>
@@ -48,7 +52,7 @@ function ChecklistArtifact({ versionId, onVersionChange }: { versionId: VersionI
             </li>)}
           </ol>
         </TabsPanel>)}
-        <p role="status" className={download ? "mt-3 text-ui-meta text-muted-foreground" : "sr-only"}>{download}</p>
+        {allowExport && <p role="status" className={download ? "mt-3 text-ui-meta text-muted-foreground" : "sr-only"}>{download}</p>}
       </StageArtifactShell.Body>
     </StageArtifactShell>
   </Tabs>;

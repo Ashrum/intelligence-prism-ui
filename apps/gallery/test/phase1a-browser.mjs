@@ -544,7 +544,7 @@ test("all Overview entries open their registered Specimen stage", async () => {
       if (embedded) assert.equal(await overflow(iframe.contentFrame()), 0, id);
       mounted.push({ id, mount: embedded ? "iframe" : "inline", mode: await stage.getAttribute("data-stage-mode") });
     }
-    assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 29);
+    assert.equal(mounted.filter(({ mount }) => mount === "iframe").length, 28);
     assert.deepEqual(mounted.filter(({ mount, id }) => mount === "inline" && isStageId(id)).map(({ id }) => id).sort(), Object.keys(stageStates).sort());
     assert.deepEqual(errors, []);
     if (output) await writeFile(resolve(output, "route-coverage.json"), JSON.stringify({ sha, mounted, errors }, null, 2) + "\n");
