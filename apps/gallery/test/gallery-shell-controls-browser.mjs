@@ -83,6 +83,31 @@ test("the Agent catalog routes number 77 to the pilot and keeps Pack E deep link
   await page.keyboard.press("Escape");
   await presets.waitFor({ state: "hidden" });
   await settings.and(page.locator(":focus")).waitFor();
+
+  const canvas = page.locator('[data-stage-scene="ai-inline-citation"][data-stage-background="clean"]');
+  const draft = canvas.getByRole("textbox", { name: "后续跟进草稿", exact: true });
+  await draft.focus();
+  await draft.and(page.locator(":focus")).waitFor();
+  const focusRing = await draft.evaluate((input) => {
+    const field = input.closest('[data-slot="field"]');
+    const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(field);
+    const width = parseFloat(outlineWidth);
+    const bottom = field.getBoundingClientRect().bottom + width + parseFloat(outlineOffset);
+    const clipEdges = [{ owner: "viewport", bottom: document.documentElement.clientHeight }];
+    for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+      const { display, overflowY } = getComputedStyle(parent);
+      if (display === "contents" || display === "inline" || !/^(hidden|clip|auto|scroll)$/.test(overflowY)) continue;
+      clipEdges.push({
+        owner: parent.getAttribute("data-slot") ?? parent.className ?? parent.tagName,
+        bottom: parent.getBoundingClientRect().top + parent.clientTop + parent.clientHeight,
+      });
+    }
+    return { outlineStyle, width, bottom, clipEdges };
+  });
+  assert.ok(focusRing.width > 0 && !["none", "hidden"].includes(focusRing.outlineStyle), "The focused draft needs a visible outline");
+  assert.ok(focusRing.clipEdges.every(({ bottom }) => focusRing.bottom <= bottom + 0.5),
+    "The focused draft outline is clipped at the bottom: " + JSON.stringify(focusRing));
+
   await page.getByRole("link", { name: "返回样例详情", exact: true }).click();
   await stage.locator('[data-stage-state="readable"]').waitFor();
   assert.equal(new URL(page.url()).searchParams.get("demo"), "agent");

@@ -131,8 +131,11 @@
 
 .b-stage[data-stage-presentation="reading"] .b-stage-sheet[data-stage-background="clean"]
   [data-evidence-mode="primary"] .agent-evidence-conversation {
-  padding-block-end: max(0px, calc(max(var(--ole-spacing-20), env(safe-area-inset-bottom, 0px))
-    - clamp(var(--ole-spacing-12), 2vw, var(--ole-spacing-24))));
+  padding-block-end: max(
+    calc(var(--ole-border-focus-ring-width) + var(--ole-border-focus-ring-offset)),
+    calc(max(var(--ole-spacing-20), env(safe-area-inset-bottom, 0px))
+      - clamp(var(--ole-spacing-12), 2vw, var(--ole-spacing-24)))
+  );
 }
 
 [data-slot="popover-positioner"]:has(> .agent-evidence-popover) {
