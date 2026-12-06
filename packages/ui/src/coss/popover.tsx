@@ -35,6 +35,8 @@ export function PopoverPopup({
   alignOffset = 0,
   collisionAvoidance,
   collisionPadding,
+  positionerClassName,
+  viewportClassName,
   tooltipStyle = false,
   anchor,
   portalProps,
@@ -47,6 +49,9 @@ export function PopoverPopup({
   alignOffset?: PopoverPrimitive.Positioner.Props["alignOffset"];
   collisionAvoidance?: PopoverPrimitive.Positioner.Props["collisionAvoidance"];
   collisionPadding?: PopoverPrimitive.Positioner.Props["collisionPadding"];
+  /** Applies sizing to the element measured for collision avoidance. */
+  positionerClassName?: string;
+  viewportClassName?: string;
   tooltipStyle?: boolean;
   anchor?: PopoverPrimitive.Positioner.Props["anchor"];
 }): React.ReactElement {
@@ -58,7 +63,8 @@ export function PopoverPopup({
         anchor={anchor}
         collisionAvoidance={collisionAvoidance}
         collisionPadding={collisionPadding}
-        className="z-[var(--ole-z-index-popover)] h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none"
+        className={cn("z-[var(--ole-z-index-popover)] h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none",
+          positionerClassName)}
         data-slot="popover-positioner"
         side={side}
         sideOffset={sideOffset}
@@ -79,6 +85,7 @@ export function PopoverPopup({
               tooltipStyle
                 ? "py-1 [--viewport-inline-padding:--spacing(2)]"
                 : "not-data-transitioning:overflow-y-auto",
+              viewportClassName,
             )}
             data-slot="popover-viewport"
           >

@@ -161,6 +161,7 @@ export function Composer({
 
 export function ComposerInput({
   className,
+  onMeasureScroll,
   placeholder,
   renderToken,
   render,
@@ -169,11 +170,12 @@ export function ComposerInput({
 }: useRender.ComponentProps<"div"> & {
   placeholder?: string;
   renderToken?: (token: ComposerTokenPart) => ReactNode;
+  onMeasureScroll?: (viewportHeight: number, contentHeight: number) => void;
 }): ReactElement {
   const editor = useComposerEditorContext();
   const suggestions = useComposerSuggestionsContext();
   const tokenHosts = editor?.tokenHosts;
-  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout();
+  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout(onMeasureScroll);
   const textarea = editor?.isTextarea ?? false;
   const { ref: editorRef, ...editorProps } = editor?.inputProps ?? {};
   const defaultProps = {

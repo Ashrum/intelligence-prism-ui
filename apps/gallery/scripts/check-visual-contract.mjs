@@ -860,11 +860,11 @@ async function goldenOne(viewport, theme) {
     business.controlsOutsideStage = await viewportSelect.count() === 1 && await target.getByRole("combobox", { name: "视口宽度" }).count() === 0;
     const attachmentName = "项目材料.pdf";
     const materials = target.getByRole("list", { name: "待发送附件", exact: true });
-    const attachment = materials.getByText(attachmentName, { exact: true });
+    const removeAttachment = button(materials, "移除 " + attachmentName);
     await attachTeachingFiles(page, target, [{ name: attachmentName, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") }]);
     await waitForReadyMaterial(materials, attachmentName);
-    await button(target, "移除 " + attachmentName).click();
-    await attachment.waitFor({ state: "hidden" });
+    await removeAttachment.click();
+    await removeAttachment.waitFor({ state: "hidden" });
     business.initialAttachmentRemoved = true;
     let settings = await openTeachingSettings(page, target);
     await selectTeachingOption(page, page, "回执方式", "手动核对");

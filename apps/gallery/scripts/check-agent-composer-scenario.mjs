@@ -103,10 +103,15 @@ export async function closeTeachingSettings(page, settings) {
   await visible(settings.and(page.locator(":focus")));
 }
 
-export async function waitForReadyMaterial(list, filename) {
-  const namedFile = list.page().getByTitle(filename, { exact: true }).or(label(list.page(), filename));
-  const item = list.getByRole("listitem").filter({ has: namedFile });
-  await visible(label(item, "已就绪"));
+async function waitForMaterialStatus(list, filename, status) {
+  const remove = button(list.page(), "移除 " + filename);
+  const item = list.getByRole("listitem").filter({ has: remove });
+  await visible(button(item, "移除 " + filename));
+  await visible(label(item, status));
+}
+
+export function waitForReadyMaterial(list, filename) {
+  return waitForMaterialStatus(list, filename, "已就绪");
 }
 
 async function selectChineseText(page, editor, checkNoHandoff) {
@@ -246,7 +251,7 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   if (hasTouch) await input.tap();
   await input.fill(draftA);
   await attachTeachingFiles(page, stage, [filePayload(keepFile), filePayload(removedFile)], method);
-  await visible(label(materials, "上传中").first());
+  await waitForMaterialStatus(materials, keepFile, "上传中");
   assert.ok(await send.isDisabled(), "Uploading materials did not block submission");
   for (const filename of [keepFile, removedFile]) await waitForReadyMaterial(materials, filename);
   assert.ok(await send.isEnabled(), "The two ready materials did not unblock submission");
@@ -540,8 +545,7 @@ export async function verifyTeachingPersistence(page) {
   await page.reload({ waitUntil: "domcontentloaded" });
   await visible(input);
   assert.equal(await input.innerText(), projectDraft);
-  await visible(label(materials, readyFile));
-  await visible(label(materials, "待核对"));
+  await waitForMaterialStatus(materials, readyFile, "待核对");
   assert.ok(await button(stage, "发送").isDisabled());
   await button(stage, "重新核对附件").press("Enter");
   await waitForReadyMaterial(materials, readyFile);
@@ -581,8 +585,7 @@ export async function verifyTeachingPersistence(page) {
   await expectThinking(stage, true);
   assert.ok((await input.innerText()).startsWith(queuedDraft));
   await visible(label(input, recoveredReference));
-  await visible(label(materials, recovered));
-  await visible(label(materials, "待核对"));
+  await waitForMaterialStatus(materials, recovered, "待核对");
   await button(stage, "重新核对附件").press("Enter");
   await waitForReadyMaterial(materials, recovered);
   const options = button(stage, "模型与回复设置");

@@ -9,14 +9,14 @@ import { Button } from "../coss/button.js";
 import { Field, FieldLabel } from "../coss/field.js";
 import { Label } from "../coss/label.js";
 import { Menu, MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from "../coss/menu.js";
-import { Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
+import { Popover, PopoverClose, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
 import { Progress } from "../coss/progress.js";
 import { Radio, RadioGroup } from "../coss/radio-group.js";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../coss/select.js";
 import { Spinner } from "../coss/spinner.js";
 import { Switch } from "../coss/switch.js";
 import { Toggle } from "../coss/toggle.js";
-import { AgentComposerUsageSummary, type AgentComposerUsage } from "./agent-composer-usage.js";
+import { AgentComposerSettingsPopup, AgentComposerUsageSummary, type AgentComposerUsage } from "./agent-composer-usage.js";
 import type { ComposerRequestOptions } from "./draft.js";
 
 export interface AgentComposerOption {
@@ -386,7 +386,7 @@ function ReplySettings({ selection, thinking, disabled, config, usageLink, child
       </Badge>}
       <ChevronDown aria-hidden="true" className="@max-sm/agent-actions:hidden" />
     </PopoverTrigger>
-    <PopoverPopup align="end" side="top" className="w-88 max-w-(--available-width)"
+    <AgentComposerSettingsPopup
       initialFocus={() => (!disabled ? selected.current : null) ?? close.current}
       finalFocus={() => returnFocus.current ? trigger.current : false}>
       <div className="flex items-center justify-between gap-(--ole-spacing-8)">
@@ -412,7 +412,7 @@ function ReplySettings({ selection, thinking, disabled, config, usageLink, child
           </PopoverClose>
         </>}
       </div>
-    </PopoverPopup>
+    </AgentComposerSettingsPopup>
   </Popover>;
 }
 

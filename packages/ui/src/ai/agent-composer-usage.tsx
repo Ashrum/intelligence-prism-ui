@@ -1,7 +1,7 @@
 "use client";
 
 import { ChartNoAxesColumnIncreasing, X } from "lucide-react";
-import { useRef } from "react";
+import { useRef, type ComponentProps } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
 import { Meter, MeterIndicator, MeterTrack } from "../coss/meter.js";
@@ -83,7 +83,10 @@ function contextColor(id: string) {
   return "bg-[color:var(--ole-chart-categorical-series-8)]";
 }
 
-function ContextDetails({ context }: { context: AgentComposerContextUsage }) {
+function ContextDetails({ context, summarizeOnNarrow }: {
+  context: AgentComposerContextUsage;
+  summarizeOnNarrow?: boolean;
+}) {
   const { label, capacityTokens } = context;
   const used = nonNegative(context.usedTokens) ? context.usedTokens : undefined;
   const capacity = nonNegative(capacityTokens) ? capacityTokens : undefined;
@@ -120,7 +123,8 @@ function ContextDetails({ context }: { context: AgentComposerContextUsage }) {
         </MeterIndicator>
       </MeterTrack>
     </Meter>}
-    {(legend.length > 0 || remaining !== undefined) && <dl className="space-y-(--ole-spacing-4)">
+    {(legend.length > 0 || remaining !== undefined) && <dl
+      className={cn("space-y-(--ole-spacing-4)", summarizeOnNarrow && "max-sm:hidden")}>
       {legend.map(({ id, name, tokens, color }) => <div key={id} className={rowStyle}>
         <dt className={cn(labelStyle, "flex items-center gap-(--ole-spacing-8)")}>
           {balanced && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-xs", color)} />}{name}
@@ -217,17 +221,25 @@ function RequestUsage({ tokens, cost, showUnreportedCache = false }: Pick<AgentC
   </section>;
 }
 
-function ContextSection({ context }: Pick<AgentComposerUsage, "context">) {
-  return context ? <ContextDetails context={context} /> : <section className={sectionStyle} aria-label="上下文窗口">
+function ContextSection({ context, summarizeOnNarrow }: Pick<AgentComposerUsage, "context"> & { summarizeOnNarrow?: boolean }) {
+  return context ? <ContextDetails context={context} summarizeOnNarrow={summarizeOnNarrow} />
+    : <section className={sectionStyle} aria-label="上下文窗口">
     <h3 className="font-medium">上下文窗口</h3><p className={labelStyle}>暂无上下文用量数据</p>
   </section>;
 }
 
 export function AgentComposerUsageSummary({ usage }: { usage: AgentComposerUsage }) {
   return <>
-    <ContextSection context={usage.context} />
+    <ContextSection context={usage.context} summarizeOnNarrow />
     <RequestUsage tokens={usage.tokens} showUnreportedCache />
   </>;
+}
+
+export function AgentComposerSettingsPopup(props: Pick<ComponentProps<typeof PopoverPopup>, "children" | "initialFocus" | "finalFocus">) {
+  return <PopoverPopup {...props} align="end" side="top" collisionPadding={12}
+    positionerClassName="w-88 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))]"
+    viewportClassName="max-h-[min(var(--available-height,100dvh),40rem)] overscroll-y-contain"
+    className="w-full min-w-0" />;
 }
 
 export function AgentComposerUsagePopover({ usage, triggerId, handle }: {
@@ -247,7 +259,7 @@ export function AgentComposerUsagePopover({ usage, triggerId, handle }: {
       <span className="@max-sm/agent-actions:hidden">{title}</span>
       <span className="hidden @max-sm/agent-actions:inline">用量</span>
     </PopoverTrigger>
-    <PopoverPopup align="end" side="top" className="w-88 max-w-(--available-width)" initialFocus={close}
+    <AgentComposerSettingsPopup initialFocus={close}
       finalFocus={() => returnFocus.current ? trigger.current : false}>
       <div className="space-y-(--ole-spacing-12) text-sm">
         <div className="flex items-start justify-between gap-(--ole-spacing-8)">
@@ -267,6 +279,6 @@ export function AgentComposerUsagePopover({ usage, triggerId, handle }: {
         <RequestUsage tokens={usage.tokens} cost={usage.cost} />
         <ModelLimits limits={usage.limits} />
       </div>
-    </PopoverPopup>
+    </AgentComposerSettingsPopup>
   </Popover>;
 }

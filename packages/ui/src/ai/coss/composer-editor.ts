@@ -396,7 +396,7 @@ function focusComposerInput(
   input.focus();
 }
 
-function useComposerInputLayout() {
+function useComposerInputLayout(onMeasureScroll?: (viewportHeight: number, contentHeight: number) => void) {
   const editor = useComposerEditorContext();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState<HTMLElement | null>(null);
@@ -411,6 +411,7 @@ function useComposerInputLayout() {
     const scroll = scrollRef.current;
     if (!scroll || !input) return;
     const frame = scroll.closest<HTMLElement>('[data-slot="composer"]');
+    const viewport = onMeasureScroll && scroll.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
     const controls = new Set<HTMLElement>();
     let animationFrame: number | null = null;
 
@@ -460,6 +461,7 @@ function useComposerInputLayout() {
           scroll.style.setProperty(property, value);
         }
       }
+      if (viewport) onMeasureScroll?.(viewport.clientHeight, viewport.scrollHeight);
       if (!frame || frame.dataset.layout !== "adaptive" || !controls.size) {
         frame?.removeAttribute("data-multiline");
         return;
@@ -492,6 +494,7 @@ function useComposerInputLayout() {
     scheduleMeasureRef.current = scheduleMeasure;
     measure();
     observer.observe(input);
+    if (viewport) observer.observe(viewport);
     if (frame) observer.observe(frame);
     input.addEventListener("input", scheduleMeasure);
     window.addEventListener("resize", scheduleMeasure);
@@ -504,7 +507,7 @@ function useComposerInputLayout() {
       window.removeEventListener("resize", scheduleMeasure);
       document.fonts.removeEventListener("loadingdone", scheduleMeasure);
     };
-  }, [input]);
+  }, [input, onMeasureScroll]);
   // Controlled drafts, layout props, and conditional actions can change without
   // an input event. Coalesce these commits with input and resize notifications.
   useLayoutEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { FileIcon, Maximize2, Minimize2, SquareTerminal, X } from "lucide-react";
-import { useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
+import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
@@ -158,11 +158,19 @@ export function ComposerSurface({
   const [failedRevisions, setFailedRevisions] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [guardNotice, setGuardNotice] = useState<{ key: string; text: string }>();
   const [pasteView, setPasteView] = useState<PasteView>();
-  const [expandedAddress, setExpandedAddress] = useState<string>();
+  const [overflowingAddress, setOverflowingAddress] = useState<string>();
+  const [expandedEditor, setExpandedEditor] = useState<{ address: string; compactHeight: number }>();
   const { scopeKey, sessionId, branchId, draftId } = draft.address;
   const addressKey = JSON.stringify([scopeKey, sessionId, branchId, draftId]);
   const revisionKey = composerRevisionKey(draft);
-  const draftExpanded = expandableEditor && expandedAddress === addressKey;
+  const draftExpanded = expandableEditor && expandedEditor?.address === addressKey;
+  const compactHeight = draftExpanded ? expandedEditor?.compactHeight : undefined;
+  const showDraftExpansion = expandableEditor && overflowingAddress === addressKey;
+  const measureDraftScroll = useCallback((viewportHeight: number, contentHeight: number) => {
+    const hasOverflow = contentHeight > (compactHeight ?? viewportHeight) + 1;
+    setOverflowingAddress(hasOverflow ? addressKey : undefined);
+    if (!hasOverflow && compactHeight !== undefined) setExpandedEditor(undefined);
+  }, [addressKey, compactHeight]);
   const clipboard: ComposerClipboardPolicy = { resolveReference, canCopyReference, unavailableReferenceLabel: copy.unavailableReference };
   let visiblePastes = pasteView?.address === addressKey ? pasteView.parts : undefined;
   if (pasteView && (pasteView.address !== addressKey || pasteView.revision < draft.revision)) {
@@ -345,7 +353,7 @@ export function ComposerSurface({
           <X aria-hidden="true" />
         </Button>;
         if (useTile) {
-          const tile = <AttachmentTileContents name={name} file={file} detail={meta} />;
+          const tile = <AttachmentTileContents name={name} file={file} detail={file ? undefined : meta} />;
           return <li key={id} data-slot="attachment" data-attachment-appearance="tile" className={attachmentTileClassName}>
             {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
               renderTrigger={<Button type="button" variant="ghost" size="sm" className={attachmentTileTriggerClassName} />}>
@@ -402,7 +410,8 @@ export function ComposerSurface({
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
         tileAttachments && "border-border shadow-(--ole-shadow-tooltip) transition-shadow hover:border-input hover:shadow-(--ole-shadow-sticky-bar) focus-within:border-ring focus-within:shadow-(--ole-shadow-menu) motion-reduce:transition-none [--composer-radius:var(--ole-radius-floating)] sm:[--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))]",
-        expandableEditor && "group/composer data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
+        expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
+        expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
       )}
       data-composer-appearance={appearance}
@@ -450,7 +459,8 @@ export function ComposerSurface({
       <ComposerInput
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
-        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12")}
+        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate")}
+        onMeasureScroll={expandableEditor ? measureDraftScroll : undefined}
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
         placeholder={copy.placeholder}
@@ -473,12 +483,18 @@ export function ComposerSurface({
           if (!disabled && !readOnly) addFiles(files);
         }}
       />
-      {expandableEditor && <Button type="button" variant="ghost" size="xs" disabled={disabled}
+      {showDraftExpansion && <Button type="button" variant="ghost" size="xs" disabled={disabled}
         aria-controls={editorId} aria-expanded={draftExpanded}
-        className={cn("self-end pointer-coarse:min-h-11",
-          !draftExpanded && "hidden group-has-[[data-slot=composer-scroll-area][data-has-overflow-y]]/composer:inline-flex")}
+        className="self-end pointer-coarse:min-h-11"
         onMouseDown={(event) => event.preventDefault()}
-        onClick={() => setExpandedAddress(draftExpanded ? undefined : addressKey)}>
+        onClick={({ currentTarget }) => {
+          if (draftExpanded) {
+            setExpandedEditor(undefined);
+            return;
+          }
+          const viewport = currentTarget.form?.querySelector('[data-slot="composer-scroll-area"] [data-slot="scroll-area-viewport"]');
+          if (viewport) setExpandedEditor({ address: addressKey, compactHeight: viewport.clientHeight });
+        }}>
         {draftExpanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
         {draftExpanded ? copy.collapseDraft : copy.expandDraft}
       </Button>}
