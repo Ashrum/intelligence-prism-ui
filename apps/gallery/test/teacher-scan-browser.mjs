@@ -5,8 +5,11 @@ import { after, before, test } from "node:test";
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5285/";
 const seats = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
-const stageNames = ["收卷", "试卷解析", "AI 批阅"];
-const progressNames = ["答卷扫描进度", "完整答卷的试卷解析进度", "可批答卷的批阅进度"];
+const stages = [
+  { phase: "receipt", name: "收卷", progressName: "答卷扫描进度" },
+  { phase: "parse", name: "试卷解析", progressName: "完整答卷的试卷解析进度" },
+  { phase: "grading", name: "AI 批阅", progressName: "可批答卷的批阅进度" },
+];
 let browser;
 
 before(async () => {
@@ -24,12 +27,10 @@ const student = (scope, seat) => scope.locator(`[data-scan-student="${seat}"]`);
 const receiptWindow = (scope) => scope.locator("[data-receipt-window]");
 const focus = (page) => page.locator(":focus");
 const progress = (scope, name) => scope.getByRole("progressbar", { name, exact: true, includeHidden: true });
-const received = (scope) => progress(scope, progressNames[0]);
-const parsed = (scope) => progress(scope, progressNames[1]);
-const grading = (scope) => progress(scope, progressNames[2]);
+const received = (scope) => progress(scope, stages[0].progressName);
+const parsed = (scope) => progress(scope, stages[1].progressName);
+const grading = (scope) => progress(scope, stages[2].progressName);
 const currentSeats = (list) => list.locator("[data-scan-student]").evaluateAll(cards => cards.map(card => card.dataset.scanStudent));
-const completedSeats = (scope) => row(scope, "AI 批阅").locator('[data-monitor-state="complete"][data-monitor-seat]')
-  .evaluateAll(cells => cells.map(cell => cell.dataset.monitorSeat));
 
 function observeReceiptMatrix() {
   const frames = new WeakMap();
@@ -58,12 +59,14 @@ async function withSpecimen(id, preset, run) {
   page.setDefaultTimeout(8000);
   try {
     if (id === "student-scan" && preset === "scanning") await page.addInitScript(observeReceiptMatrix);
-    await page.goto(new URL(`?view=specimen&state=${preset}#${id}`, base).href);
+    const url = new URL(`?view=specimen#${id}`, base);
+    if (preset) url.searchParams.set("state", preset);
+    await page.goto(url.href);
     await page.getByRole("group", { name: "预览画布工具栏" }).waitFor();
     const content = scene(page, id);
     await monitor(content).waitFor();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    assert.equal(await content.getAttribute("data-scan-preset"), preset);
+    if (preset) assert.equal(await content.getAttribute("data-scan-preset"), preset);
     await run(page, content);
   } finally {
     await page.close();
@@ -107,20 +110,29 @@ function cardPositions(list) {
 }
 
 async function deckSnapshot(deck) {
-  const axis = await deck.locator("[data-monitor-axis-seat]").evaluateAll(cells => cells.map(cell => cell.dataset.monitorAxisSeat));
-  assert.deepEqual(axis, seats);
+  const flows = deck.locator("[data-monitor-flow]");
+  assert.deepEqual(await flows.evaluateAll(nodes => nodes.map(node => node.dataset.monitorFlow)), stages.map(({ phase }) => phase));
+  assert.equal(await deck.locator("[data-monitor-axis-seat], [data-monitor-seat], [data-scan-student]").count(), 0);
+  assert.equal(await deck.getByRole("toolbar", { name: "班级座号", includeHidden: true }).count(), 0);
+  assert.doesNotMatch(await deck.textContent(), /座号|陈向宁|许知遥/);
   const rows = [];
-  for (const [index, name] of stageNames.entries()) {
+  for (const { phase, name, progressName } of stages) {
     const group = row(deck, name);
-    const bar = progress(group, progressNames[index]);
-    const cells = await group.locator("[data-monitor-seat]").evaluateAll(nodes => nodes.map(({ dataset }) =>
-      [dataset.monitorSeat, dataset.monitorState, dataset.monitorFront, dataset.monitorBack]));
-    assert.deepEqual(cells.map(cell => cell[0]), seats);
+    const bar = progress(group, progressName);
+    const flow = group.locator(`[data-monitor-flow="${phase}"]`);
+    await flow.waitFor();
+    assert.equal(await flow.locator("button, a[href], [tabindex]").count(), 0);
+    const segments = await flow.locator("[data-flow-segment]").evaluateAll(nodes => nodes.map(node => node.dataset.flowSegment));
+    assert.ok(segments.length > 0 && segments.length <= 6);
+    assert.equal(new Set(segments).size, segments.length);
+    const readout = await bar.getAttribute("aria-valuetext");
+    assert.ok(readout);
+    await group.getByText(readout, { exact: true }).waitFor();
     rows.push({
       name,
       value: Number(await bar.getAttribute("aria-valuenow")),
       max: Number(await bar.getAttribute("aria-valuemax")),
-      cells,
+      readout,
     });
   }
   return rows;
@@ -128,6 +140,7 @@ async function deckSnapshot(deck) {
 
 async function expectOwnership(page, id) {
   await page.waitForURL(url => url.hash === `#${id}`);
+  await page.getByRole("group", { name: "预览画布工具栏", includeHidden: true }).waitFor();
   const content = scene(page, id);
   const deck = monitor(content);
   await deck.waitFor({ state: "attached" });
@@ -150,13 +163,14 @@ async function expectOwnership(page, id) {
   return deck;
 }
 
-test("#95 and #96 show the same complete task deck, with the optical workspace in #95", async () => {
+test("#95 and #96 show the same whole-batch progress, with the optical workspace in #95", async () => {
   await withSpecimen("grading-monitor", "exception", async (page) => {
     const monitorOnly = await expectOwnership(page, "grading-monitor");
     const snapshot = await deckSnapshot(monitorOnly);
     assert.deepEqual(snapshot.map(({ value, max }) => [value, max]), [[12, 12], [11, 11], [10, 10]]);
     await row(monitorOnly, "收卷").getByText(/23 页/).waitFor();
-    assert.deepEqual(await completedSeats(monitorOnly), seats.filter(seat => !["05", "07"].includes(seat)));
+    await row(monitorOnly, "收卷").getByText(/1 份缺背面/).waitFor();
+    await row(monitorOnly, "试卷解析").getByText(/1 份识别待核对/).waitFor();
 
     await button(monitorOnly, "查看收卷").press("Enter");
     const workingDeck = await expectOwnership(page, "student-scan");
@@ -233,17 +247,22 @@ test("#95 retains the original seat and the teacher's locked side as another pap
   });
 });
 
-test("#96 keeps task actions and preserves the paused class and completed grading across views", async () => {
-  await withSpecimen("grading-monitor", "concurrent", async (page) => {
+test("#96 opens during high-speed flow and preserves paused batch progress across views", async () => {
+  await withSpecimen("grading-monitor", undefined, async (page, content) => {
+    assert.equal(await content.getAttribute("data-scan-preset"), "concurrent");
     const deck = await expectOwnership(page, "grading-monitor");
     await row(deck, "收卷").getByText("正在扫描", { exact: true }).waitFor();
+    await row(deck, "试卷解析").getByText("正在解析", { exact: true }).waitFor();
     await row(deck, "AI 批阅").getByText("正在批阅", { exact: true }).waitFor();
-    await expectProgress(grading(deck), 4, 6);
-    await button(deck, "暂停模拟扫描").press("Enter");
-    await button(deck, "继续模拟扫描").waitFor();
-    const pausedAt = await received(deck).getAttribute("aria-valuenow");
-    const graded = await completedSeats(deck);
-    assert.ok(graded.length >= 4);
+    for (const { phase } of stages) {
+      await deck.locator(`[data-monitor-flow="${phase}"][data-flow-motion="running"] [data-flow-segment="active"]`).waitFor();
+    }
+    await button(deck, "暂停模拟流水线").press("Enter");
+    await button(deck, "继续模拟流水线").waitFor();
+    const paused = await deckSnapshot(deck);
+    assert.ok(paused[0].value >= 6 && paused[0].value < 12);
+    assert.ok(paused[1].value >= 4 && paused[1].value <= paused[0].value);
+    assert.ok(paused[2].value >= 2 && paused[2].value <= paused[1].value);
 
     const others = button(deck, "另有 2 项");
     await others.press("Enter");
@@ -254,31 +273,34 @@ test("#96 keeps task actions and preserves the paused class and completed gradin
     await page.keyboard.press("Escape");
     await otherTasks.waitFor({ state: "hidden" });
     await others.and(focus(page)).waitFor();
+    await page.waitForTimeout(2300);
+    assert.deepEqual(await deckSnapshot(deck), paused);
+    const papers = await page.evaluate(() => performance.getEntriesByType("resource")
+      .map(entry => new URL(entry.name).pathname).filter(path => /\/student-\d{2}-(front|back).*\.jpg$/.test(path)));
+    assert.deepEqual(papers, [], "the monitor can run before any paper assets or their URL modules are requested");
 
     await button(deck, "查看收卷").press("Enter");
     const workingDeck = await expectOwnership(page, "student-scan");
-    await button(workingDeck, "继续模拟扫描").waitFor();
-    await expectProgress(received(workingDeck), pausedAt, 12);
-    const gradedInWorkspace = await completedSeats(workingDeck);
-    assert.ok(graded.every(seat => gradedInWorkspace.includes(seat)));
+    assert.deepEqual(await deckSnapshot(workingDeck), paused);
     await page.goBack();
     const returned = await expectOwnership(page, "grading-monitor");
-    await button(returned, "继续模拟扫描").waitFor();
-    await expectProgress(received(returned), pausedAt, 12);
-    const gradedAfterBack = await completedSeats(returned);
-    assert.ok(gradedInWorkspace.every(seat => gradedAfterBack.includes(seat)));
+    await button(returned, "继续模拟流水线").waitFor();
+    assert.deepEqual(await deckSnapshot(returned), paused);
 
     const gradingAction = button(row(returned, "AI 批阅"), "查看进度");
     const details = page.getByRole("dialog", { name: "AI 批阅进度", exact: true });
     await gradingAction.press("Enter");
-    await button(details, "关闭扫描详情").and(focus(page)).waitFor();
+    await button(details, "关闭批阅进度").and(focus(page)).waitFor();
     assert.equal(new URL(page.url()).hash, "#grading-monitor");
-    const records = details.getByRole("list", { name: "已收答卷的批阅状态", exact: true });
-    assert.equal(await records.getByRole("listitem").count(), Number(pausedAt));
-    assert.ok(await records.getByText("已批阅", { exact: true }).count() >= gradedAfterBack.length);
+    await details.getByText(paused[2].readout, { exact: true }).waitFor();
+    assert.equal(await details.getByRole("list", { name: "已收答卷的批阅状态", exact: true }).count(), 0);
+    assert.doesNotMatch(await details.textContent(), /林书禾|周以安|沈嘉禾/);
     await page.keyboard.press("Escape");
     await details.waitFor({ state: "hidden" });
     await gradingAction.and(focus(page)).waitFor();
+
+    await button(returned, "继续模拟流水线").press("Enter");
+    await received(returned).locator(`xpath=self::*[number(@aria-valuenow) > ${paused[0].value}]`).waitFor({ state: "attached" });
   });
 });
 
@@ -330,6 +352,5 @@ test("#96 routes both review actions to the matching selected paper in #95", asy
     await page.goBack();
     const completed = await expectOwnership(page, "grading-monitor");
     await expectProgress(grading(completed), 12, 12);
-    assert.deepEqual(await completedSeats(completed), seats);
   });
 });

@@ -1,250 +1,169 @@
-import { Badge, Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, Progress, ProgressTrack, Tooltip, TooltipPopup } from "@ole/ui";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { createScanState, nextGrading, nextParsing, scanClass, scanRoster, scanTitle, type ScanState } from "./teacher-scan-model";
-import { TeacherActivityDots, type TeacherDotsPattern } from "./teacher-activity-dots";
+import { Badge, Progress, ProgressTrack, type BadgeProps } from "@ole/ui";
+import { useId, type ReactNode } from "react";
+import {
+  createScanBatchSnapshot, scanBatchClass, scanBatchTaskTitle,
+  type ScanBatchSnapshot, type ScanBatchStageId, type ScanBatchStageSnapshot,
+} from "./scan-batch-monitor-model";
+import { TeacherActivityDots } from "./teacher-activity-dots";
 import "./scan-task-deck.css";
 
-export type ScanTaskStage = {
-  name: string;
-  label: string;
-  count: string;
-  detail: string;
-  upstream?: string;
-  progressLabel: string;
-  value: number;
-  total: number;
-  actions: ReactNode;
-};
-
 const phases = ["receipt", "parse", "grading"] as const;
-const phaseNames = { receipt: "收卷", parse: "试卷解析", grading: "AI 批阅" } as const;
-type Phase = typeof phases[number];
-type SlotState = "waiting" | "blocked" | "queued" | "active" | "paused" | "received" | "complete" | "issue";
-type SlotReading = { status: SlotState; label: string; sides?: readonly [SlotState, SlotState] };
-type Student = typeof scanRoster[number];
-type SeatReading = { student: Student; stages: Record<Phase, SlotReading> };
-type SeatAnchor = { id: number; element: HTMLButtonElement };
+const segments = ["complete", "active", "queued", "issues", "blocked", "waiting"] as const;
+const phaseLabels = {
+  receipt: {
+    name: "收卷", progress: "答卷扫描进度", count: "已收", active: "正在扫描", paused: "收卷已暂停",
+    complete: "收卷完成", waiting: "等待接收", issue: "缺页待核对", activity: "scan-bar",
+  },
+  parse: {
+    name: "试卷解析", progress: "完整答卷的试卷解析进度", count: "已解析", active: "正在解析", paused: "解析已暂停",
+    complete: "解析完成", waiting: "等待完整答卷", issue: "识别待核对", activity: "radar-circle",
+  },
+  grading: {
+    name: "AI 批阅", progress: "可批答卷的批阅进度", count: "已批", active: "正在批阅", paused: "批阅已暂停",
+    complete: "批阅完成", waiting: "等待可批答卷", issue: "批阅待核对", activity: "orbit-circle",
+  },
+} as const;
 
-function seatLabel(id: number) {
-  return String(id).padStart(2, "0");
+function getStageStatus(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, paused: boolean): {
+  label: string;
+  variant: BadgeProps["variant"];
+} {
+  const stage = snapshot.stages[phase];
+  const labels = phaseLabels[phase];
+
+  if (stage.issues) {
+    return { label: labels.issue, variant: phase === "receipt" ? "action-required" : "review-recommended" };
+  }
+  if (stage.active) {
+    return paused ? { label: labels.paused, variant: "outline" } : { label: labels.active, variant: "info" };
+  }
+  if (stage.total > 0 && stage.complete === stage.total) {
+    return { label: labels.complete, variant: "success" };
+  }
+  if (phase === "receipt" && snapshot.scanMode === "paused") {
+    return { label: labels.paused, variant: "outline" };
+  }
+  if (phase === "grading" && !snapshot.gradingStarted && stage.queued) {
+    return { label: "待开始批阅", variant: "outline" };
+  }
+  return { label: labels.waiting, variant: "outline" };
 }
 
-function readSeats(state: ScanState, activeSeat: number | undefined): SeatReading[] {
-  const parsing = nextParsing(state);
-  const grading = state.gradingStarted ? nextGrading(state) : undefined;
-  const allGraded = scanRoster.every(({ id }) => state.sheets[id]?.graded);
+function stageReadout(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, receiptEstimateSeconds?: number) {
+  const { active, blocked, complete, issues, queued, total, waiting } = snapshot.stages[phase];
 
-  return scanRoster.map(student => {
-    const { id } = student;
-    const sheet = state.sheets[id];
-    const missingBack = sheet?.receipt === "missing-back";
-    const checkQuestion = sheet?.parse === "question";
-    const unreceived = id === activeSeat && state.scanMode === "running" ? { status: "active", label: "正在扫描正背面" } as const
-      : id === activeSeat && state.scanMode === "paused" ? { status: "paused", label: "收卷已暂停" } as const
-      : { status: "waiting", label: "待收卷" } as const;
-    const receipt: SlotReading = missingBack
-      ? { status: "issue", label: "正面已收 · 缺背面", sides: ["received", "issue"] }
-      : sheet ? { status: allGraded ? "complete" : "received", label: "正背面已收齐" } : unreceived;
-    const parse: SlotReading = !sheet ? { status: "waiting", label: "等待收卷" }
-      : missingBack ? { status: "blocked", label: "等待补收背面" }
-      : checkQuestion ? { status: "issue", label: "第 8 题待核对" }
-      : sheet.parse === "ready" ? { status: "complete", label: "解析已完成" }
-      : id === parsing ? { status: "active", label: "正在解析试卷" }
-      : { status: "queued", label: "待解析" };
-    const gradingReading: SlotReading = sheet?.graded ? { status: "complete", label: "批阅已完成" }
-      : missingBack ? { status: "blocked", label: "等待补收背面" }
-      : checkQuestion ? { status: "blocked", label: "等待第 8 题核对" }
-      : id === grading ? { status: "active", label: "AI 批阅中" }
-      : sheet?.parse === "ready" ? { status: "queued", label: state.gradingStarted ? "已进入批阅队列" : "答卷可批 · 待开始批阅" }
-      : { status: "waiting", label: "等待解析" };
+  if (phase === "receipt") {
+    const estimated = active > 0 && snapshot.scanMode === "running" && !snapshot.flowPaused &&
+      receiptEstimateSeconds !== undefined && Number.isFinite(receiptEstimateSeconds) && receiptEstimateSeconds > 0;
+    return {
+      value: complete + issues,
+      eligible: total,
+      details: [
+        `第 ${snapshot.batch} 批`, `${snapshot.pages} 页`,
+        active > 0 && `${snapshot.flowPaused || snapshot.scanMode === "paused" ? "暂停" : "扫描中"} ${active} 份`, queued > 0 && `待收 ${queued} 份`,
+        issues > 0 && `${issues} 份缺背面`,
+        estimated && `预计约 ${Math.ceil(receiptEstimateSeconds)} 秒`,
+      ],
+      upstream: undefined,
+    };
+  }
+  if (phase === "parse") {
+    return {
+      value: complete + issues,
+      eligible: total - blocked - waiting,
+      details: [
+        active > 0 && `${snapshot.flowPaused ? "暂停" : "解析中"} ${active} 份`, queued > 0 && `待解析 ${queued} 份`,
+        issues > 0 && `${issues} 份识别待核对`, waiting > 0 && `${waiting} 份待收齐`,
+      ],
+      upstream: blocked > 0 ? `${blocked} 份待补页` : undefined,
+    };
+  }
 
-    return { student, stages: { receipt, parse, grading: gradingReading } };
-  });
+  return {
+    value: complete,
+    eligible: total - blocked - waiting,
+    details: [
+      active > 0 && `${snapshot.flowPaused ? "暂停" : "批阅中"} ${active} 份`, queued > 0 && `待批 ${queued} 份`,
+      waiting > 0 && `${waiting} 份待上游处理`,
+    ],
+    upstream: blocked > 0 ? `${blocked} 份待上游核对` : undefined,
+  };
 }
 
-function moveSeatFocus(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-  const last = scanRoster.length - 1;
-  const destination = event.key === "ArrowRight" ? Math.min(last, index + 1)
-    : event.key === "ArrowLeft" ? Math.max(0, index - 1)
-    : event.key === "Home" ? 0
-    : event.key === "End" ? last : undefined;
-  if (destination === undefined) return;
-  event.preventDefault();
-  event.currentTarget.closest(".scan-task-deck-axis")?.querySelectorAll<HTMLButtonElement>("[data-monitor-axis-seat]")[destination]?.focus();
-}
-
-function SeatDetails({ reading, popover }: { reading: SeatReading; popover?: boolean }) {
-  const { student, stages } = reading;
-  const heading = <>{student.name} <span>{seatLabel(student.id)} 号</span></>;
-  return <div className="scan-task-deck-seat-details" data-monitor-seat-details={seatLabel(student.id)}>
-    {popover
-      ? <PopoverTitle className="scan-task-deck-seat-heading" aria-label={`${seatLabel(student.id)} 号 ${student.name}`}>{heading}</PopoverTitle>
-      : <strong className="scan-task-deck-seat-heading">{heading}</strong>}
-    <dl>
-      {phases.map(phase => <div key={phase} data-monitor-seat-stage={phase}>
-        <dt>{phaseNames[phase]}</dt>
-        <dd><i aria-hidden="true" data-slot-state={stages[phase].status} />{stages[phase].label}</dd>
-      </div>)}
-    </dl>
+function BatchTrack({ phase, counts, motion }: {
+  phase: ScanBatchStageId;
+  counts: ScanBatchStageSnapshot;
+  motion: "running" | "paused" | "still";
+}) {
+  return <div className="scan-task-deck-track" data-monitor-flow={phase} data-flow-motion={motion}
+    data-flow-complete={counts.total > 0 && counts.complete === counts.total} data-ole-context="dark" aria-hidden="true">
+    {segments.map(segment => counts[segment] > 0 && (
+      <span key={segment} className="scan-task-deck-segment" data-flow-segment={segment}
+        style={{ flexGrow: counts[segment] }}>
+        {segment === "active" && motion !== "still" && <span className="scan-task-deck-flow-head">
+          <TeacherActivityDots pattern={phaseLabels[phase].activity} />
+        </span>}
+      </span>
+    ))}
   </div>;
 }
 
-const activityPattern: Record<Phase, TeacherDotsPattern> = { receipt: "scan-bar", parse: "radar-circle", grading: "orbit-circle" };
-
-function SlotDots({ reading, phase }: { reading: SlotReading; phase: Phase }) {
-  const [left, right] = reading.sides ?? [reading.status, reading.status];
-  const live = reading.status === "active" || reading.status === "paused";
-  return <span className="scan-task-deck-dots" aria-hidden="true" data-activity={live ? reading.status : undefined}>
-    <span data-slot-state={left} />
-    <span data-slot-state={right} />
-    {live && <TeacherActivityDots pattern={activityPattern[phase]} />}
-  </span>;
-}
-
-const miniatureSeats = readSeats(createScanState("exception"), undefined);
+const miniatureSnapshot = createScanBatchSnapshot("concurrent", 12);
 
 export function ScanTaskDeckMiniature() {
   return <div className="scan-task-deck-miniature" aria-hidden="true">
     {phases.map(phase => <div className="scan-task-deck-miniature-row" key={phase}>
-      <span>{phaseNames[phase]}</span>
-      <div className="scan-task-deck-track" data-ole-context="dark" data-monitor-stage={phase}>
-        {miniatureSeats.map(({ student, stages }) => <span className="scan-task-deck-cell" key={student.id}>
-          <SlotDots reading={stages[phase]} phase={phase} />
-        </span>)}
-      </div>
+      <span>{phaseLabels[phase].name}</span>
+      <BatchTrack phase={phase} counts={miniatureSnapshot.stages[phase]} motion="still" />
     </div>)}
   </div>;
 }
 
-export function ScanTaskDeck({ state, activeSeat, stages, scanAction }: {
-  state: ScanState;
-  activeSeat: number | undefined;
-  stages: readonly ScanTaskStage[];
+export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstimateSeconds }: {
+  snapshot: ScanBatchSnapshot;
   scanAction: ReactNode;
+  stageActions?: Partial<Record<ScanBatchStageId, ReactNode>>;
+  receiptEstimateSeconds?: number;
 }) {
   const heading = useId();
-  const tooltipId = useId();
-  const [hovered, setHovered] = useState<SeatAnchor>();
-  const [focused, setFocused] = useState<SeatAnchor>();
-  const [pinned, setPinned] = useState<number>();
-  const [axisIndex, setAxisIndex] = useState(0);
-  const seats = readSeats(state, activeSeat);
-  const tooltipAnchor = hovered ?? focused;
-  const activeColumn = pinned ?? tooltipAnchor?.id;
-  const preview = pinned === undefined && tooltipAnchor ? seats.find(({ student }) => student.id === tooltipAnchor.id) : undefined;
-  const selected = seats.find(({ student }) => student.id === pinned);
 
-  function seatTrigger(reading: SeatReading, index: number, phase?: Phase) {
-    const { id, name } = reading.student;
-    const slot = phase && reading.stages[phase];
-    const needsReview = reading.stages.receipt.status === "issue" || reading.stages.parse.status === "issue";
-    const number = seatLabel(id);
-    const [left, right] = slot ? slot.sides ?? [slot.status, slot.status] : [];
-    return <span key={id} className="scan-task-deck-cell">
-      <PopoverTrigger
-        render={<Button variant="ghost" size="xs" focusMode="inset" className={slot
-          ? "scan-task-deck-slot min-w-0 px-0 hover:bg-transparent data-pressed:bg-transparent"
-          : "scan-task-deck-axis-button min-w-0 px-0"} />}
-        aria-label={`${number} 号 ${name}${phase && slot ? `，${phaseNames[phase]}，${slot.label}` : ""}`}
-        aria-describedby={preview?.student.id === id && focused?.id === id && !phase ? tooltipId : undefined}
-        data-monitor-seat={slot ? number : undefined}
-        data-monitor-axis-seat={slot ? undefined : number}
-        data-monitor-axis-issue={!slot && needsReview ? true : undefined}
-        data-monitor-state={slot ? slot.status : undefined}
-        data-monitor-front={phase === "receipt" ? left : undefined}
-        data-monitor-back={phase === "receipt" ? right : undefined}
-        data-active={activeColumn === id || undefined}
-        tabIndex={!slot && index === axisIndex ? 0 : -1}
-        onPointerEnter={event => {
-          if (event.pointerType !== "touch") setHovered({ id, element: event.currentTarget });
-        }}
-        onPointerLeave={() => setHovered(current => current?.id === id ? undefined : current)}
-        onFocus={event => {
-          if (!slot) setAxisIndex(index);
-          if (event.currentTarget.matches(":focus-visible")) {
-            setHovered(undefined);
-            setFocused({ id, element: event.currentTarget });
-          }
-        }}
-        onBlur={() => setFocused(current => current?.id === id ? undefined : current)}
-        onKeyDown={event => { if (!slot) moveSeatFocus(event, index); }}
-      >
-        {slot && phase ? <SlotDots reading={slot} phase={phase} /> : number}
-      </PopoverTrigger>
-    </span>;
-  }
-
-  return <section className="scan-task-deck" aria-labelledby={heading}>
+  return <section className="scan-task-deck" aria-labelledby={heading} data-monitor-state={snapshot.state}>
     <header className="scan-task-deck-header">
       <div>
         <div className="scan-task-deck-title">
           <h2 id={heading}>任务监控</h2>
           <Badge variant="outline" size="sm">画廊模拟</Badge>
         </div>
-        <p>{scanTitle} · {scanClass}</p>
+        <p>{scanBatchTaskTitle} · {scanBatchClass} · 应收 {snapshot.stages.receipt.total} 份</p>
       </div>
       <div className="scan-task-deck-header-actions">{scanAction}</div>
     </header>
-    <Popover onOpenChange={(open, event) => {
-      const triggerSeat = event.trigger?.getAttribute("data-monitor-axis-seat") ?? event.trigger?.getAttribute("data-monitor-seat");
-      setPinned(open && triggerSeat ? Number(triggerSeat) : undefined);
-      setHovered(undefined);
-      if (!open) setFocused(undefined);
-    }}>
-      <Tooltip open={Boolean(preview)} disableHoverablePopup onOpenChange={(open, event) => {
-        if (!open && event.reason === "escape-key") {
-          setHovered(undefined);
-          setFocused(undefined);
-        }
-      }}>
-        <div className="scan-task-deck-rows" onKeyDown={event => {
-          if (event.key === "Escape" && pinned === undefined) {
-            setHovered(undefined);
-            setFocused(undefined);
-          }
-        }}>
-          <div className="scan-task-deck-axis-row">
-            <span className="scan-task-deck-axis-label" aria-hidden="true">座号</span>
-            <div className="scan-task-deck-axis" role="toolbar" aria-label="班级座号">
-              {seats.map((reading, index) => seatTrigger(reading, index))}
-            </div>
-            <span className="scan-task-deck-axis-hint">点选座号，查看三项状态</span>
-          </div>
-          {phases.map((phase, index) => {
-            const stage = stages[index];
-            if (!stage) return null;
-            const hasState = (status: SlotState) => seats.some(reading => reading.stages[phase].status === status);
-            const badge = hasState("issue") ? phase === "receipt" ? "action-required" : "review-recommended"
-              : hasState("active") ? "info"
-              : seats.every(reading => reading.stages[phase].status === "complete") ? "success" : "outline";
-            return <div className="scan-task-deck-row" key={phase} role="group" aria-label={stage.name} data-monitor-stage={phase}>
-              <div className="scan-task-deck-stage">
-                <strong>{stage.name}</strong>
-                <Badge size="sm" variant={badge}>{stage.label}</Badge>
-              </div>
-              <div className="scan-task-deck-readout">
-                <strong>{stage.count}</strong>
-                {stage.detail && <span>{stage.detail}</span>}
-                {stage.upstream && <Badge size="sm" variant="outline">{stage.upstream}</Badge>}
-              </div>
-              <Progress className="sr-only w-px" value={stage.value} max={stage.total} aria-label={stage.progressLabel} aria-valuetext={stage.count}>
-                <ProgressTrack />
-              </Progress>
-              <div className="scan-task-deck-track" data-ole-context="dark">
-                {seats.map((reading, seatIndex) => seatTrigger(reading, seatIndex, phase))}
-              </div>
-              <div className="scan-task-deck-actions">{stage.actions}</div>
-            </div>;
-          })}
+    {phases.map(phase => {
+      const labels = phaseLabels[phase];
+      const counts = snapshot.stages[phase];
+      const paused = snapshot.flowPaused || (phase === "receipt" && snapshot.scanMode === "paused");
+      const motion = !counts.active ? "still" : paused ? "paused" : "running";
+      const status = getStageStatus(snapshot, phase, paused);
+      const { value, eligible, details, upstream } = stageReadout(snapshot, phase, receiptEstimateSeconds);
+      const count = `${labels.count} ${value}/${eligible} 份`;
+      const detail = details.filter(Boolean).join(" · ");
+
+      return <div className="scan-task-deck-row" key={phase} role="group" aria-label={labels.name} data-monitor-stage={phase}>
+        <div className="scan-task-deck-stage">
+          <strong>{labels.name}</strong>
+          <Badge variant={status.variant} size="sm">{status.label}</Badge>
         </div>
-        {preview && tooltipAnchor && <TooltipPopup anchor={tooltipAnchor.element} id={tooltipId} role="tooltip" sideOffset={6}
-          className="scan-task-deck-preview motion-reduce:transition-none">
-          <SeatDetails reading={preview} />
-        </TooltipPopup>}
-      </Tooltip>
-      <PopoverPopup className="scan-task-deck-preview motion-reduce:transition-none" side="top" sideOffset={6} initialFocus={false}>
-        {selected && <SeatDetails reading={selected} popover />}
-      </PopoverPopup>
-    </Popover>
+        <div className="scan-task-deck-readout">
+          <strong>{count}</strong>
+          {detail && <span>{detail}</span>}
+          {upstream && <Badge variant="outline" size="sm">{upstream}</Badge>}
+        </div>
+        <Progress className="sr-only w-px" value={value} max={eligible || 1} aria-label={labels.progress} aria-valuetext={count}>
+          <ProgressTrack />
+        </Progress>
+        <BatchTrack phase={phase} counts={counts} motion={motion} />
+        {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
+      </div>;
+    })}
   </section>;
 }

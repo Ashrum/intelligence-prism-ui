@@ -17,7 +17,6 @@ import { EmptyMiniature } from "./empty-specimen";
 import { FieldMiniature } from "./field-specimen";
 import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
-import { StudentReceiptMiniature } from "./scan-optical-workspace";
 import { ScanTaskDeckMiniature } from "./scan-task-deck";
 import { TeachingImageMiniature } from "./teaching-image-workspace";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -33,6 +32,11 @@ import { galleryAnchor, galleryHref, specimenHref, type GalleryEntry } from "./g
 import "./gallery-library.css";
 
 const StagePreview = lazy(() => import("./b-stage-preview"));
+const StudentReceiptMiniature = lazy(async () => ({ default: (await import("./scan-optical-workspace")).StudentReceiptMiniature }));
+
+function StudentReceiptPreview() {
+  return <Suspense fallback={null}><StudentReceiptMiniature /></Suspense>;
+}
 
 function ComposerMiniature() {
   return <div className="library-mini-composer">
@@ -483,7 +487,7 @@ const featuredPreviews = {
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
-  "student-scan": { Icon: Scan, Miniature: StudentReceiptMiniature },
+  "student-scan": { Icon: Scan, Miniature: StudentReceiptPreview },
   "grading-monitor": { Icon: ListChecks, Miniature: ScanTaskDeckMiniature },
   "teaching-image": { Icon: FileImage, Miniature: TeachingImageMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },

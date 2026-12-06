@@ -11,15 +11,15 @@ const scanComponents = [
   "AlertDialog", "AlertDialogClose", "AlertDialogDescription", "AlertDialogFooter", "AlertDialogHeader",
   "AlertDialogPopup", "AlertDialogTitle", "Badge", "Button", "Dialog", "DialogClose",
   "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle",
-  "Drawer", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
-  "DrawerPopup", "DrawerTitle", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
-  "Progress", "ProgressIndicator", "ProgressTrack", "Tooltip", "TooltipPopup",
+  "Drawer", "DrawerClose", "DrawerDescription", "DrawerHeader", "DrawerPanel",
+  "DrawerPopup", "DrawerTitle", "DrawerTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
+  "Progress", "ProgressIndicator", "ProgressTrack",
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "student-scan": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [...scanComponents, "Card", "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "PaperStage", "Toggle", "ToggleGroup", "ToggleGroupItem"],
+    components: [...scanComponents, "Card", "DrawerFooter", "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "PaperStage", "Toggle", "ToggleGroup", "ToggleGroupItem"],
   },
   "grading-monitor": {
     layout: "wide", stageMode: "auto", inlineDebug: false,

@@ -1,5 +1,5 @@
-export const scanTitle = "平面直角坐标系随堂练习";
-export const scanClass = "八年级（2）班";
+import type { ScanBatchPreset } from "./scan-batch-monitor-model";
+export { scanBatchTaskTitle as scanTitle, scanBatchClass as scanClass } from "./scan-batch-monitor-model";
 
 export const scanRoster = [
   "林书禾", "周以安", "沈嘉禾", "乔一诺", "陈向宁", "苏时雨",
@@ -7,23 +7,26 @@ export const scanRoster = [
 ].map((name, index) => ({ id: index + 1, name }));
 
 // A scanner can receive papers in a different order from the class roster.
-const feedOrder = [1, 3, 2, 4, 6, 5, 7, 9, 11, 8, 10, 12];
+export const scanFeedOrder = [1, 3, 2, 4, 6, 5, 7, 9, 11, 8, 10, 12];
 
 type Receipt = "complete" | "missing-back";
 type Parse = "pending" | "ready" | "question";
 type ScanMode = "idle" | "running" | "paused" | "finished";
-export type ScanPreset = "scanning" | "exception" | "concurrent" | "complete";
+export type ScanPreset = ScanBatchPreset;
 export type ScanSheet = { receipt: Receipt; parse: Parse; batch: number; graded: boolean; arrivedAt?: number };
 export type ScanState = {
   sheets: Partial<Record<number, ScanSheet>>;
   scanMode: ScanMode;
   scanRun: number;
   gradingStarted: boolean;
+  highSpeed: boolean;
+  pipelinePaused: boolean;
   scanSamples: readonly number[];
   announcement: string;
 };
 type ScanAction =
   | { type: "toggle-scanning" }
+  | { type: "toggle-pipeline" }
   | { type: "scan-next"; run: number; student: number; time: number }
   | { type: "parse-next"; student: number }
   | { type: "start-grading" }
@@ -35,31 +38,10 @@ export function scanPreset(value: string): ScanPreset {
   return "scanning";
 }
 
-function receive(student: number, parsed = false): ScanSheet {
-  const batch = feedOrder.indexOf(student) >= 5 ? 2 : 1;
-  const receipt = student === 5 ? "missing-back" : "complete";
-  const parse = receipt === "missing-back" || !parsed ? "pending" : student === 7 ? "question" : "ready";
-  return { receipt, parse, batch, graded: false };
-}
-
-export function createScanState(preset: ScanPreset): ScanState {
-  const blocked = preset === "exception";
-  const complete = preset === "complete";
-  const initialCount = { scanning: 4, exception: scanRoster.length, concurrent: 8, complete: scanRoster.length }[preset];
-  const sheets = Object.fromEntries(feedOrder.slice(0, initialCount).map((student): [number, ScanSheet] => {
-    if (complete) return [student, { ...receive(student), receipt: "complete", parse: "ready", graded: true }];
-    const sheet = receive(student, true);
-    const graded = blocked ? sheet.parse === "ready" : preset === "concurrent" && [1, 2, 3].includes(student);
-    return [student, { ...sheet, graded }];
-  }));
-  return {
-    sheets,
-    scanMode: { scanning: "idle", exception: "finished", concurrent: "running", complete: "finished" }[preset] as ScanMode,
-    scanRun: 0,
-    gradingStarted: preset === "concurrent" || blocked || complete,
-    scanSamples: [],
-    announcement: "",
-  };
+function receive(student: number, highSpeed: boolean): ScanSheet {
+  const batch = scanFeedOrder.indexOf(student) >= 5 ? 2 : 1;
+  const receipt = !highSpeed && student === 5 ? "missing-back" : "complete";
+  return { receipt, parse: "pending", batch, graded: false };
 }
 
 export function scanMetrics(state: ScanState) {
@@ -75,7 +57,7 @@ export function scanMetrics(state: ScanState) {
 }
 
 export function nextReceipt(state: ScanState) {
-  return feedOrder.find(student => !state.sheets[student]);
+  return scanFeedOrder.find(student => !state.sheets[student]);
 }
 
 export function estimateScanSeconds(state: ScanState, missing: number, remaining: number) {
@@ -87,14 +69,14 @@ export function estimateScanSeconds(state: ScanState, missing: number, remaining
 }
 
 export function nextGrading(state: ScanState) {
-  return feedOrder.find(student => {
+  return scanFeedOrder.find(student => {
     const sheet = state.sheets[student];
     return sheet?.parse === "ready" && !sheet.graded;
   });
 }
 
 export function nextParsing(state: ScanState) {
-  return feedOrder.find(student => {
+  return scanFeedOrder.find(student => {
     const sheet = state.sheets[student];
     return sheet?.receipt === "complete" && sheet.parse === "pending";
   });
@@ -102,6 +84,12 @@ export function nextParsing(state: ScanState) {
 
 export function changeScanState(state: ScanState, action: ScanAction): ScanState {
   switch (action.type) {
+    case "toggle-pipeline": {
+      const paused = !state.pipelinePaused;
+      return { ...state, pipelinePaused: paused, scanRun: state.scanRun + 1,
+        scanMode: nextReceipt(state) ? paused ? "paused" : "running" : "finished",
+        announcement: paused ? "已暂停模拟流水线" : "已继续模拟流水线" };
+    }
     case "toggle-scanning": {
       if (!nextReceipt(state)) return state;
       const running = state.scanMode !== "running";
@@ -116,7 +104,7 @@ export function changeScanState(state: ScanState, action: ScanAction): ScanState
     case "scan-next": {
       const { student, run, time } = action;
       if (state.scanMode !== "running" || state.scanRun !== run || student !== nextReceipt(state)) return state;
-      const sheet = { ...receive(student), arrivedAt: time };
+      const sheet = { ...receive(student, state.highSpeed), arrivedAt: time };
       const sheets = { ...state.sheets, [student]: sheet };
       const received = Object.keys(sheets).length;
       const name = scanRoster[student - 1]?.name ?? `${student} 号`;
@@ -131,8 +119,8 @@ export function changeScanState(state: ScanState, action: ScanAction): ScanState
     }
     case "parse-next": {
       const sheet = state.sheets[action.student];
-      if (!sheet || sheet.receipt !== "complete" || sheet.parse !== "pending") return state;
-      const parse = action.student === 7 ? "question" : "ready";
+      if (state.pipelinePaused || !sheet || sheet.receipt !== "complete" || sheet.parse !== "pending") return state;
+      const parse = !state.highSpeed && action.student === 7 ? "question" : "ready";
       return {
         ...state,
         sheets: { ...state.sheets, [action.student]: { ...sheet, parse } },
@@ -144,7 +132,7 @@ export function changeScanState(state: ScanState, action: ScanAction): ScanState
       return { ...state, gradingStarted: true, announcement: "开始模拟 AI 批阅完整答卷" };
     case "grade-next": {
       const sheet = state.sheets[action.student];
-      if (!state.gradingStarted || !sheet || sheet.graded || sheet.parse !== "ready") return state;
+      if (state.pipelinePaused || !state.gradingStarted || !sheet || sheet.graded || sheet.parse !== "ready") return state;
       return { ...state, sheets: { ...state.sheets, [action.student]: { ...sheet, graded: true } } };
     }
     case "verify": {

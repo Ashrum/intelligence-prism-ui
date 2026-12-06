@@ -43,8 +43,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.teacher-scan-other-list,
-.teacher-scan-grading-roster {
+.teacher-scan-other-list {
   display: grid;
   gap: var(--ole-spacing-8);
   margin: 0;
@@ -141,18 +140,4 @@
   max-inline-size: none;
   inline-size: calc(100% * 1240 / 1026);
   transform: translate(-8.47%, -59.24%);
-}
-
-.teacher-scan-grading-roster {
-  gap: 0;
-}
-
-.teacher-scan-grading-roster li {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--ole-spacing-8);
-  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
-  padding-block: var(--ole-spacing-8);
-  overflow-wrap: anywhere;
 }

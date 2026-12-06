@@ -302,7 +302,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "education", canonicalId: "grading-monitor", title: "批阅任务监控器",
-    description: "按座号查看收卷、解析与批阅进度，需要核对时进入对应学生的答卷。", api: "@ole/ui · Progress + Popover",
+    description: "查看整批答卷在收卷、解析和批阅之间的流转，发现积压和异常。", api: "@ole/ui · Progress + Popover",
   },
   {
     id: "education", canonicalId: "teaching-image", title: "教学配图生成",

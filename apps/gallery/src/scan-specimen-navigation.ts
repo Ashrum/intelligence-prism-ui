@@ -1,11 +1,11 @@
 import { scanSpecimenHistoryKey, stageOptions, stageOptionsUrl, withoutScanSpecimenHistory } from "./b-stage-routes";
 import { galleryLocationChange, previewHref, readGalleryRoute, specimenHref } from "./gallery-routes";
-import type { ScanPreset, ScanState } from "./teacher-scan-model";
+import type { ScanBatchPreset as ScanPreset, ScanBatchSnapshot } from "./scan-batch-monitor-model";
 
 type ScanView = "cards" | "monitor";
 type ReviewIssue = "missing-back" | "parse-issue";
 type ScanSnapshot = {
-  state: ScanState;
+  batch: ScanBatchSnapshot;
   remainingMs: number | undefined;
   student: number | undefined;
 };
@@ -33,10 +33,24 @@ export function readScanSpecimenHandoff(preset: ScanPreset, view: ScanView): Sca
   if (snapshot) return { ...snapshot, session: entry.session, issue: entry.issue };
 }
 
+export function readBatchMonitorHandoff(preset: ScanPreset): ScanBatchSnapshot | undefined {
+  return readScanSpecimenHandoff(preset, "monitor")?.batch;
+}
+
+export function saveBatchMonitorHandoff(preset: ScanPreset, batch: ScanBatchSnapshot): void {
+  const prior = readScanSpecimenHandoff(preset, "monitor");
+  if (!prior) return;
+  const sameRound = prior.batch.round === batch.round;
+  snapshots.set(prior.session, {
+    batch, remainingMs: sameRound && prior.batch.pages === batch.pages ? prior.remainingMs : undefined,
+    student: sameRound ? prior.student : undefined,
+  });
+}
+
 export function saveScanSpecimenHandoff(
-  session: string | undefined, state: ScanState, remainingMs: number | undefined, student: number | undefined,
+  session: string | undefined, batch: ScanBatchSnapshot, remainingMs: number | undefined, student: number | undefined,
 ): void {
-  if (session && snapshots.has(session)) snapshots.set(session, { state, remainingMs, student });
+  if (session && snapshots.has(session)) snapshots.set(session, { batch, remainingMs, student });
 }
 
 export function consumeScanSpecimenIssue(session: string | undefined): void {
@@ -60,8 +74,8 @@ export function scanSpecimenHistoryForOptions(current: URL, next: URL, keepTask:
     : withoutScanSpecimenHistory(history.state);
 }
 
-export function navigateToScanCards(
-  preset: ScanPreset, state: ScanState, remainingMs: number | undefined, student?: number, issue?: ReviewIssue,
+export function openBatchReceipts(
+  preset: ScanPreset, batch: ScanBatchSnapshot, issue?: ReviewIssue,
 ): void {
   const current = new URL(location.href);
   const route = readGalleryRoute(current);
@@ -80,7 +94,12 @@ export function navigateToScanCards(
   }
   target = stageOptionsUrl(target, "student-scan", options);
 
-  snapshots.set(session, { state, remainingMs, student: student ?? snapshots.get(session)?.student });
+  const prior = snapshots.get(session);
+  const sameReceipt = prior?.batch.round === batch.round && prior.batch.pages === batch.pages;
+  snapshots.set(session, {
+    batch, remainingMs: sameReceipt ? prior?.remainingMs : undefined,
+    student: sameReceipt ? prior?.student : undefined,
+  });
   const monitorEntry: ScanHistoryEntry = { session, href: current.href, preset, view: "monitor" };
   const cardsEntry: ScanHistoryEntry = { session, href: target.href, preset, view: "cards", issue };
   history.replaceState({ ...history.state, [scanSpecimenHistoryKey]: monitorEntry }, "");
