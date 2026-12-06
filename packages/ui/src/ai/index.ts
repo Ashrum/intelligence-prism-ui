@@ -4,12 +4,16 @@ export {
   AdminComposer, AgentComposer, ResearchComposer, TeachingComposer,
   type AgentComposerPreset, type AgentComposerProps, type AgentComposerReceiptHandle,
 } from "./agent-composer.js";
+export type {
+  AgentComposerControls, AgentComposerModel, AgentComposerModelSelection,
+  AgentComposerOption, AgentComposerSource, AgentComposerTool, AgentComposerVoiceControl,
+} from "./agent-composer-controls.js";
 export type { ComposerMentionSources } from "./composer-mentions.js";
 export type { ComposerSubmitKey } from "./coss/use-composer-editor.js";
 export {
   captureComposerSubmission, clearAcceptedComposerDraft,
   type ComposerAttachment, type ComposerDraft, type ComposerDraftAddress, type ComposerPart,
-  type ComposerReceipt, type ComposerReference, type ComposerReferenceKey, type ComposerReferenceResolver,
+  type ComposerReceipt, type ComposerReference, type ComposerReferenceKey, type ComposerReferenceResolver, type ComposerRequestOptions,
   type ComposerSubmissionIdentity, type ComposerSubmissionOptions, type ComposerSubmitIntent,
 } from "./draft.js";
 export {

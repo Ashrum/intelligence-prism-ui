@@ -42,11 +42,19 @@ export interface ComposerSubmissionIdentity {
   submissionId: string;
 }
 
+export interface ComposerRequestOptions {
+  readonly modelId?: string;
+  readonly effortId?: string;
+  readonly toolIds?: readonly string[];
+  readonly responseStyleId?: string;
+}
+
 export interface ComposerSubmitIntent {
   identity: ComposerSubmissionIdentity;
   parts: readonly ComposerPart[];
   attachmentIds: readonly string[];
   mode?: "text-only";
+  readonly options?: ComposerRequestOptions;
 }
 
 export interface ComposerSubmissionOptions {
@@ -111,14 +119,19 @@ export function prepareComposerClipboard(
 export function captureComposerSubmission(
   draft: ComposerDraft,
   submissionId: string,
-  options?: ComposerSubmissionOptions,
+  options?: Partial<ComposerSubmissionOptions> & { selection?: ComposerRequestOptions },
 ): ComposerSubmitIntent {
   const textOnly = options?.mode === "text-only";
+  const selection = options?.selection;
+  const requestOptions = selection && Object.freeze({ ...selection,
+    ...(selection.toolIds ? { toolIds: Object.freeze([...selection.toolIds]) } : {}),
+  });
   return {
     identity: { address: { ...draft.address }, revision: draft.revision, submissionId },
     parts: draft.parts.filter((part) => !textOnly || part.type === "text").map((part) => ({ ...part })),
     attachmentIds: textOnly ? [] : draft.attachments.map(({ id }) => id),
     ...(textOnly ? { mode: "text-only" } : {}),
+    ...(requestOptions ? { options: requestOptions } : {}),
   };
 }
 

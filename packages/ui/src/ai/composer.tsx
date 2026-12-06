@@ -1,10 +1,10 @@
 "use client";
 
 import { FileIcon, X } from "lucide-react";
-import { useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
-import { FileUpload, filterSelectedFiles, type FileRejection } from "../particles/file-upload.js";
+import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
 import { AiStateChip } from "./presentation.js";
 import {
   Composer as CossComposer, ComposerActions, ComposerInput, ComposerItem,
@@ -19,7 +19,7 @@ import { useComposerMentions, type ComposerMentionSources } from "./composer-men
 import {
   captureComposerSubmission, composerRevisionKey, hasAvailableComposerReferences, resolveFixedReference,
   type ComposerAttachment, type ComposerDraft, type ComposerPart, type ComposerReference, type ComposerReferenceKey,
-  type ComposerReferenceResolver, type ComposerSubmissionOptions, type ComposerSubmitIntent,
+  type ComposerReferenceResolver, type ComposerRequestOptions, type ComposerSubmissionOptions, type ComposerSubmitIntent,
 } from "./draft.js";
 
 export interface ComposerCommand {
@@ -107,6 +107,9 @@ export function Composer(props: ComposerProps) {
 interface ComposerSurfaceProps extends ComposerProps {
   allowTextOnlySubmit?: boolean;
   renderTools?: ReactNode;
+  renderTrailingTools?: ReactNode;
+  renderContentSources?: (label: string, disabled: boolean, picker?: FileUploadPicker) => ReactElement;
+  requestOptions?: ComposerRequestOptions;
   isSubmissionPending?: (draft: ComposerDraft) => boolean;
   guardSubmission?: (intent: ComposerSubmitIntent) => { allowed: boolean; notice?: string };
 }
@@ -117,7 +120,7 @@ export function ComposerSurface({
   onReplaceAttachment, renderAttachments,
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
-  generationControls, submissionFeedback = "internal", allowTextOnlySubmit, renderTools, isSubmissionPending, guardSubmission,
+  generationControls, submissionFeedback = "internal", allowTextOnlySubmit, renderTools, renderTrailingTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, maxInputHeight, onEscape, renderSubmit, submitContent,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
@@ -224,7 +227,9 @@ export function ComposerSurface({
       return next;
     });
     try {
-      const intent = captureComposerSubmission(draft, createSubmissionId?.(draft) ?? crypto.randomUUID(), options);
+      const intent = captureComposerSubmission(draft, createSubmissionId?.(draft) ?? crypto.randomUUID(), {
+        ...options, selection: requestOptions,
+      });
       if (!options && !hasAvailableComposerReferences(intent.parts, resolveReference)) return;
       const approval = guardSubmission?.(intent);
       if (approval && !approval.allowed) {
@@ -255,6 +260,10 @@ export function ComposerSurface({
     status === "failed" && error?.retryable === true ? [id] : [])));
   const canChange = !disabled && !readOnly;
   const maxHeight = typeof maxInputHeight === "number" ? `${maxInputHeight}px` : maxInputHeight;
+  const send = <ComposerSubmit aria-label={submitContent === undefined ? undefined : copy.send}
+    render={renderSubmit ?? <Button variant={submitVariant} size="sm" className="ms-auto" />}>{submitContent ?? copy.send}</ComposerSubmit>;
+  const textOnlySend = allowTextOnlySubmit && failedAttachments && <TextOnlySubmit disabled={Boolean(!canChange || blocked || !hasText)}
+    description={textOnlyDescription} onClick={() => void submit({ mode: "text-only" })}>{copy.textOnly}</TextOnlySubmit>;
 
   return (
     <CossComposer
@@ -396,20 +405,22 @@ export function ComposerSurface({
         {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
       </p>}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)",
-        (generationControls != null || renderTools != null || allowTextOnlySubmit) && "min-w-0 flex-wrap")}>
-        {onAddFiles && <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
-          label={copy.addFiles} disabled={disabled || readOnly} onValueChange={onAddFiles}
-          onReject={onRejectFiles} />}
+        (generationControls != null || renderTools != null || renderTrailingTools != null || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap")}>
+        {onAddFiles ? <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
+          label={copy.addFiles} disabled={!canChange} onValueChange={onAddFiles} onReject={onRejectFiles}
+          renderPicker={renderContentSources ? (picker) => renderContentSources(copy.addFiles, !canChange, picker) : undefined} />
+          : renderContentSources?.(copy.addFiles, !canChange)}
         {renderTools}
         {onRetryAttachment && retryableIds().length > 0 && <Button type="button" variant="outline" size="sm" data-slot="composer-retry-attachments"
           disabled={!canChange} onClick={() => {
             for (const id of retryableIds()) onRetryAttachment(id);
           }}>{copy.retryAttachments}</Button>}
-        {generationControls}
-        {allowTextOnlySubmit && failedAttachments && <TextOnlySubmit disabled={Boolean(!canChange || blocked || !hasText)}
-          description={textOnlyDescription} onClick={() => void submit({ mode: "text-only" })}>{copy.textOnly}</TextOnlySubmit>}
-        <ComposerSubmit aria-label={submitContent === undefined ? undefined : copy.send}
-          render={renderSubmit ?? <Button variant={submitVariant} size="sm" className="ms-auto" />}>{submitContent ?? copy.send}</ComposerSubmit>
+        {renderTrailingTools ? <>
+          {textOnlySend}
+          <div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)">
+            {renderTrailingTools}{generationControls}{send}
+          </div>
+        </> : <>{generationControls}{textOnlySend}{send}</>}
       </ComposerActions>
     </CossComposer>
   );
