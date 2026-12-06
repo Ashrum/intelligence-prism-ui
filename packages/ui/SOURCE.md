@@ -37,3 +37,7 @@ The `@ole/ui/ai` Composer adapts the Open Claude UI mention and slash suggestion
 [RichComposerWithMentions.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/RichComposerWithMentions.tsx) · [ModelSwitcherWithTokenGauge.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/ModelSwitcherWithTokenGauge.tsx) · [ModelSelectorEffort.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/ModelSelectorEffort.tsx)
 
 [ChatComposer.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/ChatComposer.tsx#L98-L149) · [AttachmentCard.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/AttachmentCard.tsx#L151-L196) · [ChatMessageBubbles.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/ChatMessageBubbles.tsx#L117-L140) · [Conversation appearance](https://openclaudeui.com/docs/components/conversation#输入框)
+
+## Agent reading stage
+
+The conversation variants and slots adapt the OLE prototype at `d2dcb154c079e8ffabe136fd6aac891679853e0a` under `src/ai/`: `message-scroller.tsx`, `presentation.tsx` (MessageFrame), `agent-actions.tsx`, and `primitives/{agent-thread,agent-message,confidence-badge,prompt-suggestions}.tsx`. They use the shipped COSS primitives and the OLE additions covered by the package [MIT notice](LICENSE).

@@ -30,6 +30,10 @@ export interface MessageProps extends ComponentProps<"article"> {
   align?: "start" | "end";
   author?: ReactNode;
   avatar?: ReactNode;
+  variant?: "default" | "conversation";
+  /** Conversation messages hide author and avatar by default. */
+  showHeader?: boolean;
+  status?: ReactNode;
   /** Materials belonging to this message, rendered before the text bubble. */
   attachments?: ReactNode;
   footer?: ReactNode;
@@ -37,18 +41,38 @@ export interface MessageProps extends ComponentProps<"article"> {
   messageActions?: ReactNode;
 }
 
-export function Message({ align = "start", author, avatar, attachments, footer, messageActions, children, className, ...props }: MessageProps) {
+export type MessageFrameProps = MessageProps;
+
+export function Message(props: MessageProps) {
+  return <MessageFrame {...props} />;
+}
+
+export function MessageFrame({
+  align = "start", author, avatar, status, attachments, footer, messageActions, children, className,
+  variant = "default", showHeader = variant === "default", ...props
+}: MessageFrameProps) {
+  const conversation = variant === "conversation";
   const hasActions = messageActions != null && typeof messageActions !== "boolean";
   return (
-    <article data-slot="ai-message" data-align={align} className={cn(
+    <article data-slot="ai-message" data-align={align} data-variant={conversation ? variant : undefined} className={cn(
       "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
+      conversation && "w-full",
       className,
     )} {...props}>
-      {avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end">
-        {author && <header className="min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground">{author}</header>}
+      {showHeader && avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
+      <div className={cn("flex min-w-0 flex-1 flex-col group-data-[align=end]/message:items-end", conversation ? "gap-2" : "gap-1.5")}>
+        {showHeader && (author || status != null && typeof status !== "boolean") &&
+          <header className={cn("min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground",
+            status != null && "flex flex-wrap items-center gap-2")}>{author}{status}</header>}
         {attachments}
-        {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">
+        {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className={cn(
+          "min-w-0 wrap-anywhere",
+          conversation
+            ? align === "end"
+              ? "max-w-[82%] rounded-[14px] border border-border/60 bg-muted px-4 py-2.5 text-ui-body whitespace-pre-wrap text-foreground"
+              : "max-w-full text-read-body text-foreground"
+            : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
+        )}>
           {children}
         </div>}
         {footer || hasActions

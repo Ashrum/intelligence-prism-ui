@@ -10,12 +10,14 @@ import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
 import { clearScanSpecimenHandoff, scanSpecimenHistoryForOptions } from "./scan-specimen-navigation";
 import {
-  agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, defaultStageOptions, readBadgeEvidence,
+  agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, composerSpecimenId, defaultStageOptions, readBadgeEvidence,
   isAgentReadingStage, stageOptions, stageOptionsUrl, stageStates, teachingInputSpecimenId,
   type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
 } from "./b-stage-routes";
 import "./b-stage-preview.css";
 import "./b-stage-ruler.css";
+
+const TeachingStage = lazy(() => import("./b-stage-teaching"));
 
 const scenes = {
   "date-picker": lazy(() => import("./b-stage-date")),
@@ -27,7 +29,10 @@ const scenes = {
   list: lazy(() => import("./teacher-list-stage")),
   split: lazy(async () => ({ default: (await import("./answer-review-stages")).AnswerComparisonStage })),
   grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
-  [teachingInputSpecimenId]: lazy(() => import("./b-stage-teaching")),
+  [teachingInputSpecimenId]: TeachingStage,
+  [composerSpecimenId]: TeachingStage,
+  "ai-message-scroller": lazy(() => import("./agent-scroller-specimen")),
+  "ai-message": lazy(() => import("./agent-message-specimen")),
   "ai-stage-artifact-shell": lazy(() => import("./agent-artifact-specimen")),
   [agentEvidenceSpecimenId]: lazy(async () => {
     const { default: Evidence } = await import("./agent-evidence-specimen");
@@ -149,7 +154,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   }
   function reset() {
     if (isScanSpecimen) clearScanSpecimenHandoff();
-    if (id === teachingInputSpecimenId) clearTeachingStageDraftStorage();
+    if (id === teachingInputSpecimenId || id === composerSpecimenId) clearTeachingStageDraftStorage();
     navigate(defaultStageOptions(id), true);
     setGeneration((value) => value + 1);
   }

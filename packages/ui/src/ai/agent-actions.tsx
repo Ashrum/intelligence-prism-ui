@@ -1,8 +1,10 @@
 "use client";
 
+import { Check, Copy, RotateCcw } from "lucide-react";
 import { useId, type ReactElement, type ReactNode } from "react";
 import { cn } from "../cn.js";
 import { Button, type ButtonProps } from "../coss/button.js";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
 import type {
   AgentActionView, AgentConfirmationAction, AgentGenerationAction, AgentMessageAction, AgentRunIdentity,
 } from "./agent-contract.js";
@@ -47,35 +49,43 @@ export function actionKey(intent: AgentGenerationAction | AgentMessageAction | A
   }
 }
 
-export function AgentActionButton<Intent>({ action, onAction, variant = "outline" }: {
+export function AgentActionButton<Intent>({ action, onAction, variant = "outline", icon, labelOverride }: {
   action: AgentActionView<Intent>;
   onAction: (intent: Intent) => void;
   variant?: ButtonProps["variant"];
+  icon?: ReactNode;
+  labelOverride?: string;
 }) {
   const reasonId = useId();
   const disabled = action.availability === "disabled";
   const busy = action.availability === "in-progress";
+  const label = busy ? action.busyLabel ?? action.label : labelOverride ?? action.label;
+  const button = (
+    <Button type="button" variant={variant} size={icon ? "icon-sm" : "sm"}
+      className={icon
+        ? "text-muted-foreground focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"
+        : "h-auto max-w-full text-start whitespace-normal wrap-anywhere"}
+      aria-label={icon ? label : undefined}
+      aria-disabled={disabled || busy || undefined}
+      aria-busy={busy || undefined}
+      aria-describedby={disabled ? reasonId : undefined}
+      onClick={(event) => {
+        if (action.availability === "enabled") onAction(action.intent);
+        else {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}>
+      {icon ?? label}
+    </Button>
+  );
   return (
     <span className="inline-flex min-w-0 max-w-full flex-col items-start gap-(--ole-spacing-4)">
-      <Button
-        type="button"
-        variant={variant}
-        size="sm"
-        className="h-auto max-w-full text-start whitespace-normal wrap-anywhere"
-        aria-disabled={disabled || busy || undefined}
-        aria-busy={busy || undefined}
-        aria-describedby={disabled ? reasonId : undefined}
-        onClick={(event) => {
-          if (action.availability === "enabled") onAction(action.intent);
-          else {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }}
-      >
-        {busy ? action.busyLabel ?? action.label : action.label}
-      </Button>
-      {disabled && <span id={reasonId} className="text-ui-body wrap-anywhere text-muted-foreground">{action.reason}</span>}
+      {icon ? <Tooltip>
+        <TooltipTrigger render={button} closeOnClick={false} />
+        <TooltipPopup role="tooltip" className="max-w-64 wrap-anywhere">{disabled ? action.reason : label}</TooltipPopup>
+      </Tooltip> : button}
+      {disabled && <span id={reasonId} className={icon ? "sr-only" : "text-ui-body wrap-anywhere text-muted-foreground"}>{action.reason}</span>}
     </span>
   );
 }
@@ -100,15 +110,31 @@ export interface MessageActionsProps {
   actions: readonly AgentActionView<AgentMessageAction>[];
   onAction: (intent: AgentMessageAction) => void;
   domainActions?: ReactNode;
+  iconOnly?: boolean;
+  /** Controlled by the host after the clipboard write succeeds. */
+  copied?: boolean;
+  copiedLabel?: string;
   className?: string;
 }
 
 /** Sends copy and regeneration intents. The host supplies any permitted domain actions. */
-export function MessageActions({ actions, onAction, domainActions, className }: MessageActionsProps): ReactElement | null {
+export function MessageActions({
+  actions, onAction, domainActions, className, iconOnly = false, copied = false, copiedLabel = "已复制",
+}: MessageActionsProps): ReactElement | null {
   if (!actions.length && domainActions == null) return null;
   return (
-    <div data-slot="ai-message-actions" className={cn("flex min-w-0 flex-wrap items-start gap-(--ole-spacing-8)", className)}>
-      {actions.map((action) => <AgentActionButton key={actionKey(action.intent)} action={action} onAction={onAction} variant="ghost" />)}
+    <div data-slot="ai-message-actions" className={cn("flex min-w-0 flex-wrap items-start",
+      iconOnly
+        ? "gap-1 transition-opacity duration-[var(--ole-motion-duration-fast)] motion-reduce:transition-none pointer-fine:in-data-[slot=ai-message]:opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100"
+        : "gap-(--ole-spacing-8)",
+      className)}>
+      {actions.map((action) => {
+        const copy = action.intent.kind === "copy";
+        const didCopy = copy && copied && action.availability === "enabled";
+        const Icon = copy ? (didCopy ? Check : Copy) : RotateCcw;
+        return <AgentActionButton key={actionKey(action.intent)} action={action} onAction={onAction} variant="ghost"
+          labelOverride={didCopy ? copiedLabel : undefined} icon={iconOnly ? <Icon aria-hidden="true" /> : undefined} />;
+      })}
       {domainActions}
     </div>
   );

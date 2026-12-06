@@ -479,20 +479,21 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-composer": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AiStateChip", "Button", "Composer", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "AgentComposer", "AiStateChip", "AiTaskStateChip", "Button", "Composer", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
   "ai-message-scroller": {
     layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
     components: [
-      "Button", "Message", "MessageScroller", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "AgentMessage", "AgentThread", "AiTaskStateChip", "Button", "Message", "MessageScroller", "MessageScrollerEndButton",
+      "MessageScrollerWithSlots", "PromptSuggestions", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
   "ai-message": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Avatar", "AvatarFallback", "InlineCitation", "Message", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue",
+      "AgentMessage", "AiTaskStateChip", "Avatar", "AvatarFallback", "Button", "ConfidenceBadge", "InlineCitation",
+      "LocalAttachmentPreview", "Message", "MessageActions", "MessageFrame", "PromptSuggestions", "Textarea", "Tooltip",
     ],
   },
   "ai-trace": {

@@ -226,8 +226,8 @@ export const teacherActionExamples = teacherActionGroups.flatMap<PackEExample>((
 export const packEComponentExamples = [
   { ...originalAttachmentExample, id: "ai-attachment", label: "Attachment" },
   {
-    id: "ai-composer", label: "Composer", sample: demo("pack-e-teaching-input"), exports: ["Button", "PortalScope", ...selectExports], aiExports: ["Composer", "AiStateChip", "clearAcceptedComposerDraft"],
-    action: "录入消息、键盘选择引用和命令、比较模型发送与普通登记", states: "可编辑、只读、禁用、引用失效、上传中／失败／就绪、待提交、附件回焦",
+    id: "ai-composer", label: "Composer", sample: demo("pack-e-teaching-input"), exports: ["Button", "PortalScope", ...selectExports], aiExports: ["AgentComposer", "Composer", "AiStateChip", "AiTaskStateChip", "clearAcceptedComposerDraft"],
+    action: "录入消息、键盘选择引用和命令、比较模型发送与普通登记", states: "草稿、附件失败、生成中、已发送",
     options: [
       controlOptions("Composer", { submitVariant: ["ai", "default"] }),
       controlOptions("AiStateChip", { tone: ["ai", "neutral"] }),
@@ -238,17 +238,17 @@ export const packEComponentExamples = [
     related: [inputDemo, related("教学输入与长文件", interactive("ai-teaching-input")), related("文件选择", "./#file-upload")],
   },
   {
-    id: "ai-message-scroller", label: "MessageScroller", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["MessageScroller", "Message"],
-    action: "在 Teacher Agent 长对话中上翻、载入历史、接收新消息并返回最新消息", states: "会话切换、首见行锚定、选中文字、前插历史、追加新回复、末行流式增长、键盘回到底部",
+    id: "ai-message-scroller", label: "MessageScroller", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["MessageScroller", "MessageScrollerWithSlots", "MessageScrollerEndButton", "AgentThread", "AgentMessage", "PromptSuggestions", "AiTaskStateChip", "Message"],
+    action: "在 Teacher Agent 长对话中上翻、载入历史、接收新消息并返回最新消息", states: "长对话滚动、流式跟底、空线程与提问建议",
     options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
     implementation: [shared("ai/message-scroller"), ...aiSource.slice(1)], recipes: [scroller, aiSourcePin],
     hosts: [host("OLE 原视口首行锚定", "agent-workspace-page/TeacherHistoryWindow.tsx"), entry],
     related: [inputDemo, related("长回答", interactive("ai-streamed-answer")), related("原消息附件预览", interactive("ai-original-attachment"))],
   },
   {
-    id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", ...selectExports], aiExports: ["Message", "InlineCitation"],
-    action: "比较教师和 Agent 对齐、作者头像和页脚、打开消息引用", states: "教师 end／Agent start、长中英文、附件、固定版、Agent 正文 16/28 px",
-    options: [controlOptions("Message", { align: ["start", "end"] })],
+    id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", "Textarea", "Tooltip", ...selectExports], aiExports: ["Message", "MessageFrame", "AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiTaskStateChip"],
+    action: "阅读带附件、引用和可信度标记的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态、经典与精简对照",
+    options: [controlOptions("Message", { align: ["start", "end"], variant: ["default", "conversation"] })],
     implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],
     related: [related("长回答", interactive("ai-streamed-answer")), documentDemo],
   },

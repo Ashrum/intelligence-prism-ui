@@ -18,13 +18,14 @@ export {
   type ComposerSubmissionIdentity, type ComposerSubmissionOptions, type ComposerSubmitIntent,
 } from "./draft.js";
 export {
-  MessageScroller, type MessageScrollerHandle, type MessageScrollerPosition, type MessageScrollerProps,
-  type MessageScrollerRow,
+  MessageScroller, MessageScrollerEndButton, MessageScrollerWithSlots,
+  type MessageScrollerEndButtonProps, type MessageScrollerHandle, type MessageScrollerPosition,
+  type MessageScrollerProps, type MessageScrollerRow, type MessageScrollerSlots,
 } from "./message-scroller.js";
 export {
-  AiStateChip, CodeBlock, Confirmation, InlineCitation, Message, Reasoning, Tool, Trace,
+  AiStateChip, CodeBlock, Confirmation, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,
   type AiStateChipProps, type AiStateTone, type CodeBlockProps, type ConfirmationDecision,
-  type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageProps,
+  type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageFrameProps, type MessageProps,
   type ReasoningProps, type ToolProps, type TraceProps,
 } from "./presentation.js";
 export { AiTaskStateChip, type AiTaskStateChipState, type AiTaskStateChipProps } from "./task-state-chip.js";
@@ -32,10 +33,21 @@ export { GenerationControls, MessageActions, type GenerationControlsProps, type 
 export type {
   AgentActionView, AgentAnnouncement, AgentAttemptIdentity, AgentConfirmation, AgentConfirmationAction,
   AgentConfirmationIdentity, AgentDomainAction, AgentDomainContext, AgentDomainSlots, AgentGenerationAction,
-  AgentMessage, AgentMessageAction, AgentMessageContentSlots, AgentMessageIdentity, AgentMessagePart,
+  AgentMessageAction, AgentMessageContentSlots, AgentMessageIdentity, AgentMessagePart,
   AgentRunIdentity, AgentRunLifecycle, AgentRunProjection, AgentStatusLabel, AgentToolCall,
   AgentToolCallIdentity, AgentVisibilityFallback,
 } from "./agent-contract.js";
+export {
+  AgentThread, type AgentThreadEmptyProps, type AgentThreadProps, type AgentThreadScrollButtonProps,
+  type AgentThreadViewportProps,
+} from "./primitives/agent-thread.js";
+export {
+  AgentMessage, type AgentMessageActionsProps, type AgentMessagePartsProps, type AgentMessageProps, type AgentPartRenderer,
+} from "./primitives/agent-message.js";
+export { ConfidenceBadge, type ConfidenceBadgeProps, type ConfidenceLevel } from "./primitives/confidence-badge.js";
+export {
+  PromptSuggestions, type PromptSuggestion, type PromptSuggestionsItemProps, type PromptSuggestionsProps,
+} from "./primitives/prompt-suggestions.js";
 export {
   StageArtifactShell, type StageArtifactShellProps, type StageArtifactStatus, type StageArtifactHeaderProps,
   type StageArtifactSlotProps, type StageArtifactFooterProps,

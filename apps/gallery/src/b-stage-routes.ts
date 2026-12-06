@@ -2,9 +2,14 @@ import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, typ
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
 export const teachingInputSpecimenId = "ai-teaching-input";
+export const composerSpecimenId = "ai-composer";
+const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" };
 
 export const stageStates = {
-  [teachingInputSpecimenId]: { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
+  [teachingInputSpecimenId]: teachingStates,
+  [composerSpecimenId]: teachingStates,
+  "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
+  "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", variants: "经典与精简对照" },
   "ai-stage-artifact-shell": { versions: "版本对照" },
   [agentEvidenceSpecimenId]: { readable: "可读", revoked: "访问已撤回" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
@@ -108,8 +113,9 @@ export function isStageSpecimen(id: string, url: URL): id is StageId {
   return isStageId(id) && (id !== agentEvidenceSpecimenId || url.searchParams.get("demo") === "agent");
 }
 
-export function isAgentReadingStage(id: StageId): id is typeof agentEvidenceSpecimenId | typeof teachingInputSpecimenId {
-  return id === agentEvidenceSpecimenId || id === teachingInputSpecimenId;
+export function isAgentReadingStage(id: StageId) {
+  return id === agentEvidenceSpecimenId || id === teachingInputSpecimenId || id === composerSpecimenId ||
+    id === "ai-message-scroller" || id === "ai-message";
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {

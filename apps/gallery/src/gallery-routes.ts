@@ -1,4 +1,4 @@
-import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isAgentReadingStage, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
 
 type LockedAsset = {
@@ -360,6 +360,9 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const component = url.searchParams.get("component");
   const entry = entriesByLegacyHref.get(fixture ? `?fixture=${fixture}` : `?component=${component ?? ""}`);
   if (entry) {
+    if (!fixture && component && isStageId(component) && isAgentReadingStage(component)) {
+      return standaloneRoute(entry, false, false);
+    }
     if (entry.canonicalId !== agentEvidenceSpecimenId && !isTeachingLayout(entry.canonicalId) &&
       isStageId(entry.canonicalId) && hasStageOptions(entry.canonicalId, url)) {
       return { kind: "stage", entry, preview: false, embedded: false };
