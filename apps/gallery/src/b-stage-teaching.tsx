@@ -40,7 +40,7 @@ const guardDemo: AgentDomainSlots = {
   guardSubmission: (context) => ({ state: context.version === "v1" ? context.permission : "stale-version" }),
 };
 const modelOptions = Object.entries(models).map(([id, { label, tier, description, efforts }]) => ({
-  id, label, tier, description, efforts, defaultEffort: "auto", autoEffortId: "auto",
+  id, label, tier, description, efforts, supportsThinking: true, defaultEffort: "auto", autoEffortId: "auto",
 }));
 
 type Workspace = { session: TeachingSession; conversations: Record<TeachingSession, Conversation> };
@@ -80,7 +80,8 @@ function SubmissionDetails({ dispatch }: { dispatch: Exchange }) {
       <dl className="b-teaching-summary">
         <dt>场景</dt><dd>{composerScenes[preset]}</dd>
         <dt>演示模型</dt><dd>{model.label}</dd>
-        <dt>推理档位</dt><dd>{model.efforts.find(({ id }) => id === options.effort)?.label ?? "默认"}</dd>
+        <dt>思考模式</dt><dd>{options.thinking ? "Thinking" : "普通"}</dd>
+        {options.thinking && <><dt>推理档位</dt><dd>{model.efforts.find(({ id }) => id === options.effort)?.label ?? "默认"}</dd></>}
         <dt>工具</dt><dd>{toolLabels.join("、") || "未选择"}</dd>
         <dt>回复风格</dt><dd>{responseStyles.find(({ id }) => id === options.responseStyle)?.label ?? "简洁"}</dd>
         <dt>已附材料</dt><dd>{intent.attachmentIds.length} 份</dd>
@@ -148,7 +149,8 @@ export default function TeachingStage({ state }: { state: string }) {
 
   useLayoutEffect(() => {
     if (persist) writeTeachingStageDrafts(session, teachingDraftsForStorage(project), teachingDraftsForStorage(teaching));
-  }, [persist, session, project.workspace, project.pending, teaching.workspace, teaching.pending]);
+  }, [persist, session, project.workspace, project.pending, project.options, project.preset, project.parkedSettings,
+    teaching.workspace, teaching.pending, teaching.options, teaching.preset, teaching.parkedSettings]);
 
   useLayoutEffect(() => {
     if (!files.current.size) return;
@@ -448,33 +450,36 @@ export default function TeachingStage({ state }: { state: string }) {
         {empty && <p className="b-teaching-prompt">{session === "project" ? "我们先看哪份材料？" : "这节课想准备什么？"}</p>}
         {room.exchanges.map((exchange) => {
           const { intent, message, reply, generation, options } = exchange;
+          const attachments = message.parts.flatMap((part) => {
+            if (part.visibility !== "readable" || part.type !== "attachment") return [];
+            const { attachment } = part;
+            if (attachment.state !== "unavailable") {
+              const { identity } = attachment;
+              const captured = exchange.snapshot.attachments.find(({ id }) => id === identity.fileId);
+              const file = captured && previewFile(captured, identity.conversationId);
+              if (file) return [<li key={part.key}><LocalAttachmentPreview file={file} identity={identity}
+                name={attachment.name} versionLabel={attachment.versionLabel} appearance="tile" /></li>];
+            }
+            return [<li key={part.key}><Attachment {...attachment} appearance="tile" /></li>];
+          });
+          const body = message.parts.flatMap((part) => {
+            if (part.visibility !== "readable") return [];
+            if (part.type === "citation") return [<InlineCitation key={part.key} {...part.citation} />];
+            if (part.type === "text") return [<p key={part.key} className="whitespace-pre-wrap">{part.text}</p>];
+            return [];
+          });
           return <div key={message.key} className="b-teaching-exchange">
             <Message align="end" author="你" className="b-teaching-user-message" data-attachment-count={intent.attachmentIds.length}
-              data-teaching-model={options.model} data-teaching-effort={options.effort} data-teaching-tools={options.tools.join(",")}
+              attachments={attachments.length ? <ul role="list" data-slot="message-attachments" aria-label="消息附件"
+                className="flex min-w-0 max-w-full flex-wrap justify-end gap-(--ole-spacing-8)">{attachments}</ul> : undefined}
+              data-teaching-model={options.model} data-teaching-thinking={options.thinking ? "on" : "off"}
+              data-teaching-effort={options.thinking ? options.effort : undefined} data-teaching-tools={options.tools.join(",")}
               data-teaching-response-style={options.responseStyle} messageActions={<>
                 <SubmissionDetails dispatch={exchange} />
                 <Button type="button" size="xs" variant="ghost" className="text-muted-foreground"
                   onClick={() => restoreDraft(`edit-${intent.identity.submissionId}`, intent)}>编辑原消息</Button>
               </>}>
-              <div className="b-teaching-message-parts">
-                {message.parts.map((part) => {
-                  if (part.visibility !== "readable") return null;
-                  if (part.type === "attachment") {
-                    const { attachment } = part;
-                    if (attachment.state !== "unavailable") {
-                      const { identity } = attachment;
-                      const captured = exchange.snapshot.attachments.find(({ id }) => id === identity.fileId);
-                      const file = captured && previewFile(captured, identity.conversationId);
-                      if (file) return <LocalAttachmentPreview key={part.key} file={file} identity={identity}
-                        name={attachment.name} versionLabel={attachment.versionLabel} />;
-                    }
-                    return <Attachment key={part.key} {...attachment} />;
-                  }
-                  if (part.type === "citation") return <InlineCitation key={part.key} {...part.citation} />;
-                  if (part.type === "text") return <p key={part.key} className="whitespace-pre-wrap">{part.text}</p>;
-                  return null;
-                })}
-              </div>
+              {body.length ? <div className="b-teaching-message-parts">{body}</div> : undefined}
             </Message>
             <Message author="OLE Agent">
               <p className="whitespace-pre-wrap">{reply || (generation === "stopped" ? "已停止" : "正在回复…")}</p>
@@ -484,7 +489,7 @@ export default function TeachingStage({ state }: { state: string }) {
       </div>
       <div ref={composerRegion} className="b-teaching-composer">
         {queue.length > 0 && <ul role="list" aria-label="待发消息" className="b-teaching-queue">
-          {queue.map((pending) => <li key={pending.intent.identity.submissionId}>
+          {queue.map((pending) => <li key={pending.intent.identity.submissionId} data-teaching-thinking={pending.options.thinking ? "on" : "off"}>
             <span className="b-teaching-queue-label">{pendingLabel(pending)}</span>
             <Button type="button" size="xs" variant="ghost" onClick={() => cancel(pending)}>取消待发</Button>
           </li>)}
@@ -525,9 +530,10 @@ export default function TeachingStage({ state }: { state: string }) {
             if (file) addFiles([file]);
           }} />
         <AgentComposer preset={room.preset} draft={draft} usage={usage} resolveReference={resolveReference} mentionSources={searchMentions}
+          appearance="conversation"
           portalReady commands={commands} domainContext={{ id: session, version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
           domainSlots={guardDemo} allowTextOnlySubmit pendingSubmissions={room.pending.map(({ intent }) => intent)} receiptRef={receipts}
-          submitDisabled={voiceBusy || characters > draftCharacterLimit} submitOnEnter={room.sendKey} maxInputHeight={200}
+          submitDisabled={voiceBusy || characters > draftCharacterLimit} submitOnEnter={room.sendKey}
           accept={acceptedFiles}
           labels={{ send: enqueue ? "加入待发" : "发送", placeholder: "输入消息，使用 @ 引用或 / 选择命令" }}
           submitContent={enqueue ? <ListPlus aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
@@ -540,6 +546,8 @@ export default function TeachingStage({ state }: { state: string }) {
                 ...previous.options, model: modelId as keyof typeof models, effort: effortId ?? "auto",
               } }));
             } },
+            thinking: { value: selection.thinking, onChange: (thinking) =>
+              changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, thinking } })) },
             tools: { options: composerTools, value: selection.tools, onChange: (tools) =>
               changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, tools } })) },
             responseStyle: { options: responseStyles, value: selection.responseStyle, onChange: (responseStyle) =>

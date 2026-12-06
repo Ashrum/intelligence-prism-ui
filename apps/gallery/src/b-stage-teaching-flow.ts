@@ -20,6 +20,7 @@ const failedUploads: readonly ComposerAttachment[] = [
 export type InputOptions = {
   model: keyof typeof teachingModels;
   effort: string;
+  thinking: boolean;
   tools: readonly string[];
   responseStyle: string;
 };
@@ -98,12 +99,15 @@ function newExchange(dispatch: Dispatch, room: Conversation, acceptedAt: number)
 }
 
 export function newConversation(session: TeachingSession, state: string, workspace = newTeachingDrafts(session)): Conversation {
-  const settings = workspace.recovered?.[workspace.activeDraft];
+  const settings = workspace.activeSettings ?? workspace.recovered?.[workspace.activeDraft];
+  const parked = workspace.parkedDraft ? workspace.parkedSettings : undefined;
   const defaultPreset = session === "teaching" ? "teaching" : "general";
   const conversation: Conversation = {
     workspace, pending: [], exchanges: [], history: { start: 0 },
     preset: settings && Object.hasOwn(composerScenes, settings.preset) ? settings.preset : defaultPreset,
     options: localInputOptions(settings?.request),
+    parkedSettings: parked && Object.hasOwn(composerScenes, parked.preset)
+      ? { preset: parked.preset, options: localInputOptions(parked.request) } : undefined,
     receiptMode: "auto", sendKey: "always",
   };
   if (session !== "project") return conversation;
@@ -114,7 +118,7 @@ export function newConversation(session: TeachingSession, state: string, workspa
   if (state !== "sent" && state !== "streaming") return conversation;
   const snapshot = { ...newTeachingDraft(session, "next"), parts: teachingParts };
   const intent = captureComposerSubmission(snapshot, "initial-submission", {
-    selection: { modelId: "basic", effortId: "quick", toolIds: [], responseStyleId: "concise" },
+    selection: { modelId: "basic", thinking: true, effortId: "quick", toolIds: [], responseStyleId: "concise" },
   });
   const exchange = newExchange({ intent, snapshot, options: localInputOptions(intent.options), preset: "teaching", automatic: true }, conversation, Date.now());
   return {
@@ -162,7 +166,8 @@ export function localInputOptions(settings: ComposerRequestOptions | undefined):
   const model = settings?.modelId === "analysis" ? "analysis" : "basic";
   const efforts = teachingModels[model].efforts;
   const effort = efforts.find(({ id }) => id === settings?.effortId)?.id ?? efforts[0]!.id;
-  return { model, effort, tools: settings?.toolIds ?? [], responseStyle: settings?.responseStyleId ?? "concise" };
+  return { model, effort, thinking: settings?.thinking !== false,
+    tools: settings?.toolIds ?? [], responseStyle: settings?.responseStyleId ?? "concise" };
 }
 
 function draftFromPending({ intent, snapshot }: Pending, id: string): ComposerDraft {
@@ -172,8 +177,21 @@ function draftFromPending({ intent, snapshot }: Pending, id: string): ComposerDr
   };
 }
 
-export function teachingDraftsForStorage({ workspace, pending }: Conversation): TeachingDrafts {
-  if (!pending.length) return workspace;
+function storedOptions({ preset, options }: Pick<Conversation, "preset" | "options">) {
+  return {
+    preset,
+    request: { modelId: options.model, effortId: options.effort, thinking: options.thinking,
+      toolIds: options.tools, responseStyleId: options.responseStyle },
+  };
+}
+
+export function teachingDraftsForStorage(room: Conversation): TeachingDrafts {
+  const { workspace, pending, parkedSettings } = room;
+  const settings = {
+    activeSettings: storedOptions(room),
+    parkedSettings: parkedSettings ? storedOptions(parkedSettings) : undefined,
+  };
+  if (!pending.length) return { ...workspace, ...settings };
   const drafts = { ...workspace.drafts };
   const recovered = { ...workspace.recovered };
   for (const item of pending) {
@@ -184,7 +202,7 @@ export function teachingDraftsForStorage({ workspace, pending }: Conversation): 
     drafts[id] = draftFromPending(item, id);
     recovered[id] = { preset: item.preset, request: intent.options };
   }
-  return { ...workspace, drafts, recovered };
+  return { ...workspace, ...settings, drafts, recovered };
 }
 
 export function submitToConversation(room: Conversation, intent: ComposerSubmitIntent, now: number): Conversation {

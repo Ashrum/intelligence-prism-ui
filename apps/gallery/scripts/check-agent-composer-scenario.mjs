@@ -18,6 +18,37 @@ function activate(control, method) {
   return control.click();
 }
 
+async function expectThinking(stage, pressed) {
+  const control = button(stage, "Thinking");
+  const pressedState = stage.locator('[data-slot="agent-thinking-toggle"][aria-pressed="' + pressed + '"]');
+  await visible(control.and(pressedState));
+}
+
+async function changeThinking(stage, pressed, method) {
+  await expectThinking(stage, !pressed);
+  await activate(button(stage, "Thinking"), method);
+  await expectThinking(stage, pressed);
+}
+
+async function above(before, after, message) {
+  await visible(before);
+  await visible(after);
+  const [upper, lower] = await Promise.all([before.boundingBox(), after.boundingBox()]);
+  assert.ok(upper && lower && upper.y + upper.height <= lower.y + 1, message);
+}
+
+async function readTeachingAttachment(page, trigger, filename, method) {
+  await activate(trigger, method);
+  const preview = page.getByRole("dialog", { name: filename, exact: true });
+  await visible(preview);
+  const original = preview.locator("pre");
+  await visible(original);
+  assert.equal(await original.textContent(), filePayload(filename).buffer.toString("utf8"));
+  await activate(button(preview, "关闭预览"), method);
+  await preview.waitFor({ state: "hidden" });
+  await visible(trigger.and(page.locator(":focus")));
+}
+
 export async function attachTeachingFiles(page, stage, files, method = "pointer") {
   const attach = button(stage, "添加附件");
   const sourceMenu = await attach.getAttribute("aria-haspopup") === "menu";
@@ -73,7 +104,8 @@ export async function closeTeachingSettings(page, settings) {
 }
 
 export async function waitForReadyMaterial(list, filename) {
-  const item = list.getByRole("listitem").filter({ has: label(list.page(), filename) });
+  const namedFile = list.page().getByTitle(filename, { exact: true }).or(label(list.page(), filename));
+  const item = list.getByRole("listitem").filter({ has: namedFile });
   await visible(label(item, "已就绪"));
 }
 
@@ -219,8 +251,19 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   for (const filename of [keepFile, removedFile]) await waitForReadyMaterial(materials, filename);
   assert.ok(await send.isEnabled(), "The two ready materials did not unblock submission");
   assert.equal(await materials.getByRole("listitem").count(), 2);
+  assert.equal(await materials.locator('[data-slot="attachment"][data-attachment-appearance="tile"]').count(), 2);
+  await above(materials, input, "Draft attachment tiles must sit above the editor");
+  for (const filename of [keepFile, removedFile]) {
+    const trigger = button(materials, "预览 " + filename);
+    assert.equal(await trigger.count(), 1);
+    await visible(label(trigger, ".txt"));
+  }
+  await readTeachingAttachment(page, button(materials, "预览 " + removedFile), removedFile, method);
+  await changeThinking(stage, false, method);
+  if (verifyCapabilities) await verifyNormalSettings(page, stage);
 
   await switchTo("教学备课", "teaching");
+  await expectThinking(stage, true);
   assert.equal(await input.innerText(), "");
   assert.equal(await materials.getByRole("listitem").count(), 0);
   assert.equal(await sent.count(), 0);
@@ -228,14 +271,17 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   await input.fill(draftB);
 
   await switchTo("项目材料", "project");
+  await expectThinking(stage, false);
   assert.equal(await input.innerText(), draftA);
   for (const filename of [keepFile, removedFile]) await waitForReadyMaterial(materials, filename);
   assert.equal(await materials.getByRole("listitem").count(), 2);
   await activate(button(materials, "移除 " + removedFile), method);
-  await label(materials, removedFile).waitFor({ state: "hidden" });
+  await button(materials, "预览 " + removedFile).waitFor({ state: "hidden" });
+  await button(materials, "移除 " + removedFile).waitFor({ state: "hidden" });
   await waitForReadyMaterial(materials, keepFile);
   assert.equal(await materials.getByRole("listitem").count(), 1);
   assert.equal(await input.innerText(), draftA);
+  await changeThinking(stage, true, method);
 
   if (hasTouch) await input.tap();
   else await input.focus();
@@ -249,9 +295,18 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   await visible(sent);
   assert.equal(await sent.count(), 1);
   assert.equal(await sent.getAttribute("data-attachment-count"), "1");
+  assert.equal(await sent.getAttribute("data-teaching-thinking"), "on");
   const finalBody = await label(sent, draftA + selectedText).innerText();
-  const sentFilename = await label(sent, keepFile).innerText();
-  assert.equal(await label(conversation, removedFile).count(), 0, "Removed material appears in the sent conversation");
+  const original = sent.filter({ has: label(page, finalBody) });
+  const sentAttachments = original.locator('[data-slot="message-attachments"]');
+  const sentTile = sentAttachments.locator('[data-slot="ai-attachment"][data-attachment-appearance="tile"]');
+  assert.equal(await sentTile.count(), 1);
+  assert.equal(await original.locator('[data-slot="ai-attachment"]').count(), 1, "A sent attachment was rendered twice");
+  await above(sentAttachments, original.locator('[data-slot="ai-message-body"]'), "Sent attachment tiles must sit above the message text");
+  const sentFilename = keepFile;
+  const sentPreview = button(sentTile, sentFilename);
+  await visible(label(sentPreview, ".txt"));
+  assert.equal(await button(conversation, removedFile).count(), 0, "Removed material appears in the sent conversation");
   assert.equal(await input.innerText(), "", "Accepted receipt left the original draft active");
   assert.equal(await materials.getByRole("listitem").count(), 0);
 
@@ -262,12 +317,16 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   await switchTo("项目材料", "project");
   assert.equal(await sent.count(), 1, "Returning to the project shows a duplicate submission");
   await visible(label(sent, finalBody));
-  await visible(label(sent, sentFilename));
+  await visible(button(sent.locator('[data-slot="message-attachments"]'), sentFilename));
   const sentCount = await sent.count();
   const capabilities = verifyCapabilities
     ? await verifyTeachingCapabilities(page, stage, { finalBody, input, send, sent, switchTo }) : undefined;
+  await readTeachingAttachment(page, sentPreview, sentFilename, method);
   return { method, usageAndEditor, draftA: finalBody, draftB, initiallyAttached: [keepFile, removedFile], removedFile,
-    sentMaterials: [sentFilename], sentCount, inputComposition: ime, draftClearedAfterReceipt: true, capabilities };
+    sentMaterials: [sentFilename], sentCount, inputComposition: ime, draftClearedAfterReceipt: true,
+    attachmentTiles: { draftAboveEditor: true, sentAboveMessage: true, previewBytesAndFocus: true, removal: true },
+    thinking: { currentSessionPreferenceSurvivedSwitch: true, otherSessionIndependent: true, sent: "on" },
+    capabilities };
 }
 
 async function addVersionedSource(page, stage, name) {
@@ -288,29 +347,51 @@ async function configureTool(page, stage, name, checked) {
 async function chooseModel(page, stage, model, effort, style) {
   const trigger = button(stage, "模型与回复设置");
   await trigger.click();
-  const choices = page.getByRole("radiogroup", { name: "模型", exact: true });
-  await choices.getByRole("radio", { name: model, exact: true }).click();
-  const adaptive = page.getByRole("switch", { name: "自适应思考", exact: true });
+  const panel = page.getByRole("dialog", { name: "模型与回复设置", exact: true });
+  const choices = panel.getByRole("radiogroup", { name: "模型", exact: true });
+  const selected = choices.getByRole("radio", { name: model, exact: true });
+  await selected.click();
+  await visible(panel);
+  assert.ok(await selected.isChecked());
+  const adaptive = panel.getByRole("switch", { name: "自适应思考", exact: true });
+  await visible(adaptive);
   if (await adaptive.isChecked()) await adaptive.click();
-  await page.getByRole("radiogroup", { name: "推理档位", exact: true }).getByRole("radio", { name: effort, exact: true }).click();
+  await panel.getByRole("radiogroup", { name: "推理档位", exact: true }).getByRole("radio", { name: effort, exact: true }).click();
+  await expectThinking(stage, true);
   await selectTeachingOption(page, page, "回答风格", style);
   await page.keyboard.press("Escape");
   await choices.waitFor({ state: "hidden" });
   await visible(trigger.and(page.locator(":focus")));
 }
 
-async function verifyRequestOptions(page, message, { model, effort, tools, style, labels }) {
+async function verifyNormalSettings(page, stage) {
+  const replySettings = button(stage, "模型与回复设置");
+  await replySettings.press("Enter");
+  const panel = page.getByRole("dialog", { name: "模型与回复设置", exact: true });
+  await visible(panel.getByRole("radiogroup", { name: "模型", exact: true }));
+  await visible(label(panel, "开启 Thinking 后可调节推理档位。"));
+  assert.equal(await panel.getByRole("switch", { name: "自适应思考", exact: true }).count(), 0);
+  assert.equal(await panel.getByRole("radiogroup", { name: "推理档位", exact: true }).count(), 0);
+  await page.keyboard.press("Escape");
+  await panel.waitFor({ state: "hidden" });
+}
+
+async function verifyRequestOptions(page, message, { model, thinking, effort, tools, style, labels }) {
   const snapshot = {
     model: await message.getAttribute("data-teaching-model"),
+    thinking: await message.getAttribute("data-teaching-thinking"),
     effort: await message.getAttribute("data-teaching-effort"),
     tools: await message.getAttribute("data-teaching-tools"),
     style: await message.getAttribute("data-teaching-response-style"),
   };
-  assert.deepEqual(snapshot, { model, effort, tools, style });
+  assert.deepEqual(snapshot, { model, thinking, effort, tools, style });
   const details = button(message, "发送详情");
   await details.press("Enter");
   const visibleSnapshot = page.getByRole("dialog", { name: "发送详情", exact: true });
   for (const name of labels) await visible(label(visibleSnapshot, name));
+  await visible(label(visibleSnapshot, "思考模式"));
+  await visible(label(visibleSnapshot, thinking === "on" ? "Thinking" : "普通"));
+  assert.equal(await label(visibleSnapshot, "推理档位").count(), thinking === "on" ? 1 : 0);
   await page.keyboard.press("Escape");
   await visibleSnapshot.waitFor({ state: "hidden" });
   await visible(details.and(page.locator(":focus")));
@@ -389,18 +470,24 @@ async function verifyTeachingCapabilities(page, stage, { finalBody, input, send,
   await button(stage, "返回下一稿").press("Enter");
 
   await chooseModel(page, stage, "基础演示", "快速", "简洁");
+  await changeThinking(stage, false, "keyboard");
   await configureTool(page, stage, "材料核对", true);
   await configureTool(page, stage, "拟定提纲", false);
   await input.fill(queuedText);
   await join.press("Enter");
-  await visible(label(queue, queuedText));
+  const queuedNormal = queue.getByRole("listitem").filter({ has: label(page, queuedText) });
+  await visible(queuedNormal);
+  assert.equal(await queuedNormal.getAttribute("data-teaching-thinking"), "off");
+  await changeThinking(stage, true, "keyboard");
 
   await switchTo("教学备课", "teaching");
+  await expectThinking(stage, true);
   assert.equal(await input.innerText(), draftB);
   assert.equal(await queue.count(), 0, "Project queue leaked into the teaching session");
   assert.ok(await send.isEnabled(), "Project generation blocked a different session");
   await send.press("Enter");
   await visible(label(sent, draftB));
+  assert.equal(await sent.getAttribute("data-teaching-thinking"), "on");
   assert.equal(await sent.count(), 1);
   assert.equal(await label(sent, queuedText).count(), 0);
 
@@ -411,12 +498,12 @@ async function verifyTeachingCapabilities(page, stage, { finalBody, input, send,
   assert.equal(await sent.count(), 2);
   assert.equal(await label(sent, cancelledText).count(), 0);
   const initial = await verifyRequestOptions(page, original, {
-    model: "analysis", effort: "deep", tools: "check-materials", style: "steps",
+    model: "analysis", thinking: "on", effort: "deep", tools: "check-materials", style: "steps",
     labels: ["分析演示", "深入", "材料核对", "分步", "1 份"],
   });
   const queued = await verifyRequestOptions(page, sent.filter({ has: label(page, queuedText) }), {
-    model: "basic", effort: "quick", tools: "outline", style: "concise",
-    labels: ["基础演示", "快速", "拟定提纲", "简洁", "0 份"],
+    model: "basic", thinking: "off", effort: null, tools: "outline", style: "concise",
+    labels: ["基础演示", "拟定提纲", "简洁", "0 份"],
   });
   await configureTool(page, stage, "拟定提纲", true);
   const domains = await verifyTeachingDomains(page, stage, { input, send, sent });
@@ -447,6 +534,7 @@ export async function verifyTeachingPersistence(page) {
   await attachTeachingFiles(page, stage, [filePayload(readyFile)], "keyboard");
   await waitForReadyMaterial(materials, readyFile);
   await browse("教学备课");
+  await changeThinking(stage, false, "keyboard");
   await input.fill(teachingDraft);
   await browse("项目材料");
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -482,12 +570,15 @@ export async function verifyTeachingPersistence(page) {
   await visible(restore);
 
   await browse("教学备课");
+  await expectThinking(stage, false);
   assert.equal(await input.innerText(), teachingDraft);
   assert.equal(await restore.count(), 0);
   assert.equal(await materials.getByRole("listitem").count(), 0);
   assert.equal(await sent.count(), 0);
   await browse("项目材料");
+  await expectThinking(stage, true);
   await restore.press("Enter");
+  await expectThinking(stage, true);
   assert.ok((await input.innerText()).startsWith(queuedDraft));
   await visible(label(input, recoveredReference));
   await visible(label(materials, recovered));

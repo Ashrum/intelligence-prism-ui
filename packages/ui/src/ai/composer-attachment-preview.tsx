@@ -2,6 +2,8 @@
 
 import { Eye } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { cn } from "../cn.js";
+import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from "../coss/dialog.js";
 import { Spinner } from "../coss/spinner.js";
@@ -25,6 +27,68 @@ function previewKind(file: File): PreviewKind {
 }
 
 type Resource = { file: File; url?: string; text?: string; failed?: boolean };
+
+export const attachmentTileClassName = "relative isolate flex min-h-30 w-30 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-colors hover:border-input focus-within:border-input motion-reduce:transition-none";
+export const attachmentTileTriggerClassName = "h-auto min-w-0 flex-1 justify-start rounded-[inherit] px-(--ole-spacing-8) py-(--ole-spacing-8) text-start whitespace-normal";
+
+// Adapted from Open Claude UI AttachmentCard (MIT): keep the opening of the filename and its visible extension.
+function splitAttachmentName(fileName: string, maxLength = 14) {
+  const dot = fileName.lastIndexOf(".");
+  const suffix = dot > 0 && dot < fileName.length - 1 ? fileName.slice(dot) : "";
+  const stem = Array.from(suffix ? fileName.slice(0, dot) : fileName);
+  const visibleLength = Math.max(4, maxLength - Array.from(suffix).length - 1);
+  return {
+    head: stem.length + Array.from(suffix).length <= maxLength ? stem.join("") : stem.slice(0, visibleLength).join("") + "…",
+    suffix,
+  };
+}
+
+function attachmentSize(bytes: number) {
+  const unit = bytes < 1024 ? [1, "B"] as const
+    : bytes < 1024 * 1024 ? [1024, "KiB"] as const : [1024 * 1024, "MiB"] as const;
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(bytes / unit[0])} ${unit[1]}`;
+}
+
+export function AttachmentTileContents({ name, file, detail, describedBy }: {
+  name: string;
+  file?: File;
+  detail?: string;
+  describedBy?: string;
+}) {
+  const [thumbnail, setThumbnail] = useState<{ file: File; url: string }>();
+  useEffect(() => {
+    if (!file || previewKind(file) !== "image") return;
+    try {
+      const url = URL.createObjectURL(file);
+      setThumbnail({ file, url });
+      return () => URL.revokeObjectURL(url);
+    } catch {
+      return;
+    }
+  }, [file]);
+  const url = thumbnail?.file === file ? thumbnail?.url : undefined;
+  const { head, suffix } = splitAttachmentName(name);
+  const type = suffix ? suffix.slice(1, 5).toUpperCase() : "FILE";
+  const size = file ? attachmentSize(file.size) : undefined;
+  const metadata = [size, size !== detail ? detail : undefined].filter(Boolean).join(" · ");
+  return <span data-slot="attachment-tile-content" className="flex min-w-0 flex-1 flex-col justify-between gap-(--ole-spacing-8)">
+    <span className="relative block min-h-6">
+      {url && <img src={url} alt="" data-slot="attachment-thumbnail" className="block h-12 w-full rounded-md object-cover"
+        onError={() => setThumbnail(undefined)} />}
+      <Badge variant={url ? "outline" : "secondary"} size="sm"
+        className={cn("font-mono", url && "absolute start-1 top-1")} aria-hidden="true">{type}</Badge>
+    </span>
+    <span className="block min-w-0">
+      <span className="sr-only">{name}</span>
+      <span className="flex min-w-0 text-xs" title={file ? undefined : name} aria-hidden="true">
+        <span className="truncate">{head}</span>
+        {suffix && <span className="max-w-1/2 shrink-0 truncate">{suffix}</span>}
+      </span>
+      {metadata && <span id={describedBy} className="block min-w-0 truncate text-xs text-muted-foreground tabular-nums"
+        title={metadata}>{metadata}</span>}
+    </span>
+  </span>;
+}
 
 function AttachmentPreviewContent({ file, name, close }: {
   file: File;

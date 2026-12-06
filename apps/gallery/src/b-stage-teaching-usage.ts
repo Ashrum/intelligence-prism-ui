@@ -57,9 +57,11 @@ function contextBreakdown(
   content: PromptContent, history: HistoryContext, preset: AgentComposerPreset, options: InputOptions,
 ) {
   const toolNames = composerTools.filter(({ id }) => options.tools.includes(id)).map(({ label }) => label);
-  const effortLabel = teachingModels[options.model].efforts.find(({ id }) => id === options.effort)?.label ?? "";
+  const effortLabel = options.thinking
+    ? teachingModels[options.model].efforts.find(({ id }) => id === options.effort)?.label
+    : undefined;
   const responseStyle = options.responseStyle === "steps" ? "分步回答" : "简洁回答";
-  const setup = estimateTokens([composerScenes[preset], effortLabel, responseStyle, ...toolNames].join(" "));
+  const setup = estimateTokens([composerScenes[preset], effortLabel, responseStyle, ...toolNames].filter(Boolean).join(" "));
   const conversation = estimateTeachingHistory(history);
   const draft = content.parts.reduce((total, part) =>
     total + (part.type === "text" ? estimateTokens(part.text) : 0), 0);

@@ -47,6 +47,8 @@ export interface ComposerSubmissionIdentity {
 
 export interface ComposerRequestOptions {
   readonly modelId?: string;
+  /** Explicit Thinking request for hosts that offer this mode. */
+  readonly thinking?: boolean;
   readonly effortId?: string;
   readonly toolIds?: readonly string[];
   readonly responseStyleId?: string;

@@ -30,12 +30,14 @@ export interface MessageProps extends ComponentProps<"article"> {
   align?: "start" | "end";
   author?: ReactNode;
   avatar?: ReactNode;
+  /** Materials belonging to this message, rendered before the text bubble. */
+  attachments?: ReactNode;
   footer?: ReactNode;
   /** Appears after the existing footer content in the message's focus order. */
   messageActions?: ReactNode;
 }
 
-export function Message({ align = "start", author, avatar, footer, messageActions, children, className, ...props }: MessageProps) {
+export function Message({ align = "start", author, avatar, attachments, footer, messageActions, children, className, ...props }: MessageProps) {
   const hasActions = messageActions != null && typeof messageActions !== "boolean";
   return (
     <article data-slot="ai-message" data-align={align} className={cn(
@@ -45,9 +47,10 @@ export function Message({ align = "start", author, avatar, footer, messageAction
       {avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end">
         {author && <header className="min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground">{author}</header>}
-        <div data-slot="ai-message-body" className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">
+        {attachments}
+        {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">
           {children}
-        </div>
+        </div>}
         {footer || hasActions
           ? <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>
           : footer}

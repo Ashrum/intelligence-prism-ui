@@ -1,13 +1,15 @@
 "use client";
 
 import { FileIcon, Maximize2, Minimize2, SquareTerminal, X } from "lucide-react";
-import { useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactElement, type ReactNode, type Ref } from "react";
+import { useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Kbd } from "../coss/kbd.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
-import { ComposerAttachmentPreview } from "./composer-attachment-preview.js";
+import {
+  AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName, ComposerAttachmentPreview,
+} from "./composer-attachment-preview.js";
 import { AiStateChip } from "./presentation.js";
 import {
   Composer as CossComposer, ComposerActions, ComposerInput, ComposerItem,
@@ -101,6 +103,8 @@ export interface ComposerProps {
   renderSubmit?: ComponentProps<typeof ComposerSubmit>["render"];
   submitContent?: ReactNode;
   pasteAsFileThreshold?: number;
+  /** Use attachment tiles above the editor and the conversation input surface. */
+  appearance?: "conversation";
   maxInputHeight?: string | number;
   onEscape?: () => void;
   portalReady?: boolean;
@@ -125,6 +129,7 @@ interface ComposerSurfaceProps extends ComposerProps {
   renderSelectedTools?: ReactNode;
   renderTrailingTools?: ReactNode;
   renderSubmissionTools?: ReactNode;
+  renderUsageTool?: ReactNode;
   renderContentSources?: (label: string, disabled: boolean, picker?: FileUploadPicker) => ReactElement;
   requestOptions?: ComposerRequestOptions;
   isSubmissionPending?: (draft: ComposerDraft) => boolean;
@@ -138,8 +143,8 @@ export function ComposerSurface({
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
-  renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
-  pasteAsFileThreshold, maxInputHeight, onEscape, renderSubmit, submitContent,
+  renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderUsageTool, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
+  pasteAsFileThreshold, appearance, maxInputHeight, onEscape, renderSubmit, submitContent,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
   const showInternalFeedback = submissionFeedback === "internal";
@@ -301,20 +306,106 @@ export function ComposerSurface({
   const retryableIds = () => Array.from(new Set(draft.attachments.flatMap(({ id, status, error }) =>
     status === "failed" && error?.retryable === true ? [id] : [])));
   const canChange = !disabled && !readOnly;
-  const maxHeight = typeof maxInputHeight === "number" ? `${maxInputHeight}px` : maxInputHeight;
+  const tileAttachments = appearance === "conversation";
+  const inputHeight = maxInputHeight ?? (tileAttachments ? 384 : undefined);
+  const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
   const send = <ComposerSubmit aria-label={submitContent === undefined ? undefined : copy.send}
     render={renderSubmit ?? <Button variant={submitVariant} size="sm" className="ms-auto" />}>{submitContent ?? copy.send}</ComposerSubmit>;
+  const hasTrailingActions = renderTrailingTools != null || renderSubmissionTools != null || renderUsageTool != null;
   const textOnlySend = allowTextOnlySubmit && failedAttachments && <TextOnlySubmit disabled={Boolean(!canChange || blocked || !hasText)}
     description={textOnlyDescription} onClick={() => void submit({ mode: "text-only" })}>{copy.textOnly}</TextOnlySubmit>;
+
+  function removeFile(id: string, button: HTMLButtonElement) {
+    const row = button.closest("li");
+    const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
+    const nextFocus = neighbor?.querySelector<HTMLButtonElement>("button:not(:disabled)")
+      ?? button.form?.querySelector<HTMLElement>('[data-slot="composer-input"]');
+    nextFocus?.focus();
+    onRemoveAttachment?.(id);
+  }
+
+  // Adapted from Open Claude UI ChatComposer (MIT), where pending attachments sit ahead of the editor.
+  const attachments = draft.attachments.length > 0 && (renderAttachments ? renderAttachments(draft.attachments) : (
+    <ul data-slot="composer-attachments" aria-label={copy.attachments} className={cn(
+      "min-h-0 min-w-0 overflow-y-auto overscroll-contain",
+      tileAttachments ? "flex max-h-[min(18rem,36dvh)] flex-wrap items-start gap-(--ole-spacing-8) px-1 py-1"
+        : "grid max-h-[min(12rem,22dvh)] grid-cols-1 gap-(--ole-spacing-4)",
+    )} role="list">
+      {draft.attachments.map((attachment) => {
+        const { id, name, status, error, meta } = attachment;
+        const file = getAttachmentPreviewFile?.(attachment);
+        const failed = status === "failed";
+        const retry = failed && error?.retryable === true && onRetryAttachment;
+        const replace = failed && onReplaceAttachment;
+        const useTile = tileAttachments && !failed;
+        const remove = onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
+          className={cn("pointer-coarse:min-h-11 pointer-coarse:min-w-11", useTile && "absolute end-1 top-1 z-10 rounded-full bg-card")}
+          aria-label={copy.removeAttachment(name)} disabled={!canChange}
+          onClick={(event: MouseEvent<HTMLButtonElement>) => removeFile(id, event.currentTarget)}>
+          <X aria-hidden="true" />
+        </Button>;
+        if (useTile) {
+          const tile = <AttachmentTileContents name={name} file={file} detail={meta} />;
+          return <li key={id} data-slot="attachment" data-attachment-appearance="tile" className={attachmentTileClassName}>
+            {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
+              renderTrigger={<Button type="button" variant="ghost" size="sm" className={attachmentTileTriggerClassName} />}>
+              {tile}
+            </ComposerAttachmentPreview> : <div className="flex flex-1 flex-col p-(--ole-spacing-8)">{tile}</div>}
+            {remove}
+            <AiStateChip className="mb-(--ole-spacing-8) ms-(--ole-spacing-8) self-start" size="sm"
+              tone={status === "ready" ? "success" : "neutral"}>{copy[status]}</AiStateChip>
+          </li>;
+        }
+        return <li key={id} data-slot="attachment" className={cn(
+          "flex min-w-0 items-center rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)",
+          failed ? "flex-wrap gap-(--ole-spacing-8)" : "gap-(--ole-spacing-4)",
+          tileAttachments && "w-full",
+        )}>
+          <div data-slot="composer-attachment-body" className={cn(
+            "flex min-w-0 items-start",
+            failed ? "flex-[1_1_10rem] gap-(--ole-spacing-8)" : "flex-1 gap-(--ole-spacing-4)",
+          )}>
+            <FileIcon className={cn("size-4 shrink-0 text-muted-foreground", !failed && "max-[24rem]:hidden")} aria-hidden="true" />
+            <div className="min-w-0 flex-1 wrap-anywhere text-sm">
+              <span>{name}</span>
+              {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
+              {failed && error?.message && <p className="text-xs text-destructive-foreground">{error.message}</p>}
+            </div>
+          </div>
+          <AiStateChip tone={failed ? "error" : status === "ready" ? "success" : "neutral"}>
+            {copy[status]}
+          </AiStateChip>
+          {(retry || replace || file || onRemoveAttachment) &&
+            <div data-slot="composer-attachment-actions" className={cn(
+              "ms-auto flex max-w-full shrink-0 items-center justify-end",
+              failed ? "flex-wrap gap-(--ole-spacing-8)" : "gap-(--ole-spacing-2)",
+            )}>
+              {retry && <Button type="button" variant="outline" size="xs" aria-label={copy.retryAttachment(name)} disabled={!canChange}
+                onClick={() => retry(id)}>重试</Button>}
+              {replace && <Button type="button" variant="outline" size="xs" aria-label={copy.replaceAttachment(name)}
+                disabled={!canChange} onClick={() => {
+                  replacementId.current = id;
+                  replacementInput.current?.click();
+                }}>替换</Button>}
+              {file && <ComposerAttachmentPreview file={file} name={name}
+                label={copy.previewAttachment(name)} disabled={disabled} />}
+              {remove}
+            </div>}
+        </li>;
+      })}
+    </ul>
+  ));
 
   return (
     <CossComposer
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
+        tileAttachments && "border-border shadow-(--ole-shadow-tooltip) transition-shadow hover:border-input hover:shadow-(--ole-shadow-sticky-bar) focus-within:border-ring focus-within:shadow-(--ole-shadow-menu) motion-reduce:transition-none [--composer-radius:var(--ole-radius-floating)] sm:[--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))]",
         expandableEditor && "group/composer data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         className,
       )}
+      data-composer-appearance={appearance}
       data-draft-expanded={draftExpanded ? "" : undefined}
       style={maxHeight ? { "--composer-max-height": maxHeight } as CSSProperties : undefined}
       value={editorValue}
@@ -355,10 +446,11 @@ export function ComposerSurface({
         if (canChange) addFiles(files);
       }}
     >
+      {tileAttachments && attachments}
       <ComposerInput
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
-        className="px-0"
+        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12")}
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
         placeholder={copy.placeholder}
@@ -407,62 +499,7 @@ export function ComposerSurface({
             : <ComposerItem key={item.id} value={item} className="wrap-anywhere">{item.label}</ComposerItem>}
         </ComposerList>
       </ComposerPopup>}
-      {draft.attachments.length > 0 && (renderAttachments ? renderAttachments(draft.attachments) : (
-        <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 min-w-0 grid-cols-1 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain" role="list">
-          {draft.attachments.map((attachment) => {
-            const { id, name, status, error, meta } = attachment;
-            const file = getAttachmentPreviewFile?.(attachment);
-            const failed = status === "failed";
-            const retry = failed && error?.retryable === true && onRetryAttachment;
-            const replace = failed && onReplaceAttachment;
-            return <li key={id} data-slot="attachment" className={cn(
-              "flex min-w-0 items-center rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)",
-              failed ? "flex-wrap gap-(--ole-spacing-8)" : "gap-(--ole-spacing-4)",
-            )}>
-              <div data-slot="composer-attachment-body" className={cn(
-                "flex min-w-0 items-start",
-                failed ? "flex-[1_1_10rem] gap-(--ole-spacing-8)" : "flex-1 gap-(--ole-spacing-4)",
-              )}>
-                <FileIcon className={cn("size-4 shrink-0 text-muted-foreground", !failed && "max-[24rem]:hidden")} aria-hidden="true" />
-                <div className="min-w-0 flex-1 wrap-anywhere text-sm">
-                  <span>{name}</span>
-                  {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
-                  {failed && error?.message && <p className="text-xs text-destructive-foreground">{error.message}</p>}
-                </div>
-              </div>
-              <AiStateChip tone={failed ? "error" : status === "ready" ? "success" : "neutral"}>
-                {copy[status]}
-              </AiStateChip>
-              {(retry || replace || file || onRemoveAttachment) &&
-                <div data-slot="composer-attachment-actions" className={cn(
-                  "ms-auto flex max-w-full shrink-0 items-center justify-end",
-                  failed ? "flex-wrap gap-(--ole-spacing-8)" : "gap-(--ole-spacing-2)",
-                )}>
-                  {retry && <Button type="button" variant="outline" size="xs" aria-label={copy.retryAttachment(name)} disabled={!canChange}
-                    onClick={() => retry(id)}>重试</Button>}
-                  {replace && <Button type="button" variant="outline" size="xs" aria-label={copy.replaceAttachment(name)}
-                    disabled={!canChange} onClick={() => {
-                      replacementId.current = id;
-                      replacementInput.current?.click();
-                    }}>替换</Button>}
-                  {file && <ComposerAttachmentPreview file={file} name={name}
-                    label={copy.previewAttachment(name)} disabled={disabled} />}
-                  {onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                    aria-label={copy.removeAttachment(name)} disabled={disabled || readOnly} onClick={(event) => {
-                      const row = event.currentTarget.closest("li");
-                      const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
-                      const nextFocus = neighbor?.querySelector<HTMLButtonElement>("button")
-                        ?? event.currentTarget.form?.querySelector<HTMLElement>('[data-slot="composer-input"]');
-                      nextFocus?.focus();
-                      onRemoveAttachment(id);
-                    }}>
-                    <X aria-hidden="true" />
-                  </Button>}
-                </div>}
-            </li>;
-          })}
-        </ul>
-      ))}
+      {!tileAttachments && attachments}
       {onReplaceAttachment && !renderAttachments && <input ref={replacementInput} type="file" accept={accept} hidden
         onChange={(event) => {
           const id = replacementId.current;
@@ -483,9 +520,9 @@ export function ComposerSurface({
       </p>}
       {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)",
-        (generationControls != null || renderTools != null || renderTrailingTools != null
-          || renderSubmissionTools != null || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
-        (renderTrailingTools != null || renderSubmissionTools != null) && "@container/agent-actions")}>
+        (generationControls != null || renderTools != null || hasTrailingActions
+          || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
+        hasTrailingActions && "@container/agent-actions")}>
         {onAddFiles ? <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
           label={copy.addFiles} disabled={!canChange} onValueChange={onAddFiles} onReject={onRejectFiles}
           renderPicker={renderContentSources ? (picker) => renderContentSources(copy.addFiles, !canChange, picker) : undefined} />
@@ -495,9 +532,11 @@ export function ComposerSurface({
           disabled={!canChange} onClick={() => {
             for (const id of retryableIds()) onRetryAttachment(id);
           }}>{copy.retryAttachments}</Button>}
-        {renderTrailingTools || renderSubmissionTools ? <>
+        {hasTrailingActions ? <>
           {textOnlySend}
-          <div className="ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8) @max-sm/agent-actions:gap-(--ole-spacing-4)">
+          {renderUsageTool && <div className="ms-auto @max-sm/agent-actions:ms-0">{renderUsageTool}</div>}
+          <div className={cn("flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)",
+            "@max-sm/agent-actions:gap-(--ole-spacing-4)", renderUsageTool ? "@max-sm/agent-actions:ms-auto" : "ms-auto")}>
             {renderTrailingTools}{generationControls}
             {renderSubmissionTools ? <div className="ms-auto flex shrink-0 items-center gap-(--ole-spacing-8) @max-sm/agent-actions:gap-(--ole-spacing-4)">
               {renderSubmissionTools}{send}

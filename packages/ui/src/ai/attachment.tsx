@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from "react";
 import { Button } from "../coss/button.js";
-import { ComposerAttachmentPreview } from "./composer-attachment-preview.js";
+import {
+  AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName, ComposerAttachmentPreview,
+} from "./composer-attachment-preview.js";
 
 // OLE's sent-message preview intent, composed with the existing COSS Button (MIT).
 export interface AttachmentIdentity {
@@ -14,10 +16,11 @@ interface ReadableAttachment {
   identity: AttachmentIdentity;
   name: string;
   versionLabel?: string;
+  appearance?: "tile";
 }
 
 export type AttachmentProps =
-  | { state: "unavailable" }
+  | { state: "unavailable"; appearance?: "tile" }
   | (ReadableAttachment & { state: "preview-unavailable" })
   | (ReadableAttachment & {
       state: "available";
@@ -44,9 +47,16 @@ export interface LocalAttachmentPreviewProps extends ReadableAttachment {
   file: File;
 }
 
-export function LocalAttachmentPreview({ file, name, identity, versionLabel }: LocalAttachmentPreviewProps) {
+export function LocalAttachmentPreview({ file, name, identity, versionLabel, appearance }: LocalAttachmentPreviewProps) {
   const versionId = useId();
-  return <AttachmentFrame versionId={versionId} version={versionLabel ?? identity.version}>
+  const version = versionLabel ?? identity.version;
+  if (appearance === "tile") return <span data-slot="ai-attachment" data-attachment-appearance="tile" className={attachmentTileClassName}>
+    <ComposerAttachmentPreview file={file} name={name} label={name} describedBy={versionId}
+      renderTrigger={<Button type="button" variant="ghost" size="sm" className={attachmentTileTriggerClassName} />}>
+      <AttachmentTileContents name={name} file={file} detail={version} describedBy={versionId} />
+    </ComposerAttachmentPreview>
+  </span>;
+  return <AttachmentFrame versionId={versionId} version={version}>
     <ComposerAttachmentPreview file={file} name={name} label={name} describedBy={versionId}
       renderTrigger={<Button type="button" variant="link" size="sm" className={attachmentNameClass} />}>
       {name}
@@ -57,7 +67,19 @@ export function LocalAttachmentPreview({ file, name, identity, versionLabel }: L
 export function Attachment(props: AttachmentProps) {
   const versionId = useId();
   if (props.state === "unavailable") {
+    if (props.appearance === "tile") return <span data-slot="ai-attachment" data-attachment-appearance="tile"
+      className={attachmentTileClassName + " justify-end p-(--ole-spacing-8) text-xs text-muted-foreground"}>附件不可用</span>;
     return <span data-slot="ai-attachment" className="text-sm text-muted-foreground">附件不可用</span>;
+  }
+  if (props.appearance === "tile") {
+    const version = props.versionLabel ?? props.identity.version;
+    const tile = <AttachmentTileContents name={props.name} detail={version} describedBy={versionId} />;
+    return <span data-slot="ai-attachment" data-attachment-appearance="tile" className={attachmentTileClassName}>
+      {props.state === "available" ? <Button type="button" variant="ghost" size="sm"
+        aria-label={props.name} aria-describedby={versionId} className={attachmentTileTriggerClassName}
+        onClick={(event) => props.onPreview(props.identity, event.currentTarget)}>{tile}</Button>
+        : <span className="flex flex-1 flex-col p-(--ole-spacing-8)">{tile}<span className="mt-(--ole-spacing-4) text-xs text-muted-foreground">暂不可预览</span></span>}
+    </span>;
   }
   return <AttachmentFrame versionId={versionId} version={props.versionLabel ?? props.identity.version}
     unavailable={props.state === "preview-unavailable"}>

@@ -14,6 +14,8 @@ export type TeachingSession = keyof typeof teachingSessions;
 export type TeachingDrafts = {
   activeDraft: string;
   parkedDraft?: string;
+  activeSettings?: RecoveredOptions;
+  parkedSettings?: RecoveredOptions;
   drafts: Record<string, ComposerDraft>;
   recovered?: Record<string, RecoveredOptions>;
 };
@@ -64,7 +66,9 @@ function restoreConversation(session: TeachingSession, stored: StoredSession): T
   drafts.next ??= newTeachingDraft(session, "next");
   const activeDraft = Object.hasOwn(drafts, stored.activeDraft) ? stored.activeDraft : "next";
   const parkedDraft = stored.parkedDraft && Object.hasOwn(drafts, stored.parkedDraft) ? stored.parkedDraft : undefined;
-  return { activeDraft, parkedDraft, drafts, recovered: stored.recovered };
+  return { activeDraft, parkedDraft, drafts, recovered: stored.recovered,
+    activeSettings: activeDraft === stored.activeDraft ? stored.activeSettings : undefined,
+    parkedSettings: parkedDraft ? stored.parkedSettings : undefined };
 }
 
 export function readTeachingStageDrafts() {
@@ -81,8 +85,8 @@ export function readTeachingStageDrafts() {
 }
 
 export function writeTeachingStageDrafts(session: TeachingSession, project: TeachingDrafts, teaching: TeachingDrafts) {
-  function snapshot({ activeDraft, parkedDraft, drafts, recovered }: TeachingDrafts): StoredSession {
-    return { activeDraft, parkedDraft, recovered, drafts: Object.fromEntries(
+  function snapshot({ activeDraft, parkedDraft, activeSettings, parkedSettings, drafts, recovered }: TeachingDrafts): StoredSession {
+    return { activeDraft, parkedDraft, activeSettings, parkedSettings, recovered, drafts: Object.fromEntries(
       Object.entries(drafts).map(([id, { revision, parts, attachments }]) => [id, { revision, parts, attachments }]),
     ) };
   }

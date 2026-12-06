@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ChevronDown, Mic, Plus, Square, Wrench, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Lightbulb, Mic, Plus, Square, Wrench, X } from "lucide-react";
 import { useId, useRef, type ReactNode, type Ref } from "react";
 import type { FileUploadPicker } from "../particles/file-upload.js";
 import { cn } from "../cn.js";
@@ -15,6 +15,7 @@ import { Radio, RadioGroup } from "../coss/radio-group.js";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../coss/select.js";
 import { Spinner } from "../coss/spinner.js";
 import { Switch } from "../coss/switch.js";
+import { Toggle } from "../coss/toggle.js";
 import { AgentComposerUsageSummary, type AgentComposerUsage } from "./agent-composer-usage.js";
 import type { ComposerRequestOptions } from "./draft.js";
 
@@ -28,6 +29,8 @@ export interface AgentComposerModel extends AgentComposerOption {
   description?: string;
   efforts?: readonly (AgentComposerOption & { description?: string })[];
   defaultEffort?: string;
+  /** Whether this model accepts the separate Thinking mode. */
+  supportsThinking?: boolean;
   /** An existing effort ID that delegates the effort decision to the host. */
   autoEffortId?: string;
 }
@@ -53,6 +56,8 @@ export type AgentComposerVoiceControl =
 export interface AgentComposerControls {
   /** Optionally synchronize the model/settings popover with a host command. */
   replySettings?: { open: boolean; onOpenChange: (open: boolean) => void };
+  /** The session-level Thinking preference, applied only to models that support it. */
+  thinking?: { value: boolean; onChange: (enabled: boolean) => void };
   model?: {
     options: readonly AgentComposerModel[];
     value: string;
@@ -330,8 +335,8 @@ function EffortChoices({ settings, disabled, lastFixed }: {
   return <div className="grid gap-(--ole-spacing-4) border-t border-border pt-(--ole-spacing-12)">
     {auto && firstFixed
       ? <Label htmlFor={adaptiveLabelId} className="min-h-(--ole-control-height-sm) justify-between text-sm">
-        <span>自适应思考</span>
-        <Switch id={adaptiveLabelId} aria-label="自适应思考" checked={isAdaptive} disabled={disabled}
+        <span id={`${adaptiveLabelId}-caption`}>自适应思考</span>
+        <Switch id={adaptiveLabelId} aria-labelledby={`${adaptiveLabelId}-caption`} checked={isAdaptive} disabled={disabled}
           onCheckedChange={(checked) => setEffort(checked ? auto.id : firstFixed.id)} />
       </Label>
       : <p className="text-sm font-medium">思考强度</p>}
@@ -343,8 +348,9 @@ function EffortChoices({ settings, disabled, lastFixed }: {
   </div>;
 }
 
-function ReplySettings({ selection, disabled, config, usageLink, children }: {
+function ReplySettings({ selection, thinking, disabled, config, usageLink, children }: {
   selection?: ModelSettings;
+  thinking?: boolean;
   disabled: boolean;
   config?: AgentComposerControls["replySettings"];
   usageLink?: { usage: AgentComposerUsage; open: () => void };
@@ -358,7 +364,8 @@ function ReplySettings({ selection, disabled, config, usageLink, children }: {
   const showUsage = useRef(false);
   const lastFixed = useRef(new Map<string, string>());
   const modelLabel = selection?.model.label;
-  const effortLabel = selection?.model.efforts?.find(({ id: effortId }) => effortId === selection.effort)?.label;
+  const effortLabel = thinking === false ? undefined
+    : selection?.model.efforts?.find(({ id: effortId }) => effortId === selection.effort)?.label;
   const currentSelection = [modelLabel, effortLabel].filter(Boolean).join(" · ");
   return <Popover open={config?.open} triggerId={config ? id : undefined}
     onOpenChange={(open, { reason }) => {
@@ -391,7 +398,10 @@ function ReplySettings({ selection, disabled, config, usageLink, children }: {
       <div className="mt-(--ole-spacing-8) grid min-w-0 gap-(--ole-spacing-12) text-sm">
         {selection && <>
           <ModelChoices settings={selection} disabled={disabled} selectedRef={selected} />
-          <EffortChoices settings={selection} disabled={disabled} lastFixed={lastFixed.current} />
+          {thinking !== false ? <EffortChoices settings={selection} disabled={disabled} lastFixed={lastFixed.current} />
+            : selection.model.supportsThinking && selection.model.efforts?.length
+              ? <p className="text-xs text-muted-foreground">开启 Thinking 后可调节推理档位。</p>
+              : null}
         </>}
         {children}
         {usageLink && <>
@@ -415,6 +425,9 @@ export function configureAgentComposerControls(
   const modelConfig = controls?.model;
   const model = modelConfig?.options.find(({ id }) => id === modelConfig.value) ?? modelConfig?.options[0];
   const effort = model && selectEffort(model, modelConfig?.effort);
+  const thinkingConfig = controls?.thinking;
+  const thinkingSupported = model?.supportsThinking === true;
+  const thinking = thinkingConfig && (thinkingSupported && thinkingConfig.value);
   const tools = controls?.tools?.options.length ? controls.tools : undefined;
   const toolIds = tools && [...new Set(tools.value)].filter((id) =>
     tools.options.some((tool) => tool.id === id && !tool.unavailableReason));
@@ -427,24 +440,33 @@ export function configureAgentComposerControls(
 
   const selection: ComposerRequestOptions | undefined = model || tools || style ? {
     ...(model ? { modelId: model.id } : {}),
-    ...(effort !== undefined ? { effortId: effort } : {}),
+    ...(thinking !== undefined ? { thinking } : {}),
+    ...(thinking !== false && effort !== undefined ? { effortId: effort } : {}),
     ...(toolIds ? { toolIds } : {}),
     ...(style ? { responseStyleId: style.id } : {}),
   } : undefined;
 
   const modelSettings = modelConfig && model ? { config: modelConfig, model, effort } : undefined;
   const settings = model || style || usage ?
-    <ReplySettings selection={modelSettings} disabled={disabled} config={controls?.replySettings} usageLink={usageLink}>
+    <ReplySettings selection={modelSettings} thinking={thinking}
+      disabled={disabled} config={controls?.replySettings} usageLink={usageLink}>
       {styleConfig && style && <Choice label="回答风格" options={styleConfig.options} value={style.id}
         disabled={disabled} onChange={styleConfig.onChange} />}
       {usage && !usageLink && <Usage {...usage} />}
     </ReplySettings> : undefined;
 
+  const thinkingToggle = thinkingConfig && thinkingSupported ? <Toggle type="button" size="sm" aria-label="Thinking"
+    data-slot="agent-thinking-toggle" pressed={thinking} disabled={disabled} onPressedChange={thinkingConfig.onChange}
+    className="@max-sm/agent-actions:gap-(--ole-spacing-4) @max-sm/agent-actions:px-(--ole-spacing-4)">
+    <Lightbulb aria-hidden="true" className="@max-[300px]/agent-actions:hidden" />Thinking
+  </Toggle> : undefined;
   return {
     selection,
     toolbar: tools && toolIds ? <ToolMenu config={tools} active={toolIds} disabled={disabled} /> : undefined,
     selectedTools: tools && toolIds?.length ? <SelectedTools config={tools} active={toolIds} disabled={disabled} /> : undefined,
-    trailingTools: settings,
+    trailingTools: thinkingToggle
+      ? <div className="flex min-w-0 max-w-full items-center gap-(--ole-spacing-4)">{settings}{thinkingToggle}</div>
+      : settings,
     submissionTools: voice ? <VoiceActions voice={voice} disabled={disabled} /> : undefined,
   };
 }

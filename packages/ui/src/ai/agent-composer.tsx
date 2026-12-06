@@ -193,9 +193,8 @@ export function AgentComposer({
     renderContentSources={sources ? (label, disabled, picker) =>
       <AgentComposerSourceMenu config={sources} label={label} disabled={disabled} picker={picker} /> : undefined}
     renderTools={toolbar ? <>{toolbar}{customTools}</> : customTools}
-    renderSubmissionTools={submissionTools} renderTrailingTools={usage
-      ? <><AgentComposerUsagePopover usage={usage} triggerId={usageTriggerId} handle={usagePopover} />{trailingTools}</>
-      : trailingTools} />;
+    renderSubmissionTools={submissionTools} renderTrailingTools={trailingTools}
+    renderUsageTool={usage && <AgentComposerUsagePopover usage={usage} triggerId={usageTriggerId} handle={usagePopover} />} />;
 }
 
 type PresetComposerProps = Omit<AgentComposerProps, keyof AgentComposerDraftProps | "preset"> & AgentComposerDraftProps;
