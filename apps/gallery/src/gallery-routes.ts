@@ -1,4 +1,4 @@
-import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
 
 type LockedAsset = {
@@ -177,7 +177,7 @@ export function overviewCategoryUrl(current: URL, category: string) {
   return target;
 }
 
-export const goldenSpecimenId = "ai-teaching-input";
+export const goldenSpecimenId = teachingInputSpecimenId;
 const entriesByCanonicalId = new Map(galleryEntries.map((entry) => [entry.canonicalId, entry]));
 const entriesByLegacyHref = new Map(galleryEntries.map((entry) => [entry.legacyHref, entry]));
 const entriesByFlowAnchor = new Map(galleryEntries.map((entry) => [entry.flowAnchor, entry]));
@@ -314,7 +314,7 @@ export type GalleryRoute =
   | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-contract" }
-  | { kind: "stage"; entry: GalleryEntry; embedded: boolean }
+  | { kind: "stage"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "preview"; entry: GalleryEntry }
   | { kind: "missing"; id: string };
 
@@ -348,9 +348,9 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     // pilot preview opens the new canvas. The legacy iframe hosts retain Pack E.
     if (entry && id === agentEvidenceSpecimenId) {
       const legacyEmbed = legacyFlow || (embedded && embeddedHost === "library");
-      return !legacyEmbed && isStageSpecimen(id, url) ? { kind: "stage", entry, embedded } : standaloneRoute(entry, !embedded, embedded);
+      return !legacyEmbed && isStageSpecimen(id, url) ? { kind: "stage", entry, preview: !embedded, embedded } : standaloneRoute(entry, !embedded, embedded);
     }
-    if (entry && isStageId(id) && !legacyFlow && !originalPreview) return { kind: "stage", entry, embedded };
+    if (entry && isStageId(id) && !legacyFlow && !originalPreview) return { kind: "stage", entry, preview: !embedded, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
     return { kind: "missing", id: id || rawId };
   }
@@ -362,7 +362,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (entry) {
     if (entry.canonicalId !== agentEvidenceSpecimenId && !isTeachingLayout(entry.canonicalId) &&
       isStageId(entry.canonicalId) && hasStageOptions(entry.canonicalId, url)) {
-      return { kind: "stage", entry, embedded: false };
+      return { kind: "stage", entry, preview: false, embedded: false };
     }
     return standaloneRoute(entry, false, false);
   }

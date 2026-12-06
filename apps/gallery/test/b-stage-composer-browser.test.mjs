@@ -6,6 +6,7 @@ import { after, before, test } from "node:test";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { closeTeachingSettings, openTeachingSettings, selectTeachingOption } from "../scripts/check-agent-composer-scenario.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -70,8 +71,22 @@ async function fixture(page, mode) {
 }
 
 async function teaching(page, mode) {
-  await page.goto(new URL(`/preview/ai-teaching-input?state=${mode}`, gallery).href);
+  const url = new URL("/preview/ai-teaching-input?state=" + mode, gallery);
+  if (new URL(page.url()).origin === url.origin) await page.evaluate(() => sessionStorage.clear());
+  await page.goto(url.href);
   await visible(input(page));
+}
+
+async function teachingSetting(page, name, value) {
+  const settings = await openTeachingSettings(page, page);
+  await selectTeachingOption(page, page, name, value);
+  await closeTeachingSettings(page, settings);
+}
+
+async function teachingReceipt(page, action) {
+  const settings = await openTeachingSettings(page, page);
+  await button(page, action).click();
+  await closeTeachingSettings(page, settings);
 }
 
 test("uncontrolled draft survives handoff, unknown receipt and remount; original accepted receipt applies once", () => scenario(async (page) => {
@@ -338,16 +353,17 @@ test("controlled teaching demo retries both failed attachments; text-only waits 
   await visible(page.getByText("上传中", { exact: true }).nth(1));
   await visible(page.getByText("已就绪", { exact: true }).nth(2));
   await teaching(page, "attachment-error");
+  await teachingSetting(page, "回执方式", "手动核对");
   const before = await input(page).textContent();
   await button(page, "忽略失败附件，仅发文本").click();
-  await visible(button(page, "接收原提交回执"));
+  await visible(page.getByText("已交接原提交，等待回执", { exact: true }));
   assert.equal(await input(page).textContent(), before);
   assert.equal(await button(page, "忽略失败附件，仅发文本").isDisabled(), true);
-  await button(page, "接收原提交回执").click();
+  await teachingReceipt(page, "接收原提交回执");
   await visible(page.locator('[data-slot="ai-message"][data-attachment-count="0"]'));
   assert.equal(await input(page).getByText("单元复习提纲 · v3", { exact: true }).last().isVisible(), true);
   assert.equal(await page.locator('[data-slot="attachment"]').count(), 3);
-  await button(page, "重投旧回执").click();
+  await teachingReceipt(page, "重投旧回执");
   assert.equal(await page.locator('[data-slot="ai-message"][data-attachment-count="0"]').count(), 1);
 }, 390));
 
@@ -377,14 +393,23 @@ test("same-page scene switching preserves editor and selection; composition cann
   const editor = input(page);
   await editor.fill("给下节课准备一道题");
   const before = await editor.evaluateHandle((element) => element);
-  assert.equal(await button(page, "通用对话").getAttribute("aria-pressed"), "true");
+  const settings = await openTeachingSettings(page, page);
+  assert.equal((await page.getByRole("combobox", { name: "Agent 场景", exact: true }).innerText()).trim(), "通用对话");
+  await closeTeachingSettings(page, settings);
+  await editor.focus();
   await editor.evaluate((element) => document.getSelection().setBaseAndExtent(element.firstChild, 1, element.firstChild, 4));
-  for (const scene of ["教学", "教研", "教务", "通用对话"]) {
-    await button(page, scene).click();
-    assert.equal(await before.evaluate((element) => element === document.activeElement &&
-      document.getSelection().anchorOffset === 1 && document.getSelection().focusOffset === 4), true);
+  for (const scene of ["教学备课", "教研分析", "教务管理", "通用对话"]) {
+    await teachingSetting(page, "Agent 场景", scene);
+    for (let i = 0; i < 12 && !await editor.and(page.locator(":focus")).count(); i += 1) {
+      await page.keyboard.press("Tab");
+    }
+    assert.equal(await before.evaluate((element) => {
+      const selection = document.getSelection();
+      return element === document.activeElement && element.contains(selection.anchorNode) &&
+        selection.anchorOffset === 1 && selection.focusOffset === 4;
+    }), true, scene + " did not restore the same editor and selection through Tab");
   }
-  await button(page, "重投旧回执").click();
+  await teachingReceipt(page, "重投旧回执");
   assert.equal(await editor.textContent(), "给下节课准备一道题");
   await editor.dispatchEvent("compositionstart", { data: "讲" });
   await editor.dispatchEvent("keydown", { key: "Escape", isComposing: true });
@@ -396,20 +421,22 @@ test("same-page scene switching preserves editor and selection; composition cann
   assert.notEqual(await editor.textContent(), "给下节课准备一道题");
   await button(page, "返回下一稿").click();
   assert.equal(await editor.textContent(), "给下节课准备一道题");
-  await button(page, "教学").click();
+  await teachingSetting(page, "Agent 场景", "教学备课");
   await editor.fill("/讲");
   await visible(page.getByRole("option", { name: "讲解步骤", exact: true }));
   await editor.dispatchEvent("compositionstart", { data: "讲" });
   await editor.dispatchEvent("keydown", { key: "Enter", isComposing: true });
   await editor.dispatchEvent("compositionend", { data: "讲" });
   assert.equal(await editor.textContent(), "/讲");
-  assert.equal(await button(page, "接收原提交回执").count(), 0);
+  assert.equal(await page.getByText("已交接原提交，等待回执", { exact: true }).count(), 0);
   await teaching(page, "draft");
-  await button(page, "Enter 发送").click();
+  await teachingSetting(page, "回执方式", "手动核对");
+  await teachingSetting(page, "发送快捷键", "⌘/Ctrl + Enter");
   await input(page).fill("测试送出键");
   await input(page).press("Enter");
-  assert.equal(await button(page, "接收原提交回执").count(), 0);
-  await input(page).press("Control+Enter");
-  await visible(button(page, "接收原提交回执"));
+  assert.equal(await page.getByText("已交接原提交，等待回执", { exact: true }).count(), 0);
+  await input(page).press("ControlOrMeta+Enter");
+  await visible(page.getByText("已交接原提交，等待回执", { exact: true }));
+  await openTeachingSettings(page, page);
   assert.equal(await button(page, "接收原提交回执").count(), 1);
 }));

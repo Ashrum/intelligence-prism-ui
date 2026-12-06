@@ -1,4 +1,4 @@
-import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates } from "./b-stage-routes.ts";
+import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
 import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
@@ -69,7 +69,17 @@ export const agentEvidenceExample: GalleryExample = {
 };
 
 export function catalogSpecimenExample(example: GalleryExample) {
-  return example.id === agentEvidenceSpecimenId ? agentEvidenceExample : example;
+  if (example.id === agentEvidenceSpecimenId) return agentEvidenceExample;
+  if (example.id !== teachingInputSpecimenId) return example;
+  return {
+    ...example,
+    exports: [...example.exports, "Menu", "MenuCheckboxItem", "MenuItem", "MenuPopup", "MenuTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger"],
+    action: "在会话中编辑草稿、添加文件或插入引用，选择模型与工具后发送。切换会话后可回到原来的草稿。",
+    states: "草稿、附件失败、生成中、已发送。可以重试附件、停止回复、编辑原消息并返回下一稿。",
+    extension: "同一标签页刷新可恢复各会话的草稿。恢复附件需要重新核对。Pack E 兼容夹具仍可演练继续原问题、另起话题与只补登记。",
+    implementation: [...(example.implementation ?? []), shared("ai/agent-composer-controls")],
+    related: [...(example.related ?? []), { label: "Pack E · 教学草稿兼容夹具", href: "./?fixture=ai-teaching-input" }],
+  };
 }
 
 export const componentGroups: GalleryGroup[] = [
@@ -659,8 +669,7 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
   return example.href ?? (fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`);
 }
 export const catalogSourcePaths = [...new Set([
-  ...galleryGroups.flatMap(({ examples }) => examples),
-  agentEvidenceExample,
+  ...galleryGroups.flatMap(({ examples }) => examples.flatMap((example) => [example, catalogSpecimenExample(example)])),
 ].flatMap(({ sample, implementation = [] }) => [sample, ...implementation]))].sort();
 
 const searchText = (value: string) => value.normalize("NFKC").toLowerCase();

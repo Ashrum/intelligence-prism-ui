@@ -9,7 +9,7 @@ export const featuredSpecimens = ([
     id: "agent",
     canonicalId: "ai-teaching-input",
     title: "Agent 输入与草稿",
-    description: "通用对话叠加教学、教研与教务上下文，支持附件重试、斜杠指令与中断流式响应。",
+    description: "在会话中编辑和恢复草稿、添加附件、插入引用，并查看发送回执。",
     api: "@ole/ui/ai · AgentComposer",
   },
   {

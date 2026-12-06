@@ -5,6 +5,7 @@ import { useId, useRef, useState, type ComponentProps, type CSSProperties, type 
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
+import { ComposerAttachmentPreview } from "./composer-attachment-preview.js";
 import { AiStateChip } from "./presentation.js";
 import {
   Composer as CossComposer, ComposerActions, ComposerInput, ComposerItem,
@@ -43,6 +44,7 @@ const defaultLabels = {
   unavailableReference: "引用不可用",
   submitFailed: "发送失败，草稿已保留",
   suggestions: "建议",
+  previewAttachment: (name: string) => `预览 ${name}`,
   removeAttachment: (name: string) => `移除 ${name}`,
   retryAttachment: (name: string) => `重试 ${name}`,
   replaceAttachment: (name: string) => `替换 ${name}`,
@@ -77,6 +79,8 @@ export interface ComposerProps {
   onRemoveAttachment?: (id: string) => void;
   onRetryAttachment?: (id: string) => void;
   onReplaceAttachment?: (id: string, file: File) => void;
+  /** Retrieve a locally retained file for an attachment in the built-in list. */
+  getAttachmentPreviewFile?: (attachment: ComposerAttachment) => File | undefined;
   renderAttachments?: (attachments: readonly ComposerAttachment[]) => ReactNode;
   accept?: string;
   maxFileSize?: number;
@@ -117,7 +121,7 @@ interface ComposerSurfaceProps extends ComposerProps {
 export function ComposerSurface({
   draft, onPartsChange, onSubmit, createSubmissionId, references = [], mentionSources, keepMentionsOpenOnShift, commands = [],
   resolveReference, canCopyReference, onCommand, onAddFiles, onRejectFiles, onRemoveAttachment, onRetryAttachment,
-  onReplaceAttachment, renderAttachments,
+  onReplaceAttachment, getAttachmentPreviewFile, renderAttachments,
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, renderTools, renderTrailingTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
@@ -349,9 +353,11 @@ export function ComposerSurface({
         </ComposerList>
       </ComposerPopup>}
       {draft.attachments.length > 0 && (renderAttachments ? renderAttachments(draft.attachments) : (
-        <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain" role="list">
-          {draft.attachments.map(({ id, name, status, error, meta }) => (
-            <li key={id} data-slot="attachment" className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-8) rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)">
+        <ul aria-label={copy.attachments} className="grid max-h-[min(12rem,22dvh)] min-h-0 min-w-0 grid-cols-1 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain" role="list">
+          {draft.attachments.map((attachment) => {
+            const { id, name, status, error, meta } = attachment;
+            const file = getAttachmentPreviewFile?.(attachment);
+            return <li key={id} data-slot="attachment" className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-8) rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)">
               <div data-slot="composer-attachment-body" className="flex min-w-0 flex-[1_1_10rem] items-start gap-(--ole-spacing-8)">
                 <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1 wrap-anywhere text-sm">
@@ -371,7 +377,9 @@ export function ComposerSurface({
                   replacementId.current = id;
                   replacementInput.current?.click();
                 }}>替换</Button>}
-              {onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
+              {file && <ComposerAttachmentPreview file={file} name={name}
+                label={copy.previewAttachment(name)} disabled={disabled} />}
+              {onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                 aria-label={copy.removeAttachment(name)} disabled={disabled || readOnly} onClick={(event) => {
                   const row = event.currentTarget.closest("li");
                   const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
@@ -382,8 +390,8 @@ export function ComposerSurface({
                 }}>
                 <X aria-hidden="true" />
               </Button>}
-            </li>
-          ))}
+            </li>;
+          })}
         </ul>
       ))}
       {onReplaceAttachment && !renderAttachments && <input ref={replacementInput} type="file" accept={accept} hidden

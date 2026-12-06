@@ -4,6 +4,7 @@ import StagePreview from "./b-stage-preview";
 import { catalogSpecimenExample } from "./gallery-catalog";
 import { EmbeddedDocument, readEmbeddedDisplay, subscribeToEmbeddedDisplay } from "./gallery-embedded";
 import { GallerySelect } from "./gallery-select";
+import { featuredSpecimen } from "./gallery-featured";
 import { GalleryReview } from "./gallery-index";
 import { GalleryLibrary } from "./gallery-library";
 import { GalleryLoading } from "./gallery-loading";
@@ -15,7 +16,7 @@ import { SpecimenShell } from "./specimen-shell";
 import {
   catalogSpecimenHref, galleryLocationHref, layoutFixtureHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
-import { agentEvidenceSpecimenId, isStageId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, isAgentReadingStage, isStageId } from "./b-stage-routes";
 const HomeSample = lazy(() => import("./app"));
 function renderHomeSample(entry: GalleryEntry, standalone = false) {
   const sample = <HomeSample entry={entry} standalone={standalone} />;
@@ -108,11 +109,11 @@ export function App() {
   if (route.kind === "stage") {
     const { entry } = route;
     if (!isStageId(entry.canonicalId)) throw new Error("Unknown specimen");
-    if (entry.canonicalId === agentEvidenceSpecimenId && !embedded) {
+    if (route.preview && isAgentReadingStage(entry.canonicalId)) {
       return <GallerySurface theme={theme} density={density}>
         <main id="gallery-main" className="gallery-main" tabIndex={-1} data-slot="gallery-preview">
           <StagePreview id={entry.canonicalId} documentTheme={theme} readingPreview={{
-            title: "材料对话",
+            title: entry.canonicalId === agentEvidenceSpecimenId ? "材料对话" : featuredSpecimen(entry.canonicalId)?.title ?? entry.example.label,
             detailHref: catalogSpecimenHref(entry.canonicalId),
           }} />
         </main>

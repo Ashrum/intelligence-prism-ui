@@ -3,6 +3,7 @@ import {
 } from "@ole/ui";
 import { ArrowLeft, ExternalLink, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { clearTeachingStageDraftStorage } from "./b-stage-teaching-drafts";
 import { GalleryLoading } from "./gallery-loading";
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
@@ -10,7 +11,8 @@ import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGal
 import { clearScanSpecimenHandoff, scanSpecimenHistoryForOptions } from "./scan-specimen-navigation";
 import {
   agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, defaultStageOptions, readBadgeEvidence,
-  stageOptions, stageOptionsUrl, stageStates, type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
+  isAgentReadingStage, stageOptions, stageOptionsUrl, stageStates, teachingInputSpecimenId,
+  type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
 } from "./b-stage-routes";
 import "./b-stage-preview.css";
 import "./b-stage-ruler.css";
@@ -25,7 +27,7 @@ const scenes = {
   list: lazy(() => import("./teacher-list-stage")),
   split: lazy(async () => ({ default: (await import("./answer-review-stages")).AnswerComparisonStage })),
   grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
-  "ai-teaching-input": lazy(() => import("./b-stage-teaching")),
+  [teachingInputSpecimenId]: lazy(() => import("./b-stage-teaching")),
   "ai-stage-artifact-shell": lazy(() => import("./agent-artifact-specimen")),
   [agentEvidenceSpecimenId]: lazy(async () => {
     const { default: Evidence } = await import("./agent-evidence-specimen");
@@ -123,6 +125,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   const Scene = scenes[id];
   const OriginalExample = state === "examples" ? originalExamples[id] : undefined;
   const fullCanvas = !!detail || documentTheme !== undefined;
+  const readingCanvas = isAgentReadingStage(id);
   const theme = canvasTheme === "auto" ? detail?.theme ?? documentTheme : canvasTheme;
   const isScanSpecimen = id === "student-scan" || id === "grading-monitor";
   function navigate(nextOptions: StageOptions, resetSection = false) {
@@ -146,6 +149,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   }
   function reset() {
     if (isScanSpecimen) clearScanSpecimenHandoff();
+    if (id === teachingInputSpecimenId) clearTeachingStageDraftStorage();
     navigate(defaultStageOptions(id), true);
     setGeneration((value) => value + 1);
   }
@@ -159,7 +163,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     onValueChange={(value) => navigate({ ...options, width: value })} />;
   const sheet = <RulerSheet specimenRef={specimen}
     showReadout={background === "ruler"} className="b-stage-sheet" data-stage-scene={id}
-    data-stage-background={fullCanvas || id === agentEvidenceSpecimenId || background !== "ruler" ? background : undefined}
+    data-stage-background={fullCanvas || readingCanvas || background !== "ruler" ? background : undefined}
     data-ole-context={theme} data-prism-theme={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<GalleryLoading />}>
@@ -216,7 +220,8 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
 
   return <div className="b-stage" data-specimen-stage="" data-visual-scope="stage"
     data-many-presets={Object.keys(stageStates[id]).length >= 6 || undefined}
-    data-inspector-open={detail?.inspectorOpen} data-stage-presentation={readingPreview ? "reading" : undefined}>
+    data-inspector-open={detail?.inspectorOpen} data-stage-presentation={readingPreview ? "reading" : undefined}
+    data-stage-canvas={readingCanvas ? "reading" : undefined}>
     {readingPreview ? <header className="b-stage-preview-header" data-visual-scope="chrome">
       <div className="b-stage-preview-header-inner">
         <GalleryTooltip description="返回样例详情"

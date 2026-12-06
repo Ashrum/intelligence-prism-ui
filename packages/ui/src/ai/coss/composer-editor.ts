@@ -366,7 +366,8 @@ function focusComposerInput(
   event: MouseEvent<HTMLFormElement>,
   preventDefault: boolean,
 ): void {
-  if (event.defaultPrevented || !(event.target instanceof Element)) return;
+  // React portals bubble through the form without being part of its clickable surface.
+  if (event.defaultPrevented || !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
   const interactive = event.target.closest(
     "button, a, input, select, textarea, label, summary, [data-slot='composer-input'], [contenteditable], [role='button'], [role='combobox'], [role='menuitem'], [tabindex]:not([tabindex='-1'])",
   );

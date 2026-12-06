@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Mic, Plus, Square, Wrench, X } from "lucide-react";
-import { useId } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import type { FileUploadPicker } from "../particles/file-upload.js";
 import { Button } from "../coss/button.js";
 import { Field, FieldLabel } from "../coss/field.js";
@@ -81,14 +81,20 @@ function Choice({ label, options, value, disabled, onChange }: {
   onChange: (id: string) => void;
 }) {
   const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
   return <Field className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-(--ole-spacing-8)">
     <FieldLabel htmlFor={id}>{label}</FieldLabel>
     <Select<string> items={Object.fromEntries(options.map(({ id, label }) => [id, label]))}
-    value={value} disabled={disabled} onValueChange={(id) => { if (id !== null) onChange(id); }}>
-      <SelectTrigger id={id} size="sm" className="min-w-0 max-w-full">
+      value={value} disabled={disabled} onValueChange={(id) => { if (id !== null) onChange(id); }}
+      onOpenChange={(open, details) => {
+        returnFocus.current = !open && (details.reason === "item-press" || details.reason === "escape-key");
+      }}>
+      <SelectTrigger id={id} ref={trigger} size="sm" className="min-w-0 max-w-full">
         <SelectValue />
       </SelectTrigger>
-      <SelectPopup alignItemWithTrigger={false} className="max-w-(--available-width)">
+      <SelectPopup alignItemWithTrigger={false} finalFocus={() => returnFocus.current ? trigger.current : false}
+        className="max-w-(--available-width)">
         {options.map(({ id, label }) => <SelectItem key={id} value={id}>{label}</SelectItem>)}
       </SelectPopup>
     </Select>
@@ -98,9 +104,10 @@ function Choice({ label, options, value, disabled, onChange }: {
 function groupedActions<T extends AgentComposerSource>(options: readonly T[]) {
   const groups = new Map<string | undefined, T[]>();
   for (const action of options) {
-    const group = groups.get(action.group);
+    const groupLabel = action.group || undefined;
+    const group = groups.get(groupLabel);
     if (group) group.push(action);
-    else groups.set(action.group, [action]);
+    else groups.set(groupLabel, [action]);
   }
   return groups;
 }
@@ -187,6 +194,24 @@ function VoiceActions({ voice, disabled }: { voice: AgentComposerVoiceControl; d
   </div>;
 }
 
+function ReplySettings({ modelLabel, children }: { modelLabel?: string; children: ReactNode }) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+  return <Popover onOpenChange={(open, details) => {
+    returnFocus.current = !open && details.reason === "escape-key";
+  }}>
+    <PopoverTrigger ref={trigger} aria-label="模型与回复设置" title={modelLabel ?? "模型与回复设置"}
+      render={<Button type="button" variant="ghost" size="sm" className="min-w-0" />}>
+      <span className="max-w-28 truncate">{modelLabel ?? "回复设置"}</span><ChevronDown aria-hidden="true" />
+    </PopoverTrigger>
+    <PopoverPopup align="end" side="top" className="w-64 max-w-(--available-width)"
+      finalFocus={() => returnFocus.current ? trigger.current : false}>
+      <PopoverTitle>模型与回复设置</PopoverTitle>
+      <div className="mt-2 grid min-w-0 gap-(--ole-spacing-12)">{children}</div>
+    </PopoverPopup>
+  </Popover>;
+}
+
 export function configureAgentComposerControls(controls: AgentComposerControls | undefined, disabled: boolean) {
   const modelConfig = controls?.model;
   const model = modelConfig?.options.find(({ id }) => id === modelConfig.value) ?? modelConfig?.options[0];
@@ -208,29 +233,20 @@ export function configureAgentComposerControls(controls: AgentComposerControls |
     ...(style ? { responseStyleId: style.id } : {}),
   } : undefined;
 
-  const settings = model || style || usage ? <Popover>
-    <PopoverTrigger aria-label="模型与回复设置" title={model?.label ?? "模型与回复设置"}
-      render={<Button type="button" variant="ghost" size="sm" className="min-w-0" />}>
-      <span className="max-w-28 truncate">{model?.label ?? "回复设置"}</span><ChevronDown aria-hidden="true" />
-    </PopoverTrigger>
-    <PopoverPopup align="end" side="top" className="w-64 max-w-(--available-width)">
-      <PopoverTitle>模型与回复设置</PopoverTitle>
-      <div className="mt-2 grid min-w-0 gap-(--ole-spacing-12)">
-        {modelConfig && model && <Choice label="模型" options={modelConfig.options} value={model.id} disabled={disabled}
-          onChange={(modelId) => {
-            const next = modelConfig.options.find(({ id }) => id === modelId);
-            if (!next) return;
-            const effortId = selectEffort(next, effort);
-            modelConfig.onChange(effortId === undefined ? { modelId } : { modelId, effortId });
-          }} />}
-        {modelConfig && model?.efforts && effort !== undefined && <Choice label="推理档位" options={model.efforts}
-          value={effort} disabled={disabled} onChange={(effortId) => modelConfig.onChange({ modelId: model.id, effortId })} />}
-        {styleConfig && style && <Choice label="回答风格" options={styleConfig.options} value={style.id}
-          disabled={disabled} onChange={styleConfig.onChange} />}
-        {usage && <Usage {...usage} />}
-      </div>
-    </PopoverPopup>
-  </Popover> : undefined;
+  const settings = model || style || usage ? <ReplySettings modelLabel={model?.label}>
+    {modelConfig && model && <Choice label="模型" options={modelConfig.options} value={model.id} disabled={disabled}
+      onChange={(modelId) => {
+        const next = modelConfig.options.find(({ id }) => id === modelId);
+        if (!next) return;
+        const effortId = selectEffort(next, effort);
+        modelConfig.onChange(effortId === undefined ? { modelId } : { modelId, effortId });
+      }} />}
+    {modelConfig && model?.efforts && effort !== undefined && <Choice label="推理档位" options={model.efforts}
+      value={effort} disabled={disabled} onChange={(effortId) => modelConfig.onChange({ modelId: model.id, effortId })} />}
+    {styleConfig && style && <Choice label="回答风格" options={styleConfig.options} value={style.id}
+      disabled={disabled} onChange={styleConfig.onChange} />}
+    {usage && <Usage {...usage} />}
+  </ReplySettings> : undefined;
 
   return {
     selection,

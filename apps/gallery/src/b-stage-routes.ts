@@ -1,9 +1,10 @@
 import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, type CardVariant } from "./card-variants.ts";
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
+export const teachingInputSpecimenId = "ai-teaching-input";
 
 export const stageStates = {
-  "ai-teaching-input": { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
+  [teachingInputSpecimenId]: { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
   "ai-stage-artifact-shell": { versions: "版本对照" },
   [agentEvidenceSpecimenId]: { readable: "可读", revoked: "访问已撤回" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
@@ -107,8 +108,12 @@ export function isStageSpecimen(id: string, url: URL): id is StageId {
   return isStageId(id) && (id !== agentEvidenceSpecimenId || url.searchParams.get("demo") === "agent");
 }
 
+export function isAgentReadingStage(id: StageId): id is typeof agentEvidenceSpecimenId | typeof teachingInputSpecimenId {
+  return id === agentEvidenceSpecimenId || id === teachingInputSpecimenId;
+}
+
 export function defaultStageOptions(id: StageId): StageOptions {
-  const background = id === "ruler" || id === "focus" || id === agentEvidenceSpecimenId ? "clean" : "ruler";
+  const background = id === "ruler" || id === "focus" || isAgentReadingStage(id) ? "clean" : "ruler";
   return { state: Object.keys(stageStates[id])[0]!, width: "auto", background, canvasTheme: "auto" };
 }
 

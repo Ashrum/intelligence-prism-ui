@@ -1,0 +1,275 @@
+import {
+  captureComposerSubmission, clearAcceptedComposerDraft,
+  type AgentComposerPreset, type AgentMessage, type ComposerAttachment, type ComposerDraft, type ComposerPart,
+  type ComposerReceipt, type ComposerReferenceKey, type ComposerRequestOptions, type ComposerSubmissionIdentity, type ComposerSubmitIntent,
+} from "@ole/ui/ai";
+import { newTeachingDraft, newTeachingDrafts, type TeachingDrafts, type TeachingSession } from "./b-stage-teaching-drafts";
+
+import { composerScenes, replyForTeachingSubmission, teachingSources } from "./b-stage-composer-catalog";
+const teachingParts: readonly ComposerPart[] = [
+  { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
+  { type: "reference", id: "overview", version: "v3" },
+];
+const failedUploads: readonly ComposerAttachment[] = [
+  { id: "overview-pdf", name: "单元复习提纲.pdf", status: "ready", meta: "840 KB" },
+  { id: "worksheet-pdf", name: "课堂练习.pdf", status: "failed", error: { message: "上传超时", retryable: true } },
+  { id: "answer-pdf", name: "参考答案.pdf", status: "failed", error: { message: "连接中断", retryable: true } },
+];
+
+export const models = {
+  basic: { label: "基础演示", efforts: [{ id: "quick", label: "快速" }, { id: "balanced", label: "均衡" }] },
+  analysis: { label: "分析演示", efforts: [{ id: "balanced", label: "均衡" }, { id: "deep", label: "深入" }] },
+};
+export type InputOptions = {
+  model: keyof typeof models;
+  effort: string;
+  tools: readonly string[];
+  responseStyle: string;
+};
+export type Dispatch = {
+  intent: ComposerSubmitIntent;
+  snapshot: ComposerDraft;
+  options: InputOptions;
+  preset: AgentComposerPreset;
+  automatic: boolean;
+};
+export type Pending = Dispatch & { phase: "queued" | "waiting"; receiveAt?: number; fromQueue?: boolean };
+type ReadableMessage = Extract<AgentMessage, { visibility: "readable" }>;
+export type Exchange = Dispatch & {
+  message: ReadableMessage;
+  reply: string;
+  fullReply: string;
+  generation: "running" | "stopping" | "stopped" | "completed";
+  stopAt?: number;
+};
+export type Conversation = {
+  workspace: TeachingDrafts;
+  pending: readonly Pending[];
+  exchanges: readonly Exchange[];
+  receipt?: ComposerReceipt;
+  acceptedReceipt?: ComposerReceipt;
+  parkedSettings?: { preset: AgentComposerPreset; options: InputOptions };
+  notice?: { text: string; quiet?: boolean };
+  preset: AgentComposerPreset;
+  options: InputOptions;
+  receiptMode: "auto" | "manual";
+  sendKey: "always" | "mod-enter";
+};
+
+export function resolveReference({ id, version }: ComposerReferenceKey) {
+  return teachingSources.find((source) => source.id === id && source.version === version) ?? null;
+}
+
+export function searchMentions(query: string, { signal }: { signal: AbortSignal }) {
+  signal.throwIfAborted();
+  return teachingSources.filter(({ label }) => label.includes(query));
+}
+
+function makeMessage(intent: ComposerSubmitIntent, draft: ComposerDraft): ReadableMessage {
+  const key = intent.identity.submissionId;
+  const identity = { conversationId: intent.identity.address.sessionId, branchId: intent.identity.address.branchId, messageId: key };
+  return {
+    schemaVersion: 1, key, visibility: "readable", role: "user", identity,
+    parts: [
+      ...intent.parts.map<ReadableMessage["parts"][number]>((part, index) => {
+        if (part.type === "text") return { key: `text-${index}`, visibility: "readable", type: "text", format: "plain", text: part.text };
+        const reference = resolveReference(part);
+        return reference
+          ? { key: `ref-${index}`, visibility: "readable", type: "citation", citation: { label: reference.label, preview: reference.excerpt, portalReady: true } }
+          : { key: `ref-${index}`, visibility: "unavailable", type: "citation" };
+      }),
+      ...draft.attachments.filter(({ id }) => intent.attachmentIds.includes(id)).map<ReadableMessage["parts"][number]>(({ id, name }) => ({
+        key: id, visibility: "readable", type: "attachment",
+        attachment: { state: "preview-unavailable", identity: { conversationId: identity.conversationId, messageId: key, fileId: id, version: "v1" }, name },
+      })),
+    ],
+  };
+}
+
+const teachingReply = "先从图像上找出两个格点，计算纵向变化和横向变化的比值。让学生分别写出两条直线的斜率，再比较哪一条上升更快。";
+
+function newExchange(dispatch: Dispatch): Exchange {
+  return {
+    ...dispatch, message: makeMessage(dispatch.intent, dispatch.snapshot), reply: "",
+    fullReply: replyForTeachingSubmission({ preset: dispatch.preset, intent: dispatch.intent, toolIds: dispatch.options.tools }),
+    generation: "running",
+  };
+}
+
+export function newConversation(session: TeachingSession, state: string, workspace = newTeachingDrafts(session)): Conversation {
+  const settings = workspace.recovered?.[workspace.activeDraft];
+  const defaultPreset = session === "teaching" ? "teaching" : "general";
+  const conversation: Conversation = {
+    workspace, pending: [], exchanges: [],
+    preset: settings && Object.hasOwn(composerScenes, settings.preset) ? settings.preset : defaultPreset,
+    options: localInputOptions(settings?.request),
+    receiptMode: "auto", sendKey: "always",
+  };
+  if (session !== "project") return conversation;
+  if (state === "attachment-error") {
+    const draft = { ...newTeachingDraft(session, "next"), parts: teachingParts, attachments: failedUploads };
+    return { ...conversation, workspace: { activeDraft: "next", drafts: { next: draft } } };
+  }
+  if (state !== "sent" && state !== "streaming") return conversation;
+  const snapshot = { ...newTeachingDraft(session, "next"), parts: teachingParts };
+  const intent = captureComposerSubmission(snapshot, "initial-submission", {
+    selection: { modelId: "basic", effortId: "quick", toolIds: [], responseStyleId: "concise" },
+  });
+  const exchange = newExchange({ intent, snapshot, options: conversation.options, preset: "teaching", automatic: true });
+  return {
+    ...conversation,
+    workspace: { activeDraft: "next", drafts: { next: { ...newTeachingDraft(session, "next"), revision: 1 } } },
+    receipt: { status: "accepted", identity: intent.identity },
+    acceptedReceipt: { status: "accepted", identity: intent.identity },
+    exchanges: [{ ...exchange, fullReply: teachingReply, reply: state === "streaming" ? teachingReply.slice(0, 13) : teachingReply,
+      generation: state === "streaming" ? "running" : "completed" }],
+  };
+}
+
+export function changeTeachingDraft(room: Conversation, id: string, update: (draft: ComposerDraft) => ComposerDraft): Conversation {
+  const original = room.workspace.drafts[id];
+  if (!original) return room;
+  const draft = update(original);
+  if (draft === original) return room;
+  return { ...room, workspace: { ...room.workspace, drafts: { ...room.workspace.drafts, [id]: draft } } };
+}
+
+export function busy(room: Conversation) {
+  const generation = room.exchanges.at(-1)?.generation;
+  return generation === "running" || generation === "stopping" || room.pending.length > 0;
+}
+
+function clearSnapshot(room: Conversation, intent: ComposerSubmitIntent) {
+  return changeTeachingDraft(room, intent.identity.address.draftId, (draft) =>
+    clearAcceptedComposerDraft(draft, intent.identity, { status: "accepted", identity: intent.identity },
+      intent.mode === "text-only" ? { mode: intent.mode } : undefined));
+}
+
+function sameDraftRevision(left: Pick<ComposerSubmissionIdentity, "revision" | "address">, right: ComposerDraft) {
+  return left.revision === right.revision && left.address.scopeKey === right.address.scopeKey &&
+    left.address.sessionId === right.address.sessionId && left.address.branchId === right.address.branchId &&
+    left.address.draftId === right.address.draftId;
+}
+
+function matchesPending(pending: Pending, identity: ComposerSubmissionIdentity) {
+  return pending.intent.identity.submissionId === identity.submissionId && sameDraftRevision(identity, pending.snapshot);
+}
+
+export function localInputOptions(settings: ComposerRequestOptions | undefined): InputOptions {
+  const model = settings?.modelId === "analysis" ? "analysis" : "basic";
+  const efforts = models[model].efforts;
+  const effort = efforts.find(({ id }) => id === settings?.effortId)?.id ?? efforts[0]!.id;
+  return { model, effort, tools: settings?.toolIds ?? [], responseStyle: settings?.responseStyleId ?? "concise" };
+}
+
+function draftFromPending({ intent, snapshot }: Pending, id: string): ComposerDraft {
+  return {
+    ...snapshot, address: { ...intent.identity.address, draftId: id }, revision: 0, parts: intent.parts,
+    attachments: snapshot.attachments.filter(({ id }) => intent.attachmentIds.includes(id)),
+  };
+}
+
+export function teachingDraftsForStorage({ workspace, pending }: Conversation): TeachingDrafts {
+  if (!pending.length) return workspace;
+  const drafts = { ...workspace.drafts };
+  const recovered = { ...workspace.recovered };
+  for (const item of pending) {
+    const { intent, snapshot } = item;
+    const local = workspace.drafts[snapshot.address.draftId];
+    if (item.phase === "waiting" && !item.fromQueue && local?.revision === snapshot.revision) continue;
+    const id = `edit-recovered-${intent.identity.submissionId}`;
+    drafts[id] = draftFromPending(item, id);
+    recovered[id] = { preset: item.preset, request: intent.options };
+  }
+  return { ...workspace, drafts, recovered };
+}
+
+export function submitToConversation(room: Conversation, intent: ComposerSubmitIntent, now: number): Conversation {
+  const snapshot = room.workspace.drafts[room.workspace.activeDraft];
+  const { identity } = intent;
+  if (!snapshot || !sameDraftRevision(identity, snapshot) ||
+    room.pending.some(({ intent }) => intent.identity.submissionId === identity.submissionId) ||
+    room.exchanges.some(({ intent }) => intent.identity.submissionId === identity.submissionId)) return room;
+  const queued = busy(room);
+  const automatic = room.receiptMode === "auto";
+  const dispatch: Pending = {
+    intent, snapshot, preset: room.preset, options: localInputOptions(intent.options),
+    phase: queued ? "queued" : "waiting", automatic,
+    receiveAt: !queued && automatic ? now + 550 : undefined,
+  };
+  const next = queued ? clearSnapshot(room, intent) : room;
+  return {
+    ...next, pending: [...room.pending, dispatch],
+    notice: queued ? { text: "已加入待发消息", quiet: true } :
+      automatic ? { text: "正在发送…" } : { text: "已交接原提交，等待回执" },
+  };
+}
+
+export function acceptTeachingSubmission(room: Conversation, pending: Pending): Conversation {
+  const current = room.pending[0];
+  if (current?.phase !== "waiting" || !matchesPending(current, pending.intent.identity)) return room;
+  const { intent, automatic } = current;
+  const next = clearSnapshot(room, intent);
+  return {
+    ...next, pending: room.pending.slice(1),
+    exchanges: [...room.exchanges, newExchange(current)],
+    receipt: { status: "accepted", identity: intent.identity },
+    acceptedReceipt: { status: "accepted", identity: intent.identity },
+    notice: {
+      text: current.fromQueue || next !== room ? `收到提交回执，发送了 ${intent.attachmentIds.length} 个附件` :
+        "收到原提交回执，当前草稿保留",
+      quiet: automatic,
+    },
+  };
+}
+
+export function pendingLabel({ intent, snapshot }: Dispatch) {
+  const text = intent.parts.map((part) => part.type === "text" ? part.text : resolveReference(part)?.label ?? "").join("").trim();
+  return text || snapshot.attachments.filter(({ id }) => intent.attachmentIds.includes(id)).map(({ name }) => name).join("、");
+}
+
+export function cancelTeachingSubmission(room: Conversation, pending: Pending): Conversation {
+  const current = room.pending.find((item) => matchesPending(item, pending.intent.identity));
+  if (current?.phase !== "queued") return room;
+  const { intent } = current;
+  const id = `edit-cancelled-${intent.identity.submissionId}`;
+  const draft = draftFromPending(current, id);
+  return {
+    ...room,
+    workspace: {
+      ...room.workspace, drafts: { ...room.workspace.drafts, [id]: draft },
+      recovered: { ...room.workspace.recovered, [id]: { preset: current.preset, request: intent.options } },
+    },
+    pending: room.pending.filter((item) => item !== current),
+    receipt: { status: "failed", identity: intent.identity },
+    notice: { text: "已取消待发。草稿可恢复。" },
+  };
+}
+
+export function hasTeachingJob(room: Conversation) {
+  const generation = room.exchanges.at(-1)?.generation;
+  const next = room.pending[0];
+  return generation === "running" || generation === "stopping" || next?.phase === "queued" || next?.receiveAt !== undefined;
+}
+
+export function advanceTeachingConversation(room: Conversation, now: number): Conversation {
+  const exchange = room.exchanges.at(-1);
+  if (exchange?.generation === "running") {
+    const chunk = Math.max(3, Math.ceil(exchange.fullReply.length / 32));
+    const reply = exchange.fullReply.slice(0, exchange.reply.length + chunk);
+    return { ...room, exchanges: [...room.exchanges.slice(0, -1), {
+      ...exchange, reply, generation: reply === exchange.fullReply ? "completed" : "running",
+    }] };
+  }
+  if (exchange?.generation === "stopping") {
+    if ((exchange.stopAt ?? now) > now) return room;
+    return { ...room, exchanges: [...room.exchanges.slice(0, -1), { ...exchange, generation: "stopped" }],
+      notice: { text: "收到停止回执" } };
+  }
+  const [pending, ...rest] = room.pending;
+  if (pending?.phase === "queued") {
+    return { ...room, pending: [{ ...pending, phase: "waiting", receiveAt: pending.automatic ? now + 550 : undefined,
+      fromQueue: true }, ...rest] };
+  }
+  return pending?.receiveAt !== undefined && pending.receiveAt <= now ? acceptTeachingSubmission(room, pending) : room;
+}
