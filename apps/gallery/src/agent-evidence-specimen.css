@@ -52,6 +52,8 @@
 }
 
 .agent-evidence-citation {
+  min-inline-size: var(--ole-interaction-min-hit-target);
+  min-block-size: var(--ole-interaction-min-hit-target);
   vertical-align: baseline;
   border-radius: var(--ole-radius-pill);
   font-variant-numeric: tabular-nums;
@@ -85,33 +87,48 @@
 .agent-evidence-file span { overflow-wrap: anywhere; white-space: normal; }
 
 .agent-evidence-draft {
-  gap: var(--ole-spacing-6);
+  align-items: stretch;
+  gap: var(--ole-spacing-4);
+  padding: var(--ole-spacing-12) var(--ole-spacing-16);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-floating);
+  background: var(--ole-surface-layer-1);
+}
+
+.agent-evidence-draft:focus-within {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: var(--ole-border-focus-ring-offset);
 }
 
 .agent-evidence-draft-input {
-  border-radius: var(--ole-radius-floating);
-}
-
-.agent-evidence-draft-label {
-  display: flex;
+  display: block;
   inline-size: 100%;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--ole-spacing-4) var(--ole-spacing-8);
 }
 
-@media (min-width: 48rem) and (min-height: 43rem) {
-  .b-stage[data-stage-presentation="reading"] .b-stage-sheet[data-stage-background="clean"]
-    .agent-evidence-conversation:not([hidden]) {
-    min-block-size: calc(100dvh - var(--gallery-topbar-size) - var(--ole-border-width)
-      - 2 * clamp(var(--ole-spacing-12), 2vw, var(--ole-spacing-24)));
-    align-content: space-between;
-  }
+[data-agent-evidence-draft-text] {
+  display: block;
+  min-block-size: var(--ole-spacing-48);
+  max-block-size: 10rem;
+  padding: 0;
+  overflow-y: auto;
+  resize: none;
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+  line-height: var(--ole-typography-scale-reading-body-line-height);
+}
+
+.b-stage[data-stage-presentation="reading"] .b-stage-sheet[data-stage-background="clean"]
+  .agent-evidence-conversation:not([hidden]) {
+  min-block-size: calc(100dvh - var(--gallery-topbar-size) - var(--ole-border-width)
+    - 2 * clamp(var(--ole-spacing-12), 2vw, var(--ole-spacing-24)));
+  align-content: space-between;
+}
+
+[data-slot="popover-positioner"]:has(> .agent-evidence-popover) {
+  inline-size: min(21rem, calc(100vi - 2 * var(--ole-spacing-12)));
 }
 
 .agent-evidence-popover {
-  inline-size: min(21rem, var(--available-width));
+  inline-size: 100%;
 }
 
 .agent-evidence-preview-name {

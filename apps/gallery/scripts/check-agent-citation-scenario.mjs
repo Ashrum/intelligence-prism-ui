@@ -208,6 +208,22 @@ async function verifyBounds(surface) {
   return { ...bounds, intersectsViewport: bounds.bottom > 0 && bounds.top < bounds.viewportHeight };
 }
 
+async function verifyPreviewBounds(popup, trigger) {
+  const bounds = await verifyBounds(popup);
+  assert.ok(bounds.intersectsViewport, "Citation preview is outside the viewport");
+  const side = await popup.getAttribute("data-side");
+  const anchor = await trigger.boundingBox();
+  assert.ok(anchor, "Citation preview has no visible trigger");
+  assert.ok(["top", "bottom", "left", "right"].includes(side), "Unknown citation preview placement: " + side);
+  const vertical = side === "top" || side === "bottom";
+  const crossAxisOverlapPx = vertical
+    ? Math.min(bounds.right, anchor.x + anchor.width) - Math.max(bounds.left, anchor.x)
+    : Math.min(bounds.bottom, anchor.y + anchor.height) - Math.max(bounds.top, anchor.y);
+  assert.ok(crossAxisOverlapPx > 0,
+    "Visible citation preview is detached from its trigger: " + JSON.stringify({ bounds, anchor, side, crossAxisOverlapPx }));
+  return { ...bounds, anchor, side, crossAxisOverlapPx };
+}
+
 async function verifyRevoked(page, { stage, presetGroup, work, draft, mode, popup, pointer }) {
   const revoke = button(presetGroup, "访问已撤回");
   if (mode === "工作面打开") await visible(work);
@@ -277,18 +293,20 @@ export async function verifyCitationScenario(page, stage, presetGroup, { hasTouc
   for (const number of [3, 4]) {
     const fromBody = bodyTrigger(number);
     const fromList = listTrigger(number);
+    const hitArea = await fromBody.boundingBox();
+    assert.ok(hitArea && hitArea.width >= 24 && hitArea.height >= 24,
+      "Inline citation must have a 24 × 24 CSS pixel hit area: " + JSON.stringify({ page: number, hitArea }));
     const bodyInput = hasTouch && number === 4 ? "touch" : "keyboard";
     const body = await openPreview(page, fromBody, number, bodyInput);
-    const bodyBounds = await verifyBounds(body.popup);
-    assert.ok(bodyBounds.intersectsViewport, "Body citation preview is outside the viewport");
+    const bodyBounds = await verifyPreviewBounds(body.popup, fromBody);
     await page.keyboard.press("Escape");
     await verifyClosedPreview(page, body.popup, fromBody);
     const list = await openPreview(page, fromList, number, pointer);
-    const listBounds = await verifyBounds(list.popup);
-    assert.ok(listBounds.intersectsViewport, "Source list preview is outside the viewport");
+    const listBounds = await verifyPreviewBounds(list.popup, fromList);
     assert.deepEqual(list.source, { ...listedMaterial, page: number });
     assert.deepEqual(list.source, body.source);
-    entryPoints.push({ body: body.source, list: list.source, bodyBounds, listBounds, bodyInput, listInput: pointer });
+    entryPoints.push({ body: body.source, list: list.source, bodyBounds, listBounds, bodyInput, listInput: pointer,
+      bodyHitArea: { width: hitArea.width, height: hitArea.height } });
     if (number === 3) {
       await activate(button(list.popup, "关闭引用预览"), pointer);
       await verifyClosedPreview(page, list.popup, fromList);

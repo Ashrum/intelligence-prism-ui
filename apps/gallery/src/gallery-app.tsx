@@ -112,7 +112,7 @@ export function App() {
       return <GallerySurface theme={theme} density={density}>
         <main id="gallery-main" className="gallery-main" tabIndex={-1} data-slot="gallery-preview">
           <StagePreview id={entry.canonicalId} documentTheme={theme} readingPreview={{
-            title: catalogSpecimenExample(entry.example).label,
+            title: "材料对话",
             detailHref: catalogSpecimenHref(entry.canonicalId),
           }} />
         </main>

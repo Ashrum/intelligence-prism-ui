@@ -218,12 +218,11 @@ export default function AgentEvidenceSpecimen({ access }: { access: "readable" |
           </div>
         </div>
         <Field className="agent-evidence-draft">
-          <div className="agent-evidence-draft-label">
-            <FieldLabel className="text-ui-body">后续跟进草稿</FieldLabel>
-            <FieldDescription>仅本页暂存</FieldDescription>
-          </div>
-          <Textarea size="lg" rows={2} value={draft}
-            className="agent-evidence-draft-input" onChange={(event) => setDraft(event.currentTarget.value)} />
+          <FieldLabel className="sr-only">后续跟进草稿</FieldLabel>
+          <Textarea unstyled rows={2} value={draft} placeholder="记下还要核对的问题…"
+            className="agent-evidence-draft-input" data-agent-evidence-draft-text=""
+            onChange={(event) => setDraft(event.currentTarget.value)} />
+          <FieldDescription className={draft.trim() ? "text-ui-meta" : "sr-only"}>仅本页暂存</FieldDescription>
         </Field>
       </div>}
       secondary={readable && surface && <section className="agent-evidence-surface" aria-label="证据工作面">

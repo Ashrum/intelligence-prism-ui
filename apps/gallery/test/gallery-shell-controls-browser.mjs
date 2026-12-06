@@ -8,8 +8,8 @@ let browser;
 before(async () => { browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN }); });
 after(async () => { await browser?.close(); });
 
-async function openPage(t) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+async function openPage(t, options = {}) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...options });
   const errors = [];
   page.setDefaultTimeout(7000);
   page.on("pageerror", error => errors.push(error.message));
@@ -88,6 +88,63 @@ test("the Agent catalog routes number 77 to the pilot and keeps Pack E deep link
   assert.equal(new URL(page.url()).searchParams.get("demo"), "agent");
   assert.equal(new URL(page.url()).hash, "#" + id);
 });
+
+async function assertPreviewSettingsFit(popup, width) {
+  const geometry = await popup.evaluate(async (node) => {
+    await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
+    const box = (element) => element.getBoundingClientRect().toJSON();
+    const viewport = node.querySelector('[data-slot="popover-viewport"]');
+    const controls = Array.from(node.querySelectorAll('button, [role="combobox"]'))
+      .filter((element) => element.checkVisibility())
+      .map((element) => ({
+        name: element.getAttribute("aria-label") ?? element.textContent.trim(),
+        ...box(element),
+      }));
+    const { clientWidth, clientHeight, scrollWidth } = document.documentElement;
+    return { clientWidth, clientHeight, scrollWidth, popup: box(node), viewport: box(viewport), controls };
+  });
+  const { clientWidth, clientHeight, scrollWidth, viewport, controls } = geometry;
+  assert.equal(clientWidth, width);
+  assert.ok(scrollWidth <= width + 1, "Preview settings caused horizontal page overflow: " + JSON.stringify(geometry));
+  const fits = (box, clip) => box.width > 0 && box.height > 0 && box.left >= clip.left - 1 && box.top >= clip.top - 1
+    && box.right <= clip.right + 1 && box.bottom <= clip.bottom + 1;
+  const screen = { left: 0, top: 0, right: clientWidth, bottom: clientHeight };
+  assert.ok(fits(geometry.popup, screen), "Preview settings popup is outside the screen: " + JSON.stringify(geometry.popup));
+  assert.ok(fits(viewport, geometry.popup), "Preview settings content is outside the popup: " + JSON.stringify(viewport));
+  assert.ok(controls.length > 0, "The settings popup has no measurable controls");
+  for (const control of controls) {
+    assert.ok(fits(control, viewport) && fits(control, screen), "Clipped preview setting: " + JSON.stringify(control));
+  }
+}
+
+for (const width of [390, 320]) {
+  test("Agent standalone preview settings fit at " + width + "px and respond to touch", async (t) => {
+    const page = await openPage(t, { viewport: { width, height: 844 }, hasTouch: true });
+    await page.goto(new URL("preview/ai-inline-citation?demo=agent&state=revoked", base).href);
+    const stage = page.locator('[data-stage-id="ai-inline-citation"]');
+    const readable = stage.locator('[data-stage-state="readable"]');
+    const revoked = stage.locator('[data-stage-state="revoked"]');
+    await revoked.getByText("来源访问已撤回", { exact: true }).waitFor();
+
+    const settings = page.getByRole("button", { name: "预览设置", exact: true });
+    const popup = page.getByRole("dialog", { name: "预览设置", exact: true });
+    const presets = popup.getByRole("group", { name: "场景预设", exact: true });
+    await popup.waitFor({ state: "hidden" });
+    await settings.tap();
+    await popup.waitFor();
+    await assertPreviewSettingsFit(popup, width);
+
+    await presets.getByRole("button", { name: "可读", exact: true }).tap();
+    await readable.getByRole("region", { name: "来源", exact: true }).waitFor();
+    await assertPreviewSettingsFit(popup, width);
+
+    await presets.getByRole("button", { name: "访问已撤回", exact: true }).tap();
+    await revoked.getByText("来源访问已撤回", { exact: true }).waitFor();
+    await stage.getByRole("region", { name: "来源", exact: true }).waitFor({ state: "hidden" });
+    const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(pageOverflow <= 1, "The standalone preview overflowed after access changed");
+  });
+}
 
 test("a cold specimen loads below its live canvas toolbar and a warm revisit renders directly", async (t) => {
   const page = await openPage(t);
