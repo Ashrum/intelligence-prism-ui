@@ -204,15 +204,35 @@ async function closeModelUsage(page, trigger, panel, method = "keyboard") {
 }
 
 async function modelUsagePanelSize(panel, name, { expanded = false } = {}) {
-  const geometry = await panel.evaluate((node) => {
+  const geometry = await panel.evaluate(async (node) => {
     const viewport = node.querySelector('[data-slot="popover-viewport"]');
-    const rect = node.getBoundingClientRect();
-    return {
-      x: rect.x, y: rect.y, width: rect.width, height: rect.height,
-      windowWidth: innerWidth, windowHeight: innerHeight,
-      clientWidth: viewport?.clientWidth, scrollWidth: viewport?.scrollWidth,
-      clientHeight: viewport?.clientHeight, scrollHeight: viewport?.scrollHeight,
-    };
+    const positioner = node.closest('[data-slot="popover-positioner"]');
+    if (!viewport || !positioner) throw new Error("Missing the popover viewport or positioner");
+
+    // Base UI can animate the previous panel's height while the newly selected tab is already visible.
+    const deadline = performance.now() + 1_200;
+    let previous;
+    let stableFrames = 0;
+    while (performance.now() < deadline) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      viewport.scrollTop = 0;
+      const rect = node.getBoundingClientRect();
+      const observed = {
+        x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+        windowWidth: innerWidth, windowHeight: innerHeight,
+        clientWidth: viewport.clientWidth, scrollWidth: viewport.scrollWidth,
+        clientHeight: viewport.clientHeight, scrollHeight: viewport.scrollHeight,
+      };
+      const frame = JSON.stringify(observed);
+      const moving = viewport.hasAttribute("data-transitioning") ||
+        positioner.getAnimations({ subtree: true }).some((animation) =>
+          (animation.pending || animation.playState === "running") &&
+          Number.isFinite(animation.effect?.getComputedTiming().endTime));
+      stableFrames = !moving && frame === previous ? stableFrames + 1 : 0;
+      if (stableFrames === 2) return observed;
+      previous = frame;
+    }
+    throw new Error("Model and usage layout did not settle: " + previous);
   });
   const { x, y, width, height, windowWidth, windowHeight, clientWidth, scrollWidth, clientHeight, scrollHeight } = geometry;
   const heightLimit = Math.min(windowHeight * 0.52 + 16, 356);
@@ -222,6 +242,17 @@ async function modelUsagePanelSize(panel, name, { expanded = false } = {}) {
   assert.ok(clientWidth > 0 && scrollWidth <= clientWidth + 1, message);
   if (!expanded) assert.ok(clientHeight > 0 && scrollHeight <= clientHeight + 1, message);
   return Math.round(height);
+}
+
+async function collapseUsageDetails(page, usage, method, { firstOpen = false } = {}) {
+  const details = button(usage, "用量明细");
+  const content = usage.locator('[data-slot="agent-composer-usage-details"]');
+  await visible(details);
+  if (firstOpen) assert.equal(await details.getAttribute("aria-expanded"), "false", "Usage details must start collapsed");
+  if (await details.getAttribute("aria-expanded") === "true") await activate(details, method);
+  await visible(details.and(page.locator('[aria-expanded="false"]')));
+  await content.waitFor({ state: "hidden" });
+  return { details, content };
 }
 
 async function verifyUsageAndEditor(page, stage, input, method) {
@@ -247,10 +278,7 @@ async function verifyUsageAndEditor(page, stage, input, method) {
     const cost = usage.locator('[data-slot="agent-composer-usage-cost"]');
     await visible(cost);
     assert.equal(await cost.count(), 1, "Usage reference cost is repeated");
-    const details = button(usage, "用量明细");
-    const detailsContent = usage.locator('[data-slot="agent-composer-usage-details"]');
-    await visible(details.and(page.locator('[aria-expanded="false"]')));
-    await detailsContent.waitFor({ state: "hidden" });
+    const { details, content: detailsContent } = await collapseUsageDetails(page, usage, method, { firstOpen: verifyTabs });
     panelHeights.usage = await modelUsagePanelSize(panel, "Usage");
     const contextValue = Number(await context.getAttribute("aria-valuenow"));
     if (!verifyTabs) await visible(context.locator('[data-slot="agent-composer-context-segment"][data-segment="draft"]'));
@@ -266,8 +294,7 @@ async function verifyUsageAndEditor(page, stage, input, method) {
       assert.equal(await label(detailsContent, "未上报").count(), 2);
       await visible(detailsContent.getByText(/Qwen3\.8-Flash/u));
       await modelUsagePanelSize(panel, "Expanded usage", { expanded: true });
-      await activate(details, method);
-      await visible(details.and(page.locator('[aria-expanded="false"]')));
+      await collapseUsageDetails(page, usage, method);
 
       const quota = await selectModelUsageTab(page, panel, "额度", method);
       await visible(quota.locator(limitsContent));
@@ -279,6 +306,10 @@ async function verifyUsageAndEditor(page, stage, input, method) {
       assert.equal(await quota.locator(usageContent).count(), 0);
       assert.equal(await quota.locator('[data-slot="agent-composer-usage-cost"]').count(), 0);
       panelHeights.quota = await modelUsagePanelSize(panel, "Quota");
+
+      const restoredUsage = await selectModelUsageTab(page, panel, "用量", method);
+      await collapseUsageDetails(page, restoredUsage, method);
+      panelHeights.usageAfterQuota = await modelUsagePanelSize(panel, "Usage after quota");
     }
     await closeModelUsage(page, trigger, panel, verifyTabs ? "keyboard" : method);
     return { contextValue, quotaMeters, panelHeights };
@@ -471,14 +502,14 @@ async function chooseModel(page, stage, model, effort, style) {
 }
 
 async function verifyNormalSettings(page, stage) {
-  const { panel } = await openModelUsage(page, stage, "keyboard");
-  await selectModelUsageTab(page, panel, "模型", "keyboard");
-  await visible(panel.getByRole("radiogroup", { name: "模型", exact: true }));
-  await visible(label(panel, "开启 Thinking 后可调节推理档位。"));
-  assert.equal(await panel.getByRole("switch", { name: "自适应思考", exact: true }).count(), 0);
-  assert.equal(await panel.getByRole("radiogroup", { name: "推理档位", exact: true }).count(), 0);
-  await page.keyboard.press("Escape");
-  await panel.waitFor({ state: "hidden" });
+  await expectThinking(stage, false);
+  const { trigger, panel } = await openModelUsage(page, stage, "keyboard");
+  const model = await selectModelUsageTab(page, panel, "模型", "keyboard");
+  await visible(model.getByRole("radiogroup", { name: "模型", exact: true }));
+  assert.equal(await model.getByRole("switch", { name: "自适应思考", exact: true }).count(), 0);
+  assert.equal(await model.getByRole("radiogroup", { name: "推理档位", exact: true }).count(), 0);
+  await closeModelUsage(page, trigger, panel);
+  await visible(button(stage, "发送").and(page.locator(":enabled")));
 }
 
 async function verifyRequestOptions(page, message, { model, thinking, effort, tools, style, labels }) {
@@ -767,6 +798,7 @@ export async function verifyTeachingStandalone(page, base, hasTouch) {
   const sentPanel = await openModelUsage(page, sentStage, method);
   const sentUsage = await selectModelUsageTab(page, sentPanel.panel, "用量", method);
   await visible(sentUsage.locator('[data-slot="agent-composer-usage-cost"]'));
+  await collapseUsageDetails(page, sentUsage, method);
   await modelUsagePanelSize(sentPanel.panel, "Public sent usage");
   await closeModelUsage(page, sentPanel.trigger, sentPanel.panel);
 
