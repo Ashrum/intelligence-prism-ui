@@ -1251,7 +1251,10 @@ async function artifactOne(viewport, theme) {
   const { page, context, runtimeErrors } = scenario;
   try {
     const specimen = page.locator('[data-specimen-id=' + quote(artifactId) + '] [data-stage-state="versions"]');
-    const interaction = await verifyArtifact(page, specimen, rules.FOCUS.threshold.minVisibleContrastRatio);
+    const interaction = await verifyArtifact(page, specimen, {
+      minFocusContrast: rules.FOCUS.threshold.minVisibleContrastRatio,
+      checkOwnership: viewport.width === referenceViewport.width && viewport.height === referenceViewport.height && theme === "light",
+    });
     const chrome = await captureChrome(page);
     if (chrome.viewport.theme !== theme) throw new Error("Artifact shell did not render in " + theme);
     return { id: artifactId, viewport, theme, route, preset: "versions",

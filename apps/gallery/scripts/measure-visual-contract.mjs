@@ -4,6 +4,7 @@ export function measureSurface(root, options) {
   const doc = root.ownerDocument;
   const view = doc.defaultView;
   const controlSelector = 'button, a[href], input:not([type="hidden"]), select, textarea, summary, [contenteditable="true"], [role="button"], [role="menuitem"], [role="tab"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [role="combobox"], [role="slider"]';
+  const hitOwnerSelector = controlSelector + ', [tabindex]:not([tabindex="-1"])';
   const styleCache = new WeakMap();
   const visibleCache = new WeakMap();
   const style = (el) => {
@@ -83,7 +84,12 @@ export function measureSurface(root, options) {
   }
   function owns(el, x, y) {
     const hit = doc.elementFromPoint(x, y);
-    return hit === el || Boolean(hit && el.contains(hit) && hit.closest(controlSelector) === el);
+    if (hit === el) return true;
+    if (!hit || !el.contains(hit)) return false;
+    // A focusable container owns its text and layout descendants. A nested
+    // control or Tab stop owns its own hit without joining the hit-size population.
+    const owner = hit.closest(hitOwnerSelector);
+    return !owner || owner === el;
   }
   function clippedBounds(el) {
     const r = el.getBoundingClientRect();

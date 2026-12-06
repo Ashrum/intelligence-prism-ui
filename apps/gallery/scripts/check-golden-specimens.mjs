@@ -56,7 +56,41 @@ async function artifactGeometry(shell, panelId) {
   }, panelId);
 }
 
-export async function verifyArtifact(page, specimen, minFocusContrast) {
+async function probePanelHitOwnership(page, panel) {
+  const samples = {};
+  for (const kind of ["outsideOverlay", "nestedButton"]) {
+    try {
+      const probeIsTopmost = await panel.evaluate((node, kind) => {
+        const doc = node.ownerDocument;
+        const { left, top, width, height } = node.getBoundingClientRect();
+        const center = { x: left + width / 2, y: top + height / 2 };
+        const nested = kind === "nestedButton";
+        const probe = doc.createElement(nested ? "button" : "div");
+        probe.dataset.m5FocusOwnershipProbe = kind;
+        if (nested) probe.textContent = "Hit test";
+        Object.assign(probe.style, {
+          position: "fixed", left: (center.x - 5) + "px", top: (center.y - 5) + "px",
+          width: "10px", height: "10px", margin: "0", padding: "0",
+          zIndex: "2147483647", pointerEvents: "auto",
+        });
+        (nested ? node : doc.body).append(probe);
+        return doc.elementFromPoint(center.x, center.y) === probe;
+      }, kind);
+      assert.equal(probeIsTopmost, true, kind + " did not intercept the focus target's center");
+      const blocked = await panel.evaluate(measureSurface, { action: "focus" });
+      assert.equal(blocked.actual, true, kind + " changed keyboard focus during the probe");
+      assert.equal(blocked.targetHit, false, kind + " was incorrectly attributed to the focused panel");
+      samples[kind] = blocked.targetHit;
+    } finally {
+      await page.locator("[data-m5-focus-ownership-probe]").evaluateAll((nodes) => nodes.forEach((node) => node.remove()));
+    }
+  }
+  const restored = await panel.evaluate(measureSurface, { action: "focus" });
+  assert.ok(restored.actual && restored.targetHit, "The panel hit was not restored after removing both probes");
+  return { ...samples, restored: restored.targetHit };
+}
+
+export async function verifyArtifact(page, specimen, { minFocusContrast, checkOwnership }) {
   const shell = specimen.locator('[data-slot="ai-stage-artifact"]');
   await shell.getByRole("heading", { name: "项目核对清单", exact: true }).waitFor();
   const tabs = shell.getByRole("tablist", { name: "清单版本", exact: true });
@@ -107,11 +141,12 @@ export async function verifyArtifact(page, specimen, minFocusContrast) {
     await page.keyboard.press("Tab");
     await focused(panel);
     const panelFocus = await panel.evaluate(measureSurface, { action: "focus" });
+    const hitOwnership = checkOwnership && version === "V2" ? await probePanelHitOwnership(page, panel) : null;
     await page.keyboard.press("Tab");
     await focused(downloadButton);
     const rested = await panel.evaluate(measureSurface, { action: "focus" });
     assert.equal(rested.actual, false);
-    assert.ok(panelFocus.actual && panelFocus.focusVisible && panelFocus.candidates.some((candidate) =>
+    assert.ok(panelFocus.actual && panelFocus.targetHit && panelFocus.focusVisible && panelFocus.candidates.some((candidate) =>
       candidate.matchesPublicToken && candidate.contrastRatio >= minFocusContrast && candidate.available.length >= 2
       && !rested.candidates.some((baseline) => baseline.layer === candidate.layer)), "Active version panel focus: " + JSON.stringify(panelFocus));
     const [download] = await Promise.all([page.waitForEvent("download"),
@@ -123,7 +158,7 @@ export async function verifyArtifact(page, specimen, minFocusContrast) {
       ...items.map(({ text, pending }) => pending ? "[待确认] " + text : text), ""].join("\n"));
     const downloadReceipt = shell.getByText("已请求下载 " + filename, { exact: true });
     await downloadReceipt.and(shell.getByRole("status")).waitFor();
-    versions.push({ version, state, items, geometry, panelFocus, filename, downloadBytes: bytes.length,
+    versions.push({ version, state, items, geometry, panelFocus, ...hitOwnership && { hitOwnership }, filename, downloadBytes: bytes.length,
       downloadSha256: createHash("sha256").update(bytes).digest("hex") });
   }
   await draft.press("ArrowRight");
