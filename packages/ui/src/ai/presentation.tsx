@@ -17,6 +17,22 @@ const toneVariants: Record<AiStateTone, BadgeProps["variant"]> = {
   warning: "warning", error: "error",
 };
 
+export type AiStatusAppearance = "badge" | "plain";
+
+const plainStatusTones: Record<AiStateTone, string> = {
+  neutral: "text-muted-foreground", ai: "text-primary", info: "text-info-text",
+  success: "text-success-text", warning: "text-warning-text", error: "text-destructive-foreground",
+};
+
+function PresentationStatus({ appearance, tone = "neutral", children, role }: {
+  appearance: AiStatusAppearance; tone?: AiStateTone; children: ReactNode; role?: "status";
+}) {
+  return appearance === "badge" ? <AiStateChip role={role} tone={tone}>{children}</AiStateChip>
+    : <span role={role} className={cn("shrink-0 text-ui-hint font-normal", plainStatusTones[tone])}>{children}</span>;
+}
+
+const disclosureFocus = "active:border-transparent focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring";
+
 export interface AiStateChipProps extends Omit<BadgeProps, "variant"> {
   tone?: AiStateTone;
 }
@@ -88,8 +104,10 @@ export interface TraceProps {
   children?: ReactNode;
   icon?: ReactNode;
   status?: ReactNode;
+  summary?: ReactNode;
   actions?: ReactNode;
   variant?: "subtle" | "card";
+  detailAppearance?: "divider" | "rail";
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -97,29 +115,37 @@ export interface TraceProps {
 }
 
 // Retain the single focusable disclosure row from the shadcn Base Trace recipe.
-export function Trace({ title, icon, status, actions, children, variant = "subtle", open, defaultOpen, onOpenChange, className }: TraceProps) {
-  const summary = <>
-    {icon && <span aria-hidden="true" className="shrink-0 [&_svg]:size-4">{icon}</span>}
-    <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
-    {status}
+export function Trace({ title, icon, status, summary, actions, children, variant = "subtle",
+  detailAppearance = "divider", open, defaultOpen, onOpenChange, className }: TraceProps) {
+  const card = variant === "card";
+  const heading = <>
+    {icon && <span aria-hidden="true" className="flex shrink-0 items-center [&_svg]:size-4">{icon}</span>}
+    <span className={"flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5"}>
+      <span className="min-w-0 wrap-anywhere">{title}</span>
+      {summary != null && <span className="min-w-0 wrap-anywhere text-ui-hint font-normal text-muted-foreground">{summary}</span>}
+      {status}
+    </span>
   </>;
+  const row = cn("flex min-h-8 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-start text-ui-hint", card ? "text-card-foreground" : "text-muted-foreground");
   return (
-    <Collapsible data-slot="ai-trace" className={cn("min-w-0", variant === "card" && "rounded-lg border border-border bg-card", className)}
+    <Collapsible data-slot="ai-trace" data-variant={variant}
+      className={cn("w-full min-w-0", card && "rounded-[14px] border border-border bg-card", className)}
       open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <div className={cn("flex min-w-0 items-center gap-1.5", variant === "card" && "p-1.5")}>
+      <div className={cn("flex min-w-0 items-center gap-1.5", card && "px-2 py-1.5")}>
         {children == null
-          ? <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-sm">{summary}</div>
+          ? <div className={row}>{heading}</div>
           : <CollapsibleTrigger render={<Button variant="ghost" size="sm" />} data-slot="ai-trace-trigger"
-              className="group/trace h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1 text-start whitespace-normal">
-              {summary}
-              <ChevronDown aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-aria-expanded/trace:rotate-180 motion-reduce:transition-none" />
+              className={cn("group/trace h-auto shrink justify-start whitespace-normal", row, disclosureFocus)}>
+              {heading}
+              <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded/trace:rotate-180 motion-reduce:transition-none" />
             </CollapsibleTrigger>}
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
       {children != null && <CollapsiblePanel className="motion-reduce:transition-none">
         <div className={cn(
-          "min-w-0 border-t border-border",
-          variant === "card" ? "px-3 py-2.5 text-sm" : "mx-2 py-2 text-ui-body text-muted-foreground",
+          "min-w-0 text-ui-body text-muted-foreground",
+          card && "border-t border-border px-4 py-3",
+          !card && (detailAppearance === "rail" ? "ml-2 border-l border-border/70 py-1.5 pl-3.5" : "mx-2 border-t border-border py-2"),
         )}>{children}</div>
       </CollapsiblePanel>}
     </Collapsible>
@@ -131,6 +157,7 @@ export interface ReasoningProps extends Pick<
 > {
   phase: "streaming" | "complete" | "interrupted";
   statusLabel?: ReactNode;
+  statusAppearance?: AiStatusAppearance;
 }
 
 const reasoningStatus: Record<ReasoningProps["phase"], { label: string; tone: AiStateTone }> = {
@@ -140,14 +167,15 @@ const reasoningStatus: Record<ReasoningProps["phase"], { label: string; tone: Ai
 };
 
 /** Uses the initial phase for the default disclosure state. Later phases leave that choice in place. */
-export function Reasoning({ phase, statusLabel, defaultOpen, ...props }: ReasoningProps): ReactElement {
+export function Reasoning({ phase, statusLabel, statusAppearance = "badge", defaultOpen, ...props }: ReasoningProps): ReactElement {
   const [initialOpen] = useState(() => defaultOpen ?? phase === "streaming");
   const { label, tone } = reasoningStatus[phase];
-  return <Trace {...props} defaultOpen={initialOpen} status={<AiStateChip tone={tone}>{statusLabel ?? label}</AiStateChip>} />;
+  return <Trace {...props} defaultOpen={initialOpen} status={<PresentationStatus appearance={statusAppearance} tone={tone}>{statusLabel ?? label}</PresentationStatus>} />;
 }
 
 export interface ToolProps extends Omit<TraceProps, "status"> {
   state?: { label: ReactNode; tone?: AiStateTone };
+  statusAppearance?: AiStatusAppearance;
   /** Structured status and readable content replace the legacy state. Children can add details. */
   toolCall?: AgentToolCall;
 }
@@ -161,25 +189,43 @@ const toolStatus: Record<AgentToolCall["status"], { label: string; tone: AiState
   unknown: { label: "工具结果未确认", tone: "warning" },
 };
 
-function ToolCallContent({ label, value }: { label: string; value: NonNullable<AgentToolCall["input"]> }) {
-  return <div className="grid min-w-0 gap-(--ole-spacing-4)">
-    <p className="font-medium text-foreground">{label}（{value.state === "partial" ? "部分" : "完整"}）</p>
-    <pre className="min-w-0 whitespace-pre-wrap wrap-anywhere font-mono">{value.text}</pre>
+export function ToolDetailBlock({ label, children, className, ...props }: ComponentProps<"div"> & { label?: ReactNode }) {
+  return <div className={cn("grid min-w-0 gap-1", className)} {...props}>
+    {label != null && <span className="text-ui-hint font-medium text-foreground">{label}</span>}
+    <div className="min-w-0 rounded-[10px] bg-muted/60 px-3 py-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
+      {children}
+    </div>
   </div>;
 }
 
-export function Tool({ icon = <Wrench />, state, toolCall, children, ...props }: ToolProps) {
-  const status = toolCall ? toolStatus[toolCall.status] : state;
+function ToolCallContent({ label, value }: { label: string; value: NonNullable<AgentToolCall["input"]> }) {
+  return <ToolDetailBlock label={`${label}（${value.state === "partial" ? "部分" : "完整"}）`}>
+    <pre className="m-0 whitespace-pre-wrap wrap-anywhere">{value.text}</pre>
+  </ToolDetailBlock>;
+}
+
+export function Tool(props: ToolProps) {
+  return <ToolPresentation {...props} />;
+}
+
+export function ToolPresentation({
+  icon = <Wrench />, state, toolCall, children, title, statusAppearance = "badge", statusOverride, ...props
+}: ToolProps & { statusOverride?: ToolProps["state"] }) {
+  const status = statusOverride ?? (toolCall ? toolStatus[toolCall.status] : state);
   const details = toolCall && (toolCall.input || toolCall.output || toolCall.detail != null)
-    ? <div className="grid min-w-0 gap-(--ole-spacing-8)">
+    ? <div className="grid min-w-0 gap-2">
         {toolCall.input && <ToolCallContent label="输入" value={toolCall.input} />}
         {toolCall.output && <ToolCallContent label="输出" value={toolCall.output} />}
-        {toolCall.detail != null && <p className="whitespace-pre-wrap wrap-anywhere">{toolCall.detail}</p>}
+        {toolCall.detail != null && <ToolDetailBlock label={toolCall.status === "failed" ? "错误" : undefined}>
+          {toolCall.detail}
+        </ToolDetailBlock>}
         {children}
       </div>
     : children;
-  return <div data-slot="ai-tool" className="min-w-0">
-    <Trace icon={icon} status={status && <AiStateChip tone={status.tone}>{status.label}</AiStateChip>} {...props}>{details}</Trace>
+  return <div data-slot="ai-tool" className="w-full min-w-0">
+    <Trace icon={icon} title={<span className="font-medium text-foreground">{title}</span>}
+      status={status && <PresentationStatus appearance={statusAppearance} tone={status.tone}>{status.label}</PresentationStatus>}
+      {...props}>{details}</Trace>
   </div>;
 }
 
@@ -191,6 +237,7 @@ export interface ConfirmationProps {
   children?: ReactNode;
   state: ConfirmationState;
   statusLabel: ReactNode;
+  statusAppearance?: AiStatusAppearance;
   /** Required for legacy callers. When `confirmation` is supplied, this callback is never called. */
   onDecision: (decision: ConfirmationDecision) => void;
   approveLabel?: string;
@@ -214,33 +261,55 @@ const decisionTones: Record<AgentConfirmation["state"], AiStateTone> = {
   "not-accepted": "warning", uncertain: "warning", checking: "info", withdrawing: "info", stopped: "neutral",
 };
 
-export function Confirmation({ title, children, state, statusLabel, onDecision,
-  approveLabel = "批准", denyLabel = "拒绝", className, confirmation, announcement = "polite",
-}: ConfirmationProps) {
+export interface ConfirmationFrameProps extends Omit<ComponentProps<"section">, "title"> {
+  title: ReactNode;
+  statusLabel: ReactNode;
+  statusAppearance?: AiStatusAppearance;
+  tone?: AiStateTone;
+  busy?: boolean;
+  announcement?: ConfirmationProps["announcement"];
+  actions?: ReactNode;
+}
+
+export function ConfirmationFrame({
+  title, statusLabel, statusAppearance = "badge", tone, announcement = "polite", busy = false,
+  children, actions, className, ...props
+}: ConfirmationFrameProps) {
   const titleId = useId();
+  return <section data-slot="ai-confirmation" aria-labelledby={titleId} aria-busy={busy}
+    className={cn("grid w-full min-w-0 gap-3 rounded-[14px] border border-border bg-card p-4", className)} {...props}>
+    <header className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+      <h3 id={titleId} className="min-w-0 wrap-anywhere text-read-body font-semibold text-card-foreground">{title}</h3>
+      <PresentationStatus appearance={statusAppearance} tone={tone}
+        role={announcement === "polite" ? "status" : undefined}>{statusLabel}</PresentationStatus>
+    </header>
+    {children && <div className="min-w-0 wrap-anywhere text-ui-body text-muted-foreground">{children}</div>}
+    {actions}
+  </section>;
+}
+
+export function Confirmation({ title, children, state, statusLabel, statusAppearance, onDecision,
+  approveLabel = "批准", denyLabel = "拒绝", className, confirmation, announcement,
+}: ConfirmationProps) {
   const displayedState = confirmation?.model.state ?? state;
   const busy = displayedState === "submitting" || displayedState === "checking" || displayedState === "withdrawing";
   const legacyActionable = state === "pending" || state === "failed";
   const showLegacyActions = !confirmation && (legacyActionable || state === "submitting");
   const controls = confirmation?.controls;
-  return (
-    <section data-slot="ai-confirmation" aria-labelledby={titleId} aria-busy={busy}
-      className={cn("grid min-w-0 gap-(--ole-spacing-8) rounded-lg border border-border bg-card p-(--ole-spacing-16)", className)}>
-      <header className="flex min-w-0 flex-wrap items-start justify-between gap-(--ole-spacing-8)">
-        <h3 id={titleId} className="min-w-0 wrap-anywhere text-read-body font-semibold text-card-foreground">{title}</h3>
-        <AiStateChip role={announcement === "polite" ? "status" : undefined} tone={decisionTones[displayedState]}>{statusLabel}</AiStateChip>
-      </header>
-      {children && <div className="min-w-0 wrap-anywhere text-ui-body text-muted-foreground">{children}</div>}
-      {showLegacyActions && <div className="flex flex-wrap justify-end gap-(--ole-spacing-8) pt-(--ole-spacing-4)">
-        <Button type="button" variant="outline" size="sm" disabled={!legacyActionable} onClick={() => onDecision("deny")}>{denyLabel}</Button>
-        <Button type="button" variant="default" size="sm" disabled={!legacyActionable} onClick={() => onDecision("approve")}>{approveLabel}</Button>
-      </div>}
-      {!!controls?.actions.length && <div className="flex min-w-0 flex-wrap items-start justify-end gap-(--ole-spacing-8) pt-(--ole-spacing-4)">
-        {controls.actions.map((action) => <AgentActionButton key={actionKey(action.intent)} action={action} onAction={controls.onAction}
-          variant={action.intent.kind === "decide" && action.intent.decision === "approve" ? "default" : "outline"} />)}
-      </div>}
-    </section>
-  );
+  const actions = <>
+    {showLegacyActions && <div className="flex flex-wrap justify-end gap-2 pt-1">
+      <Button type="button" variant="outline" size="sm" disabled={!legacyActionable} onClick={() => onDecision("deny")}>{denyLabel}</Button>
+      <Button type="button" variant="default" size="sm" disabled={!legacyActionable} onClick={() => onDecision("approve")}>{approveLabel}</Button>
+    </div>}
+    {!!controls?.actions.length && <div className="flex min-w-0 flex-wrap items-start justify-end gap-2 pt-1">
+      {controls.actions.map((action) => <AgentActionButton key={actionKey(action.intent)} action={action} onAction={controls.onAction}
+        variant={action.intent.kind === "decide" && action.intent.decision === "approve" ? "default" : "outline"} />)}
+    </div>}
+  </>;
+  return <ConfirmationFrame title={title} busy={busy} statusLabel={statusLabel} statusAppearance={statusAppearance}
+    tone={decisionTones[displayedState]} announcement={announcement} className={className} actions={actions}>
+    {children}
+  </ConfirmationFrame>;
 }
 
 export interface InlineCitationProps {

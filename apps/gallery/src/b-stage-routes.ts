@@ -10,6 +10,9 @@ export const stageStates = {
   [composerSpecimenId]: teachingStates,
   "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
   "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", variants: "经典与精简对照" },
+  "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照" },
+  "ai-tool": { running: "运行中", complete: "已完成", failed: "失败与重试", chain: "多步工具链" },
+  "ai-confirmation": { pending: "待审批", approved: "已批准与撤回", recovery: "失败与回执核对", revoked: "权限已撤回" },
   "ai-stage-artifact-shell": { versions: "版本对照" },
   [agentEvidenceSpecimenId]: { readable: "可读", revoked: "访问已撤回" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
@@ -115,7 +118,7 @@ export function isStageSpecimen(id: string, url: URL): id is StageId {
 
 export function isAgentReadingStage(id: StageId) {
   return id === agentEvidenceSpecimenId || id === teachingInputSpecimenId || id === composerSpecimenId ||
-    id === "ai-message-scroller" || id === "ai-message";
+    id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation";
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {

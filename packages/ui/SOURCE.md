@@ -41,3 +41,7 @@ The `@ole/ui/ai` Composer adapts the Open Claude UI mention and slash suggestion
 ## Agent reading stage
 
 The conversation variants and slots adapt the OLE prototype at `d2dcb154c079e8ffabe136fd6aac891679853e0a` under `src/ai/`: `message-scroller.tsx`, `presentation.tsx` (MessageFrame), `agent-actions.tsx`, and `primitives/{agent-thread,agent-message,confidence-badge,prompt-suggestions}.tsx`. They use the shipped COSS primitives and the OLE additions covered by the package [MIT notice](LICENSE).
+
+## Agent execution chain
+
+The execution trace, tool call card, and approval gate use the compound slots and state vocabulary from OLE prototype `d2dcb154c079e8ffabe136fd6aac891679853e0a` under `src/ai/primitives/{execution-trace,tool-call-card,approval-gate}.tsx` and `src/ai/presentation.tsx`. The implementation uses the existing OLE disclosure, underline tabs, and scoped alert dialog with the same [MIT notice](LICENSE). The conversation styling references the [Open Claude UI documentation](https://openclaudeui.com/docs).

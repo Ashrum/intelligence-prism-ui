@@ -33,6 +33,9 @@ const scenes = {
   [composerSpecimenId]: TeachingStage,
   "ai-message-scroller": lazy(() => import("./agent-scroller-specimen")),
   "ai-message": lazy(() => import("./agent-message-specimen")),
+  "ai-trace": lazy(() => import("./agent-trace-specimen")),
+  "ai-tool": lazy(() => import("./agent-tool-specimen")),
+  "ai-confirmation": lazy(() => import("./agent-confirmation-specimen")),
   "ai-stage-artifact-shell": lazy(() => import("./agent-artifact-specimen")),
   [agentEvidenceSpecimenId]: lazy(async () => {
     const { default: Evidence } = await import("./agent-evidence-specimen");

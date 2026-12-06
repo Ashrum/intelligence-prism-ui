@@ -23,9 +23,9 @@ export {
   type MessageScrollerProps, type MessageScrollerRow, type MessageScrollerSlots,
 } from "./message-scroller.js";
 export {
-  AiStateChip, CodeBlock, Confirmation, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,
-  type AiStateChipProps, type AiStateTone, type CodeBlockProps, type ConfirmationDecision,
-  type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageFrameProps, type MessageProps,
+  AiStateChip, CodeBlock, Confirmation, ConfirmationFrame, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,
+  type AiStateChipProps, type AiStateTone, type AiStatusAppearance, type CodeBlockProps, type ConfirmationDecision,
+  type ConfirmationFrameProps, type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageFrameProps, type MessageProps,
   type ReasoningProps, type ToolProps, type TraceProps,
 } from "./presentation.js";
 export { AiTaskStateChip, type AiTaskStateChipState, type AiTaskStateChipProps } from "./task-state-chip.js";
@@ -55,3 +55,13 @@ export {
 export {
   EvidencePopover, type EvidencePopoverProps, type EvidencePopoverTriggerProps, type EvidencePopoverContentProps,
 } from "./primitives/evidence-popover.js";
+export {
+  ExecutionTrace, type ExecutionTraceProps, type ExecutionTraceSectionProps, type ExecutionTraceState,
+} from "./primitives/execution-trace.js";
+export {
+  ToolCallCard, type ToolCallCardProps, type ToolCallCardSectionProps, type ToolCallState,
+} from "./primitives/tool-call-card.js";
+export {
+  ApprovalGate, type ApprovalDecision, type ApprovalGateBlastRadiusProps, type ApprovalGateDiffProps,
+  type ApprovalGateIntent, type ApprovalGateProps, type ApprovalGateState, type BlastRadiusItem,
+} from "./primitives/approval-gate.js";

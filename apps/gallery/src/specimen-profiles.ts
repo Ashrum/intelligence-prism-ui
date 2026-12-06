@@ -499,19 +499,21 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-trace": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AiStateChip", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Trace",
+      "AgentMessage", "AiStateChip", "Button", "ExecutionTrace", "Reasoning", "Select", "SelectItem", "SelectPopup",
+      "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab", "Trace",
     ],
   },
   "ai-tool": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tool",
+      "AgentMessage", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tool", "ToolCallCard",
     ],
   },
   "ai-confirmation": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "Button", "Confirmation", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "AgentMessage", "AlertDialog", "AlertDialogPopup", "ApprovalGate", "Button", "Confirmation", "Select",
+      "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Textarea",
     ],
   },
   "ai-state-chip": {

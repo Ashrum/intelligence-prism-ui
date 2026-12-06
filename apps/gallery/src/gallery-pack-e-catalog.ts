@@ -253,8 +253,8 @@ export const packEComponentExamples = [
     related: [related("长回答", interactive("ai-streamed-answer")), documentDemo],
   },
   {
-    id: "ai-trace", label: "Trace", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Trace", "AiStateChip"],
-    action: "折叠或键盘展开处理过程，运行独立附属操作", states: "仅状态、可折叠、宿主受控、附属动作、减弱动态",
+    id: "ai-trace", label: "Trace", sample: demo("pack-e-component-demos"), exports: ["Button", "Tabs", "TabsList", "TabsTab", "TabsPanel", ...selectExports], aiExports: ["Trace", "Reasoning", "ExecutionTrace", "AgentMessage", "AiStateChip"],
+    action: "展开思考轨迹、核对执行计划或停止分析", states: "思考中、已完成折叠、已中断、思考与执行计划对照",
     options: [
       controlOptions("Trace", { variant: ["subtle", "card"] }),
       controlOptions("Button", { variant: ["outline"], size: ["sm"] }),
@@ -264,14 +264,14 @@ export const packEComponentExamples = [
     implementation: aiSource, recipes: [trace, coss("collapsible"), aiSourcePin], hosts: [generation], related: [toolDemo],
   },
   {
-    id: "ai-tool", label: "Tool", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Tool", "Trace", "AiStateChip"],
-    action: "查看单项工具及正文，比较无状态、待确认、完成和失败", states: "图标、标题、状态、正文、附属动作、失败时重试",
+    id: "ai-tool", label: "Tool", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Tool", "ToolCallCard", "Trace", "AgentMessage", "AiStateChip"],
+    action: "核对工具输入与流式输出，读取失败后重试", states: "运行中、已完成、失败与重试、多步工具链",
     options: [controlOptions("Tool", { variant: ["subtle", "card"] })],
     implementation: aiSource, recipes: [tool, coss("badge")], hosts: [entry, generation], related: [toolDemo],
   },
   {
-    id: "ai-confirmation", label: "Confirmation", sample: demo("pack-e-approval"), exports: approvalExports, aiExports: ["Confirmation"],
-    action: "在独立确认卡中批准或拒绝、失败重试、仅查询原决定", states: "pending、submitting、approved、denied、failed、unavailable",
+    id: "ai-confirmation", label: "Confirmation", sample: demo("pack-e-approval"), exports: [...approvalExports, "AlertDialog", "AlertDialogPopup", "Textarea"], aiExports: ["Confirmation", "ApprovalGate", "AgentMessage"],
+    action: "核对变更后批准、退回或替换，并核对回执或撤回决定", states: "待审批、已批准与撤回、失败与回执核对、权限已撤回",
     options: [controlOptions("Confirmation", { state: ["pending", "submitting", "approved", "denied", "failed", "unavailable"] })],
     implementation: aiSource, recipes: [confirmation, coss("button")], hosts: [entry, paper], related: [toolDemo],
   },
