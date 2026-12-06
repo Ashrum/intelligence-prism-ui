@@ -101,7 +101,7 @@ function SlotDots({ reading, phase }: { reading: SlotReading; phase: Phase }) {
   </span>;
 }
 
-const miniatureSeats = readSeats(createScanState("exception", true), undefined);
+const miniatureSeats = readSeats(createScanState("exception"), undefined);
 
 export function ScanTaskDeckMiniature() {
   return <div className="scan-task-deck-miniature" aria-hidden="true">
@@ -116,12 +116,11 @@ export function ScanTaskDeckMiniature() {
   </div>;
 }
 
-export function ScanTaskDeck({ state, activeSeat, stages, scanAction, children }: {
+export function ScanTaskDeck({ state, activeSeat, stages, scanAction }: {
   state: ScanState;
   activeSeat: number | undefined;
   stages: readonly ScanTaskStage[];
   scanAction: ReactNode;
-  children?: ReactNode;
 }) {
   const heading = useId();
   const tooltipId = useId();
@@ -228,7 +227,7 @@ export function ScanTaskDeck({ state, activeSeat, stages, scanAction, children }
                 {stage.detail && <span>{stage.detail}</span>}
                 {stage.upstream && <Badge size="sm" variant="outline">{stage.upstream}</Badge>}
               </div>
-              <Progress className="sr-only" value={stage.value} max={stage.total} aria-label={stage.progressLabel} aria-valuetext={stage.count}>
+              <Progress className="sr-only w-px" value={stage.value} max={stage.total} aria-label={stage.progressLabel} aria-valuetext={stage.count}>
                 <ProgressTrack />
               </Progress>
               <div className="scan-task-deck-track" data-ole-context="dark">
@@ -247,6 +246,5 @@ export function ScanTaskDeck({ state, activeSeat, stages, scanAction, children }
         {selected && <SeatDetails reading={selected} popover />}
       </PopoverPopup>
     </Popover>
-    {children}
   </section>;
 }

@@ -4,6 +4,7 @@ import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type C
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
+import { clearScanSpecimenHandoff, scanSpecimenHistoryForOptions } from "./scan-specimen-navigation";
 import {
   badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, defaultStageOptions, readBadgeEvidence,
   stageOptions, stageOptionsUrl, stageStates, type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
@@ -112,6 +113,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   const OriginalExample = state === "examples" ? originalExamples[id] : undefined;
   const fullCanvas = !!detail || documentTheme !== undefined;
   const theme = canvasTheme === "auto" ? detail?.theme ?? documentTheme : canvasTheme;
+  const isScanSpecimen = id === "student-scan" || id === "grading-monitor";
   function navigate(nextOptions: StageOptions, resetSection = false) {
     const next = stageOptionsUrl(url, id, nextOptions);
     if (resetSection && id === "navigation") next.searchParams.delete("nav-section");
@@ -127,10 +129,12 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
       ...history.state,
       [badgeEvidenceHistoryKey]: readBadgeEvidence(next) ? { href: next.href, steps: badgeBackSteps + 1 } : undefined,
     } : history.state;
-    history.pushState(nextHistory, "", next);
+    const entry = isScanSpecimen ? scanSpecimenHistoryForOptions(url, next, !resetSection && state === nextOptions.state) : nextHistory;
+    history.pushState(entry, "", next);
     window.dispatchEvent(new CustomEvent(galleryLocationChange, { detail: { focusOwner: "control" } }));
   }
   function reset() {
+    if (isScanSpecimen) clearScanSpecimenHandoff();
     navigate(defaultStageOptions(id), true);
     setGeneration((value) => value + 1);
   }

@@ -298,11 +298,11 @@ export const featuredSpecimens = ([
   },
   {
     id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",
-    description: "按座号看进纸与收卷，筛选待收和待核对的答卷，打开原卷补扫或核对。", api: "@ole/ui · Card + PaperStage",
+    description: "按座号跟随进纸，在光学点阵与双面原卷间切换，补齐缺页并核对作答。", api: "@ole/ui · PaperStage + ToggleGroup",
   },
   {
     id: "education", canonicalId: "grading-monitor", title: "批阅任务监控器",
-    description: "沿座号查看每份答卷的收卷、解析与批阅状态，直接核对缺页和识别异常。", api: "@ole/ui · Progress + PaperStage",
+    description: "按座号查看收卷、解析与批阅进度，需要核对时进入对应学生的答卷。", api: "@ole/ui · Progress + Popover",
   },
   {
     id: "education", canonicalId: "teaching-image", title: "教学配图生成",

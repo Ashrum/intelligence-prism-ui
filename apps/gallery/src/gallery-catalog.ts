@@ -556,29 +556,28 @@ const classroomQuestionExample: GalleryExample = {
 
 const gradingWorkbench = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading";
 const dotsSources = [demo("teacher-activity-dots"), "apps/gallery/src/teacher-activity-dots.css", "apps/gallery/src/teacher-dots-assets/SOURCE.md"];
-const scanSources = [demo("student-paper-review"), demo("scan-task-deck"), "apps/gallery/src/scan-task-deck.css",
-  demo("scan-optical-matrix"), "apps/gallery/src/scan-optical-matrix.css", demo("teacher-other-scan-tasks"), "apps/gallery/src/teacher-scan-model.ts", "apps/gallery/src/teacher-scan-media.ts", "apps/gallery/src/teacher-scan-specimen.css", "apps/gallery/src/teacher-media-motion.css", ...dotsSources];
+const scanSources = [demo("scan-task-deck"), "apps/gallery/src/scan-task-deck.css", demo("teacher-other-scan-tasks"),
+  "apps/gallery/src/teacher-scan-model.ts", "apps/gallery/src/scan-specimen-navigation.ts", "apps/gallery/src/teacher-scan-specimen.css", ...dotsSources];
 const teacherMediaExamples: GalleryExample[] = [
   { id: "student-scan", label: "学生答卷扫描卡", sample: demo("teacher-scan-specimen"), href: "./#student-scan",
-    exports: specimenProfiles["student-scan"]!.components, implementation: [demo("student-receipt-board"), "apps/gallery/src/student-receipt-board.css",
-      demo("student-receipt-card"), "apps/gallery/src/student-receipt-card.css", ...scanSources],
-    action: "按座号看进纸点阵原位显出扫描卷面，筛选待收、待核对的答卷，在原卷上补扫和核对。", states: "待收、已收、缺背面、补扫和解析核对。",
+    exports: specimenProfiles["student-scan"]!.components, implementation: [demo("scan-optical-workspace"), "apps/gallery/src/scan-optical-workspace.css",
+      demo("scan-optical-matrix"), "apps/gallery/src/scan-optical-matrix.css", demo("student-paper-review"), "apps/gallery/src/teacher-scan-media.ts", ...scanSources],
+    action: "从名单选择学生，切换光学点阵、双面原卷和第 8 题定位，补扫并核对。", states: "待收、已收、缺背面、补扫和解析核对。",
     hosts: [{ label: "智能批阅 · 学生试卷", href: `${gradingWorkbench}/SmartGradingReceive.tsx` }],
     history: [{ label: "Dots Engine · Scan Bar", href: "https://dotsengine.dev/r/scan-bar.json" }],
     related: [{ label: "查看顶部批阅任务监控器", href: "?view=specimen&group=education#grading-monitor" }],
-    recipes: coss("card", "toggle-group", "progress", "collapsible"), extension: "合成班级使用本地扫描样张，收卷与顶部监控共享回执。" },
+    recipes: coss("toggle-group", "progress", "button"), extension: "OLE Optical Matrix 双栏卷面使用本地扫描样张，顶部复用 96 号任务监控。" },
   { id: "grading-monitor", label: "批阅任务监控器", sample: demo("teacher-scan-specimen"), href: "./#grading-monitor",
     exports: specimenProfiles["grading-monitor"]!.components,
-    implementation: [demo("scan-task-review"), "apps/gallery/src/scan-task-review.css",
-      demo("scan-optical-workspace"), "apps/gallery/src/scan-optical-workspace.css", ...scanSources],
-    action: "按座号对照收卷、解析和批阅三行状态，在监控下方核对缺背面或第 8 题，也可打开原卷。",
+    implementation: scanSources,
+    action: "按座号对照收卷、解析和批阅三行状态，进入学生答卷扫描卡，按同一进度核对指定学生的原卷。",
     states: "异常核对、边收边批、连续收卷、批阅完成。",
     hosts: [{ label: "工作台首页 · 任务监控", href: `${gradingWorkbench}/next/GradingHomeNext.tsx#L189` },
       { label: "扫描状态", href: `${gradingWorkbench}/next/GradingScanStatus.tsx` },
       { label: "批阅进度", href: `${gradingWorkbench}/next/GradingWorkOverview.tsx` }],
     history: [{ label: "Dots Engine · Radar Circle", href: "https://dotsengine.dev/r/radar-circle.json" }],
     related: [{ label: "查看学生答卷扫描卡", href: "?view=specimen&group=education#student-scan" }],
-    recipes: coss("progress", "toggle-group", "popover", "tooltip"), extension: "监控参照 OLE Task Monitor，每列是一名学生。双栏看卷沿用 OLE Optical Matrix，点阵和卷面随本地模拟回执更新。" },
+    recipes: coss("progress", "toggle-group", "popover", "tooltip"), extension: "监控参照 OLE Task Monitor，每列是一名学生。查看收卷与异常处理沿用 95 号的双栏看卷。" },
   { id: "teaching-image", label: "教学配图生成", sample: demo("teacher-image-specimen"), href: "./#teaching-image",
     exports: specimenProfiles["teaching-image"]!.components, aiExports: ["AiTaskStateChip", "AiStateChip"],
     action: "生成折射示意图，在原图可用时查看新版本，确认采用或从失败状态重试。", states: "首次生成、生成中、候选就绪、失败重试与采用版本。",

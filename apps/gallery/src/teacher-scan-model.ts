@@ -42,10 +42,10 @@ function receive(student: number, parsed = false): ScanSheet {
   return { receipt, parse, batch, graded: false };
 }
 
-export function createScanState(preset: ScanPreset, monitor = false): ScanState {
-  const blocked = monitor && preset === "exception";
+export function createScanState(preset: ScanPreset): ScanState {
+  const blocked = preset === "exception";
   const complete = preset === "complete";
-  const initialCount = { scanning: 4, exception: blocked ? scanRoster.length : 8, concurrent: 8, complete: scanRoster.length }[preset];
+  const initialCount = { scanning: 4, exception: scanRoster.length, concurrent: 8, complete: scanRoster.length }[preset];
   const sheets = Object.fromEntries(feedOrder.slice(0, initialCount).map((student): [number, ScanSheet] => {
     if (complete) return [student, { ...receive(student), receipt: "complete", parse: "ready", graded: true }];
     const sheet = receive(student, true);
@@ -54,7 +54,7 @@ export function createScanState(preset: ScanPreset, monitor = false): ScanState 
   }));
   return {
     sheets,
-    scanMode: { scanning: "idle", exception: blocked ? "finished" : "paused", concurrent: "running", complete: "finished" }[preset] as ScanMode,
+    scanMode: { scanning: "idle", exception: "finished", concurrent: "running", complete: "finished" }[preset] as ScanMode,
     scanRun: 0,
     gradingStarted: preset === "concurrent" || blocked || complete,
     scanSamples: [],

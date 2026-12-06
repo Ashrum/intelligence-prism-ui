@@ -1,4 +1,4 @@
-import { Badge, Button, Empty, EmptyDescription, EmptyHeader, EmptyTitle, PaperStage, Toggle, ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { Badge, Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyTitle, PaperStage, Toggle, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import { ArrowDown, ArrowUpRight, LocateFixed } from "lucide-react";
 import { type MouseEvent, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { ScanOpticalMatrix } from "./scan-optical-matrix";
@@ -11,6 +11,12 @@ type PreviewMode = "matrix" | "original";
 type Inspection = { seat: number; side: ScanSide; mode: PreviewMode; locate: boolean };
 type Filter = "all" | "active" | "alert" | "ready" | "queued";
 type FilterOption = { id: Filter; label: string; phases?: readonly Phase[] };
+type PaperRequest = { student: number; key: number };
+type ImageStatus = "loading" | "ready" | "failed";
+type RosterEntry = { student: ScanStudent; sheet?: ScanSheet; phase: Phase };
+
+const paperWidth = 1240;
+const paperHeight = 1754;
 
 const filters: readonly [FilterOption, ...FilterOption[]] = [
   { id: "all", label: "全部" },
@@ -47,36 +53,86 @@ function latestReceipt(state: ScanState) {
   return latest;
 }
 
-function ReceiptThumbnail({ student, phase, received, paused, getScanElapsed }: {
-  student: ScanStudent; phase: Phase; received: boolean; paused: boolean; getScanElapsed: () => number;
+async function readPaperImage(image: HTMLImageElement, settle: (status: "ready" | "failed") => void) {
+  const source = image.getAttribute("src");
+  const status = await image.decode().then<"ready" | "failed", "ready" | "failed">(
+    () => image.complete && image.naturalWidth === paperWidth && image.naturalHeight === paperHeight ? "ready" : "failed",
+    () => "failed",
+  );
+  if (image.isConnected && image.getAttribute("src") === source) settle(status);
+}
+
+function ReceiptThumbnail({ student, phase, received, paused, getScanElapsed, descriptionId }: {
+  student: ScanStudent; phase: Phase; received: boolean; paused: boolean; getScanElapsed?: () => number; descriptionId: string;
 }) {
-  const [decoded, setDecoded] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const src = phase === "waiting" ? "" : scanImage(student, "front");
+  const src = phase === "waiting" ? "" : scanImage(student, "front") ?? "";
+  const paperSrc = received ? src : "";
+  const [preview, setPreview] = useState<{ src: string; status: ImageStatus }>({ src: paperSrc, status: "loading" });
+  if (preview.src !== paperSrc) setPreview({ src: paperSrc, status: "loading" });
+  const status = paperSrc ? preview.status : "failed";
+  const ready = received && status === "ready";
+  const failed = received && status === "failed";
+  const windowState = received ? (ready ? "paper" : failed ? "unavailable" : "loading") : phase;
+  const matrixPhase = failed ? "waiting" : phase;
 
-  async function showDecodedImage(image: HTMLImageElement) {
-    try {
-      await image.decode();
-    } catch {
-      if (image.isConnected && !image.naturalWidth) setFailed(true);
-    }
-    if (image.isConnected && image.naturalWidth) setDecoded(true);
-  }
-
-  return <span className="scan-optical-thumb" aria-hidden="true" data-thumb-ready={decoded || undefined}
-    data-thumb-failed={failed || undefined}>
-    {!decoded && <ScanOpticalMatrix src={src} phase={phase} side="front" compact paused={paused} getScanElapsed={getScanElapsed} />}
-    {received && <img src={src} alt="" width="1240" height="1754" decoding="async"
-      onLoad={event => void showDecodedImage(event.currentTarget)} onError={() => setFailed(true)} />}
+  return <span className="scan-optical-thumb" data-receipt-window="" data-window-state={windowState}
+    data-thumb-ready={ready || undefined} data-thumb-failed={failed || undefined}>
+    {!ready && <ScanOpticalMatrix src={src} phase={matrixPhase} side="front" compact paused={paused} getScanElapsed={getScanElapsed} />}
+    {paperSrc && <img key={paperSrc} src={paperSrc} alt="" width={paperWidth} height={paperHeight} decoding="async"
+      data-image-ready={ready || undefined} onLoad={event => void readPaperImage(event.currentTarget, next => setPreview({ src: paperSrc, status: next }))}
+      onError={() => setPreview({ src: paperSrc, status: "failed" })} />}
+    <span id={descriptionId} className="scan-optical-thumb-error">{failed ? "预览失败" : ""}</span>
   </span>;
+}
+
+function RosterCard({ entry, paused = false, getScanElapsed, selection }: {
+  entry: RosterEntry; paused?: boolean; getScanElapsed?: () => number;
+  selection?: { pressed: boolean; viewportId: string; onSelect: (seat: number) => void };
+}) {
+  const { student, sheet, phase } = entry;
+  const entrySeat = seat(student.id);
+  const status = paused ? "收卷已暂停" : sheet?.graded ? "已批阅" : phaseReadouts[phase].label;
+  const pages = sheet ? (sheet.receipt === "missing-back" ? "1/2 页" : "2 页") : "A4 双面";
+  const descriptionId = useId();
+  const face = <>
+    <ReceiptThumbnail student={student} phase={phase} received={Boolean(sheet)} paused={paused}
+      getScanElapsed={getScanElapsed} descriptionId={descriptionId} />
+    <span className="scan-optical-card-copy">
+      <span className="scan-optical-card-heading"><strong>{student.name}</strong><span>{entrySeat}</span></span>
+      <span className="scan-optical-card-status"><i className="scan-optical-led" aria-hidden="true" />
+        {phase === "question" ? "第 8 题核对" : status}</span>
+      <span className="scan-optical-card-pages">{pages}</span>
+    </span>
+  </>;
+  return <li data-scan-student={entrySeat} data-receipt={sheet?.receipt ?? "waiting"} data-parse={sheet?.parse}
+    data-scan-phase={phase} data-selected={selection?.pressed || undefined} data-scan-paused={paused || undefined}>
+    {selection ? <Button size="xs" variant="outline" className="scan-optical-card" aria-pressed={selection.pressed}
+      aria-label={`${entrySeat} ${student.name} · ${status}`} aria-controls={selection.viewportId} aria-describedby={descriptionId}
+      onClick={() => selection.onSelect(student.id)}>{face}</Button>
+      : <Card render={<span />} className="scan-optical-card rounded-md">{face}</Card>}
+  </li>;
+}
+
+const miniatureReceipt: ScanSheet = { receipt: "complete", parse: "ready", batch: 1, graded: false };
+
+export function StudentReceiptMiniature() {
+  return <ul className="scan-optical-grid scan-optical-miniature" data-receipt-miniature="" aria-hidden="true">
+    {scanRoster.slice(0, 2).map((student, index) => {
+      const sheet = index === 0 ? miniatureReceipt : undefined;
+      return <RosterCard key={student.id} entry={{ student, sheet, phase: receiptPhase(sheet, false) }} />;
+    })}
+  </ul>;
 }
 
 function OriginalPreview({ student, side, located, setLocated }: {
   student: ScanStudent; side: ScanSide; located: boolean; setLocated: (value: boolean) => void;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<ImageStatus>("loading");
+  const src = scanImage(student, side);
+  const ready = Boolean(src) && status === "ready";
+  const failed = !src || status === "failed";
   const isQuestionPage = student.id === 7 && side === "front";
-  const showLocation = isQuestionPage && located && !failed;
+  const showLocation = isQuestionPage && located && ready;
   const sideLabel = side === "front" ? "正面" : "背面";
   const paperId = useId();
 
@@ -90,9 +146,10 @@ function OriginalPreview({ student, side, located, setLocated }: {
     </div>
     <PaperStage edgeToEdge>
       <figure className="scan-optical-paper" data-ole-context="paperForcedLight">
-        <div id={paperId} className="scan-optical-paper-page">
-          {failed ? <p role="status">原卷图像加载失败</p> : <img src={scanImage(student, side)} width="1240" height="1754"
-            alt={`${student.name}的答卷${sideLabel}`} decoding="async" onError={() => setFailed(true)} />}
+        <div id={paperId} className="scan-optical-paper-page" aria-busy={!ready && !failed}>
+          {failed ? <p role="status">原卷图像加载失败</p> : <img src={src} width={paperWidth} height={paperHeight}
+            alt={`${student.name}的答卷${sideLabel}`} decoding="async" data-image-ready={ready || undefined}
+            onLoad={event => void readPaperImage(event.currentTarget, setStatus)} onError={() => setStatus("failed")} />}
           {showLocation && <span className="scan-optical-question-location" data-scan-question-location aria-hidden="true"><span>第 8 题</span></span>}
         </div>
         <figcaption>{side === "front" ? "P1" : "P2"} · {sideLabel}{showLocation && " · 第 8 题定位"}</figcaption>
@@ -101,16 +158,19 @@ function OriginalPreview({ student, side, located, setLocated }: {
   </div>;
 }
 
-export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadingRef, getScanElapsed }: {
+export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadingRef, getScanElapsed, paperRequest, onStudentSelected }: {
   state: ScanState;
   activeSeat?: number;
   onReview: (event: MouseEvent<HTMLButtonElement>, student: ScanStudent, locate?: boolean) => void;
   rosterHeadingRef: RefObject<HTMLHeadingElement | null>;
   getScanElapsed: () => number;
+  paperRequest?: PaperRequest;
+  onStudentSelected?: (student: number | undefined) => void;
 }) {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [seenReceipt, setSeenReceipt] = useState<string>();
+  const [seenPaperRequest, setSeenPaperRequest] = useState<number>();
   const workspace = useRef<HTMLDivElement>(null);
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const allFilter = useRef<HTMLButtonElement>(null);
@@ -141,6 +201,15 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
     const sheet = state.sheets[student.id];
     return { student, sheet, phase: receiptPhase(sheet, student.id === activeSeat) };
   });
+  const pickedFilter = filters.find(({ id }) => id === filter) ?? filters[0];
+  if (paperRequest && paperRequest.key !== seenPaperRequest) {
+    setSeenPaperRequest(paperRequest.key);
+    const requested = candidates.find(({ student }) => student.id === paperRequest.student);
+    if (requested) {
+      setInspection({ seat: requested.student.id, side: "front", mode: requested.sheet ? "original" : "matrix", locate: true });
+      if (pickedFilter.phases && !pickedFilter.phases.includes(requested.phase)) setFilter("all");
+    }
+  }
   const firstException = state.scanMode !== "running" && state.scanRun === 0 && !latest && (
     candidates.find(({ phase }) => phase === "question") ?? candidates.find(({ phase }) => phase === "missing")
   );
@@ -161,7 +230,6 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
   const gradingSeat = state.gradingStarted ? nextGrading(state) : undefined;
   const previewGrade = sheet?.graded ? "已批阅" : student.id === gradingSeat ? "正在批阅" : phase === "ready" ? "待批阅" : "暂未进入";
   const previewParse = !sheet ? "待收卷" : phase === "missing" ? "待补齐" : phase === "ready" ? "已解析" : readout.readout;
-  const pickedFilter = filters.find(({ id }) => id === filter) ?? filters[0];
   const filtered = candidates.filter(({ phase }) => !pickedFilter.phases || pickedFilter.phases.includes(phase));
   const received = candidates.filter(({ sheet }) => sheet).length;
   const ready = candidates.filter(({ phase }) => phase === "ready").length;
@@ -180,6 +248,7 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
     focusPreview.current = (workspace.current?.clientWidth ?? Infinity) <= 720;
     if (nextSeat === student.id) setPreview({});
     else setInspection({ seat: nextSeat, side: "front", mode: "matrix", locate: true });
+    onStudentSelected?.(nextSeat);
   }
 
   return <div ref={workspace} className="scan-optical-workspace">
@@ -258,6 +327,7 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
             {inspection
               ? <Button size="xs" variant="outline" onClick={() => {
                 setInspection(null);
+                onStudentSelected?.(undefined);
                 rosterHeadingRef.current?.focus();
               }}>恢复跟随</Button>
               : <Badge variant="outline">自动跟随</Badge>}
@@ -276,27 +346,9 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
 
         <div id={rosterGridId} className="scan-optical-roster-results">
           {filtered.length ? <ol className="scan-optical-grid" aria-label="按座号排列的学生答卷">
-            {filtered.map(({ student: entry, sheet: entrySheet, phase: entryPhase }) => {
-              const entrySeat = seat(entry.id);
-              const isSelected = entry.id === student.id;
-              const isPaused = entryPhase === "scanning" && state.scanMode === "paused";
-              const status = isPaused ? "收卷已暂停" : entrySheet?.graded ? "已批阅" : phaseReadouts[entryPhase].label;
-              const pages = entrySheet ? (entrySheet.receipt === "missing-back" ? "1/2 页" : "2 页") : "A4 双面";
-              return <li key={entry.id} data-scan-student={entrySeat} data-receipt={entrySheet?.receipt ?? "waiting"}
-                data-parse={entrySheet?.parse} data-scan-phase={entryPhase} data-selected={isSelected || undefined}>
-                <Button size="xs" variant="outline" className="scan-optical-card" aria-pressed={isSelected}
-                  aria-label={`${entrySeat} ${entry.name} · ${status}`} aria-controls={viewportId} onClick={() => selectStudent(entry.id)}>
-                  <ReceiptThumbnail student={entry} phase={entryPhase} received={Boolean(entrySheet)} paused={isPaused}
-                    getScanElapsed={getScanElapsed} />
-                  <span className="scan-optical-card-copy">
-                    <span className="scan-optical-card-heading"><strong>{entry.name}</strong><span>{entrySeat}</span></span>
-                    <span className="scan-optical-card-status"><i className="scan-optical-led" aria-hidden="true" />
-                      {entryPhase === "question" ? "第 8 题核对" : status}</span>
-                    <span className="scan-optical-card-pages">{pages}</span>
-                  </span>
-                </Button>
-              </li>;
-            })}
+            {filtered.map(entry => <RosterCard key={entry.student.id} entry={entry}
+              paused={entry.phase === "scanning" && state.scanMode === "paused"} getScanElapsed={getScanElapsed}
+              selection={{ pressed: entry.student.id === student.id, viewportId, onSelect: selectStudent }} />)}
           </ol> : <Empty className="scan-optical-empty">
             <EmptyHeader><EmptyTitle className="text-sm">没有「{pickedFilter.label}」答卷</EmptyTitle>
               <EmptyDescription>可以查看全部学生答卷。</EmptyDescription></EmptyHeader>

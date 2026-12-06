@@ -5,7 +5,7 @@ export const stageStates = {
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
   "classroom-question": { bank: "题库题卡", create: "新建题目预览", review: "课堂讲评" },
-  "student-scan": { scanning: "连续收卷", exception: "异常核对", concurrent: "边收边批" },
+  "student-scan": { scanning: "连续收卷", exception: "异常核对", concurrent: "边收边批", complete: "批阅完成" },
   "grading-monitor": { exception: "异常核对", concurrent: "边收边批", scanning: "连续收卷", complete: "批阅完成" },
   "teaching-image": { create: "首次生成", regenerate: "更换版本", retry: "失败重试" },
   list: { queue: "批阅待办", resources: "试卷资源" },
@@ -82,8 +82,16 @@ export type StageOptions = {
 const optionKeys = ["state", "width", "background", "canvas-theme", "variant"] as const;
 export const badgeEvidenceParameter = "badge-evidence";
 export const badgeEvidenceHistoryKey = "galleryBadgeEvidenceFromList";
+export const scanSpecimenHistoryKey = "galleryScanSpecimen";
 const badgeEvidenceIds = ["grading-draft", "rule-receipt", "paper-review"] as const;
 export type BadgeEvidenceId = typeof badgeEvidenceIds[number];
+
+export function withoutScanSpecimenHistory(state: unknown): unknown {
+  if (!state || typeof state !== "object" || !Object.hasOwn(state, scanSpecimenHistoryKey)) return state;
+  const next: Record<string, unknown> = { ...state };
+  delete next[scanSpecimenHistoryKey];
+  return next;
+}
 
 export function isStageId(id: string): id is StageId {
   return Object.hasOwn(stageStates, id);

@@ -12,18 +12,18 @@ const scanComponents = [
   "AlertDialogPopup", "AlertDialogTitle", "Badge", "Button", "Dialog", "DialogClose",
   "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle",
   "Drawer", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
-  "DrawerPopup", "DrawerTitle", "PaperStage", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
-  "Progress", "ProgressIndicator", "ProgressTrack",
+  "DrawerPopup", "DrawerTitle", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
+  "Progress", "ProgressIndicator", "ProgressTrack", "Tooltip", "TooltipPopup",
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "student-scan": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [...scanComponents, "Card", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Empty", "EmptyHeader", "EmptyTitle", "ToggleGroup", "ToggleGroupItem", "Tooltip", "TooltipPopup"],
+    components: [...scanComponents, "Card", "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "PaperStage", "Toggle", "ToggleGroup", "ToggleGroupItem"],
   },
   "grading-monitor": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [...scanComponents, "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "Toggle", "ToggleGroup", "ToggleGroupItem", "Tooltip", "TooltipPopup"],
+    components: scanComponents,
   },
   "teaching-image": {
     layout: "reading", stageMode: "auto", inlineDebug: false,

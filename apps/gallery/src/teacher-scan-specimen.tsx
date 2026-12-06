@@ -8,17 +8,15 @@ import { OtherScanTasks } from "./teacher-other-scan-tasks";
 import { opticalParseDuration, opticalScanDuration } from "./scan-optical-matrix";
 import { ScanOpticalWorkspace } from "./scan-optical-workspace";
 import { ScanTaskDeck, type ScanTaskStage } from "./scan-task-deck";
-import { ScanTaskReview } from "./scan-task-review";
+import { consumeScanSpecimenIssue, navigateToScanCards, readScanSpecimenHandoff, saveScanSpecimenHandoff } from "./scan-specimen-navigation";
 import { seat, type ScanStudent as Student } from "./teacher-scan-media";
-import { StudentReceiptBoard } from "./student-receipt-board";
 import { StudentPaperReview } from "./student-paper-review";
-import { type MouseEvent, useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import {
   changeScanState, createScanState, estimateScanSeconds, nextGrading, nextParsing, nextReceipt, scanClass, scanMetrics,
   scanPreset, scanRoster, scanTitle,
   type ScanPreset, type ScanSheet,
 } from "./teacher-scan-model";
-import "./teacher-media-motion.css";
 import "./teacher-scan-specimen.css";
 
 type Detail = { type: "paper"; student: Student; locate?: boolean } | { type: "grading" };
@@ -41,19 +39,19 @@ function ScanProgress({ label, value, total, readout }: {
 }
 
 function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "monitor" }) {
-  const optical = view === "monitor";
-  const [state, dispatch] = useReducer(changeScanState, preset, initial => createScanState(initial, optical));
-  const [detail, setDetail] = useState<Detail | null>(null);
-  const [inlineReview, setInlineReview] = useState<{ student: Student; issue: ReviewIssue } | null>(null);
-  const inlineTrigger = useRef<HTMLButtonElement>(null);
-  const inlineId = useId();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [handoff] = useState(() => readScanSpecimenHandoff(preset, view));
+  const [state, dispatch] = useReducer(changeScanState, preset, value => handoff?.state ?? createScanState(value));
+  const studentAtEntry = scanRoster.find(student => student.id === handoff?.student);
+  const [selectedSeat, setSelectedSeat] = useState(handoff?.student);
+  const [paperRequest, setPaperRequest] = useState(() => studentAtEntry ? { student: studentAtEntry.id, key: 0 } : undefined);
+  const [detail, setDetail] = useState<Detail | null>(() => view === "cards" && handoff?.issue && studentAtEntry
+    ? { type: "paper", student: studentAtEntry, locate: handoff.issue === "parse-issue" } : null);
+  const [drawerOpen, setDrawerOpen] = useState(detail !== null);
   const [reviewSession, setReviewSession] = useState(0);
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const receiptAction = useRef<HTMLButtonElement>(null);
   const rosterTitle = useRef<HTMLHeadingElement>(null);
-  const currentFilter = useRef<HTMLButtonElement>(null);
 
   const counts = scanMetrics(state);
   const total = scanRoster.length;
@@ -89,7 +87,9 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
   const parseStudent = scanRoster.find(student => state.sheets[student.id]?.parse === "question");
   const selectedSheet = detail?.type === "paper" ? state.sheets[detail.student.id] : undefined;
 
-  const receiptClock = useRef<{ student: number; remaining: number; started?: number } | null>(null);
+  const receiptClock = useRef<{ student: number; remaining: number; started?: number } | null>(
+    activeSeat !== undefined && handoff?.remainingMs !== undefined ? { student: activeSeat, remaining: handoff.remainingMs } : null,
+  );
   const getScanElapsed = useCallback(() => {
     const clock = receiptClock.current;
     if (!clock) return 0;
@@ -120,6 +120,21 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
     return () => window.clearTimeout(timer);
   }, [parseNext]);
 
+  const remainingScanMs = useCallback(() => activeSeat !== undefined && receiptClock.current?.student === activeSeat
+    ? Math.max(0, opticalScanDuration - getScanElapsed()) : undefined, [activeSeat, getScanElapsed]);
+
+  useLayoutEffect(() => {
+    if (!handoff?.session) return;
+    const save = () => saveScanSpecimenHandoff(handoff.session, state, remainingScanMs(), selectedSeat);
+    save();
+    window.addEventListener("popstate", save, true);
+    return () => window.removeEventListener("popstate", save, true);
+  }, [handoff?.session, state, remainingScanMs, selectedSeat]);
+
+  useEffect(() => {
+    if (view === "cards" && handoff?.issue) consumeScanSpecimenIssue(handoff.session);
+  }, [view, handoff]);
+
   function openDetail(event: MouseEvent<HTMLButtonElement>, next: Detail) {
     trigger.current = event.currentTarget;
     setDetail(next);
@@ -128,32 +143,24 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
   }
 
   function showReceipts() {
-    rosterTitle.current?.focus();
-  }
-
-  function closeInlineReview() {
-    setInlineReview(null);
-    const source = inlineTrigger.current;
-    (source?.isConnected ? source : receiptAction.current)?.focus();
+    if (view === "monitor") navigateToScanCards(preset, state, remainingScanMs());
+    else rosterTitle.current?.focus();
   }
 
   function reviewAction(student: Student | undefined, issue: ReviewIssue, title: string) {
     if (!student) return null;
-    const expanded = inlineReview?.issue === issue && inlineReview.student.id === student.id;
-    return <Button size="sm" variant={optical ? "outline" : "link"}
-      data-review-action={issue} aria-expanded={optical ? expanded : undefined}
-      aria-controls={optical && expanded ? inlineId : undefined} aria-haspopup={optical ? undefined : "dialog"}
+    return <Button size="sm" variant="outline" data-review-action={issue} aria-haspopup={view === "cards" ? "dialog" : undefined}
       onClick={event => {
-        if (!optical) openDetail(event, { type: "paper", student, locate: issue === "parse-issue" });
-        else if (expanded) closeInlineReview();
+        if (view === "monitor") navigateToScanCards(preset, state, remainingScanMs(), student.id, issue);
         else {
-          inlineTrigger.current = event.currentTarget;
-          setInlineReview({ student, issue });
+          setSelectedSeat(student.id);
+          setPaperRequest(current => ({ student: student.id, key: (current?.key ?? 0) + 1 }));
+          openDetail(event, { type: "paper", student, locate: issue === "parse-issue" });
         }
       }}>{title}</Button>;
   }
 
-  const scanAction = <Button variant={optical || scanning ? "outline" : "default"} size="sm" disabled={state.scanMode === "finished"}
+  const scanAction = <Button variant="outline" size="sm" disabled={state.scanMode === "finished"}
     onClick={() => dispatch({ type: "toggle-scanning" })}>
     <ScanLine aria-hidden="true" />
     {scanning ? "暂停模拟扫描" : state.scanMode === "idle" ? "开始模拟扫描" : state.scanMode === "paused" ? "继续模拟扫描" : "模拟扫描已结束"}
@@ -183,28 +190,16 @@ function ScanScene({ preset, view }: { preset: ScanPreset; view: "cards" | "moni
         : <Button size="sm" variant="outline" disabled={!counts.verified} onClick={() => dispatch({ type: "start-grading" })}>开始模拟批阅</Button>,
     },
   ];
-  const reviewSheet = inlineReview && state.sheets[inlineReview.student.id];
 
   return <div className="teacher-scan-scene" data-stage-specimen="" data-visual-scope="component"
     data-scan-view={view} data-scan-preset={preset} data-scan-mode={state.scanMode}>
     <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">{state.announcement}</div>
-    {optical ? <>
-      <ScanTaskDeck state={state} activeSeat={activeSeat} stages={stages} scanAction={scanAction}>
-        {inlineReview && reviewSheet && <div id={inlineId}>
-          <ScanTaskReview student={inlineReview.student}
-            sheet={reviewSheet} issue={inlineReview.issue} onClose={closeInlineReview}
-            onVerify={issue => dispatch({ type: "verify", student: inlineReview.student.id, issue })} />
-        </div>}
-      </ScanTaskDeck>
-      <ScanOpticalWorkspace state={state} activeSeat={activeSeat} getScanElapsed={getScanElapsed} rosterHeadingRef={rosterTitle}
-        onReview={(event, student, locate) => openDetail(event, { type: "paper", student, locate })} />
-    </> : <StudentReceiptBoard state={state} activeSeat={activeSeat} getScanElapsed={getScanElapsed}
-      rosterHeadingRef={rosterTitle} currentFilterRef={currentFilter} scanAction={scanAction}
-      onOpen={(event, student) => openDetail(event, { type: "paper", student })}>
-      <ScanTaskDeck state={state} activeSeat={activeSeat} stages={stages} scanAction={null} />
-    </StudentReceiptBoard>}
+    <ScanTaskDeck state={state} activeSeat={activeSeat} stages={stages} scanAction={scanAction} />
+    {view === "cards" && <ScanOpticalWorkspace state={state} activeSeat={activeSeat} getScanElapsed={getScanElapsed}
+      paperRequest={paperRequest} onStudentSelected={setSelectedSeat} rosterHeadingRef={rosterTitle}
+      onReview={(event, student, locate) => openDetail(event, { type: "paper", student, locate })} />}
     <Drawer position="right" open={drawerOpen} onOpenChange={setDrawerOpen}>
-      <DrawerPopup initialFocus={close} finalFocus={() => trigger.current?.isConnected ? trigger.current : currentFilter.current ?? receiptAction.current}
+      <DrawerPopup initialFocus={close} finalFocus={() => trigger.current?.isConnected ? trigger.current : rosterTitle.current ?? receiptAction.current}
         className="teacher-scan-drawer motion-reduce:transition-none" data-visual-scope="component">
         <DrawerHeader className="shrink-0 pr-16" allowSelection>
           <DrawerTitle>{detail?.type === "paper" ? `${detail.student.name}的答卷` : "AI 批阅进度"}</DrawerTitle>

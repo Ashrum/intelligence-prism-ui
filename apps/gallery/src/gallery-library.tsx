@@ -17,7 +17,7 @@ import { EmptyMiniature } from "./empty-specimen";
 import { FieldMiniature } from "./field-specimen";
 import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
-import { StudentReceiptMiniature } from "./student-receipt-card";
+import { StudentReceiptMiniature } from "./scan-optical-workspace";
 import { ScanTaskDeckMiniature } from "./scan-task-deck";
 import refractionFigure from "./teacher-image-refraction-angles.svg?no-inline";
 import { lazy, Suspense, type ComponentType } from "react";
