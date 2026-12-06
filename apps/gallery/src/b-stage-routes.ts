@@ -117,7 +117,8 @@ export const isStageSpecimen = isStageId;
 
 export function isAgentReadingStage(id: StageId) {
   return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId || id === composerSpecimenId ||
-    id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation";
+    id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation" ||
+    id === "ai-question-basket";
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {

@@ -356,6 +356,9 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
+  if (!fixture && component === "ai-question-basket") {
+    return standaloneRoute(entryForCanonicalId(component)!, false, false);
+  }
   const entry = entriesByLegacyHref.get(fixture ? `?fixture=${fixture}` : `?component=${component ?? ""}`);
   if (entry) {
     if (!fixture && component && isStageId(component) && isAgentReadingStage(component)) {

@@ -70,6 +70,25 @@ export const agentEvidenceExample: GalleryExample = {
 
 export function catalogSpecimenExample(example: GalleryExample) {
   if (example.id === agentEvidenceSpecimenId) return agentEvidenceExample;
+  if (example.id === "ai-question-basket") return {
+    ...example,
+    sample: demo("agent-question-basket-specimen"),
+    exports: [
+      "Badge", "Button", "Checkbox", "DrawerChannelHost", "DrawerChannelProvider", "Empty", "SplitReviewPane",
+      "TooltipProvider", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "useBasketDrawer",
+      "useDrawerChannel",
+    ],
+    aiExports: ["AgentMessage", "ConfidenceBadge"],
+    action: "查看题目解析并加入题篮，勾选课堂练习题，核对分值和难度分布，选择班级后进入编排草稿。",
+    states: "空篮、已加入、打开题篮。题篮内可全选或部分选择，返回时恢复原解析入口和勾选状态。",
+    extension: "同一题只能加入一次，移出后可再次加入。编排回执显示目标班级和本次所选题目的题数及分值。",
+    implementation: [demo("gallery-select"), "apps/gallery/src/pack-e-paper-statistics.ts", shared("layout/drawer-channel"),
+      shared("layout/pilot-assets"), shared("layout/split-review-pane"), shared("ai/primitives/agent-message"),
+      shared("ai/primitives/confidence-badge")],
+    recipes: coss("checkbox", "select"),
+    related: [...(example.related ?? []),
+      { label: "Pack E · 题篮兼容夹具", href: "./?component=ai-question-basket" }],
+  };
   if (example.id === "split-review-pane") return {
     ...example,
     sample: demo("agent-split-review-specimen"),
