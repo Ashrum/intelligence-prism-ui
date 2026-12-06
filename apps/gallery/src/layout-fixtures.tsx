@@ -1,7 +1,7 @@
 import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode, type Ref, type RefObject } from "react";
 import {
-  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldDescription, FieldError, FieldLabel,
+  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldError, FieldLabel,
   FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
   Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
@@ -21,6 +21,10 @@ import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
 import "./embedded-fixtures.css";
 import { specimenProfiles } from "./specimen-profiles";
 import { hasEmbeddedSpecimenToolbar } from "./gallery-embedded";
+import {
+  appendGradingChange, checkScore as checkGradingScore, gradingTime, gradingWithdrawal, newGradingDraft,
+  ReviewScoreField as GradingScoreField, sampleReviewer, type GradingChange, type GradingDraft, type GradingEvent,
+} from "./grading-review-shared";
 
 export function LayoutFixtureLinks() {
   return (
@@ -323,31 +327,12 @@ function SplitFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: Fix
 
 const maximumScore = 10;
 
-function checkScore(rawScore: string): { score: number } | { error: string } {
-  const text = rawScore.trim().replace(/^−/, "-");
-  if (!text) return { error: "请输入分数。" };
-  const score = Number(text);
-  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) || !Number.isFinite(score)) {
-    return { error: "请输入有效的数字。" };
-  }
-  if (score < 0 || score > maximumScore) return { error: `分数须在 0 至 ${maximumScore} 分之间。` };
-  return { score };
+function checkScore(rawScore: string) {
+  return checkGradingScore(rawScore, maximumScore);
 }
 
-function ReviewScoreField({ label, value, error, onChange, inputRef }: {
-  label: string;
-  value: string;
-  error: string | undefined;
-  onChange: (score: string) => void;
-  inputRef?: Ref<HTMLInputElement>;
-}) {
-  return <Field invalid={!!error} className="w-full">
-    <FieldLabel>{label}</FieldLabel>
-    <Input ref={inputRef} inputMode="decimal" required className="tabular-nums" data-review-score=""
-      value={value} onChange={(event) => onChange(event.target.value)} />
-    <FieldDescription className="tabular-nums">请输入 0 至 {maximumScore} 分。</FieldDescription>
-    {error && <FieldError match role="alert" className="tabular-nums">{error}</FieldError>}
-  </Field>;
+function ReviewScoreField(props: Omit<ComponentProps<typeof GradingScoreField>, "maximumScore" | "step">) {
+  return <GradingScoreField {...props} maximumScore={maximumScore} />;
 }
 
 function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
@@ -599,15 +584,8 @@ function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?:
 
 const gradingObject = { id: "answer-01", version: "v1", label: `第 ${paperQuestionNumber} 题 · 答案 01` };
 const suggestedScore = 8;
-const sampleReviewer = "演示教师";
-const gradingTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "medium" });
 const gradingHistoryKey = `ole-gallery-grading:${gradingObject.id}:${gradingObject.version}`;
 
-type GradingDraft = { session: number; originalScore: number; score: string; reason: string };
-type GradingChange =
-  | { kind: "saved"; score: number; originalScore: number; reason: string }
-  | { kind: "withdrawn"; score: number; previousId: number };
-type GradingEvent = GradingChange & { id: number; object: typeof gradingObject; actor: string; recordedAt: string };
 type GradingState = { draft?: GradingDraft; history: GradingEvent[] };
 
 function dirtyGradingDraft(draft: GradingDraft | undefined) {
@@ -715,12 +693,10 @@ function GradingFixture({ onFixtureChange, sandbox, embedded, routeLink }: {
     setFailed(false);
     setScoreError(undefined);
     setReasonError(false);
-    update({ ...live.current, draft: { session: ++draftSequence.current, originalScore: currentScore, score: String(currentScore), reason: "" } });
+    update({ ...live.current, draft: newGradingDraft(++draftSequence.current, currentScore, String(currentScore)) });
   }
   function record(event: GradingChange) {
-    const entries = live.current.history;
-    const history = [...entries, { ...event, id: entries.length + 1, object: gradingObject,
-      actor: sampleReviewer, recordedAt: new Date().toISOString() }];
+    const history = appendGradingChange(live.current.history, gradingObject, event);
     update({ history });
     if (!persist) return;
     try {
@@ -730,9 +706,8 @@ function GradingFixture({ onFixtureChange, sandbox, embedded, routeLink }: {
     }
   }
   function withdraw(receiptId: number) {
-    const receipt = live.current.history.at(-1);
-    if (receipt?.kind !== "saved" || receipt.id !== receiptId || receipt.object.version !== gradingObject.version) return;
-    record({ kind: "withdrawn", score: receipt.originalScore, previousId: receipt.id });
+    const withdrawal = gradingWithdrawal(live.current.history, gradingObject, receiptId);
+    if (withdrawal) record(withdrawal);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {

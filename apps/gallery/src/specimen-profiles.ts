@@ -112,7 +112,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   navigation: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Button"],
+    components: ["Button", "ScrollArea"],
   },
   "alert-dialog": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
@@ -545,7 +545,9 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "split": {
     layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "AppShell", "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutSplit", "ToggleGroup",
+      "AppShell", "Button", "Card", "CardDescription", "CardHeader", "CardPanel", "CardTitle",
+      "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger",
+      "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutSplit", "ToggleGroup",
       "ToggleGroupItem", "ToggleGroupSeparator",
     ],
   },
@@ -568,8 +570,9 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "grading": {
     layout: "full-stage", stageMode: "paper", inlineDebug: false,
     components: [
-      "AppShell", "Badge", "Button", "Checkbox", "DrawerChannelHost", "Field", "FieldDescription", "FieldError",
-      "FieldLabel", "Input", "LayoutSplit", "LeaveConfirmDialog",
+      "Accordion", "AccordionItem", "AccordionPanel", "AccordionTrigger", "AppShell", "Badge", "Button", "Checkbox",
+      "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "DrawerChannelHost", "Field", "FieldDescription",
+      "FieldError", "FieldLabel", "Input", "LayoutSplit", "LeaveConfirmDialog", "LeaveGuardProvider", "Textarea", "useLeaveGuard",
     ],
   },
   "fixture-overlays": {

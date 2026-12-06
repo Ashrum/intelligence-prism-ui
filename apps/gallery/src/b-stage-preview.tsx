@@ -20,6 +20,8 @@ const scenes = {
   "grading-monitor": lazy(() => import("./teacher-monitor-specimen")),
   "teaching-image": lazy(() => import("./teacher-image-specimen")),
   list: lazy(() => import("./teacher-list-stage")),
+  split: lazy(async () => ({ default: (await import("./answer-review-stages")).AnswerComparisonStage })),
+  grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
   "ai-teaching-input": lazy(() => import("./b-stage-teaching")),
   command: lazy(async () => ({ default: (await import("./command-specimen")).CommandSpecimen })),
   card: lazy(async () => ({ default: (await import("./card-specimen")).CardSpecimen })),
@@ -78,7 +80,7 @@ const originalExamples: Partial<Record<StageId, ComponentType>> = {
   "scoped-overlays": lazy(async () => ({ default: (await import("./pack-b-demos")).ScopedOverlaysExample })),
   "page-states": lazy(async () => ({ default: (await import("./pack-b-demos")).PageStatesStage })),
 };
-const sharedStatePresets = new Set<StageId>(["progress", "group", "dialog", "textarea"]);
+const sharedStatePresets = new Set<StageId>(["progress", "group", "dialog", "textarea", "grading"]);
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
 const canvasThemes = { auto: "跟随", light: "浅色", dark: "深色" } as const;

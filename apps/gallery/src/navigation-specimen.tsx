@@ -1,7 +1,8 @@
-import { Button } from "@ole/ui";
+import { Button, ScrollArea } from "@ole/ui";
 import { useSyncExternalStore, type MouseEvent } from "react";
 import { galleryLocationChange, galleryLocationHref, specimenHref, subscribeToGalleryLocation } from "./gallery-routes";
 import { WorkbenchNavigationLinks, workbenchNavigationDestination } from "./navigation-demos";
+import "./navigation-specimen.css";
 
 const archiveSections = [
   {
@@ -63,7 +64,14 @@ export default function NavigationSpecimen({ state }: { state: string }) {
     const reviewing = destination === "review";
     return (
       <section aria-label="教师工作台导航" data-stage-specimen="" data-navigation-specimen={preset} className={panel}>
-        <WorkbenchNavigationLinks current={destination} linkProps={linkProps} />
+        <ScrollArea className="workbench-navigation-scroll h-auto min-w-0" clampContentMinWidth={false} scrollbarGutter
+          onFocus={({ target }) => {
+            if (target instanceof HTMLAnchorElement) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }}>
+          <div className="workbench-navigation-strip">
+            <WorkbenchNavigationLinks current={destination} linkProps={linkProps} />
+          </div>
+        </ScrollArea>
         <div className="grid w-full min-w-0 justify-items-start gap-2 border-t border-border pt-3">
           <h3 className="text-ui-body font-semibold">{title}</h3>
           <p className="text-ui-meta text-muted-foreground">{summary}</p>

@@ -17,6 +17,8 @@ import { EmptyMiniature } from "./empty-specimen";
 import { FieldMiniature } from "./field-specimen";
 import { SkeletonMiniature } from "./skeleton-specimen";
 import coordinateImage from "./fixtures/coordinate-example.png";
+import wrongArea from "./fixtures/answer-review/math-wrong-detail.webp";
+import fullArea from "./fixtures/answer-review/math-full-detail.webp";
 import { ScanTaskDeckMiniature } from "./scan-task-deck";
 import { TeachingImageMiniature } from "./teaching-image-workspace";
 import { lazy, Suspense, type ComponentType } from "react";
@@ -482,6 +484,26 @@ function GradingQueueMiniature() {
   </Card>;
 }
 
+function AnswerComparisonMiniature() {
+  return <div className="grid w-full max-w-80 grid-cols-2 gap-2 text-left text-ui-meta">
+    {[[wrongArea, "典型错答"], [fullArea, "满分作答"]].map(([image, label]) =>
+      <div key={label} className="min-w-0 space-y-2">
+        <p className="font-medium">{label}</p>
+        <img alt="" src={image} className="w-full rounded-sm border border-border" />
+      </div>)}
+  </div>;
+}
+
+function RubricReviewMiniature() {
+  return <div className="grid w-full max-w-72 gap-2 text-left">
+    <p className="text-ui-hint font-medium">第 12 题 · 三角形的面积</p>
+    <img alt="" src={wrongArea} className="w-full rounded-sm border border-border" />
+    <p className="flex items-center justify-between text-ui-meta">
+      <span>末步计算</span><span className="text-muted-foreground">待核对</span>
+    </p>
+  </div>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -491,6 +513,8 @@ const featuredPreviews = {
   "grading-monitor": { Icon: ListChecks, Miniature: ScanTaskDeckMiniature },
   "teaching-image": { Icon: FileImage, Miniature: TeachingImageMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
+  split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
+  grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
   button: { Icon: MousePointerClick, Miniature: ButtonMiniature },

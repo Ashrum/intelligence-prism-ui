@@ -297,6 +297,14 @@ export const featuredSpecimens = ([
     api: "@ole/ui · Collapsible + FilterSummaryList",
   },
   {
+    id: "education", canonicalId: "split", title: "分屏审阅",
+    description: "并排比较同题的典型错答与满分作答，放大关键笔迹，或切换到识别文字。", api: "@ole/ui · ToggleGroup + Dialog",
+  },
+  {
+    id: "education", canonicalId: "grading", title: "AI 批阅",
+    description: "对照手写作答按评分点复核，核算总分，保存或撤回改判。", api: "@ole/ui · Field + Input",
+  },
+  {
     id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",
     description: "按座号跟随进纸，在光学点阵与双面原卷间切换，补齐缺页并核对作答。", api: "@ole/ui · PaperStage + ToggleGroup",
   },

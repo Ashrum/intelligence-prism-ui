@@ -226,8 +226,12 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
 }
 
 const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "chapter-tree", "sliders",
-  "home-overlays", "scoped-overlays", "loading-states", "page-states", "resizable-panels", "foundations", "tags-input", "focus", "data-textures", "list"]);
+  "home-overlays", "scoped-overlays", "loading-states", "page-states", "resizable-panels", "foundations", "tags-input", "focus", "data-textures", "list", "split", "grading"]);
 const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
+
+function isTeachingLayout(id: string): id is "list" | "split" | "grading" {
+  return id === "list" || id === "split" || id === "grading";
+}
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
   const params = sampleParameters(canonicalId, currentSearch);
@@ -318,9 +322,10 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const id = decodeId(rawId);
     const entry = entryForCanonicalId(id === "teacher-topbar" ? "top-bar" : id);
     const embedded = standalone[1] === "embedded";
-    // The resource iframe and historical preview share the list ID. The new
-    // independent preview identifies itself by its explicit scene state.
-    if (entry && id === "list" && (embedded || !Object.hasOwn(stageStates.list, url.searchParams.get("state") ?? ""))) {
+    // Historical layout previews and their embedded hosts share a canonical ID
+    // with the teaching scene. The new standalone preview has an explicit preset.
+    if (entry && isTeachingLayout(id) &&
+      (embedded || !Object.hasOwn(stageStates[id], url.searchParams.get("state") ?? ""))) {
       return standaloneRoute(entry, !embedded, embedded);
     }
     const legacyFlow = embedded && url.searchParams.get(embeddedHostParameter) === "flow";
@@ -335,7 +340,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const component = url.searchParams.get("component");
   const entry = entriesByLegacyHref.get(fixture ? `?fixture=${fixture}` : `?component=${component ?? ""}`);
   if (entry) {
-    if (entry.canonicalId !== "list" && isStageId(entry.canonicalId) && hasStageOptions(entry.canonicalId, url)) {
+    if (!isTeachingLayout(entry.canonicalId) && isStageId(entry.canonicalId) && hasStageOptions(entry.canonicalId, url)) {
       return { kind: "stage", entry, embedded: false };
     }
     return standaloneRoute(entry, false, false);
