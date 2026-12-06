@@ -11,12 +11,13 @@ import {
 } from "./b-stage-teaching-drafts";
 import {
   acceptTeachingSubmission, advanceTeachingConversation, busy, cancelTeachingSubmission, changeTeachingDraft, hasTeachingJob,
-  localInputOptions, models, newConversation, pendingLabel, resolveReference, searchMentions, submitToConversation,
+  localInputOptions, newConversation, pendingLabel, resolveReference, searchMentions, submitToConversation,
   teachingDraftsForStorage,
   type Conversation, type Dispatch, type Pending,
 } from "./b-stage-teaching-flow";
 import { composerCommandsForPreset, composerScenes, composerTools, teachingSources } from "./b-stage-composer-catalog";
 import { useTeachingComposerVoice } from "./b-stage-composer-voice";
+import { teachingModels as models, teachingUsage } from "./b-stage-teaching-usage";
 import { GallerySelect } from "./gallery-select";
 import "./b-stage-teaching.css";
 
@@ -34,10 +35,9 @@ const otherSources = [
 const guardDemo: AgentDomainSlots = {
   guardSubmission: (context) => ({ state: context.version === "v1" ? context.permission : "stale-version" }),
 };
-const modelOptions = [
-  { id: "basic", label: models.basic.label, efforts: models.basic.efforts, defaultEffort: "quick" },
-  { id: "analysis", label: models.analysis.label, efforts: models.analysis.efforts, defaultEffort: "balanced" },
-];
+const modelOptions = Object.entries(models).map(([id, { label, tier, description, efforts }]) => ({
+  id, label, tier, description, efforts, defaultEffort: "auto", autoEffortId: "auto",
+}));
 
 type Workspace = { session: TeachingSession; conversations: Record<TeachingSession, Conversation> };
 type LocalFile = { file: File; session: TeachingSession; draftId: string; attachmentId: string };
@@ -94,8 +94,13 @@ function appendPart(parts: readonly ComposerPart[], text: string): readonly Comp
 
 export default function TeachingStage({ state }: { state: string }) {
   const persist = state === "draft" && window.self === window.top;
+  const [quotaClock, setQuotaClock] = useState(() => {
+    const now = Date.now();
+    return { openedAt: now, refreshedAt: now };
+  });
   const [workspace, setWorkspace] = useState(() => initialWorkspace(state, persist));
   const [voiceMode, setVoiceMode] = useState<keyof typeof voiceModes>("record");
+  const [replySettingsOpen, setReplySettingsOpen] = useState(false);
   const receipts = useRef<AgentComposerReceiptHandle>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploads = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -113,6 +118,7 @@ export default function TeachingStage({ state }: { state: string }) {
   const requiresCheck = draft.attachments.some((item) => item.status === "checking" && hasLocalAttachmentReceipt(item));
   const currentReferenceActions = referenceActions(draft.parts);
   const selection = room.options;
+  const { usage, nextResetAt } = teachingUsage(room, draft, [project, teaching], quotaClock);
   const recoverableDrafts = Object.entries(room.workspace.recovered ?? {}).flatMap(([id]) => {
     const item = drafts[id];
     if (!item || id === activeDraft || (!item.parts.length && !item.attachments.length)) return [];
@@ -124,6 +130,13 @@ export default function TeachingStage({ state }: { state: string }) {
     run: { conversationId: current.message.identity.conversationId, branchId: current.message.identity.branchId, runId: current.message.key },
     attemptId: "1",
   };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuotaClock((previous) => ({ ...previous, refreshedAt: Date.now() }));
+    }, Math.max(0, nextResetAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [nextResetAt]);
 
   useLayoutEffect(() => {
     if (persist) writeTeachingStageDrafts(session, teachingDraftsForStorage(project), teachingDraftsForStorage(teaching));
@@ -198,6 +211,19 @@ export default function TeachingStage({ state }: { state: string }) {
 
   function insertText(text: string) {
     updateDraft((owner) => ({ ...owner, revision: owner.revision + 1, parts: appendPart(owner.parts, text) }));
+  }
+
+  function runComposerCommand(id: string) {
+    if (id === "help") {
+      notify("输入 @ 查找材料，输入 / 选择命令。按 ↑ 或 ↓ 导航，按 Enter 或 Tab 选择，按 Esc 关闭。");
+      return;
+    }
+    if (id === "model") {
+      setReplySettingsOpen(true);
+      return;
+    }
+    const command = commands.find((item) => item.id === id);
+    if (command?.instruction) insertText(command.instruction);
   }
 
   async function addSource(id: string) {
@@ -331,7 +357,8 @@ export default function TeachingStage({ state }: { state: string }) {
   }
 
   function accept(pending: Pending) {
-    changeRoom(session, (previous) => acceptTeachingSubmission(previous, pending));
+    const now = Date.now();
+    changeRoom(session, (previous) => acceptTeachingSubmission(previous, pending, now));
   }
 
   function cancel(pending: Pending) {
@@ -448,7 +475,7 @@ export default function TeachingStage({ state }: { state: string }) {
             event.currentTarget.value = "";
             if (file) addFiles([file]);
           }} />
-        <AgentComposer preset={room.preset} draft={draft} resolveReference={resolveReference} mentionSources={searchMentions}
+        <AgentComposer preset={room.preset} draft={draft} usage={usage} resolveReference={resolveReference} mentionSources={searchMentions}
           portalReady commands={commands} domainContext={{ id: session, version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
           domainSlots={guardDemo} allowTextOnlySubmit pendingSubmissions={room.pending.map(({ intent }) => intent)} receiptRef={receipts}
           submitDisabled={voiceBusy || characters > draftCharacterLimit} submitOnEnter={room.sendKey} maxInputHeight={200}
@@ -457,17 +484,17 @@ export default function TeachingStage({ state }: { state: string }) {
           submitContent={enqueue ? <ListPlus aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
           renderSubmit={<Button type="submit" variant="default" size="icon-sm" className="ms-auto" />}
           controls={{
+            replySettings: { open: replySettingsOpen, onOpenChange: setReplySettingsOpen },
             model: { options: modelOptions, value: selection.model, effort: selection.effort, onChange: ({ modelId, effortId }) => {
               if (!Object.hasOwn(models, modelId)) return;
               changeRoom(session, (previous) => ({ ...previous, options: {
-                ...previous.options, model: modelId as keyof typeof models, effort: effortId ?? "balanced",
+                ...previous.options, model: modelId as keyof typeof models, effort: effortId ?? "auto",
               } }));
             } },
             tools: { options: composerTools, value: selection.tools, onChange: (tools) =>
               changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, tools } })) },
             responseStyle: { options: responseStyles, value: selection.responseStyle, onChange: (responseStyle) =>
               changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, responseStyle } })) },
-            usage: { used: characters, limit: draftCharacterLimit, unit: "字符", label: "草稿长度" },
             sources: { options: [...currentReferenceActions, ...otherSources], onAction: (id) => void addSource(id) },
             voice,
           }}
@@ -476,15 +503,12 @@ export default function TeachingStage({ state }: { state: string }) {
               <SquareTerminal aria-hidden="true" />
             </MenuTrigger>
             <MenuPopup align="start">
-              {commands.map((command) => <MenuItem key={command.id} onClick={() => insertText(command.instruction)}>{command.label}</MenuItem>)}
+              {commands.map((command) => <MenuItem key={command.id} onClick={() => runComposerCommand(command.id)}>{command.label}</MenuItem>)}
             </MenuPopup>
           </Menu>}
           onEscape={generating ? stop : undefined}
           onPartsChange={(parts) => updateDraft((owner) => ({ ...owner, parts, revision: owner.revision + 1 }))}
-          onCommand={({ id }) => {
-            const command = commands.find((item) => item.id === id);
-            if (command) insertText(command.instruction);
-          }}
+          onCommand={({ id }) => runComposerCommand(id)}
           onSubmit={(intent) => {
             if (voiceBusy) return;
             const now = Date.now();

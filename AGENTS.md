@@ -2,6 +2,8 @@
 
 视觉外参统一按 [DESIGN.md §1][external] 执行。公共组件源码配方准入按 [M1 来源与分层][m1]和[选型索引][selection]执行，保留移植代码的 `SOURCE.md` 与 `LICENSE`。
 
+Agent 前端组件默认从 [Open Claude UI 文档](https://openclaudeui.com/docs)及对应的 MIT React 示例选取可复用实现。用 OLE 公共组件和语义 Token 承载教学、教研与教育治理数据，沿用当前权限、草稿和服务契约。直接移植时在组件包 SOURCE.md 记录上游文件与提交，并随包保留 LICENSE 通知。
+
 ## 按任务读取
 
 视觉小修按影响读取 [DESIGN][design] 和[施工解剖 §4.5][anatomy]相关章节；其他视觉任务读首行。可见外观变化验 [Gate A/B][gates] 及适用的 M5。按行点读，派单或门禁报错时扩展；治理候选按 `git -C <治理仓> show <核定提交>:<仓内路径>` 读取。

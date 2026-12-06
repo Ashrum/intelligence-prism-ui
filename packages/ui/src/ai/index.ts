@@ -8,6 +8,7 @@ export type {
   AgentComposerControls, AgentComposerModel, AgentComposerModelSelection,
   AgentComposerOption, AgentComposerSource, AgentComposerTool, AgentComposerVoiceControl,
 } from "./agent-composer-controls.js";
+export type { AgentComposerContextUsage, AgentComposerUsage, AgentComposerUsageLimit } from "./agent-composer-usage.js";
 export type { ComposerMentionSources } from "./composer-mentions.js";
 export type { ComposerSubmitKey } from "./coss/use-composer-editor.js";
 export {

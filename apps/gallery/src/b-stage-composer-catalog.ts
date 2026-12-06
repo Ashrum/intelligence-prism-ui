@@ -1,4 +1,4 @@
-import type { AgentComposerPreset, ComposerSubmitIntent } from "@ole/ui/ai";
+import type { AgentComposerPreset, ComposerReferenceKey, ComposerSubmitIntent } from "@ole/ui/ai";
 
 export const composerScenes: Record<AgentComposerPreset, string> = {
   general: "通用对话", teaching: "教学备课", research: "教研分析", admin: "教务管理",
@@ -13,35 +13,56 @@ const clockTime = (minutes: number) =>
 
 export const teachingSources = [
   { id: "timetable", version: "v2", label: "周三活动安排 · v2",
+    sourceLabel: "学校资料库 / 教务安排", typeLabel: "日程表", searchTerms: ["activity", "schedule", "meeting"],
     excerpt: sharedRoom.map(row => row.activity + " " + clockTime(row.start) + "–" + clockTime(row.end) + "，" + row.room).join("。") + "。" },
-  { id: "overview", version: "v3", label: "单元复习提纲 · v3", excerpt: "学习目标是比较两条直线的斜率，并用纵向变化量与横向变化量的比解释理由。" },
-  { id: "worksheet", version: "v1", label: "课堂练习 · v1", excerpt: "观察两条直线的图像，在答题栏写出上升更快的一条。现有答题栏只要求写出线的名称。" },
+  { id: "overview", version: "v3", label: "单元复习提纲 · v3",
+    sourceLabel: "八年级数学 / 一次函数", typeLabel: "教案", searchTerms: ["outline", "slope", "review"],
+    excerpt: "学习目标是比较两条直线的斜率，并用纵向变化量与横向变化量的比解释理由。" },
+  { id: "worksheet", version: "v1", label: "课堂练习 · v1",
+    sourceLabel: "八年级数学 / 一次函数", typeLabel: "练习单", searchTerms: ["practice", "slope", "exercise"],
+    excerpt: "观察两条直线的图像，在答题栏写出上升更快的一条。现有答题栏只要求写出线的名称。" },
 ];
 
-type Command = { id: string; label: string; instruction: string };
+export function resolveTeachingReference({ id, version }: ComposerReferenceKey) {
+  return teachingSources.find((source) => source.id === id && source.version === version) ?? null;
+}
+
+export function searchTeachingReferences(query: string) {
+  const q = query.toLowerCase();
+  return teachingSources.filter(({ id, label, version, sourceLabel, typeLabel, searchTerms }) =>
+    [id, label, version, sourceLabel, typeLabel, ...searchTerms].some((value) => value.toLowerCase().includes(q)));
+}
+
+type Command = { id: string; label: string; description: string; instruction?: string; searchTerms?: readonly string[] };
+
+const commonCommands: readonly Command[] = [
+  { id: "help", label: "输入帮助", description: "查看引用、命令和发送快捷键" },
+  { id: "model", label: "模型设置", description: "打开模型、推理档位和回复风格设置" },
+  { id: "plan", label: "分步计划", description: "将分步安排写入草稿", instruction: "请把目标分解为可执行的步骤，标出每一步的预期结果与核对方式。" },
+];
 
 const commands: Record<AgentComposerPreset, readonly Command[]> = {
   general: [
-    { id: "summarize", label: "总结材料", instruction: "概括所附材料的重点，把需要进一步核实的事项列在最后。" },
-    { id: "outline", label: "拟定提纲", instruction: "围绕所附材料拟一份讨论提纲，写出问题、证据和下一步。" },
+    { id: "summarize", label: "总结材料", description: "提取重点和待核事项", instruction: "概括所附材料的重点，把需要进一步核实的事项列在最后。" },
+    { id: "outline", label: "拟定提纲", description: "按问题、证据和下一步组织", instruction: "围绕所附材料拟一份讨论提纲，写出问题、证据和下一步。" },
   ],
   teaching: [
-    { id: "explain", label: "讲解步骤", instruction: "用一个示例分步讲解斜率，再让学生解释每一步为什么成立。" },
-    { id: "practice", label: "设计课堂练习", instruction: "围绕斜率比较设计一道课堂练习，并给出判断学生是否达标的依据。" },
-    { id: "assessment", label: "形成性评价", instruction: "设计一道离堂题，用学生的推理过程判断是否掌握斜率比较。" },
+    { id: "explain", label: "讲解步骤", description: "用示例说明每一步的理由", instruction: "用一个示例分步讲解斜率，再让学生解释每一步为什么成立。" },
+    { id: "practice", label: "设计课堂练习", description: "编写斜率比较题和达标依据", instruction: "围绕斜率比较设计一道课堂练习，并给出判断学生是否达标的依据。" },
+    { id: "assessment", label: "形成性评价", description: "用离堂题判断推理过程", instruction: "设计一道离堂题，用学生的推理过程判断是否掌握斜率比较。" },
   ],
   research: [
-    { id: "compare", label: "对比教研资料", instruction: "把两份材料的目标和任务逐项对照，标出一致、差异和仍缺的证据。" },
-    { id: "agenda", label: "拟定教研议程", instruction: "依据材料差异拟定教研讨论议程，为每个问题指定要带到会上核对的证据。" },
+    { id: "compare", label: "对比教研资料", description: "逐项核对资料的目标和任务", instruction: "把两份材料的目标和任务逐项对照，标出一致、差异和仍缺的证据。" },
+    { id: "agenda", label: "拟定教研议程", description: "列出议题和所需证据", instruction: "依据材料差异拟定教研讨论议程，为每个问题指定要带到会上核对的证据。" },
   ],
   admin: [
-    { id: "check", label: "核验课程安排", instruction: "核对课程安排中的时间冲突和适用范围，列出需由教务人员确认的事项。" },
-    { id: "governance", label: "生成治理清单", instruction: "整理一份教育治理核查清单，列出规则版本、授权范围、证据和待复核事项。" },
+    { id: "check", label: "核验课程安排", description: "核对冲突、范围和待确认事项", instruction: "核对课程安排中的时间冲突和适用范围，列出需由教务人员确认的事项。" },
+    { id: "governance", label: "生成治理清单", description: "列出规则、授权和待复核证据", instruction: "整理一份教育治理核查清单，列出规则版本、授权范围、证据和待复核事项。" },
   ],
 };
 
 export function composerCommandsForPreset(preset: AgentComposerPreset) {
-  return commands[preset];
+  return [...commands[preset], ...commonCommands];
 }
 
 const serviceRequests = [

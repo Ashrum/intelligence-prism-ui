@@ -1,11 +1,12 @@
 import {
   captureComposerSubmission, clearAcceptedComposerDraft,
   type AgentComposerPreset, type AgentMessage, type ComposerAttachment, type ComposerDraft, type ComposerPart,
-  type ComposerReceipt, type ComposerReferenceKey, type ComposerRequestOptions, type ComposerSubmissionIdentity, type ComposerSubmitIntent,
+  type ComposerReceipt, type ComposerRequestOptions, type ComposerSubmissionIdentity, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { newTeachingDraft, newTeachingDrafts, type TeachingDrafts, type TeachingSession } from "./b-stage-teaching-drafts";
 
-import { composerScenes, replyForTeachingSubmission, teachingSources } from "./b-stage-composer-catalog";
+import { composerScenes, replyForTeachingSubmission, resolveTeachingReference as resolveReference, searchTeachingReferences } from "./b-stage-composer-catalog";
+import { measureAcceptedTeachingInput, teachingModels } from "./b-stage-teaching-usage";
 const teachingParts: readonly ComposerPart[] = [
   { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
   { type: "reference", id: "overview", version: "v3" },
@@ -16,12 +17,8 @@ const failedUploads: readonly ComposerAttachment[] = [
   { id: "answer-pdf", name: "参考答案.pdf", status: "failed", error: { message: "连接中断", retryable: true } },
 ];
 
-export const models = {
-  basic: { label: "基础演示", efforts: [{ id: "quick", label: "快速" }, { id: "balanced", label: "均衡" }] },
-  analysis: { label: "分析演示", efforts: [{ id: "balanced", label: "均衡" }, { id: "deep", label: "深入" }] },
-};
 export type InputOptions = {
-  model: keyof typeof models;
+  model: keyof typeof teachingModels;
   effort: string;
   tools: readonly string[];
   responseStyle: string;
@@ -39,6 +36,7 @@ export type Exchange = Dispatch & {
   message: ReadableMessage;
   reply: string;
   fullReply: string;
+  usage: ReturnType<typeof measureAcceptedTeachingInput>;
   generation: "running" | "stopping" | "stopped" | "completed";
   stopAt?: number;
   holdOpen?: boolean;
@@ -57,13 +55,11 @@ export type Conversation = {
   sendKey: "always" | "mod-enter";
 };
 
-export function resolveReference({ id, version }: ComposerReferenceKey) {
-  return teachingSources.find((source) => source.id === id && source.version === version) ?? null;
-}
+export { resolveReference };
 
 export function searchMentions(query: string, { signal }: { signal: AbortSignal }) {
   signal.throwIfAborted();
-  return teachingSources.filter(({ label }) => label.includes(query));
+  return searchTeachingReferences(query);
 }
 
 function makeMessage(intent: ComposerSubmitIntent, draft: ComposerDraft): ReadableMessage {
@@ -89,9 +85,10 @@ function makeMessage(intent: ComposerSubmitIntent, draft: ComposerDraft): Readab
 
 const teachingReply = "先从图像上找出两个格点，计算纵向变化和横向变化的比值。让学生分别写出两条直线的斜率，再比较哪一条上升更快。";
 
-function newExchange(dispatch: Dispatch): Exchange {
+function newExchange(dispatch: Dispatch, previous: readonly Exchange[], acceptedAt: number): Exchange {
   return {
     ...dispatch, message: makeMessage(dispatch.intent, dispatch.snapshot), reply: "",
+    usage: measureAcceptedTeachingInput(dispatch, previous, acceptedAt),
     fullReply: replyForTeachingSubmission({ preset: dispatch.preset, intent: dispatch.intent, toolIds: dispatch.options.tools }),
     generation: "running",
   };
@@ -116,7 +113,7 @@ export function newConversation(session: TeachingSession, state: string, workspa
   const intent = captureComposerSubmission(snapshot, "initial-submission", {
     selection: { modelId: "basic", effortId: "quick", toolIds: [], responseStyleId: "concise" },
   });
-  const exchange = newExchange({ intent, snapshot, options: conversation.options, preset: "teaching", automatic: true });
+  const exchange = newExchange({ intent, snapshot, options: localInputOptions(intent.options), preset: "teaching", automatic: true }, [], Date.now());
   return {
     ...conversation,
     workspace: { activeDraft: "next", drafts: { next: { ...newTeachingDraft(session, "next"), revision: 1 } } },
@@ -160,7 +157,7 @@ function matchesPending(pending: Pending, identity: ComposerSubmissionIdentity) 
 
 export function localInputOptions(settings: ComposerRequestOptions | undefined): InputOptions {
   const model = settings?.modelId === "analysis" ? "analysis" : "basic";
-  const efforts = models[model].efforts;
+  const efforts = teachingModels[model].efforts;
   const effort = efforts.find(({ id }) => id === settings?.effortId)?.id ?? efforts[0]!.id;
   return { model, effort, tools: settings?.toolIds ?? [], responseStyle: settings?.responseStyleId ?? "concise" };
 }
@@ -208,14 +205,14 @@ export function submitToConversation(room: Conversation, intent: ComposerSubmitI
   };
 }
 
-export function acceptTeachingSubmission(room: Conversation, pending: Pending): Conversation {
+export function acceptTeachingSubmission(room: Conversation, pending: Pending, now: number): Conversation {
   const current = room.pending[0];
   if (current?.phase !== "waiting" || !matchesPending(current, pending.intent.identity)) return room;
   const { intent, automatic } = current;
   const next = clearSnapshot(room, intent);
   return {
     ...next, pending: room.pending.slice(1),
-    exchanges: [...room.exchanges, newExchange(current)],
+    exchanges: [...room.exchanges, newExchange(current, room.exchanges, now)],
     receipt: { status: "accepted", identity: intent.identity },
     acceptedReceipt: { status: "accepted", identity: intent.identity },
     notice: {
@@ -276,5 +273,5 @@ export function advanceTeachingConversation(room: Conversation, now: number): Co
     return { ...room, pending: [{ ...pending, phase: "waiting", receiveAt: pending.automatic ? now + 550 : undefined,
       fromQueue: true }, ...rest] };
   }
-  return pending?.receiveAt !== undefined && pending.receiveAt <= now ? acceptTeachingSubmission(room, pending) : room;
+  return pending?.receiveAt !== undefined && pending.receiveAt <= now ? acceptTeachingSubmission(room, pending, now) : room;
 }

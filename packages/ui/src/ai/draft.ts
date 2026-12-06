@@ -5,6 +5,9 @@ export interface ComposerReferenceKey {
 
 export interface ComposerReference extends ComposerReferenceKey {
   label: string;
+  sourceLabel?: string;
+  typeLabel?: string;
+  searchTerms?: readonly string[];
 }
 
 export type ComposerReferenceResolver = (key: ComposerReferenceKey) => ComposerReference | null;

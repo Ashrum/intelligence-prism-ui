@@ -50,8 +50,8 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 const state = (page) => page.locator("output[data-fixture-state]");
 const visible = (locator) => locator.waitFor({ state: "visible" });
 
-async function scenario(run, width = 1440) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
+async function scenario(run, width = 1440, hasTouch = false) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -322,8 +322,8 @@ test("opt-in Shift selects consecutive mentions at the same caret, then ordinary
   assert.ok((await parts()).every((part) => part.type === "text"));
 }));
 
-test("long pure-text paste becomes one ordinary part at the selection and expand/collapse keeps its revision", () => scenario(async (page) => {
-  await fixture(page, "mentions");
+test("long pure-text paste stays intact through attachment revisions, expand/collapse and submission", () => scenario(async (page) => {
+  await fixture(page, "long-paste");
   const editor = input(page);
   await editor.fill("前缀后缀");
   const pasted = "课堂练习用语。".repeat(300);
@@ -334,18 +334,87 @@ test("long pure-text paste becomes one ordinary part at the selection and expand
     element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
   }, pasted);
   const expand = page.getByRole("button", { name: /展开粘贴文本/ });
+  const collapse = page.getByRole("button", { name: /收起粘贴文本/ });
   await visible(expand);
   const revision = await state(page).getAttribute("data-revision");
   assert.equal(revision, "2");
-  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-parts")), [
+  const parts = [
     { type: "text", text: "前缀" }, { type: "text", text: pasted }, { type: "text", text: "后缀" },
-  ]);
+  ];
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-parts")), parts);
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "长稿附页.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n"),
+  });
+  const remove = button(page, "移除 长稿附页.pdf");
+  await visible(remove);
+  assert.equal(await expand.isVisible(), true);
+  assert.equal(await state(page).getAttribute("data-revision"), "3");
   await expand.click();
   assert.equal(await editor.textContent(), `前缀${pasted}后缀`);
-  await page.getByRole("button", { name: /收起粘贴文本/ }).click();
+  assert.equal(await state(page).getAttribute("data-revision"), "3");
+  await remove.click();
+  await visible(collapse);
+  assert.equal(await state(page).getAttribute("data-revision"), "4");
+  assert.equal(await editor.textContent(), `前缀${pasted}后缀`);
+  await collapse.click();
   await visible(expand);
-  assert.equal(await state(page).getAttribute("data-revision"), revision);
+  assert.equal(await state(page).getAttribute("data-revision"), "4");
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-parts")), parts);
+  await button(page, "发送").click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-submitted-parts")), parts);
 }));
+
+test("detailed suggestion panels search bilingual metadata, accept with Tab and keep drafts on Escape", { skip: !gallery }, () => scenario(async (page) => {
+  await teaching(page, "draft");
+  const editor = input(page);
+  const options = page.getByRole("listbox", { name: "建议" });
+  await editor.fill("@slope");
+  const overview = options.getByRole("option", { name: "单元复习提纲 · v3", exact: true });
+  const worksheet = options.getByRole("option", { name: "课堂练习 · v1", exact: true });
+  await visible(overview);
+  await visible(page.getByText("引用材料", { exact: true }));
+  await visible(page.locator('[data-slot="composer-popup"]').getByText("Tab", { exact: true }));
+  await visible(overview.getByText("八年级数学 / 一次函数", { exact: true }));
+  await visible(worksheet.getByText("练习单", { exact: true }));
+  await editor.press("ArrowDown");
+  assert.equal(await worksheet.getAttribute("aria-selected"), "true");
+  await editor.press("Tab");
+  await options.waitFor({ state: "hidden" });
+  assert.match(await editor.textContent(), /课堂练习 · v1/);
+
+  await editor.fill("保留 /plan");
+  await visible(options.getByRole("option", { name: "分步计划", exact: true }));
+  await visible(page.getByText("快捷命令", { exact: true }));
+  await editor.press("Escape");
+  await options.waitFor({ state: "hidden" });
+  assert.equal(await editor.textContent(), "保留 /plan");
+  await editor.fill("/分步");
+  const plan = options.getByRole("option", { name: "分步计划", exact: true });
+  await visible(plan.getByText("/plan", { exact: true }));
+  await visible(plan.getByText("将分步安排写入草稿", { exact: true }));
+  await editor.press("Tab");
+  assert.match(await editor.textContent(), /可执行的步骤/);
+  await editor.fill("/model");
+  await visible(options.getByRole("option", { name: "模型设置", exact: true }));
+  await editor.press("Enter");
+  await visible(button(page, "关闭模型与回复设置"));
+  await page.keyboard.press("Escape");
+  assert.equal(await button(page, "模型与回复设置").evaluate((el) => el === document.activeElement), true);
+}));
+
+test("detailed suggestions fit 320px and accept a touch selection", { skip: !gallery }, () => scenario(async (page) => {
+  await teaching(page, "draft");
+  const editor = input(page);
+  await editor.fill("@日程表");
+  const popup = page.locator('[data-slot="composer-popup"]');
+  const row = popup.getByRole("option", { name: "周三活动安排 · v2", exact: true });
+  await visible(row);
+  const rect = await popup.boundingBox();
+  assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= 320);
+  await row.tap();
+  assert.match(await editor.textContent(), /周三活动安排 · v2/);
+}, 320, true));
 
 test("controlled teaching demo retries both failed attachments; text-only waits for receipt and emits zero attachments", { skip: !gallery }, () => scenario(async (page) => {
   await teaching(page, "attachment-error");

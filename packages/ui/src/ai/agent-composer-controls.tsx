@@ -1,15 +1,20 @@
 "use client";
 
-import { ChevronDown, Mic, Plus, Square, Wrench, X } from "lucide-react";
-import { useId, useRef, type ReactNode } from "react";
+import { ArrowRight, ChevronDown, Mic, Plus, Square, Wrench, X } from "lucide-react";
+import { useId, useRef, type ReactNode, type Ref } from "react";
 import type { FileUploadPicker } from "../particles/file-upload.js";
+import { cn } from "../cn.js";
+import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Field, FieldLabel } from "../coss/field.js";
+import { Label } from "../coss/label.js";
 import { Menu, MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from "../coss/menu.js";
-import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
+import { Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
 import { Progress } from "../coss/progress.js";
+import { Radio, RadioGroup } from "../coss/radio-group.js";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../coss/select.js";
 import { Spinner } from "../coss/spinner.js";
+import { AgentComposerUsageSummary, type AgentComposerUsage } from "./agent-composer-usage.js";
 import type { ComposerRequestOptions } from "./draft.js";
 
 export interface AgentComposerOption {
@@ -18,8 +23,12 @@ export interface AgentComposerOption {
 }
 
 export interface AgentComposerModel extends AgentComposerOption {
-  efforts?: readonly AgentComposerOption[];
+  tier?: string;
+  description?: string;
+  efforts?: readonly (AgentComposerOption & { description?: string })[];
   defaultEffort?: string;
+  /** An existing effort ID that delegates the effort decision to the host. */
+  autoEffortId?: string;
 }
 
 export interface AgentComposerModelSelection {
@@ -41,6 +50,8 @@ export type AgentComposerVoiceControl =
   | { state: "processing"; label: string; cancelLabel?: string; onCancel?: () => void };
 
 export interface AgentComposerControls {
+  /** Optionally synchronize the model/settings popover with a host command. */
+  replySettings?: { open: boolean; onOpenChange: (open: boolean) => void };
   model?: {
     options: readonly AgentComposerModel[];
     value: string;
@@ -149,7 +160,7 @@ function ToolMenu({ config, active, disabled }: {
   disabled: boolean;
 }) {
   return <Menu>
-    <MenuTrigger disabled={disabled} aria-label="工具" title="工具"
+    <MenuTrigger disabled={disabled} aria-label="工具" title="工具" data-slot="composer-tool-trigger"
       aria-description={active.length ? `已启用 ${active.length} 项` : undefined}
       render={<Button type="button" variant={active.length ? "secondary" : "ghost"} size="icon-sm" />}>
       <Wrench aria-hidden="true" />
@@ -165,6 +176,26 @@ function ToolMenu({ config, active, disabled }: {
       </MenuGroup>)}
     </MenuPopup>
   </Menu>;
+}
+
+function SelectedTools({ config, active, disabled }: {
+  config: NonNullable<AgentComposerControls["tools"]>;
+  active: readonly string[];
+  disabled: boolean;
+}) {
+  return <div role="group" aria-label="已启用工具" className="flex min-w-0 flex-wrap gap-(--ole-spacing-4)">
+    {config.options.filter(({ id }) => active.includes(id)).map(({ id, label }) => (
+      <Button key={id} variant="secondary" size="xs" className="max-w-full pointer-coarse:min-h-11"
+        aria-label={`取消工具：${label}`} disabled={disabled} onClick={({ currentTarget: button }) => {
+          const neighbor = button.nextElementSibling ?? button.previousElementSibling;
+          const fallback = button.form?.querySelector<HTMLButtonElement>('[data-slot="composer-tool-trigger"]');
+          (neighbor instanceof HTMLButtonElement ? neighbor : fallback)?.focus();
+          config.onChange(active.filter((value) => value !== id));
+        }}>
+        <span className="truncate">{label}</span><X aria-hidden="true" />
+      </Button>
+    ))}
+  </div>;
 }
 
 function Usage({ used, limit, unit, label = "上下文用量" }: NonNullable<AgentComposerControls["usage"]>) {
@@ -194,25 +225,170 @@ function VoiceActions({ voice, disabled }: { voice: AgentComposerVoiceControl; d
   </div>;
 }
 
-function ReplySettings({ modelLabel, children }: { modelLabel?: string; children: ReactNode }) {
+type ModelSettings = {
+  config: NonNullable<AgentComposerControls["model"]>;
+  model: AgentComposerModel;
+  effort?: string;
+};
+
+function SettingRadio({ option, tier, selected, disabled, radioRef }: {
+  option: AgentComposerOption & { description?: string };
+  tier?: string;
+  selected: boolean;
+  disabled: boolean;
+  radioRef?: Ref<HTMLSpanElement>;
+}) {
+  const id = useId();
+  const descriptionId = [tier ? `${id}-tier` : null, option.description ? `${id}-brief` : null].filter(Boolean).join(" ");
+  return <Label htmlFor={id} className={cn(
+    "min-w-0 items-start gap-(--ole-spacing-8) rounded-md px-(--ole-spacing-8) py-(--ole-spacing-8) text-sm leading-5",
+    selected && "bg-muted",
+    disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-muted",
+  )}>
+    <Radio ref={radioRef} id={id} value={option.id} className="mt-0.5"
+      aria-labelledby={`${id}-label`} aria-describedby={descriptionId || undefined} />
+    <span className="min-w-0">
+      <span className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-4)">
+        <span id={`${id}-label`} className="wrap-anywhere">{option.label}</span>
+        {tier && <Badge id={`${id}-tier`} size="sm" variant="secondary"
+          className="h-auto max-w-full whitespace-normal wrap-anywhere">{tier}</Badge>}
+      </span>
+      {option.description && <span id={`${id}-brief`} className="block text-xs font-normal wrap-anywhere text-muted-foreground">
+        {option.description}
+      </span>}
+    </span>
+  </Label>;
+}
+
+function ModelChoices({ settings, disabled, selectedRef }: {
+  settings: ModelSettings;
+  disabled: boolean;
+  selectedRef: Ref<HTMLSpanElement>;
+}) {
+  const { config, effort, model } = settings;
+  const labelId = useId();
+  return <div className="grid gap-(--ole-spacing-4)">
+    <p id={labelId} className="text-sm font-medium">模型</p>
+    <RadioGroup aria-labelledby={labelId} value={model.id} disabled={disabled} className="gap-(--ole-spacing-4)"
+      onValueChange={(modelId) => {
+        const next = config.options.find(({ id }) => id === modelId);
+        if (!next || next.id === model.id) return;
+        const effortId = selectEffort(next, effort);
+        config.onChange(effortId === undefined ? { modelId } : { modelId, effortId });
+      }}>
+      {config.options.map((option) => <SettingRadio key={option.id} option={option} tier={option.tier}
+        selected={model.id === option.id} disabled={disabled} radioRef={model.id === option.id ? selectedRef : undefined} />)}
+    </RadioGroup>
+  </div>;
+}
+
+function EffortChoices({ settings, disabled, lastFixed }: {
+  settings: ModelSettings;
+  disabled: boolean;
+  lastFixed: Map<string, string>;
+}) {
+  const { config, effort, model } = settings;
+  const titleId = useId();
+  if (!model.efforts?.length || effort === undefined) return null;
+  const auto = model.efforts.find(({ id }) => id === model.autoEffortId);
+  const fixed = model.efforts.filter(({ id }) => id !== auto?.id);
+  const last = lastFixed.get(model.id);
+  const firstFixed = fixed.find(({ id }) => id === last) ?? fixed.find(({ id }) => id === model.defaultEffort) ?? fixed[0];
+  const showMode = Boolean(auto && firstFixed);
+  const choices = showMode ? fixed : model.efforts;
+
+  function setEffort(effortId: string) {
+    if (!model.efforts?.some(({ id }) => id === effortId) || effortId === effort) return;
+    if (effortId !== auto?.id) lastFixed.set(model.id, effortId);
+    else if (effort !== undefined && fixed.some(({ id }) => id === effort)) lastFixed.set(model.id, effort);
+    config.onChange({ modelId: model.id, effortId });
+  }
+
+  return <div className="grid gap-(--ole-spacing-4) border-t border-border pt-(--ole-spacing-12)">
+    <p id={titleId} className="text-sm font-medium">思考强度</p>
+    {auto && firstFixed && <RadioGroup aria-label="思考方式" value={effort === auto.id ? "auto" : "fixed"} disabled={disabled}
+      className="flex-row flex-wrap gap-(--ole-spacing-4)"
+      onValueChange={(value) => setEffort(value === "auto" ? auto.id : firstFixed.id)}>
+      <SettingRadio option={{ id: "auto", label: "自适应" }} selected={effort === auto.id} disabled={disabled} />
+      <SettingRadio option={{ id: "fixed", label: "固定档位" }} selected={effort !== auto.id} disabled={disabled} />
+    </RadioGroup>}
+    {(!showMode || effort !== auto?.id) && <RadioGroup aria-label="推理档位" value={effort} disabled={disabled}
+      className="flex-row flex-wrap gap-(--ole-spacing-4)" onValueChange={setEffort}>
+      {choices.map((option) => <SettingRadio key={option.id} option={option}
+        tier={option.id === model.defaultEffort ? "默认" : undefined}
+        selected={effort === option.id} disabled={disabled} />)}
+    </RadioGroup>}
+  </div>;
+}
+
+function ReplySettings({ selection, disabled, config, usageLink, children }: {
+  selection?: ModelSettings;
+  disabled: boolean;
+  config?: AgentComposerControls["replySettings"];
+  usageLink?: { usage: AgentComposerUsage; open: () => void };
+  children: ReactNode;
+}) {
+  const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const selected = useRef<HTMLSpanElement>(null);
   const returnFocus = useRef(false);
-  return <Popover onOpenChange={(open, details) => {
-    returnFocus.current = !open && details.reason === "escape-key";
-  }}>
-    <PopoverTrigger ref={trigger} aria-label="模型与回复设置" title={modelLabel ?? "模型与回复设置"}
-      render={<Button type="button" variant="ghost" size="sm" className="min-w-0" />}>
-      <span className="max-w-28 truncate">{modelLabel ?? "回复设置"}</span><ChevronDown aria-hidden="true" />
+  const showUsage = useRef(false);
+  const lastFixed = useRef(new Map<string, string>());
+  const modelLabel = selection?.model.label;
+  const effortLabel = selection?.model.efforts?.find(({ id: effortId }) => effortId === selection.effort)?.label;
+  const currentSelection = [modelLabel, effortLabel].filter(Boolean).join(" · ");
+  return <Popover open={config?.open} triggerId={config ? id : undefined}
+    onOpenChange={(open, { reason }) => {
+      returnFocus.current = !open && !showUsage.current && (reason === "escape-key" || reason === "close-press");
+      config?.onOpenChange(open);
+    }}
+    onOpenChangeComplete={(open) => {
+      if (open || !showUsage.current) return;
+      showUsage.current = false;
+      usageLink?.open();
+    }}>
+    <PopoverTrigger id={id} ref={trigger} aria-label="模型与回复设置" aria-description={currentSelection || undefined}
+      title={currentSelection || "模型与回复设置"} render={<Button type="button" variant="ghost" size="sm" className="min-w-0 max-w-full" />}>
+      <span className="max-w-28 truncate">{modelLabel ?? "回复设置"}</span>
+      {effortLabel && <Badge variant="secondary" size="sm" className="min-w-0 max-w-18">
+        <span className="truncate">{effortLabel}</span>
+      </Badge>}
+      <ChevronDown aria-hidden="true" />
     </PopoverTrigger>
-    <PopoverPopup align="end" side="top" className="w-64 max-w-(--available-width)"
+    <PopoverPopup align="end" side="top" className="w-88 max-w-(--available-width)"
+      initialFocus={() => (!disabled ? selected.current : null) ?? close.current}
       finalFocus={() => returnFocus.current ? trigger.current : false}>
-      <PopoverTitle>模型与回复设置</PopoverTitle>
-      <div className="mt-2 grid min-w-0 gap-(--ole-spacing-12)">{children}</div>
+      <div className="flex items-center justify-between gap-(--ole-spacing-8)">
+        <PopoverTitle className="text-base">模型与回复设置</PopoverTitle>
+        <PopoverClose ref={close} aria-label="关闭模型与回复设置" render={<Button type="button" variant="ghost" size="icon-sm" />}>
+          <X aria-hidden="true" />
+        </PopoverClose>
+      </div>
+      <div className="mt-(--ole-spacing-8) grid min-w-0 gap-(--ole-spacing-12) text-sm">
+        {selection && <>
+          <ModelChoices settings={selection} disabled={disabled} selectedRef={selected} />
+          <EffortChoices settings={selection} disabled={disabled} lastFixed={lastFixed.current} />
+        </>}
+        {children}
+        {usageLink && <>
+          <AgentComposerUsageSummary usage={usageLink.usage} />
+          <PopoverClose onClick={() => { showUsage.current = true; }}
+            render={<Button type="button" variant="outline" size="sm" className="justify-self-start" />}>
+            查看完整用量与费用 <ArrowRight aria-hidden="true" />
+          </PopoverClose>
+        </>}
+      </div>
     </PopoverPopup>
   </Popover>;
 }
 
-export function configureAgentComposerControls(controls: AgentComposerControls | undefined, disabled: boolean) {
+
+export function configureAgentComposerControls(
+  controls: AgentComposerControls | undefined,
+  disabled: boolean,
+  usageLink?: { usage: AgentComposerUsage; open: () => void },
+) {
   const modelConfig = controls?.model;
   const model = modelConfig?.options.find(({ id }) => id === modelConfig.value) ?? modelConfig?.options[0];
   const effort = model && selectEffort(model, modelConfig?.effort);
@@ -233,24 +409,18 @@ export function configureAgentComposerControls(controls: AgentComposerControls |
     ...(style ? { responseStyleId: style.id } : {}),
   } : undefined;
 
-  const settings = model || style || usage ? <ReplySettings modelLabel={model?.label}>
-    {modelConfig && model && <Choice label="模型" options={modelConfig.options} value={model.id} disabled={disabled}
-      onChange={(modelId) => {
-        const next = modelConfig.options.find(({ id }) => id === modelId);
-        if (!next) return;
-        const effortId = selectEffort(next, effort);
-        modelConfig.onChange(effortId === undefined ? { modelId } : { modelId, effortId });
-      }} />}
-    {modelConfig && model?.efforts && effort !== undefined && <Choice label="推理档位" options={model.efforts}
-      value={effort} disabled={disabled} onChange={(effortId) => modelConfig.onChange({ modelId: model.id, effortId })} />}
-    {styleConfig && style && <Choice label="回答风格" options={styleConfig.options} value={style.id}
-      disabled={disabled} onChange={styleConfig.onChange} />}
-    {usage && <Usage {...usage} />}
-  </ReplySettings> : undefined;
+  const modelSettings = modelConfig && model ? { config: modelConfig, model, effort } : undefined;
+  const settings = model || style || usage ?
+    <ReplySettings selection={modelSettings} disabled={disabled} config={controls?.replySettings} usageLink={usageLink}>
+      {styleConfig && style && <Choice label="回答风格" options={styleConfig.options} value={style.id}
+        disabled={disabled} onChange={styleConfig.onChange} />}
+      {usage && !usageLink && <Usage {...usage} />}
+    </ReplySettings> : undefined;
 
   return {
     selection,
     toolbar: tools && toolIds ? <ToolMenu config={tools} active={toolIds} disabled={disabled} /> : undefined,
+    selectedTools: tools && toolIds?.length ? <SelectedTools config={tools} active={toolIds} disabled={disabled} /> : undefined,
     trailingTools: settings || voice ? <>{settings}{voice && <VoiceActions voice={voice} disabled={disabled} />}</> : undefined,
   };
 }

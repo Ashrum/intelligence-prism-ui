@@ -171,12 +171,14 @@ function ComposerSuggestions({
   onItemSelect,
   getSuggestionsAnnouncement = defaultAnnouncement,
   submitOnEmptySuggestions,
+  selectSuggestionOnTab,
   isComposing,
   submitOnEnter,
   children,
 }: {
   enabled: boolean;
   submitOnEmptySuggestions: boolean;
+  selectSuggestionOnTab: boolean;
   isComposing: () => boolean;
   submitOnEnter: ComposerSubmitKey;
   items: readonly ComposerItemValue[];
@@ -238,6 +240,12 @@ function ComposerSuggestions({
       event.stopPropagation();
       onOpenChange(false);
       setHighlightedValue(undefined);
+    } else if (event.key === "Tab" && selectSuggestionOnTab && !event.shiftKey && highlightedId) {
+      // Open Claude UI RichComposerWithMentions uses forward Tab to accept a highlighted option.
+      const item = enabledItems.find((option) => option.id === highlightedId);
+      if (!item) return;
+      event.preventDefault();
+      selectItem(item, false);
     } else if (
       event.key === "Tab" ||
       (event.key === "Enter" && event.shiftKey && !keepOpenOnShift)

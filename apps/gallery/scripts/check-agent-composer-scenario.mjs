@@ -124,6 +124,57 @@ async function selectChineseText(page, editor, checkNoHandoff) {
   }
 }
 
+async function verifyUsageAndEditor(page, stage, input, method) {
+  const trigger = button(stage, "用量与费用");
+  const panel = page.getByRole("dialog", { name: "用量与费用", exact: true });
+  async function readPanel() {
+    await activate(trigger, method);
+    await visible(panel);
+    const context = panel.getByRole("meter", { name: "上下文已用", exact: true });
+    await visible(context);
+    const values = await panel.getByRole("meter").count();
+    assert.ok(values >= 5, "Expected context and both windows for each demo group");
+    const bounds = await panel.boundingBox();
+    const { width } = page.viewportSize();
+    assert.ok(bounds && bounds.x >= -1 && bounds.x + bounds.width <= width + 1, "Usage panel crosses viewport edges");
+    const snapshot = await panel.innerText();
+    const contextValue = await context.getAttribute("aria-valuenow");
+    if (method === "touch") await button(panel, "关闭用量与费用").tap();
+    else await page.keyboard.press("Escape");
+    await panel.waitFor({ state: "hidden" });
+    await visible(trigger.and(page.locator(":focus")));
+    return { snapshot, contextValue, meters: values };
+  }
+
+  const empty = await readPanel();
+  const longText = "请核对材料的版本，列出需要进一步查证的教学目标。".repeat(100);
+  await input.fill(longText);
+  const expand = button(stage, "展开草稿");
+  await visible(expand);
+  const editorViewport = stage.locator('[data-slot="composer-scroll-area"] [data-slot="scroll-area-viewport"]');
+  const compactHeight = (await editorViewport.boundingBox()).height;
+  await activate(expand, method);
+  const collapse = button(stage, "收起草稿");
+  await visible(collapse);
+  const expandedHeight = (await editorViewport.boundingBox()).height;
+  assert.ok(expandedHeight > compactHeight, "Expanding the draft should increase usable editor space");
+  assert.equal(await input.textContent(), longText);
+  await activate(collapse, method);
+  const edited = await readPanel();
+  assert.notEqual(edited.snapshot, empty.snapshot, "Typing did not update context accounting");
+  await input.fill("");
+  await configureTool(page, stage, "材料核对", false);
+  const remove = stage.getByRole("button", { name: /取消工具.*材料核对/ });
+  await activate(remove, method);
+  await remove.waitFor({ state: "hidden" });
+  await activate(button(stage, "工具"), method);
+  const item = page.getByRole("menuitemcheckbox", { name: "材料核对", exact: true });
+  await visible(item);
+  assert.equal(await item.getAttribute("aria-checked"), "false");
+  await page.keyboard.press("Escape");
+  return { meters: edited.meters, compactHeight, expandedHeight, contextChanged: true, removableTools: true };
+}
+
 export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapabilities }) {
   const method = hasTouch ? "touch" : "keyboard";
   const input = stage.getByRole("textbox", { name: "消息", exact: true });
@@ -146,6 +197,7 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
 
   await visible(input);
   await visible(composer.and(stage.locator('[data-teaching-session="project"]')));
+  const usageAndEditor = await verifyUsageAndEditor(page, stage, input, method);
   if (verifyCapabilities) {
     await chooseModel(page, stage, "分析演示", "深入", "分步");
     await configureTool(page, stage, "材料核对", false);
@@ -212,7 +264,7 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   const sentCount = await sent.count();
   const capabilities = verifyCapabilities
     ? await verifyTeachingCapabilities(page, stage, { finalBody, input, send, sent, switchTo }) : undefined;
-  return { method, draftA: finalBody, draftB, initiallyAttached: [keepFile, removedFile], removedFile,
+  return { method, usageAndEditor, draftA: finalBody, draftB, initiallyAttached: [keepFile, removedFile], removedFile,
     sentMaterials: [sentFilename], sentCount, inputComposition: ime, draftClearedAfterReceipt: true, capabilities };
 }
 
@@ -234,11 +286,14 @@ async function configureTool(page, stage, name, checked) {
 async function chooseModel(page, stage, model, effort, style) {
   const trigger = button(stage, "模型与回复设置");
   await trigger.click();
-  await selectTeachingOption(page, page, "模型", model);
-  await selectTeachingOption(page, page, "推理档位", effort);
+  const choices = page.getByRole("radiogroup", { name: "模型", exact: true });
+  await choices.getByRole("radio", { name: model, exact: true }).click();
+  const fixed = page.getByRole("radio", { name: "固定档位", exact: true });
+  await fixed.click();
+  await page.getByRole("radiogroup", { name: "推理档位", exact: true }).getByRole("radio", { name: effort, exact: true }).click();
   await selectTeachingOption(page, page, "回答风格", style);
   await page.keyboard.press("Escape");
-  await page.getByRole("combobox", { name: "模型", exact: true }).waitFor({ state: "hidden" });
+  await choices.waitFor({ state: "hidden" });
   await visible(trigger.and(page.locator(":focus")));
 }
 
@@ -439,10 +494,10 @@ export async function verifyTeachingPersistence(page) {
   await waitForReadyMaterial(materials, recovered);
   const options = button(stage, "模型与回复设置");
   await options.press("Enter");
-  const model = page.getByRole("combobox", { name: "模型", exact: true });
+  const model = page.getByRole("radiogroup", { name: "模型", exact: true });
   await visible(model);
-  assert.equal((await model.innerText()).trim(), "分析演示");
-  assert.equal((await page.getByRole("combobox", { name: "推理档位", exact: true }).innerText()).trim(), "深入");
+  assert.ok(await model.getByRole("radio", { name: "分析演示", exact: true }).isChecked());
+  assert.ok(await page.getByRole("radiogroup", { name: "推理档位", exact: true }).getByRole("radio", { name: "深入", exact: true }).isChecked());
   assert.equal((await page.getByRole("combobox", { name: "回答风格", exact: true }).innerText()).trim(), "分步");
   await page.keyboard.press("Escape");
   await model.waitFor({ state: "hidden" });

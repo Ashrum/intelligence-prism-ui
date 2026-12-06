@@ -31,8 +31,9 @@ function ContractFixture() {
   const admin = scenario === "admin";
   const mentions = scenario === "mentions";
   const mentionSequence = scenario === "mention-sequence";
+  const longPaste = scenario === "long-paste";
   const ComposerEntry = scenario === "teaching" ? TeachingComposer : scenario === "research" ? ResearchComposer : AgentComposer;
-  const restoredDraft = admin || mentions || mentionSequence
+  const restoredDraft = admin || mentions || mentionSequence || longPaste
     ? { ...initial, attachments: [], parts: admin ? initial.parts : [] }
     : initial;
   const [draft, setDraft] = useState(restoredDraft);
@@ -108,6 +109,16 @@ function ContractFixture() {
         : admin
         ? <AdminComposer {...shared} draft={draft} domainContext={context} domainSlots={guardPresent ? authority : undefined}
           onPartsChange={changeParts} />
+        : longPaste
+        ? <AgentComposer {...shared} draft={draft} onPartsChange={changeParts}
+          onAddFiles={(files) => setDraft((current) => ({ ...current, revision: current.revision + 1,
+            attachments: [...current.attachments, ...files.map((file) => ({
+              id: file.name, name: file.name, status: "ready" as const,
+            }))],
+          }))}
+          onRemoveAttachment={(id) => setDraft((current) => ({ ...current, revision: current.revision + 1,
+            attachments: current.attachments.filter((item) => item.id !== id),
+          }))} />
         : <ComposerEntry {...shared} key={mount} defaultDraft={draft} onDraftChange={setDraft}
           allowTextOnlySubmit mentionSources={mentions ? search : undefined} />}
       <output data-fixture-state={handoff} data-submissions={submissionCount} data-executions={executionCount}

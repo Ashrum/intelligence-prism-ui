@@ -1,7 +1,9 @@
 "use client";
 
-import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { PopoverCreateHandle } from "../coss/popover.js";
 import { AgentComposerSourceMenu, configureAgentComposerControls, type AgentComposerControls } from "./agent-composer-controls.js";
+import { AgentComposerUsagePopover, type AgentComposerUsage } from "./agent-composer-usage.js";
 import type { AgentDomainContext, AgentDomainSlots } from "./agent-contract.js";
 import { ComposerSurface, type ComposerChangeReason, type ComposerProps } from "./composer.js";
 import {
@@ -38,6 +40,8 @@ export type AgentComposerProps = Omit<ComposerProps, "draft" | "onPartsChange"> 
   domainSlots?: AgentDomainSlots;
   /** Controlled host capabilities. Omit a capability to remove its control. */
   controls?: AgentComposerControls;
+  /** Host-provided context, model limits and request usage. */
+  usage?: AgentComposerUsage;
   /** Render the active scene's controls inside the composer toolbar. */
   render?: (preset: AgentComposerPreset) => ReactNode;
 };
@@ -74,7 +78,7 @@ function matchesSnapshot(draft: ComposerDraft, intent: ComposerSubmitIntent): bo
 
 export function AgentComposer({
   draft: controlledDraft, defaultDraft, pendingSubmissions = [], receiptRef, onDraftChange, onPartsChange, onSubmit,
-  preset = "general", allowTextOnlySubmit = false, domainContext, domainSlots, controls, render, pasteAsFileThreshold = 2000,
+  preset = "general", allowTextOnlySubmit = false, domainContext, domainSlots, controls, usage, render, pasteAsFileThreshold = 2000,
   onRemoveAttachment, ...props
 }: AgentComposerProps) {
   const [localDraft, setLocalDraft] = useState(() => controlledDraft ?? defaultDraft);
@@ -85,6 +89,8 @@ export function AgentComposer({
   const active = useRef(new Map<string, ComposerSubmitIntent>());
   const settled = useRef(new Set<string>());
   const [, refreshPending] = useState(0);
+  const usageTriggerId = useId();
+  const [usagePopover] = useState(() => PopoverCreateHandle());
 
   function writeDraft(next: ComposerDraft) {
     draftRef.current = next;
@@ -173,16 +179,23 @@ export function AgentComposer({
     }
   }
 
-  const { toolbar, trailingTools, selection } = configureAgentComposerControls(controls, Boolean(props.disabled || props.readOnly));
+  const { toolbar, selectedTools, trailingTools, selection } = configureAgentComposerControls(
+    controls, Boolean(props.disabled || props.readOnly),
+    usage ? { usage, open: () => usagePopover.open(usageTriggerId) } : undefined,
+  );
   const customTools = render?.(preset);
   const sources = controls?.sources?.options.length ? controls.sources : undefined;
   return <ComposerSurface {...props} draft={draft} onPartsChange={changeParts} onSubmit={handOff}
-    allowTextOnlySubmit={allowTextOnlySubmit} isSubmissionPending={isPending} guardSubmission={guard}
+    allowTextOnlySubmit={allowTextOnlySubmit} expandableEditor detailedSuggestions renderSelectedTools={selectedTools}
+    isSubmissionPending={isPending} guardSubmission={guard}
     onRemoveAttachment={onRemoveAttachment || !controlled ? removeAttachment : undefined}
     pasteAsFileThreshold={pasteAsFileThreshold} requestOptions={selection}
     renderContentSources={sources ? (label, disabled, picker) =>
       <AgentComposerSourceMenu config={sources} label={label} disabled={disabled} picker={picker} /> : undefined}
-    renderTools={toolbar ? <>{toolbar}{customTools}</> : customTools} renderTrailingTools={trailingTools} />;
+    renderTools={toolbar ? <>{toolbar}{customTools}</> : customTools}
+    renderTrailingTools={usage
+      ? <><AgentComposerUsagePopover usage={usage} triggerId={usageTriggerId} handle={usagePopover} />{trailingTools}</>
+      : trailingTools} />;
 }
 
 type PresetComposerProps = Omit<AgentComposerProps, keyof AgentComposerDraftProps | "preset"> & AgentComposerDraftProps;

@@ -29,3 +29,9 @@ The package retains the upstream MIT notice in [LICENSE](LICENSE).
 The 0.6.0 Pack E candidate ports the COSS contenteditable Composer and composes OLE primitives in the `@ole/ui/ai` entry. Message and trace layouts use shadcn Base UI recipes. The message viewport follows the visible-row anchor behavior of the OLE Workbench's TeacherHistoryWindow. [Pack E source, validation and API notes](PACK-E-UI.md) · [Source provenance](PACK-E-SOURCES.json)
 
 The `src/data-table.tsx` candidate builds on OLE's COSS Table renderer, `@tanstack/react-table@8.21.3` and `@tanstack/react-virtual@3.14.14`. ReUI's Base UI Data Grid provided interaction references for windowed rows, pinned columns, sizing and host-owned cell edits. The OLE implementation uses the installed v8 APIs. [ReUI Base UI Data Grid](https://reui.io/docs/components/base/data-grid) · [reviewed Base renderer](https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/reui/data-grid/data-grid-table.tsx)
+
+## Agent Composer
+
+The `@ole/ui/ai` Composer adapts the Open Claude UI mention and slash suggestion lists, model selection and effort controls. OLE supplies the host data, draft and IME handling, accessible primitives, design tokens and cost calculation. The port uses the MIT-licensed React examples at commit `be395eb4b783cad3148fd9a4ef7641a3d198dd52`. The Caho1 copyright and permission notice are included in this package’s LICENSE.
+
+[RichComposerWithMentions.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/RichComposerWithMentions.tsx) · [ModelSwitcherWithTokenGauge.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/ModelSwitcherWithTokenGauge.tsx) · [ModelSelectorEffort.tsx](https://github.com/Caho1/open-claude-ui/blob/be395eb4b783cad3148fd9a4ef7641a3d198dd52/code-examples/ModelSelectorEffort.tsx)

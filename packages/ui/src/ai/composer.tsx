@@ -1,9 +1,11 @@
 "use client";
 
-import { FileIcon, X } from "lucide-react";
+import { FileIcon, Maximize2, Minimize2, SquareTerminal, X } from "lucide-react";
 import { useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
+import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
+import { Kbd } from "../coss/kbd.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
 import { ComposerAttachmentPreview } from "./composer-attachment-preview.js";
 import { AiStateChip } from "./presentation.js";
@@ -13,7 +15,7 @@ import {
   type ComposerChangeDetails, type ComposerTrigger,
 } from "./coss/composer.js";
 import { referenceToken, tokenReferenceKey, type ComposerClipboardPolicy } from "./coss/composer-clipboard.js";
-import { getPastedText, pastedTextToken, type ComposerValue } from "./coss/composer-document.js";
+import { getPastedText, pastedTextToken, type ComposerItemValue, type ComposerValue } from "./coss/composer-document.js";
 import { useComposerEditorContext } from "./coss/composer-editor.js";
 import type { ComposerSubmitKey } from "./coss/use-composer-editor.js";
 import { useComposerMentions, type ComposerMentionSources } from "./composer-mentions.js";
@@ -27,6 +29,8 @@ export interface ComposerCommand {
   id: string;
   label: string;
   disabled?: boolean;
+  description?: string;
+  searchTerms?: readonly string[];
 }
 
 export type ComposerChangeReason = ComposerChangeDetails["reason"];
@@ -44,6 +48,9 @@ const defaultLabels = {
   unavailableReference: "引用不可用",
   submitFailed: "发送失败，草稿已保留",
   suggestions: "建议",
+  referenceSuggestions: "引用材料",
+  commandSuggestions: "快捷命令",
+  commandEmpty: "没有找到匹配的命令",
   previewAttachment: (name: string) => `预览 ${name}`,
   removeAttachment: (name: string) => `移除 ${name}`,
   retryAttachment: (name: string) => `重试 ${name}`,
@@ -58,6 +65,8 @@ const defaultLabels = {
   mentionRetry: "重试引用搜索",
   expandPaste: (count: number) => `展开粘贴文本（${count} 字符）`,
   collapsePaste: (count: number) => `收起粘贴文本（${count} 字符）`,
+  expandDraft: "展开草稿",
+  collapseDraft: "收起草稿",
   suggestionCount: (count: number) => `${count} 条建议，按方向键选择`,
 };
 
@@ -110,7 +119,10 @@ export function Composer(props: ComposerProps) {
 
 interface ComposerSurfaceProps extends ComposerProps {
   allowTextOnlySubmit?: boolean;
+  expandableEditor?: boolean;
+  detailedSuggestions?: boolean;
   renderTools?: ReactNode;
+  renderSelectedTools?: ReactNode;
   renderTrailingTools?: ReactNode;
   renderContentSources?: (label: string, disabled: boolean, picker?: FileUploadPicker) => ReactElement;
   requestOptions?: ComposerRequestOptions;
@@ -124,12 +136,14 @@ export function ComposerSurface({
   onReplaceAttachment, getAttachmentPreviewFile, renderAttachments,
   accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
-  generationControls, submissionFeedback = "internal", allowTextOnlySubmit, renderTools, renderTrailingTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
+  generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
+  renderSelectedTools, renderTrailingTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, maxInputHeight, onEscape, renderSubmit, submitContent,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
   const showInternalFeedback = submissionFeedback === "internal";
   const statusId = useId();
+  const editorId = useId();
   const textOnlyDescription = useId();
   const replacementInput = useRef<HTMLInputElement>(null);
   const replacementId = useRef<string | null>(null);
@@ -137,12 +151,25 @@ export function ComposerSurface({
   const [submitting, setSubmitting] = useState<ReadonlySet<string>>(new Set());
   const [failedRevisions, setFailedRevisions] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [guardNotice, setGuardNotice] = useState<{ key: string; text: string }>();
-  const [pasteView, setPasteView] = useState<{ key: string; parts: ReadonlyMap<number, PastePart> }>();
+  const [pasteView, setPasteView] = useState<PasteView>();
+  const [expandedAddress, setExpandedAddress] = useState<string>();
   const { scopeKey, sessionId, branchId, draftId } = draft.address;
   const addressKey = JSON.stringify([scopeKey, sessionId, branchId, draftId]);
   const revisionKey = composerRevisionKey(draft);
+  const draftExpanded = expandableEditor && expandedAddress === addressKey;
   const clipboard: ComposerClipboardPolicy = { resolveReference, canCopyReference, unavailableReferenceLabel: copy.unavailableReference };
-  const visiblePastes = pasteView?.key === revisionKey ? pasteView.parts : undefined;
+  let visiblePastes = pasteView?.address === addressKey ? pasteView.parts : undefined;
+  if (pasteView && (pasteView.address !== addressKey || pasteView.revision < draft.revision)) {
+    // An attachment or another host update can advance the draft without editing a paste.
+    const retained = new Map(Array.from(visiblePastes ?? []).filter(([index, paste]) => {
+      const part = draft.parts[index];
+      return part?.type === "text" && part.text === paste.text;
+    }));
+    visiblePastes = retained.size ? retained : undefined;
+    setPasteView(visiblePastes ? { address: addressKey, revision: draft.revision, parts: visiblePastes } : undefined);
+  } else if (pasteView && pasteView.revision > draft.revision) {
+    visiblePastes = undefined;
+  }
   const editorValue = draft.parts.map((part, index) => {
     if (part.type !== "text") return referenceToken(part, clipboard);
     const paste = visiblePastes?.get(index);
@@ -158,12 +185,17 @@ export function ComposerSurface({
   const mentions = useComposerMentions(addressKey, portalReady && !disabled && !readOnly ? mentionSources : undefined);
   const mentionStatus = mentions.query && mentionSources ? mentions.result?.status ?? "loading" : undefined;
   function referenceItems(keys: readonly ComposerReference[]) {
-    const items = new Map<string, ReturnType<typeof referenceToken>>();
+    const items = new Map<string, ComposerItemValue>();
     for (const key of keys) {
       const reference = resolveFixedReference(key, resolveReference);
       if (!reference) continue;
       const token = referenceToken(reference, clipboard);
-      items.set(token.id, token);
+      items.set(token.id, {
+        ...token,
+        description: reference.sourceLabel,
+        badge: reference.typeLabel,
+        searchTerms: [reference.id, reference.version, ...(reference.searchTerms ?? [])],
+      });
     }
     return [...items.values()];
   }
@@ -179,13 +211,14 @@ export function ComposerSurface({
       showEmpty: true,
     });
   } else if (portalReady && references.length) {
-    triggers.push({ character: "@", items: suggestedReferences });
+    triggers.push({ character: "@", items: suggestedReferences, filter: detailedSuggestions ? matchesSuggestion : undefined });
   }
   if (portalReady && onCommand && commands.length) {
     triggers.push({
       character: "/",
       items: commands.map((command) => ({ ...command, type: "action" })),
-      filter: (item, query) => [item.id, item.label].some((value) => value.toLocaleLowerCase().includes(query.toLocaleLowerCase())),
+      filter: matchesSuggestion,
+      showEmpty: detailedSuggestions,
     });
   }
 
@@ -194,6 +227,10 @@ export function ComposerSurface({
     const pasted = new Map<number, PastePart>();
     for (const part of next) {
       if (part.type === "text") {
+        const previousPaste = visiblePastes?.get(parts.length);
+        if (previousPaste && !previousPaste.collapsed && previousPaste.text === part.text) {
+          pasted.set(parts.length, previousPaste);
+        }
         parts.push(part);
         continue;
       }
@@ -207,7 +244,7 @@ export function ComposerSurface({
       if (key) parts.push({ type: "reference", ...key });
     }
     if (pasted.size || visiblePastes?.size) {
-      setPasteView({ key: composerRevisionKey({ address: draft.address, revision: draft.revision + 1 }), parts: pasted });
+      setPasteView({ address: addressKey, revision: draft.revision + 1, parts: pasted });
     }
     onPartsChange(parts, reason);
   }
@@ -215,7 +252,7 @@ export function ComposerSurface({
   function togglePaste(index: number, paste: PastePart, control: HTMLButtonElement) {
     control.closest("form")?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus({ preventScroll: true });
     const parts = new Map(visiblePastes).set(index, { ...paste, collapsed: !paste.collapsed });
-    setPasteView({ key: revisionKey, parts });
+    setPasteView({ address: addressKey, revision: draft.revision, parts });
   }
 
   async function submit(options?: ComposerSubmissionOptions) {
@@ -274,8 +311,10 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
+        expandableEditor && "group/composer data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         className,
       )}
+      data-draft-expanded={draftExpanded ? "" : undefined}
       style={maxHeight ? { "--composer-max-height": maxHeight } as CSSProperties : undefined}
       value={editorValue}
       onValueChange={(next, { reason }) => changeParts(next, reason)}
@@ -284,6 +323,7 @@ export function ComposerSurface({
       triggers={triggers}
       onQueryChange={mentions.setQuery}
       keepMentionsOpenOnShift={keepMentionsOpenOnShift}
+      selectSuggestionOnTab={detailedSuggestions}
       validateItem={(item) => {
         const key = item.kind !== undefined && item.data !== undefined ? { id: item.kind, version: item.data } : null;
         return !key || resolveFixedReference(key, resolveReference) !== null;
@@ -316,6 +356,7 @@ export function ComposerSurface({
     >
       <ComposerInput
         ref={inputRef}
+        id={expandableEditor ? editorId : undefined}
         className="px-0"
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
@@ -339,17 +380,30 @@ export function ComposerSurface({
           if (!disabled && !readOnly) addFiles(files);
         }}
       />
+      {expandableEditor && <Button type="button" variant="ghost" size="xs" disabled={disabled}
+        aria-controls={editorId} aria-expanded={draftExpanded}
+        className={cn("self-end pointer-coarse:min-h-11",
+          !draftExpanded && "hidden group-has-[[data-slot=composer-scroll-area][data-has-overflow-y]]/composer:inline-flex")}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setExpandedAddress(draftExpanded ? undefined : addressKey)}>
+        {draftExpanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+        {draftExpanded ? copy.collapseDraft : copy.expandDraft}
+      </Button>}
       {Array.from(visiblePastes ?? []).filter(([index, paste]) => !paste.collapsed &&
         draft.parts[index]?.type === "text" && draft.parts[index]?.text === paste.text).map(([index, paste]) => (
         <Button key={paste.id} type="button" variant="outline" size="sm" className="self-start" disabled={disabled}
           onClick={(event) => togglePaste(index, paste, event.currentTarget)}>{copy.collapsePaste(paste.text.length)}</Button>
       ))}
       {triggers.length > 0 && <ComposerPopup>
+        {detailedSuggestions && <ComposerSuggestionHeading
+          references={copy.referenceSuggestions} commands={copy.commandSuggestions} noCommands={copy.commandEmpty} />}
         {mentionStatus === "loading" && <ComposerStatus>{copy.mentionLoading}</ComposerStatus>}
         {mentionStatus === "error" && <ComposerStatus>{copy.mentionFailed}</ComposerStatus>}
         {mentionStatus === "ready" && !suggestedReferences.length && <ComposerStatus>{copy.mentionEmpty}</ComposerStatus>}
         <ComposerList aria-label={copy.suggestions}>
-          {(item) => <ComposerItem key={item.id} value={item} className="wrap-anywhere">{item.label}</ComposerItem>}
+          {(item) => detailedSuggestions && item.type !== "retry"
+            ? <ComposerSuggestion key={item.id} item={item} />
+            : <ComposerItem key={item.id} value={item} className="wrap-anywhere">{item.label}</ComposerItem>}
         </ComposerList>
       </ComposerPopup>}
       {draft.attachments.length > 0 && (renderAttachments ? renderAttachments(draft.attachments) : (
@@ -426,6 +480,7 @@ export function ComposerSurface({
         className="text-xs text-muted-foreground">
         {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
       </p>}
+      {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)",
         (generationControls != null || renderTools != null || renderTrailingTools != null || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap")}>
         {onAddFiles ? <FileUpload accept={accept} maxSize={maxFileSize} value={[]} hint=""
@@ -452,6 +507,57 @@ interface PastePart {
   id: string;
   text: string;
   collapsed: boolean;
+}
+
+// Adapted from filtering and suggestion rows in Open Claude UI RichComposerWithMentions (MIT).
+function matchesSuggestion(item: ComposerItemValue, query: string) {
+  const q = query.toLowerCase();
+  return [item.id, item.label, item.description, item.badge, ...(item.searchTerms ?? [])]
+    .some((value) => value?.toLowerCase().includes(q));
+}
+
+function ComposerSuggestionHeading({ references, commands, noCommands }: {
+  references: string;
+  commands: string;
+  noCommands: string;
+}) {
+  const editor = useComposerEditorContext();
+  const slash = editor?.activeTrigger === "/";
+  const hasOptions = Boolean(editor?.suggestions.items.length);
+  return <>
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-(--ole-spacing-16) gap-y-(--ole-spacing-4) border-b border-border px-(--ole-spacing-12) py-(--ole-spacing-8)">
+      <p className="text-sm font-medium">{slash ? commands : references}</p>
+      {hasOptions && <div className="hidden flex-wrap items-center gap-(--ole-spacing-4) text-xs text-muted-foreground pointer-fine:flex">
+        <Kbd>↑</Kbd><Kbd>↓</Kbd><span>导航</span>
+        <Kbd>Enter</Kbd><Kbd>Tab</Kbd><span>选择</span>
+      </div>}
+    </div>
+    {slash && !hasOptions && <ComposerStatus>{noCommands}</ComposerStatus>}
+  </>;
+}
+
+function ComposerSuggestion({ item }: { item: ComposerItemValue }) {
+  const slug = item.type === "action" ? `/${item.id}` : undefined;
+  const Icon = slug ? SquareTerminal : FileIcon;
+  const description = [slug, item.description, item.badge].filter(Boolean).join("，");
+  return <ComposerItem value={item} aria-label={item.label} aria-description={description || undefined}
+    className="min-w-0 flex-wrap gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) px-(--ole-spacing-8) py-(--ole-spacing-6) pointer-coarse:min-h-11">
+    <Icon className="size-4 shrink-0" aria-hidden="true" />
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-(--ole-spacing-8)">
+        {slug && <span className="wrap-anywhere font-mono text-xs font-semibold">{slug}</span>}
+        <span className="min-w-0 wrap-anywhere font-medium">{item.label}</span>
+      </span>
+      {item.description && <span className="wrap-anywhere text-xs text-muted-foreground">{item.description}</span>}
+    </span>
+    {item.badge && <Badge size="sm" variant="secondary" className="ms-auto h-auto max-w-full wrap-anywhere whitespace-normal">{item.badge}</Badge>}
+  </ComposerItem>;
+}
+
+interface PasteView {
+  address: string;
+  revision: number;
+  parts: ReadonlyMap<number, PastePart>;
 }
 
 function TextOnlySubmit({ disabled, description, onClick, children }: {
