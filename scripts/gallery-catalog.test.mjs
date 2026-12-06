@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { ui, ai, subjectTools } from "../apps/gallery/test/package-exports.mjs";
-import { catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
+import { agentEvidenceExample, catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
 import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
 import { specimenProfiles } from "../apps/gallery/src/specimen-profiles.ts";
 import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
@@ -29,6 +29,24 @@ test("the artifact work surface owns number 94 and appears in the Agent director
   assert.deepEqual(ids("StageArtifactShell"), [id]);
   assert.ok(galleryGroups.find(({ label }) => label === "Agent 组件").examples.some((entry) => entry.id === id));
   assert.ok(specimenProfiles[id].components.includes("StageArtifactShell"));
+});
+
+test("the EvidencePopover pilot shares number 77 with its Pack E compatibility fixture", () => {
+  const id = agentEvidenceExample.id;
+  const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
+  const legacy = packEComponentExamples.find((item) => item.id === id);
+  assert.equal(galleryNumbers[id], 77);
+  assert.equal(Object.keys(galleryNumbers).length, 97);
+  assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
+  assert.ok(legacy.aiExports.includes("InlineCitation"));
+  assert.ok(!legacy.aiExports.includes("EvidencePopover"));
+  assert.deepEqual(ids("EvidencePopover"), []);
+  assert.deepEqual(matches("EvidencePopover"), [id]);
+  assert.deepEqual(matches("证据引用与回看"), [id]);
+  assert.deepEqual(matches("StageArtifactShell"), ["ai-stage-artifact-shell"]);
+  assert.equal(featuredSpecimens.filter(({ id }) => id === "agent").at(3)?.canonicalId, id);
+  for (const name of agentEvidenceExample.exports) assert.ok(Object.hasOwn(ui, name), name);
+  for (const name of agentEvidenceExample.aiExports) assert.ok(Object.hasOwn(ai, name), name);
 });
 
 test("Gallery examples name real package exports and checked-in source paths", () => {

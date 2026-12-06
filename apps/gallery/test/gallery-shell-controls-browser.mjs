@@ -17,6 +17,65 @@ async function openPage(t) {
   return page;
 }
 
+test("the Agent catalog routes number 77 to the pilot and keeps Pack E deep links working", async (t) => {
+  const page = await openPage(t);
+  const id = "ai-inline-citation";
+  const stage = page.locator(`[data-stage-id="${id}"]`);
+  const packE = page.getByRole("button", { name: "课堂练习固定版 · V1", exact: true });
+
+  await page.goto(new URL("?view=library&group=agent", base).href);
+  const cards = page.locator("[data-library-group=agent] [data-library-card]");
+  await cards.nth(3).waitFor();
+  assert.equal(await cards.count(), 4);
+  assert.equal(await cards.nth(3).getAttribute("data-library-card"), id);
+  await cards.nth(3).click();
+  await stage.locator('[data-stage-state="readable"]').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("demo"), "agent");
+  assert.equal(await stage.locator("iframe").count(), 0);
+
+  await page.getByRole("button", { name: "检定面板", exact: true }).click();
+  await page.getByRole("tab", { name: "公开 API 与来源" }).click();
+  const details = page.locator("[data-specimen-docs] [role=tabpanel]:visible");
+  await details.getByText("EvidencePopover", { exact: true }).waitFor();
+  await details.getByText("agent-evidence-specimen.tsx", { exact: true }).waitFor();
+  const compatibility = details.getByRole("link", { name: "Pack E · InlineCitation 兼容夹具" });
+  assert.equal(new URL(await compatibility.getAttribute("href"), base).searchParams.get("component"), id);
+  await compatibility.click();
+  await packE.waitFor();
+
+  await page.goto(new URL(`?view=specimen#${id}`, base).href);
+  const legacy = page.locator(`[data-specimen-id="${id}"] iframe`);
+  await legacy.contentFrame().getByRole("button", { name: "课堂练习固定版 · V1", exact: true }).waitFor();
+  await page.goto(new URL(`preview/${id}`, base).href);
+  await packE.waitFor();
+  for (const query of ["", "?demo=agent&gallery-host=flow", "?demo=agent&gallery-host=library"]) {
+    await page.goto(new URL(`embedded/${id}${query}`, base).href);
+    await packE.waitFor();
+    assert.equal(await stage.count(), 0);
+  }
+  await page.goto(new URL(`embedded/${id}?demo=agent`, base).href);
+  await stage.locator('[data-stage-state="readable"]').waitFor();
+
+  await page.goto(new URL("?view=overview", base).href);
+  const rows = page.locator("[data-specimen-index] tbody tr");
+  const row = page.locator(`[data-specimen-index] tr[data-specimen-id="${id}"]`);
+  await row.waitFor();
+  assert.equal(await rows.count(), 97);
+  assert.equal(await row.count(), 1);
+  assert.equal((await row.getByRole("cell").first().textContent())?.trim(), "77");
+  await row.getByRole("link").click();
+  await stage.locator('[data-stage-state="readable"]').waitFor();
+  await page.locator('[data-preset="revoked"]').click();
+  await stage.locator('[data-stage-state="revoked"]').waitFor();
+  const preview = page.getByRole("link", { name: "独立预览", exact: true });
+  const url = new URL(await preview.getAttribute("href"), base);
+  assert.equal(url.pathname, `/preview/${id}`);
+  assert.equal(url.searchParams.get("demo"), "agent");
+  assert.equal(url.searchParams.get("state"), "revoked");
+  await page.goto(url.href);
+  await stage.locator('[data-stage-state="revoked"]').waitFor();
+});
+
 test("a cold specimen loads below its live canvas toolbar and a warm revisit renders directly", async (t) => {
   const page = await openPage(t);
   const gate = Promise.withResolvers();
