@@ -86,7 +86,7 @@ function ComposerFrame({
     className: cn(
       "relative flex min-h-0 min-w-0 cursor-text flex-col rounded-(--composer-radius) border border-input bg-background pb-[calc(var(--composer-padding)-1px)] text-foreground",
       "[--composer-radius:var(--ole-radius-lg)] [--composer-max-rows:4] [--composer-padding:--spacing(2)] md:[--composer-max-rows:8]",
-      "has-[[data-slot=composer-input]:focus-visible]:border-ring has-[[data-slot=composer-input]:focus-visible]:outline-[length:var(--ole-border-focus-ring-width)] has-[[data-slot=composer-input]:focus-visible]:outline-ring has-[[data-slot=composer-input]:focus-visible]:outline-offset-(--ole-border-focus-ring-offset)",
+      "not-data-[composer-appearance=conversation]:has-[[data-slot=composer-input]:focus-visible]:border-ring not-data-[composer-appearance=conversation]:has-[[data-slot=composer-input]:focus-visible]:outline-[length:var(--ole-border-focus-ring-width)] not-data-[composer-appearance=conversation]:has-[[data-slot=composer-input]:focus-visible]:outline-ring not-data-[composer-appearance=conversation]:has-[[data-slot=composer-input]:focus-visible]:outline-offset-(--ole-border-focus-ring-offset)",
       "aria-invalid:border-destructive has-aria-invalid:border-destructive data-disabled:cursor-default data-disabled:bg-muted data-disabled:text-(--ole-text-disabled)",
       "data-[layout=adaptive]:data-multiline:grid-rows-[minmax(0,1fr)_auto] data-[layout=adaptive]:grid data-[layout=adaptive]:grid-cols-[auto_minmax(0,1fr)_auto] data-[layout=adaptive]:items-center data-[layout=adaptive]:not-data-multiline:px-[calc(--spacing(2)-1px)] data-[layout=adaptive]:not-data-multiline:pt-[calc(var(--composer-padding)-1px)]",
       className,
@@ -478,12 +478,13 @@ export function ComposerActionGroup({
 
 export function ComposerSubmit({
   disabled,
+  onActivate,
   className,
   style,
   render,
   ref,
   ...props
-}: Omit<ComponentProps<typeof ButtonPrimitive>, "type">): ReactElement {
+}: Omit<ComponentProps<typeof ButtonPrimitive>, "type"> & { onActivate?: () => void }): ReactElement {
   const editor = useComposerEditorContext();
   const preserveInputFocus = (event: MouseEvent<HTMLButtonElement>): void => {
     const input = editor?.rootRef.current?.querySelector(
@@ -505,7 +506,8 @@ export function ComposerSubmit({
     onClick: (event: MouseEvent<HTMLButtonElement>): void => {
       if (event.defaultPrevented || disabled) return;
       event.preventDefault();
-      editor?.submit();
+      if (onActivate) onActivate();
+      else editor?.submit();
     },
   };
   return (

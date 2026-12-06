@@ -37,7 +37,7 @@ type Command = { id: string; label: string; description: string; instruction?: s
 
 const commonCommands: readonly Command[] = [
   { id: "help", label: "输入帮助", description: "查看引用、命令和发送快捷键" },
-  { id: "model", label: "模型设置", description: "打开模型、推理档位和回复风格设置" },
+  { id: "model", label: "切换模型", description: "在输入栏选择当前会话的模型" },
   { id: "plan", label: "分步计划", description: "将分步安排写入草稿", instruction: "请把目标分解为可执行的步骤，标出每一步的预期结果与核对方式。" },
   { id: "compact", label: "压缩会话上下文", description: "用本地摘要缩减较早的对话上下文" },
   { id: "clear", label: "开始新的上下文", description: "确认后从空的历史上下文继续，保留已发消息" },

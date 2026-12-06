@@ -61,7 +61,7 @@ try {
     return page.evaluate(() => ({
       ...window.imeObserved,
       text: document.querySelector('[data-slot="composer-input"]').textContent,
-      stillGenerating: [...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "停止生成"),
+      stillGenerating: Boolean(document.querySelector('button[data-slot="composer-submit"][aria-label="停止生成"]:not([aria-busy="true"])')),
       counts: {
         submits: window.imeObserved.notices.filter((text) => /^(已交接原提交|正在发送|已加入待发)/.test(text)).length,
         commands: Number(/分步讲解斜率|围绕斜率比较|设计一道离堂题/.test(document.querySelector('[data-slot="composer-input"]').textContent)),

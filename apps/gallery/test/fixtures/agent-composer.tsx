@@ -267,5 +267,34 @@ function LegacyPrimitivesFixture() {
   </PortalScope>;
 }
 
-const legacyPrimitives = new URLSearchParams(location.search).get("scenario") === "legacy-primitives";
-createRoot(document.getElementById("root")!).render(isIme ? <ImeFixture /> : legacyPrimitives ? <LegacyPrimitivesFixture /> : <ContractFixture />);
+function PrimaryActionFixture() {
+  const [draft, setDraft] = useState<ComposerDraft>({ ...initial, attachments: [] });
+  const [phase, setPhase] = useState<"idle" | "active" | "stopping">("idle");
+  const [sends, setSends] = useState(0);
+  const [stops, setStops] = useState(0);
+  return <PortalScope oleContext="light">
+    <main className="mx-auto grid max-w-3xl gap-2">
+      <Composer draft={draft}
+        onPartsChange={(parts) => setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }))}
+        onSubmit={() => {
+          setSends((count) => count + 1);
+          setPhase("active");
+        }}
+        activeGeneration={phase === "idle" ? undefined : {
+          queueLabel: "加入待发",
+          stopping: phase === "stopping",
+          onStop: () => {
+            setStops((count) => count + 1);
+            setPhase("stopping");
+          },
+        }} />
+      <Button disabled={phase !== "stopping"} onClick={() => setPhase("idle")}>应用停止回执</Button>
+      <output data-primary-handoff={phase} data-primary-sends={sends} data-primary-stops={stops}>{phase}</output>
+    </main>
+  </PortalScope>;
+}
+
+const scenario = new URLSearchParams(location.search).get("scenario");
+const content = isIme ? <ImeFixture /> : scenario === "legacy-primitives" ? <LegacyPrimitivesFixture />
+  : scenario === "primary-action" ? <PrimaryActionFixture /> : <ContractFixture />;
+createRoot(document.getElementById("root")!).render(content);

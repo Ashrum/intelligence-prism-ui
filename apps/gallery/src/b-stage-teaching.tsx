@@ -3,7 +3,7 @@ import {
   Button, Menu, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
-  AgentComposer, AiStateChip, AiTaskStateChip, Attachment, GenerationControls, InlineCitation, LocalAttachmentPreview, Message, Trace,
+  AgentComposer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { ArrowUp, ListPlus, SquareTerminal } from "lucide-react";
@@ -28,7 +28,6 @@ import "./b-stage-teaching.css";
 const sendKeys = { always: "Enter", "mod-enter": "⌘/Ctrl + Enter" };
 const receiptModes = { auto: "自动回执", manual: "手动核对" };
 const voiceModes = { record: "录制语音材料", dictate: "中文听写" };
-const responseStyles = [{ id: "concise", label: "简洁" }, { id: "steps", label: "分步" }];
 const draftCharacterLimit = 12_000;
 const acceptedFiles = "image/*,audio/*,application/pdf,.pdf,text/plain,.txt,.md,.csv,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
 const otherSources = [
@@ -83,7 +82,6 @@ function SubmissionDetails({ dispatch }: { dispatch: Exchange }) {
         <dt>思考模式</dt><dd>{options.thinking ? "Thinking" : "普通"}</dd>
         {options.thinking && <><dt>推理档位</dt><dd>{model.efforts.find(({ id }) => id === options.effort)?.label ?? "默认"}</dd></>}
         <dt>工具</dt><dd>{toolLabels.join("、") || "未选择"}</dd>
-        <dt>回复风格</dt><dd>{responseStyles.find(({ id }) => id === options.responseStyle)?.label ?? "简洁"}</dd>
         <dt>已附材料</dt><dd>{intent.attachmentIds.length} 份</dd>
         <dt>本次输入估算</dt><dd data-teaching-input-tokens={usage.inputTokens}>{usage.inputTokens.toLocaleString("zh-CN")} Token</dd>
       </dl>
@@ -135,10 +133,6 @@ export default function TeachingStage({ state }: { state: string }) {
   });
   const commands = composerCommandsForPreset(room.preset);
   const characters = draft.parts.reduce((count, part) => count + (part.type === "text" ? [...part.text].length : 0), 0);
-  const attempt = current && {
-    run: { conversationId: current.message.identity.conversationId, branchId: current.message.identity.branchId, runId: current.message.key },
-    attemptId: "1",
-  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -537,7 +531,8 @@ export default function TeachingStage({ state }: { state: string }) {
           accept={acceptedFiles}
           labels={{ send: enqueue ? "加入待发" : "发送", placeholder: "输入消息，使用 @ 引用或 / 选择命令" }}
           submitContent={enqueue ? <ListPlus aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
-          renderSubmit={<Button type="submit" variant="default" size="icon-sm" className="ms-auto" />}
+          renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
+          activeGeneration={generating || stopping ? { onStop: stop, stopping, queueLabel: "加入待发" } : undefined}
           controls={{
             replySettings: { open: replySettingsOpen, onOpenChange: setReplySettingsOpen },
             model: { options: modelOptions, value: selection.model, effort: selection.effort, onChange: ({ modelId, effortId }) => {
@@ -550,8 +545,6 @@ export default function TeachingStage({ state }: { state: string }) {
               changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, thinking } })) },
             tools: { options: composerTools, value: selection.tools, onChange: (tools) =>
               changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, tools } })) },
-            responseStyle: { options: responseStyles, value: selection.responseStyle, onChange: (responseStyle) =>
-              changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, responseStyle } })) },
             sources: { options: [...currentReferenceActions, ...otherSources], onAction: (id) => void addSource(id) },
             voice,
           }}
@@ -572,11 +565,7 @@ export default function TeachingStage({ state }: { state: string }) {
             changeRoom(session, (previous) => submitToConversation(previous, intent, now));
           }}
           onAddFiles={addFiles} onRemoveAttachment={removeAttachment} onRetryAttachment={retryAttachment}
-          getAttachmentPreviewFile={previewFile} onReplaceAttachment={(id, file) => startUpload(id, file, true)} onRejectFiles={() => notify("可添加图片、音频、PDF、文本、表格及常见 Office 文档。")}
-          generationControls={attempt && (generating || stopping) ? <GenerationControls actions={[
-            { intent: { kind: "stop-generation", attempt }, label: "停止生成",
-              ...(stopping ? { availability: "in-progress", busyLabel: "核对停止回执" } : { availability: "enabled" }) },
-          ]} onAction={stop} /> : undefined} />
+          getAttachmentPreviewFile={previewFile} onReplaceAttachment={(id, file) => startUpload(id, file, true)} onRejectFiles={() => notify("可添加图片、音频、PDF、文本、表格及常见 Office 文档。")} />
         <p className={room.notice && !room.notice.quiet ? "b-teaching-notice" : "sr-only"}
           role="status" aria-live="polite" aria-atomic="true">{room.notice?.text}</p>
         {characters > draftCharacterLimit && <p className="b-teaching-notice" role="status">草稿已超过 12,000 字符，请精简后再发送。</p>}

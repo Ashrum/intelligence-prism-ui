@@ -395,12 +395,24 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   await visible(plan.getByText("将分步安排写入草稿", { exact: true }));
   await editor.press("Tab");
   assert.match(await editor.textContent(), /可执行的步骤/);
-  await editor.fill("/model");
-  await visible(options.getByRole("option", { name: "模型设置", exact: true }));
+  const model = page.getByRole("radiogroup", { name: "模型", exact: true });
+  const basic = model.getByRole("radio", { name: "基础演示", exact: true });
+  const analysis = model.getByRole("radio", { name: "分析演示", exact: true });
+  await visible(basic);
+  await visible(analysis);
+  assert.ok(await basic.isChecked());
+  await editor.fill("保留的正文 /model");
+  await visible(options.getByRole("option", { name: "切换模型", exact: true }));
   await editor.press("Enter");
-  await visible(button(page, "关闭模型与用量"));
-  await page.keyboard.press("Escape");
-  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "模型与用量");
+  await visible(basic.and(page.locator(":focus")));
+  assert.ok(await basic.isChecked());
+  assert.equal((await editor.textContent()).trim(), "保留的正文");
+  const beforeModelChange = await editor.textContent();
+  await basic.press("ArrowRight");
+  await visible(analysis.and(page.locator('[aria-checked="true"]:focus')));
+  assert.equal(await editor.textContent(), beforeModelChange);
+  assert.equal(await page.locator('[data-teaching-conversation] [data-attachment-count]').count(), 0);
+  assert.equal(await page.getByRole("dialog", { name: "模型与用量", exact: true }).count(), 0);
 }));
 
 test("detailed suggestions fit 320px and accept a touch selection", { skip: !gallery }, () => scenario(async (page) => {
@@ -437,25 +449,102 @@ test("controlled teaching demo retries both failed attachments; text-only waits 
 }, 390));
 
 for (const width of [320, 390]) {
-  test(`failed attachment names and actions fit together at ${width}px`, { skip: !gallery }, () => scenario(async (page) => {
+  test("mixed attachment tiles preserve shape and actions at " + width + "px", { skip: !gallery }, () => scenario(async (page) => {
     await page.addInitScript(() => localStorage.setItem("ole-gallery-theme", "dark"));
     await teaching(page, "attachment-error");
-    const rows = page.locator('[data-slot="attachment"]').filter({ hasText: "上传失败" });
-    assert.equal(await rows.count(), 2);
-    for (const row of await rows.all()) {
+    const list = page.getByRole("list", { name: "待发送附件", exact: true });
+    const rows = list.locator('[data-slot="attachment"][data-attachment-appearance="tile"]');
+    assert.equal(await rows.count(), 3);
+    assert.equal(await rows.and(page.locator('[data-attachment-status="failed"]')).count(), 2);
+    assert.equal(await rows.and(page.locator('[data-attachment-status="ready"]')).count(), 1);
+    const shapes = await rows.evaluateAll((elements) => elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    }));
+    for (const shape of shapes) {
+      assert.ok(Math.abs(shape.width - shapes[0].width) <= 1 && Math.abs(shape.height - shapes[0].height) <= 1,
+        "Ready and failed materials must use the same geometry: " + JSON.stringify(shapes));
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+
+    const exercises = "课堂练习.pdf";
+    const answers = "参考答案.pdf";
+    const rowFor = (name) => rows.filter({ has: button(page, "移除 " + name) });
+    const openFailure = async (filename, message) => {
+      const row = rowFor(filename);
+      await row.scrollIntoViewIfNeeded();
+      const extension = row.getByText(".pdf", { exact: true });
+      await visible(extension);
+      assert.ok(await extension.evaluate((element) => element.clientWidth >= element.scrollWidth && element.clientWidth > 0));
+      const trigger = button(row, "查看上传失败详情 " + filename);
+      const remove = button(row, "移除 " + filename);
       const geometry = await row.evaluate((element) => {
         const box = element.getBoundingClientRect();
-        const body = element.querySelector('[data-slot="composer-attachment-body"]').lastElementChild.getBoundingClientRect();
-        const controls = [...element.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
-        return { textWidth: body.width, withinRow: controls.every((control) => control.left >= box.left && control.right <= box.right) };
+        return [...element.querySelectorAll("button")].every((control) => {
+          const hit = control.getBoundingClientRect();
+          return hit.width > 0 && hit.left >= box.left - 1 && hit.right <= box.right + 1;
+        });
       });
-      assert.ok(geometry.textWidth >= 96, JSON.stringify({ width, ...geometry }));
-      assert.equal(geometry.withinRow, true);
-    }
-    await button(page, "重试 课堂练习.pdf").click();
-    await visible(page.getByText("上传中", { exact: true }));
+      assert.equal(geometry, true);
+      await visible(remove);
+      await trigger.click();
+      const panel = page.locator('[data-slot="composer-attachment-failure"]')
+        .and(page.getByRole("dialog", { name: filename, exact: true }));
+      await visible(panel.getByText(message, { exact: true }));
+      const box = await panel.boundingBox();
+      assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1);
+      return { panel, trigger };
+    };
+
+    const first = await openFailure(exercises, "上传超时");
+    await page.keyboard.press("Escape");
+    await first.panel.waitFor({ state: "hidden" });
+    await visible(first.trigger.and(page.locator(":focus")));
+    const retry = await openFailure(exercises, "上传超时");
+    await button(retry.panel, "重试 " + exercises).click();
+    await visible(rowFor(exercises).and(page.locator('[data-attachment-status="uploading"]')));
+    await visible(rowFor(exercises).and(page.locator('[data-attachment-status="ready"]')));
+
+    const replacement = await openFailure(answers, "连接中断");
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      button(replacement.panel, "替换 " + answers).click(),
+    ]);
+    await chooser.setFiles({ name: "M5 替换版参考答案.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n") });
+    await visible(rowFor("M5 替换版参考答案.pdf").and(page.locator('[data-attachment-status="ready"]')));
+    assert.equal(await rows.count(), 3);
+    await button(list, "移除 M5 替换版参考答案.pdf").click();
+    await rowFor("M5 替换版参考答案.pdf").waitFor({ state: "hidden" });
+    assert.equal(await rows.count(), 2);
   }, width));
 }
+
+test("public Composer preserves the submission button while a stop receipt is pending", () => scenario(async (page) => {
+  await fixture(page, "primary-action");
+  const primary = page.locator('[data-slot="composer-submit"]');
+  const send = primary.and(button(page, "发送"));
+  const stop = primary.and(button(page, "停止生成"));
+  const fixtureState = page.locator("[data-primary-handoff]");
+  const original = await primary.elementHandle();
+  try {
+    await send.click();
+    await visible(stop);
+    assert.equal(await primary.evaluate((node, originalButton) => node === originalButton, original), true);
+    await input(page).fill("保留公开组件中的下一稿。");
+    await visible(button(page, "加入待发").and(page.locator('[data-slot="composer-queue"]')));
+    await stop.click();
+    await visible(stop.and(page.locator('[aria-busy="true"]:disabled')));
+    await stop.evaluate((node) => node.click());
+    assert.equal(await fixtureState.getAttribute("data-primary-sends"), "1");
+    assert.equal(await fixtureState.getAttribute("data-primary-stops"), "1");
+    await button(page, "应用停止回执").click();
+    await visible(send);
+    assert.equal(await primary.evaluate((node, originalButton) => node === originalButton, original), true);
+    assert.equal(await input(page).textContent(), "保留公开组件中的下一稿。");
+  } finally {
+    await original?.dispose();
+  }
+}));
 
 test("same-page scene switching preserves editor and selection; composition cannot submit, select commands or stop a stream", { skip: !gallery }, () => scenario(async (page) => {
   await teaching(page, "streaming");
