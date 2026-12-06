@@ -56,7 +56,7 @@ async function artifactGeometry(shell, panelId) {
   }, panelId);
 }
 
-export async function verifyArtifact(page, specimen) {
+export async function verifyArtifact(page, specimen, minFocusContrast) {
   const shell = specimen.locator('[data-slot="ai-stage-artifact"]');
   await shell.getByRole("heading", { name: "项目核对清单", exact: true }).waitFor();
   const tabs = shell.getByRole("tablist", { name: "清单版本", exact: true });
@@ -78,8 +78,9 @@ export async function verifyArtifact(page, specimen) {
     assert.equal(await shell.getAttribute("data-state"), state);
     const panelId = await tab.getAttribute("aria-controls");
     assert.ok(panelId);
-    const panel = shell.getByRole("tabpanel");
-    assert.equal(await panel.getAttribute("id"), panelId);
+    // Base UI can keep the exiting panel mounted while the new version becomes active.
+    const panel = shell.getByRole("tabpanel").and(shell.locator("[id=" + JSON.stringify(panelId) + "]:not([inert])"));
+    await panel.waitFor();
     const source = await panel.locator("p").innerText();
     assert.equal(source, "项目材料.pdf · 第 3–4 页");
     const items = await panel.locator("ol > li").evaluateAll((nodes) => nodes.map((node) => {
@@ -102,6 +103,17 @@ export async function verifyArtifact(page, specimen) {
     assert.deepEqual(geometry.issues, []);
 
     const downloadButton = shell.getByRole("button", { name: "导出 " + version + " 文本", exact: true });
+    await tab.focus();
+    await page.keyboard.press("Tab");
+    await focused(panel);
+    const panelFocus = await panel.evaluate(measureSurface, { action: "focus" });
+    await page.keyboard.press("Tab");
+    await focused(downloadButton);
+    const rested = await panel.evaluate(measureSurface, { action: "focus" });
+    assert.equal(rested.actual, false);
+    assert.ok(panelFocus.actual && panelFocus.focusVisible && panelFocus.candidates.some((candidate) =>
+      candidate.matchesPublicToken && candidate.contrastRatio >= minFocusContrast && candidate.available.length >= 2
+      && !rested.candidates.some((baseline) => baseline.layer === candidate.layer)), "Active version panel focus: " + JSON.stringify(panelFocus));
     const [download] = await Promise.all([page.waitForEvent("download"),
       version === "V1" ? downloadButton.press("Enter") : downloadButton.click()]);
     const filename = "项目核对清单-" + version + ".txt";
@@ -109,8 +121,9 @@ export async function verifyArtifact(page, specimen) {
     assert.equal(download.suggestedFilename(), filename);
     assert.equal(bytes.toString("utf8"), ["项目核对清单", label, source, "",
       ...items.map(({ text, pending }) => pending ? "[待确认] " + text : text), ""].join("\n"));
-    await shell.getByRole("status").filter({ hasText: "已请求下载 " + filename }).waitFor();
-    versions.push({ version, state, items, geometry, filename, downloadBytes: bytes.length,
+    const downloadReceipt = shell.getByText("已请求下载 " + filename, { exact: true });
+    await downloadReceipt.and(shell.getByRole("status")).waitFor();
+    versions.push({ version, state, items, geometry, panelFocus, filename, downloadBytes: bytes.length,
       downloadSha256: createHash("sha256").update(bytes).digest("hex") });
   }
   await draft.press("ArrowRight");

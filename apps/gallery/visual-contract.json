@@ -22,6 +22,11 @@
       "drawerBreakpointPx": 768,
       "drawerBelowBreakpoint": true,
       "revisionLocation": "directory"
+    },
+    "overview": {
+      "cellPaddingBlockPx": 12,
+      "cellPaddingToken": "--ole-spacing-12",
+      "origin": "GAL-02.2.1 .index-table uses 13px 16px padding. The accepted Gallery uses the nearest OLE block spacing token (12px) and preserves 16px inline spacing."
     }
   },
   "specimenLayouts": {
@@ -182,12 +187,13 @@
         "cellPaddingBlockPx": 8,
         "revisionLocation": "directory",
         "toolbarMaxPx": 40,
+        "previewCanvasDesktopHeightPx": 48,
         "maxToolbarActions": 3
       },
       "origin": "DESIGN.md §2 GR-01 dimensions; Gallery showcase profile defaults and §4 navigation ownership",
       "measure": "Measure effective row count, CSS heights, first top bar, directory rail/breakpoint, sidebar revision control and archive-cell padding. Check one standalone preview in the stage toolbar and three text-only scene buttons on one row. Enter embedded specimens via Playwright locator.contentFrame() to sample nested toolbars independently.",
       "exceptions": [
-        "The specimen tools form a compact floating cluster of up to 40px. Public component/toolbars and named authored paper tools have separate layout ownership and their size is recorded independently. Drawer presentation replaces the rail below 768px."
+        "The floating specimen action group is limited to 40px. The GAL-02.2 engineering canvas toolbar uses a 48px desktop row. Record its wrapped control rows and combined height below 768px. Public component/toolbars and named authored paper tools have separate layout ownership and their size is recorded independently. Drawer presentation replaces the rail below 768px."
       ],
       "severity": "warn"
     },

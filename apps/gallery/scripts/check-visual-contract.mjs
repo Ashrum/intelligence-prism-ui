@@ -367,7 +367,9 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   const observedToolbars = [...(outer?.toolbarRows ?? []), ...component.toolbarRows].filter((row, index, rows) =>
     rows.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(row)) === index);
   const shellToolbars = observedToolbars.filter((row) => row.shell);
-  const toolbarForDistribution = observedToolbars.filter((row) => row.shell || row.auditHeader || row.role === "toolbar" || row.target.startsWith("workbench-"));
+  const actionToolbars = observedToolbars.filter((row) => row.shellActions);
+  const toolbarForDistribution = observedToolbars.filter((row) =>
+    row.shell || row.shellActions || row.auditHeader || row.role === "toolbar" || row.target.startsWith("workbench-"));
   const maxToolbar = toolbarForDistribution.length ? Math.max(...toolbarForDistribution.map((row) => row.heightPx)) : null;
   const hits = component.hit;
   const measuredFocus = focus.filter((record) => record.afterTab);
@@ -405,8 +407,16 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
     if (chrome.viewport.horizontalOverflowPx > 0) chromeIssues.push("存在页面级横向溢出");
   }
   if (shellToolbars.length > pattern.maxImmediateToolbars) chromeIssues.push("单品工具栏超过一行");
-  if (shellToolbars.some((row) => row.heightPx > pattern.toolbarMaxPx)) chromeIssues.push("标本悬浮工具栏过高");
-  if (shellToolbars.some((row) => row.controls > pattern.maxToolbarActions)) chromeIssues.push("单品工具栏操作数超出上限");
+  const floatingToolbars = actionToolbars.length ? actionToolbars : shellToolbars.filter((row) => !row.canvasToolbar);
+  if (floatingToolbars.some((row) => row.heightPx > pattern.toolbarMaxPx)) chromeIssues.push("标本悬浮操作组过高");
+  const desktop = chrome.viewport.width >= contract.profiles.showcase.drawerBreakpointPx;
+  if (desktop && shellToolbars.some((row) => row.canvasToolbar
+    && (Math.abs(row.heightPx - pattern.previewCanvasDesktopHeightPx) > pattern.heightTolerancePx || row.controlRows !== 1))) {
+    chromeIssues.push("桌面预览画布工具栏偏离 GAL-02.2 的 48px 单行");
+  }
+  if (floatingToolbars.some((row) => row.controls > pattern.maxToolbarActions)) {
+    chromeIssues.push("单品工具栏操作数超出上限");
+  }
   const frameIssues = [];
   if (integratedFrame?.type === "inline-ruler") {
     const { borders, bounds, backgrounds } = integratedFrame;
@@ -486,7 +496,8 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
         ...(docsTypographyOff ? ["标本标题、说明或文档分节的字号与字重偏离展台约定"] : []),
         ...(engineeringTitleOff ? ["工程舞台页面标题的字号、行高或字重偏离 M2 页面标题"] : []),
       ], { outerTitle: headingBaseline ?? null, headings: titleCandidates, metadata: surfaces.flatMap((area) => area.metadata), computedRoleTokensPx: roleTokens, ...docs && { documentation: docs } }),
-      [rules.CHROME.id]: outcome(rules.CHROME, chromeIssues, { maxToolbarPx: maxToolbar, toolbars: observedToolbars, heightThresholdPx: pattern.toolbarMaxPx, cellPaddingBlockPx: component.cellPadding, ...!audit && { topBar: chrome.bar, directoryRevision: chrome.status, directory: chrome.directory } }),
+      [rules.CHROME.id]: outcome(rules.CHROME, chromeIssues, { maxToolbarPx: maxToolbar, toolbars: observedToolbars, heightThresholdPx: pattern.toolbarMaxPx, previewCanvasDesktopHeightPx: pattern.previewCanvasDesktopHeightPx,
+        cellPaddingBlockPx: component.cellPadding, ...!audit && { topBar: chrome.bar, directoryRevision: chrome.status, directory: chrome.directory } }),
       [rules.DEBUG.id]: outcome(rules.DEBUG, debugEvidence.length ? debugEvidence : [], {
         stageControls: component.debug, checkedInteractions: debugVariants,
         phase0KnownLabels: debugLabels[id] ?? [],
@@ -1030,10 +1041,10 @@ async function overviewDensity() {
     if (cells.count !== expected.length * overviewCellsPerRow) {
       throw new Error("Unexpected Overview table-cell coverage: " + JSON.stringify({ rows, cells }));
     }
-    const padding = contract.profiles.showcase.cellPaddingBlockPx;
+    const { cellPaddingBlockPx: padding, cellPaddingToken } = contract.profiles.overview;
     const measuredValue = padding + "px / " + padding + "px";
     return {
-      route: overviewRoute, viewport: viewports[0], theme: "light", rows, inventory, cells, expectedPaddingPx: padding,
+      route: overviewRoute, viewport: viewports[0], theme: "light", rows, inventory, cells, expectedPaddingPx: padding, cellPaddingToken,
       status: cells.histogram[measuredValue] === cells.count ? "pass" : "warn", binding: { ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
     };
   } finally {
@@ -1153,18 +1164,34 @@ async function recordBalance() {
 
 async function publicStageOne(id, viewport, theme) {
   const datePicker = id === "date-picker";
-  const state = datePicker ? "related" : "draft";
+  const initialState = datePicker ? "ready" : "draft";
+  const state = datePicker ? "related" : initialState;
   const density = datePicker ? "compact" : undefined;
-  const route = new URL("?view=specimen&state=" + state + "&width=720#" + id, base).href;
-  const scenario = await createScenario(viewport, theme, route, { hasTouch: viewport.width < 768, density });
+  const route = new URL("?view=specimen&state=" + initialState + "&width=720#" + id, base).href;
+  const hasTouch = viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+  const scenario = await createScenario(viewport, theme, route, { hasTouch, density });
   const { page, context, runtimeErrors } = scenario;
   try {
     const stage = page.locator("[data-specimen-id=" + quote(id) + "] [data-specimen-stage]");
     const specimen = stage.locator("[data-stage-id=" + quote(id) + "]");
     const target = stage.locator(publicComponent(id));
     await settle(target);
-    if (await target.getAttribute("data-stage-state") !== state || await specimen.getAttribute("data-stage-width") !== "720") {
-      throw new Error("Public specimen did not restore the declared state and width");
+    if (await target.getAttribute("data-stage-state") !== initialState || await specimen.getAttribute("data-stage-width") !== "720") {
+      throw new Error("Public specimen did not restore the declared initial state and width");
+    }
+    let initialDate = null;
+    if (datePicker) {
+      const initialTrigger = target.locator("[data-stage-specimen] [data-date-picker-trigger]");
+      await settle(initialTrigger);
+      initialDate = await initialTrigger.innerText();
+      if (!/12月10日/.test(initialDate) || await initialTrigger.getAttribute("aria-expanded") !== "false") {
+        throw new Error("Date default scene did not show the configured date with the popup closed");
+      }
+      const related = button(stage.getByRole("group", { name: "场景预设", exact: true }), "表单联动");
+      await related.press("Enter");
+      await related.and(stage.locator('[aria-pressed="true"]')).waitFor();
+      await settle(target.and(specimen.locator('[data-stage-state="related"]')));
+      if (await specimen.getAttribute("data-stage-width") !== "720") throw new Error("Date preset switch did not retain canvas width");
     }
     const focus = await focusTabs(page, page, { root: target, maxTabs: 8 });
     if (!focus.some((sample) => sample.afterTab)) throw new Error("No real Tab sample in public specimen");
@@ -1172,8 +1199,13 @@ async function publicStageOne(id, viewport, theme) {
     const outer = await stage.evaluate(measureSpecimenSandwich);
     let interaction;
     if (datePicker) {
-      interaction = await verifyRelatedDates(page, target, theme, density,
+      const notesFocus = focus.find((sample) => sample.target === "input" && sample.label === "备注");
+      if (!notesFocus?.passed || !notesFocus.candidates.some(({ matchesPublicToken }) => matchesPublicToken)) {
+        throw new Error("Date notes input has no visible semantic focus ring: " + JSON.stringify(notesFocus ?? null));
+      }
+      const relatedDates = await verifyRelatedDates(page, target, theme, density,
         async (popup) => (await surface(popup, id, { flagViewportClipping: true })).hit);
+      interaction = { initialDate, switchedPresetUsingKeyboard: true, ...relatedDates };
     } else {
       const exam = target.getByRole("region", { name: "创建考试示例", exact: true });
       const form = exam.locator('[data-slot="form-wizard"]');
@@ -1204,7 +1236,7 @@ async function publicStageOne(id, viewport, theme) {
       interaction = { operations, confirmationHit: confirmation.hit, receiptHit: (await surface(receipt, id)).hit, firstErrorFocused: true };
     }
     const status = await captureStatus(page);
-    return { id, viewport, theme, route, preset: state, density: density ?? "default",
+    return { id, viewport, theme, route, initialPreset: initialState, preset: state, density: density ?? "default",
       binding: { ...scenario.binding, statusRevision: status?.revision ?? null, statusRevisionKind: status?.revisionKind ?? null },
       focus, component, outer, interaction, infrastructureFailures: runtimeErrors };
   } finally {
@@ -1214,11 +1246,12 @@ async function publicStageOne(id, viewport, theme) {
 
 async function artifactOne(viewport, theme) {
   const route = new URL("?view=specimen&group=agent&state=versions#" + artifactId, base).href;
-  const scenario = await createScenario(viewport, theme, route, { hasTouch: viewport.width < 768 });
+  const hasTouch = viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+  const scenario = await createScenario(viewport, theme, route, { hasTouch });
   const { page, context, runtimeErrors } = scenario;
   try {
     const specimen = page.locator('[data-specimen-id=' + quote(artifactId) + '] [data-stage-state="versions"]');
-    const interaction = await verifyArtifact(page, specimen);
+    const interaction = await verifyArtifact(page, specimen, rules.FOCUS.threshold.minVisibleContrastRatio);
     const chrome = await captureChrome(page);
     if (chrome.viewport.theme !== theme) throw new Error("Artifact shell did not render in " + theme);
     return { id: artifactId, viewport, theme, route, preset: "versions",

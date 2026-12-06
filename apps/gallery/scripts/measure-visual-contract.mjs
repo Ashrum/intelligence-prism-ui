@@ -112,8 +112,9 @@ export function measureSurface(root, options) {
     const rect = el.getBoundingClientRect();
     const specific = el.closest('[data-slot="stage"], [data-gallery-embedded], [data-specimen-toolbar], [data-slot="gallery-topbar"], [data-gallery-status], nav, [role="dialog"]');
     const token = css.getPropertyValue("--ole-focus-ring").trim();
-    const publicFocusContainer = el.matches('[data-slot="composer-input"]') ? el.closest('[data-slot="composer"]') : null;
-    const indicators = [el, publicFocusContainer].filter(Boolean);
+    const composerFocusContainer = el.matches('[data-slot="composer-input"]') ? el.closest('[data-slot="composer"]') : null;
+    const inputFocusContainer = el.matches('span[data-slot="input-control"] > input[data-slot="input"]') ? el.parentElement : null;
+    const indicators = [el, composerFocusContainer, inputFocusContainer].filter(Boolean);
     const candidates = indicators.flatMap((indicator) => {
       const paintStyle = style(indicator);
       const bounds = indicator.getBoundingClientRect();
@@ -287,10 +288,25 @@ export function measureSurface(root, options) {
   });
   const headings = find(root, 'h1,h2,h3,h4,h5,h6,[role="heading"]').map(heading);
   const metadata = find(root, '[data-typography-role="metadata"], [data-slot="meta"] code, time').map(heading);
-  const toolbarRows = find(root, '[data-specimen-toolbar], .b-stage-tools, .showcase-actions, [data-slot="workbench-focus-toolbar"], [data-slot="workbench-list-tools"], [role="toolbar"]').map((el) => ({
-    target: part(el), shell: el.matches("[data-specimen-toolbar], .b-stage-tools"), auditHeader: el.matches(".showcase-actions"),
-    role: el.getAttribute("role"), heightPx: size(el).height, controls: find(el, controlSelector).filter(control).length,
-  }));
+  const toolbarRows = find(root, '[data-specimen-toolbar], .b-stage-tools, .showcase-actions, [data-slot="workbench-focus-toolbar"], [data-slot="workbench-list-tools"], [role="toolbar"]').map((el) => {
+    const controls = find(el, controlSelector).filter(control);
+    const canvasToolbar = el.matches('[data-specimen-toolbar][aria-label="预览画布工具栏"]');
+    const verticalBands = [];
+    if (canvasToolbar) {
+      const boxes = controls.map((node) => node.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+      for (const { top, bottom } of boxes) {
+        const previous = verticalBands.at(-1);
+        if (previous && top < previous.bottom) previous.bottom = Math.max(previous.bottom, bottom);
+        else verticalBands.push({ top, bottom });
+      }
+    }
+    return {
+      target: part(el), shell: el.matches("[data-specimen-toolbar]"), shellActions: el.matches(".b-stage-tools"),
+      auditHeader: el.matches(".showcase-actions"), canvasToolbar, role: el.getAttribute("role"),
+      heightPx: size(el).height, controls: controls.length,
+      ...canvasToolbar && { controlRows: verticalBands.length },
+    };
+  });
   const cellPadding = [...new Set(find(root, '[data-slot="workbench-list-body"] tbody td').map((el) => {
     const css = style(el);
     return String(parseFloat(css.paddingTop)) + "/" + String(parseFloat(css.paddingBottom));

@@ -39,7 +39,8 @@ function ChecklistArtifact({ versionId, onVersionChange }: { versionId: VersionI
         setDownload("已请求下载 " + version.filename);
       }} />}>
       <StageArtifactShell.Body>
-        {Object.entries(projectChecklistVersions).map(([id, entry]) => <TabsPanel key={id} value={id}>
+        {Object.entries(projectChecklistVersions).map(([id, entry]) => <TabsPanel key={id} value={id}
+          className="focus-visible:outline-solid focus-visible:outline-[length:var(--ole-border-focus-ring-width)] focus-visible:outline-offset-(--ole-border-focus-ring-offset) focus-visible:outline-ring">
           <p className="text-ui-meta text-muted-foreground">{projectChecklistSource}</p>
           <ol className="mt-3 grid list-decimal gap-2 ps-5">
             {entry.items.map(({ text, pending }) => <li key={text}>
