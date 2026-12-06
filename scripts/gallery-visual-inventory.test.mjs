@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { createInventory, inspectInventory } from "../apps/gallery/scripts/visual-contract-inventory.mjs";
+import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
+
+const { assets } = JSON.parse(readFileSync(new URL("../docs/legacy-anchors.lock.json", import.meta.url), "utf8"));
+const inventory = createInventory(galleryNumbers, assets);
+const observations = () => inventory.map(({ canonicalId: id, number }) => ({ id, number: String(number) }));
+
+test("M5 uses all 97 registry numbers and retains each frozen legacy route", () => {
+  assert.deepEqual(inventory.map(({ number }) => number), Array.from({ length: 97 }, (_, index) => index + 1));
+  assert.equal(inventory[93].canonicalId, "ai-stage-artifact-shell");
+  assert.equal(inventory.filter(({ kind }) => kind !== "home").length, 30);
+  const byId = new Map(inventory.map((asset) => [asset.canonicalId, asset]));
+  for (const legacy of assets.filter(({ kind }) => kind !== "group")) {
+    assert.equal(byId.get(legacy.canonicalId)?.legacyUrl, legacy.legacyUrl);
+    assert.equal(byId.get(legacy.canonicalId)?.auditAnchor, legacy.kind === "home" ? legacy.bareId : legacy.canonicalId);
+  }
+  assert.equal(byId.get("prism-colors").auditAnchor, "color-specimen");
+  assert.equal(inspectInventory(inventory, observations()).valid, true);
+});
+
+test("M5 flags a duplicate, unregistered ID and swapped numbers even at the expected total", () => {
+  const observed = observations();
+  observed[0] = observed[1];
+  observed[2] = { ...observed[2], id: "unregistered" };
+  [observed[3].number, observed[4].number] = [observed[4].number, observed[3].number];
+  const result = inspectInventory(inventory, observed);
+  assert.equal(result.observed, 97);
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.missing, ["ai-teaching-input", "exam-stepper"]);
+  assert.deepEqual(result.duplicates, [{ id: "date-picker", count: 2 }]);
+  assert.deepEqual(result.extras, ["unregistered"]);
+  assert.deepEqual(result.wrongNumbers, [
+    { id: "command", expected: 4, observed: "5" },
+    { id: "card", expected: 5, observed: "4" },
+  ]);
+});
+
+test("M5 rejects an invalid numbering table or a missing legacy entry", () => {
+  assert.throws(() => createInventory({ ...galleryNumbers, "date-picker": 1 }, assets), /uniquely/);
+  assert.throws(() => createInventory(galleryNumbers, assets.filter(({ canonicalId }) => canonicalId !== "date-picker")), /65 unique legacy/);
+});

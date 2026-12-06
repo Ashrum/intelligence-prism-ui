@@ -158,6 +158,14 @@ export function measureSurface(root, options) {
   }
   if (action === "focus") return focus();
   if (action === "paint") return surface(root).slice(0, 3).map((channel) => Math.round(channel * 255)).join(",");
+  if (action === "text-contrast") {
+    const background = surface(root);
+    const foreground = style(root).color;
+    const a = luminance(composite(color(foreground), background));
+    const b = luminance(background);
+    return { foreground, background: background.slice(0, 3).map((channel) => Math.round(channel * 255)),
+      ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
+  }
 
   const structuralSelector = [
     "section", "article", "header", "footer", "main", "aside", "nav", "iframe", "form", "fieldset",

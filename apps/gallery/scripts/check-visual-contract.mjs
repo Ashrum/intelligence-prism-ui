@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { galleryNumbers } from "../src/gallery-numbering.ts";
+import { createInventory, inspectInventory } from "./visual-contract-inventory.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -6,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { measureSpecimenSandwich, measureLayoutBalance, measureSurface } from "./measure-visual-contract.mjs";
+import { artifactId, verifyArtifact, verifyRelatedDates } from "./check-golden-specimens.mjs";
 
 const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
@@ -28,7 +31,10 @@ const { threshold: balance } = rules.BALANCE;
 const hash = (body) => createHash("sha256").update(body).digest("hex");
 const git = (...args) => execFileSync("git", args, { cwd: repoDir, encoding: "utf8" }).trim();
 const quote = (value) => JSON.stringify(value);
-const expected = manifest.assets.filter((asset) => asset.kind !== "group");
+const expected = createInventory(galleryNumbers, manifest.assets);
+const expectedById = new Map(expected.map((asset) => [asset.canonicalId, asset]));
+const auditFrames = expected.filter(({ kind }) => kind !== "home");
+const overviewCellsPerRow = 3;
 const stageSelector = '[data-slot="stage"]';
 const topbar = '[data-slot="gallery-topbar"]';
 const footer = "[data-gallery-status]";
@@ -69,7 +75,6 @@ const debugLabels = {
   "split-review-pane": ["恢复偏好比例"],
   "ai-input-recovery": ["选择完整引用", "选择部分引用标签", "选择消息框混合内容", "选择跨编辑器边界内容", "剪贴板检查框"],
 };
-const runtimeId = (asset) => asset.canonicalId;
 const round = (value) => Number(value.toFixed(2));
 
 async function sourceFiles(directory) {
@@ -138,12 +143,14 @@ const baseBinding = {
   checkerSha256: hash(await readFile(fileURLToPath(import.meta.url))),
   evaluatorSha256: hash(await readFile(new URL("./measure-visual-contract.mjs", import.meta.url))),
   manifestSha256: hash(await readFile(path.join(repoDir, "docs/legacy-anchors.lock.json"))),
+  numberingSha256: hash(await readFile(new URL("../src/gallery-numbering.ts", import.meta.url))),
+  inventoryCheckerSha256: hash(await readFile(new URL("./visual-contract-inventory.mjs", import.meta.url))),
   installedPublicTokensSha256: hash(await readFile(path.join(repoDir, "node_modules/@ole/ui/styles/tokens.css"))),
   packageVersion: (await json(path.join(galleryDir, "package.json"))).dependencies["@ole/ui"],
   playwrightChromium: browser.version(),
 };
 
-async function createScenario(viewport, theme, route, { hasTouch = false } = {}) {
+async function createScenario(viewport, theme, route, { hasTouch = false, density } = {}) {
   const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce", hasTouch });
   const page = await context.newPage();
   page.setDefaultTimeout(3800);
@@ -151,7 +158,10 @@ async function createScenario(viewport, theme, route, { hasTouch = false } = {})
   const loadedScripts = new Map();
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") runtimeErrors.push(message.text()); });
-  await page.addInitScript((value) => localStorage.setItem("ole-gallery-theme", value), theme);
+  await page.addInitScript(({ theme, density }) => {
+    localStorage.setItem("ole-gallery-theme", theme);
+    if (density) localStorage.setItem("ole-gallery-density", density);
+  }, { theme, density });
   const response = await page.goto(route, { waitUntil: "domcontentloaded", timeout: 15000 });
   if (!response?.ok()) throw new Error("Gallery route unavailable: " + route);
   const scripts = await page.locator('script[type="module"][src]').evaluateAll((nodes) => nodes.map((node) => node.src));
@@ -500,9 +510,7 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   };
 }
 
-async function loadAuditCard(card, asset) {
-  const id = runtimeId(asset);
-  if (asset.kind === "home") return;
+async function loadAuditCard(card, { canonicalId: id }) {
   const load = button(card, "加载演示");
   if (await load.count()) await load.click();
   const iframe = card.locator("iframe[data-gallery-embedded-stage=" + quote(id) + "]");
@@ -558,12 +566,14 @@ async function observeKnownVariants(scope, root, id) {
 }
 
 async function auditCard(page, card, asset, chrome) {
-  const id = runtimeId(asset);
-  const stageLocator = card.locator(stageSelector).first();
+  const { canonicalId: id, number, auditAnchor, legacyUrl } = asset;
+  const stageLocator = card.locator(":scope > " + stageSelector);
   await settle(stageLocator);
   await stageLocator.evaluate((node) => node.scrollIntoView({ block: "center", inline: "nearest" }));
   const embedded = asset.kind !== "home" ? await getFrame(card, id) : null;
   const target = embedded?.target ?? stageLocator;
+  await target.locator("[data-gallery-loading]:visible").waitFor({ state: "hidden" });
+  await settle(target);
   const component = await surface(target, id);
   const stage = embedded ? await surface(stageLocator, id) : component;
   const outer = await surface(card, id);
@@ -584,7 +594,8 @@ async function auditCard(page, card, asset, chrome) {
   const mode = stage.mode || (embedded ? await embedded.frameRoot.getAttribute("data-stage-mode") : null) || "auto";
   const evaluated = evaluateRules({ id, asset, outer, stage, component, crossing: frameSeam(stage, component, localFrameBounds), focus, chrome, variant: "audit", mode, debugVariants });
   return {
-    id, route: auditRoute, frameUrl: localFrameBounds?.src ?? null, mounting: embedded ? "on-demand-contentFrame" : "synchronous-inline",
+    id, number, auditAnchor, legacyUrl, route: auditRoute, frameUrl: localFrameBounds?.src ?? null,
+    mounting: embedded ? "on-demand-contentFrame" : "synchronous-inline",
     mode, componentBounds: component.bounds, stageBounds: stage.bounds, frameBounds: localFrameBounds,
     visibleTheme: component.visibleTheme, ...evaluated, missing: [...evaluated.missing, ...missing],
   };
@@ -623,34 +634,43 @@ async function recordAudit() {
   const records = [];
   try {
     const audit = page.locator("[data-audit]");
-    await audit.waitFor();
-    await page.waitForFunction((total) =>
-      document.querySelectorAll("[data-audit] [data-showcase-id]").length >= total, expected.length, { timeout: 15000 },
-    ).catch(() => {}); // A genuine inventory failure is reported below with the missing IDs.
-    const visibleIds = await audit.locator("[data-showcase-id]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-showcase-id")));
-    const missed = expected.filter((asset) => !visibleIds.includes(runtimeId(asset)));
-    const extras = visibleIds.filter((id) => !expected.some((asset) => runtimeId(asset) === id));
-    if (missed.length || extras.length || new Set(visibleIds).size !== 65) {
-      infrastructureFailures.push({ phase: "inventory", missing: missed.map(runtimeId), extras, count: visibleIds.length });
-    }
+    await settle(audit);
+    const cardFor = (id) => audit.locator("[data-showcase-id=" + quote(id) + "]");
+    const observed = await audit.locator("[data-showcase-id]").evaluateAll((nodes) => nodes.map((node) => ({
+      id: node.getAttribute("data-showcase-id"), number: node.getAttribute("data-showcase-number"), anchor: node.id,
+    })));
+    const inventory = inspectInventory(expected, observed);
+    const wrongAnchors = observed.flatMap(({ id, anchor }) => {
+      const asset = expectedById.get(id);
+      return asset && asset.auditAnchor !== anchor ? [{ id, expected: asset.auditAnchor, observed: anchor }] : [];
+    });
+    if (!inventory.valid || wrongAnchors.length) infrastructureFailures.push({ phase: "inventory", ...inventory, wrongAnchors });
     const chrome = await captureChrome(page);
+    const invalidCards = new Set([...inventory.missing, ...inventory.duplicates.map(({ id }) => id)]);
     const loadErrors = new Map();
-    for (const asset of expected) {
-      const id = runtimeId(asset);
-      const card = audit.locator("[data-showcase-id=" + quote(id) + "]");
+    for (const asset of auditFrames) {
+      const { canonicalId: id } = asset;
+      if (invalidCards.has(id)) continue;
       try {
-        await loadAuditCard(card, asset);
+        await loadAuditCard(cardFor(id), asset);
       } catch (error) {
         loadErrors.set(id, error.message.split("\n")[0]);
       }
     }
-    const mountedFrames = await audit.locator("iframe[data-gallery-embedded-stage]").count();
-    if (mountedFrames !== 30) infrastructureFailures.push({ phase: "iframe-loading", expected: 30, mountedFrames });
+    const observedFrames = await audit.locator("iframe[data-gallery-embedded-stage]").evaluateAll((nodes) => nodes.map((node) => {
+      const owner = node.closest("[data-showcase-id]");
+      return { id: node.getAttribute("data-gallery-embedded-stage"), owner: owner?.getAttribute("data-showcase-id") ?? null,
+        number: owner?.getAttribute("data-showcase-number") ?? null };
+    }));
+    const frameInventory = inspectInventory(auditFrames, observedFrames);
+    const wrongFrameOwners = observedFrames.filter(({ id, owner }) => id !== owner);
+    if (!frameInventory.valid || wrongFrameOwners.length) infrastructureFailures.push({ phase: "iframe-loading", ...frameInventory, wrongFrameOwners });
     for (const asset of expected) {
-      const id = runtimeId(asset);
+      const { canonicalId: id, number, auditAnchor, legacyUrl } = asset;
       try {
+        if (invalidCards.has(id)) throw new Error("Expected exactly one Audit card for " + id);
         if (loadErrors.has(id)) throw new Error(loadErrors.get(id));
-        const item = await auditCard(page, audit.locator("[data-showcase-id=" + quote(id) + "]"), asset, chrome);
+        const item = await auditCard(page, cardFor(id), asset, chrome);
         if (item.missing.length) {
           if (item.missing.some((reason) => reason.includes("Tab"))) item.rules[rules.FOCUS.id].status = "infra-failed";
           if (item.missing.some((reason) => reason.includes("填充"))) item.rules[rules.SPACE.id].status = "infra-failed";
@@ -663,15 +683,19 @@ async function recordAudit() {
         infrastructureFailures.push({ id, phase: "measurement", cause: message });
         const missingRules = Object.fromEntries(contract.rules.map((rule) => [rule.id, { status: "infra-failed", severity: rule.severity, value: null }]));
         missingRules[rules.BALANCE.id] = auditBalanceResult();
-        records.push({ id, route: auditRoute, mounting: asset.kind === "home" ? "synchronous-inline" : "on-demand-contentFrame",
+        records.push({ id, number, auditAnchor, legacyUrl, route: auditRoute,
+          mounting: asset.kind === "home" ? "synchronous-inline" : "on-demand-contentFrame",
           infrastructureError: message, rules: missingRules });
       }
     }
     return {
-      title: "Gallery Phase 1A M5 65 样例分布",
+      title: "Gallery M5 97 样例分布",
+      inventory: { ...inventory, valid: inventory.valid && wrongAnchors.length === 0,
+        legacy: expected.filter(({ legacyUrl }) => legacyUrl !== null).length, wrongAnchors,
+        frames: { ...frameInventory, valid: frameInventory.valid && wrongFrameOwners.length === 0, wrongOwners: wrongFrameOwners } },
       binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.source?.revision ?? null, packageProvenance: chrome.source?.packageProvenance },
       route: auditRoute, viewport: viewports[0], theme: "light", sampling: "默认密度。先启用全部按需 iframe，逐卡等真实 frame stage 渲染后进入 contentFrame()。少数已知条件态另记录，分位数仅用初态。",
-      limits: "Audit 旧流采样原有 9 项；M5-BALANCE-01 不适用，另测 Overview 与 Specimen。键盘按最初数个实际焦点抽样；未展开的旧样例分支和未滚入当前视口的点击位置没有被实点。重复接缝和标题角色仍需人工判断。",
+      limits: "Audit 对全部 97 个样例测量原有 9 项。M5-BALANCE-01 在 Overview 与 Specimen 测量。键盘按最初数个实际焦点抽样。未展开的样例分支和视口外点击位置仍需人工复验，重复接缝与标题角色仍需人工判断。",
       samples: {
         expected: expected.length, measured: records.filter((record) => !record.infrastructureError).length,
         synchronous: records.filter((record) => !record.infrastructureError && record.mounting === "synchronous-inline").length,
@@ -724,13 +748,14 @@ async function goldenOne(viewport, theme) {
     const stageLocator = host.locator("[data-specimen-stage]");
     const specimen = stageLocator.locator("[data-stage-id=" + quote(goldenId) + "]");
     const target = stageLocator.locator(publicComponent(goldenId));
-    await settle(target);
+    const editor = target.getByRole("textbox", { name: "消息", exact: true });
+    await settle(editor);
     if (await target.getAttribute("data-visual-scope") !== "component") throw new Error("Missing declared inline component scope");
     const chrome = await captureChrome(page);
     if (chrome.viewport.theme !== theme) throw new Error("Rendered chrome theme does not match requested theme " + theme + " (" + chrome.viewport.theme + ")");
     if (requiresDrawer && (!chrome.viewport.coarsePointer || chrome.viewport.touchPoints < 1)) throw new Error("Mobile Chromium touch mode unavailable");
     const initial = await surface(target, goldenId);
-    const stageToolbar = stageLocator.locator(".b-stage-tools[data-specimen-toolbar]");
+    const stageToolbar = stageLocator.getByRole("group", { name: "预览画布工具栏", exact: true });
     const toolbarHit = await viewportHits(stageToolbar, goldenId);
     const previews = host.locator(`a[href^="/preview/${goldenId}"]`);
     const toolbarPreview = stageToolbar.getByRole("link", { name: "独立预览", exact: true });
@@ -773,7 +798,7 @@ async function goldenOne(viewport, theme) {
       await settle(sheet);
       drawer.opened = true;
     }
-    const searchTrigger = page.locator(".gallery-command-trigger:visible");
+    const searchTrigger = button(page, "搜索组件、API 或场景");
     const revision = page.locator(footer + ":visible");
     const revisionHit = await viewportHits(revision, "chrome");
     const sidebarRevision = await parentBox(revision);
@@ -783,6 +808,12 @@ async function goldenOne(viewport, theme) {
     if (!sidebarRevision || !sidebarBounds) throw new Error("Missing sidebar revision or its open container");
     chrome.sidebar = { bounds: sidebarBounds, revision: sidebarRevision };
     await button(revision, "复制完整提交 SHA").focus();
+    if (drawer.required) {
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "hidden" });
+      await directoryTrigger.and(page.locator(":focus")).waitFor();
+      drawer.returnedFocus = true;
+    }
     const commandFocusRest = await searchTrigger.evaluate(measureSurface, { action: "focus" });
     await searchTrigger.press("Enter");
     const dialog = page.getByRole("dialog", { name: "搜索组件", exact: true });
@@ -793,13 +824,7 @@ async function goldenOne(viewport, theme) {
     await dialog.waitFor({ state: "hidden" });
     await searchTrigger.and(page.locator(":focus")).waitFor();
     const commandFocus = await searchTrigger.evaluate(measureSurface, { action: "focus" });
-    if (drawer.required) {
-      await page.keyboard.press("Escape");
-      await sheet.waitFor({ state: "hidden" });
-      await directoryTrigger.and(page.locator(":focus")).waitFor();
-      drawer.returnedFocus = true;
-    }
-    const editor = target.locator('[contenteditable="true"][role="textbox"]');
+
     const message = "请提供一条关于一次函数的课堂建议。";
     const business = { quickScenes };
     const viewportPickerHit = await viewportHits(viewportSelect, goldenId);
@@ -811,6 +836,11 @@ async function goldenOne(viewport, theme) {
     await viewportSelect.and(page.locator(":focus")).waitFor();
     const viewportReturnFocus = await viewportSelect.evaluate(measureSurface, { action: "focus" });
     business.controlsOutsideStage = await viewportSelect.count() === 1 && await target.getByRole("combobox", { name: "视口宽度" }).count() === 0;
+    const attachment = target.getByText("项目材料.pdf", { exact: true });
+    await attachment.waitFor();
+    await button(target, "移除 项目材料.pdf").click();
+    await attachment.waitFor({ state: "hidden" });
+    business.initialAttachmentRemoved = true;
     await editor.fill(message);
     await button(target, "发送").click();
     await target.getByText("已交接原提交，等待回执", { exact: true }).waitFor();
@@ -842,7 +872,11 @@ async function goldenOne(viewport, theme) {
     });
     const focus = [...topbarFocus, ...chromeFocus, ...componentFocus];
     const mode = await specimen.getAttribute("data-stage-width");
-    await host.getByRole("tab", { name: "公开 API 与来源", exact: true }).click();
+    const inspectorButton = button(stageToolbar, "检定面板");
+    await inspectorButton.press("Enter");
+    const inspector = stageLocator.getByRole("complementary", { name: "检定面板", exact: true });
+    await settle(inspector);
+    await inspector.getByRole("tab", { name: "公开 API 与来源", exact: true }).click();
     const docs = await host.evaluate((node) => {
       const measure = (selector) => [...node.querySelectorAll(selector)]
         .filter((item) => item.checkVisibility({ visibilityProperty: true, opacityProperty: true }))
@@ -866,8 +900,12 @@ async function goldenOne(viewport, theme) {
       }
       return result;
     });
-    const docsTabs = await viewportHits(host.getByRole("tablist", { name: "单品资料" }), goldenId);
-    const docsCopy = await viewportHits(button(host, "复制代码"), goldenId);
+    const docsTabs = await viewportHits(inspector.getByRole("tablist", { name: "单品资料", exact: true }), goldenId);
+    const docsCopy = await viewportHits(button(inspector, "复制代码"), goldenId);
+    await button(inspector, "收起检定面板").press("Enter");
+    await inspector.waitFor({ state: "hidden" });
+    await inspectorButton.and(page.locator(":focus")).waitFor();
+    business.inspectorReturnedFocus = true;
     const value = evaluateRules({ id: goldenId, outer, stage, component: accepted, focus, chrome, variant: "pilot-receipt", mode, integratedFrame, docs });
     if (!business.controlsOutsideStage) {
       value.rules[rules.DEBUG.id].status = "warn";
@@ -952,14 +990,34 @@ async function paperDarkControl() {
   }
 }
 
+async function assertOverviewInventory(index) {
+  const observed = await index.locator("tbody > tr").evaluateAll((rows) => rows.map((row) => {
+    const number = row.querySelector(":scope > .gallery-overview-number");
+    return {
+      id: row.getAttribute("data-specimen-id"),
+      number: number?.getClientRects().length && getComputedStyle(number).visibility === "visible" ? number.textContent.trim() : null,
+      cells: row.querySelectorAll(':scope > [data-slot="table-cell"]').length,
+      rowHeaders: row.querySelectorAll(':scope > th[scope="row"]').length, totalCells: row.cells.length,
+    };
+  }));
+  const inventory = inspectInventory(expected, observed);
+  const invalidCells = observed.filter(({ cells, rowHeaders, totalCells }) =>
+    cells !== overviewCellsPerRow || rowHeaders !== 1 || totalCells !== overviewCellsPerRow + 1);
+  if (!inventory.valid || invalidCells.length) {
+    throw new Error("Unexpected Overview inventory: " + JSON.stringify({ ...inventory, invalidCells }));
+  }
+  return inventory;
+}
+
 async function overviewDensity() {
   const scenario = await createScenario(viewports[0], "light", overviewRoute);
   try {
     const { page } = scenario;
     const overview = page.locator("[data-specimen-index]");
     await settle(overview);
-    const rows = await overview.locator("[data-specimen-id]").count();
-    const cells = await overview.locator('[data-slot="table-cell"]').evaluateAll((nodes) => {
+    const inventory = await assertOverviewInventory(overview);
+    const rows = inventory.observed;
+    const cells = await overview.locator('[data-specimen-id] > [data-slot="table-cell"]').evaluateAll((nodes) => {
       const histogram = {};
       for (const node of nodes) {
         const css = getComputedStyle(node);
@@ -969,11 +1027,13 @@ async function overviewDensity() {
       return { count: nodes.length, histogram };
     });
     const chrome = await captureChrome(page);
-    if (rows !== expected.length || !cells.count) throw new Error("Unexpected Overview table coverage: " + JSON.stringify({ rows, cells }));
+    if (cells.count !== expected.length * overviewCellsPerRow) {
+      throw new Error("Unexpected Overview table-cell coverage: " + JSON.stringify({ rows, cells }));
+    }
     const padding = contract.profiles.showcase.cellPaddingBlockPx;
     const measuredValue = padding + "px / " + padding + "px";
     return {
-      route: overviewRoute, viewport: viewports[0], theme: "light", rows, cells, expectedPaddingPx: padding,
+      route: overviewRoute, viewport: viewports[0], theme: "light", rows, inventory, cells, expectedPaddingPx: padding,
       status: cells.histogram[measuredValue] === cells.count ? "pass" : "warn", binding: { ...scenario.binding, statusRevision: chrome.source?.revision ?? null },
     };
   } finally {
@@ -1046,13 +1106,13 @@ async function balanceOne(viewport, theme, target) {
     const content = primary.locator(contentSelector);
     await settle(content);
     if (id) {
-      const asset = expected.find((entry) => runtimeId(entry) === id);
+      const asset = expectedById.get(id);
       if (!asset) throw new Error("Specimen is missing from the Gallery inventory: " + id);
       if (publicStageIds.has(id)) await settle(content.locator(publicComponent(id)));
       else if (asset.kind === "home") await settle(content.locator(stageSelector).first());
       else await getFrame(primary, id);
-    } else if (view === "overview" && await content.locator("[data-specimen-id]").count() !== expected.length) {
-      throw new Error("Overview index does not contain all registered specimens");
+    } else if (view === "overview") {
+      await assertOverviewInventory(content);
     }
     const rendered = await page.evaluate(() => ({ width: innerWidth, height: innerHeight,
       theme: document.querySelector(".gallery-shell")?.getAttribute("data-ole-context") }));
@@ -1092,9 +1152,11 @@ async function recordBalance() {
 }
 
 async function publicStageOne(id, viewport, theme) {
-  const state = id === "date-picker" ? "ready" : "draft";
-  const route = new URL("?view=specimen#" + id + "?state=" + state + "&width=720", base).href;
-  const scenario = await createScenario(viewport, theme, route);
+  const datePicker = id === "date-picker";
+  const state = datePicker ? "related" : "draft";
+  const density = datePicker ? "compact" : undefined;
+  const route = new URL("?view=specimen&state=" + state + "&width=720#" + id, base).href;
+  const scenario = await createScenario(viewport, theme, route, { hasTouch: viewport.width < 768, density });
   const { page, context, runtimeErrors } = scenario;
   try {
     const stage = page.locator("[data-specimen-id=" + quote(id) + "] [data-specimen-stage]");
@@ -1109,44 +1171,12 @@ async function publicStageOne(id, viewport, theme) {
     const component = await surface(target, id);
     const outer = await stage.evaluate(measureSpecimenSandwich);
     let interaction;
-    if (id === "date-picker") {
-      const trigger = target.locator("[data-date-picker-trigger]").first();
-      await trigger.press("ArrowDown");
-      const popup = target.locator('[data-date-stage-portal] [data-slot="popover-popup"]');
-      await settle(popup);
-      await popup.locator('[data-day] button[tabindex="0"]').and(page.locator(":focus")).waitFor();
-      await page.waitForFunction((name) => {
-        const stage = document.querySelector("[data-specimen-id=" + JSON.stringify(name) + "]");
-        const popup = stage?.querySelector('[data-slot="popover-popup"]')?.getBoundingClientRect();
-        const canvas = stage?.querySelector('[data-slot="ruler-sheet-canvas"]')?.getBoundingClientRect();
-        return popup && canvas && canvas.bottom - popup.bottom >= 63.75;
-      }, id);
-      const geometry = await popup.evaluate((node) => {
-        const stage = node.closest("[data-specimen-stage]");
-        const canvas = stage.querySelector('[data-slot="ruler-sheet-canvas"]').getBoundingClientRect();
-        const trigger = stage.querySelector("[data-date-picker-trigger]").getBoundingClientRect();
-        const popup = node.getBoundingClientRect();
-        return {
-          anchorGapPx: node.closest("[data-side]").dataset.side === "top" ? trigger.top - popup.bottom : popup.top - trigger.bottom,
-          bottomClearancePx: canvas.bottom - popup.bottom,
-          paperContext: node.closest("[data-ole-context]")?.dataset.oleContext,
-          density: node.closest("[data-ole-density]")?.dataset.oleDensity,
-        };
-      });
-      if (Math.abs(geometry.anchorGapPx - 6) > 1 || geometry.paperContext !== "paperForcedLight" || geometry.density !== "compact") {
-        throw new Error("Date popup geometry or scoped paper differs: " + JSON.stringify(geometry));
-      }
-      const open = await surface(popup, id, { flagViewportClipping: true });
-      await popup.locator('[data-day="2026-12-05"] button').click();
-      await page.keyboard.press("Escape");
-      await trigger.and(page.locator(":focus")).waitFor();
-      await trigger.press("Enter");
-      await popup.locator('[data-day="2026-12-08"] button').click();
-      await popup.waitFor({ state: "hidden" });
-      if (!/12月5日.*12月8日/.test(await trigger.innerText())) throw new Error("Date picker lost the half-selected start date");
-      interaction = { geometry, popupHit: open.hit, focusReturned: true, halfRangeRetained: true };
+    if (datePicker) {
+      interaction = await verifyRelatedDates(page, target, theme, density,
+        async (popup) => (await surface(popup, id, { flagViewportClipping: true })).hit);
     } else {
-      const form = target.locator('[data-slot="form-wizard"]');
+      const exam = target.getByRole("region", { name: "创建考试示例", exact: true });
+      const form = exam.locator('[data-slot="form-wizard"]');
       const name = form.getByRole("textbox", { name: "考试名称" });
       const advance = form.locator('button[type="submit"]');
       const save = button(form, "保存草稿");
@@ -1156,7 +1186,8 @@ async function publicStageOne(id, viewport, theme) {
       await name.and(page.locator(":focus")).waitFor();
       await name.fill("M5 考试样例");
       await save.evaluate((node) => { node.click(); node.click(); });
-      await form.getByText("草稿已保存", { exact: true }).waitFor();
+      const savedDraft = exam.getByRole("status").and(exam.locator('[data-draft-saved="true"]'));
+      await savedDraft.filter({ hasText: /^草稿已保存$/ }).waitFor();
       await advance.click();
       await form.locator('[data-step="scope"]').waitFor();
       await advance.click();
@@ -1165,14 +1196,34 @@ async function publicStageOne(id, viewport, theme) {
       await advance.evaluate((node) => { node.click(); node.click(); });
       const receipt = target.locator('[data-slot="exam-wizard-receipt"]');
       await receipt.getByText("回执单号 EX-202612-084", { exact: true }).waitFor();
-      const operations = await target.locator("[data-exam-create-count]").evaluate((node) => ({
+      await exam.getByRole("definition").filter({ hasText: /^M5 考试样例$/ }).waitFor();
+      const operations = await exam.evaluate((node) => ({
         creates: Number(node.dataset.examCreateCount), drafts: Number(node.dataset.examSaveCount),
       }));
       if (operations.creates !== 1 || operations.drafts !== 1) throw new Error("Wizard accepted duplicate actions");
       interaction = { operations, confirmationHit: confirmation.hit, receiptHit: (await surface(receipt, id)).hit, firstErrorFocused: true };
     }
-    return { id, viewport, theme, route, binding: scenario.binding, focus, component, outer, interaction,
-      infrastructureFailures: runtimeErrors };
+    const status = await captureStatus(page);
+    return { id, viewport, theme, route, preset: state, density: density ?? "default",
+      binding: { ...scenario.binding, statusRevision: status?.revision ?? null, statusRevisionKind: status?.revisionKind ?? null },
+      focus, component, outer, interaction, infrastructureFailures: runtimeErrors };
+  } finally {
+    await context.close();
+  }
+}
+
+async function artifactOne(viewport, theme) {
+  const route = new URL("?view=specimen&group=agent&state=versions#" + artifactId, base).href;
+  const scenario = await createScenario(viewport, theme, route, { hasTouch: viewport.width < 768 });
+  const { page, context, runtimeErrors } = scenario;
+  try {
+    const specimen = page.locator('[data-specimen-id=' + quote(artifactId) + '] [data-stage-state="versions"]');
+    const interaction = await verifyArtifact(page, specimen);
+    const chrome = await captureChrome(page);
+    if (chrome.viewport.theme !== theme) throw new Error("Artifact shell did not render in " + theme);
+    return { id: artifactId, viewport, theme, route, preset: "versions",
+      binding: { ...scenario.binding, statusRevision: chrome.source?.revision ?? null, statusRevisionKind: chrome.source?.revisionKind ?? null },
+      interaction, infrastructureFailures: runtimeErrors };
   } finally {
     await context.close();
   }
@@ -1211,9 +1262,17 @@ async function recordGolden() {
     infrastructureFailures.push({ control: "dark paper", cause: error.message.split("\n")[0] });
   }
   const publicStages = [];
-  for (const id of ["date-picker", "exam-stepper"]) for (const [viewport, theme] of [[referenceViewport, "light"], [viewports.at(-1), "dark"]]) {
+  const narrow = viewports.at(-1);
+  const desktopAndNarrow = [[referenceViewport, "light"], [referenceViewport, "dark"], [narrow, "light"], [narrow, "dark"]];
+  const extraNarrow = [{ width: 320, height: 844 }, "dark"];
+  const publicCases = [
+    ...[...desktopAndNarrow, extraNarrow].flatMap(([viewport, theme]) => [[artifactId, viewport, theme], ["date-picker", viewport, theme]]),
+    ["exam-stepper", referenceViewport, "light"],
+    ["exam-stepper", narrow, "dark"],
+  ];
+  for (const [id, viewport, theme] of publicCases) {
     try {
-      const specimen = await publicStageOne(id, viewport, theme);
+      const specimen = id === artifactId ? await artifactOne(viewport, theme) : await publicStageOne(id, viewport, theme);
       publicStages.push(specimen);
       infrastructureFailures.push(...specimen.infrastructureFailures.map((cause) => ({ id, viewport, theme, cause })));
     } catch (error) {
@@ -1223,15 +1282,19 @@ async function recordGolden() {
     }
   }
   return { title: "Gallery Phase 1A-DesignMe · M5 Draft", binding: baseBinding, route: goldenRoute, sourceScan,
-    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。",
+    goldenSpecimensCheckerSha256: hash(await readFile(new URL("./check-golden-specimens.mjs", import.meta.url))),
+    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。制品工作面 #94 与日期表单联动另覆盖桌面与窄屏的明暗状态，以及 320px 暗色。",
     limits: "Draft v" + contract.version + " 提示级审计。回执取自本地样例状态机。对比度与热区以浏览器计算样式、轴向探针和实际焦点为据。仅覆盖报告列出的样例状态。",
     runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, publicStages, infrastructureFailures };
 }
 
-async function save(relative, report) {
+async function save(relative, report, aliases = []) {
   const file = path.resolve(cli["out-dir"], relative);
-  await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify({ measuredAt: new Date().toISOString(), ...report }, null, 2) + "\n");
+  const bytes = JSON.stringify({ measuredAt: new Date().toISOString(), ...report }, null, 2) + "\n";
+  for (const destination of [file, ...aliases.map((alias) => path.resolve(cli["out-dir"], alias))]) {
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, bytes);
+  }
   const warnings = Object.values(report.statusByRule).reduce((total, group) => total + group.warn, 0);
   console.log(JSON.stringify({ file, samples: report.samples ?? report.runs.length, warnings,
     wideScreenBalance: report.wideScreenBalance?.statusByRule, infrastructureFailures: report.infrastructureFailures }));
@@ -1243,7 +1306,10 @@ try {
     throw new Error("Expected a clean worktree at " + expectedSha + ", got " + baseBinding.repoHead + " (dirty=" + baseBinding.repoDirty + ")");
   }
   if (cli["audit-only"] && cli["golden-only"]) throw new Error("Choose at most one report filter");
-  if (!cli["golden-only"]) await save("m5-65-distribution.json", await recordAudit());
+  if (!cli["golden-only"]) {
+    // Preserve the existing report path for consumers of earlier M5 receipts.
+    await save("m5-97-distribution.json", await recordAudit(), ["m5-65-distribution.json"]);
+  }
   if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
 } finally {
   await browser.close();

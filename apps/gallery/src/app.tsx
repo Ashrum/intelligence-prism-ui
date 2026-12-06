@@ -70,7 +70,7 @@ import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demo
 import { UploadFeedbackDemo } from "./file-upload-demo";
 import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
-import { specimenHref, type GalleryEntry } from "./gallery-routes";
+import { entryForSample, specimenHref, type GalleryEntry } from "./gallery-routes";
 import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { Foundations } from "./pack-a-demos";
 import { ControlExamples } from "./controls-stage";
@@ -418,7 +418,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   field: () => <ShowcaseFrame id="field" title="表单字段" resettable><FieldSpecimen state="publish" /></ShowcaseFrame>,
   empty: () => <ShowcaseFrame id="empty" title="空状态" resettable><EmptySpecimen state="materials" /></ShowcaseFrame>,
   table: () => <ShowcaseFrame id="table" title="表格" resettable><TableSpecimen state="summary" /></ShowcaseFrame>,
-  "prism-colors": () => <ShowcaseFrame id="color-specimen" title="颜色" resettable><PrismColorsSpecimen state="light" /></ShowcaseFrame>,
+  "prism-colors": () => <ShowcaseFrame id="color-specimen" entry={entryForSample("prism-colors")} title="颜色" resettable><PrismColorsSpecimen state="light" /></ShowcaseFrame>,
   ruler: () => <ShowcaseFrame id="ruler" title="内容区标尺" resettable><RulerSpecimen state="compare" /></ShowcaseFrame>,
   stepper: () => <ShowcaseFrame id="stepper" title="步骤条" resettable><StepperSpecimen state="horizontal" /></ShowcaseFrame>,
   dialog: () => <ShowcaseFrame id="dialog" title="对话框" resettable><DialogSpecimen state="answer" /></ShowcaseFrame>,
