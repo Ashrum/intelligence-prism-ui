@@ -1,4 +1,11 @@
 import { createElement, Fragment, type ReactNode } from "react"
+import { renderChemistryText } from "./question-chemistry-text"
+
+export function bankTextRenderer(subject: string): (text: string) => ReactNode {
+  if (subject === "数学") return renderBankMathText
+  if (subject === "化学") return renderChemistryText
+  return String
+}
 
 // Adapted from the Workbench question-text-model.ts and question-text.tsx.
 type MathAtom =

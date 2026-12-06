@@ -1,0 +1,28 @@
+.question-structure-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem 1rem;
+  max-inline-size: 31rem;
+}
+
+.question-structure-figure {
+  margin: 0;
+  min-inline-size: 0;
+  max-inline-size: 15.25rem;
+  color: var(--ole-text-primary);
+}
+
+.question-structure-figure svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  font-family: var(--ole-typography-font-family-sans);
+  font-size: var(--ole-typography-scale-reading-body-font-size);
+}
+
+.question-structure-figure figcaption {
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  line-height: var(--ole-typography-scale-metadata-line-height);
+  text-align: center;
+}

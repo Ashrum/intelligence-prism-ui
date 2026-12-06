@@ -1,4 +1,6 @@
 import { horizontalForcesAnswerFigure, quadraticCoefficientAnswerFigure, type QuestionAnswerFigureAsset } from './question-answer-figure'
+import { chemistryQuestions } from './question-chemistry-examples'
+import type { QuestionStructureDiagram } from './question-structure-figure'
 
 export type BankQuestion = {
   id: string
@@ -8,6 +10,7 @@ export type BankQuestion = {
   kind: string
   response: 'single' | 'fill' | 'long'
   stem: string
+  diagram?: QuestionStructureDiagram
   promptStartsAt?: string
   points: number
   difficulty: string
@@ -188,6 +191,7 @@ export const bankQuestions: readonly BankQuestion[] = [
     answer: 'C',
     explanation: '6—8 月为该半球夏季，给定资料显示夏雨集中；不能仅据此确定唯一气候类型。',
   },
+  ...chemistryQuestions,
 ]
 
 export const questionSubjects = Object.fromEntries(bankQuestions.map(({ subject }) => [subject, subject]))

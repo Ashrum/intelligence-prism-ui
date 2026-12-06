@@ -1,8 +1,11 @@
 import type { BankQuestion } from "./question-bank-examples";
+import { chemistryPractice, chemistryMorePractice } from "./question-chemistry-examples.ts";
+import { humanitiesMorePractice } from "./question-humanities-practice-sets.ts";
+import { stemMorePractice } from "./question-stem-practice-sets.ts";
 
 export type RelatedPracticeMode = "derived" | "variant";
 
-type PracticeContent = Pick<BankQuestion, "stem" | "answer" | "explanation" | "options" | "promptStartsAt"> & {
+export type PracticeContent = Pick<BankQuestion, "stem" | "answer" | "explanation" | "options" | "promptStartsAt" | "diagram"> & {
   teachingUse: string;
   title?: string;
   knowledge?: string;
@@ -10,12 +13,11 @@ type PracticeContent = Pick<BankQuestion, "stem" | "answer" | "explanation" | "o
   workbenchId?: string;
 };
 
-const kindByResponse = { single: "单选题", fill: "填空题", long: "解答题" };
-
 // All examples are anchored to the v1 source records displayed in the Gallery.
 // W142 examples reproduce the selected Workbench records at 1cd846865d4fccc25fb86921dc6cd082aaaaaad0.
 // See src/mocks/workspace/{math-nine,high-school}-seed-variants.ts and seed-variant-authoring.ts.
 const practiceByOriginal: Partial<Record<string, Record<RelatedPracticeMode, PracticeContent>>> = {
+  ...chemistryPractice,
   "q-nine-001": {
     variant: {
       workbenchId: "q-nine-001-w142-5",
@@ -35,7 +37,7 @@ const practiceByOriginal: Partial<Record<string, Record<RelatedPracticeMode, Pra
       knowledge: "用二次项系数判断方程类型",
       response: "long",
       teachingUse: "从识别二次项系数进到判断方程类型，检查学生能否处理二次项消失的情况。",
-      stem: "将原题的二次项系数换成 m−3，得到 (m−3)x²−5x+2=0。当 m=3 时，方程属于哪一类？要使它是一元二次方程，m 应满足什么条件？",
+      stem: "已知方程 (m−3)x²−5x+2=0。当 m=3 时，方程属于哪一类？要使它是一元二次方程，m 应满足什么条件？",
       answer: "m=3 时为一元一次方程。要使它是一元二次方程，需满足 m≠3。",
       explanation: "m=3 时二次项为零，但一次项系数 −5 非零。m≠3 时，二次项系数 m−3 非零，最高次数是 2。",
     },
@@ -192,29 +194,20 @@ const practiceByOriginal: Partial<Record<string, Record<RelatedPracticeMode, Pra
   },
 };
 
-export function relatedPracticeQuestion(original: BankQuestion, mode: RelatedPracticeMode) {
-  const content = original.version === "v1" ? practiceByOriginal[original.id]?.[mode] : undefined;
-  if (!content) return null;
+const moreByOriginal: Partial<Record<string, Record<RelatedPracticeMode, readonly PracticeContent[]>>> = {
+  ...chemistryMorePractice, ...stemMorePractice, ...humanitiesMorePractice,
+};
 
-  const { workbenchId, teachingUse, response = original.response, title = original.title, knowledge = original.knowledge,
-    stem, promptStartsAt, options, answer, explanation } = content;
-  const question: BankQuestion = {
-    id: workbenchId ?? `gallery-${original.id}-${original.version}-${mode}`,
-    version: "v1",
-    subject: original.subject,
-    source: workbenchId ? "本校教研组 · OLE 原创题目" : "画廊自编 · 本地练习样例",
-    chapter: original.chapter,
-    kind: kindByResponse[response],
-    difficulty: mode === "derived" ? "巩固" : original.difficulty,
-    points: mode === "derived" && response === "long" ? 5 : original.points,
-    title,
-    knowledge,
-    response,
-    stem,
-    promptStartsAt,
-    options,
-    answer,
-    explanation,
-  };
-  return { question, teachingUse, fromWorkbench: Boolean(workbenchId) };
+// The Gallery serves each simulated response independently so requests can be cancelled or retried.
+export function practicePreviewResponses() {
+  return Object.entries(practiceByOriginal).flatMap(([id, first]) =>
+    (["variant", "derived"] as const).flatMap((mode) => {
+      const more = moreByOriginal[id]?.[mode];
+      if (!first || more?.length !== 5) throw new Error(`Incomplete practice preview: ${id} / ${mode}`);
+      const items = [first[mode], ...more];
+      return [1, 2].map((group) => ({
+        key: `${id}@v1/${mode}/${group}`,
+        items: items.slice((group - 1) * 3, group * 3),
+      }));
+    }));
 }

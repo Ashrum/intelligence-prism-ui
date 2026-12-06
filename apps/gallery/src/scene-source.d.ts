@@ -18,3 +18,7 @@ declare module "*?scene-source" {
   };
   export default source;
 }
+declare module "virtual:question-practice-previews" {
+  const urls: Record<string, string>;
+  export default urls;
+}

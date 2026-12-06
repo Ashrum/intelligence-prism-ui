@@ -289,7 +289,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "education", canonicalId: "classroom-question", title: "题目卡片",
-    description: "展开图文解析，对照衍生题与变式题，将合适的练习加入试题篮。", api: "@ole/ui · Card + Tabs",
+    description: "阅读题干、结构图与解析，从每组三道变式题或衍生题中选题入篮。", api: "@ole/ui · Card + Tabs",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

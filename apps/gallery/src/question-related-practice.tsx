@@ -1,138 +1,170 @@
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
-  Button, Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle,
+  Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Dialog, DialogDescription, DialogFooter,
+  DialogHeader, DialogPanel, DialogPopup, DialogTitle, Skeleton,
 } from "@ole/ui";
-import { Plus } from "lucide-react";
+import { AiTaskStateChip } from "@ole/ui/ai";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { bankReadingParts, type BankQuestion } from "./question-bank-examples";
-import { relatedPracticeQuestion, type RelatedPracticeMode } from "./question-related-examples";
-import { renderBankMathText } from "./question-bank-text";
+import { bankTextRenderer } from "./question-bank-text";
+import { loadPracticeGroup, type PracticeCandidate } from "./question-practice-client";
+import type { RelatedPracticeMode } from "./question-related-examples";
+import { QuestionStructureFigure } from "./question-structure-figure";
 
-export type { RelatedPracticeMode } from "./question-related-examples";
+const titles = { variant: "变式题", derived: "衍生题" };
 
-const modeLabels = {
-  variant: {
-    title: "变式题",
-    description: "保留考点和题型，换一组条件或材料练习同一种方法。",
-  },
-  derived: {
-    title: "衍生题",
-    description: "沿用原题的材料或方法，增加一个值得继续追问的教学目标。",
-  },
-};
+type BasketProps = { basket: readonly BankQuestion[]; onToggleBasket: (question: BankQuestion) => void };
+type CachedGroup = { number: number; items: PracticeCandidate[] };
+type PracticeHistory = { last: number; groups: Map<number, CachedGroup> };
 
-function ComparisonQuestion({ question, heading, provenance }: {
-  question: BankQuestion;
-  heading: string;
-  provenance: string;
+function PracticeItem({ candidate, number, added, onToggleBasket }: {
+  candidate: PracticeCandidate; number: number; added: boolean; onToggleBasket: BasketProps["onToggleBasket"];
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const { question, teachingUse } = candidate;
   const { prompt, passage } = bankReadingParts(question);
-  const renderText = question.subject === "数学" ? renderBankMathText : String;
-  const language = question.subject === "英语" ? "en" : undefined;
-  const answerOption = question.options?.find(({ id }) => id === question.answer);
-
+  const format = bankTextRenderer(question.subject);
+  const lang = question.subject === "英语" ? "en" : undefined;
+  const option = question.options?.find(({ id }) => id === question.answer);
+  const label = `候选 ${number}`;
   return (
-    <section aria-label={heading} className="min-w-0">
-      <h3 className="mb-2 text-ui-title font-semibold">{heading}</h3>
-      <p className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-ui-meta text-muted-foreground">
-        <span>{question.kind}</span>
-        <span>{question.knowledge}</span>
-      </p>
-      <p lang={language} className="whitespace-pre-wrap wrap-anywhere text-read-body">{renderText(prompt)}</p>
-      {passage && (
-        <p lang={language} className="question-reading mt-2 border-s-2 border-border ps-3 whitespace-pre-wrap wrap-anywhere">
-          {renderText(passage)}
-        </p>
-      )}
-      {question.options && (
-        <ol aria-label="题目选项" className="mt-3 grid list-none gap-1.5 text-read-body">
-          {question.options.map(({ id, content }) => (
-            <li key={id} className="flex min-w-0 gap-2">
-              <span className="shrink-0 font-mono text-muted-foreground">{id}</span>
-              <span lang={language} className="wrap-anywhere">{renderText(content)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      <dl className="mt-4 grid gap-2.5 border-t border-border pt-3">
-        <div>
-          <dt className="text-ui-meta text-muted-foreground">参考答案</dt>
-          <dd className="question-answer-value wrap-anywhere">
-            {answerOption && <span className="me-2 font-mono">{answerOption.id}</span>}
-            <span lang={language}>{renderText(answerOption?.content ?? question.answer)}</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-ui-meta text-muted-foreground">解析</dt>
-          <dd className="question-explanation wrap-anywhere">{renderText(question.explanation)}</dd>
-        </div>
-        <div className="text-ui-meta text-muted-foreground">
-          <dt>{provenance}</dt>
-          <dd className="flex flex-wrap gap-x-2 gap-y-0.5">
-            <span>{question.source}</span>
-            <span className="wrap-anywhere font-mono">{question.id} · {question.version}</span>
-          </dd>
-        </div>
-      </dl>
-    </section>
+    <li data-related-question-id={question.id} className="grid min-w-0 gap-2.5 py-4 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h3 className="font-medium text-ui-body">{label}</h3>
+        <span className="text-ui-meta text-muted-foreground">{question.kind} · {question.points} 分</span>
+        <Button className="ms-auto" variant={added ? "secondary" : "outline"} size="sm"
+          aria-label={`${added ? "移出试题篮" : "加入试题篮"}：${label}`} onClick={() => onToggleBasket(question)}>
+          {added ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}{added ? "已加入" : "加入试题篮"}
+        </Button>
+      </div>
+      <p lang={lang} className="whitespace-pre-wrap wrap-anywhere text-read-body font-medium">{format(prompt)}</p>
+      {passage && <p lang={lang} className="question-reading border-s-2 border-border ps-3 whitespace-pre-wrap wrap-anywhere">{format(passage)}</p>}
+      {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
+      {question.options && <ol aria-label="题目选项" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-4 gap-y-1">
+        {question.options.map(({ id, content }) => <li key={id} className="flex items-baseline gap-2 wrap-anywhere text-ui-body">
+          <span className="font-mono text-ui-meta text-muted-foreground">{id}</span><span lang={lang}>{format(content)}</span>
+        </li>)}
+      </ol>}
+      <Collapsible open={expanded} onOpenChange={setExpanded}>
+        <CollapsibleTrigger render={<Button size="sm" variant="ghost" className="-ms-2" />}
+          aria-label={`${label}答案与解析`}><ChevronDown aria-hidden="true" className={expanded ? "rotate-180" : undefined} />
+          {expanded ? "收起解析" : "答案与解析"}
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
+          <dl className="mt-1 grid min-w-0 gap-2 rounded-lg bg-muted/50 px-3 py-2">
+            <div><dt className="text-ui-meta text-muted-foreground">参考答案</dt>
+              <dd className="question-answer-value wrap-anywhere">{option ? <><span className="me-2 font-mono">{option.id}</span>{format(option.content)}</> : format(question.answer)}</dd></div>
+            <div><dt className="text-ui-meta text-muted-foreground">解析</dt><dd className="question-explanation wrap-anywhere">{format(question.explanation)}</dd></div>
+            <div><dt className="text-ui-meta text-muted-foreground">教学用法</dt><dd className="text-ui-body">{teachingUse}</dd></div>
+            <div className="text-ui-meta text-muted-foreground"><dt>练习来源</dt><dd>{question.source} · <span className="wrap-anywhere font-mono">{question.id} · {question.version}</span></dd></div>
+          </dl>
+        </CollapsiblePanel>
+      </Collapsible>
+    </li>
   );
 }
 
-export function QuestionRelatedPracticeDialog({ question, mode, onClose, returnFocus, basket, onToggleBasket }: {
-  question: BankQuestion;
-  mode: RelatedPracticeMode | null;
-  onClose: () => void;
-  returnFocus: RefObject<HTMLElement | null>;
-  basket: readonly BankQuestion[];
-  onToggleBasket: (question: BankQuestion) => void;
+function PracticeGroups({ question, mode, active, history, basket, onToggleBasket }: BasketProps & {
+  question: BankQuestion; mode: RelatedPracticeMode; active: boolean; history: PracticeHistory;
+}) {
+  const [requested, setRequested] = useState(history.last);
+  const [ready, setReady] = useState(() => history.groups.get(history.last));
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const groupHeading = useRef<HTMLParagraphElement>(null);
+  const pendingFocus = useRef(false);
+  const busy = ready?.number !== requested && !failed;
+  useEffect(() => {
+    if (!active || history.groups.has(requested)) return;
+    const controller = new AbortController();
+    // Allow teachers to inspect the waiting state in a fast, local-only Gallery preview.
+    const timer = window.setTimeout(async () => {
+      try {
+        const items = await loadPracticeGroup(question, mode, requested, controller.signal);
+        if (controller.signal.aborted) return;
+        const result = { number: requested, items };
+        history.groups.set(requested, result);
+        history.last = requested;
+        setReady(result);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }, 950);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [question, mode, active, history, requested, attempt]);
+
+  useEffect(() => {
+    if (active && pendingFocus.current && ready?.number === requested) {
+      pendingFocus.current = false;
+      groupHeading.current?.focus();
+    }
+  }, [active, ready, requested]);
+
+  function selectGroup(number: number) {
+    pendingFocus.current = true;
+    setFailed(false);
+    setRequested(number);
+    const cached = history.groups.get(number);
+    if (cached) { history.last = number; setReady(cached); }
+  }
+
+  return <>
+    <DialogHeader className="shrink-0 pe-14">
+      <DialogTitle>{titles[mode]}</DialogTitle>
+      <DialogDescription>画廊模拟 AI 生成 · 每组 3 题，可逐题加入试题篮</DialogDescription>
+    </DialogHeader>
+    <DialogPanel className="min-w-0">
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {busy && <AiTaskStateChip state="generating" label={`正在生成第 ${requested} 组${titles[mode]}…`} announcement="off" />}
+        {failed && <p className="text-ui-body text-error-foreground">第 {requested} 组生成失败，请重试。</p>}
+        {!busy && !failed && ready && <span className="sr-only">第 {ready.number} 组已就绪，共 3 题。</span>}
+      </div>
+      {busy && !ready && <div aria-hidden="true" className="mt-2 grid divide-y divide-border">
+        {[1, 2, 3].map((slot) => <div key={slot} className="grid gap-3 py-5">
+          <Skeleton animated={false} className="h-3 w-20" /><Skeleton animated={false} className="h-4 w-4/5" />
+          <Skeleton animated={false} className="h-3 w-1/2" />
+        </div>)}
+      </div>}
+      {ready && <>
+        <p ref={groupHeading} tabIndex={-1} className="mb-3 mt-1 text-ui-meta text-muted-foreground">
+          第 {ready.number} 组 / 共 2 组
+        </p>
+        <ol aria-label={`第 ${ready.number} 组候选练习`} className="divide-y divide-border">
+          {ready.items.map((candidate, index) => <PracticeItem key={candidate.question.id} candidate={candidate}
+            number={index + 1} added={basket.some(({ id, version }) => id === candidate.question.id && version === candidate.question.version)}
+            onToggleBasket={onToggleBasket} />)}
+        </ol>
+      </>}
+    </DialogPanel>
+    <DialogFooter className="shrink-0">
+      {ready && <Button variant="outline" disabled={busy || ready.number === 1} onClick={() => selectGroup(ready.number - 1)}>上一组</Button>}
+      {failed ? <Button onClick={() => {
+        pendingFocus.current = true;
+        setFailed(false);
+        setAttempt((n) => n + 1);
+      }}>重新生成</Button>
+        : <Button variant="outline" disabled={busy || ready?.number === 2} onClick={() => selectGroup(2)}>换下一组</Button>}
+    </DialogFooter>
+  </>;
+}
+
+export function QuestionRelatedPracticeDialog({ question, mode, onClose, returnFocus, basket, onToggleBasket }: BasketProps & {
+  question: BankQuestion; mode: RelatedPracticeMode | null; onClose: () => void; returnFocus: RefObject<HTMLElement | null>;
 }) {
   const closeButton = useRef<HTMLButtonElement>(null);
+  const sessions = useRef(new Map<string, PracticeHistory>());
   const [shownMode, setShownMode] = useState(mode);
-  // Keep the selected comparison visible during the public Dialog's exit animation.
   if (mode && mode !== shownMode) setShownMode(mode);
   if (!shownMode) return null;
-
-  const { title, description } = modeLabels[shownMode];
-  const practice = relatedPracticeQuestion(question, shownMode);
-  const candidate = practice?.question;
-  const inBasket = candidate ? basket.some((item) => item.id === candidate.id && item.version === candidate.version) : false;
-
+  const key = `${question.id}@${question.version}/${shownMode}`;
+  let history = sessions.current.get(key);
+  if (!history) { history = { last: 1, groups: new Map() }; sessions.current.set(key, history); }
   return (
     <Dialog open={mode !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogPopup data-visual-scope="component" data-question-related-practice={shownMode}
-        className="sm:max-w-4xl" closeProps={{ "aria-label": "关闭题目对照", ref: closeButton }}
-        initialFocus={closeButton} finalFocus={returnFocus}>
-        <DialogHeader className="shrink-0 pe-14">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <DialogPanel className="@container min-w-0">
-          {practice ? (
-            <>
-              <p className="mb-4 border-b border-border pb-3 text-ui-meta text-muted-foreground">
-                <span className="me-2 font-medium text-foreground">教学用法</span>{practice.teachingUse}
-              </p>
-              <div className="grid min-w-0 gap-4 @min-[40rem]:grid-cols-2">
-                <ComparisonQuestion question={question} heading="原题" provenance="原题来源" />
-                <div data-related-question-id={practice.question.id}
-                  className="min-w-0 border-t border-border pt-4 @min-[40rem]:border-t-0 @min-[40rem]:border-s @min-[40rem]:ps-4 @min-[40rem]:pt-0">
-                  <ComparisonQuestion question={practice.question} heading={title}
-                    provenance={practice.fromWorkbench ? "变式来源 · 工作台本地题库样例" : "练习来源"} />
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className="text-read-body text-muted-foreground">当前原题版本没有配套的{title}样例。</p>
-          )}
-        </DialogPanel>
-        <DialogFooter className="shrink-0">
-          <DialogClose render={<Button variant="outline" />}>关闭</DialogClose>
-          {candidate && (
-            <Button variant={inBasket ? "secondary" : "default"} onClick={() => onToggleBasket(candidate)}>
-              {!inBasket && <Plus aria-hidden="true" />}
-              {inBasket ? "移出试题篮" : "加入试题篮"}
-            </Button>
-          )}
-        </DialogFooter>
+      <DialogPopup data-visual-scope="component" data-question-related-practice={shownMode} className="sm:max-w-2xl"
+        closeProps={{ "aria-label": `关闭${titles[shownMode]}`, ref: closeButton }} initialFocus={closeButton} finalFocus={returnFocus}>
+        <PracticeGroups key={key} question={question} mode={shownMode} history={history} active={mode !== null}
+          basket={basket} onToggleBasket={onToggleBasket} />
       </DialogPopup>
     </Dialog>
   );

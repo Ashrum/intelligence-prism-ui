@@ -6,7 +6,8 @@ import {
 import { Check, ChevronDown, GitBranch, MessageSquare, Plus, Repeat2, Star } from "lucide-react";
 import { GallerySelect } from "./gallery-select";
 import { bankQuestions, bankReadingParts, questionSubjects, type BankQuestion } from "./question-bank-examples";
-import { renderBankMathText } from "./question-bank-text";
+import { bankTextRenderer } from "./question-bank-text";
+import { QuestionStructureFigure } from "./question-structure-figure";
 import { QuestionAnswerFigure } from "./question-answer-figure";
 import { QuestionBankBasket, sameQuestionVersion } from "./question-bank-basket";
 import { QuestionFeedbackDialog, questionFeedbackCount, type QuestionFeedbackRecord } from "./question-feedback";
@@ -95,7 +96,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
   const [tab, setTab] = useState("answer");
   const accessibleTitle = `第 ${index + 1} 题 · ${question.title}`;
   const bodyLanguage = question.subject === "英语" ? "en" : undefined;
-  const renderText = question.subject === "数学" ? renderBankMathText : String;
+  const renderText = bankTextRenderer(question.subject);
   const { prompt, passage } = bankReadingParts(question);
   const answerId = question.answer.trim().normalize("NFKC").toUpperCase();
   const answerOption = question.response === "single" ? question.options?.find(({ id }) => id === answerId) : undefined;
@@ -126,6 +127,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
             className="question-reading question-bank-specimen__material mt-2 border-s-2 border-border py-0.5 ps-3 whitespace-pre-wrap wrap-anywhere">
             {renderText(passage)}
           </p>}
+          {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
           {question.options && (
             <ol aria-label="题目选项（只读）" data-compact={compactOptions || undefined}
               className="question-bank-specimen__options mt-2.5 grid list-none gap-x-5 gap-y-1.5">

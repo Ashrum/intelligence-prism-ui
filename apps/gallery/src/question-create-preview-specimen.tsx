@@ -6,18 +6,20 @@ import {
 } from "@ole/ui";
 import { GallerySelect } from "./gallery-select";
 import { renderBankMathText } from "./question-bank-text";
+import { draftResponseKinds, draftResponseQuestions, DraftResponsePreview, type DraftResponseQuestion } from "./question-draft-response-examples";
 
 const questionKinds = {
   multiple: "多选题",
   boolean: "判断题",
   composite: "材料·复合题",
+  ...draftResponseKinds,
 } as const;
 
 type QuestionKind = keyof typeof questionKinds;
 type Viewer = "student" | "teacher";
 type Solution = { answer: string; explanation: string };
 type QuestionMetadata = { subject: string; points: number; source: string };
-type PreviewQuestion = QuestionMetadata & (
+type PreviewQuestion = DraftResponseQuestion | (QuestionMetadata & (
   | {
       kind: "multiple";
       stem: string;
@@ -32,7 +34,7 @@ type PreviewQuestion = QuestionMetadata & (
       salesRows: { priceIncrease: number; sales: number }[];
       parts: ({ id: string; stem: string; points: number } & Solution)[];
     }
-);
+));
 
 const questions = {
   multiple: {
@@ -85,6 +87,7 @@ const questions = {
       },
     ],
   },
+  ...draftResponseQuestions,
 } satisfies Record<QuestionKind, PreviewQuestion>;
 
 function AnswerDetails({ answer, explanation, math = false }: Solution & { math?: boolean }) {
@@ -104,6 +107,10 @@ function AnswerDetails({ answer, explanation, math = false }: Solution & { math?
 
 function QuestionPreview({ question, viewer }: { question: PreviewQuestion; viewer: Viewer }) {
   const showSolution = viewer === "teacher";
+
+  if (question.kind === "matching" || question.kind === "drawing" || question.kind === "writing") {
+    return <DraftResponsePreview question={question} showSolution={showSolution} />;
+  }
 
   if (question.kind === "composite") {
     return (
@@ -232,7 +239,7 @@ export default function QuestionCreatePreviewSpecimen() {
       </Tabs>
       <CardFooter className="border-t border-border px-5 py-3 sm:px-7">
         <p data-question-create-source="" className="text-ui-meta text-muted-foreground">
-          来自新建题目预览 <span aria-hidden="true">·</span> {question.source}
+          {kind in draftResponseKinds ? "来自工作台题目作者页" : "来自新建题目预览"} <span aria-hidden="true">·</span> {question.source}
         </p>
       </CardFooter>
     </Card>

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, useBasketDrawer } from "@ole/ui";
 import { bankReadingParts, type BankQuestion } from "./question-bank-examples";
-import { renderBankMathText } from "./question-bank-text";
+import { bankTextRenderer } from "./question-bank-text";
+import { QuestionStructureFigure } from "./question-structure-figure";
 
 type BasketProps = { items: readonly BankQuestion[]; onRemove: (question: BankQuestion) => void };
 
@@ -32,7 +33,9 @@ function BasketContents({ items, onRemove }: BasketProps) {
         </p>
         {items.length > 0 && <ul aria-label="已选试题" className="grid divide-y divide-border">
           {items.map((item) => {
-            const { prompt } = bankReadingParts(item);
+            const { prompt, passage } = bankReadingParts(item);
+            const format = bankTextRenderer(item.subject);
+            const language = item.subject === "英语" ? "en" : undefined;
             return <li key={`${item.id}@${item.version}`} className="grid min-w-0 gap-1.5 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-ui-meta text-muted-foreground">
                 <span>{item.subject} · {item.kind} · {item.points} 分</span>
@@ -41,9 +44,9 @@ function BasketContents({ items, onRemove }: BasketProps) {
                   onRemove(item);
                 }}>移出</Button>
               </div>
-              <p className="wrap-anywhere text-read-body" lang={item.subject === "英语" ? "en" : undefined}>
-                {item.subject === "数学" ? renderBankMathText(prompt) : prompt}
-              </p>
+              <p className="wrap-anywhere text-read-body" lang={language}>{format(prompt)}</p>
+              {passage && <p className="question-reading wrap-anywhere border-s-2 border-border ps-2" lang={language}>{format(passage)}</p>}
+              {item.diagram && <QuestionStructureFigure diagram={item.diagram} />}
               <span className="wrap-anywhere font-mono text-ui-meta text-muted-foreground">{item.id} · {item.version}</span>
             </li>;
           })}

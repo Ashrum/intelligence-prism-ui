@@ -416,7 +416,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "BasketTrigger", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger",
       "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger",
       "DrawerChannelHost", "DrawerChannelProvider", "useBasketDrawer", "Field", "FieldError", "FieldLabel",
-      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Textarea",
+      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Skeleton", "Textarea",
       "Table", "TableBody", "TableCell", "TableHead", "TableHeader", "TableRow",
       "Tabs", "TabsList", "TabsPanel", "TabsTab", "Toolbar", "ToolbarButton", "ToolbarGroup",
     ],

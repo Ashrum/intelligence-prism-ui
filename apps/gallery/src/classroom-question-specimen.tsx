@@ -3,7 +3,8 @@ import { Button, Card, CardFooter, CardHeader, CardPanel, CardTitle } from "@ole
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { bankQuestions, bankReadingParts, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { GallerySelect } from "./gallery-select";
-import { renderBankMathText } from "./question-bank-text";
+import { bankTextRenderer } from "./question-bank-text";
+import { QuestionStructureFigure } from "./question-structure-figure";
 import { QuestionAnswerFigure } from "./question-answer-figure";
 import "./question-typography.css";
 
@@ -35,7 +36,7 @@ const secondMathQuestion = {
   answer: "B",
   explanation: "x−2=±5，得 x=7 或 −3，两根和为4。因此选B。",
 };
-type ProjectionQuestion = Pick<BankQuestion, "id" | "subject" | "kind" | "stem" | "points" | "options" | "answer" | "explanation" | "promptStartsAt" | "answerFigure">;
+type ProjectionQuestion = Pick<BankQuestion, "id" | "subject" | "kind" | "stem" | "points" | "options" | "answer" | "explanation" | "promptStartsAt" | "answerFigure" | "diagram">;
 const projectionQuestions = bankQuestions.flatMap<ProjectionQuestion>((question) =>
   question.id === "q-nine-001" ? [question, secondMathQuestion] : [question]);
 
@@ -49,7 +50,7 @@ function ClassroomReview() {
   const questions = projectionQuestions.filter((item) => item.subject === subject);
   const question = questions[questionIndex]!;
   const { prompt, passage } = bankReadingParts(question);
-  const formatText = subject === "数学" ? renderBankMathText : (text: string) => text;
+  const formatText = bankTextRenderer(subject);
   const answerVisible = reveal !== "prompt";
   const explanationVisible = reveal === "analysis";
   const answerId = `${id}-answer`;
@@ -90,7 +91,8 @@ function ClassroomReview() {
           <span className="sr-only">第 {questionIndex + 1} 题：</span><span lang={subject === "英语" ? "en" : undefined}>{formatText(prompt)}</span>
         </CardTitle>
         {passage && <p lang={subject === "英语" ? "en" : undefined}
-          className="max-w-prose border-s-2 border-[var(--ole-accent-blue-ui)] ps-4 text-read-body">{passage}</p>}
+          className="max-w-prose border-s-2 border-[var(--ole-accent-blue-ui)] ps-4 text-read-body">{formatText(passage)}</p>}
+        {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
       </CardHeader>
       <CardPanel className="px-5 sm:px-8">
         {question.options && <ul role="list" aria-label="选项" className="grid grid-cols-2 gap-x-6 gap-y-2 text-read-body tabular-nums">
@@ -98,7 +100,7 @@ function ClassroomReview() {
             <li key={option.id} data-answer={answerVisible && option.id === question.answer || undefined}
               className="flex items-center gap-3 rounded-lg px-2.5 py-1.5 data-[answer]:bg-success data-[answer]:text-success-foreground">
               <span className="grid size-6 place-items-center rounded-md bg-muted font-mono text-ui-meta">{option.id}</span>
-              <span lang={subject === "英语" ? "en" : undefined}>{option.content}</span>
+              <span lang={subject === "英语" ? "en" : undefined}>{formatText(option.content)}</span>
               {answerVisible && option.id === question.answer && <Check aria-hidden="true" className="ms-auto size-4" />}
             </li>
           ))}
@@ -111,7 +113,7 @@ function ClassroomReview() {
                 <section className="space-y-1">
                   <h4 className="text-ui-action text-muted-foreground">标准答案</h4>
                   <p className="question-answer-value tabular-nums">
-                    {question.options ? `${question.answer}. ${question.options.find((option) => option.id === question.answer)?.content}` : formatText(question.answer)}
+                    {formatText(question.options ? `${question.answer}. ${question.options.find((option) => option.id === question.answer)?.content}` : question.answer)}
                   </p>
                 </section>
               )}
