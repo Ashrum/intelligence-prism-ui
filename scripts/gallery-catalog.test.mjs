@@ -123,6 +123,11 @@ test("each public Pack E component has an independent deep link and pinned selec
 });
 
 test("existing Gallery lookup includes upstream references and fixtures", () => {
+  const list = fixtureExamples.find(({ id }) => id === "list");
+  assert.equal(galleryNumbers.list, 80);
+  assert.equal(featuredSpecimens.find(({ canonicalId }) => canonicalId === "list")?.id, "education");
+  assert.equal(exampleHref(list, true), "?fixture=list");
+  assert.ok(ids("批阅待办").includes("list"));
   for (const [query, target] of [["教材 章节 方向键", "chapter-tree"], ["试卷 拖动 锁题", "paper-sortable"], ["考试 范围 草稿", "exam-stepper"], ["批阅 教师 改判 撤销", "grading-timeline"]]) {
     assert.ok(ids(query).includes(target));
     assert.equal(exampleHref({ id: target }), `./#${target}`);

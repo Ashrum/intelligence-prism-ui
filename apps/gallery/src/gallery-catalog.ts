@@ -475,10 +475,18 @@ export const componentGroups: GalleryGroup[] = [
 ];
 
 export const fixtureExamples: GalleryExample[] = [
-  { id: "list", label: "清单", sample: demo("layout-fixtures"), exports: ["FilterSummaryList", "FilterChipShell", "BasketTrigger", "Tabs", "TabsList", "Select", "Field", "Button"],
-    action: "搜索试卷、加入试卷篮、清空筛选、翻页", states: "摘要、批量选择、空结果、重置回焦、窄屏菜单", implementation: [shared("layout/pilot-assets"), shared("layout/templates")],
+  { id: "list", label: "清单", sample: demo("grading-queue-specimen"), exports: specimenProfiles.list!.components,
+    action: "按班级查找批阅待办，展开剩余任务，查看处理详情。也可切换到试卷资源，筛选、翻页或将试卷入篮。",
+    states: "待办分组、待办项展开、筛选无结果与详情回焦；试卷资源支持入篮、分页与清空筛选。",
+    implementation: ["apps/gallery/src/grading-queue-data.ts", demo("teacher-list-stage"), demo("layout-fixtures"),
+      shared("coss/collapsible"), shared("coss/drawer"), shared("layout/pilot-assets"), shared("layout/templates")],
     options: [controlOptions("TabsList", { variant: ["underline"], size: ["sm"] }, "Tabs")],
-    recipes: coss("button", "menu", "tabs"), extension: "OLE 清单宿主和 DrawerChannel 试卷篮。" },
+    recipes: coss("badge", "button", "collapsible", "drawer", "select", "tabs"),
+    hosts: [
+      { label: "工作台批阅待办 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading/next/GradingQueueList.tsx" },
+      { label: "工作台队列排序与显示 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading/next/grading-home-model.ts" },
+    ],
+    extension: "教师批阅待办使用语义列表，任务和筛选由样例宿主持有。试卷资源共用 OLE 清单宿主和 DrawerChannel 试卷篮。" },
   { id: "split", label: "分屏审阅", sample: demo("layout-fixtures"), exports: ["LayoutSplit", "Field", "Input", "ToggleGroup", "ToggleGroupItem", "Button"],
     action: "选择核对对象、切换宽度预设、返回同一清单", states: "760／761／762 边界、并排／单栏、选中、单栏焦点", implementation: [shared("layout/templates")], recipes: coss("toggle-group", "field"),
     options: [

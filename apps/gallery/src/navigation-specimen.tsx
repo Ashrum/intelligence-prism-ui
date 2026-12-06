@@ -67,7 +67,7 @@ export default function NavigationSpecimen({ state }: { state: string }) {
         <div className="grid w-full min-w-0 justify-items-start gap-2 border-t border-border pt-3">
           <h3 className="text-ui-body font-semibold">{title}</h3>
           <p className="text-ui-meta text-muted-foreground">{summary}</p>
-          <Button size="sm" variant="outline" render={<a href={specimenHref(reviewing ? "grading" : "list", "")} />}>
+          <Button size="sm" variant="outline" render={<a href={reviewing ? specimenHref("grading", "") : specimenHref("list", "?state=resources")} />}>
             {reviewing ? "打开批阅样例" : "打开清单样例"}
           </Button>
         </div>

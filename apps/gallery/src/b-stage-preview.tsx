@@ -15,6 +15,7 @@ const scenes = {
   "date-picker": lazy(() => import("./b-stage-date")),
   "exam-stepper": lazy(() => import("./b-stage-exam")),
   "classroom-question": lazy(() => import("./classroom-question-specimen")),
+  list: lazy(() => import("./teacher-list-stage")),
   "ai-teaching-input": lazy(() => import("./b-stage-teaching")),
   command: lazy(async () => ({ default: (await import("./command-specimen")).CommandSpecimen })),
   card: lazy(async () => ({ default: (await import("./card-specimen")).CardSpecimen })),

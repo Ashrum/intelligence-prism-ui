@@ -461,11 +461,26 @@ function ClassroomQuestionMiniature() {
   </Card>;
 }
 
+function GradingQueueMiniature() {
+  return <Card className="w-full max-w-80 gap-2 p-3 text-left">
+    <p className="text-ui-hint font-medium">批阅待办</p>
+    <ul className="divide-y divide-border text-ui-meta">
+      <li className="flex min-w-0 items-center justify-between gap-2 py-2">
+        <span className="truncate">九年级数学 · 材料缺页</span><Badge variant="action-required" size="sm">扫描异常</Badge>
+      </li>
+      <li className="flex min-w-0 items-center justify-between gap-2 pt-2">
+        <span className="truncate">二班 · 二次函数巩固练习</span><Badge variant="review-recommended" size="sm">待人工复核</Badge>
+      </li>
+    </ul>
+  </Card>;
+}
+
 const featuredPreviews = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
+  list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
   button: { Icon: MousePointerClick, Miniature: ButtonMiniature },

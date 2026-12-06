@@ -291,6 +291,11 @@ export const featuredSpecimens = ([
     id: "education", canonicalId: "classroom-question", title: "题目卡片",
     description: "阅读题干、结构图与解析，从每组三道变式题或衍生题中选题入篮。", api: "@ole/ui · Card + Tabs",
   },
+  {
+    id: "education", canonicalId: "list", title: "清单",
+    description: "查看批阅待办和处理进度，也可切换到试卷资源，筛选试卷并入篮。",
+    api: "@ole/ui · Collapsible + FilterSummaryList",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId & keyof typeof galleryNumbers;

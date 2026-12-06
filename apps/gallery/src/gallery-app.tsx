@@ -9,7 +9,7 @@ import { GalleryDocumentationShell } from "./gallery-documentation-shell";
 import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import {
-  galleryLocationHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
+  galleryLocationHref, layoutFixtureHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
 import { isStageId } from "./b-stage-routes";
 const StagePreview = lazy(() => import("./b-stage-preview"));
@@ -123,8 +123,12 @@ export function App() {
   if (route.kind === "fixture" || route.kind === "agent-example") {
     const { entry, preview } = route;
     const themeSelector = !embedded && <GallerySelect label="主题" options={themes} value={theme} onValueChange={changeTheme} />;
+    let routeHref = preview ? specimenHref(entry.canonicalId) : previewHref(entry.canonicalId);
+    if (route.kind === "fixture" && route.fixtureId === "list") {
+      routeHref = preview ? specimenHref("list", "?state=resources") : layoutFixtureHref("list", true);
+    }
     const routeLink = !embedded && <Button type="button" size="sm" variant="ghost"
-      render={<a href={preview ? specimenHref(entry.canonicalId) : previewHref(entry.canonicalId)} />}>
+      render={<a href={routeHref} />}>
       {preview ? "返回样例详情" : "独立预览"}
     </Button>;
     const host = route.kind === "fixture" ? <LayoutFixtures initialFixture={route.fixtureId}

@@ -69,6 +69,11 @@ test("the default question bank shows seven subjects and preserves question acti
 
     await first.waitFor();
     assert.match(await subjectPicker.innerText(), /数学/);
+    const promptType = await first.locator(".question-prompt").evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [style.fontSize, style.lineHeight, style.fontWeight];
+    });
+    assert.deepEqual(promptType, ["14px", "22px", "500"]);
     assert.equal(await cards.count(), 3);
     assert.equal(await toolbar.locator('[data-preset="bank"]').getAttribute("aria-pressed"), "true");
     await superscript.waitFor();
@@ -79,6 +84,7 @@ test("the default question bank shows seven subjects and preserves question acti
     await details(first).press("Enter");
     await first.getByRole("tab", { name: "答案与解析", selected: true }).waitFor();
     await panel.getByText("参考答案", { exact: true }).waitFor();
+    assert.equal(await panel.locator(".question-answer-value").evaluate((node) => getComputedStyle(node).fontWeight), "400");
     await panel.getByText("A", { exact: true }).waitFor();
     await panel.getByText("参考答案", { exact: true }).locator("+ dd").getByText("3", { exact: true }).waitFor();
     await first.locator("[data-correct-option]").getByText("3", { exact: true }).waitFor();

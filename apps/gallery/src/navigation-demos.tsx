@@ -78,7 +78,7 @@ export function NavigationButtonsDemo() {
       <div className="flex flex-wrap gap-(--ole-inline-gap)">
         <Button size="icon-sm" variant="outline" aria-label="返回组件目录"
           render={<a href={galleryHref("?view=library")} />}><ArrowLeft aria-hidden="true" /></Button>
-        <Button size="sm" variant="outline" render={<a href={specimenHref(resourcesActive ? "list" : "grading", "")} />}>
+        <Button size="sm" variant="outline" render={<a href={resourcesActive ? specimenHref("list", "?state=resources") : specimenHref("grading", "")} />}>
           {resourcesActive ? "打开清单样例" : "打开批阅样例"}
         </Button>
       </div>
@@ -93,7 +93,7 @@ export function BreadcrumbDemo() {
         <BreadcrumbList>
           <BreadcrumbItem><BreadcrumbLink href={navigationHref("papers")}>教学资源</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbLink href={specimenHref("list", "")}>试卷库</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href={specimenHref("list", "?state=resources")}>试卷库</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem className="min-w-0">
             <BreadcrumbPage className="wrap-anywhere">八年级数学上册阶段复习试卷</BreadcrumbPage>
@@ -109,7 +109,7 @@ export function TabsDemo() {
     <DemoSection id="tabs" title="标签页 · Tabs" lang="zh">
       <GradingRecordsTabs />
       <ReviewPeriodTabs />
-      <Button size="sm" variant="outline" className="justify-self-start" render={<a href={specimenHref("list", "")} />}>
+      <Button size="sm" variant="outline" className="justify-self-start" render={<a href={specimenHref("list", "?state=resources")} />}>
         打开窄屏切换示例
       </Button>
     </DemoSection>

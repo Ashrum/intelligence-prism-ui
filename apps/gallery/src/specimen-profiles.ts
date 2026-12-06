@@ -513,9 +513,10 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "list": {
     layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "AppShell", "BasketTrigger", "Button", "DrawerChannelHost", "Field", "FieldLabel", "FilterChipShell",
-      "FilterSummaryList", "Input", "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger",
-      "SelectValue", "Tabs", "TabsList", "TabsTab",
+      "AppShell", "Badge", "BasketTrigger", "Button", "Card", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger",
+      "Drawer", "DrawerChannelHost", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
+      "DrawerPopup", "DrawerTitle", "DrawerTrigger", "Field", "FieldLabel", "FilterChipShell", "FilterSummaryList", "Input",
+      "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab",
     ],
   },
   "split": {
