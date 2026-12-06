@@ -196,6 +196,10 @@ export const bankQuestions: readonly BankQuestion[] = [
 
 export const questionSubjects = Object.fromEntries(bankQuestions.map(({ subject }) => [subject, subject]))
 
+export function hasCompactNumericOptions(question: Pick<BankQuestion, 'options'>) {
+  return question.options?.length === 4 && question.options.every(({ content }) => /^[-+−]?\d+(?:\.\d+)?$/.test(content.trim()))
+}
+
 // The workbench stores the reading passage and the task in a single string.
 // Only split at an explicit editorial boundary, so notation and punctuation survive intact.
 export function bankReadingParts(question: Pick<BankQuestion, 'stem' | 'promptStartsAt'>): { prompt: string; passage?: string } {

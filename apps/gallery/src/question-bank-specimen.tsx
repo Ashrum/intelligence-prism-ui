@@ -5,7 +5,7 @@ import {
 } from "@ole/ui";
 import { Check, ChevronDown, GitBranch, MessageSquare, Plus, Repeat2, Star } from "lucide-react";
 import { GallerySelect } from "./gallery-select";
-import { bankQuestions, bankReadingParts, questionSubjects, type BankQuestion } from "./question-bank-examples";
+import { bankQuestions, bankReadingParts, hasCompactNumericOptions, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { bankTextRenderer } from "./question-bank-text";
 import { QuestionStructureFigure } from "./question-structure-figure";
 import { QuestionAnswerFigure } from "./question-answer-figure";
@@ -101,7 +101,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
   const answerId = question.answer.trim().normalize("NFKC").toUpperCase();
   const answerOption = question.response === "single" ? question.options?.find(({ id }) => id === answerId) : undefined;
   const showAnswer = open && tab === "answer";
-  const compactOptions = question.options?.length === 4 && question.options.every(({ content }) => /^[-+−]?\d+(?:\.\d+)?$/.test(content.trim()));
+  const compactOptions = hasCompactNumericOptions(question);
 
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} className="min-w-0">

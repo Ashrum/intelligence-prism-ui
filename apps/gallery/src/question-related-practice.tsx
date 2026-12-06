@@ -5,7 +5,7 @@ import {
 } from "@ole/ui";
 import { AiTaskStateChip } from "@ole/ui/ai";
 import { Check, ChevronDown, Plus } from "lucide-react";
-import { bankReadingParts, type BankQuestion } from "./question-bank-examples";
+import { bankReadingParts, hasCompactNumericOptions, type BankQuestion } from "./question-bank-examples";
 import { bankTextRenderer } from "./question-bank-text";
 import { loadPracticeGroup, type PracticeCandidate } from "./question-practice-client";
 import type { RelatedPracticeMode } from "./question-related-examples";
@@ -28,7 +28,7 @@ function PracticeItem({ candidate, number, added, onToggleBasket }: {
   const option = question.options?.find(({ id }) => id === question.answer);
   const label = `候选 ${number}`;
   return (
-    <li data-related-question-id={question.id} className="grid min-w-0 gap-2.5 py-4 first:pt-0 last:pb-0">
+    <li data-related-question-id={question.id} className="@container grid min-w-0 gap-2.5 py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h3 className="font-medium text-ui-body">{label}</h3>
         <span className="text-ui-meta text-muted-foreground">{question.kind} · {question.points} 分</span>
@@ -40,7 +40,9 @@ function PracticeItem({ candidate, number, added, onToggleBasket }: {
       <p lang={lang} className="whitespace-pre-wrap wrap-anywhere text-read-body font-medium">{format(prompt)}</p>
       {passage && <p lang={lang} className="question-reading border-s-2 border-border ps-3 whitespace-pre-wrap wrap-anywhere">{format(passage)}</p>}
       {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
-      {question.options && <ol aria-label="题目选项" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-x-4 gap-y-1">
+      {question.options && <ol aria-label="题目选项" className={hasCompactNumericOptions(question)
+        ? "grid max-w-sm grid-cols-2 gap-x-4 gap-y-1 @min-[23rem]:grid-cols-4"
+        : "grid grid-cols-1 gap-x-4 gap-y-1 @min-[28rem]:grid-cols-2"}>
         {question.options.map(({ id, content }) => <li key={id} className="flex items-baseline gap-2 wrap-anywhere text-ui-body">
           <span className="font-mono text-ui-meta text-muted-foreground">{id}</span><span lang={lang}>{format(content)}</span>
         </li>)}
