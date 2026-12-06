@@ -517,8 +517,42 @@ for (const width of [320, 390]) {
       const panel = page.locator('[data-slot="composer-attachment-failure"]')
         .and(page.getByRole("dialog", { name: filename, exact: true }));
       await visible(panel.getByText(message, { exact: true }));
-      const box = await panel.boundingBox();
-      assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1);
+      const bounds = await panel.evaluate(async (popup) => {
+        const positioner = popup.closest('[data-slot="popover-positioner"]');
+        const viewport = popup.querySelector('[data-slot="popover-viewport"]');
+        if (!positioner || !viewport) throw new Error("Missing attachment popover positioning");
+        const measure = (element) => {
+          const { left, right, top, bottom } = element.getBoundingClientRect();
+          return { left, right, top, bottom };
+        };
+        const deadline = performance.now() + 1_200;
+        let previous;
+        let stableFrames = 0;
+        while (performance.now() < deadline) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const snapshot = {
+            popup: measure(popup), positioner: measure(positioner),
+            clientWidth: viewport.clientWidth, scrollWidth: viewport.scrollWidth,
+            pageWidth: document.documentElement.scrollWidth, pageX: scrollX, height: innerHeight,
+          };
+          const sample = JSON.stringify(snapshot);
+          const moving = viewport.hasAttribute("data-transitioning") ||
+            positioner.getAnimations({ subtree: true }).some((animation) =>
+              (animation.pending || animation.playState === "running") &&
+              Number.isFinite(animation.effect?.getComputedTiming().endTime));
+          stableFrames = !moving && sample === previous ? stableFrames + 1 : 0;
+          if (stableFrames === 2) return snapshot;
+          previous = sample;
+        }
+        throw new Error("Attachment failure popover did not settle: " + previous);
+      });
+      const geometryMessage = "Attachment failure popover crossed its viewport at " + width + "px: " + JSON.stringify(bounds);
+      assert.equal(bounds.pageWidth, width, geometryMessage);
+      assert.equal(bounds.pageX, 0, geometryMessage);
+      assert.ok(bounds.scrollWidth <= bounds.clientWidth + 1, geometryMessage);
+      for (const box of [bounds.popup, bounds.positioner]) {
+        assert.ok(box.left >= 11 && box.right <= width - 11 && box.top >= -1 && box.bottom <= bounds.height + 1, geometryMessage);
+      }
       return { panel, trigger };
     };
 

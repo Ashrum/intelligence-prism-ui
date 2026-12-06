@@ -643,7 +643,8 @@ function AttachmentFailureDetails({ attachment: { name, error }, copy, canChange
       <ChevronUp className="size-3" aria-hidden="true" />
     </PopoverTrigger>
     <PopoverPopup data-slot="composer-attachment-failure" side="top" align="start" collisionPadding={12}
-      className="w-60 max-w-(--available-width)" finalFocus={() => returnFocus.current ? trigger.current : false}>
+      positionerClassName="w-60 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))]"
+      className="w-full min-w-0" finalFocus={() => returnFocus.current ? trigger.current : false}>
       <div className="flex items-start justify-between gap-(--ole-spacing-8)">
         <PopoverTitle className="min-w-0 wrap-anywhere text-sm leading-normal">{name}</PopoverTitle>
         <PopoverClose aria-label="关闭附件详情" render={<Button type="button" variant="ghost" size="icon-xs" />}>
