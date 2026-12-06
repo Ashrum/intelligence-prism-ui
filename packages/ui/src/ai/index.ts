@@ -1,4 +1,4 @@
-export { Attachment, type AttachmentProps, type AttachmentIdentity } from "./attachment.js";
+export { Attachment, LocalAttachmentPreview, type AttachmentProps, type AttachmentIdentity, type LocalAttachmentPreviewProps } from "./attachment.js";
 export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerProps } from "./composer.js";
 export {
   AdminComposer, AgentComposer, ResearchComposer, TeachingComposer,

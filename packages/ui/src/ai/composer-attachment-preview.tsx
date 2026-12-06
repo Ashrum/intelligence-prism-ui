@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye } from "lucide-react";
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
 import { Button } from "../coss/button.js";
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from "../coss/dialog.js";
 import { Spinner } from "../coss/spinner.js";
@@ -88,18 +88,21 @@ function AttachmentPreviewContent({ file, name, close }: {
   </>;
 }
 
-export function ComposerAttachmentPreview({ file, name, label, disabled }: {
+export function ComposerAttachmentPreview({ file, name, label, disabled, describedBy, renderTrigger, children }: {
   file: File;
   name: string;
   label: string;
   disabled?: boolean;
+  describedBy?: string;
+  renderTrigger?: ReactElement;
+  children?: ReactNode;
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   return <Dialog>
-    <DialogTrigger ref={trigger} aria-label={label} title={label} disabled={disabled}
-      render={<Button type="button" variant="ghost" size="icon-xs" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11" />}>
-      <Eye aria-hidden="true" />
+    <DialogTrigger ref={trigger} aria-label={label} aria-describedby={describedBy} title={label} disabled={disabled}
+      render={renderTrigger ?? <Button type="button" variant="ghost" size="icon-xs" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11" />}>
+      {children ?? <Eye aria-hidden="true" />}
     </DialogTrigger>
     <DialogPopup showCloseButton={false} initialFocus={close} finalFocus={trigger} data-composer-attachment-preview="">
       <AttachmentPreviewContent file={file} name={name} close={close} />

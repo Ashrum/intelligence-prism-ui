@@ -1,6 +1,6 @@
 import { Button, Menu, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@ole/ui";
 import {
-  AgentComposer, AiStateChip, AiTaskStateChip, Attachment, GenerationControls, InlineCitation, Message, Trace,
+  AgentComposer, AiStateChip, AiTaskStateChip, Attachment, GenerationControls, InlineCitation, LocalAttachmentPreview, Message, Trace,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import { ArrowUp, ListPlus, SquareTerminal } from "lucide-react";
@@ -130,12 +130,16 @@ export default function TeachingStage({ state }: { state: string }) {
   }, [persist, session, project.workspace, project.pending, teaching.workspace, teaching.pending]);
 
   useLayoutEffect(() => {
+    if (!files.current.size) return;
     const retained = new Set<string>();
+    function keep(attachment: LocalTeachingAttachment) {
+      if (attachment.localReceipt && hasLocalAttachmentReceipt(attachment)) retained.add(attachment.localReceipt.attemptId);
+    }
     for (const previous of [project, teaching]) {
-      const snapshots = [...Object.values(previous.workspace.drafts), ...previous.pending.map(({ snapshot }) => snapshot)];
-      for (const snapshot of snapshots) {
-        for (const item of snapshot.attachments as readonly LocalTeachingAttachment[]) {
-          if (item.localReceipt) retained.add(item.localReceipt.attemptId);
+      for (const draft of Object.values(previous.workspace.drafts)) draft.attachments.forEach(keep);
+      for (const { intent, snapshot } of [...previous.pending, ...previous.exchanges]) {
+        for (const attachment of snapshot.attachments) {
+          if (intent.attachmentIds.includes(attachment.id)) keep(attachment);
         }
       }
     }
@@ -144,7 +148,7 @@ export default function TeachingStage({ state }: { state: string }) {
       const uploading = owner?.attachments.some((item) => item.id === file.attachmentId && item.status === "uploading");
       if (!retained.has(id) && !uploading) files.current.delete(id);
     }
-  }, [project.workspace, project.pending, teaching.workspace, teaching.pending]);
+  }, [project.workspace, project.pending, project.exchanges.length, teaching.workspace, teaching.pending, teaching.exchanges.length]);
 
   useEffect(() => {
     for (const receipt of [project.receipt, teaching.receipt]) {
@@ -268,11 +272,11 @@ export default function TeachingStage({ state }: { state: string }) {
     for (const { attachment, file } of queued) startUpload(attachment.id, file);
   }
 
-  function previewFile(attachment: LocalTeachingAttachment) {
+  function previewFile(attachment: LocalTeachingAttachment, sourceSession: string = session) {
     const receipt = attachment.localReceipt;
     if (!receipt || !hasLocalAttachmentReceipt(attachment)) return undefined;
     const selected = files.current.get(receipt.attemptId);
-    return selected?.session === session && selected.attachmentId === attachment.id ? selected.file : undefined;
+    return selected?.session === sourceSession && selected.attachmentId === attachment.id ? selected.file : undefined;
   }
 
   function retryAttachment(id: string) {
@@ -392,7 +396,17 @@ export default function TeachingStage({ state }: { state: string }) {
               <div className="b-teaching-message-parts">
                 {message.parts.map((part) => {
                   if (part.visibility !== "readable") return null;
-                  if (part.type === "attachment") return <Attachment key={part.key} {...part.attachment} />;
+                  if (part.type === "attachment") {
+                    const { attachment } = part;
+                    if (attachment.state !== "unavailable") {
+                      const { identity } = attachment;
+                      const captured = exchange.snapshot.attachments.find(({ id }) => id === identity.fileId);
+                      const file = captured && previewFile(captured, identity.conversationId);
+                      if (file) return <LocalAttachmentPreview key={part.key} file={file} identity={identity}
+                        name={attachment.name} versionLabel={attachment.versionLabel} />;
+                    }
+                    return <Attachment key={part.key} {...attachment} />;
+                  }
                   if (part.type === "citation") return <InlineCitation key={part.key} {...part.citation} />;
                   if (part.type === "text") return <p key={part.key} className="whitespace-pre-wrap">{part.text}</p>;
                   return null;

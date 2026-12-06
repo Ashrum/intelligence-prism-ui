@@ -41,6 +41,7 @@ export type Exchange = Dispatch & {
   fullReply: string;
   generation: "running" | "stopping" | "stopped" | "completed";
   stopAt?: number;
+  holdOpen?: boolean;
 };
 export type Conversation = {
   workspace: TeachingDrafts;
@@ -121,8 +122,10 @@ export function newConversation(session: TeachingSession, state: string, workspa
     workspace: { activeDraft: "next", drafts: { next: { ...newTeachingDraft(session, "next"), revision: 1 } } },
     receipt: { status: "accepted", identity: intent.identity },
     acceptedReceipt: { status: "accepted", identity: intent.identity },
-    exchanges: [{ ...exchange, fullReply: teachingReply, reply: state === "streaming" ? teachingReply.slice(0, 13) : teachingReply,
-      generation: state === "streaming" ? "running" : "completed" }],
+    exchanges: [{
+      ...exchange, fullReply: teachingReply, reply: state === "streaming" ? teachingReply.slice(0, 13) : teachingReply,
+      generation: state === "streaming" ? "running" : "completed", holdOpen: state === "streaming",
+    }],
   };
 }
 
@@ -247,18 +250,20 @@ export function cancelTeachingSubmission(room: Conversation, pending: Pending): 
 }
 
 export function hasTeachingJob(room: Conversation) {
-  const generation = room.exchanges.at(-1)?.generation;
+  const exchange = room.exchanges.at(-1);
   const next = room.pending[0];
-  return generation === "running" || generation === "stopping" || next?.phase === "queued" || next?.receiveAt !== undefined;
+  if (exchange?.generation === "running") return !exchange.holdOpen || exchange.reply !== exchange.fullReply;
+  return exchange?.generation === "stopping" || next?.phase === "queued" || next?.receiveAt !== undefined;
 }
 
 export function advanceTeachingConversation(room: Conversation, now: number): Conversation {
   const exchange = room.exchanges.at(-1);
   if (exchange?.generation === "running") {
+    if (exchange.holdOpen && exchange.reply === exchange.fullReply) return room;
     const chunk = Math.max(3, Math.ceil(exchange.fullReply.length / 32));
     const reply = exchange.fullReply.slice(0, exchange.reply.length + chunk);
     return { ...room, exchanges: [...room.exchanges.slice(0, -1), {
-      ...exchange, reply, generation: reply === exchange.fullReply ? "completed" : "running",
+      ...exchange, reply, generation: reply === exchange.fullReply && !exchange.holdOpen ? "completed" : "running",
     }] };
   }
   if (exchange?.generation === "stopping") {

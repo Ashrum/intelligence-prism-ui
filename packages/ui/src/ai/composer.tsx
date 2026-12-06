@@ -357,39 +357,53 @@ export function ComposerSurface({
           {draft.attachments.map((attachment) => {
             const { id, name, status, error, meta } = attachment;
             const file = getAttachmentPreviewFile?.(attachment);
-            return <li key={id} data-slot="attachment" className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-8) rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)">
-              <div data-slot="composer-attachment-body" className="flex min-w-0 flex-[1_1_10rem] items-start gap-(--ole-spacing-8)">
-                <FileIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            const failed = status === "failed";
+            const retry = failed && error?.retryable === true && onRetryAttachment;
+            const replace = failed && onReplaceAttachment;
+            return <li key={id} data-slot="attachment" className={cn(
+              "flex min-w-0 items-center rounded-md border border-border bg-card px-(--ole-spacing-8) py-(--ole-spacing-6)",
+              failed ? "flex-wrap gap-(--ole-spacing-8)" : "gap-(--ole-spacing-4)",
+            )}>
+              <div data-slot="composer-attachment-body" className={cn(
+                "flex min-w-0 items-start",
+                failed ? "flex-[1_1_10rem] gap-(--ole-spacing-8)" : "flex-1 gap-(--ole-spacing-4)",
+              )}>
+                <FileIcon className={cn("size-4 shrink-0 text-muted-foreground", !failed && "max-[24rem]:hidden")} aria-hidden="true" />
                 <div className="min-w-0 flex-1 wrap-anywhere text-sm">
                   <span>{name}</span>
                   {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
-                  {status === "failed" && error?.message && <p className="text-xs text-destructive-foreground">{error.message}</p>}
+                  {failed && error?.message && <p className="text-xs text-destructive-foreground">{error.message}</p>}
                 </div>
               </div>
-              <AiStateChip tone={status === "failed" ? "error" : status === "ready" ? "success" : "neutral"}>
+              <AiStateChip tone={failed ? "error" : status === "ready" ? "success" : "neutral"}>
                 {copy[status]}
               </AiStateChip>
-              {status === "failed" && error?.retryable === true && onRetryAttachment && <Button type="button"
-                variant="outline" size="xs" aria-label={copy.retryAttachment(name)} disabled={!canChange}
-                onClick={() => onRetryAttachment(id)}>重试</Button>}
-              {status === "failed" && onReplaceAttachment && <Button type="button" variant="outline" size="xs"
-                aria-label={copy.replaceAttachment(name)} disabled={!canChange} onClick={() => {
-                  replacementId.current = id;
-                  replacementInput.current?.click();
-                }}>替换</Button>}
-              {file && <ComposerAttachmentPreview file={file} name={name}
-                label={copy.previewAttachment(name)} disabled={disabled} />}
-              {onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-                aria-label={copy.removeAttachment(name)} disabled={disabled || readOnly} onClick={(event) => {
-                  const row = event.currentTarget.closest("li");
-                  const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
-                  const nextFocus = neighbor?.querySelector<HTMLButtonElement>("button")
-                    ?? event.currentTarget.form?.querySelector<HTMLElement>('[data-slot="composer-input"]');
-                  nextFocus?.focus();
-                  onRemoveAttachment(id);
-                }}>
-                <X aria-hidden="true" />
-              </Button>}
+              {(retry || replace || file || onRemoveAttachment) &&
+                <div data-slot="composer-attachment-actions" className={cn(
+                  "ms-auto flex max-w-full shrink-0 items-center justify-end",
+                  failed ? "flex-wrap gap-(--ole-spacing-8)" : "gap-(--ole-spacing-2)",
+                )}>
+                  {retry && <Button type="button" variant="outline" size="xs" aria-label={copy.retryAttachment(name)} disabled={!canChange}
+                    onClick={() => retry(id)}>重试</Button>}
+                  {replace && <Button type="button" variant="outline" size="xs" aria-label={copy.replaceAttachment(name)}
+                    disabled={!canChange} onClick={() => {
+                      replacementId.current = id;
+                      replacementInput.current?.click();
+                    }}>替换</Button>}
+                  {file && <ComposerAttachmentPreview file={file} name={name}
+                    label={copy.previewAttachment(name)} disabled={disabled} />}
+                  {onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                    aria-label={copy.removeAttachment(name)} disabled={disabled || readOnly} onClick={(event) => {
+                      const row = event.currentTarget.closest("li");
+                      const neighbor = row?.nextElementSibling ?? row?.previousElementSibling;
+                      const nextFocus = neighbor?.querySelector<HTMLButtonElement>("button")
+                        ?? event.currentTarget.form?.querySelector<HTMLElement>('[data-slot="composer-input"]');
+                      nextFocus?.focus();
+                      onRemoveAttachment(id);
+                    }}>
+                    <X aria-hidden="true" />
+                  </Button>}
+                </div>}
             </li>;
           })}
         </ul>

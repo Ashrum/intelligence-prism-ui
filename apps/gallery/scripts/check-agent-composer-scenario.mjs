@@ -37,11 +37,20 @@ export async function selectTeachingOption(page, scope, name, value, method = "p
   const option = page.getByRole("option", { name: value, exact: true });
   await visible(option);
   if (method === "keyboard") {
-    const options = await page.getByRole("option").allTextContents();
-    const index = options.findIndex((entry) => entry.trim() === value);
-    assert.ok(index >= 0, name + " has no option for " + value);
-    await page.keyboard.press("Home");
-    for (let i = 0; i < index; i += 1) await page.keyboard.press("ArrowDown");
+    const options = page.getByRole("option").and(page.locator(':not([aria-disabled="true"])'));
+    const focus = page.locator(":focus");
+    const focusedOption = options.and(focus);
+    await visible(focusedOption);
+    const labels = (await options.allTextContents()).map((entry) => entry.trim());
+    const start = labels.indexOf((await focusedOption.innerText()).trim());
+    const destination = labels.indexOf(value);
+    assert.ok(start >= 0 && destination >= 0, name + " could not resolve the current and target options");
+    const direction = destination >= start ? 1 : -1;
+    for (let index = start; index !== destination; index += direction) {
+      await page.keyboard.press(direction === 1 ? "ArrowDown" : "ArrowUp");
+      await visible(options.nth(index + direction).and(focus));
+    }
+    await visible(option.and(focus));
     await page.keyboard.press("Enter");
   } else {
     await activate(option, method);
@@ -297,6 +306,7 @@ async function verifyTeachingDomains(page, stage, { input, send, sent }) {
     for (const source of domain.references ?? []) await visible(label(message, source));
     const result = message.locator("..").getByText(domain.answer);
     await result.waitFor({ state: "visible", timeout: 20_000 });
+    await send.waitFor({ state: "visible", timeout: 20_000 });
     results.push({ scene: domain.scene, command: domain.command, tool: domain.tool,
       input: domain.input, result: await result.innerText() });
     await configureTool(page, stage, domain.tool, true);
