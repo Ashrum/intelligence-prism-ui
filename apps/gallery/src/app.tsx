@@ -416,6 +416,10 @@ const ChartRadarSpecimen = lazy(() => import("./chart-radar-specimen"));
 const ChartScatterSpecimen = lazy(() => import("./chart-scatter-specimen"));
 const ChartDonutSpecimen = lazy(() => import("./chart-donut-specimen"));
 const ChartBoxPlotSpecimen = lazy(() => import("./chart-boxplot-specimen"));
+const ChartDumbbellSpecimen = lazy(() => import("./chart-dumbbell-specimen"));
+const ChartFunnelSpecimen = lazy(() => import("./chart-funnel-specimen"));
+const ChartComboSpecimen = lazy(() => import("./chart-combo-specimen"));
+const ChartBulletSpecimen = lazy(() => import("./chart-bullet-specimen"));
 
 const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
@@ -491,6 +495,10 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "chart-scatter": () => <ShowcaseFrame id="chart-scatter" title="四象限学情定位散点图" resettable><ChartScatterSpecimen /></ShowcaseFrame>,
   "chart-donut": () => <ShowcaseFrame id="chart-donut" title="环形构成与错因归因" resettable><ChartDonutSpecimen /></ShowcaseFrame>,
   "chart-boxplot": () => <ShowcaseFrame id="chart-boxplot" title="班级成绩箱线分布" resettable><ChartBoxPlotSpecimen /></ShowcaseFrame>,
+  "chart-dumbbell": () => <ShowcaseFrame id="chart-dumbbell" title="前后测哑铃变化图" resettable><ChartDumbbellSpecimen /></ShowcaseFrame>,
+  "chart-funnel": () => <ShowcaseFrame id="chart-funnel" title="教学闭环转化漏斗" resettable><ChartFunnelSpecimen /></ShowcaseFrame>,
+  "chart-combo": () => <ShowcaseFrame id="chart-combo" title="柱线双轴组合图" resettable><ChartComboSpecimen /></ShowcaseFrame>,
+  "chart-bullet": () => <ShowcaseFrame id="chart-bullet" title="目标达成子弹排行图" resettable><ChartBulletSpecimen /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

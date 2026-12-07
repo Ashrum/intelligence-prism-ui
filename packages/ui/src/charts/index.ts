@@ -56,7 +56,9 @@ export {
 export {
   PrismScatterChart,
   defaultScatterQuadrants,
+  knowledgeQuadrants,
   type PrismScatterChartProps,
+  type ScatterLabelPlacement,
   type ScatterPointDatum,
   type ScatterQuadrantKey,
   type ScatterQuadrantMeta,
@@ -73,3 +75,26 @@ export {
   type BoxPlotGroup,
   type PrismBoxPlotChartProps,
 } from "./prism-boxplot-chart.js";
+
+export {
+  PrismDumbbellChart,
+  type DumbbellRow,
+  type PrismDumbbellChartProps,
+} from "./prism-dumbbell-chart.js";
+
+export {
+  PrismFunnelChart,
+  type FunnelStage,
+  type PrismFunnelChartProps,
+} from "./prism-funnel-chart.js";
+
+export {
+  PrismComboChart,
+  type PrismComboChartProps,
+} from "./prism-combo-chart.js";
+
+export {
+  PrismBulletChart,
+  type BulletItem,
+  type PrismBulletChartProps,
+} from "./prism-bullet-chart.js";

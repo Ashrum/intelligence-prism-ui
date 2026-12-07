@@ -742,6 +742,57 @@ function ChartBoxPlotMiniature() {
   </Card>;
 }
 
+function ChartDumbbellMiniature() {
+  return <Card className="w-full max-w-60 gap-1.5 border-border p-2.5 text-left" aria-hidden="true">
+    {[
+      { a: 26, b: 78, c: "var(--ole-accent-blue-ui)" },
+      { a: 38, b: 84, c: "var(--ole-accent-blue-ui)" },
+      { a: 64, b: 52, c: "var(--ole-accent-magenta-ui)" },
+    ].map((row, i) => (
+      <div key={i} className="relative h-2.5 w-full">
+        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
+        <span className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full" style={{ left: `${Math.min(row.a, row.b)}%`, width: `${Math.abs(row.b - row.a)}%`, backgroundColor: row.c }} />
+        <span className="absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-muted-foreground bg-card" style={{ left: `${row.a}%` }} />
+        <span className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${row.b}%`, backgroundColor: row.c }} />
+      </div>
+    ))}
+  </Card>;
+}
+
+function ChartFunnelMiniature() {
+  return <Card className="w-full max-w-60 items-center gap-1 border-border p-2.5 text-left" aria-hidden="true">
+    {[100, 86, 72, 58].map((w, i) => (
+      <span key={i} className="h-2 rounded-xs" style={{ width: `${w}%`, backgroundColor: i === 3 ? "var(--ole-accent-lime-ui)" : "var(--ole-accent-blue-ui)", opacity: 1 - i * 0.14 }} />
+    ))}
+  </Card>;
+}
+
+function ChartComboMiniature() {
+  return <Card className="w-full max-w-60 gap-1 border-border p-2.5 text-left" aria-hidden="true">
+    <svg viewBox="0 0 120 40" className="h-10 w-full">
+      {[16, 22, 19, 28, 25, 32].map((h, i) => (
+        <rect key={i} x={8 + i * 19} y={38 - h} width="10" height={h} rx="2" fill="var(--ole-accent-blue-ui)" fillOpacity="0.65" />
+      ))}
+      <path d="M 13 28 L 32 22 L 51 24 L 70 15 L 89 12 L 108 7" fill="none" stroke="var(--ole-accent-lime-ui)" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  </Card>;
+}
+
+function ChartBulletMiniature() {
+  return <Card className="w-full max-w-60 gap-1.5 border-border p-2.5 text-left" aria-hidden="true">
+    {[
+      { v: 88, c: "var(--ole-accent-lime-ui)" },
+      { v: 82, c: "var(--ole-accent-blue-ui)" },
+      { v: 71, c: "var(--ole-accent-magenta-ui)" },
+    ].map((row, i) => (
+      <div key={i} className="relative h-2.5 w-full rounded-xs bg-muted/60">
+        <span className="absolute top-1/2 left-0 h-1.5 -translate-y-1/2 rounded-r-full" style={{ width: `${row.v}%`, backgroundColor: row.c }} />
+        <span className="absolute inset-y-0 w-0.5 bg-foreground" style={{ left: "80%" }} />
+      </div>
+    ))}
+  </Card>;
+}
+
 type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
@@ -769,6 +820,10 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "chart-scatter": { Icon: ChartScatter, Miniature: ChartScatterMiniature },
   "chart-donut": { Icon: PieChart, Miniature: ChartDonutMiniature },
   "chart-boxplot": { Icon: BarChart3, Miniature: ChartBoxPlotMiniature },
+  "chart-dumbbell": { Icon: Activity, Miniature: ChartDumbbellMiniature },
+  "chart-funnel": { Icon: ListFilter, Miniature: ChartFunnelMiniature },
+  "chart-combo": { Icon: TrendingUp, Miniature: ChartComboMiniature },
+  "chart-bullet": { Icon: ListChecks, Miniature: ChartBulletMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
   grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },

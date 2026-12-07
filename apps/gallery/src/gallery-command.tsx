@@ -66,6 +66,7 @@ const featuredIcons = {
   "chart-kpi-strip": Activity, "chart-trend": TrendingUp, "chart-distribution": BarChart3,
   "chart-mastery": Grid3X3, "chart-radar": Radar,
   "chart-scatter": ChartScatter, "chart-donut": PieChart, "chart-boxplot": BarChart3,
+  "chart-dumbbell": Activity, "chart-funnel": ListFilter, "chart-combo": TrendingUp, "chart-bullet": ListChecks,
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>

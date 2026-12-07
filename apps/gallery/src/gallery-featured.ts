@@ -384,8 +384,8 @@ export const featuredSpecimens = ([
     description: "6 维核心素养多层半透明多边形叠加对比，支持图例隔离与顶点/键盘逐维读数。", api: "@ole/ui/charts · ChartShell + PrismRadarChart",
   },
   {
-    id: "analytics", canonicalId: "chart-scatter", title: "四象限学情定位散点图",
-    description: "作答耗时 × 得分率四象限学情诊断，支持图例按象限过滤与点击学生点查看个体归因。", api: "@ole/ui/charts · ChartShell + PrismScatterChart",
+    id: "analytics", canonicalId: "chart-scatter", title: "知识点四象限分布",
+    description: "近期得分率 × 错题补回率四象限诊断，支持显示全部标签、象限筛选与点击核查证据。", api: "@ole/ui/charts · ChartShell + PrismScatterChart",
   },
   {
     id: "analytics", canonicalId: "chart-donut", title: "环形构成与错因归因",
@@ -394,6 +394,22 @@ export const featuredSpecimens = ([
   {
     id: "analytics", canonicalId: "chart-boxplot", title: "班级成绩箱线分布",
     description: "多班对比五数概括（最高/Q3/中位/Q1/最低）与离群低分预警点，精准定位两极分化。", api: "@ole/ui/charts · ChartShell + PrismBoxPlotChart",
+  },
+  {
+    id: "analytics", canonicalId: "chart-dumbbell", title: "前后测哑铃变化图",
+    description: "讲评前 vs 补练后水平哑铃对比，一目了然呈现各诊断资产的提升幅度与回落预警。", api: "@ole/ui/charts · ChartShell + PrismDumbbellChart",
+  },
+  {
+    id: "analytics", canonicalId: "chart-funnel", title: "教学闭环转化漏斗",
+    description: "追踪应交 → 解析 → 批阅 → 订正 → 再考补回全链路转化率与阶段流失。", api: "@ole/ui/charts · ChartShell + PrismFunnelChart",
+  },
+  {
+    id: "analytics", canonicalId: "chart-combo", title: "柱线双轴组合图",
+    description: "左轴柱状批阅量与右轴折线得分率同屏叠加，支持悬停双轴同步读数。", api: "@ole/ui/charts · ChartShell + PrismComboChart",
+  },
+  {
+    id: "analytics", canonicalId: "chart-bullet", title: "目标达成子弹排行图",
+    description: "高密度横向目标对比条，叠加三段背景区间与年级目标刻度线，快速定位未达标班级。", api: "@ole/ui/charts · ChartShell + PrismBulletChart",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

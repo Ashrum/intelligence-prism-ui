@@ -96,6 +96,10 @@ const scenes = {
   "chart-scatter": lazy(() => import("./chart-scatter-specimen")),
   "chart-donut": lazy(() => import("./chart-donut-specimen")),
   "chart-boxplot": lazy(() => import("./chart-boxplot-specimen")),
+  "chart-dumbbell": lazy(() => import("./chart-dumbbell-specimen")),
+  "chart-funnel": lazy(() => import("./chart-funnel-specimen")),
+  "chart-combo": lazy(() => import("./chart-combo-specimen")),
+  "chart-bullet": lazy(() => import("./chart-bullet-specimen")),
 };
 const originalExamples: Partial<Record<StageId, ComponentType>> = {
   "resizable-panels": lazy(async () => ({ default: (await import("./wave-two-demos")).ResizablePanelsStage })),
