@@ -273,12 +273,13 @@ function drawMatrix(context: CanvasRenderingContext2D, palette: ReturnType<typeo
   context.globalAlpha = 1;
 }
 
-export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = false, getScanElapsed }: {
+export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = false, surface = "dark", getScanElapsed }: {
   src: string;
   phase: MatrixPhase;
   side: MatrixSide;
   compact?: boolean;
   paused?: boolean;
+  surface?: "dark" | "light";
   getScanElapsed?: () => number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -403,9 +404,9 @@ export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = 
       document.removeEventListener("visibilitychange", synchronizeFrame);
       motion.removeEventListener("change", motionChange);
     };
-  }, [compact, paused, phase, readScanElapsed, side, src]);
+  }, [compact, paused, phase, readScanElapsed, side, src, surface]);
 
-  return <canvas ref={canvasRef} className="scan-optical-matrix" data-ole-context="dark"
+  return <canvas ref={canvasRef} className="scan-optical-matrix" data-ole-context={surface}
     data-optical-matrix={compact ? "micro" : "hero"} data-phase={phase} aria-hidden="true"
     width={compact ? 36 : 300} height={compact ? 48 : 400} />;
 }

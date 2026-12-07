@@ -247,11 +247,12 @@ function matrixAct(mode: MatrixMode, progress: number) {
   return "medium";
 }
 
-export function TeachingOpticalMatrix({ progress, mode, compact = false,
+export function TeachingOpticalMatrix({ progress, mode, compact = false, surface = "dark",
   running = mode === "synthesizing" || mode === "upgrading" }: {
   progress: number;
   mode: MatrixMode;
   compact?: boolean;
+  surface?: "dark" | "light";
   running?: boolean;
 }) {
   const fraction = Number.isFinite(progress) ? clamp(progress) : 0;
@@ -366,9 +367,9 @@ export function TeachingOpticalMatrix({ progress, mode, compact = false,
       document.removeEventListener("visibilitychange", refresh);
       motion.removeEventListener("change", refresh);
     };
-  }, [compact]);
+  }, [compact, surface]);
 
-  return <canvas ref={canvasRef} className="teaching-optical-matrix" data-ole-context="dark"
+  return <canvas ref={canvasRef} className="teaching-optical-matrix" data-ole-context={surface}
     data-teaching-optical-matrix={compact ? "compact" : "hero"} data-mode={mode}
     data-progress={fraction} data-act={matrixAct(mode, fraction)} aria-hidden="true"
     width={compact ? 96 : 680} height={compact ? 24 : 425} />;

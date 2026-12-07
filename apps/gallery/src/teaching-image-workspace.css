@@ -49,6 +49,10 @@
   color: var(--ole-text-primary);
 }
 
+.teaching-image-chamber[data-chamber-surface="light"] {
+  background: var(--ole-surface-layer-1);
+}
+
 .teaching-image-paper {
   background: var(--ole-surface-layer-1);
 }
