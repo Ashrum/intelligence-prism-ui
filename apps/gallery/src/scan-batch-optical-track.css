@@ -6,12 +6,11 @@
   padding: calc(var(--ole-spacing-6) / 2) calc((var(--ole-spacing-6) + var(--ole-spacing-4)) / 2);
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-lg);
-  background: color-mix(in srgb, var(--ole-surface-layer-0) 96%, var(--ole-accent-blue-ui));
+  background: light-dark(
+    var(--ole-surface-layer-1),
+    color-mix(in srgb, var(--ole-surface-layer-0) 96%, var(--ole-accent-blue-ui))
+  );
   color: var(--ole-text-primary);
-}
-
-.scan-task-deck-track[data-flow-surface="light"] {
-  background: var(--ole-surface-layer-1);
 }
 
 .scan-task-deck-track[data-flow-compact="true"] {

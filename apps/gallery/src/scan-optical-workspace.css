@@ -125,16 +125,11 @@
   gap: var(--ole-spacing-6);
   min-inline-size: 0;
   padding: var(--ole-spacing-12);
-  border: var(--ole-border-width) solid var(--ole-border-strong);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-lg);
-  background: var(--ole-surface-layer-0);
+  background: light-dark(var(--ole-surface-layer-1), var(--ole-surface-layer-0));
+  box-shadow: light-dark(var(--ole-shadow-tooltip), none);
   color: var(--ole-text-primary);
-}
-
-.scan-optical-chamber[data-chamber-surface="light"] {
-  border-color: var(--ole-border-subtle);
-  background: var(--ole-surface-layer-1);
-  box-shadow: var(--ole-shadow-tooltip);
 }
 
 .scan-optical-chamber .scan-optical-matrix[data-optical-matrix="hero"] { aspect-ratio: 1; }

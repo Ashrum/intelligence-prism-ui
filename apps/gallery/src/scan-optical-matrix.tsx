@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { observeOleContext } from "./observe-ole-context";
 import "./scan-optical-matrix.css";
 
 type MatrixPhase = "waiting" | "scanning" | "parsing" | "ready" | "missing" | "question";
@@ -273,13 +274,13 @@ function drawMatrix(context: CanvasRenderingContext2D, palette: ReturnType<typeo
   context.globalAlpha = 1;
 }
 
-export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = false, surface = "dark", getScanElapsed }: {
+export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = false, surface = "inherit", getScanElapsed }: {
   src: string;
   phase: MatrixPhase;
   side: MatrixSide;
   compact?: boolean;
   paused?: boolean;
-  surface?: "dark" | "light";
+  surface?: "dark" | "light" | "inherit";
   getScanElapsed?: () => number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -299,7 +300,6 @@ export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = 
       Object.assign(clock, { phase, src, elapsed: 0, duration });
     }
 
-    const palette = readPalette(canvas);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const pausedElapsed = paused ? readScanElapsed?.() : undefined;
     const hasSheet = Boolean(src) && phase !== "waiting" && !(phase === "missing" && side === "back");
@@ -320,7 +320,7 @@ export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = 
       }
       const progress = motion.matches ? (phase === "scanning" ? 0.52 : 1)
         : clock.duration ? clock.elapsed / clock.duration : 1;
-      drawMatrix(context, palette, compact ? luma.micro : luma.hero, width, height, compact, phase, side, progress, hasSheet);
+      drawMatrix(context, readPalette(canvas), compact ? luma.micro : luma.hero, width, height, compact, phase, side, progress, hasSheet);
     };
 
     const canAdvance = () => !disposed && !motion.matches && !paused && visible && width > 0 && height > 0
@@ -369,6 +369,7 @@ export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = 
 
     const resize = new ResizeObserver(fit);
     resize.observe(canvas);
+    const disconnectTheme = observeOleContext(canvas, paint);
 
     const intersection = !paused && clock.duration > 0 && typeof IntersectionObserver !== "undefined"
       ? new IntersectionObserver(([entry]) => {
@@ -399,6 +400,7 @@ export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = 
     return () => {
       disposed = true;
       synchronizeFrame();
+      disconnectTheme();
       intersection?.disconnect();
       resize.disconnect();
       document.removeEventListener("visibilitychange", synchronizeFrame);
@@ -406,7 +408,8 @@ export function ScanOpticalMatrix({ src, phase, side, compact = false, paused = 
     };
   }, [compact, paused, phase, readScanElapsed, side, src, surface]);
 
-  return <canvas ref={canvasRef} className="scan-optical-matrix" data-ole-context={surface}
+  return <canvas ref={canvasRef} className="scan-optical-matrix"
+    data-ole-context={surface === "inherit" ? undefined : surface}
     data-optical-matrix={compact ? "micro" : "hero"} data-phase={phase} aria-hidden="true"
     width={compact ? 36 : 300} height={compact ? 48 : 400} />;
 }

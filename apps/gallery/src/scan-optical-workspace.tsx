@@ -169,7 +169,6 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
 }) {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  const [chamberSurface, setChamberSurface] = useState<"dark" | "light">("dark");
   const [seenReceipt, setSeenReceipt] = useState<string>();
   const [seenPaperRequest, setSeenPaperRequest] = useState<number>();
   const workspace = useRef<HTMLDivElement>(null);
@@ -276,11 +275,6 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
               <ToggleGroupItem value="matrix" className="text-xs" aria-controls={viewportId}>光学点阵</ToggleGroupItem>
               <ToggleGroupItem value="original" className="text-xs" aria-controls={viewportId} disabled={!sheet}>原卷</ToggleGroupItem>
             </ToggleGroup>
-            {mode === "matrix" && <ToggleGroup variant="segmented" size="sm" value={[chamberSurface]} aria-label="点阵底色"
-              onValueChange={([value]) => { if (value === "dark" || value === "light") setChamberSurface(value); }}>
-              <ToggleGroupItem value="dark" className="text-xs">黑底</ToggleGroupItem>
-              <ToggleGroupItem value="light" className="text-xs">白底</ToggleGroupItem>
-            </ToggleGroup>}
           </div>
         </header>
 
@@ -288,13 +282,13 @@ export function ScanOpticalWorkspace({ state, activeSeat, onReview, rosterHeadin
           <div className="scan-optical-viewport-content">
             {mode === "original" ? <OriginalPreview key={`${student.id}:${side}`} student={student} side={side}
               located={located} setLocated={locate => setPreview({ locate })} /> : (
-              <div className="scan-optical-chamber" data-ole-context={chamberSurface} data-chamber-surface={chamberSurface} data-scan-phase={phase}>
+              <div className="scan-optical-chamber" data-scan-phase={phase}>
                 <div className="scan-optical-chamber-top">
                   <span><i className="scan-optical-led" aria-hidden="true" />光学点阵 <span aria-hidden="true">·</span> 24×32</span>
                   <span>A4 · {pageLabel}</span>
                 </div>
                 <ScanOpticalMatrix src={phase === "waiting" ? "" : scanImage(student, side)} phase={phase} side={side}
-                  paused={paused} surface={chamberSurface} getScanElapsed={getScanElapsed} />
+                  paused={paused} getScanElapsed={getScanElapsed} />
                 <div className="scan-optical-chamber-bottom">
                   <span>{paused ? "进纸已暂停 · 可继续收卷" : readout.detail}</span>
                   <strong>{paused ? "已暂停" : readout.readout}</strong>

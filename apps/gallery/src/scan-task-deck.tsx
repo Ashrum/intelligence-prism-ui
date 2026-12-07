@@ -1,5 +1,5 @@
-import { Badge, Progress, ProgressTrack, ToggleGroup, ToggleGroupItem, type BadgeProps } from "@ole/ui";
-import { useId, useState, type ReactNode } from "react";
+import { Badge, Progress, ProgressTrack, type BadgeProps } from "@ole/ui";
+import { useId, type ReactNode } from "react";
 import {
   createScanBatchSnapshot, scanBatchClass, scanBatchTaskTitle,
   type ScanBatchSnapshot, type ScanBatchStageId,
@@ -107,7 +107,6 @@ export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstima
   receiptEstimateSeconds?: number;
 }) {
   const heading = useId();
-  const [trackSurface, setTrackSurface] = useState<"dark" | "light">("dark");
 
   return <section className="scan-task-deck" aria-labelledby={heading} data-monitor-state={snapshot.state}>
     <div className="scan-task-deck-sheet">
@@ -119,14 +118,7 @@ export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstima
           </div>
           <p>{scanBatchTaskTitle} · {scanBatchClass} · 应收 {snapshot.stages.receipt.total} 份</p>
         </div>
-        <div className="scan-task-deck-header-actions">
-          <ToggleGroup variant="segmented" size="sm" value={[trackSurface]} aria-label="轨道底色"
-            onValueChange={([value]) => { if (value === "dark" || value === "light") setTrackSurface(value); }}>
-            <ToggleGroupItem value="dark" className="text-xs">深底</ToggleGroupItem>
-            <ToggleGroupItem value="light" className="text-xs">浅底</ToggleGroupItem>
-          </ToggleGroup>
-          {scanAction}
-        </div>
+        {scanAction}
       </header>
       <div className="scan-task-deck-axis" aria-hidden="true">
         <span>处理阶段</span>
@@ -160,7 +152,7 @@ export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstima
           <Progress className="sr-only w-px" value={value} max={eligible || 1} aria-label={labels.progress} aria-valuetext={count}>
             <ProgressTrack />
           </Progress>
-          <BatchTrack phase={phase} counts={counts} motion={motion} settled={snapshot.state === "complete"} surface={trackSurface} />
+          <BatchTrack phase={phase} counts={counts} motion={motion} settled={snapshot.state === "complete"} />
           {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
         </div>;
       })}

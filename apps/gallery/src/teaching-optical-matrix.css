@@ -2,7 +2,7 @@
   display: block;
   box-sizing: border-box;
   color: var(--ole-text-primary);
-  background: var(--ole-surface-layer-0);
+  background: transparent;
 }
 
 .teaching-optical-matrix[data-teaching-optical-matrix="hero"] {

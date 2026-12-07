@@ -87,7 +87,7 @@ function FigureLightbox({ version, fallback }: { version: FigureVersion; fallbac
   </Dialog>;
 }
 
-function SynthesisViewport({ stage, progress, current, displayed, failure, chamberSurface }: ImageWorkspaceProps & { chamberSurface: "dark" | "light" }) {
+function SynthesisViewport({ stage, progress, current, displayed, failure }: ImageWorkspaceProps) {
   const working = isWorking(stage);
   const problem = failure ? failureMessages[failure] : null;
   const percent = Math.round(progress * 100);
@@ -112,9 +112,9 @@ function SynthesisViewport({ stage, progress, current, displayed, failure, chamb
           </ProgressTrack>
         </Progress>
       </>}
-    </> : <div className="teaching-image-chamber" data-ole-context={chamberSurface} data-chamber-surface={chamberSurface}>
+    </> : <div className="teaching-image-chamber">
       <TeachingOpticalMatrix mode={failure === "physics" ? "error" : working ? "synthesizing" : "empty"}
-        progress={progress} running={working} surface={chamberSurface} />
+        progress={progress} running={working} />
       {!working && !problem && <div className="teaching-image-standby">
         <ScanLine aria-hidden="true" />
         <span>暂无配图 · 光学合成台已就绪</span>
@@ -185,7 +185,6 @@ export function TeachingImageWorkspace(state: ImageWorkspaceProps) {
   const { preset, stage, progress, current, candidate, displayed, versions, onPreview } = state;
   const titleId = useId();
   const caption = useRef<HTMLElement>(null);
-  const [chamberSurface, setChamberSurface] = useState<"dark" | "light">("dark");
   const status = workspaceStatus(state);
   const footerText = footerStatus(state);
   const working = isWorking(stage);
@@ -205,18 +204,13 @@ export function TeachingImageWorkspace(state: ImageWorkspaceProps) {
       <CardTitle id={titleId} render={<h3 />} className="teaching-image-workspace__title">{lessonTitle}</CardTitle>
       <CardDescription>{lessonContext}</CardDescription>
       <CardAction className="flex items-center gap-2">
-        {!displayed && <ToggleGroup variant="segmented" size="sm" value={[chamberSurface]} aria-label="合成台底色"
-          onValueChange={([value]) => { if (value === "dark" || value === "light") setChamberSurface(value); }}>
-          <ToggleGroupItem value="dark" className="text-xs">深底</ToggleGroupItem>
-          <ToggleGroupItem value="light" className="text-xs">浅底</ToggleGroupItem>
-        </ToggleGroup>}
         <AiStateChip tone={status.tone} className="teaching-image-workspace__status rounded-full">
           {status.label}
         </AiStateChip>
       </CardAction>
     </CardHeader>
     <CardPanel render={<figure />} className="teaching-image-workspace__panel">
-      <SynthesisViewport {...state} chamberSurface={chamberSurface} />
+      <SynthesisViewport {...state} />
       <figcaption ref={caption} tabIndex={-1} className="teaching-image-workspace__caption">
         {versions.length > 1 && !working ? <div className="teaching-image-workspace__versions">
           <ToggleGroup variant="segmented" size="sm" aria-label="配图版本切换"

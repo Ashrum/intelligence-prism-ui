@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { observeOleContext } from "./observe-ole-context";
 import type { ScanBatchStageId, ScanBatchStageSnapshot } from "./scan-batch-monitor-model";
 import "./scan-batch-optical-track.css";
 
@@ -173,13 +174,13 @@ function drawTrack(context: CanvasRenderingContext2D, palette: ReturnType<typeof
   context.globalAlpha = 1;
 }
 
-export function BatchTrack({ phase, counts, motion, settled, compact = false, surface = "dark" }: {
+export function BatchTrack({ phase, counts, motion, settled, compact = false, surface = "inherit" }: {
   phase: ScanBatchStageId;
   counts: ScanBatchStageSnapshot;
   motion: TrackMotion;
   settled?: boolean;
   compact?: boolean;
-  surface?: "dark" | "light";
+  surface?: "dark" | "light" | "inherit";
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(stillTime);
@@ -191,7 +192,6 @@ export function BatchTrack({ phase, counts, motion, settled, compact = false, su
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
 
-    const palette = readPalette(canvas);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const moving = !compact && !showSettled && motion === "running" && (counts.active > 0 || counts.issues > 0);
     let visible = typeof IntersectionObserver === "undefined";
@@ -204,7 +204,7 @@ export function BatchTrack({ phase, counts, motion, settled, compact = false, su
 
     const canPaint = () => !disposed && visible && document.visibilityState !== "hidden" && width > 0 && height > 2;
     const canAnimate = () => canPaint() && moving && !reducedMotion.matches;
-    const paint = () => drawTrack(context, palette, width, height, phase, slots,
+    const paint = () => drawTrack(context, readPalette(canvas), width, height, phase, slots,
       reducedMotion.matches || compact || motion === "still" ? undefined : elapsed.current, showSettled, compact);
 
     function stop() {
@@ -258,6 +258,7 @@ export function BatchTrack({ phase, counts, motion, settled, compact = false, su
     });
     resize.observe(canvas);
     intersection?.observe(canvas);
+    const disconnectTheme = observeOleContext(canvas, refresh);
     document.addEventListener("visibilitychange", refresh);
     reducedMotion.addEventListener("change", refresh);
     fit();
@@ -265,6 +266,7 @@ export function BatchTrack({ phase, counts, motion, settled, compact = false, su
     return () => {
       disposed = true;
       stop();
+      disconnectTheme();
       resize.disconnect();
       intersection?.disconnect();
       document.removeEventListener("visibilitychange", refresh);
@@ -273,7 +275,8 @@ export function BatchTrack({ phase, counts, motion, settled, compact = false, su
   }, [compact, counts, motion, phase, showSettled, surface]);
 
   return <div className="scan-task-deck-track" data-monitor-flow={phase} data-flow-motion={motion}
-    data-flow-complete={complete} data-flow-compact={compact} data-flow-surface={surface} data-ole-context={surface} aria-hidden="true">
+    data-flow-complete={complete} data-flow-compact={compact}
+    data-ole-context={surface === "inherit" ? undefined : surface} aria-hidden="true">
     <canvas ref={canvasRef} />
   </div>;
 }

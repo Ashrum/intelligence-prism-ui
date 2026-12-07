@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { observeOleContext } from "./observe-ole-context";
 import "./teaching-optical-matrix.css";
 
 type MatrixMode = "synthesizing" | "upgrading" | "error" | "empty";
@@ -255,7 +256,7 @@ export function TeachingOpticalMatrix({ progress, mode, compact = false, surface
   surface?: "dark" | "light" | "inherit";
   running?: boolean;
 }) {
-  const resolvedSurface = surface ?? (compact ? "inherit" : "dark");
+  const resolvedSurface = surface ?? "inherit";
   const fraction = Number.isFinite(progress) ? clamp(progress) : 0;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useRef({ progress: fraction, mode, running });
@@ -347,6 +348,7 @@ export function TeachingOpticalMatrix({ progress, mode, compact = false, surface
     };
 
     const resize = new ResizeObserver(fit);
+    const disconnectTheme = observeOleContext(canvas, refresh);
     const intersection = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(([entry]) => {
       const isVisible = Boolean(entry?.isIntersecting);
       if (isVisible === visible) return;
@@ -364,6 +366,7 @@ export function TeachingOpticalMatrix({ progress, mode, compact = false, surface
       disposed = true;
       refreshRef.current = undefined;
       stop();
+      disconnectTheme();
       resize.disconnect();
       intersection?.disconnect();
       document.removeEventListener("visibilitychange", refresh);

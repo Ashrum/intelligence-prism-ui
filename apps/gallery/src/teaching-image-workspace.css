@@ -45,12 +45,8 @@
 }
 
 .teaching-image-chamber {
-  background: var(--ole-surface-layer-0);
+  background: light-dark(var(--ole-surface-layer-1), var(--ole-surface-layer-0));
   color: var(--ole-text-primary);
-}
-
-.teaching-image-chamber[data-chamber-surface="light"] {
-  background: var(--ole-surface-layer-1);
 }
 
 .teaching-image-paper {
