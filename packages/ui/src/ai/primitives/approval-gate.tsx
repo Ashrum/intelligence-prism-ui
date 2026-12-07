@@ -9,6 +9,8 @@ import { Button, type ButtonProps } from "../../coss/button.js";
 import { Textarea } from "../../coss/textarea.js";
 import type { AgentConfirmation, AgentConfirmationIdentity } from "../agent-contract.js";
 import { ConfirmationFrame, Trace, type AiStateTone, type ConfirmationProps } from "../presentation.js";
+import { AiMotionMatrix } from "./ai-motion-matrix.js";
+import type { AiMotionMatrixState } from "./ai-motion-matrix-frame.js";
 
 export type ApprovalGateState = AgentConfirmation["state"] | "accepted" | "rejected" | "unknown" | "stale";
 
@@ -227,9 +229,16 @@ function ApprovalGateView({
   const recovery = retry || check || withdraw;
   const recoveryLabel = retry ? "重试" : check ? "核对回执" : "撤回决定";
   const hasDetails = details != null && typeof details !== "boolean";
+  const matrixState: AiMotionMatrixState | undefined = busy ? "analyzing"
+    : state === "pending" || state === "not-accepted" || state === "uncertain" || state === "unknown" ? "awaiting_human"
+    : state === "approved" || state === "accepted" ? "completed"
+    : undefined;
+  const headingTitle = matrixState
+    ? <span className="inline-flex items-center gap-2"><AiMotionMatrix state={matrixState} size="sm" shape="rounded" /><span>{title}</span></span>
+    : title;
 
   return <ConfirmationFrame ref={gateRef} tabIndex={-1} data-slot="ai-approval-gate" data-state={state}
-    title={title} statusLabel={statusLabel ?? label} tone={tone} announcement={announcement} busy={busy} className={className}
+    title={headingTitle} statusLabel={statusLabel ?? label} tone={tone} announcement={announcement} busy={busy} className={className}
     actions={choose ? <ApprovalDecisions key={state} decisions={decisions} target={target} onDecision={onDecision}
       gateRef={gateRef} confirmDestructive={confirmDestructive} destructiveConfirmation={destructiveConfirmation} reasonLabel={reasonLabel} />
       : recovery ? <div data-slot="ai-approval-actions" className="flex justify-end">

@@ -3,6 +3,8 @@
 import { Children, isValidElement, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../coss/tabs.js";
 import { Trace, type TraceProps } from "../presentation.js";
+import { AiMotionMatrix } from "./ai-motion-matrix.js";
+import type { AiMotionMatrixState } from "./ai-motion-matrix-frame.js";
 
 export type ExecutionTraceState = "idle" | "running" | "completed" | "stopped" | "error";
 
@@ -55,12 +57,16 @@ function ExecutionTraceView({
   const plan = sections.find((node) => isValidElement<ExecutionTraceSectionProps>(node) && node.type === Plan);
   const tabbed = isValidElement<ExecutionTraceSectionProps>(reasoning) && isValidElement<ExecutionTraceSectionProps>(plan);
 
+  const matrixState: AiMotionMatrixState = state === "completed" ? "completed"
+    : state === "stopped" || state === "error" ? "awaiting_human" : "thinking";
+  const matrixMotion = state === "running" || state === "completed" ? "auto" : "static";
+
   return <div ref={root} data-slot="ai-execution-trace" data-state={state} className="w-full min-w-0">
     <Trace detailAppearance="rail" {...props} open={open} onOpenChange={(next) => {
       if (controlledOpen === undefined) setLocalOpen(next);
       onOpenChange?.(next);
     }}
-      icon={<span className="block size-1.5 rounded-full bg-muted-foreground/75" />}
+      icon={<AiMotionMatrix state={matrixState} size="sm" shape="rounded" motion={matrixMotion} />}
       summary={summary}
       status={<span className="flex flex-wrap items-baseline gap-x-2 text-ui-hint font-normal text-muted-foreground">
         <span aria-live="polite">{status ?? stateLabels[state]}</span>

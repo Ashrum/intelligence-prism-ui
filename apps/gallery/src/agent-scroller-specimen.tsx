@@ -1,6 +1,6 @@
 import { Button, EmptyDescription, EmptyTitle } from "@ole/ui";
 import {
-  AgentMessage, AgentThread, AiTaskStateChip, PromptSuggestions,
+  AgentMessage, AgentThread, AiMotionMatrix, PromptSuggestions,
   type MessageScrollerHandle, type MessageScrollerPosition, type PromptSuggestion,
 } from "@ole/ui/ai";
 import { useEffect, useRef, useState } from "react";
@@ -134,7 +134,9 @@ export default function AgentScrollerSpecimen({ state }: { state: string }) {
         </AgentThread.Empty>}
         renderRow={(row) => <AgentMessage align={row.role === "user" ? "end" : "start"}
           aria-label={row.role === "user" ? "教师消息" : "Agent 回复"}>
-          {row.chunks?.length ? <AiTaskStateChip state="generating" label="正在生成" tone="subtle" /> : null}
+          {row.chunks?.length ? <span className="inline-flex items-center gap-1.5 text-ui-hint text-muted-foreground">
+            <AiMotionMatrix state="generating" size="sm" shape="rounded" /><span>正在生成</span>
+          </span> : null}
           {row.text && <p className="whitespace-pre-wrap">{row.text}</p>}
         </AgentMessage>} />
     </div>

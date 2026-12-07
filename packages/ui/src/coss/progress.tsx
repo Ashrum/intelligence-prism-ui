@@ -104,7 +104,7 @@ export function ProgressValue({
 }
 
 export type { ProgressDotTrackMode } from "./progress-dot-frame.js";
-export type ProgressDotTrackTone = "accent" | "success" | "warning" | "error";
+export type ProgressDotTrackTone = "accent" | "magenta" | "lime" | "success" | "warning" | "error";
 
 export interface ProgressDotTrackProps {
   mode?: ProgressDotTrackMode;
@@ -122,6 +122,8 @@ type DotTrackOptions = Required<Omit<ProgressDotTrackProps, "className">> & { fr
 
 const toneTokens: Record<ProgressDotTrackTone, string> = {
   accent: "--ole-accent-blue-ui",
+  magenta: "--ole-accent-magenta-ui",
+  lime: "--ole-accent-lime-ui",
   success: "--ole-feedback-success-ui",
   warning: "--ole-feedback-warning-ui",
   error: "--ole-feedback-danger-ui",

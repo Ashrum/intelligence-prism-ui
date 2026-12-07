@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, Button, Textarea, TooltipProvider } from "@ole/ui";
 import {
-  AgentMessage, AiTaskStateChip, ConfidenceBadge, InlineCitation, LocalAttachmentPreview, Message, PromptSuggestions,
+  AgentMessage, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview, Message, PromptSuggestions,
   type AgentActionView, type AgentMessageAction, type PromptSuggestion,
 } from "@ole/ui/ai";
 import { Paperclip, Pencil } from "lucide-react";
@@ -145,7 +145,9 @@ function MessageTurn({ state }: { state: string }) {
           detail="这是根据错误类型提出的教学建议，可用随堂追问核验。" className="me-2" />{recommendation}</p>}
         {paragraphs >= 3 && <p><ConfidenceBadge level="warning"
           detail="记录缺少未交学生的数据，不能据此推断全班掌握情况。" className="me-2" />{caution}</p>}
-        {streaming && <AiTaskStateChip state="generating" label="正在生成" tone="subtle" />}
+        {streaming && <span className="inline-flex items-center gap-1.5 text-ui-hint text-muted-foreground">
+          <AiMotionMatrix state="generating" size="sm" shape="rounded" /><span>正在生成</span>
+        </span>}
       </div>
     </AgentMessage>
     <span role="status" className={copy === "failed" ? "text-sm text-muted-foreground" : "sr-only"}>

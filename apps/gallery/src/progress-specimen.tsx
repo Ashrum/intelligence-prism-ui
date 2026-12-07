@@ -86,17 +86,18 @@ function GradingProgress({ state }: { state: string }) {
 const dotCardClass = "mx-auto w-full min-w-0 max-w-lg gap-4 rounded-(--ole-radius-floating) border-border bg-card p-4 shadow-xs sm:p-5";
 
 const syncTones = [
-  { value: "accent", label: "默认" },
-  { value: "success", label: "成功" },
-  { value: "warning", label: "警示" },
+  { value: "accent", label: "曜蓝", iconClass: "text-[color:var(--ole-accent-blue-ui)]" },
+  { value: "magenta", label: "曜紫红", iconClass: "text-[color:var(--ole-accent-magenta-ui)]" },
+  { value: "lime", label: "曜青绿", iconClass: "text-[color:var(--ole-accent-lime-ui)]" },
 ] as const;
 
 function DotProgress() {
   const [value, setValue] = useState(76);
   const [playing, setPlaying] = useState(true);
-  const [tone, setTone] = useState<ProgressDotTrackTone>("success");
+  const [tone, setTone] = useState<(typeof syncTones)[number]["value"]>("accent");
   const complete = value === 100;
   const detail = complete ? "同步完成" : value === 0 ? "等待同步" : `预计 ${(100 - value) * 6} 秒完成`;
+  const activeTone = syncTones.find((entry) => entry.value === tone) ?? syncTones[0];
 
   useEffect(() => {
     if (!playing) return;
@@ -117,7 +118,7 @@ function DotProgress() {
       <Progress locale="zh-CN" value={value} className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <ProgressLabel className="flex items-center gap-2">
-            <Zap aria-hidden="true" className="size-4 text-[color:var(--ole-feedback-success-ui)]" />
+            <Zap aria-hidden="true" className={`size-4 ${activeTone.iconClass}`} />
             模型权重同步
           </ProgressLabel>
           <ProgressValue className="font-semibold" />
@@ -160,8 +161,8 @@ const settleDelays = [850, 1600, 2500] as const;
 const maxLatency = 250;
 
 function latencyTone(latency: number): ProgressDotTrackTone {
-  if (latency >= 180) return "error";
-  return latency >= 120 ? "warning" : "success";
+  if (latency >= 180) return "magenta";
+  return latency >= 120 ? "lime" : "accent";
 }
 
 function DotScan() {
@@ -204,7 +205,7 @@ function DotScan() {
             >
               <ProgressLabel className="text-ui-action">{nodeLabels[index]}</ProgressLabel>
               <ProgressDotTrack className="mx-auto max-w-[180px] @max-[224px]:col-span-2 @max-[224px]:row-start-2"
-                columns={22} mode="scan-progress" tone={scanning ? "success" : latencyTone(latency)} scanning={scanning} />
+                columns={22} mode="scan-progress" tone={scanning ? "accent" : latencyTone(latency)} scanning={scanning} />
               <ProgressValue className="text-right text-muted-foreground @max-[224px]:col-start-2 @max-[224px]:row-start-1">
                 {() => scanning ? "— ms" : `${latency} ms`}
               </ProgressValue>
