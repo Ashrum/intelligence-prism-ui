@@ -119,7 +119,7 @@ export function GradingQueueList({ items, renderInspect }: {
     const status = queueStatuses[item.status];
     return (
       <li key={item.id} data-grading-queue-row={item.id}
-        className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 @min-[34rem]:grid-cols-[minmax(0,1fr)_6.5rem_7rem] @min-[34rem]:px-4">
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 transition-colors hover:bg-muted/40 @min-[34rem]:grid-cols-[minmax(0,1fr)_6.5rem_7rem] @min-[34rem]:px-4">
         <div className="col-span-full min-w-0 @min-[34rem]:col-span-1">
           <h3 className="text-ui-body wrap-anywhere font-medium">{item.title}</h3>
           <p className="text-ui-meta wrap-anywhere text-muted-foreground tabular-nums">{item.className} · {item.summary}</p>
@@ -132,7 +132,7 @@ export function GradingQueueList({ items, renderInspect }: {
 
   return (
     <Card render={<section />} aria-labelledby={heading} data-visual-scope="component" data-stage-specimen="" data-grading-queue-specimen=""
-      className="@container mx-auto w-full min-w-0 max-w-4xl border-border">
+      className="@container mx-auto w-full min-w-0 max-w-4xl border-border shadow-(--ole-shadow-tooltip)">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-3 @min-[34rem]:px-4">
         <h2 id={heading} className="text-ui-title">批阅待办</h2>
         <GallerySelect label="班级筛选" options={classOptions} value={scope}

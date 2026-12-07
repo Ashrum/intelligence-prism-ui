@@ -57,7 +57,7 @@ export default function AnswerComparisonSpecimen({ state }: { state: string }) {
   const formatText = subject === "chemistry" ? renderChemistryText : String;
 
   return (
-    <Card render={<section />} aria-labelledby={`${id}-question`} className="answer-comparison rounded-(--ole-radius-floating)"
+    <Card render={<section />} aria-labelledby={`${id}-question`} className="answer-comparison rounded-(--ole-radius-floating) border-border shadow-(--ole-shadow-tooltip)"
       data-stage-specimen="" data-visual-scope="component" data-answer-comparison={subject} data-answer-source={source}>
       <CardHeader className="min-w-0 gap-2 p-(--ole-panel-padding)">
         <CardTitle id={`${id}-question`} render={<h2 />} className="text-ui-title tabular-nums">
@@ -68,7 +68,7 @@ export default function AnswerComparisonSpecimen({ state }: { state: string }) {
       <CardPanel className="p-0">
         <div className="answer-comparison-sources">
           <span className="text-ui-meta text-muted-foreground">匿名样例</span>
-          <ToggleGroup aria-label="作答来源" size="sm" variant="outline" value={[source]} multiple={false}
+          <ToggleGroup aria-label="作答来源" size="sm" variant="segmented" value={[source]} multiple={false}
             onValueChange={([next]) => { if (next === "scan" || next === "text") setSource(next); }}>
             <ToggleGroupItem value="scan" aria-controls={`${id}-answers`}>卷面裁片</ToggleGroupItem>
             <ToggleGroupItem value="text" aria-controls={`${id}-answers`}>识别文字</ToggleGroupItem>

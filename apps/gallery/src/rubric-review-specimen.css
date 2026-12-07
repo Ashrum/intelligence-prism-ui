@@ -6,6 +6,7 @@
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-lg);
   background: var(--ole-surface-layer-1);
+  box-shadow: var(--ole-shadow-tooltip);
   color: var(--ole-text-primary);
 }
 
@@ -89,6 +90,7 @@
   display: grid;
   gap: var(--ole-spacing-8);
   padding: var(--ole-spacing-12);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-md);
   background: var(--ole-surface-layer-2);
 }

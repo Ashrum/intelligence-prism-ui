@@ -7,7 +7,7 @@
   background: var(--ole-surface-layer-1);
   border: 1px solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-floating);
-  box-shadow: var(--ole-shadow-sticky-bar);
+  box-shadow: var(--ole-shadow-tooltip);
 }
 
 .b-stage-exam-head {
@@ -162,7 +162,7 @@
 }
 
 .b-stage-exam [data-slot="form-wizard-step"] :is([data-slot="input-control"], [data-slot="select-trigger"], [data-date-picker-trigger]):not(:focus-within, [aria-invalid="true"], :has([aria-invalid="true"])) {
-  border-color: color-mix(in srgb, var(--ole-border-subtle) 65%, var(--ole-border-control));
+  border-color: var(--ole-border-subtle);
 }
 
 .b-stage-exam [data-slot="select-trigger"] {
