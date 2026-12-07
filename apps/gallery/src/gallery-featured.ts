@@ -392,8 +392,8 @@ export const featuredSpecimens = ([
     description: "现代水平分段占比条与微圆角环形图一键切换，悬停联动查看错因归因与题型构成。", api: "@ole/ui/charts · ChartShell + PrismDonutChart",
   },
   {
-    id: "analytics", canonicalId: "chart-boxplot", title: "班级成绩蜂群区间分布",
-    description: "柔和区间胶囊叠加真实学生蜂群散点与中位标记，比传统箱线图更直观定位聚集与掉队。", api: "@ole/ui/charts · ChartShell + PrismBoxPlotChart",
+    id: "analytics", canonicalId: "chart-ridgeline", title: "班级成绩山脊密度分布",
+    description: "现代核密度山脊曲线直观对比多班成绩主峰、集中度与低分长尾，取代传统箱线图。", api: "@ole/ui/charts · ChartShell + PrismRidgelineChart",
   },
   {
     id: "analytics", canonicalId: "chart-dumbbell", title: "前后测哑铃变化图",

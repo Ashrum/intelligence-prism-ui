@@ -722,22 +722,13 @@ function ChartDonutMiniature() {
   </Card>;
 }
 
-function ChartBoxPlotMiniature() {
+function ChartRidgelineMiniature() {
   return <Card className="w-full max-w-60 gap-1 border-border p-2.5 text-left" aria-hidden="true">
     <svg viewBox="0 0 120 42" className="h-10 w-full">
-      {[
-        { x: 22, top: 8, q3: 14, med: 20, q1: 27, bot: 34, hi: false },
-        { x: 50, top: 4, q3: 10, med: 16, q1: 22, bot: 29, hi: true },
-        { x: 78, top: 10, q3: 16, med: 23, q1: 30, bot: 37, hi: false },
-        { x: 104, top: 7, q3: 13, med: 19, q1: 26, bot: 33, hi: false },
-      ].map((b, i) => (
-        <g key={i}>
-          <line x1={b.x} y1={b.top} x2={b.x} y2={b.bot} stroke={b.hi ? "var(--ole-accent-blue-ui)" : "var(--ole-text-secondary)"} strokeWidth="1.2" />
-          <rect x={b.x - 7} y={b.q3} width="14" height={b.q1 - b.q3} rx="2" fill={b.hi ? "var(--ole-accent-blue-subtle-bg)" : "var(--ole-surface-layer-2)"} stroke={b.hi ? "var(--ole-accent-blue-ui)" : "var(--ole-text-secondary)"} strokeWidth="1.2" />
-          <line x1={b.x - 6} y1={b.med} x2={b.x + 6} y2={b.med} stroke={b.hi ? "var(--ole-accent-blue-ui)" : "var(--ole-text-primary)"} strokeWidth="1.8" />
-        </g>
-      ))}
-      <circle cx="78" cy="39" r="2" fill="var(--ole-accent-magenta-ui)" />
+      <line x1="78" y1="2" x2="78" y2="40" stroke="var(--ole-accent-lime-ui)" strokeDasharray="2 2" strokeWidth="1" />
+      <path d="M 8 18 C 34 18, 66 2, 86 2 C 102 2, 110 18, 116 18 Z" fill="var(--ole-accent-blue-ui)" fillOpacity="0.22" stroke="var(--ole-accent-blue-ui)" strokeWidth="1.5" />
+      <path d="M 8 29 C 28 29, 56 15, 76 15 C 94 15, 108 29, 116 29 Z" fill="var(--ole-text-secondary)" fillOpacity="0.14" stroke="var(--ole-text-secondary)" strokeWidth="1.2" />
+      <path d="M 8 39 C 24 39, 44 26, 66 26 C 88 26, 106 39, 116 39 Z" fill="var(--ole-text-secondary)" fillOpacity="0.1" stroke="var(--ole-text-secondary)" strokeWidth="1.1" />
     </svg>
   </Card>;
 }
@@ -819,7 +810,7 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "chart-radar": { Icon: Radar, Miniature: ChartRadarMiniature },
   "chart-scatter": { Icon: ChartScatter, Miniature: ChartScatterMiniature },
   "chart-donut": { Icon: PieChart, Miniature: ChartDonutMiniature },
-  "chart-boxplot": { Icon: BarChart3, Miniature: ChartBoxPlotMiniature },
+  "chart-ridgeline": { Icon: TrendingUp, Miniature: ChartRidgelineMiniature },
   "chart-dumbbell": { Icon: Activity, Miniature: ChartDumbbellMiniature },
   "chart-funnel": { Icon: ListFilter, Miniature: ChartFunnelMiniature },
   "chart-combo": { Icon: TrendingUp, Miniature: ChartComboMiniature },

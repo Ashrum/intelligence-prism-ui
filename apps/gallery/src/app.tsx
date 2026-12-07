@@ -415,7 +415,7 @@ const ChartMasterySpecimen = lazy(() => import("./chart-mastery-specimen"));
 const ChartRadarSpecimen = lazy(() => import("./chart-radar-specimen"));
 const ChartScatterSpecimen = lazy(() => import("./chart-scatter-specimen"));
 const ChartDonutSpecimen = lazy(() => import("./chart-donut-specimen"));
-const ChartBoxPlotSpecimen = lazy(() => import("./chart-boxplot-specimen"));
+const ChartRidgelineSpecimen = lazy(() => import("./chart-ridgeline-specimen"));
 const ChartDumbbellSpecimen = lazy(() => import("./chart-dumbbell-specimen"));
 const ChartFunnelSpecimen = lazy(() => import("./chart-funnel-specimen"));
 const ChartComboSpecimen = lazy(() => import("./chart-combo-specimen"));
@@ -494,7 +494,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "chart-radar": () => <ShowcaseFrame id="chart-radar" title="学科素养多维雷达" resettable><ChartRadarSpecimen /></ShowcaseFrame>,
   "chart-scatter": () => <ShowcaseFrame id="chart-scatter" title="四象限学情定位散点图" resettable><ChartScatterSpecimen /></ShowcaseFrame>,
   "chart-donut": () => <ShowcaseFrame id="chart-donut" title="环形构成与错因归因" resettable><ChartDonutSpecimen /></ShowcaseFrame>,
-  "chart-boxplot": () => <ShowcaseFrame id="chart-boxplot" title="班级成绩箱线分布" resettable><ChartBoxPlotSpecimen /></ShowcaseFrame>,
+  "chart-ridgeline": () => <ShowcaseFrame id="chart-ridgeline" title="班级成绩山脊密度分布" resettable><ChartRidgelineSpecimen /></ShowcaseFrame>,
   "chart-dumbbell": () => <ShowcaseFrame id="chart-dumbbell" title="前后测哑铃变化图" resettable><ChartDumbbellSpecimen /></ShowcaseFrame>,
   "chart-funnel": () => <ShowcaseFrame id="chart-funnel" title="教学闭环转化漏斗" resettable><ChartFunnelSpecimen /></ShowcaseFrame>,
   "chart-combo": () => <ShowcaseFrame id="chart-combo" title="柱线双轴组合图" resettable><ChartComboSpecimen /></ShowcaseFrame>,

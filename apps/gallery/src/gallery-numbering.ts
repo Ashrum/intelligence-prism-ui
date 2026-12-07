@@ -105,7 +105,7 @@ export const galleryNumbers = {
   "chart-radar": 102,
   "chart-scatter": 103,
   "chart-donut": 104,
-  "chart-boxplot": 105,
+  "chart-ridgeline": 105,
   "chart-dumbbell": 106,
   "chart-funnel": 107,
   "chart-combo": 108,

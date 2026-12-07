@@ -71,10 +71,10 @@ export {
 } from "./prism-donut-chart.js";
 
 export {
-  PrismBoxPlotChart,
-  type BoxPlotGroup,
-  type PrismBoxPlotChartProps,
-} from "./prism-boxplot-chart.js";
+  PrismRidgelineChart,
+  type PrismRidgelineChartProps,
+  type RidgelineGroup,
+} from "./prism-ridgeline-chart.js";
 
 export {
   PrismDumbbellChart,
