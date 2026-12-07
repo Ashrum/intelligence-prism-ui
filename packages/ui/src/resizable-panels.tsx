@@ -106,7 +106,7 @@ export function ResizableHandle({
     <Separator
       aria-label="Resize panels"
       className={cn(
-        "relative grid place-items-center bg-card outline-none after:pointer-events-none after:bg-input focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[separator=active]:after:bg-(--ole-accent-blue-ui) data-[separator=hover]:after:bg-(--ole-accent-blue-ui) aria-disabled:cursor-default",
+        "relative grid place-items-center bg-transparent outline-none after:pointer-events-none after:bg-border after:transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[separator=active]:after:bg-(--ole-accent-blue-ui) data-[separator=hover]:after:bg-(--ole-accent-blue-ui) aria-disabled:cursor-default",
         "aria-[orientation=vertical]:w-(--ole-interaction-min-hit-target) aria-[orientation=vertical]:cursor-col-resize aria-[orientation=vertical]:after:h-full aria-[orientation=vertical]:after:w-(--ole-interaction-resizable-visual-width)",
         "aria-[orientation=horizontal]:h-(--ole-interaction-min-hit-target) aria-[orientation=horizontal]:cursor-row-resize aria-[orientation=horizontal]:after:h-(--ole-interaction-resizable-visual-width) aria-[orientation=horizontal]:after:w-full",
         "[&[aria-orientation=horizontal]>[data-slot=resizable-handle-grip]]:rotate-90",
@@ -164,7 +164,11 @@ export function ResizableHandle({
     >
       {children ?? (withHandle && (
         <div data-slot="resizable-handle-grip" aria-hidden="true"
-          className="pointer-events-none absolute z-10 h-6 w-2 shrink-0 rounded-sm border border-input bg-card" />
+          className="pointer-events-none absolute z-10 flex h-7 w-2.5 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full border border-border bg-card shadow-(--ole-shadow-tooltip) transition-colors group-data-[separator=hover]:border-(--ole-accent-blue-ui)">
+          <span className="size-0.5 rounded-full bg-muted-foreground/60" />
+          <span className="size-0.5 rounded-full bg-muted-foreground/60" />
+          <span className="size-0.5 rounded-full bg-muted-foreground/60" />
+        </div>
       ))}
     </Separator>
   );

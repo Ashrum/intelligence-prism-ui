@@ -68,7 +68,7 @@ export function ProgressTrack({
   return (
     <ProgressPrimitive.Track
       className={cn(
-        "block h-1.5 w-full overflow-hidden rounded-xs border border-input bg-muted",
+        "block h-1.5 w-full overflow-hidden rounded-full bg-muted contrast-more:border contrast-more:border-input",
         className,
       )}
       data-slot="progress-track"
@@ -83,7 +83,7 @@ export function ProgressIndicator({
 }: ProgressPrimitive.Indicator.Props): React.ReactElement {
   return (
     <ProgressPrimitive.Indicator
-      className={cn("bg-[color:var(--ole-accent-blue-ui)] transition-[width] duration-[var(--ole-motion-duration-normal)] data-indeterminate:h-full data-indeterminate:border-b-2 data-indeterminate:border-dashed data-indeterminate:border-primary data-indeterminate:bg-transparent", className)}
+      className={cn("rounded-full bg-[color:var(--ole-accent-blue-ui)] transition-[width] duration-[var(--ole-motion-duration-normal)] data-indeterminate:h-full data-indeterminate:border-b-2 data-indeterminate:border-dashed data-indeterminate:border-[color:var(--ole-accent-blue-ui)] data-indeterminate:bg-transparent", className)}
       data-slot="progress-indicator"
       {...props}
     />

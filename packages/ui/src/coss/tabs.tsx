@@ -89,7 +89,7 @@ export function TabsTab({
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "relative flex shrink-0 grow cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-base outline-none transition-[color,background-color,box-shadow] not-data-disabled:hover:bg-accent not-data-disabled:hover:text-accent-foreground not-data-disabled:active:border-[var(--ole-border-strong)] focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:text-disabled-foreground data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start not-data-disabled:data-active:font-semibold not-data-disabled:data-active:text-foreground sm:text-sm",
+        "relative flex shrink-0 grow cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-base outline-none transition-[color,background-color,box-shadow] not-data-disabled:hover:bg-accent not-data-disabled:hover:text-accent-foreground focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:text-disabled-foreground data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start not-data-disabled:data-active:font-semibold not-data-disabled:data-active:text-foreground sm:text-sm",
         "gap-1.5 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:-mx-0.5 [&_svg]:shrink-0",
         segmentedControlItemSizeClassNames[resolvedSize],
         "h-auto sm:h-auto",

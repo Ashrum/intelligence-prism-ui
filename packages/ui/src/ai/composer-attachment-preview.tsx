@@ -45,9 +45,9 @@ export function attachmentMediaKind(name: string, file?: File, explicitKind?: At
 
 type Resource = { file: File; url?: string; text?: string; failed?: boolean };
 
-export const attachmentTileClassName = "group/attachment relative isolate flex h-20 w-44 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-colors hover:border-input focus-within:border-input motion-reduce:transition-none";
-export const imageTileClassName = "group/attachment relative isolate flex size-20 shrink-0 overflow-hidden rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-muted text-card-foreground transition-colors hover:border-input focus-within:border-input motion-reduce:transition-none";
-export const audioTileClassName = "group/attachment relative isolate flex h-20 w-56 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-colors hover:border-input focus-within:border-input motion-reduce:transition-none";
+export const attachmentTileClassName = "group/attachment relative isolate flex h-20 w-44 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-[border-color,box-shadow] hover:shadow-(--ole-shadow-tooltip) focus-within:border-ring motion-reduce:transition-none";
+export const imageTileClassName = "group/attachment relative isolate flex size-20 shrink-0 overflow-hidden rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-muted text-card-foreground transition-[border-color,box-shadow] hover:shadow-(--ole-shadow-tooltip) focus-within:border-ring motion-reduce:transition-none";
+export const audioTileClassName = "group/attachment relative isolate flex h-20 w-56 max-w-full shrink-0 flex-col rounded-[calc(var(--ole-radius-lg)+var(--ole-spacing-2))] border border-border bg-card text-card-foreground transition-[border-color,box-shadow] hover:shadow-(--ole-shadow-tooltip) focus-within:border-ring motion-reduce:transition-none";
 export const attachmentTileTriggerClassName = "h-auto min-h-0 min-w-0 flex-1 justify-start rounded-[inherit] border-0 px-(--ole-spacing-8) pe-5 py-0 text-start whitespace-normal";
 
 // Adapted from Open Claude UI AttachmentCard (MIT): keep the opening of the filename and its visible extension.

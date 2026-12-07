@@ -139,7 +139,7 @@ export function FileUpload({
       />
       {dropLabel ? (
         <div role="group" aria-label={dropLabel} data-slot="file-upload-dropzone" data-dragging={(!disabled && dragging) || undefined}
-          className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-input bg-card p-4 data-dragging:border-ring data-dragging:bg-accent"
+          className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-card p-4 transition-colors hover:border-[color:var(--ole-accent-blue-ui)] contrast-more:border-input data-dragging:border-ring data-dragging:bg-accent"
           onDragOver={(event) => {
             if (!event.dataTransfer.types.includes("Files")) return;
             event.preventDefault();

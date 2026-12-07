@@ -17,7 +17,7 @@ import {
 } from "./b-stage-teaching-drafts";
 import {
   acceptTeachingSubmission, advanceTeachingConversation, busy, cancelTeachingSubmission, changeTeachingDraft, changeTeachingHistory,
-  hasTeachingContext, hasTeachingJob,
+  editQueuedTeachingSubmission, hasTeachingContext, hasTeachingJob,
   localInputOptions, newConversation, pendingLabel, resolveReference, searchMentions, sendQueuedTeachingSubmission, submitToConversation,
   teachingDraftsForStorage,
   type Conversation, type Exchange, type Pending,
@@ -559,6 +559,7 @@ export default function TeachingStage({ state }: { state: string }) {
             const now = Date.now();
             changeRoom(session, (previous) => sendQueuedTeachingSubmission(previous, id, now));
           }}
+          onEditQueuedMessage={({ id }) => changeRoom(session, (previous) => editQueuedTeachingSubmission(previous, id))}
           onRemoveQueuedMessage={({ id }) => changeRoom(session, (previous) => cancelTeachingSubmission(previous, id))}
           controls={{
             replySettings: { open: replySettingsOpen, onOpenChange: setReplySettingsOpen },

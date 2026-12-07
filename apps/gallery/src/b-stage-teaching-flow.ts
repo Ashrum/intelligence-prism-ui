@@ -343,6 +343,27 @@ export function cancelTeachingSubmission(room: Conversation, submissionId: strin
   };
 }
 
+export function editQueuedTeachingSubmission(room: Conversation, submissionId: string): Conversation {
+  const current = room.pending.find(({ intent }) => intent.identity.submissionId === submissionId);
+  if (current?.phase !== "queued") return room;
+  const { intent } = current;
+  const id = `edit-queued-${intent.identity.submissionId}`;
+  const draft = draftFromPending(current, id);
+  return {
+    ...room,
+    workspace: {
+      ...room.workspace,
+      activeDraft: id,
+      parkedDraft: room.workspace.parkedDraft ?? room.workspace.activeDraft,
+      drafts: { ...room.workspace.drafts, [id]: draft },
+      recovered: { ...room.workspace.recovered, [id]: { preset: current.preset, request: intent.options } },
+    },
+    pending: room.pending.filter((item) => item !== current),
+    receipt: { status: "failed", identity: intent.identity },
+    notice: { text: "排队消息已载入输入框，可直接编辑后发送。" },
+  };
+}
+
 export function hasTeachingJob(room: Conversation) {
   const exchange = room.exchanges.at(-1);
   const next = room.pending[0];

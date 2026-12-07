@@ -1,5 +1,6 @@
 [data-stepper-presentation="track"] {
   --stepper-marker-size: var(--ole-spacing-32);
+  --stepper-line-size: 2px;
   container: ole-stepper / inline-size;
 }
 
@@ -12,27 +13,25 @@
 }
 
 [data-stepper-presentation="track"] > ol > li {
-  --stepper-line-size: var(--ole-border-width);
   --stepper-line-inset: calc((var(--stepper-marker-size) - var(--stepper-line-size)) / 2);
   position: relative;
   min-inline-size: 0;
-}
-
-[data-stepper-presentation="track"] > ol > li[data-state="done"] {
-  --stepper-line-size: var(--ole-border-focus-ring-width);
 }
 
 [data-stepper-presentation="track"] > ol > li:not(:last-child) {
   padding-block-end: var(--ole-spacing-20);
 }
 
+/* Clean vertical connector with breathing gap around markers */
 [data-stepper-presentation="track"] > ol > li:not(:last-child)::after {
   position: absolute;
-  inset-block-start: calc(var(--stepper-marker-size) / 2);
+  inset-block-start: calc(var(--stepper-marker-size) + var(--ole-spacing-6));
   inset-inline-start: var(--stepper-line-inset);
   inline-size: var(--stepper-line-size);
-  block-size: 100%;
-  background: var(--ole-border-control);
+  block-size: calc(100% - var(--stepper-marker-size) - var(--ole-spacing-12));
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-border-subtle);
+  transition: background-color 180ms ease-out;
   pointer-events: none;
   content: "";
 }
@@ -51,27 +50,28 @@
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: var(--ole-interaction-min-hit-target);
-  padding: 0;
+  padding: var(--ole-spacing-4);
+  margin: calc(var(--ole-spacing-4) * -1);
   border: 0;
+  border-radius: var(--ole-radius-lg);
   background: transparent;
   color: var(--ole-text-primary);
   font-family: inherit;
   text-align: start;
+  transition: background-color 150ms ease-out;
 }
 
 [data-stepper-presentation="track"] button[data-slot="stepper-step"] {
-  border-radius: var(--ole-radius-md);
   cursor: pointer;
+}
+
+[data-stepper-presentation="track"] button[data-slot="stepper-step"]:hover {
+  background: var(--ole-surface-hover);
 }
 
 [data-stepper-presentation="track"] button[data-slot="stepper-step"]:focus-visible {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);
-}
-
-[data-stepper-presentation="track"] button[data-slot="stepper-step"]:hover [data-slot="stepper-label"] {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 [data-stepper-presentation="track"] [data-slot="stepper-marker"] {
@@ -80,7 +80,7 @@
   place-items: center;
   inline-size: var(--stepper-marker-size);
   block-size: var(--stepper-marker-size);
-  border: var(--ole-border-width) solid var(--ole-border-control);
+  border: 1.5px solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-pill);
   background: var(--ole-surface-layer-1);
   color: var(--ole-text-muted);
@@ -88,6 +88,7 @@
   font-size: var(--ole-typography-scale-metadata-font-size);
   font-weight: 600;
   line-height: 1;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out, box-shadow 180ms ease-out;
 }
 
 [data-stepper-presentation="track"] [data-slot="stepper-marker"] svg {
@@ -95,25 +96,41 @@
   block-size: var(--ole-spacing-16);
 }
 
-[data-stepper-presentation="track"] :is([aria-current="step"], [data-state="done"]) [data-slot="stepper-marker"] {
+/* Completed step: clean solid Smart Prism blue check */
+[data-stepper-presentation="track"] [data-state="done"] [data-slot="stepper-marker"] {
+  border-color: var(--ole-action-ai-bg);
+  background: var(--ole-action-ai-bg);
+  color: var(--ole-action-ai-fg);
+}
+
+/* Current step: prominent active indicator with soft subtle ring */
+[data-stepper-presentation="track"] [aria-current="step"] [data-slot="stepper-marker"] {
+  border-color: var(--ole-action-ai-bg);
+  background: var(--ole-action-ai-bg);
+  color: var(--ole-action-ai-fg);
+  box-shadow: 0 0 0 4px var(--ole-accent-blue-subtle-bg);
+}
+
+/* Pending step: soft info surface with blue accent */
+[data-stepper-presentation="track"] [data-state="pending"] [data-slot="stepper-marker"] {
   border-color: var(--ole-accent-blue-ui);
+  background: var(--ole-accent-blue-subtle-bg);
   color: var(--ole-accent-blue-text);
 }
 
-[data-stepper-presentation="track"] [aria-current="step"] [data-slot="stepper-marker"] {
-  border-width: calc(var(--ole-border-width) + var(--ole-border-focus-ring-width));
+/* Error step: crisp danger surface & border */
+[data-stepper-presentation="track"] [data-state="error"] [data-slot="stepper-marker"] {
+  border-color: var(--ole-feedback-danger-ui);
+  background: var(--ole-feedback-danger-subtle-bg);
+  color: var(--ole-feedback-danger-text);
+  box-shadow: 0 0 0 4px var(--ole-feedback-danger-subtle-bg);
 }
 
 [data-stepper-presentation="track"] [data-slot="stepper-current-dot"] {
-  inline-size: var(--ole-spacing-12);
-  block-size: var(--ole-spacing-12);
+  inline-size: var(--ole-spacing-8);
+  block-size: var(--ole-spacing-8);
   border-radius: var(--ole-radius-pill);
-  background: var(--ole-accent-blue-ui);
-}
-
-[data-stepper-presentation="track"] [data-state="error"] [data-slot="stepper-marker"] {
-  border-color: var(--ole-feedback-danger-ui);
-  color: var(--ole-feedback-danger-text);
+  background: currentColor;
 }
 
 [data-stepper-presentation="track"] [data-slot="stepper-copy"] {
@@ -126,9 +143,20 @@
 }
 
 [data-stepper-presentation="track"] [data-slot="stepper-label"] {
+  color: var(--ole-text-secondary);
   font-size: var(--ole-typography-scale-ui-control-font-size);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--ole-typography-scale-ui-control-line-height);
+}
+
+[data-stepper-presentation="track"] :is([aria-current="step"], [data-state="done"]) [data-slot="stepper-label"] {
+  color: var(--ole-text-primary);
+  font-weight: 600;
+}
+
+[data-stepper-presentation="track"] [data-state="error"] [data-slot="stepper-label"] {
+  color: var(--ole-feedback-danger-text);
+  font-weight: 600;
 }
 
 [data-stepper-presentation="track"] [data-slot="stepper-description"] {
@@ -156,10 +184,11 @@
     padding-block-end: 0;
   }
 
+  /* Clean horizontal connector with breathing gap on both ends of markers */
   [data-stepper-orientation="horizontal"] > ol > li:not(:last-child)::after {
-    inset-block-start: var(--stepper-line-inset);
-    inset-inline-start: 50%;
-    inline-size: 100%;
+    inset-block-start: calc(var(--ole-spacing-6) + var(--stepper-line-inset));
+    inset-inline-start: calc(50% + var(--stepper-marker-size) / 2 + var(--ole-spacing-8));
+    inline-size: calc(100% - var(--stepper-marker-size) - var(--ole-spacing-16));
     block-size: var(--stepper-line-size);
   }
 
@@ -167,7 +196,8 @@
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     gap: var(--ole-spacing-8);
-    padding-inline: var(--ole-spacing-8);
+    margin: 0;
+    padding: var(--ole-spacing-6) var(--ole-spacing-8);
     text-align: center;
   }
 
@@ -177,6 +207,14 @@
 
   [data-stepper-orientation="horizontal"] [data-slot="stepper-description"] {
     justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-stepper-presentation="track"] > ol > li:not(:last-child)::after,
+  [data-stepper-presentation="track"] [data-slot="stepper-step"],
+  [data-stepper-presentation="track"] [data-slot="stepper-marker"] {
+    transition: none;
   }
 }
 

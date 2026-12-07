@@ -68,7 +68,7 @@ export function SplitReviewPane({
         inert={mode === "secondary"} className="min-h-0 min-w-0">
         {primary}
       </ResizablePanel>
-      <ResizableHandle elementRef={handleElement} aria-label={resizeLabel} disabled={!split}
+      <ResizableHandle elementRef={handleElement} aria-label={resizeLabel} disabled={!split} withHandle
         className={cn("shrink-0 aria-[orientation=vertical]:w-(--ole-interaction-resizable-visual-width)", !split && "hidden")}
         onKeyDownCapture={(event) => {
           if (!split || !resizeKeys.has(event.key)) return;

@@ -91,7 +91,7 @@ export function ToggleGroupSeparator({
   return (
     <Separator
       className={cn(
-        "pointer-events-none relative bg-input",
+        "pointer-events-none relative bg-border",
         className,
       )}
       orientation={orientation}

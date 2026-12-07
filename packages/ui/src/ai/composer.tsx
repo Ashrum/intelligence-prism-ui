@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Square, SquareTerminal, X } from "lucide-react";
+import { ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Pencil, Square, SquareTerminal, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
@@ -116,6 +116,7 @@ export interface ComposerProps {
   /** Read-only queue for the active draft's conversation. The host owns delivery and removal. */
   queuedMessages?: readonly ComposerQueuedMessage[];
   onSendQueuedMessage?: (message: ComposerQueuedMessage) => void;
+  onEditQueuedMessage?: (message: ComposerQueuedMessage) => void;
   onRemoveQueuedMessage?: (message: ComposerQueuedMessage) => void;
   pasteAsFileThreshold?: number;
   /** Use attachment tiles above the editor and the conversation input surface. */
@@ -159,7 +160,7 @@ export function ComposerSurface({
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
   renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, appearance, maxInputHeight, onEscape, renderSubmit, submitContent, activeGeneration,
-  queuedMessages, onSendQueuedMessage, onRemoveQueuedMessage,
+  queuedMessages, onSendQueuedMessage, onEditQueuedMessage, onRemoveQueuedMessage,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
   const showInternalFeedback = submissionFeedback === "internal";
@@ -492,7 +493,8 @@ export function ComposerSurface({
 
   return <>
     {queuedMessages && queuedMessages.length > 0 && <QueueBand
-      key={`queue:${addressKey}`} messages={queuedMessages} onSend={onSendQueuedMessage} onRemove={onRemoveQueuedMessage}
+      key={`queue:${addressKey}`} messages={queuedMessages}
+      onSend={onSendQueuedMessage} onEdit={onEditQueuedMessage} onRemove={onRemoveQueuedMessage}
       disabled={Boolean(disabled || readOnly)} stopping={Boolean(activeGeneration?.stopping)}
       focusEditor={() => form.current?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus()} />}
     <CossComposer
@@ -500,7 +502,7 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out hover:not-[:where(:has(button:hover,a:hover,[role=button]:hover,label:hover))]:border-input focus-within:border-input focus-within:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
+        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[color:var(--ole-accent-blue-ui)]/50 focus-within:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
         expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
@@ -692,9 +694,10 @@ export function ComposerSurface({
   </>;
 }
 
-function QueueBand({ messages, onSend, onRemove, disabled, stopping, focusEditor }: {
+function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, focusEditor }: {
   messages: readonly ComposerQueuedMessage[];
   onSend?: (message: ComposerQueuedMessage) => void;
+  onEdit?: (message: ComposerQueuedMessage) => void;
   onRemove?: (message: ComposerQueuedMessage) => void;
   disabled: boolean;
   stopping: boolean;
@@ -704,18 +707,26 @@ function QueueBand({ messages, onSend, onRemove, disabled, stopping, focusEditor
   if (!first) return null;
 
   function row(message: ComposerQueuedMessage, preview = false) {
-    return <li key={message.id} className="flex min-h-9 min-w-0 flex-1 items-center gap-(--ole-spacing-6)">
+    return <li key={message.id} className="flex min-h-9 min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
       <span className="min-w-0 flex-1 truncate text-sm" title={message.text}>{message.text}</span>
-      {onSend && <Button type="button" size="xs" variant="ghost" disabled={disabled || stopping}
-        onClick={() => { focusEditor(); onSend(message); }}>立即发送</Button>}
-      {onRemove && <Button type="button" size="icon-xs" variant="ghost" aria-label="移除待发消息" title="移除待发消息"
-        className="text-muted-foreground" disabled={disabled} onClick={() => { focusEditor(); onRemove(message); }}>
-        <X aria-hidden="true" />
-      </Button>}
-      {preview && rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
-        render={<Button type="button" size="icon-xs" variant="ghost" />}>
-        <ChevronDown aria-hidden="true" className="in-data-panel-open:rotate-180" />
-      </CollapsibleTrigger>}
+      <div className="flex shrink-0 items-center gap-0.5">
+        {onSend && <Button type="button" size="xs" variant="ghost" disabled={disabled || stopping}
+          onClick={() => { focusEditor(); onSend(message); }}>插队发送</Button>}
+        {onEdit && <Button type="button" size="icon-xs" variant="ghost" aria-label="编辑待发消息" title="编辑"
+          className="text-muted-foreground hover:text-foreground" disabled={disabled}
+          onClick={() => { onEdit(message); focusEditor(); }}>
+          <Pencil aria-hidden="true" className="size-3.5" />
+        </Button>}
+        {onRemove && <Button type="button" size="icon-xs" variant="ghost" aria-label="删除待发消息" title="删除"
+          className="text-muted-foreground hover:text-destructive-foreground" disabled={disabled}
+          onClick={() => { focusEditor(); onRemove(message); }}>
+          <Trash2 aria-hidden="true" className="size-3.5" />
+        </Button>}
+        {preview && rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
+          render={<Button type="button" size="icon-xs" variant="ghost" />}>
+          <ChevronDown aria-hidden="true" className="in-data-panel-open:rotate-180" />
+        </CollapsibleTrigger>}
+      </div>
     </li>;
   }
 

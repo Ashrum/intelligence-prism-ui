@@ -41,7 +41,7 @@ export function Slider({
         data-slot="slider-control"
       >
         <SliderPrimitive.Track
-          className="relative grow select-none before:absolute before:rounded-full before:bg-input data-[orientation=horizontal]:h-1 data-[orientation=vertical]:h-full data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-1 data-[orientation=horizontal]:before:inset-x-0.5 data-[orientation=vertical]:before:inset-x-0 data-[orientation=horizontal]:before:inset-y-0 data-[orientation=vertical]:before:inset-y-0.5"
+          className="relative grow select-none before:absolute before:rounded-full before:bg-border data-[orientation=horizontal]:h-1 data-[orientation=vertical]:h-full data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-1 data-[orientation=horizontal]:before:inset-x-0.5 data-[orientation=vertical]:before:inset-x-0 data-[orientation=horizontal]:before:inset-y-0 data-[orientation=vertical]:before:inset-y-0.5"
           data-slot="slider-track"
         >
           <SliderPrimitive.Indicator
@@ -50,7 +50,7 @@ export function Slider({
           />
           {Array.from({ length: _values.length }, (_, index) => (
             <SliderPrimitive.Thumb
-              className="block size-5 shrink-0 select-none rounded-full border border-input bg-card outline-none transition-[box-shadow,scale] has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-ring data-dragging:scale-120 sm:size-4"
+              className="block size-5 shrink-0 select-none rounded-full border border-border bg-card shadow-(--ole-shadow-tooltip) outline-none transition-[box-shadow,scale] contrast-more:border-input has-focus-visible:ring-[length:var(--ole-border-focus-ring-width)] has-focus-visible:ring-ring data-dragging:scale-120 sm:size-4"
               data-slot="slider-thumb"
               index={index}
               getAriaLabel={getAriaLabel}

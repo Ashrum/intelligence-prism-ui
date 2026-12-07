@@ -84,7 +84,7 @@ function ComposerFrame({
       </>
     ),
     className: cn(
-      "relative flex min-h-0 min-w-0 cursor-text flex-col rounded-(--composer-radius) border border-input bg-background pb-[calc(var(--composer-padding)-1px)] text-foreground",
+      "relative flex min-h-0 min-w-0 cursor-text flex-col rounded-(--composer-radius) border border-border contrast-more:border-input bg-background pb-[calc(var(--composer-padding)-1px)] text-foreground",
       "[--composer-radius:var(--ole-radius-lg)] [--composer-max-rows:4] [--composer-padding:--spacing(2)] md:[--composer-max-rows:8]",
       "data-[composer-appearance=conversation]:[--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))]",
       "has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:border-ring has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:outline-[length:var(--ole-border-focus-ring-width)] has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:outline-ring has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:outline-offset-(--ole-border-focus-ring-offset)",

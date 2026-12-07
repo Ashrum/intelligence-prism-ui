@@ -84,7 +84,7 @@
 }
 
 .agent-evidence-draft:focus-within {
-  border-color: var(--ole-border-strong);
+  border-color: var(--ole-border-control);
 }
 
 .agent-evidence-draft:has(textarea:focus-visible) {
@@ -168,9 +168,9 @@
   min-inline-size: 0;
   align-content: start;
   gap: var(--ole-spacing-16);
-  padding: clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-24));
+  padding: clamp(var(--ole-spacing-16), 2.5vw, var(--ole-spacing-24));
   color: var(--ole-text-primary);
-  background: var(--ole-surface-layer-1);
+  background: var(--ole-surface-layer-0);
 }
 
 .agent-evidence-specimen[data-evidence-mode="secondary"] .agent-evidence-surface {
@@ -181,6 +181,8 @@
 .agent-evidence-surface-header {
   justify-content: space-between;
   gap: var(--ole-spacing-8);
+  padding-block-end: var(--ole-spacing-12);
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
 }
 
 .agent-evidence-document {
@@ -195,25 +197,33 @@
   block-size: var(--ole-spacing-32);
   place-items: center;
   border-radius: var(--ole-radius-lg);
-  color: var(--ole-text-secondary);
-  background: var(--ole-surface-layer-2);
+  color: var(--ole-accent-blue-text);
+  background: var(--ole-accent-blue-subtle-bg);
 }
 
 .agent-evidence-pagination {
-  margin-block: var(--ole-spacing-16);
+  margin-block: var(--ole-spacing-12) var(--ole-spacing-16);
 }
 
 .agent-evidence-page {
   display: grid;
   gap: var(--ole-spacing-12);
-  min-block-size: 10rem;
-  padding: clamp(var(--ole-spacing-16), 3vw, var(--ole-spacing-24));
+  min-block-size: 11rem;
+  padding: clamp(var(--ole-spacing-16), 2.5vw, var(--ole-spacing-24));
   border: var(--ole-border-width) solid var(--ole-border-subtle);
-  border-radius: var(--agent-evidence-radius);
+  border-radius: var(--ole-radius-floating);
   color: var(--ole-text-primary);
-  background: var(--ole-surface-layer-0);
+  background: var(--ole-surface-layer-1);
+  box-shadow: var(--ole-shadow-tooltip);
   align-content: start;
   overflow-wrap: anywhere;
+}
+
+.agent-evidence-page blockquote {
+  margin: 0;
+  padding-inline-start: var(--ole-spacing-12);
+  border-inline-start: 2px solid var(--ole-accent-blue-ui);
+  color: var(--ole-text-secondary);
 }
 
 .agent-evidence-page[hidden] { display: none; }

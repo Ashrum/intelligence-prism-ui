@@ -49,7 +49,7 @@ export function MeterTrack({
 }: MeterPrimitive.Track.Props & { pattern?: "solid" | "hatch" }): React.ReactElement {
   return (
     <MeterPrimitive.Track
-      className={cn("block h-2 w-full overflow-hidden bg-input",
+      className={cn("block h-2 w-full overflow-hidden rounded-full bg-muted contrast-more:border contrast-more:border-input",
         pattern === "hatch" && "prism-meter-hatch-track bg-card text-muted-foreground", className)}
       data-slot="meter-track"
       {...props}
