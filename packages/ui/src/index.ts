@@ -30,7 +30,18 @@ export * from "./coss/number-field.js";
 export * from "./coss/pagination.js";
 export * from "./coss/popover.js";
 export * from "./coss/preview-card.js";
-export * from "./coss/progress.js";
+export {
+  Progress,
+  ProgressDotTrack,
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressPrimitive,
+  ProgressTrack,
+  ProgressValue,
+  type ProgressDotTrackMode,
+  type ProgressDotTrackProps,
+  type ProgressDotTrackTone,
+} from "./coss/progress.js";
 export * from "./coss/radio-group.js";
 export * from "./coss/scroll-area.js";
 export * from "./coss/select.js";

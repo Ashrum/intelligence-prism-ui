@@ -2,18 +2,23 @@ import {
   Button,
   Card,
   Progress,
+  ProgressDotTrack,
   ProgressIndicator,
   ProgressLabel,
   ProgressTrack,
   ProgressValue,
+  ToggleGroup,
+  ToggleGroupItem,
+  type ProgressDotTrackTone,
 } from "@ole/ui";
-import { useState } from "react";
+import { Zap } from "lucide-react";
+import { useEffect, useState } from "react";
 
 const totalPapers = 24;
 const initialCompleted = 16;
 const progressLabel = "答卷批阅进度";
 
-export default function ProgressSpecimen({ state }: { state: string }) {
+function GradingProgress({ state }: { state: string }) {
   const preset = state === "percent" || state === "count" ? state : "basic";
   const [completed, setCompleted] = useState(initialCompleted);
   const isComplete = completed === totalPapers;
@@ -76,4 +81,130 @@ export default function ProgressSpecimen({ state }: { state: string }) {
       </div>
     </Card>
   );
+}
+
+const dotCardClass = "mx-auto w-full min-w-0 max-w-lg gap-4 rounded-(--ole-radius-floating) border-border bg-card p-4 shadow-xs sm:p-5";
+
+const syncTones = [
+  { value: "accent", label: "默认" },
+  { value: "success", label: "成功" },
+  { value: "warning", label: "警示" },
+] as const;
+
+function DotProgress() {
+  const [value, setValue] = useState(96);
+  const [tone, setTone] = useState<ProgressDotTrackTone>("success");
+  const complete = value === 100;
+  const detail = complete ? "同步完成" : value === 0 ? "等待同步" : `预计 ${(100 - value) * 6} 秒完成`;
+
+  return (
+    <Card
+      aria-label="模型权重同步演示"
+      data-stage-specimen=""
+      data-progress-specimen="dot-progress"
+      className={dotCardClass}
+      render={<section />}
+    >
+      <Progress locale="zh-CN" value={value} className="gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ProgressLabel className="flex items-center gap-2">
+            <Zap aria-hidden="true" className="size-4 text-[color:var(--ole-feedback-success-ui)]" />
+            模型权重同步
+          </ProgressLabel>
+          <ProgressValue className="font-semibold" />
+        </div>
+        <ProgressDotTrack columns={32} mode="progress" tone={tone} />
+      </Progress>
+      <p className="text-ui-meta text-muted-foreground">{detail} · 本地推理节点</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3">
+        <div className="flex flex-wrap gap-1">
+          <Button variant="outline" size="sm" aria-disabled={complete || undefined}
+            onClick={complete ? undefined : () => setValue((current) => Math.min(100, current + 12))}>
+            +12%
+          </Button>
+          <Button variant="outline" size="sm" aria-disabled={complete || undefined}
+            onClick={complete ? undefined : () => setValue(100)}>
+            满载 100%
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setValue(0)}>重置</Button>
+        </div>
+        <ToggleGroup aria-label="进度色调" variant="segmented" size="sm" value={[tone]}
+          onValueChange={([next]) => {
+            const selected = syncTones.find(({ value }) => value === next);
+            if (selected) setTone(selected.value);
+          }}>
+          {syncTones.map(({ value, label }) => (
+            <ToggleGroupItem key={value} value={value}>{label}</ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+    </Card>
+  );
+}
+
+const nodeLabels = ["华东教研节点", "华南同步节点", "校内扫描网关"];
+const latencySamples = [[38, 92, 214], [44, 128, 196]] as const;
+const maxLatency = 250;
+
+function latencyTone(latency: number): ProgressDotTrackTone {
+  if (latency >= 180) return "error";
+  return latency >= 120 ? "warning" : "success";
+}
+
+function DotScan() {
+  const [sample, setSample] = useState(0);
+  const [scanning, setScanning] = useState(false);
+  const latencies = latencySamples[sample]!;
+
+  useEffect(() => {
+    if (!scanning) return;
+    const timer = window.setTimeout(() => {
+      setSample((current) => (current + 1) % latencySamples.length);
+      setScanning(false);
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [scanning]);
+
+  return (
+    <Card
+      aria-label="节点延迟演示"
+      data-stage-specimen=""
+      data-progress-specimen="dot-scan"
+      className={`${dotCardClass} @container`}
+      render={<section />}
+    >
+      <div className="divide-y divide-border">
+        {latencies.map((latency, index) => (
+          <Progress
+            key={nodeLabels[index]}
+            locale="zh-CN"
+            max={maxLatency}
+            value={scanning ? null : latency}
+            getAriaValueText={() => scanning ? "测速中" : `${latency} ms`}
+            className="grid grid-cols-[minmax(0,6em)_minmax(0,1fr)_3.75rem] items-center gap-2 py-2 first:pt-0 last:pb-0 sm:gap-3 @max-[224px]:grid-cols-[minmax(0,1fr)_3.75rem]"
+          >
+            <ProgressLabel className="text-ui-action">{nodeLabels[index]}</ProgressLabel>
+            <ProgressDotTrack className="@max-[224px]:col-span-2 @max-[224px]:row-start-2"
+              columns={18} mode="scan-progress" tone={latencyTone(latency)} scanning={scanning} />
+            <ProgressValue className="text-right text-muted-foreground @max-[224px]:col-start-2 @max-[224px]:row-start-1">
+              {() => scanning ? "—" : `${latency} ms`}
+            </ProgressValue>
+          </Progress>
+        ))}
+      </div>
+      <Button variant="outline" size="sm" className="self-center rounded-full" aria-disabled={scanning || undefined}
+        onClick={scanning ? undefined : () => setScanning(true)}>
+        重新测速
+      </Button>
+      <p role="status" className="sr-only">
+        {scanning ? "正在重新测速" : nodeLabels.map((label, index) => `${label} ${latencies[index]} ms`).join("，")}
+      </p>
+    </Card>
+  );
+}
+
+export default function ProgressSpecimen({ state }: { state: string }) {
+  if (state === "dot-progress") return <DotProgress />;
+  if (state === "dot-scan") return <DotScan />;
+  return <GradingProgress state={state} />;
 }

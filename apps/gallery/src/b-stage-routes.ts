@@ -62,7 +62,7 @@ export const stageStates = {
   accordion: { single: "单项展开", multiple: "多项对照", review: "定位待补充项" },
   breadcrumbs: { path: "资源路径", collapsed: "折叠层级", siblings: "同级切换" },
   "tag-mentions": { compose: "连续提及", multiple: "多人草稿", empty: "无匹配" },
-  progress: { basic: "基础进度", percent: "百分比", count: "已完成份数" },
+  progress: { basic: "基础进度", percent: "百分比", count: "已完成份数", "dot-progress": "点阵进度", "dot-scan": "点阵扫描" },
   "checkbox-group": { basic: "班级多选", disabled: "锁定班级", parent: "年级全选" },
   group: { horizontal: "试卷翻页", "zoom-bar": "卷面缩放条", image: "图片缩放", handout: "讲义适宽", vertical: "纵向缩放", suffix: "缩放输入" },
   toolbar: { review: "批阅工具", image: "课堂图片", document: "文档预览", unavailable: "暂无标注" },
