@@ -142,7 +142,7 @@ function GradingL2Preview({ selected, onSelect, inSheet = false }: {
         {gradingStatuses.map(({ id, label, icon: Icon }) => {
           const count = id === "all" ? exams.length : exams.filter(({ status }) => status.id === id).length;
           return (
-            <WorkbenchNavRailItem key={id} value={id} label={label} isActive={selected === id}
+            <WorkbenchNavRailItem key={id} value={id} label={label}
               icon={<Icon aria-hidden="true" />} count={count} tone={id === "mine" && count > 0 ? "reminder" : "neutral"} />
           );
         })}

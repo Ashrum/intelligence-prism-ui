@@ -60,13 +60,20 @@ export function WorkbenchNavRailItem({
 }: WorkbenchNavRailItemProps) {
   const countId = useId();
   const hasCount = count !== undefined;
+  const activeLink = value === undefined && isActive;
   const describedBy = [descriptionIds, hasCount ? countId : undefined].filter(Boolean).join(" ");
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuSubButton isActive={isActive} aria-current={isActive && value === undefined ? "page" : undefined}
+      <SidebarMenuSubButton isActive={activeLink} aria-current={activeLink ? "page" : undefined}
         aria-label={label} aria-describedby={describedBy || undefined}
-        className={cn("w-full min-h-(--ole-control-height-lg)", className)}
+        className={cn(
+          "relative w-full min-h-(--ole-control-height-lg) before:pointer-events-none before:absolute before:inset-s-0 before:inset-y-2 before:w-0.5 before:rounded-full",
+          "[&:is([aria-pressed=true],[data-pressed],[aria-current]:not([aria-current=false]),[data-active=true])]:bg-sidebar-accent [&:is([aria-pressed=true],[data-pressed],[aria-current]:not([aria-current=false]),[data-active=true])]:font-medium [&:is([aria-pressed=true],[data-pressed],[aria-current]:not([aria-current=false]),[data-active=true])]:before:bg-foreground",
+          "forced-colors:before:forced-color-adjust-none forced-colors:[&:is([aria-pressed=true],[data-pressed],[aria-current]:not([aria-current=false]),[data-active=true])]:before:bg-[Highlight]",
+          "forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:-outline-offset-2 forced-colors:focus-visible:outline-[Highlight]",
+          className,
+        )}
         {...props} render={value === undefined ? render : <TogglePrimitive value={value} />}>
         {icon}
         <span className="min-w-0 truncate">{label}</span>

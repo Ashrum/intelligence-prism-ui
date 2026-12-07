@@ -1,7 +1,8 @@
 "use client";
 
+import { useRender } from "@base-ui/react/use-render";
 import { Bell, BellDot, BellRing, Search } from "lucide-react";
-import { useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { cloneElement, useSyncExternalStore, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Avatar, AvatarFallback, AvatarImage } from "../coss/avatar.js";
 import { Button } from "../coss/button.js";
@@ -10,6 +11,7 @@ import { Kbd } from "../coss/kbd.js";
 import { Menu, MenuPopup, MenuTrigger } from "../coss/menu.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
 import { Tabs, TabsList, TabsTab, type TabsVariant } from "../coss/tabs.js";
+import { tabsIndicatorClassNames, tabsListClassName, tabsRootClassName, tabsTabClassName } from "../coss/tabs-styles.js";
 
 type NavTabProps = ComponentProps<typeof TabsTab>;
 
@@ -22,6 +24,8 @@ export interface WorkbenchNavTabItem {
   /** Render a router link. Forward the provided props and ref to its anchor. */
   render?: NavTabProps["render"];
   onClick?: NavTabProps["onClick"];
+  /** ID of the panel controlled by a button tab. */
+  controlsId?: string;
 }
 
 export interface WorkbenchNavTabsProps {
@@ -35,6 +39,53 @@ export interface WorkbenchNavTabsProps {
   onValueChange?: ComponentProps<typeof Tabs>["onValueChange"];
 }
 
+function WorkbenchRouteTab({ item, active, orientation, variant }: {
+  item: WorkbenchNavTabItem;
+  active: boolean;
+  orientation: NonNullable<WorkbenchNavTabsProps["orientation"]>;
+  variant: TabsVariant;
+}) {
+  const { href, render, onClick, icon, label, reminder } = item;
+  const isLink = href !== undefined || render !== undefined;
+  const tab = useRender({
+    defaultTagName: isLink ? "a" : "button",
+    render,
+    state: { active, orientation, disabled: false, tabActivationDirection: "none" as const },
+    props: {
+      href,
+      type: isLink ? undefined : "button",
+      onClick,
+      "aria-current": active ? "page" : undefined,
+      "data-size": "sm",
+      "data-slot": "tabs-tab",
+      className: tabsTabClassName("sm"),
+      children: (
+        <>
+          {icon}
+          {label}
+          {reminder}
+        </>
+      ),
+    },
+  }) as ReactElement<{ children?: ReactNode }>;
+
+  if (!active) return tab;
+
+  // Position the underline at the same list edge as the TabsList indicator.
+  const indicatorPosition = variant === "default"
+    ? "-inset-px"
+    : orientation === "vertical"
+      ? "-inset-y-px -left-[calc(--spacing(1)+2px)] w-0.5"
+      : "-inset-x-px -bottom-[calc(--spacing(1)+2px)] h-0.5";
+
+  // Append the indicator after the render slot has resolved its children.
+  return cloneElement(tab, undefined, <>
+    {tab.props.children}
+    <span aria-hidden="true" data-slot="tab-indicator"
+      className={cn("pointer-events-none absolute", tabsIndicatorClassNames[variant], indicatorPosition)} />
+  </>);
+}
+
 export function WorkbenchNavTabs({
   "aria-label": label,
   items,
@@ -45,28 +96,35 @@ export function WorkbenchNavTabs({
   onValueChange,
 }: WorkbenchNavTabsProps) {
   const hasLinks = items.some(({ href, render }) => href !== undefined || render !== undefined);
-  return (
-    <Tabs render={<nav aria-label={label} />} data-slot="workbench-nav-tabs"
-      value={value} orientation={orientation} className={className}
-      onValueChange={hasLinks ? undefined : onValueChange}>
-      <TabsList variant={variant} size="sm" data-variant={variant}
-        className={orientation === "vertical" ? "w-full items-stretch" : undefined}
-        {...(hasLinks ? { role: "presentation", "aria-orientation": undefined } : {})}>
-        {items.map(({ value: itemValue, label, icon, reminder, href, render, onClick }) => {
-          const isLink = href !== undefined || render !== undefined;
-          const link = render ?? (isLink ? <a /> : undefined);
+  const listWidth = orientation === "vertical" ? "w-full items-stretch" : undefined;
 
-          return (
-            <TabsTab key={itemValue} value={itemValue} onClick={onClick}
-              nativeButton={!isLink} render={link} {...(href === undefined ? {} : { href })}
-              aria-current={itemValue === value ? "page" : undefined}
-              {...(hasLinks ? { role: isLink ? "link" : "button", "aria-selected": undefined, tabIndex: 0 } : {})}>
-              {icon}
-              {label}
-              {reminder}
-            </TabsTab>
-          );
-        })}
+  if (hasLinks) {
+    return (
+      <nav aria-label={label} data-slot="workbench-nav-tabs" data-orientation={orientation}
+        className={cn(tabsRootClassName, className)}>
+        <div data-slot="tabs-list" data-size="sm" data-variant={variant} data-orientation={orientation}
+          className={tabsListClassName(variant, listWidth)}>
+          {items.map((item) => (
+            <WorkbenchRouteTab key={item.value} item={item} active={item.value === value}
+              orientation={orientation} variant={variant} />
+          ))}
+        </div>
+      </nav>
+    );
+  }
+
+  return (
+    <Tabs data-slot="workbench-nav-tabs" value={value} orientation={orientation}
+      className={className} onValueChange={onValueChange}>
+      <TabsList aria-label={label} variant={variant} size="sm" data-variant={variant} className={listWidth}>
+        {items.map(({ value: itemValue, label, icon, reminder, onClick, controlsId }) => (
+          <TabsTab key={itemValue} value={itemValue} onClick={onClick}
+            {...(controlsId === undefined ? {} : { "aria-controls": controlsId })}>
+            {icon}
+            {label}
+            {reminder}
+          </TabsTab>
+        ))}
       </TabsList>
     </Tabs>
   );
@@ -79,7 +137,8 @@ const subscribeToShortcut = () => () => {};
 const getControlShortcut = () => "Ctrl K";
 const getPlatformShortcut = () => /Mac|iPad|iPhone/i.test(navigator.platform) ? "⌘ K" : getControlShortcut();
 
-export interface WorkbenchSearchTriggerProps extends Omit<ComponentProps<typeof CommandDialogTrigger>, "children" | "render"> {
+export interface WorkbenchSearchTriggerProps extends Omit<ComponentProps<typeof CommandDialogTrigger>, "children" | "render" | "className"> {
+  className?: string;
   label?: string;
   /** Auto responds to the viewport and an optional CSS container named workbench-topbar. */
   compact?: boolean | "auto";
@@ -112,7 +171,7 @@ export interface WorkbenchSearchDialogProps extends Omit<ComponentProps<typeof C
   title: string;
   description?: string;
   content: ReactNode;
-  popupProps?: Omit<ComponentProps<typeof CommandDialogPopup>, "children">;
+  popupProps?: Omit<ComponentProps<typeof CommandDialogPopup>, "children" | "className"> & { className?: string };
 }
 
 /** Place WorkbenchSearchTrigger in children and the search commands in content. */
@@ -144,26 +203,38 @@ const notificationStates = {
 
 export type WorkbenchNotificationState = keyof typeof notificationStates;
 
+type NotificationTriggerProps = Omit<ComponentProps<typeof PopoverTrigger>, "children" | "render" | "ref" | "nativeButton" | "className"> & {
+  className?: string;
+  isActive?: boolean;
+  [attribute: `data-${string}`]: string | number | boolean | undefined;
+};
+
 export interface WorkbenchNotificationMenuProps extends Omit<ComponentProps<typeof Popover>, "children"> {
   children?: ReactNode;
   "aria-label"?: string;
   state?: WorkbenchNotificationState;
-  popupProps?: Omit<ComponentProps<typeof PopoverPopup>, "children">;
+  triggerRef?: Ref<HTMLButtonElement>;
+  triggerProps?: NotificationTriggerProps;
+  popupProps?: Omit<ComponentProps<typeof PopoverPopup>, "children" | "className"> & { className?: string };
 }
 
 export function WorkbenchNotificationMenu({
   "aria-label": label,
   state = "idle",
+  triggerRef,
+  triggerProps,
   popupProps,
   children,
   ...props
 }: WorkbenchNotificationMenuProps) {
   const { icon: Icon, label: defaultLabel } = notificationStates[state];
+  const { isActive, ...buttonProps } = triggerProps ?? {};
 
   return (
     <Popover modal={false} {...props}>
-      <PopoverTrigger aria-label={label ?? defaultLabel} data-slot="workbench-notification-menu"
-        data-state={state} render={<Button variant="ghost" size="icon-sm" />}>
+      <PopoverTrigger aria-label={label ?? defaultLabel} data-state={state} data-active={isActive || undefined}
+        {...buttonProps} ref={triggerRef} data-slot="workbench-notification-menu"
+        render={<Button variant="ghost" size="icon-sm" className="data-[active=true]:bg-accent" />}>
         <Icon aria-hidden="true" className={cn(
           state === "unread" && "[&_circle]:fill-(--ole-accent-magenta-ui) [&_circle]:stroke-(--ole-accent-magenta-ui)",
           state === "active" && "text-(--ole-accent-magenta-ui)",
