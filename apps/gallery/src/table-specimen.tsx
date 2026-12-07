@@ -75,7 +75,7 @@ export default function TableSpecimen({ state }: { state: string }) {
   return (
     <section aria-labelledby={headingId} data-stage-specimen="" data-visual-scope="component"
       data-table-specimen={preset}
-      className="mx-auto w-full min-w-0 max-w-2xl overflow-hidden rounded-(--ole-radius-floating) border border-border bg-card text-card-foreground">
+      className="mx-auto w-full min-w-0 max-w-2xl overflow-hidden rounded-(--ole-radius-floating) border border-border bg-card text-card-foreground shadow-(--ole-shadow-tooltip)">
       <header className="flex min-h-16 flex-wrap items-start justify-between gap-x-4 gap-y-1 px-3 py-2.5 sm:items-center sm:px-4">
         <div>
           <h3 id={headingId} className="text-ui-title font-semibold">{title}</h3>
@@ -98,7 +98,7 @@ export default function TableSpecimen({ state }: { state: string }) {
         </TableHeader>
         <TableBody>
           {rows.map((row) => (
-            <TableRow key={row.label} className="border-border">
+            <TableRow key={row.label} className="border-border transition-colors hover:bg-muted/40">
               <TableHead scope="row" className="h-auto whitespace-normal px-3 py-2 leading-tight text-foreground sm:px-4">
                 <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <span>{row.label}</span>

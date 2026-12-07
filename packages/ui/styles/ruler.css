@@ -38,7 +38,7 @@
   position: absolute;
   box-sizing: border-box;
   display: none;
-  background-color: var(--ole-ruler-track-bg);
+  background-color: transparent;
 }
 
 .prism-ruler-origin {
@@ -387,7 +387,7 @@
   position: absolute;
   overflow: hidden;
   pointer-events: none;
-  background-color: var(--ole-ruler-track-bg);
+  background-color: transparent;
   color: var(--ole-ruler-label);
   font: var(--ole-typography-scale-metadata-font-size) / 1 var(--ole-typography-font-family-mono);
   font-variant-numeric: tabular-nums;

@@ -35,7 +35,7 @@ const classes = { class2: "初二（2）班", class3: "初二（3）班" };
 const basketId = "gallery-agent-question-basket";
 const levelColor = { 基础: "var(--ole-chart-categorical-series-1)", 巩固: "var(--ole-chart-categorical-series-2)" };
 const keyboardOutline = "focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const neutralAction = cn(keyboardOutline, "hover:border-border focus:not-focus-visible:border-(--ole-border-strong)");
+const neutralAction = cn(keyboardOutline, "hover:border-border focus:not-focus-visible:border-border");
 
 function QuestionContent({ question }: { question: Question }) {
   return <div className="grid gap-2 text-ui-body">
@@ -161,7 +161,7 @@ function QuestionBasketConversation({ preset }: { preset: BasketPreset }) {
         <SplitReviewPane mode={detail ? "secondary" : "primary"}
           primary={<div className="grid min-w-0 gap-3 p-1 @lg:grid-cols-2">
             {questions.map((question) => <article key={question.id} aria-labelledby={`${titleId}-${question.id}`}
-              className="flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-4 text-foreground focus-within:border-(--ole-border-strong)">
+              className="flex min-w-0 flex-col gap-3 rounded-[14px] border border-border bg-card p-4 text-foreground shadow-(--ole-shadow-tooltip) focus-within:border-ring/40">
               <header className="grid gap-1.5">
                 <h3 id={`${titleId}-${question.id}`} className="text-ui-body font-semibold">{question.title}</h3>
                 <div className="flex flex-wrap items-center gap-2">

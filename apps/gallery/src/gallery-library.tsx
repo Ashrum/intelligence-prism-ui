@@ -421,10 +421,10 @@ function SliderMiniature() {
     <div className="flex items-center justify-between text-ui-meta">
       <span className="font-medium">分数区间</span><span className="tabular-nums">45–80 分</span>
     </div>
-    <div className="relative my-1 h-1 rounded-full bg-input">
+    <div className="relative my-1 h-1 rounded-full bg-muted">
       <span className="absolute inset-y-0 left-[45%] right-[20%] rounded-full bg-primary">
-        <span className="absolute start-0 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-input bg-card" />
-        <span className="absolute end-0 top-1/2 size-3 translate-x-1/2 -translate-y-1/2 rounded-full border border-input bg-card" />
+        <span className="absolute start-0 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-card" />
+        <span className="absolute end-0 top-1/2 size-3 translate-x-1/2 -translate-y-1/2 rounded-full border border-border bg-card" />
       </span>
     </div>
   </Card>;

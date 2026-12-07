@@ -30,7 +30,7 @@ function renderPaperRows(first: number, last: number, busy: boolean) {
       </TableHeader>
       <TableBody>
         {papers.slice(first - 1, last).map(({ name, questions }) => (
-          <TableRow key={name} className="border-border">
+          <TableRow key={name} className="border-border transition-colors hover:bg-muted/40">
             <TableCell className="wrap-anywhere whitespace-normal py-2">{name}</TableCell>
             <TableCell className="py-2 text-right text-muted-foreground tabular-nums">{questions}</TableCell>
           </TableRow>
@@ -44,7 +44,7 @@ export default function PaginationSpecimen({ state }: { state: string }) {
   const preset = state === "compact" || state === "range" || state === "recovery" ? state : "numbered";
   return (
     <section aria-label="试卷库翻页示例" data-stage-specimen="" data-pagination-specimen={preset}
-      className="mx-auto grid w-full min-w-0 max-w-xl gap-3 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground">
+      className="mx-auto grid w-full min-w-0 max-w-xl gap-3 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground shadow-(--ole-shadow-tooltip)">
       <h3 className="text-ui-action font-semibold">试卷库</h3>
       <PaginationStage key={preset} specimen={{
         preset: preset === "recovery" ? undefined : preset,
