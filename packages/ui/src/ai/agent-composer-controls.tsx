@@ -55,7 +55,7 @@ export type AgentComposerTool = AgentComposerSource;
 
 export type AgentComposerVoiceControl =
   | { state: "idle"; label: string; onStart: () => void }
-  | { state: "recording"; label: string; cancelLabel?: string; onStop: () => void; onCancel: () => void }
+  | { state: "recording"; label: string; cancelLabel?: string; onStop: () => void; onCancel?: () => void }
   | { state: "processing"; label: string; cancelLabel?: string; onCancel?: () => void };
 
 export interface AgentComposerControls {
@@ -215,17 +215,17 @@ function Usage({ used, limit, unit, label = "上下文用量" }: NonNullable<Age
 
 function VoiceActions({ voice, disabled }: { voice: AgentComposerVoiceControl; disabled: boolean }) {
   const VoiceIcon = voice.state === "idle" ? Mic : voice.state === "recording" ? Square : Spinner;
-  const action = voice.state === "idle" ? voice.onStart : voice.state === "recording" ? voice.onStop : undefined;
-  const cancel = voice.state === "idle" ? undefined : voice.onCancel;
+  const action = voice.state === "idle" ? voice.onStart
+    : voice.state === "recording" ? voice.onStop : voice.onCancel;
   return <div className="flex min-w-0 max-w-full flex-wrap items-center gap-(--ole-spacing-4)">
-    <Button type="button" variant={voice.state === "recording" ? "secondary" : "ghost"} size="icon-sm"
+    <Button type="button" variant={voice.state === "recording" ? "magenta" : "ghost"} size="icon-sm"
       aria-label={voice.label} title={voice.label}
-      disabled={voice.state === "idle" && disabled} aria-disabled={voice.state === "processing" || undefined} onClick={action}>
+      disabled={voice.state === "idle" && disabled}
+      aria-disabled={(voice.state === "processing" && !action) || undefined}
+      onClick={action}>
       <VoiceIcon aria-hidden="true" />
     </Button>
     {voice.state === "processing" && <span className="sr-only" role="status">{voice.label}</span>}
-    {voice.state !== "idle" && cancel && <Button type="button" variant="ghost" size="icon-sm"
-      aria-label={voice.cancelLabel ?? "取消语音"} onClick={cancel}><X aria-hidden="true" /></Button>}
   </div>;
 }
 

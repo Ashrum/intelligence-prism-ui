@@ -41,12 +41,23 @@ export function AiStateChip({ tone = "neutral", ...props }: AiStateChipProps) {
   return <Badge data-slot="ai-state-chip" variant={toneVariants[tone]} {...props} />;
 }
 
+export type MessageUserBubbleTone = "magenta" | "blue" | "lime" | "neutral";
+
+const userBubbleToneClasses: Record<MessageUserBubbleTone, string> = {
+  magenta: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-magenta-subtle-bg))]",
+  blue: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-blue-subtle-bg))]",
+  lime: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-lime-subtle-bg))]",
+  neutral: "bg-[var(--agent-user-bubble-bg,var(--ole-surface-layer-2))]",
+};
+
 // Message row and slots adapted from shadcn Base Message (MIT).
 export interface MessageProps extends ComponentProps<"article"> {
   align?: "start" | "end";
   author?: ReactNode;
   avatar?: ReactNode;
   variant?: "default" | "conversation";
+  /** Customizable user bubble tone for conversation messages (defaults to OLE Smart Prism magenta). */
+  userBubbleTone?: MessageUserBubbleTone;
   /** Conversation messages hide author and avatar by default. */
   showHeader?: boolean;
   status?: ReactNode;
@@ -65,12 +76,13 @@ export function Message(props: MessageProps) {
 
 export function MessageFrame({
   align = "start", author, avatar, status, attachments, footer, messageActions, children, className,
-  variant = "default", showHeader = variant === "default", ...props
+  variant = "default", userBubbleTone = "magenta", showHeader = variant === "default", ...props
 }: MessageFrameProps) {
   const conversation = variant === "conversation";
   const hasActions = messageActions != null && typeof messageActions !== "boolean";
   return (
-    <article data-slot="ai-message" data-align={align} data-variant={conversation ? variant : undefined} className={cn(
+    <article data-slot="ai-message" data-align={align} data-variant={conversation ? variant : undefined}
+      data-user-bubble-tone={conversation && align === "end" ? userBubbleTone : undefined} className={cn(
       "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
       conversation && "w-full",
       className,
@@ -85,7 +97,7 @@ export function MessageFrame({
           "min-w-0 wrap-anywhere",
           conversation
             ? align === "end"
-              ? "max-w-[82%] rounded-[14px] bg-muted px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap text-foreground"
+              ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap text-foreground", userBubbleToneClasses[userBubbleTone])
               : "max-w-full text-[14px] leading-[22px] text-foreground"
             : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
         )}>

@@ -26,7 +26,7 @@ export {
   AiStateChip, CodeBlock, Confirmation, ConfirmationFrame, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,
   type AiStateChipProps, type AiStateTone, type AiStatusAppearance, type CodeBlockProps, type ConfirmationDecision,
   type ConfirmationFrameProps, type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageFrameProps, type MessageProps,
-  type ReasoningProps, type ToolProps, type TraceProps,
+  type MessageUserBubbleTone, type ReasoningProps, type ToolProps, type TraceProps,
 } from "./presentation.js";
 export { AiTaskStateChip, type AiTaskStateChipState, type AiTaskStateChipProps } from "./task-state-chip.js";
 export { AiMotionMatrix, type AiMotionMatrixProps } from "./primitives/ai-motion-matrix.js";
