@@ -88,6 +88,9 @@ const scenes = {
   "prism-colors": lazy(() => import("./prism-colors-specimen")),
   ruler: lazy(() => import("./ruler-specimen")),
   stepper: lazy(() => import("./stepper-specimen")),
+  "chart-kpi-strip": lazy(() => import("./chart-kpi-strip-specimen")),
+  "chart-trend": lazy(() => import("./chart-trend-specimen")),
+  "chart-distribution": lazy(() => import("./chart-distribution-specimen")),
 };
 const originalExamples: Partial<Record<StageId, ComponentType>> = {
   "resizable-panels": lazy(async () => ({ default: (await import("./wave-two-demos")).ResizablePanelsStage })),

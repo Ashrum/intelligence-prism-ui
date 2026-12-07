@@ -74,6 +74,9 @@ export const stageStates = {
   "prism-colors": { light: "浅色", dark: "深色", paper: "局部纸面" },
   ruler: { compare: "工作台", list: "一级列表", detail: "二级详情" },
   stepper: { horizontal: "横向", vertical: "纵向", revisit: "回访", pending: "等待校验", error: "校验失败" },
+  "chart-kpi-strip": { overview: "四卡总览", compact: "双列紧凑", loading: "骨架加载" },
+  "chart-trend": { ready: "趋势对比", loading: "加载态", empty: "空数据", error: "失败重试" },
+  "chart-distribution": { histogram: "分数段分布", stacked: "分层占比", diverging: "正负差值", loading: "加载态" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

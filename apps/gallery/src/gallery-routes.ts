@@ -64,6 +64,9 @@ const addedAssets: LockedAsset[] = [
   { id: "student-scan", group: "questions-and-work-surface" },
   { id: "grading-monitor", group: "questions-and-work-surface" },
   { id: "teaching-image", group: "questions-and-work-surface" },
+  { id: "chart-kpi-strip", group: "data-and-layout" },
+  { id: "chart-trend", group: "data-and-layout" },
+  { id: "chart-distribution", group: "data-and-layout" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],

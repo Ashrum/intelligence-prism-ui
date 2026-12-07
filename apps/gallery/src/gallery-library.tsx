@@ -12,7 +12,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, Circle, CircleDot, FileImage, Grip, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
+import { Activity, BarChart3, Bell, Circle, CircleDot, FileImage, Grip, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, TrendingUp, Wrench } from "lucide-react";
 import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
@@ -605,6 +605,63 @@ function MotionMatrixMiniature() {
   </div>;
 }
 
+function ChartKpiMiniature() {
+  return <div className="grid w-full max-w-60 grid-cols-2 gap-1.5 text-left" aria-hidden="true">
+    <Card className="gap-1 border-border p-2">
+      <span className="text-[10px] text-muted-foreground">班级均分</span>
+      <span className="text-sm font-semibold tabular-nums">86.4</span>
+      <svg viewBox="0 0 60 16" className="h-3.5 w-full">
+        <path d="M 2 13 C 16 11, 28 8, 40 9 C 48 9, 54 4, 58 3" fill="none" stroke="var(--ole-chart-categorical-series-1)" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    </Card>
+    <Card className="gap-1 border-border p-2">
+      <span className="text-[10px] text-muted-foreground">错因补回</span>
+      <span className="text-sm font-semibold tabular-nums">84.2%</span>
+      <svg viewBox="0 0 60 16" className="h-3.5 w-full">
+        {[6, 8, 10, 11, 12, 15].map((h, i) => (
+          <rect key={i} x={i * 10 + 1} y={16 - h} width="6" height={h} rx="1.5" fill="var(--ole-chart-categorical-series-3)" fillOpacity={i === 5 ? 1 : 0.4} />
+        ))}
+      </svg>
+    </Card>
+  </div>;
+}
+
+function ChartTrendMiniature() {
+  return <Card className="w-full max-w-60 gap-1.5 border-border p-2.5 text-left" aria-hidden="true">
+    <div className="flex items-center justify-between text-[10px]">
+      <span className="font-medium text-foreground">均分趋势</span>
+      <span className="text-muted-foreground tabular-nums">+3.8 分</span>
+    </div>
+    <svg viewBox="0 0 120 42" className="h-10 w-full">
+      <line x1="0" y1="22" x2="120" y2="22" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" />
+      <path d="M 4 32 C 26 28, 48 22, 72 20 C 92 18, 106 11, 116 8" fill="none" stroke="var(--ole-chart-categorical-series-1)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M 4 34 C 28 31, 52 27, 76 25 C 96 23, 108 19, 116 17" fill="none" stroke="var(--ole-chart-categorical-series-2)" strokeWidth="1.4" strokeDasharray="3 3" />
+      <circle cx="116" cy="8" r="2.8" fill="var(--ole-chart-categorical-series-1)" />
+    </svg>
+  </Card>;
+}
+
+function ChartDistributionMiniature() {
+  return <Card className="w-full max-w-60 gap-1.5 border-border p-2.5 text-left" aria-hidden="true">
+    <div className="flex items-center justify-between text-[10px]">
+      <span className="font-medium text-foreground">成绩分布</span>
+      <span className="text-muted-foreground tabular-nums">42 份</span>
+    </div>
+    <svg viewBox="0 0 120 40" className="h-10 w-full">
+      {[
+        { h: 8, c: "var(--ole-chart-sequential-low)" },
+        { h: 14, c: "var(--ole-chart-sequential-mid)" },
+        { h: 24, c: "var(--ole-chart-sequential-high)" },
+        { h: 34, c: "var(--ole-chart-categorical-series-1)" },
+        { h: 26, c: "var(--ole-chart-sequential-high)" },
+        { h: 10, c: "var(--ole-chart-sequential-mid)" },
+      ].map((bar, i) => (
+        <rect key={i} x={6 + i * 19} y={38 - bar.h} width="12" height={bar.h} rx="2.5" fill={bar.c} />
+      ))}
+    </svg>
+  </Card>;
+}
+
 type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
@@ -624,6 +681,9 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "student-scan": { Icon: Scan, deferred: "student-scan" },
   "grading-monitor": { Icon: ListChecks, deferred: "grading-monitor" },
   "teaching-image": { Icon: FileImage, deferred: "teaching-image" },
+  "chart-kpi-strip": { Icon: Activity, Miniature: ChartKpiMiniature },
+  "chart-trend": { Icon: TrendingUp, Miniature: ChartTrendMiniature },
+  "chart-distribution": { Icon: BarChart3, Miniature: ChartDistributionMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
   grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },

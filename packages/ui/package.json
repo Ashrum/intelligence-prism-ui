@@ -28,6 +28,10 @@
       "types": "./dist/ai/index.d.ts",
       "import": "./dist/ai/index.js"
     },
+    "./charts": {
+      "types": "./dist/charts/index.d.ts",
+      "import": "./dist/charts/index.js"
+    },
     "./scoped-overlays": {
       "types": "./dist/scoped-overlays.d.ts",
       "import": "./dist/scoped-overlays.js"

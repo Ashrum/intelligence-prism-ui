@@ -1,5 +1,5 @@
 import { Button, Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger } from "@ole/ui";
-import { CalendarDays, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen } from "lucide-react";
+import { BarChart3, CalendarDays, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { readBadgeEvidence } from "./b-stage-routes";
 import { GalleryCommand } from "./gallery-command";
@@ -16,7 +16,7 @@ import {
 import { GalleryStatus, GallerySurface, isPlainLinkClick, useMediaQuery, type GallerySurfaceProps, type GalleryTheme } from "./gallery-shell";
 import "./gallery-desktop-layout.css";
 
-const categoryIcons = { agent: MessageCircle, component: CalendarDays, education: ListOrdered };
+const categoryIcons = { agent: MessageCircle, component: CalendarDays, education: ListOrdered, analytics: BarChart3 };
 type GalleryReturnLink = { page: string; href: string; scrollY: number };
 type FocusRequest = { anchor: string; cold?: boolean; returnLink?: GalleryReturnLink };
 

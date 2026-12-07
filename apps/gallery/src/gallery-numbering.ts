@@ -98,6 +98,9 @@ export const galleryNumbers = {
   "student-scan": 95,
   "grading-monitor": 96,
   "teaching-image": 97,
+  "chart-kpi-strip": 98,
+  "chart-trend": 99,
+  "chart-distribution": 100,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

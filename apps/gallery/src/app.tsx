@@ -408,6 +408,9 @@ const ClassroomQuestionSpecimen = lazy(() => import("./classroom-question-specim
 const TeacherScanSpecimen = lazy(() => import("./teacher-scan-specimen"));
 const TeacherMonitorSpecimen = lazy(() => import("./teacher-monitor-specimen"));
 const TeacherImageSpecimen = lazy(() => import("./teacher-image-specimen"));
+const ChartKpiStripSpecimen = lazy(() => import("./chart-kpi-strip-specimen"));
+const ChartTrendSpecimen = lazy(() => import("./chart-trend-specimen"));
+const ChartDistributionSpecimen = lazy(() => import("./chart-distribution-specimen"));
 
 const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
@@ -475,6 +478,9 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
   "grading-monitor": () => <ShowcaseFrame id="grading-monitor" title="批阅任务监控器" resettable><TeacherMonitorSpecimen state="concurrent" /></ShowcaseFrame>,
   "teaching-image": () => <ShowcaseFrame id="teaching-image" title="教学配图生成" resettable><TeacherImageSpecimen /></ShowcaseFrame>,
+  "chart-kpi-strip": () => <ShowcaseFrame id="chart-kpi-strip" title="教研指标卡带" resettable><ChartKpiStripSpecimen /></ShowcaseFrame>,
+  "chart-trend": () => <ShowcaseFrame id="chart-trend" title="学情趋势与均分对比" resettable><ChartTrendSpecimen /></ShowcaseFrame>,
+  "chart-distribution": () => <ShowcaseFrame id="chart-distribution" title="成绩分布与分层对比" resettable><ChartDistributionSpecimen /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

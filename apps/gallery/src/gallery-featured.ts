@@ -2,7 +2,7 @@ import { agentEvidenceSpecimenId, type StageId } from "./b-stage-routes.ts";
 import { agentEvidenceExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
 
-const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景" } as const;
+const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景", analytics: "数据分析" } as const;
 
 export const featuredSpecimens = ([
   {
@@ -362,6 +362,18 @@ export const featuredSpecimens = ([
   {
     id: "education", canonicalId: "teaching-image", title: "教学配图生成",
     description: "看光线在点阵中成形，比较基础图与角度标注图，再选择课堂使用的版本。", api: "@ole/ui/ai · AiStateChip / AiTaskStateChip",
+  },
+  {
+    id: "analytics", canonicalId: "chart-kpi-strip", title: "教研指标卡带",
+    description: "四卡自适应学情 KPI 指标带，内嵌交互式迷你折线与柱状 Sparkline 及环比 Delta。", api: "@ole/ui/charts · PrismSparkStat",
+  },
+  {
+    id: "analytics", canonicalId: "chart-trend", title: "学情趋势与均分对比",
+    description: "多序列平滑趋势图，支持达标参考线、垂直游标同步读数、图例隔离与无障碍数据明细。", api: "@ole/ui/charts · ChartShell + PrismAreaLineChart",
+  },
+  {
+    id: "analytics", canonicalId: "chart-distribution", title: "成绩分布与分层对比",
+    description: "一套柱状原语支持分数段连续色阶、各班分层斜纹堆叠与评价图谱正负发散对比。", api: "@ole/ui/charts · ChartShell + PrismBarChart",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
