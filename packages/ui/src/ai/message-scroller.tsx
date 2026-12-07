@@ -315,7 +315,12 @@ function MessageViewport<Row extends MessageScrollerRow>({
         <div ref={content} className={cn("min-h-full min-w-0", layout === "conversation" && "mx-auto w-full max-w-[48rem]")}>
           {header}
           <div ref={list} role="log" aria-relevant="additions" aria-busy={busy} aria-live={announcement}
-            data-slot="message-scroller-content" className={cn("grid min-w-0 p-2 pb-12", layout === "conversation" ? "gap-6" : "gap-3")}>
+            data-slot="message-scroller-content" className={cn(
+              "grid min-w-0",
+              layout === "conversation"
+                ? "gap-3 px-3 pt-5 pb-16 [&>[data-slot=message-scroller-item]:not(:first-child):has([data-slot=ai-message][data-align=end])]:mt-4"
+                : "gap-3 p-2 pb-12",
+            )}>
             {rows.map((row, index) => (
               <div key={row.id} data-slot="message-scroller-item" data-message-id={row.id} className="min-w-0"
                 ref={(element) => {

@@ -134,7 +134,9 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   const featured = featuredSpecimen(id);
   const layout = featured ? "wide" : specimenProfiles[id]?.layout ?? "wide";
   const category = galleryRouteGroups.find(({ id }) => id === entry.asset.group);
+  const isAgentGroup = entry.asset.group === "agent-components" || entry.asset.group === "agent-flows";
   const categoryHref = featured ? galleryHref(`?view=library&group=${featured.id}`)
+    : isAgentGroup ? galleryHref("?view=library&group=agent")
     : category ? galleryHref(`?view=library#${category.anchor}`) : undefined;
   const inspectorId = useId();
   const [inspectorOpen, setInspectorOpen] = useState(false);

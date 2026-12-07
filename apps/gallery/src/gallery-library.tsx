@@ -11,7 +11,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, Circle, CircleDot, FileImage, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
 import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
@@ -525,12 +525,89 @@ function RubricReviewMiniature() {
   </div>;
 }
 
+function MessageScrollerMiniature() {
+  return <div className="grid w-full max-w-68 gap-2 text-left">
+    <div className="justify-self-end rounded-xl bg-muted px-3 py-1.5 text-ui-hint text-foreground">怎样引入一次函数？</div>
+    <p className="text-ui-hint text-foreground">从两种计费方案入手，先比较起步价与增量。</p>
+    <div className="justify-self-center rounded-full border border-border bg-card px-2.5 py-0.5 text-ui-meta text-muted-foreground">↓ 返回最新消息 · 1</div>
+  </div>;
+}
+
+function MessageMiniature() {
+  return <div className="grid w-full max-w-68 gap-2 text-left">
+    <div className="justify-self-end rounded-xl bg-muted px-3 py-1.5 text-ui-hint text-foreground">安排五分钟讲评</div>
+    <div className="grid gap-1">
+      <div className="flex items-center gap-1.5">
+        <Badge size="sm" variant="success">事实</Badge>
+        <span className="text-ui-meta text-muted-foreground">8 份作答混淆截距</span>
+      </div>
+      <p className="text-ui-hint text-foreground">先比较两条平行直线，再区分起点与斜率。</p>
+    </div>
+  </div>;
+}
+
+function TraceMiniature() {
+  return <div className="grid w-full max-w-68 gap-1.5 text-left">
+    <div className="flex items-center gap-1.5 text-ui-hint text-muted-foreground">
+      <span className="size-1.5 rounded-full bg-muted-foreground" />
+      <span>梳理第 12 题错因</span>
+      <span className="ms-auto text-ui-meta">已完成 · 8 秒</span>
+    </div>
+    <div className="border-l border-border pl-2.5 text-ui-meta text-muted-foreground">
+      核对作答步骤 → 归纳 3 条共性错因
+    </div>
+  </div>;
+}
+
+function ToolMiniature() {
+  return <div className="grid w-full max-w-68 gap-1.5 text-left">
+    <div className="flex items-center gap-1.5 text-ui-hint text-foreground">
+      <Wrench className="size-3.5 text-muted-foreground" />
+      <span>读取作答记录</span>
+      <span className="ms-auto text-ui-meta text-destructive-foreground">失败 · 重试</span>
+    </div>
+    <div className="rounded-md bg-muted/70 px-2.5 py-1 font-mono text-ui-meta text-muted-foreground">class: 702 · item: Q12</div>
+  </div>;
+}
+
+function ConfirmationMiniature() {
+  return <div className="grid w-full max-w-68 gap-2 rounded-xl border border-border bg-card p-2.5 text-left">
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-ui-hint font-medium text-foreground">更新讲评清单</span>
+      <Badge size="sm" variant="warning">待审批</Badge>
+    </div>
+    <div className="flex justify-end gap-1.5">
+      <span className="rounded-md border border-border px-2 py-0.5 text-ui-meta text-muted-foreground">退回</span>
+      <span className="rounded-md bg-primary px-2 py-0.5 text-ui-meta text-primary-foreground">批准追加</span>
+    </div>
+  </div>;
+}
+
+function SplitReviewMiniature() {
+  return <div className="grid w-full max-w-68 grid-cols-2 gap-2 text-left">
+    <div className="grid gap-1 rounded-lg border border-border bg-card p-2">
+      <span className="text-ui-meta text-muted-foreground">对话</span>
+      <span className="text-ui-hint text-foreground">第 3 页引用</span>
+    </div>
+    <div className="grid gap-1 rounded-lg border border-border bg-muted/60 p-2">
+      <span className="text-ui-meta text-muted-foreground">原文 · 50%</span>
+      <span className="text-ui-hint text-foreground">首期交付范围</span>
+    </div>
+  </div>;
+}
+
 type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "ai-stage-artifact-shell": { Icon: FileSpreadsheet, Miniature: StageArtifactMiniature },
   [agentEvidenceSpecimenId]: { Icon: Link2, Miniature: EvidenceMiniature },
+  "ai-message-scroller": { Icon: MessageSquare, Miniature: MessageScrollerMiniature },
+  "ai-message": { Icon: Sparkles, Miniature: MessageMiniature },
+  "ai-trace": { Icon: ListTree, Miniature: TraceMiniature },
+  "ai-tool": { Icon: Wrench, Miniature: ToolMiniature },
+  "ai-confirmation": { Icon: ShieldCheck, Miniature: ConfirmationMiniature },
+  "split-review-pane": { Icon: PanelsTopLeft, Miniature: SplitReviewMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },

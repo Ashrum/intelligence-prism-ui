@@ -99,7 +99,7 @@ export default function AgentScrollerSpecimen({ state }: { state: string }) {
   }
 
   return <AgentThread data-stage-specimen="" aria-label="研讨对话滚动样例">
-    <div className="mx-auto flex w-full max-w-[48rem] min-w-0 flex-wrap items-center gap-2 border-b border-border px-2 pb-2"
+    <div className="mx-auto flex w-full max-w-[48rem] min-w-0 flex-wrap items-center gap-1.5 rounded-[10px] bg-muted/45 px-2.5 py-1.5"
       role="group" aria-label="对话滚动操作">
       <GallerySelect label="会话" size="sm" options={sessions} value={session} onValueChange={switchSession} />
       <Button size="sm" variant="ghost" disabled={!rows.length} onClick={() => {

@@ -85,8 +85,8 @@ export function MessageFrame({
           "min-w-0 wrap-anywhere",
           conversation
             ? align === "end"
-              ? "max-w-[82%] rounded-[14px] border border-border/60 bg-muted px-4 py-2.5 text-ui-body whitespace-pre-wrap text-foreground"
-              : "max-w-full text-read-body text-foreground"
+              ? "max-w-[82%] rounded-[14px] bg-muted px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap text-foreground"
+              : "max-w-full text-[14px] leading-[22px] text-foreground"
             : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
         )}>
           {children}

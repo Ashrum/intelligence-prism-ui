@@ -3,7 +3,7 @@ import {
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
 import { AppWindow, AtSign, BadgeCheck, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
-import { Activity, Bell, Bookmark, CircleDot, FileImage, FormInput, Inbox, Info, Link2, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShoppingBasket, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { Activity, Bell, Bookmark, CircleDot, FileImage, FormInput, Inbox, Info, Link2, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShieldCheck, ShoppingBasket, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
 import { catalogSpecimenExample } from "./gallery-catalog";
@@ -40,6 +40,12 @@ const featuredIcons = {
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList, "classroom-question": ClipboardList,
   "ai-stage-artifact-shell": ClipboardList,
   "ai-inline-citation": Link2,
+  "ai-message-scroller": MessageSquare,
+  "ai-message": Sparkles,
+  "ai-trace": ListTree,
+  "ai-tool": Wrench,
+  "ai-confirmation": ShieldCheck,
+  "split-review-pane": PanelsTopLeft,
   list: ListChecks,
   split: PanelsTopLeft, grading: ClipboardList,
   "student-scan": Scan, "grading-monitor": Activity, "teaching-image": FileImage,

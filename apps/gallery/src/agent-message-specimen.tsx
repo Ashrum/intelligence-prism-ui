@@ -153,7 +153,7 @@ function MessageTurn({ state }: { state: string }) {
     </span>
     {!streaming && <PromptSuggestions items={prompts} selectedId={followUps.at(-1)?.id}
       onSelect={(item) => setFollowUps((current) => [...current, item])} />}
-    {followUps.map((item, index) => <section key={index} aria-label="追问回合" className="grid min-w-0 gap-4">
+    {followUps.map((item, index) => <section key={index} aria-label="追问回合" className="mt-4 grid min-w-0 gap-3">
       <AgentMessage align="end" aria-label="教师消息">{item.label}</AgentMessage>
       <AgentMessage aria-label="Agent 回复">{followUpReplies[item.id]}</AgentMessage>
     </section>)}
@@ -162,7 +162,7 @@ function MessageTurn({ state }: { state: string }) {
 
 export default function AgentMessageSpecimen({ state }: { state: string }) {
   return <TooltipProvider>
-    <div data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] min-w-0 gap-6 px-2 py-3">
+    <div data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] min-w-0 gap-3 px-3 py-5">
       {state === "variants" ? <Comparison /> : <MessageTurn state={state} />}
     </div>
   </TooltipProvider>;
