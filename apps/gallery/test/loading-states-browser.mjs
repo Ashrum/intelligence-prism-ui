@@ -20,10 +20,15 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       const demo = frame.locator('[data-slot="stage"]');
       const main = (name) => demo.getByRole("button", { name, exact: true });
       const progress = demo.getByRole("progressbar", { name: "批阅完成进度" });
-      const track = demo.locator('[data-slot="progress-track"]');
+      const track = demo.locator('[data-slot="progress-dot-track"]');
       const list = demo.getByRole("region", { name: "答卷清单" });
       const rows = list.getByRole("listitem");
+      const rowGeometry = () => list.locator("li").evaluateAll((nodes) => nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return { x, y: y - node.parentElement.getBoundingClientRect().top, width, height };
+      }));
       const status = demo.getByRole("status");
+      const matrix = status.locator('[data-slot="ai-motion-matrix"]');
       const focused = (el) => el.evaluate((node) => document.activeElement === node);
       await main("读取批阅队列").waitFor();
       await page.clock.pauseAt(new Date(start + 60000));
@@ -40,11 +45,10 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       assert.equal(await status.count(), 1);
       assert.match(await status.innerText(), /份数待确认/);
       const skeleton = list.locator('[data-slot="skeleton"]').first();
-      const spinner = reading.locator('[data-slot="button-loading-indicator"]');
+      assert.equal(await matrix.getAttribute("data-state"), "retrieving");
+      const skeletonGeometry = await rowGeometry();
       assert.ok(await skeleton.evaluate((el) => !!el.closest('[aria-hidden="true"]')));
-      for (const el of [skeleton, spinner]) {
-        assert.equal(await el.evaluate((node) => getComputedStyle(node).animationName === "none"), reducedMotion === "reduce");
-      }
+      assert.equal(await skeleton.evaluate((node) => getComputedStyle(node).animationName === "none"), reducedMotion === "reduce");
       await main("暂停演练").press("Enter");
       await page.clock.runFor(3200);
       assert.equal(await progress.count(), 0);
@@ -53,16 +57,20 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       await page.clock.runFor(2500);
       assert.equal(await list.getAttribute("aria-busy"), "false");
       assert.equal(await rows.count(), 4);
+      assert.deepEqual(await rowGeometry(), skeletonGeometry);
+      assert.equal(await matrix.count(), 0);
       assert.equal(await list.locator('[data-slot="skeleton"]').count(), 0);
       assert.equal(await progress.getAttribute("aria-valuemax"), "4");
       assert.equal(await progress.getAttribute("aria-valuenow"), "0");
       assert.equal(await progress.getAttribute("aria-valuetext"), "已完成 0 份，共 4 份");
       assert.equal(await track.evaluate((node) => getComputedStyle(node).borderWidth), "0px");
       assert.equal(await track.evaluate((node) => getComputedStyle(node).outlineStyle), "none");
-      assert.equal(await track.locator("[data-indeterminate]").count(), 0);
+      assert.equal(await track.getAttribute("data-mode"), "progress");
+      assert.equal(await track.locator("canvas").count(), 1);
       assert.equal(await rows.filter({ hasText: "待批阅" }).count(), 4);
       assert.ok(await focused(main("开始批阅")));
       await main("开始批阅").press("Enter");
+      assert.equal(await matrix.getAttribute("data-state"), "analyzing");
       for (const done of [1, 1, 2, 3]) {
         await page.clock.runFor(1800);
         assert.equal(await progress.getAttribute("aria-valuenow"), String(done));
@@ -91,6 +99,44 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       assert.ok(await frame.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
+  });
+
+  test(`Gallery skeleton previews keep the loaded geometry at ${width}px`, async () => {
+    const browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
+    try {
+      const page = await browser.newPage({ viewport: { width, height: 850 }, colorScheme, reducedMotion });
+      const route = new URL(url);
+      route.searchParams.set("view", "specimen");
+      const scenarios = {
+        resources: { slots: "li", showLoading: "演示读取", showReady: "显示结果" },
+        conversation: { slots: '[data-slot="ai-message-body"]', showLoading: "加载占位", showReady: "加载完成" },
+        artifact: { slots: '[data-slot="ai-stage-artifact-header"], [data-slot="ai-stage-artifact-body"], [data-slot="ai-stage-artifact-footer"]',
+          showLoading: "加载占位", showReady: "加载完成" },
+        question: { slots: '[data-slot="card-header"], [data-slot="card-panel"], li', showLoading: "加载占位", showReady: "加载完成" },
+      };
+      for (const [state, { slots, showLoading, showReady }] of Object.entries(scenarios)) {
+        route.searchParams.set("state", state);
+        await page.goto(route.href);
+        const specimen = page.locator(`[data-skeleton-specimen="${state}"]`);
+        await specimen.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        const geometry = () => specimen.locator(slots).evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().toJSON()));
+        const loading = specimen.getByRole("button", { name: showLoading, exact: true });
+        const ready = specimen.getByRole("button", { name: showReady, exact: true });
+        if (state === "resources") await loading.press("Enter");
+        assert.ok(await specimen.locator('[data-slot="skeleton"]').count(), state);
+        assert.equal(await specimen.locator('[aria-busy="true"]').count(), 1, state);
+        const previous = await geometry();
+        assert.ok(previous.length, state);
+        await ready.press("Enter");
+        assert.equal(await specimen.locator('[data-slot="skeleton"]').count(), 0, state);
+        assert.deepEqual(await geometry(), previous, state);
+        assert.ok(await specimen.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), state);
+      }
+    } finally {
+      await browser.close();
+    }
   });
 }
 

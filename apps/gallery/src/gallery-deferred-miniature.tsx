@@ -1,29 +1,52 @@
-import { Card, Skeleton } from "@ole/ui";
+import { Badge, Card, Skeleton } from "@ole/ui";
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import "./scan-batch-optical-track.css";
+import "./scan-optical-workspace.css";
+import "./scan-task-deck.css";
+import "./teaching-image-workspace.css";
 
 function StudentReceiptSkeleton() {
-  return <div className="grid w-full max-w-80 grid-cols-[repeat(auto-fit,minmax(min(7.75rem,100%),1fr))] gap-2">
-    <Skeleton animated={false} className="h-[4.75rem] bg-accent" />
-    <Skeleton animated={false} className="h-[4.75rem] bg-accent" />
-  </div>;
+  return <ul className="scan-optical-grid scan-optical-miniature">
+    {[0, 1].map((slot) => <li key={slot}>
+      <Card className="scan-optical-card rounded-md border-border">
+        <Skeleton animated={false} className="scan-optical-thumb" />
+        <div className="scan-optical-card-copy">
+          <div className="grid min-h-(--ole-typography-scale-ui-control-line-height) items-center">
+            <Skeleton animated={false} className="h-2.5 w-8" />
+          </div>
+          <div className="flex min-h-(--ole-typography-scale-metadata-line-height) items-center gap-1">
+            <Skeleton animated={false} className="size-1.5 rounded-full" />
+            <Skeleton animated={false} className="h-2 w-8" />
+          </div>
+          <div className="scan-optical-card-pages grid min-h-lh items-center">
+            <Skeleton animated={false} className="h-[0.6em] w-7" />
+          </div>
+        </div>
+      </Card>
+    </li>)}
+  </ul>;
 }
 
 function GradingMonitorSkeleton() {
-  return <div className="grid w-full max-w-80 gap-1">
+  return <div className="scan-task-deck-miniature">
     {Array.from({ length: 3 }, (_, row) => (
-      <div key={row} className="grid min-h-[var(--ole-typography-scale-metadata-line-height)] grid-cols-[4rem_minmax(0,1fr)] items-center gap-1">
-        <Skeleton animated={false} className="h-2 w-10 bg-accent" />
-        <Skeleton animated={false} className="h-4 bg-accent" />
+      <div key={row} className="scan-task-deck-miniature-row min-h-lh">
+        <Skeleton animated={false} className="h-2 w-10" />
+        <div className="scan-task-deck-track" data-flow-compact="true">
+          <Skeleton animated={false} className="h-full" />
+        </div>
       </div>
     ))}
   </div>;
 }
 
 function TeachingImageSkeleton() {
-  return <Card className="w-full min-w-0 max-w-[238px] gap-2 p-2">
-    <div className="flex h-5 items-center justify-between gap-1 sm:h-[var(--ole-typography-scale-metadata-line-height)]">
+  return <Card className="teaching-image-miniature border-border">
+    <div className="teaching-image-miniature__header">
       <Skeleton animated={false} className="h-2 w-24" />
-      <Skeleton animated={false} className="h-4 w-12 rounded-full" />
+      <Badge size="sm" variant="secondary" className="rounded-full bg-muted">
+        <span className="invisible">光学合成</span>
+      </Badge>
     </div>
     <Skeleton animated={false} className="aspect-[16/10] w-full rounded-md" />
   </Card>;

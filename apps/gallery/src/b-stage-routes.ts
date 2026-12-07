@@ -53,7 +53,7 @@ export const stageStates = {
   "tags-input": { filter: "关键词筛选", examples: "标签录入" },
   tooltip: { "icon-short": "图片工具", grouped: "文档工具组", keyboard: "键盘焦点" },
   field: { publish: "发布资料", invalid: "必填校验", readonly: "已发布", "publication-code": "发布编号校验" },
-  "loading-states": { resources: "教学资源列表", queue: "批阅队列" },
+  "loading-states": { resources: "教学资源列表", queue: "批阅队列", conversation: "Agent 对话", artifact: "制品卡片", question: "课堂题卡" },
   empty: { materials: "资料库", filtered: "筛选无结果", notifications: "暂无通知" },
   select: { filter: "班级筛选", grouped: "年级分组", disabled: "禁用", multi: "多班筛选" },
   "searchable-picker": { chapter: "章节单选", tags: "知识点多选", empty: "无匹配", roster: "学生名单" },

@@ -280,7 +280,7 @@ test("a cold specimen loads below its live canvas toolbar and a warm revisit ren
     await pending.waitFor();
     assert.equal(requested, true);
     assert.equal(await pending.getAttribute("role"), "status");
-    assert.equal(await pending.locator("[data-slot=skeleton]").first().evaluate(node => getComputedStyle(node).animationName), "none");
+    assert.equal(await pending.locator("[data-slot=skeleton]").count(), 0);
     await toolbar.locator("[data-preset=queue]").click();
     assert.equal(await pending.isVisible(), true);
     gate.resolve();

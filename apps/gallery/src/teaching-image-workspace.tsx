@@ -251,7 +251,7 @@ export function TeachingImageWorkspace(state: ImageWorkspaceProps) {
 }
 
 export function TeachingImageMiniature() {
-  return <Card className="teaching-image-miniature" aria-hidden="true">
+  return <Card className="teaching-image-miniature border-border" aria-hidden="true">
     <div className="teaching-image-miniature__header">
       <span>{lessonTitle}</span>
       <AiStateChip tone="ai" size="sm" className="rounded-full">光学合成</AiStateChip>

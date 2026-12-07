@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Dialog, DialogDescription, DialogFooter,
-  DialogHeader, DialogPanel, DialogPopup, DialogTitle, Skeleton,
+  DialogHeader, DialogPanel, DialogPopup, DialogTitle,
 } from "@ole/ui";
 import { AiTaskStateChip } from "@ole/ui/ai";
 import { Check, ChevronDown, Plus } from "lucide-react";
@@ -124,17 +124,11 @@ function PracticeGroups({ question, mode, active, history, basket, onToggleBaske
         {failed && <p className="text-ui-body text-error-foreground">第 {requested} 组生成失败，请重试。</p>}
         {!busy && !failed && ready && <span className="sr-only">第 {ready.number} 组已就绪，共 3 题。</span>}
       </div>
-      {busy && !ready && <div aria-hidden="true" className="mt-2 grid divide-y divide-border">
-        {[1, 2, 3].map((slot) => <div key={slot} className="grid gap-3 py-5">
-          <Skeleton animated={false} className="h-3 w-20" /><Skeleton animated={false} className="h-4 w-4/5" />
-          <Skeleton animated={false} className="h-3 w-1/2" />
-        </div>)}
-      </div>}
       {ready && <>
         <p ref={groupHeading} tabIndex={-1} className="mb-3 mt-1 text-ui-meta text-muted-foreground">
           第 {ready.number} 组 / 共 2 组
         </p>
-        <ol aria-label={`第 ${ready.number} 组候选练习`} className="divide-y divide-border">
+        <ol aria-label={`第 ${ready.number} 组候选练习`} aria-busy={busy} className="divide-y divide-border">
           {ready.items.map((candidate, index) => <PracticeItem key={candidate.question.id} candidate={candidate}
             number={index + 1} added={basket.some(({ id, version }) => id === candidate.question.id && version === candidate.question.version)}
             onToggleBasket={onToggleBasket} />)}

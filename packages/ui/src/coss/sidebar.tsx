@@ -42,6 +42,7 @@ function persistSidebarOpen(open: boolean) {
   }
 }
 
+const sidebarMenuSize = { default: "h-8", lg: "h-12", sm: "h-7" } as const;
 const sidebarMenuButtonVariants = cva(
   "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-lg p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[length:var(--ole-border-focus-ring-width)] active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pe-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg:not([class*='size-'])]:size-4 [&>svg]:shrink-0",
   {
@@ -51,9 +52,9 @@ const sidebarMenuButtonVariants = cva(
     },
     variants: {
       size: {
-        default: "h-8 text-sm",
-        lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
-        sm: "h-7 text-xs",
+        default: `${sidebarMenuSize.default} text-sm`,
+        lg: `${sidebarMenuSize.lg} text-sm group-data-[collapsible=icon]:p-0!`,
+        sm: `${sidebarMenuSize.sm} text-xs`,
       },
       variant: {
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
@@ -648,36 +649,30 @@ export function SidebarMenuBadge({
 export function SidebarMenuSkeleton({
   className,
   showIcon = false,
+  size = "default",
   ...props
 }: React.ComponentProps<"div"> & {
   showIcon?: boolean;
+  size?: keyof typeof sidebarMenuSize;
 }): React.ReactElement {
-  // Random width between 50 to 90%.
-  const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`;
-  }, []);
-
   return (
     <div
-      className={cn("flex h-8 items-center gap-2 rounded-lg px-2", className)}
+      aria-hidden="true"
+      className={cn("flex w-full items-center gap-2 overflow-hidden rounded-lg p-2 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2!",
+        sidebarMenuSize[size], className)}
       data-sidebar="menu-skeleton"
       data-slot="sidebar-menu-skeleton"
       {...props}
     >
       {showIcon && (
         <Skeleton
-          className="size-4 rounded-lg"
+          className="size-4 shrink-0 rounded-md"
           data-sidebar="menu-skeleton-icon"
         />
       )}
       <Skeleton
-        className="h-4 max-w-(--skeleton-width) flex-1"
+        className={cn("max-w-[70%] flex-1 group-data-[collapsible=icon]:hidden", size === "sm" ? "h-3" : "h-4")}
         data-sidebar="menu-skeleton-text"
-        style={
-          {
-            "--skeleton-width": width,
-          } as React.CSSProperties
-        }
       />
     </div>
   );

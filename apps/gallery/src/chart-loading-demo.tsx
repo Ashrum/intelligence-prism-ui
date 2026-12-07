@@ -107,12 +107,21 @@ export function ChartLoadingDemo({ hatched, load, onRefresh, figureRef }: {
             </table>
           </details>
         </> : snapshot ? <p className="py-4 text-sm text-muted-foreground">本次查询没有再考记录。</p>
-          : pending ? <div aria-hidden="true" className="grid min-h-24 content-end gap-2">
-            <Skeleton className="h-2 w-2/3" /><Skeleton className="h-2 w-1/3" />
-          </div> : null}
+          : pending ? <>
+            <ul aria-hidden="true" className="foundation-retest-bars">
+              {categories.map((label, index) => <li key={label}>
+                <div className="foundation-retest-plot">
+                  <Skeleton className={`w-[45%] max-w-12 ${index === 0 ? "h-3/4" : "h-1/3"}`} />
+                </div>
+                <span className="invisible text-ui-hint">{label} 00</span>
+              </li>)}
+            </ul>
+            <span aria-hidden="true" className="invisible text-ui-hint">查看数据</span>
+          </> : null}
       </figure>
-      <p id={statusId} role="status" aria-atomic="true"
-        className={status === "ready" ? "sr-only" : "text-ui-hint text-muted-foreground"}>{statusText}</p>
+      <div className="min-h-lh text-ui-hint text-muted-foreground">
+        <p id={statusId} role="status" aria-atomic="true" className={status === "ready" ? "sr-only" : undefined}>{statusText}</p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" loading={pending && (snapshot !== null || request.retry)}
           aria-disabled={pending || undefined} onClick={onRefresh}>

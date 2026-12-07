@@ -109,7 +109,7 @@ function RosterCard({ entry, paused = false, getScanElapsed, selection }: {
     {selection ? <Button size="xs" variant="outline" className="scan-optical-card" aria-pressed={selection.pressed}
       aria-label={`${entrySeat} ${student.name} · ${status}`} aria-controls={selection.viewportId} aria-describedby={descriptionId}
       onClick={() => selection.onSelect(student.id)}>{face}</Button>
-      : <Card render={<span />} className="scan-optical-card rounded-md">{face}</Card>}
+      : <Card render={<span />} className="scan-optical-card rounded-md border-border">{face}</Card>}
   </li>;
 }
 
