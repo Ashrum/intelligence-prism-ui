@@ -21,6 +21,7 @@ const questionTypeSlices: readonly DonutSlice[] = [
 export default function ChartDonutSpecimen({ state = "misconception" }: { state?: string }) {
   const initialMode: DonutMode = state === "question-type" ? "question-type" : "misconception";
   const [mode, setMode] = useState<DonutMode>(initialMode);
+  const [layout, setLayout] = useState<"bar" | "donut">("bar");
 
   useEffect(() => {
     if (state === "misconception" || state === "question-type") setMode(state);
@@ -66,25 +67,40 @@ export default function ChartDonutSpecimen({ state = "misconception" }: { state?
         tableColumns={tableColumns}
         tableRows={tableRows}
         controls={
-          <ToggleGroup
-            variant="segmented"
-            size="sm"
-            aria-label="环形图维度切换"
-            value={[mode]}
-            onValueChange={([value]) => {
-              if (value === "misconception" || value === "question-type") setMode(value);
-            }}
-          >
-            <ToggleGroupItem value="misconception">错因归因</ToggleGroupItem>
-            <ToggleGroupItem value="question-type">题型占比</ToggleGroupItem>
-          </ToggleGroup>
+          <div className="flex flex-wrap items-center gap-2">
+            <ToggleGroup
+              variant="segmented"
+              size="sm"
+              aria-label="展示形态切换"
+              value={[layout]}
+              onValueChange={([value]) => {
+                if (value === "bar" || value === "donut") setLayout(value);
+              }}
+            >
+              <ToggleGroupItem value="bar">分段占比条</ToggleGroupItem>
+              <ToggleGroupItem value="donut">现代环</ToggleGroupItem>
+            </ToggleGroup>
+            <ToggleGroup
+              variant="segmented"
+              size="sm"
+              aria-label="环形图维度切换"
+              value={[mode]}
+              onValueChange={([value]) => {
+                if (value === "misconception" || value === "question-type") setMode(value);
+              }}
+            >
+              <ToggleGroupItem value="misconception">错因归因</ToggleGroupItem>
+              <ToggleGroupItem value="question-type">题型占比</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
         }
       >
         <PrismDonutChart
           slices={slices}
+          layout={layout}
           totalLabel={isMisconception ? "错因总计" : "试卷满分"}
           unit={unit}
-          ariaLabel={isMisconception ? "错因模式归因环形图" : "试卷题型分值占比环形图"}
+          ariaLabel={isMisconception ? "错因模式归因构成图" : "试卷题型分值占比构成图"}
         />
       </ChartShell>
     </div>

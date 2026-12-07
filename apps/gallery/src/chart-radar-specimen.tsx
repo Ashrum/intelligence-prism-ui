@@ -8,19 +8,22 @@ const competencyAxes = ["数形结合", "逻辑推理", "运算求解", "建模�
 
 const allSeries: readonly RadarSeries[] = [
   { id: "class2", label: "初二（2）班 · 本次", values: [91, 84, 88, 72, 85, 89], color: "var(--ole-accent-blue-ui)" },
-  { id: "prev", label: "初二（2）班 · 上次月考", values: [85, 80, 84, 68, 81, 83], color: "var(--ole-accent-lime-ui)" },
   { id: "grade", label: "年级均线", values: [83, 81, 84, 78, 82, 84], color: "var(--ole-text-secondary)", dashed: true },
+  { id: "prev", label: "初二（2）班 · 上次月考", values: [85, 80, 84, 68, 81, 83], color: "var(--ole-accent-lime-ui)" },
 ];
 
 export default function ChartRadarSpecimen({ state = "compare" }: { state?: string }) {
   const initialView: RadarView = state === "single" ? "single" : "compare";
   const [view, setView] = useState<RadarView>(initialView);
-  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
+  const [hidden, setHidden] = useState<Set<string>>(() => new Set(["prev"]));
 
   useEffect(() => {
-    if (state === "single" || state === "compare") {
-      setView(state);
+    if (state === "single") {
+      setView("single");
       setHidden(new Set());
+    } else if (state === "compare") {
+      setView("compare");
+      setHidden(new Set(["prev"]));
     }
   }, [state]);
 

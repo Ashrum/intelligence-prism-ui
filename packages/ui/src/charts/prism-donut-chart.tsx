@@ -14,6 +14,7 @@ export interface DonutSlice {
 
 export interface PrismDonutChartProps {
   slices: readonly DonutSlice[];
+  layout?: "bar" | "donut";
   totalLabel?: string;
   unit?: string;
   size?: number;
@@ -24,11 +25,12 @@ export interface PrismDonutChartProps {
 
 export function PrismDonutChart({
   slices,
+  layout = "bar",
   totalLabel = "总计",
   unit = "",
   size = 216,
-  thickness = 24,
-  ariaLabel = "环形比例构成图",
+  thickness = 18,
+  ariaLabel = "比例构成图",
   className,
 }: PrismDonutChartProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function PrismDonutChart({
     return slices.map((slice, idx) => {
       const ratio = total > 0 ? Math.max(0, slice.value) / total : 0;
       const length = ratio * circumference;
-      const gap = slices.length > 1 ? Math.min(4, length * 0.2) : 0;
+      const gap = slices.length > 1 ? Math.min(5, length * 0.22) : 0;
       const seg = {
         ...slice,
         ratio,
@@ -60,9 +62,76 @@ export function PrismDonutChart({
 
   const active = segments.find((s) => s.id === activeId) ?? null;
 
+  if (layout === "bar") {
+    return (
+      <div
+        data-slot="prism-donut-chart"
+        data-donut-layout="bar"
+        role="group"
+        aria-label={ariaLabel}
+        onMouseLeave={() => setActiveId(null)}
+        className={cn("grid w-full min-w-0 gap-4", className)}
+      >
+        {/* Modern macOS / GitHub / Vercel horizontal segmented proportion bar */}
+        <div className="flex h-4 w-full items-center gap-1 overflow-hidden rounded-full bg-muted/40 p-0.5">
+          {segments.map((seg) => {
+            const isActive = activeId === seg.id;
+            const dimmed = activeId !== null && !isActive;
+            return (
+              <button
+                key={seg.id}
+                type="button"
+                aria-label={`${seg.label}：${seg.percent.toFixed(1)}% (${seg.value}${unit})`}
+                onMouseEnter={() => setActiveId(seg.id)}
+                onFocus={() => setActiveId(seg.id)}
+                onBlur={() => setActiveId(null)}
+                className="h-full cursor-pointer rounded-full transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                style={{
+                  width: `${Math.max(3, seg.percent)}%`,
+                  backgroundColor: seg.resolvedColor,
+                  opacity: dimmed ? 0.32 : 0.96,
+                }}
+              />
+            );
+          })}
+        </div>
+
+        <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" aria-label="构成明细">
+          {segments.map((seg) => {
+            const isActive = activeId === seg.id;
+            return (
+              <li key={seg.id}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setActiveId(seg.id)}
+                  onFocus={() => setActiveId(seg.id)}
+                  onBlur={() => setActiveId(null)}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    isActive ? "border-ring/45 bg-muted/55" : "border-border/75 bg-card hover:bg-muted/30",
+                  )}
+                >
+                  <span className="inline-flex min-w-0 items-center gap-2 text-ui-body font-medium text-foreground">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.resolvedColor }} />
+                    <span className="truncate">{seg.label}</span>
+                  </span>
+                  <span className="shrink-0 text-ui-meta tabular-nums text-muted-foreground">
+                    <strong className="font-semibold text-foreground">{seg.percent.toFixed(1)}%</strong> · {seg.value}
+                    {unit}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <div
       data-slot="prism-donut-chart"
+      data-donut-layout="donut"
       onMouseLeave={() => setActiveId(null)}
       className={cn("mx-auto flex w-full min-w-0 flex-col items-center justify-center gap-6 sm:flex-row sm:gap-8", className)}
     >
@@ -90,7 +159,7 @@ export function PrismDonutChart({
                 strokeWidth={isActive ? thickness + 4 : thickness}
                 strokeDasharray={seg.dashArray}
                 strokeDashoffset={seg.dashOffset}
-                strokeLinecap="butt"
+                strokeLinecap="round"
                 strokeOpacity={dimmed ? 0.35 : 0.96}
                 onMouseEnter={() => setActiveId(seg.id)}
                 className="cursor-pointer transition-all duration-150"

@@ -36,8 +36,8 @@ export default function ChartBulletSpecimen({ state = "ranking" }: { state?: str
       className="mx-auto w-full min-w-0 max-w-4xl"
     >
       <ChartShell
-        title="目标达成子弹排行图"
-        subtitle="八年级数学 · 各班单元达标率 vs 年级目标刻度线（82%）"
+        title="目标达成基准排行"
+        subtitle="八年级数学 · 极简胶囊进度条对齐 82% 年级目标虚线标尺"
         kpiValue="3 / 5"
         kpiUnit="班已达标"
         kpiDelta={{ label: "2 个班待跟进", tone: "neutral" }}
@@ -47,7 +47,7 @@ export default function ChartBulletSpecimen({ state = "ranking" }: { state?: str
           { id: "met", label: "已达目标 (82–84%)", color: "var(--ole-accent-blue-ui)" },
           { id: "below", label: "未达目标 (<82%)", color: "var(--ole-accent-magenta-ui)" },
         ]}
-        footnote="竖向实线刻度为年级目标（82%），背景三段灰带区分待提升 / 达标 / 优秀区间。"
+        footnote="摒弃多层灰底子弹带，以单一极浅轨道配合贯穿全表的目标虚线，一眼定位达标与差距。"
         tableColumns={tableColumns}
         tableRows={tableRows}
       >

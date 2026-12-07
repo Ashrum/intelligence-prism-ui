@@ -380,36 +380,36 @@ export const featuredSpecimens = ([
     description: "班级 × 评价图谱诊断资产掌握度矩阵，十字聚焦高亮并支持点击单元格下钻错因模式。", api: "@ole/ui/charts · ChartShell + PrismMasteryHeatmap",
   },
   {
-    id: "analytics", canonicalId: "chart-radar", title: "学科素养多维雷达",
-    description: "6 维核心素养多层半透明多边形叠加对比，支持图例隔离与顶点/键盘逐维读数。", api: "@ole/ui/charts · ChartShell + PrismRadarChart",
+    id: "analytics", canonicalId: "chart-radar", title: "学科素养同心圆雷达",
+    description: "极简同心圆环与平滑光晕曲线对比 6 维核心素养，支持图例隔离与键盘逐维读数。", api: "@ole/ui/charts · ChartShell + PrismRadarChart",
   },
   {
     id: "analytics", canonicalId: "chart-scatter", title: "知识点四象限分布",
     description: "近期得分率 × 错题补回率四象限诊断，支持显示全部标签、象限筛选与点击核查证据。", api: "@ole/ui/charts · ChartShell + PrismScatterChart",
   },
   {
-    id: "analytics", canonicalId: "chart-donut", title: "环形构成与错因归因",
-    description: "精密环形占比图，中心动态读数随悬停实时联动，支持错因归因与题型分值双维度切换。", api: "@ole/ui/charts · ChartShell + PrismDonutChart",
+    id: "analytics", canonicalId: "chart-donut", title: "分段占比与环形构成",
+    description: "现代水平分段占比条与微圆角环形图一键切换，悬停联动查看错因归因与题型构成。", api: "@ole/ui/charts · ChartShell + PrismDonutChart",
   },
   {
-    id: "analytics", canonicalId: "chart-boxplot", title: "班级成绩箱线分布",
-    description: "多班对比五数概括（最高/Q3/中位/Q1/最低）与离群低分预警点，精准定位两极分化。", api: "@ole/ui/charts · ChartShell + PrismBoxPlotChart",
+    id: "analytics", canonicalId: "chart-boxplot", title: "班级成绩蜂群区间分布",
+    description: "柔和区间胶囊叠加真实学生蜂群散点与中位标记，比传统箱线图更直观定位聚集与掉队。", api: "@ole/ui/charts · ChartShell + PrismBoxPlotChart",
   },
   {
     id: "analytics", canonicalId: "chart-dumbbell", title: "前后测哑铃变化图",
     description: "讲评前 vs 补练后水平哑铃对比，一目了然呈现各诊断资产的提升幅度与回落预警。", api: "@ole/ui/charts · ChartShell + PrismDumbbellChart",
   },
   {
-    id: "analytics", canonicalId: "chart-funnel", title: "教学闭环转化漏斗",
-    description: "追踪应交 → 解析 → 批阅 → 订正 → 再考补回全链路转化率与阶段流失。", api: "@ole/ui/charts · ChartShell + PrismFunnelChart",
+    id: "analytics", canonicalId: "chart-funnel", title: "教学闭环贝塞尔流带漏斗",
+    description: "平滑贝塞尔流带串联 5 大教学闭环节点，流带上直出转化率胶囊并高亮核心流失环节。", api: "@ole/ui/charts · ChartShell + PrismFunnelChart",
   },
   {
     id: "analytics", canonicalId: "chart-combo", title: "柱线双轴组合图",
     description: "左轴柱状批阅量与右轴折线得分率同屏叠加，支持悬停双轴同步读数。", api: "@ole/ui/charts · ChartShell + PrismComboChart",
   },
   {
-    id: "analytics", canonicalId: "chart-bullet", title: "目标达成子弹排行图",
-    description: "高密度横向目标对比条，叠加三段背景区间与年级目标刻度线，快速定位未达标班级。", api: "@ole/ui/charts · ChartShell + PrismBulletChart",
+    id: "analytics", canonicalId: "chart-bullet", title: "目标达成基准排行",
+    description: "极简圆角进度胶囊对齐贯穿全表的目标虚线标尺，清爽呈现各班达标情况与差值。", api: "@ole/ui/charts · ChartShell + PrismBulletChart",
   },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;

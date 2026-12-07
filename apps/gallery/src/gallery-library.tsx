@@ -684,10 +684,10 @@ function ChartMasteryMiniature() {
 function ChartRadarMiniature() {
   return <Card className="w-full max-w-60 items-center gap-1 border-border p-2.5 text-left" aria-hidden="true">
     <svg viewBox="0 0 80 56" className="h-12 w-20">
-      <polygon points="40,6 62,19 62,43 40,54 18,43 18,19" fill="none" stroke="var(--ole-border-subtle)" strokeWidth="1" />
-      <polygon points="40,15 53,23 53,39 40,46 27,39 27,23" fill="none" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" strokeWidth="1" />
-      <polygon points="40,10 58,21 55,41 40,48 22,38 24,18" fill="var(--ole-accent-blue-ui)" fillOpacity="0.2" stroke="var(--ole-accent-blue-ui)" strokeWidth="1.6" />
-      <polygon points="40,16 54,24 52,38 40,42 28,36 28,24" fill="none" stroke="var(--ole-accent-lime-ui)" strokeWidth="1.2" />
+      <circle cx="40" cy="28" r="22" fill="none" stroke="var(--ole-border-subtle)" strokeWidth="1" />
+      <circle cx="40" cy="28" r="13" fill="none" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" strokeWidth="1" />
+      <path d="M 40 9 C 52 10, 60 18, 58 29 C 56 41, 48 47, 38 46 C 27 45, 20 37, 22 25 C 24 14, 31 8, 40 9 Z" fill="var(--ole-accent-blue-ui)" fillOpacity="0.18" stroke="var(--ole-accent-blue-ui)" strokeWidth="1.6" />
+      <circle cx="40" cy="28" r="16" fill="none" stroke="var(--ole-text-secondary)" strokeDasharray="2.5 2" strokeWidth="1.1" />
     </svg>
   </Card>;
 }
