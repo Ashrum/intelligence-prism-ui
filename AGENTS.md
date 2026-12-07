@@ -6,7 +6,7 @@
 
 视觉外参统一按 [DESIGN.md §1][external] 执行。公共组件源码配方准入按 [M1 来源与分层][m1]和[选型索引][selection]执行，保留移植代码的 `SOURCE.md` 与 `LICENSE`。
 
-黄金样本按用途引用：GR-01 智能批阅列表页（`/teacher/grading`）用于产品列表页；GR-02 Gallery（`apps/gallery`）用于组件展示、文档与标本验收，其他黄金样本暂不编号。Gallery 历史签收名为 [GAL-02.2][gallery-golden]。公共组件与学科工具的接口分别查 `@ole/ui`、`@ole/subject-tools` 对应版本的公开导出。
+黄金样本按用途引用：GR-01 智能批阅列表页（`/teacher/grading`）用于产品列表页；GR-02 Gallery（`apps/gallery`，现行 77 样例在线对照 [prism.wj985.cc](https://prism.wj985.cc/)）用于组件展示、文档与标本验收，其他黄金样本暂不编号。Gallery 历史签收名为 [GAL-02.2][gallery-golden]。公共组件（含 `@ole/ui`、`@ole/ui/ai`、`@ole/ui/charts`、`@ole/ui/icons`、`CodeId`/`NumericText` 及 `@ole/ui/styles/fonts.css` Geist 字库）与学科工具的接口分别查 `@ole/ui`、`@ole/subject-tools` 对应版本的公开导出。
 
 Agent 前端组件默认从 [Open Claude UI 文档](https://openclaudeui.com/docs)及对应的 MIT React 示例选取可复用实现。用 OLE 公共组件和语义 Token 承载教学、教研与教育治理数据，沿用当前权限、草稿和服务契约。直接移植时在组件包 SOURCE.md 记录上游文件与提交，并随包保留 LICENSE 通知。
 

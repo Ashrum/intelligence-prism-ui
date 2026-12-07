@@ -185,7 +185,7 @@ export function ExampleDetails({ example, fixture, specimen }: { example: Galler
   const { exports, aiExports, states, sample, implementation, recipes, drivers, hosts, history, extension, fidelity, related } = example;
   return <dl className={specimen ? "specimen-metadata" : "review-details"}>
     <div><dt>状态</dt><dd>{states}</dd></div>
-    {!!exports.length && <div><dt>公开 API · @ole/ui</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
+    {!!exports.length && <div><dt>公开 API · {example.exportModule ?? "@ole/ui"}</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{exports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
     {!!aiExports?.length && <div><dt>公开 API · @ole/ui/ai</dt><dd className="flex flex-wrap gap-x-2 gap-y-1">{aiExports.map((name) => <code key={name}>{name}</code>)}</dd></div>}
     {!!example.subjectExports?.length && <div><dt>公开 API · @ole/subject-tools</dt><dd>{example.subjectExports.join(", ")}</dd></div>}
     <div><dt>{fixture ? "Gallery 场景源码" : "示例源码"}</dt><dd><SourceLinks paths={[sample]} /></dd></div>

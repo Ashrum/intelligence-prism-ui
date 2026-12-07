@@ -1,5 +1,6 @@
-import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isAgentReadingStage, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes";
-import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog";
+import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isAgentReadingStage, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
+import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog.ts";
+import { galleryNumbers } from "./gallery-numbering.ts";
 
 type LockedAsset = {
   canonicalId: string;
@@ -80,26 +81,13 @@ const addedAssets: LockedAsset[] = [
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],
 }));
-const retiredLegacyAssetIds = new Set([
-  // Superseded PackE agent fixtures (14)
-  "ai-conversation-directory", "ai-streamed-answer", "ai-external-link", "ai-generation-approval",
-  "ai-original-attachment", "ai-paper-versions", "ai-work-surface",
-  "ai-attachment", "ai-composer", "ai-state-chip", "ai-code-block",
-  "ai-input-recovery", "ai-tool-approval", "ai-document-basket",
-  // Superseded LayoutFixtures regression fixtures (4)
-  "form", "focus", "fixture-overlays", "states",
-  // Superseded / early experimental entries (14)
-  "top-bar", "navigation-buttons", "workbench-search", "editable", "file-upload",
-  "inline-submission", "data-textures", "indicators", "data", "reui-data-table",
-  "filter-list-bulk", "paper-sortable", "grading-timeline", "virtual-list",
-]);
 const activeAssets = [
-  ...manifest.assets.filter((asset) => !retiredLegacyAssetIds.has(asset.canonicalId)),
+  ...manifest.assets.filter(({ canonicalId }) => Object.hasOwn(galleryNumbers, canonicalId)),
   ...addedAssets,
 ];
 const legacyParameters = new Set(["fixture", "component", "query", "scenario",
   ...manifest.compatibility.flatMap(({ parameter }) => parameter.split(","))]);
-const base = import.meta.env.BASE_URL;
+const base = import.meta.env?.BASE_URL ?? "/";
 export const galleryLocationChange = "gallery-location-change";
 export const componentDirectorySearchId = "component-directory-search";
 export const agentContractPath = "preview/agent-ui-contract";
@@ -370,7 +358,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const embeddedHost = url.searchParams.get(embeddedHostParameter);
     const legacyFlow = embedded && embeddedHost === "flow";
     const originalPreview = !embedded && originalPreviewIds.has(id) && isStageId(id) && !hasStageOptions(id, url);
-    // Preserve the bare #77 preview and legacy iframe hosts as Pack E entry points.
+    // Preserve the bare citation preview and legacy iframe hosts as Pack E entry points.
     // Specimen links to the reading preview include demo=agent.
     if (entry && id === agentEvidenceSpecimenId) {
       const legacyEmbed = legacyFlow || (embedded && embeddedHost === "library");
@@ -407,7 +395,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const originalFlow = isStageId(stageId) && originalFlowIds.has(stageId) && !hasStageOptions(stageId, url);
   if (stageId !== agentEvidenceSpecimenId && isStageId(stageId) && (!view && !path && !originalFlow ||
     view === "components" && hasStageOptions(stageId, url))) {
-    return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(stageId)! };
+    const stageEntry = entryForCanonicalId(stageId);
+    return stageEntry ? { kind: "gallery", view: "specimen", entry: stageEntry } : { kind: "missing", id: stageId };
   }
   if (view === "library" || view === "overview" || view === "audit" || view === "components" || view === "agent" || view === "review") {
     return { kind: "gallery", view };

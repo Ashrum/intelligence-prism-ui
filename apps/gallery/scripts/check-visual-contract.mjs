@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isStageSpecimen } from "../src/b-stage-routes.ts";
 import { galleryNumbers } from "../src/gallery-numbering.ts";
 import { createInventory, inspectInventory } from "./visual-contract-inventory.mjs";
 import { execFileSync } from "node:child_process";
@@ -19,6 +20,7 @@ const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
   "audit-only": { type: "boolean" },
   "golden-only": { type: "boolean" },
+  "agent-53-only": { type: "boolean" },
   "agent-77-only": { type: "boolean" },
   "agent-1-only": { type: "boolean" },
   "source-only": { type: "boolean" },
@@ -61,26 +63,18 @@ const balanceTargets = [
   { view: "library" },
   { view: "overview" },
   { view: "specimen", layout: "wide", id: goldenId },
-  { view: "specimen", layout: "reading", id: "ai-external-link" },
-  { view: "specimen", layout: "wide", id: "reui-data-table" },
-  { view: "specimen", layout: "full-stage", id: "ai-work-surface" },
+  { view: "specimen", layout: "wide", id: "tags-input" },
+  { view: "specimen", layout: "wide", id: "chart-trend" },
+  { view: "specimen", layout: "wide", id: "classroom-question" },
 ];
 const debugLabels = {
-  "ai-streamed-answer": ["恢复可读并重新开始"],
-  "ai-external-link": ["模拟权限变更"],
   foundations: ["显示结构标尺"],
   controls: ["Control states", "Buttons"],
   "exam-stepper": ["重置考试样例"],
   "scoped-overlays": ["Dark theme", "Compact density"],
-  indicators: ["Review next assignment"],
-  "paper-sortable": ["恢复初始题序"],
-  "grading-timeline": ["时间线方向"],
-  "virtual-list": ["Append row"],
   "resizable-panels": ["50/50", "65/35", "35/65"],
   "ai-message-scroller": ["查看当前锚点"],
-  "ai-state-chip": ["生成合成 AI 建议", "运行样例规则校验", "确认样例人工核验"],
   "split-review-pane": ["恢复偏好比例"],
-  "ai-input-recovery": ["选择完整引用", "选择部分引用标签", "选择消息框混合内容", "选择跨编辑器边界内容", "剪贴板检查框"],
 };
 const round = (value) => Number(value.toFixed(2));
 
@@ -385,8 +379,8 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   const focusFailures = measuredFocus.filter((record) => !record.passed);
   const focusInfra = measuredFocus.length === 0 && !noFocusControls;
   const rulers = component.paper;
-  const paperAllowed = ["focus", "foundations"].includes(id) || mode === "paper";
-  const coordinateStage = id === "focus" || id === "foundations" || Boolean(component.paper.rulerSets && mode === "paper" && id === "focus");
+  const coordinateStage = id === "foundations";
+  const paperAllowed = coordinateStage || mode === "paper";
   const debugEvidence = [...component.debug, ...debugVariants.flatMap((state) => state.controls ?? [])];
   const componentSeamDepth = component.seam.maxClosedDepth;
   const outerDepth = outer?.seam.maxClosedDepth ?? 0;
@@ -398,7 +392,7 @@ function evaluateRules({ id, asset, outer, stage, component, crossing, focus, ch
   const branchFill = debugVariants.flatMap((state) => state.fill ?? []);
   const fillMinimum = selectedFill.length ? Math.min(...selectedFill.map((area) => area.ratioPct)) : null;
   const roleTokens = component.typographyTokens;
-  const spaceExceptions = mode === "centered-atom" || (mode === "paper" && !["ai-paper-versions"].includes(id));
+  const spaceExceptions = mode === "centered-atom" || mode === "paper";
   const shadowWarnings = structuralSurfaces.flatMap((area) => area.shadows.filter(({ overlay, layers }) =>
     layers.length > (overlay ? rules.SHADOW.threshold.maxOverlayLayers : rules.SHADOW.threshold.maxStaticStructuralLayers)));
   const chromeIssues = [];
@@ -538,13 +532,6 @@ async function loadAuditCard(card, { canonicalId: id }) {
 async function observeKnownVariants(scope, root, id) {
   const evidence = [];
   const branch = (name, controls) => ({ name, controls, basis: "实际打开交互态，测量对应文档的可见控件" });
-  if (id === "ai-external-link") {
-    await button(root, "查看站外资料").click();
-    const dialog = scope.getByRole("dialog", { name: "打开站外链接？" });
-    await settle(dialog);
-    evidence.push(branch("站外资料确认", (await surface(dialog, id)).debug));
-    await dialog.press("Escape");
-  }
   if (id === "scoped-overlays") {
     const trigger = root.getByRole("button", { name: /审阅|review/i }).first();
     await trigger.click();
@@ -556,20 +543,6 @@ async function observeKnownVariants(scope, root, id) {
     const controls = await popup.count() ? (await surface(popup, id)).debug : (await surface(dialog, id)).debug;
     evidence.push(branch("审阅 Dialog 选项", controls));
     await dialog.press("Escape");
-  }
-  if (id === "ai-streamed-answer") {
-    await button(root, "开始流式回答").click();
-    const afterFirst = await surface(root, id);
-    evidence.push({ name: "实际点击开始流式回答后的首个绘制帧", controls: afterFirst.debug, fill: afterFirst.fillAreas });
-    const preset = scope.getByText("场景预置", { exact: true }).first();
-    if (await preset.count()) {
-      await preset.click();
-      const revoke = button(scope, "撤销读取权限");
-      if (await revoke.count()) {
-        await revoke.click();
-        evidence.push(branch("撤销读取权限后", (await surface(root, id)).debug));
-      }
-    }
   }
   if (id === "exam-stepper") {
     await root.getByRole("textbox", { name: "考试名称" }).fill("M5 样例");
@@ -707,13 +680,13 @@ async function recordAudit() {
       }
     }
     return {
-      title: "Gallery M5 97 样例分布",
+      title: `Gallery M5 ${expected.length} 样例分布`,
       inventory: { ...inventory, valid: inventory.valid && wrongAnchors.length === 0,
         legacy: expected.filter(({ legacyUrl }) => legacyUrl !== null).length, wrongAnchors,
         frames: { ...frameInventory, valid: frameInventory.valid && wrongFrameOwners.length === 0, wrongOwners: wrongFrameOwners } },
       binding: { ...baseBinding, ...scenario.binding, statusRevision: chrome.source?.revision ?? null, packageProvenance: chrome.source?.packageProvenance },
       route: auditRoute, viewport: viewports[0], theme: "light", sampling: "默认密度。先启用全部按需 iframe，逐卡等真实 frame stage 渲染后进入 contentFrame()。少数已知条件态另记录，分位数仅用初态。",
-      limits: "Audit 对全部 97 个样例测量原有 9 项。M5-BALANCE-01 在 Overview 与 Specimen 测量。键盘按最初数个实际焦点抽样。未展开的样例分支和视口外点击位置仍需人工复验，重复接缝与标题角色仍需人工判断。",
+      limits: `Audit 对全部 ${expected.length} 个样例测量原有 9 项。M5-BALANCE-01 在 Overview 与 Specimen 测量。键盘按最初数个实际焦点抽样。未展开的样例分支和视口外点击位置仍需人工复验，重复接缝与标题角色仍需人工判断。`,
       samples: {
         expected: expected.length, measured: records.filter((record) => !record.infrastructureError).length,
         synchronous: records.filter((record) => !record.infrastructureError && record.mounting === "synchronous-inline").length,
@@ -1002,18 +975,24 @@ async function goldenOne(viewport, theme) {
 }
 
 async function paperDarkControl() {
+  const id = "foundations";
   const theme = "dark";
-  const route = new URL("?view=audit#focus", base).href;
+  const route = new URL("?view=audit#" + id, base).href;
   const scenario = await createScenario(viewports[0], theme, route);
   try {
-    const card = scenario.page.locator('[data-audit] [data-showcase-id="focus"]');
-    if (await button(card, "加载演示").count()) await button(card, "加载演示").click();
-    const { target } = await getFrame(card, "focus");
-    const measurement = await surface(target, "focus");
+    const card = scenario.page.locator('[data-audit] [data-showcase-id=' + quote(id) + ']');
+    const target = card.locator(":scope > " + stageSelector);
+    await card.locator('details[data-slot="sandbox-controls"] > summary').click();
+    await card.getByRole("switch", { name: "暗色纸面背板" }).click();
+    await settle(target.locator('[data-paper-backdrop][data-ole-context="dark"] [data-paper-body]'));
+    const measurement = await surface(target, id);
+    if (!measurement.paper.surfaces.length || !measurement.paper.rulerSets) {
+      throw new Error("Dark paper control requires a measured paper surface and ruler");
+    }
     const chrome = await captureChrome(scenario.page);
     return {
-      route, theme, frame: "focus", measured: measurement.paper, shellTheme: chrome.viewport.theme, effectiveFrameTheme: measurement.visibleTheme,
-      result: evaluateRules({ id: "focus", stage: measurement, component: measurement, focus: [], chrome, variant: "audit", mode: "paper" }).rules[rules.PAPER.id],
+      route, theme, id, measured: measurement.paper, shellTheme: chrome.viewport.theme, effectiveFrameTheme: measurement.visibleTheme,
+      result: evaluateRules({ id, stage: measurement, component: measurement, focus: [], chrome, variant: "audit", mode: "paper" }).rules[rules.PAPER.id],
     };
   } finally {
     await scenario.context.close();
@@ -1130,7 +1109,7 @@ async function balanceOne(viewport, theme, target) {
   try {
     const main = page.locator('main[data-gallery-view=' + quote(view) + ']');
     const primarySelector = id ? '[data-specimen-id=' + quote(id) + '][data-specimen-layout=' + quote(layout) + ']' : view === "library" ? "[data-gallery-library]" : ".gallery-overview";
-    const contentSelector = id ? publicStageIds.has(id) ? "[data-specimen-stage]" : '[data-specimen-stage][data-specimen-viewport="auto"]'
+    const contentSelector = id ? isStageSpecimen(id) ? "[data-specimen-stage]" : '[data-specimen-stage][data-specimen-viewport="auto"]'
       : view === "library" ? "[data-library-grid]" : "[data-specimen-index]";
     const primary = main.locator(primarySelector);
     const content = primary.locator(contentSelector);
@@ -1138,7 +1117,7 @@ async function balanceOne(viewport, theme, target) {
     if (id) {
       const asset = expectedById.get(id);
       if (!asset) throw new Error("Specimen is missing from the Gallery inventory: " + id);
-      if (publicStageIds.has(id)) await settle(content.locator(publicComponent(id)));
+      if (isStageSpecimen(id)) await settle(content.locator(publicComponent(id)));
       else if (asset.kind === "home") await settle(content.locator(stageSelector).first());
       else await getFrame(primary, id);
     } else if (view === "overview") {
@@ -1287,8 +1266,8 @@ async function artifactOne(viewport, theme) {
 async function recordCitationScenario() {
   const id = citationScenarioId;
   const number = galleryNumbers[id];
-  if (number !== 77 || galleryNumbers[artifactId] !== 94) {
-    throw new Error("The Agent application scenario requires Gallery specimen #77 and artifact #94");
+  if (number !== 53 || galleryNumbers[artifactId] !== 62) {
+    throw new Error("The Agent application scenario requires Gallery specimen #53 and artifact #62");
   }
   const route = new URL("?view=specimen&group=agent&demo=agent#" + id, base).href;
   const runs = [];
@@ -1332,7 +1311,7 @@ async function recordCitationScenario() {
     }
   }
   return {
-    title: "Gallery M5 · #77 行内引用应用场景",
+    title: `Gallery M5 · #${number} 行内引用应用场景`,
     id, number, relatedArtifact: { id: artifactId, number: galleryNumbers[artifactId] }, route,
     binding: baseBinding,
     checkerSha256: hash(await readFile(new URL("./check-agent-citation-scenario.mjs", import.meta.url))),
@@ -1458,7 +1437,7 @@ async function recordGolden() {
   infrastructureFailures.push(...agentDraftScenario.infrastructureFailures);
   return { title: "Gallery Phase 1A-DesignMe · M5 Draft", binding: baseBinding, route: goldenRoute, sourceScan,
     goldenSpecimensCheckerSha256: hash(await readFile(new URL("./check-golden-specimens.mjs", import.meta.url))),
-    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。制品工作面 #94 与日期表单联动另覆盖桌面与窄屏的明暗状态，以及 320px 暗色。行内引用应用场景 #77 及 Agent 输入与草稿 #1 在桌面、390px 与 320px 的两种主题独立实测。",
+    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与现役标本。亮纸标尺在暗色 Audit 对照测量。制品工作面 #62 与日期表单联动另覆盖桌面与窄屏的明暗状态，以及 320px 暗色。行内引用应用场景 #53 及 Agent 输入与草稿 #1 在桌面、390px 与 320px 的两种主题独立实测。",
     limits: "Draft v" + contract.version + " 提示级审计。回执取自本地样例状态机。对比度与热区以浏览器计算样式、轴向探针和实际焦点为据。仅覆盖报告列出的样例状态。",
     runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, publicStages, agentApplicationScenarios, agentDraftScenario, infrastructureFailures };
 }
@@ -1480,16 +1459,16 @@ try {
   if (expectedSha && (expectedSha !== baseBinding.repoHead || baseBinding.repoDirty)) {
     throw new Error("Expected a clean worktree at " + expectedSha + ", got " + baseBinding.repoHead + " (dirty=" + baseBinding.repoDirty + ")");
   }
-  const filters = ["audit-only", "golden-only", "agent-77-only", "agent-1-only"];
+  const filters = ["audit-only", "golden-only", "agent-53-only", "agent-77-only", "agent-1-only"];
   if (filters.filter((filter) => cli[filter]).length > 1) throw new Error("Choose at most one report filter");
-  if (cli["agent-77-only"]) {
-    await save("agent-77-pilot/m5-report.json", await recordCitationScenario());
+  if (cli["agent-53-only"] || cli["agent-77-only"]) {
+    await save("agent-53-pilot/m5-report.json", await recordCitationScenario(), ["agent-77-pilot/m5-report.json"]);
   } else if (cli["agent-1-only"]) {
     await save("agent-1-pilot/m5-report.json", await recordTeachingScenario());
   } else {
     if (!cli["golden-only"]) {
-      // Preserve the existing report path for consumers of earlier M5 receipts.
-      await save("m5-97-distribution.json", await recordAudit(), ["m5-65-distribution.json"]);
+      // Preserve the existing report paths for consumers of earlier M5 receipts.
+      await save("m5-77-distribution.json", await recordAudit(), ["m5-97-distribution.json", "m5-65-distribution.json"]);
     }
     if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
   }

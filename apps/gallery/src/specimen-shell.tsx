@@ -81,8 +81,11 @@ function SpecimenCodeExample({ example }: { example: GalleryExample }) {
   const teaching = example.id === goldenSpecimenId;
   const evidence = example === agentEvidenceExample;
   const snippet = teaching ? receiptExample : evidence ? evidenceExample
-    : [specimenImport(example.exports, "@ole/ui"), specimenImport(example.aiExports, "@ole/ui/ai"), specimenImport(example.subjectExports, "@ole/subject-tools")]
-      .filter(Boolean).join("\n");
+    : [
+      specimenImport(example.exports, example.exportModule ?? "@ole/ui"),
+      specimenImport(example.aiExports, "@ole/ui/ai"),
+      specimenImport(example.subjectExports, "@ole/subject-tools"),
+    ].filter(Boolean).join("\n");
   if (!snippet) return null;
 
   async function copyImports(code: string) {

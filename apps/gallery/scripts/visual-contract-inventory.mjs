@@ -1,14 +1,14 @@
 export function createInventory(registry, manifestAssets) {
   const numbered = Object.entries(registry).sort(([, left], [, right]) => left - right);
-  if (numbered.length !== 97 || numbered.some(([, number], index) => number !== index + 1)) {
-    throw new Error("Gallery registry must number its 97 specimens uniquely from 1 through 97");
+  if (numbered.length !== 77 || numbered.some(([, number], index) => number !== index + 1)) {
+    throw new Error("Gallery registry must number its 77 specimens uniquely from 1 through 77");
   }
-  if (registry["ai-stage-artifact-shell"] !== 94) throw new Error("Gallery number 94 must identify ai-stage-artifact-shell");
+  if (registry["ai-stage-artifact-shell"] !== 62) throw new Error("Gallery number 62 must identify ai-stage-artifact-shell");
 
-  const legacyAssets = manifestAssets.filter(({ kind }) => kind !== "group");
+  const legacyAssets = manifestAssets.filter(({ kind, canonicalId }) => kind !== "group" && Object.hasOwn(registry, canonicalId));
   const legacyById = new Map(legacyAssets.map((asset) => [asset.canonicalId, asset]));
-  if (legacyAssets.length !== 65 || legacyById.size !== 65 || legacyAssets.some(({ canonicalId }) => !Object.hasOwn(registry, canonicalId))) {
-    throw new Error("Gallery registry must preserve all 65 unique legacy specimens");
+  if (legacyAssets.length !== 33 || legacyById.size !== 33) {
+    throw new Error("Gallery registry must preserve all 33 unique active legacy specimens");
   }
 
   return numbered.map(([canonicalId, number]) => {

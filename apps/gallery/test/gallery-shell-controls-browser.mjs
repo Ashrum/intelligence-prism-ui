@@ -17,18 +17,14 @@ async function openPage(t, options = {}) {
   return page;
 }
 
-test("the Agent catalog opens number 77 directly and keeps Pack E deep links working", async (t) => {
+test("the Agent catalog opens number 53 directly and keeps Pack E deep links working", async (t) => {
   const page = await openPage(t);
   const id = "ai-inline-citation";
   const stage = page.locator(`[data-stage-id="${id}"]`);
   const packE = page.getByRole("button", { name: "课堂练习固定版 · V1", exact: true });
 
   await page.goto(new URL("?view=library&group=agent", base).href);
-  const cards = page.locator("[data-library-group=agent] [data-library-card]");
-  await cards.nth(3).waitFor();
-  assert.equal(await cards.count(), 4);
-  assert.equal(await cards.nth(3).getAttribute("data-library-card"), id);
-  await cards.nth(3).click();
+  await page.locator(`[data-library-group=agent] [data-library-card="${id}"]`).click();
   await stage.locator('[data-stage-state="readable"]').waitFor();
   assert.equal(new URL(page.url()).searchParams.get("demo"), "agent");
   assert.equal(await stage.locator("iframe").count(), 0);
@@ -62,9 +58,9 @@ test("the Agent catalog opens number 77 directly and keeps Pack E deep links wor
   const rows = page.locator("[data-specimen-index] tbody tr");
   const row = page.locator(`[data-specimen-index] tr[data-specimen-id="${id}"]`);
   await row.waitFor();
-  assert.equal(await rows.count(), 97);
+  assert.equal(await rows.count(), 77);
   assert.equal(await row.count(), 1);
-  assert.equal((await row.getByRole("cell").first().textContent())?.trim(), "77");
+  assert.equal((await row.getByRole("cell").first().textContent())?.trim(), "53");
   await row.getByRole("link").click();
   await stage.locator('[data-stage-state="readable"]').waitFor();
   await page.locator('[data-preset="revoked"]').click();

@@ -61,11 +61,13 @@ export function CodeId({
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
   }, []);
 
-  const handleCopy = useCallback(() => {
+  const handleCopy = useCallback(async () => {
     const text = copyValue ?? (typeof children === "string" || typeof children === "number" ? String(children) : "");
-    if (!text) return;
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(text).catch(() => undefined);
+    if (!text || typeof navigator === "undefined" || !navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
     }
     setCopied(true);
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
@@ -108,7 +110,7 @@ export function CodeId({
         onClick={handleCopy}
         aria-label={copied ? "已复制" : copyLabel}
         title={copied ? "已复制" : copyLabel}
-        className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+        className="inline-flex size-6 -my-1 -mr-1 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
       >
         {copied ? (
           <Check className="size-3 text-(--ole-accent-lime-ui)" aria-hidden="true" />

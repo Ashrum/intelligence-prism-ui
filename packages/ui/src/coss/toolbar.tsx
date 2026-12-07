@@ -20,7 +20,7 @@ export function Toolbar({
   return (
     <ToolbarPrimitive.Root
       className={cn(
-        "relative flex items-center gap-1.5 text-card-foreground transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none",
+        "relative flex items-center gap-1.5 text-card-foreground transition-[border-color,box-shadow] duration-[var(--ole-motion-duration-fast)] motion-reduce:transition-none",
         toolbarVariants[variant],
         className,
       )}

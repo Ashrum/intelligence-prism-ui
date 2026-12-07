@@ -8,12 +8,17 @@ const { assets } = JSON.parse(readFileSync(new URL("../docs/legacy-anchors.lock.
 const inventory = createInventory(galleryNumbers, assets);
 const observations = () => inventory.map(({ canonicalId: id, number }) => ({ id, number: String(number) }));
 
-test("M5 uses all 97 registry numbers and retains each frozen legacy route", () => {
-  assert.deepEqual(inventory.map(({ number }) => number), Array.from({ length: 97 }, (_, index) => index + 1));
-  assert.equal(inventory[93].canonicalId, "ai-stage-artifact-shell");
-  assert.equal(inventory.filter(({ kind }) => kind !== "home").length, 30);
+test("M5 uses all 77 registry numbers and retains each active legacy route", () => {
+  assert.deepEqual(inventory.map(({ number }) => number), Array.from({ length: 77 }, (_, index) => index + 1));
+  assert.equal(inventory[61].canonicalId, "ai-stage-artifact-shell");
+  assert.equal(inventory.filter(({ kind }) => kind !== "home").length, 12);
+  assert.equal(inventory.filter(({ legacyUrl }) => legacyUrl !== null).length, 33);
   const byId = new Map(inventory.map((asset) => [asset.canonicalId, asset]));
   for (const legacy of assets.filter(({ kind }) => kind !== "group")) {
+    if (!Object.hasOwn(galleryNumbers, legacy.canonicalId)) {
+      assert.equal(byId.has(legacy.canonicalId), false, legacy.canonicalId);
+      continue;
+    }
     assert.equal(byId.get(legacy.canonicalId)?.legacyUrl, legacy.legacyUrl);
     assert.equal(byId.get(legacy.canonicalId)?.auditAnchor, legacy.kind === "home" ? legacy.bareId : legacy.canonicalId);
   }
@@ -27,7 +32,7 @@ test("M5 flags a duplicate, unregistered ID and swapped numbers even at the expe
   observed[2] = { ...observed[2], id: "unregistered" };
   [observed[3].number, observed[4].number] = [observed[4].number, observed[3].number];
   const result = inspectInventory(inventory, observed);
-  assert.equal(result.observed, 97);
+  assert.equal(result.observed, 77);
   assert.equal(result.valid, false);
   assert.deepEqual(result.missing, ["ai-teaching-input", "exam-stepper"]);
   assert.deepEqual(result.duplicates, [{ id: "date-picker", count: 2 }]);
@@ -40,5 +45,5 @@ test("M5 flags a duplicate, unregistered ID and swapped numbers even at the expe
 
 test("M5 rejects an invalid numbering table or a missing legacy entry", () => {
   assert.throws(() => createInventory({ ...galleryNumbers, "date-picker": 1 }, assets), /uniquely/);
-  assert.throws(() => createInventory(galleryNumbers, assets.filter(({ canonicalId }) => canonicalId !== "date-picker")), /65 unique legacy/);
+  assert.throws(() => createInventory(galleryNumbers, assets.filter(({ canonicalId }) => canonicalId !== "date-picker")), /33 unique active legacy/);
 });

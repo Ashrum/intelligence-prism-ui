@@ -20,7 +20,7 @@
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
-    "@ole/ui": "0.8.0-b.1",
+    "@ole/ui": "0.8.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

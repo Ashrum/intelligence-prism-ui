@@ -74,7 +74,7 @@ export function TagsInput({
 
   return (
     <div className={cn("grid min-w-0 gap-1.5", className)} data-slot="tags-input">
-      <InputGroup className="min-h-9 flex-wrap gap-1.5 rounded-lg p-1.5 transition-shadow focus-within:shadow-(--ole-shadow-tooltip) sm:min-h-8 [&_input]:h-7 [&_input]:min-w-24 [&_input]:flex-1 [&_input]:px-1 sm:[&_input]:h-6">
+      <InputGroup className="min-h-9 flex-wrap gap-1.5 p-1.5 transition-shadow focus-within:shadow-(--ole-shadow-tooltip) sm:min-h-8 [&_input]:h-7 [&_input]:min-w-24 [&_input]:flex-1 [&_input]:px-1 sm:[&_input]:h-6">
         {tags.length > 0 && (
           <ul aria-label={label} role="list" className="flex min-w-0 max-w-full flex-wrap gap-1">
             {tags.map((tag) => (

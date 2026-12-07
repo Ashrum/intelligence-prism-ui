@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { ui, ai, subjectTools } from "../apps/gallery/test/package-exports.mjs";
+import { ui, ai, charts, subjectTools } from "../apps/gallery/test/package-exports.mjs";
 import { agentEvidenceExample, catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
 import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
 import { specimenProfiles } from "../apps/gallery/src/specimen-profiles.ts";
@@ -23,20 +23,22 @@ test("the index and gallery cards share unique numbers and keep the original key
   ]);
 });
 
-test("the artifact work surface owns number 94 and appears in the Agent directory", () => {
+test("the artifact work surface owns number 62 and appears in the Agent directory", () => {
   const id = "ai-stage-artifact-shell";
-  assert.equal(galleryNumbers[id], 94);
+  assert.equal(galleryNumbers[id], 62);
   assert.deepEqual(ids("StageArtifactShell"), [id]);
   assert.ok(galleryGroups.find(({ label }) => label === "Agent 组件").examples.some((entry) => entry.id === id));
   assert.ok(specimenProfiles[id].components.includes("StageArtifactShell"));
 });
 
-test("the EvidencePopover pilot shares number 77 with its Pack E compatibility fixture", () => {
+test("the EvidencePopover pilot shares number 53 with its Pack E compatibility fixture", () => {
   const id = agentEvidenceExample.id;
   const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
   const legacy = packEComponentExamples.find((item) => item.id === id);
-  assert.equal(galleryNumbers[id], 77);
-  assert.equal(Object.keys(galleryNumbers).length, 97);
+  assert.equal(galleryNumbers[id], 53);
+  assert.equal(Object.keys(galleryNumbers).length, 77);
+  assert.match(agentEvidenceExample.extension, /第 62 号样例/);
+  assert.match(agentEvidenceExample.related.find(({ href }) => href === "?view=specimen#ai-stage-artifact-shell").label, /第 62 号样例/);
   assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
   assert.ok(legacy.aiExports.includes("InlineCitation"));
   assert.ok(!legacy.aiExports.includes("EvidencePopover"));
@@ -53,9 +55,10 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 61);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 73);
   for (const example of examples) {
-    for (const name of example.exports) assert.ok(Object.hasOwn(ui, name), `${example.id} lists unknown API ${name}`);
+    const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
+    for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
     for (const name of example.aiExports ?? []) {
       assert.ok(Object.hasOwn(ai, name), `${example.id} lists unknown AI API ${name}`);
       if (name === "AiStateChip") assert.equal(ui.AiStateChip, ai.AiStateChip);
@@ -76,6 +79,44 @@ test("Gallery examples name real package exports and checked-in source paths", (
     "ai-input-recovery", "ai-tool-approval", "ai-document-basket",
   ]);
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
+});
+
+test("all twelve numbered chart specimens document the public charts entry point", () => {
+  const chartIds = Object.keys(galleryNumbers).filter((id) => id.startsWith("chart-"));
+  const chartExamples = componentGroups.flatMap(({ examples }) => examples)
+    .filter(({ id }) => id.startsWith("chart-"));
+  assert.equal(chartIds.length, 12);
+  assert.deepEqual(chartExamples.map(({ id }) => id).sort(), chartIds.sort());
+  for (const example of chartExamples) {
+    assert.equal(example.exportModule, "@ole/ui/charts", example.id);
+    assert.ok(example.exports.length > 0, example.id);
+    for (const name of example.exports) {
+      assert.ok(Object.hasOwn(charts, name), name);
+      assert.equal(Object.hasOwn(ui, name), false, name);
+    }
+  }
+});
+
+test("retired hashes show a missing page and active hashes still resolve", async () => {
+  const lock = JSON.parse(readFileSync(new URL("../docs/legacy-anchors.lock.json", import.meta.url), "utf8"));
+  globalThis.__GALLERY_MANIFEST__ = {
+    ...lock,
+    compatibility: lock.compatibility.filter(({ parameter }) => parameter),
+    scenarios: lock.scenario,
+  };
+  const { galleryEntries, readGalleryRoute } = await import("../apps/gallery/src/gallery-routes.ts").finally(() => {
+    delete globalThis.__GALLERY_MANIFEST__;
+  });
+  assert.deepEqual(galleryEntries.map(({ canonicalId }) => canonicalId).sort(), Object.keys(galleryNumbers).sort());
+  for (const path of ["/#data-textures", "/?view=components&state=results#data-textures", "/?view=specimen#data-textures", "/preview/data-textures"]) {
+    assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "data-textures" });
+  }
+  for (const path of ["/#progress", "/?view=specimen#progress"]) {
+    const route = readGalleryRoute(new URL(path, "https://gallery.test"));
+    assert.equal(route.kind, "gallery");
+    assert.equal(route.view, "specimen");
+    assert.equal(route.entry.canonicalId, "progress");
+  }
 });
 
 test("teachers can look up each action and open its independent fixture", () => {
@@ -151,7 +192,7 @@ test("each public Pack E component has an independent deep link and pinned selec
 
 test("existing Gallery lookup includes upstream references and fixtures", () => {
   const list = fixtureExamples.find(({ id }) => id === "list");
-  assert.equal(galleryNumbers.list, 80);
+  assert.equal(galleryNumbers.list, 55);
   assert.equal(featuredSpecimens.find(({ canonicalId }) => canonicalId === "list")?.id, "education");
   assert.equal(exampleHref(list, true), "?fixture=list");
   assert.ok(ids("批阅待办").includes("list"));
