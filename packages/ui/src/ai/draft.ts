@@ -22,6 +22,10 @@ export interface ComposerAttachment {
   status: "checking" | "uploading" | "ready" | "failed";
   error?: { message: string; retryable?: boolean };
   meta?: string;
+  /** Optional media kind hint when a raw File object is not retained locally. */
+  kind?: "image" | "audio" | "file";
+  /** Optional thumbnail/preview URL for image attachments without a local File. */
+  previewUrl?: string;
 }
 
 export interface ComposerDraftAddress {

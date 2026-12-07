@@ -877,7 +877,8 @@
   animation: ole-composer-reveal 160ms ease-out both;
 }
 
-[data-slot="composer-voice-equalizer"] > span > i {
+[data-slot="composer-voice-equalizer"] > span > i,
+[data-slot="attachment-audio-bars"][data-audio-playing="true"] > span > i {
   animation: ole-voice-dot-bar 780ms ease-in-out infinite;
 }
 
@@ -891,7 +892,8 @@
     animation: none;
   }
 
-  [data-slot="composer-voice-equalizer"] > span > i {
+  [data-slot="composer-voice-equalizer"] > span > i,
+  [data-slot="attachment-audio-bars"][data-audio-playing="true"] > span > i {
     animation: none;
   }
 }

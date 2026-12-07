@@ -10,7 +10,8 @@ import { Kbd } from "../coss/kbd.js";
 import { Popover, PopoverClose, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
 import {
-  AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName, ComposerAttachmentPreview,
+  attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
+  AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
 import { AiStateChip } from "./presentation.js";
 import {
@@ -153,7 +154,7 @@ export function ComposerSurface({
   draft, onPartsChange, onSubmit, createSubmissionId, references = [], mentionSources, keepMentionsOpenOnShift, commands = [],
   resolveReference, canCopyReference, onCommand, onAddFiles, onRejectFiles, onRemoveAttachment, onRetryAttachment,
   onReplaceAttachment, getAttachmentPreviewFile, renderAttachments,
-  accept = "image/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
+  accept = "image/*,audio/*,application/pdf,.pdf", maxFileSize, disabled, readOnly, submitDisabled,
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
   renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
@@ -406,8 +407,41 @@ export function ComposerSurface({
           <X aria-hidden="true" />
         </Button>;
         if (tileAttachments) {
+          const mediaKind = attachmentMediaKind(name, file, attachment.kind);
+          if (mediaKind === "image") {
+            const imageRemove = onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
+              className="pointer-coarse:min-h-11 pointer-coarse:min-w-11 absolute end-1 top-1 z-10 size-5 rounded-full bg-foreground/75 text-background hover:bg-foreground hover:text-background pointer-fine:scale-0 group-hover/attachment:scale-100 group-focus-within/attachment:scale-100 any-pointer-coarse:scale-100"
+              data-slot="composer-attachment-remove"
+              aria-label={copy.removeAttachment(name)} disabled={!canChange}
+              onClick={(event: MouseEvent<HTMLButtonElement>) => removeFile(id, event.currentTarget)}>
+              <X aria-hidden="true" className="size-3" />
+            </Button>;
+            return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="image"
+              data-attachment-status={status} className={imageTileClassName}>
+              <ImageAttachmentTile name={name} file={file} previewUrl={attachment.previewUrl}
+                label={copy.previewAttachment(name)} disabled={disabled} status={status} />
+              {imageRemove}
+              {failed && <div className="absolute inset-x-0 bottom-0 z-10 flex h-6 items-center justify-center bg-error-surface/95 px-1">
+                <AttachmentFailureDetails attachment={attachment} copy={copy} canChange={canChange}
+                  onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />
+              </div>}
+            </li>;
+          }
+          if (mediaKind === "audio") {
+            return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="audio"
+              data-attachment-status={status} className={audioTileClassName}>
+              <AudioAttachmentTile name={name} file={file} detail={file ? undefined : meta}
+                label={copy.previewAttachment(name)} disabled={disabled} />
+              {remove}
+              {(failed || status !== "ready") && <div className={cn("flex h-6 shrink-0 items-center px-(--ole-spacing-8)", failed && "pointer-coarse:h-11")}>
+                {failed ? <AttachmentFailureDetails attachment={attachment} copy={copy} canChange={canChange}
+                  onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />
+                  : <AiStateChip size="sm" tone="neutral">{copy[status]}</AiStateChip>}
+              </div>}
+            </li>;
+          }
           const tile = <AttachmentTileContents name={name} file={file} detail={file ? undefined : meta} />;
-          return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-status={status} className={attachmentTileClassName}>
+          return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="file" data-attachment-status={status} className={attachmentTileClassName}>
             {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
               renderTrigger={<Button type="button" variant="ghost" focusMode="inset" size="sm" className={attachmentTileTriggerClassName} />}>
               {tile}
@@ -523,6 +557,12 @@ export function ComposerSurface({
         if (!onAddFiles || !files.length) return;
         event.preventDefault();
         if (canChange) addFiles(files);
+      }}
+      onPasteCapture={(event) => {
+        const files = Array.from(event.clipboardData?.files ?? []);
+        if (!onAddFiles || !canChange || !files.length) return;
+        event.preventDefault();
+        addFiles(files);
       }}
     >
       {isDraggingFiles && <div data-slot="composer-drag-hint" aria-live="polite"

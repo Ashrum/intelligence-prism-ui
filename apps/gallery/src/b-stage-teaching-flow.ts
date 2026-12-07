@@ -11,10 +11,18 @@ const teachingParts: readonly ComposerPart[] = [
   { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
   { type: "reference", id: "overview", version: "v3" },
 ];
+const demoBoardAttachment = {
+  id: "demo-board-png", name: "高一函数单调性板书.png", status: "ready" as const, kind: "image" as const,
+  meta: "板书照片", localReceipt: { fileId: "demo-board-png", attemptId: "demo-board-png" },
+};
+const demoAudioAttachment = {
+  id: "demo-audio-wav", name: "课堂口述点评-01.wav", status: "ready" as const, kind: "audio" as const,
+  meta: "口述音频", localReceipt: { fileId: "demo-audio-wav", attemptId: "demo-audio-wav" },
+};
 const failedUploads: readonly ComposerAttachment[] = [
-  { id: "overview-pdf", name: "单元复习提纲.pdf", status: "ready", meta: "840 KB" },
+  demoBoardAttachment,
+  demoAudioAttachment,
   { id: "worksheet-pdf", name: "课堂练习.pdf", status: "failed", error: { message: "上传超时", retryable: true } },
-  { id: "answer-pdf", name: "参考答案.pdf", status: "failed", error: { message: "连接中断", retryable: true } },
 ];
 
 export type InputOptions = {
@@ -117,7 +125,11 @@ export function newConversation(session: TeachingSession, state: string, workspa
     return { ...conversation, workspace: { activeDraft: "next", drafts: { next: draft } } };
   }
   if (state !== "sent" && state !== "streaming") return conversation;
-  const snapshot = { ...newTeachingDraft(session, "next"), parts: teachingParts };
+  const snapshot = {
+    ...newTeachingDraft(session, "next"),
+    parts: teachingParts,
+    attachments: state === "sent" ? [demoBoardAttachment, demoAudioAttachment] : [],
+  };
   const intent = captureComposerSubmission(snapshot, "initial-submission", {
     selection: { modelId: "basic", thinking: true, effortId: "quick", toolIds: [], responseStyleId: "concise" },
   });

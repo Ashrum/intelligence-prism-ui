@@ -8,7 +8,7 @@ import {
 } from "@ole/ui/ai";
 import {
   ArrowUp, BookOpen, Camera, CircleHelp, ClipboardPaste, ClipboardList, Eraser, FileCheck2, FileText,
-  Files, Layers2, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal,
+  Files, Image as ImageIcon, Layers2, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal, Volume2,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -24,6 +24,7 @@ import {
 } from "./b-stage-teaching-flow";
 import { composerCommandsForPreset, composerScenes, composerTools, teachingSources } from "./b-stage-composer-catalog";
 import { useTeachingComposerVoice } from "./b-stage-composer-voice";
+import { createDemoAudioFile, createDemoImageFile } from "./b-stage-demo-media";
 import { teachingModels as models, teachingUsage } from "./b-stage-teaching-usage";
 import { GallerySelect } from "./gallery-select";
 import "./b-stage-teaching.css";
@@ -36,6 +37,8 @@ const acceptedFiles = "image/*,audio/*,application/pdf,.pdf,text/plain,.txt,.md,
 const otherSources = [
   { id: "clipboard", label: "从剪贴板粘贴文本", icon: <ClipboardPaste /> },
   { id: "camera", label: "拍照", description: "拍摄或选取图片", icon: <Camera /> },
+  { id: "demo-image", label: "插入示例图片（板书）", description: "体验图片缩略图与大图预览", icon: <ImageIcon /> },
+  { id: "demo-audio", label: "插入示例音频（口述）", description: "体验音频卡片行内播放", icon: <Volume2 /> },
 ];
 const commandIcons: Partial<Record<string, typeof FileText>> = { help: CircleHelp, compact: Layers2, model: SlidersHorizontal, plan: ListTree, clear: Eraser };
 const toolIcons = { "check-materials": FileCheck2, lesson: ClipboardList, "compare-sources": Files, governance: ShieldCheck };
@@ -119,7 +122,17 @@ export default function TeachingStage({ state }: { state: string }) {
   const receipts = useRef<AgentComposerReceiptHandle>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
   const uploads = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const files = useRef(new Map<string, LocalFile>());
+  const files = useRef<Map<string, LocalFile>>(new Map());
+  const seededDemoMedia = useRef(false);
+  if (!seededDemoMedia.current) {
+    seededDemoMedia.current = true;
+    files.current.set("demo-board-png", {
+      file: createDemoImageFile(), session: "project", draftId: "next", attachmentId: "demo-board-png",
+    });
+    files.current.set("demo-audio-wav", {
+      file: createDemoAudioFile(), session: "project", draftId: "next", attachmentId: "demo-audio-wav",
+    });
+  }
   const { session, conversations: { project, teaching } } = workspace;
   const room = workspace.conversations[session];
   const { activeDraft, parkedDraft, drafts } = room.workspace;
@@ -255,6 +268,14 @@ export default function TeachingStage({ state }: { state: string }) {
   async function addSource(id: string) {
     if (id === "camera") {
       cameraInput.current?.click();
+      return;
+    }
+    if (id === "demo-image") {
+      addFiles([createDemoImageFile()]);
+      return;
+    }
+    if (id === "demo-audio") {
+      addFiles([createDemoAudioFile()]);
       return;
     }
     const removed = currentReferenceActions.find((action) => action.id === id)?.removeIndex;
@@ -469,7 +490,7 @@ export default function TeachingStage({ state }: { state: string }) {
             return [];
           });
           return <div key={message.key} className="b-teaching-exchange">
-            <Message align="end" author="你" className="b-teaching-user-message" data-attachment-count={intent.attachmentIds.length}
+            <Message align="end" variant="conversation" author="你" className="b-teaching-user-message" data-attachment-count={intent.attachmentIds.length}
               attachments={attachments.length ? <ul role="list" data-slot="message-attachments" aria-label="消息附件"
                 className="flex min-w-0 max-w-full flex-wrap justify-end gap-(--ole-spacing-8)">{attachments}</ul> : undefined}
               data-teaching-model={options.model} data-teaching-thinking={options.thinking ? "on" : "off"}
@@ -481,7 +502,7 @@ export default function TeachingStage({ state }: { state: string }) {
               </>}>
               {body.length ? <div className="b-teaching-message-parts">{body}</div> : undefined}
             </Message>
-            <Message author="OLE Agent">
+            <Message variant="conversation" author="OLE Agent">
               <p className="whitespace-pre-wrap">{reply || (generation === "stopped" ? "已停止" : "正在回复…")}</p>
             </Message>
           </div>;
