@@ -173,12 +173,13 @@ function drawTrack(context: CanvasRenderingContext2D, palette: ReturnType<typeof
   context.globalAlpha = 1;
 }
 
-export function BatchTrack({ phase, counts, motion, settled, compact = false }: {
+export function BatchTrack({ phase, counts, motion, settled, compact = false, surface = "dark" }: {
   phase: ScanBatchStageId;
   counts: ScanBatchStageSnapshot;
   motion: TrackMotion;
   settled?: boolean;
   compact?: boolean;
+  surface?: "dark" | "light";
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(stillTime);
@@ -269,10 +270,10 @@ export function BatchTrack({ phase, counts, motion, settled, compact = false }: 
       document.removeEventListener("visibilitychange", refresh);
       reducedMotion.removeEventListener("change", refresh);
     };
-  }, [compact, counts, motion, phase, showSettled]);
+  }, [compact, counts, motion, phase, showSettled, surface]);
 
   return <div className="scan-task-deck-track" data-monitor-flow={phase} data-flow-motion={motion}
-    data-flow-complete={complete} data-flow-compact={compact} data-ole-context="dark" aria-hidden="true">
+    data-flow-complete={complete} data-flow-compact={compact} data-flow-surface={surface} data-ole-context={surface} aria-hidden="true">
     <canvas ref={canvasRef} />
   </div>;
 }

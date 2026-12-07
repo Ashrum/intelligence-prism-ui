@@ -23,7 +23,7 @@
   :is(.ole-ruler-sheet-corner, .ole-ruler-sheet-top, .ole-ruler-sheet-left) {
   --ole-ruler-tick-minor: var(--ole-border-control);
   --ole-ruler-tick-major: var(--ole-text-secondary);
-  background-color: var(--ole-surface-hover);
+  background-color: transparent;
   color: var(--ole-text-secondary);
   font-size: calc(var(--ole-typography-scale-metadata-font-size) - 1px);
   font-style: normal;

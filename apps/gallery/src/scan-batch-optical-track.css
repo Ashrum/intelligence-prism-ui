@@ -10,6 +10,10 @@
   color: var(--ole-text-primary);
 }
 
+.scan-task-deck-track[data-flow-surface="light"] {
+  background: var(--ole-surface-layer-1);
+}
+
 .scan-task-deck-track[data-flow-compact="true"] {
   block-size: var(--ole-spacing-16);
   padding: var(--ole-spacing-2);

@@ -30,7 +30,7 @@
   --prism-paper-left-width: var(--ole-spacing-20);
   border-radius: inherit;
   overflow: clip;
-  background: var(--ole-surface-layer-2);
+  background: transparent;
 }
 
 .scan-task-deck-sheet .prism-paper-frame[data-coordinate-grid] {
