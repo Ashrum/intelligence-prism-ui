@@ -1,5 +1,4 @@
-import { Badge, PrismRulerShell, Progress, ProgressTrack, ToggleGroup, ToggleGroupItem, type BadgeProps } from "@ole/ui";
-import { Plus } from "lucide-react";
+import { Badge, Progress, ProgressTrack, ToggleGroup, ToggleGroupItem, type BadgeProps } from "@ole/ui";
 import { useId, useState, type ReactNode } from "react";
 import {
   createScanBatchSnapshot, scanBatchClass, scanBatchTaskTitle,
@@ -111,9 +110,7 @@ export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstima
   const [trackSurface, setTrackSurface] = useState<"dark" | "light">("dark");
 
   return <section className="scan-task-deck" aria-labelledby={heading} data-monitor-state={snapshot.state}>
-    {["top-left", "top-right", "bottom-left", "bottom-right"].map(corner =>
-      <Plus aria-hidden="true" className="scan-task-deck-register" data-corner={corner} key={corner} />)}
-    <PrismRulerShell appearance="paper" className="scan-task-deck-sheet">
+    <div className="scan-task-deck-sheet">
       <header className="scan-task-deck-header">
         <div>
           <div className="scan-task-deck-title">
@@ -167,6 +164,6 @@ export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstima
           {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
         </div>;
       })}
-    </PrismRulerShell>
+    </div>
   </section>;
 }

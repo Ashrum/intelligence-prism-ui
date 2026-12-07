@@ -9,38 +9,13 @@
   border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-floating);
   background: var(--ole-surface-layer-1);
-}
-
-.scan-task-deck-register {
-  position: absolute;
-  z-index: 1;
-  inline-size: var(--ole-spacing-12);
-  block-size: var(--ole-spacing-12);
-  stroke-width: 1.5;
-  color: var(--ole-ruler-tick-major);
-  pointer-events: none;
-}
-.scan-task-deck-register[data-corner^="top"] { top: -1px; }
-.scan-task-deck-register[data-corner^="bottom"] { bottom: -1px; }
-.scan-task-deck-register[data-corner$="left"] { left: -1px; }
-.scan-task-deck-register[data-corner$="right"] { right: -1px; }
-
-.scan-task-deck-sheet.prism-ruler-shell {
-  --prism-paper-top-height: var(--ole-spacing-20);
-  --prism-paper-left-width: var(--ole-spacing-20);
-  border-radius: inherit;
+  box-shadow: var(--ole-shadow-tooltip);
   overflow: clip;
-  background: transparent;
 }
 
-.scan-task-deck-sheet .prism-paper-frame[data-coordinate-grid] {
-  margin-inline-end: 0;
-  border-inline-end: 0;
-  border-block-end: 0;
-  border-radius: 0;
+.scan-task-deck-sheet {
+  min-inline-size: 0;
 }
-
-.scan-task-deck-sheet .prism-paper-frame > .prism-paper-surface { border-radius: 0; }
 
 .scan-task-deck-header {
   display: flex;
