@@ -3,7 +3,7 @@ import {
   Dialog, DialogClose, DialogDescription, DialogHeader, DialogPopup, DialogTitle, DialogTrigger,
   Kbd, Progress, ProgressIndicator, ProgressTrack, ToggleGroup, ToggleGroupItem,
 } from "@ole/ui";
-import { AiStateChip, AiTaskStateChip } from "@ole/ui/ai";
+import { AiMotionMatrix, AiStateChip } from "@ole/ui/ai";
 import { ScanLine, ZoomIn } from "lucide-react";
 import { useId, useRef, useState, type RefObject } from "react";
 import { teachingFigures, type FigureVersion, type ImageWorkspaceProps } from "./teacher-image-model";
@@ -65,7 +65,7 @@ function FigureLightbox({ version, fallback }: { version: FigureVersion; fallbac
           <DialogDescription className="sr-only">{figure.description}</DialogDescription>
         </div>
         <div className="teaching-image-lightbox__controls">
-          <ToggleGroup className="teaching-image-segments" size="sm" aria-label="预览缩放" value={[zoom]}
+          <ToggleGroup variant="segmented" size="sm" aria-label="预览缩放" value={[zoom]}
             onValueChange={([next]) => {
               const selected = zoomLevels.find((level) => level === next);
               if (selected) setZoom(selected);
@@ -196,7 +196,7 @@ export function TeachingImageWorkspace(state: ImageWorkspaceProps) {
     operation();
   }
 
-  return <Card render={<article />} className="teaching-image-workspace overflow-hidden" aria-labelledby={titleId}
+  return <Card render={<article />} className="teaching-image-workspace overflow-hidden shadow-(--ole-shadow-tooltip)" aria-labelledby={titleId}
     data-stage-specimen="" data-visual-scope="component" data-teacher-image-specimen={preset}
     data-teacher-image-stage={stage} data-teacher-image-current={current ? teachingFigures[current].version : undefined}
     data-teacher-image-candidate={candidate ? teachingFigures[candidate].version : undefined}>
@@ -211,7 +211,7 @@ export function TeachingImageWorkspace(state: ImageWorkspaceProps) {
       <SynthesisViewport {...state} />
       <figcaption ref={caption} tabIndex={-1} className="teaching-image-workspace__caption">
         {versions.length > 1 && !working ? <div className="teaching-image-workspace__versions">
-          <ToggleGroup className="teaching-image-segments" size="sm" aria-label="配图版本切换"
+          <ToggleGroup variant="segmented" size="sm" aria-label="配图版本切换"
             value={displayed ? [displayed] : []} onValueChange={([version]) => {
               const selected = versions.find((item) => item === version);
               if (selected) onPreview(selected);
@@ -230,7 +230,10 @@ export function TeachingImageWorkspace(state: ImageWorkspaceProps) {
       <div className="teaching-image-workspace__telemetry">
         {upgrading && <TeachingOpticalMatrix mode="upgrading" progress={progress} compact running />}
         {working && !upgrading
-          ? <AiTaskStateChip state="generating" label={footerText} motion="static" announcement="off" />
+          ? <span className="inline-flex items-center gap-1.5 text-ui-meta text-muted-foreground">
+              <AiMotionMatrix state="generating" size="sm" shape="rounded" />
+              <span>{footerText}</span>
+            </span>
           : <span data-error={state.failure ? "" : undefined}>{footerText}</span>}
       </div>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{footerText}</span>

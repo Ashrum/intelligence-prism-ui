@@ -110,7 +110,7 @@
   justify-content: space-between;
   gap: var(--ole-spacing-4) var(--ole-spacing-12);
   padding: var(--ole-spacing-8) var(--ole-spacing-12);
-  border: var(--ole-border-width) solid var(--ole-border-control);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-md);
   background: var(--ole-surface-layer-1);
   color: var(--ole-text-primary);
@@ -144,7 +144,7 @@
   inline-size: calc(var(--ole-spacing-4) + var(--ole-spacing-2));
   aspect-ratio: 1;
   border-radius: var(--ole-radius-pill);
-  background: var(--ole-border-control);
+  background: var(--ole-border-subtle);
 }
 
 .teaching-image-hud__steps [data-phase-state="done"] { background: var(--ole-feedback-success-ui); }

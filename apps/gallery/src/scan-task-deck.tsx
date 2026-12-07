@@ -1,4 +1,5 @@
-import { Badge, PrismRulerShell, Progress, ProgressTrack, type BadgeProps } from "@ole/ui";
+import { Badge, PrismRulerShell, Progress, ProgressDotTrack, type BadgeProps, type ProgressDotTrackTone } from "@ole/ui";
+import { AiMotionMatrix, type AiMotionMatrixState } from "@ole/ui/ai";
 import { Plus } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import {
@@ -140,22 +141,29 @@ export function ScanTaskDeck({ snapshot, scanAction, stageActions, receiptEstima
         const count = `${labels.count} ${value}/${eligible} 份`;
         const detail = details.filter(Boolean).join(" · ");
 
+        const dotTone: ProgressDotTrackTone = counts.issues > 0 ? "error"
+          : phase === "receipt" ? "accent" : phase === "parse" ? "magenta" : "lime";
+        const motionState: AiMotionMatrixState = phase === "receipt" ? "retrieving"
+          : phase === "parse" ? "analyzing" : "generating";
+
         return <div className="scan-task-deck-row" key={phase} role="group" aria-label={labels.name} data-monitor-stage={phase}>
           <div className="scan-task-deck-stage">
             <strong>{labels.name}</strong>
-            <Badge variant={status.variant} data-stage-status={status.variant}>
-              <i aria-hidden="true" />{status.label}
-            </Badge>
+            <div className="inline-flex items-center gap-1.5">
+              {motion === "running" && <AiMotionMatrix state={motionState} size="sm" shape="rounded" />}
+              <Badge variant={status.variant} data-stage-status={status.variant}>
+                <i aria-hidden="true" />{status.label}
+              </Badge>
+            </div>
           </div>
           <div className="scan-task-deck-readout">
             <strong>{count}</strong>
             {detail && <span>{detail}</span>}
             {upstream && <Badge variant="outline" size="sm">{upstream}</Badge>}
           </div>
-          <Progress className="sr-only w-px" value={value} max={eligible || 1} aria-label={labels.progress} aria-valuetext={count}>
-            <ProgressTrack />
+          <Progress className="w-full" value={value} max={eligible || 1} aria-label={labels.progress} aria-valuetext={count}>
+            <ProgressDotTrack mode="progress" tone={dotTone} columns={56} active={motion === "running"} />
           </Progress>
-          <BatchTrack phase={phase} counts={counts} motion={motion} settled={snapshot.state === "complete"} />
           {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
         </div>;
       })}

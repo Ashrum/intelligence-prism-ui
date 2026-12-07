@@ -75,7 +75,7 @@ function ClassroomReview() {
     <Card render={<section />} aria-label="课堂讲评示例" data-stage-specimen=""
       data-classroom-question-specimen="" data-visual-scope="component"
       data-question-id={question.id} data-reveal={reveal}
-      className="mx-auto w-full min-w-0 max-w-3xl overflow-hidden">
+      className="mx-auto w-full min-w-0 max-w-3xl overflow-hidden shadow-(--ole-shadow-tooltip)">
       <CardHeader className="gap-5 px-5 pt-6 sm:px-8 sm:pt-8">
         <div className="flex flex-wrap items-center gap-3 text-ui-meta text-muted-foreground">
           <GallerySelect label="学科" size="sm" options={questionSubjects} value={subject} onValueChange={(value) => {
@@ -100,7 +100,7 @@ function ClassroomReview() {
         {question.options && <ul role="list" aria-label="选项" className="grid grid-cols-2 gap-x-6 gap-y-2 text-read-body tabular-nums">
           {question.options.map((option) => (
             <li key={option.id} data-answer={answerVisible && option.id === question.answer || undefined}
-              className="flex items-center gap-3 rounded-lg px-2.5 py-1.5 data-[answer]:bg-success data-[answer]:text-success-foreground">
+              className="flex items-center gap-3 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:bg-muted/40 data-[answer]:border-[color:var(--ole-feedback-success-ui)]/40 data-[answer]:bg-success data-[answer]:text-success-foreground">
               <span className="grid size-6 place-items-center rounded-md bg-muted font-mono text-ui-meta">{option.id}</span>
               <span lang={subject === "英语" ? "en" : undefined}>{formatText(option.content)}</span>
               {answerVisible && option.id === question.answer && <Check aria-hidden="true" className="ms-auto size-4" />}
@@ -108,7 +108,7 @@ function ClassroomReview() {
           ))}
         </ul>}
         <div id={answerId} aria-live="polite"
-          className={answerVisible ? "question-solution-container mt-4 rounded-lg bg-muted/50 px-4 py-3" : undefined}>
+          className={answerVisible ? "question-solution-container mt-4 rounded-xl border border-border bg-muted/35 px-4 py-3.5" : undefined}>
           <div className="question-solution-layout" data-with-figure={answerVisible && question.answerFigure ? true : undefined}>
             <div className="grid min-w-0 gap-2">
               {answerVisible && (
