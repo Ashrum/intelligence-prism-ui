@@ -31,6 +31,7 @@ const scenes = {
   grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
   [teachingInputSpecimenId]: TeachingStage,
   [composerSpecimenId]: TeachingStage,
+  "agent-loading": lazy(() => import("./agent-motion-specimen")),
   "ai-message-scroller": lazy(() => import("./agent-scroller-specimen")),
   "ai-message": lazy(() => import("./agent-message-specimen")),
   "ai-trace": lazy(() => import("./agent-trace-specimen")),

@@ -8,6 +8,7 @@ const teachingStates = { draft: "草稿", "attachment-error": "附件失败", st
 export const stageStates = {
   [teachingInputSpecimenId]: teachingStates,
   [composerSpecimenId]: teachingStates,
+  "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
   "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
   "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", variants: "经典与精简对照" },
   "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照" },
@@ -118,7 +119,7 @@ export const isStageSpecimen = isStageId;
 export function isAgentReadingStage(id: StageId) {
   return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId || id === composerSpecimenId ||
     id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation" ||
-    id === "ai-question-basket";
+    id === "ai-question-basket" || id === "agent-loading";
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {

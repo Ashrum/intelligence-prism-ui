@@ -227,7 +227,7 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
 }
 
 const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "chapter-tree", "sliders",
-  "home-overlays", "scoped-overlays", "loading-states", "page-states", "resizable-panels", "foundations", "tags-input", "focus", "data-textures", "list", "split", "grading"]);
+  "home-overlays", "scoped-overlays", "loading-states", "agent-loading", "page-states", "resizable-panels", "foundations", "tags-input", "focus", "data-textures", "list", "split", "grading"]);
 const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
 
 function isTeachingLayout(id: string): id is "list" | "split" | "grading" {

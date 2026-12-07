@@ -5,13 +5,14 @@ import {
   Group, GroupSeparator, GroupText, Input, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
   Meter, MeterIndicator, MeterTrack, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
+import { AiMotionMatrix, motionMatrixStates } from "@ole/ui/ai";
 import {
   AppWindow, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
   CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, FileSpreadsheet, FormInput, Inbox, ListChecks, ListCollapse, ListMinus,
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Bell, Circle, CircleDot, FileImage, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
+import { Bell, Circle, CircleDot, FileImage, Grip, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
 import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
@@ -596,10 +597,19 @@ function SplitReviewMiniature() {
   </div>;
 }
 
+function MotionMatrixMiniature() {
+  return <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+    {motionMatrixStates.map((state) => <span key={state} className="grid size-10 place-items-center rounded-lg border border-border bg-card">
+      <AiMotionMatrix state={state} size="md" motion="static" />
+    </span>)}
+  </div>;
+}
+
 type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
+  "agent-loading": { Icon: Grip, Miniature: MotionMatrixMiniature },
   "ai-stage-artifact-shell": { Icon: FileSpreadsheet, Miniature: StageArtifactMiniature },
   [agentEvidenceSpecimenId]: { Icon: Link2, Miniature: EvidenceMiniature },
   "ai-message-scroller": { Icon: MessageSquare, Miniature: MessageScrollerMiniature },

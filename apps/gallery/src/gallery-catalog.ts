@@ -70,6 +70,17 @@ export const agentEvidenceExample: GalleryExample = {
 
 export function catalogSpecimenExample(example: GalleryExample) {
   if (example.id === agentEvidenceSpecimenId) return agentEvidenceExample;
+  if (example.id === "agent-loading") return {
+    ...example,
+    label: "六态点阵动效", sample: demo("agent-motion-specimen"), exports: ["Button", "ToggleGroup", "ToggleGroupItem"],
+    aiExports: ["AiMotionMatrix", "AiTaskStateChip", "AgentMessage", "ExecutionTrace", "ToolCallCard", "ApprovalGate"],
+    action: "点击卡片查看状态过渡，切换点阵形状、尺寸与动效模式。也可演练完整流程或在教学对话中确认草案。",
+    states: "思考中、检索中、分析中、生成中、待你确认、已完成。提供六态总览、平滑过渡、对话嵌入三种预设。",
+    extension: "点阵继承宿主主题和减弱动态偏好。对话演示使用合成随堂记录，确认仅更新本地样例。",
+    implementation: [shared("ai/primitives/ai-motion-matrix"), "packages/ui/src/ai/primitives/ai-motion-matrix-frame.ts", shared("ai/task-state-chip")],
+    related: [{ label: "对话消息", href: "?view=specimen&group=agent#ai-message" },
+      { label: "审批与撤权确认", href: "?view=specimen&group=agent#ai-confirmation" }],
+  };
   if (example.id === "ai-question-basket") return {
     ...example,
     sample: demo("agent-question-basket-specimen"),

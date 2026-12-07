@@ -29,6 +29,12 @@ export {
   type ReasoningProps, type ToolProps, type TraceProps,
 } from "./presentation.js";
 export { AiTaskStateChip, type AiTaskStateChipState, type AiTaskStateChipProps } from "./task-state-chip.js";
+export { AiMotionMatrix, type AiMotionMatrixProps } from "./primitives/ai-motion-matrix.js";
+export {
+  computeMotionMatrixFrame, motionMatrixIsAnimating, motionMatrixRestingAlpha, motionMatrixSizes,
+  motionMatrixStates, motionMatrixTransitionMs,
+  type AiMotionMatrixShape, type AiMotionMatrixSize, type AiMotionMatrixState, type MotionMatrixDot, type MotionMatrixFrameOptions,
+} from "./primitives/ai-motion-matrix-frame.js";
 export { GenerationControls, MessageActions, type GenerationControlsProps, type MessageActionsProps } from "./agent-actions.js";
 export type {
   AgentActionView, AgentAnnouncement, AgentAttemptIdentity, AgentConfirmation, AgentConfirmationAction,

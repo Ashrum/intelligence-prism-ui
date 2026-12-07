@@ -315,6 +315,13 @@ export const featuredSpecimens = ([
     description: agentEvidenceExample.action, api: "@ole/ui/ai · EvidencePopover",
   },
   {
+    id: "agent",
+    canonicalId: "agent-loading",
+    title: "六态点阵动效",
+    description: "展示思考、检索、分析、生成、待确认与完成六态点阵动效，支持多尺寸密度自适应与静态降级。",
+    api: "@ole/ui/ai · AiMotionMatrix / AiTaskStateChip",
+  },
+  {
     id: "agent", canonicalId: "ai-message-scroller", title: "对话消息流",
     description: "在长对话中上翻历史、流式跟底、查看未读提示，或在空线程点选提问建议发起新回合。",
     api: "@ole/ui/ai · AgentThread / MessageScroller",
