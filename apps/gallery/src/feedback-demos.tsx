@@ -1,6 +1,6 @@
 import {
-  Alert, AlertAction, AlertDescription, AlertTitle, Badge, Button, Popover, PopoverClose,
-  PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger, ToastPrimitive, ToastProvider, Toggle,
+  Alert, AlertAction, AlertDescription, AlertTitle, Badge, Button, NumericText, PopoverClose,
+  PopoverDescription, PopoverTitle, ToastPrimitive, ToastProvider, Toggle, WorkbenchNotificationMenu,
 } from "@ole/ui";
 import { Bookmark, BookmarkCheck, CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { useState } from "react";
@@ -9,7 +9,6 @@ import { DemoSection } from "./demo-section";
 import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
-import { TeacherBellIcon } from "./teacher-topbar-demo";
 
 export function StatusLabelsDemo() {
   return (
@@ -37,7 +36,7 @@ export function StatusLabelsDemo() {
           <dt className="text-ui-meta text-muted-foreground">批阅计数</dt>
           <dd className="flex w-44 max-w-full items-center gap-2 text-ui-action">
             <span>待我处理</span>
-            <Badge size="sm" variant="secondary" className="ms-auto teacher-topbar-reminder-count">3</Badge>
+            <Badge size="sm" variant="review-recommended" className="ms-auto"><NumericText className="text-inherit">3</NumericText></Badge>
           </dd>
         </div>
         <div className="grid gap-(--ole-inline-gap)">
@@ -92,22 +91,17 @@ function ReminderStage() {
           <GallerySelect label="通知状态" showLabel options={noticeStates}
             value={noticeState} onValueChange={setNoticeState} />
         </SandboxControls>
-        <Popover>
-          <PopoverTrigger render={<Button variant="ghost" size="icon-sm" />}
-            aria-label={unread ? "通知，有未读" : "通知"}>
-            <TeacherBellIcon unread={unread} />
-          </PopoverTrigger>
-          <PopoverPopup className="w-64 max-w-[var(--available-width)]" align="start">
-            <PopoverTitle>批阅通知</PopoverTitle>
-            <PopoverDescription>
-              {unread ? "试卷复核有新通知。" : "所有通知均已读。"}
-            </PopoverDescription>
-            {unread && (
-              <PopoverClose render={<Button variant="outline" size="sm" className="mt-3" />}
-                onClick={() => setNoticeState("read")}>全部标为已读</PopoverClose>
-            )}
-          </PopoverPopup>
-        </Popover>
+        <WorkbenchNotificationMenu state={unread ? "unread" : "idle"} aria-label={unread ? "通知，有未读" : "通知"}
+          popupProps={{ className: "w-64", align: "start" }}>
+          <PopoverTitle>批阅通知</PopoverTitle>
+          <PopoverDescription>
+            {unread ? "试卷复核有新通知。" : "所有通知均已读。"}
+          </PopoverDescription>
+          {unread && (
+            <PopoverClose render={<Button variant="outline" size="sm" className="mt-3" />}
+              onClick={() => setNoticeState("read")}>全部标为已读</PopoverClose>
+          )}
+        </WorkbenchNotificationMenu>
         <GalleryTooltip
           trigger={<Toggle pressed={saved} onPressedChange={toggleReminder} />}
           description="保存为教师自己的提醒。">

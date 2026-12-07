@@ -111,6 +111,21 @@ test("retired hashes show a missing page and active hashes still resolve", async
   for (const path of ["/#data-textures", "/?view=components&state=results#data-textures", "/?view=specimen#data-textures", "/preview/data-textures"]) {
     assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "data-textures" });
   }
+  for (const [path, id] of [
+    ["/#teacher-topbar", "top-bar"],
+    ["/components?teacher-area=resources#teacher-topbar", "top-bar"],
+    ["/preview/top-bar", "top-bar"],
+    ["/preview/workbench-search", "workbench-search"],
+  ]) {
+    const route = readGalleryRoute(new URL(path, "https://gallery.test"));
+    assert.equal(route.kind, "preview", path);
+    assert.equal(route.entry.canonicalId, id, path);
+    assert.equal(galleryEntries.includes(route.entry), false, path);
+  }
+  const topBarDetail = readGalleryRoute(new URL("/?view=specimen#top-bar", "https://gallery.test"));
+  assert.equal(topBarDetail.kind, "gallery");
+  assert.equal(topBarDetail.view, "specimen");
+  assert.equal(topBarDetail.entry.canonicalId, "top-bar");
   for (const path of ["/#progress", "/?view=specimen#progress"]) {
     const route = readGalleryRoute(new URL(path, "https://gallery.test"));
     assert.equal(route.kind, "gallery");

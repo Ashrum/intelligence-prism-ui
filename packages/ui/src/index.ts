@@ -90,5 +90,8 @@ export * from "./layout/overlays.js";
 export * from "./layout/page-states.js";
 export * from "./layout/pilot-assets.js";
 export * from "./layout/split-review-pane.js";
+export * from "./layout/workbench-topbar-controls.js";
+export * from "./layout/workbench-sidebar-nav.js";
+export * from "./layout/workbench-data-primitives.js";
 export * from "./typography.js";
 export { AiStateChip, type AiStateChipProps, type AiStateTone } from "./ai/presentation.js";

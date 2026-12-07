@@ -228,10 +228,11 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "top-bar": {
     layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
     components: [
-      "Badge", "Button", "Command", "CommandDialog", "CommandDialogPopup", "CommandDialogTrigger", "CommandEmpty",
-      "CommandInput", "CommandItem", "CommandList", "CommandPanel", "Kbd", "Popover", "PopoverClose",
-      "PopoverPopup", "PopoverTitle", "PopoverTrigger", "Sheet", "SheetHeader", "SheetPanel", "SheetPopup",
-      "SheetTitle", "SheetTrigger", "ToggleGroup", "ToggleGroupItem", "TopBar",
+      "Button", "Command", "CommandEmpty", "CommandInput", "CommandItem", "CommandList", "CommandPanel",
+      "MenuCheckboxItem", "MenuGroup", "MenuGroupLabel", "PopoverClose", "PopoverTitle",
+      "Sheet", "SheetHeader", "SheetPanel", "SheetPopup", "SheetTitle", "SheetTrigger", "StatusDotBadge", "TopBar",
+      "WorkbenchNavRail", "WorkbenchNavRailItem", "WorkbenchNavTabs", "WorkbenchNotificationMenu",
+      "WorkbenchSearchDialog", "WorkbenchSearchTrigger", "WorkbenchUserMenu",
     ],
   },
   "navigation-buttons": {
@@ -243,8 +244,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "workbench-search": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
-      "Button", "Command", "CommandDialog", "CommandDialogPopup", "CommandDialogTrigger", "CommandEmpty",
-      "CommandInput", "CommandItem", "CommandList", "CommandPanel", "Kbd",
+      "Button", "Command", "CommandEmpty", "CommandInput", "CommandItem", "CommandList", "CommandPanel",
+      "WorkbenchSearchDialog", "WorkbenchSearchTrigger",
     ],
   },
   "chapter-tree": {

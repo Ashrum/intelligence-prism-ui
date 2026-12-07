@@ -3,7 +3,7 @@ import { Copy, ExternalLink, RotateCcw } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEventHandler, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ExampleDetails } from "./gallery-index";
-import { galleryNumberFor } from "./gallery-numbering";
+import { galleryNumberFor, galleryNumbers } from "./gallery-numbering";
 import { entryForSample, previewHref, specimenHref, type GalleryEntry } from "./gallery-routes";
 import { EmbeddedPresets } from "./gallery-presets";
 import { GallerySandbox } from "./gallery-sandbox";
@@ -133,7 +133,7 @@ export function ShowcaseFrame({
 
   return (
     <section ref={section} id={id} className="showcase-frame" data-showcase-id={canonicalId}
-      data-showcase-number={entry && galleryNumberFor(canonicalId)} data-visual-scope="stage" data-stage-mode={specimenProfiles[canonicalId]?.stageMode ?? "auto"}
+      data-showcase-number={entry && Object.hasOwn(galleryNumbers, canonicalId) ? galleryNumberFor(canonicalId) : undefined} data-visual-scope="stage" data-stage-mode={specimenProfiles[canonicalId]?.stageMode ?? "auto"}
       data-showcase-in-stream={inStream ? "" : undefined} data-showcase-current={current ? "" : undefined}
       aria-labelledby={headingId} lang={lang} tabIndex={-1} onFocusCapture={onActivate}>
       <header className="showcase-header" data-slot="showcase-header">

@@ -235,6 +235,7 @@
 .showcase-frame > [data-gallery-stage-portals] { display: contents; }
 
 .teacher-app-frame {
+  container: workbench-topbar / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ole-spacing-12);
@@ -308,12 +309,15 @@
 
 .teacher-search-result { justify-content: start; }
 
+@container workbench-topbar (width < 768px) {
+  .teacher-app-content { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (width < 760px) {
   .gallery-shell { --gallery-content-padding: var(--ole-spacing-12); }
   .gallery-topbar { gap: var(--ole-spacing-4); }
   .gallery-short-revision,
   .gallery-provenance-label { display: none; }
-  .teacher-app-content { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (width < 540px) {

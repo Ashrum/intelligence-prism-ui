@@ -141,22 +141,32 @@ export type GalleryEntry = {
 const catalogByLegacyHref = new Map(galleryGroups.flatMap(({ examples, fixture, label }) =>
   examples.map((example) => [exampleHref(example, fixture), { example, label }] as const)));
 
+function createGalleryEntry(asset: LockedAsset): GalleryEntry {
+  const catalog = catalogByLegacyHref.get(asset.legacyUrl);
+  if (!catalog) throw new Error(`Missing Gallery catalog entry for ${asset.legacyUrl}`);
+  return {
+    canonicalId: asset.canonicalId,
+    flowAnchor: asset.kind === "home" ? asset.bareId : asset.canonicalId,
+    legacyHref: asset.legacyUrl,
+    kind: asset.kind === "home" ? "sample" : asset.kind,
+    example: catalog.example,
+    group: catalog.label,
+    asset,
+  };
+}
+
 export const galleryRouteGroups = [...manifest.groups].sort((left, right) => left.order - right.order).map((group) => ({
   ...group,
-  entries: activeAssets.filter((asset) => asset.group === group.id).map((asset): GalleryEntry => {
-    const catalog = catalogByLegacyHref.get(asset.legacyUrl);
-    if (!catalog) throw new Error(`Missing Gallery catalog entry for ${asset.legacyUrl}`);
-    return {
-      canonicalId: asset.canonicalId,
-      flowAnchor: asset.kind === "home" ? asset.bareId : asset.canonicalId,
-      legacyHref: asset.legacyUrl,
-      kind: asset.kind === "home" ? "sample" : asset.kind,
-      example: catalog.example,
-      group: catalog.label,
-      asset,
-    };
-  }),
+  entries: activeAssets.filter((asset) => asset.group === group.id).map(createGalleryEntry),
 }));
+
+// Keep the two workbench composition demos reachable by their existing links.
+const workbenchDemos = manifest.assets
+  .filter(({ canonicalId }) => canonicalId === "top-bar" || canonicalId === "workbench-search")
+  .map(createGalleryEntry);
+function workbenchDemoFor(id: string) {
+  return workbenchDemos.find(({ canonicalId, flowAnchor }) => id === canonicalId || id === flowAnchor);
+}
 
 export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
 const basicControlIds = new Set([
@@ -207,7 +217,7 @@ export function entryForFlowAnchor(anchor: string) {
 }
 
 export function entryForSample(anchor: string) {
-  const entry = entryForFlowAnchor(anchor);
+  const entry = entryForFlowAnchor(anchor) ?? workbenchDemoFor(anchor);
   return entry?.kind === "sample" ? entry : undefined;
 }
 
@@ -347,7 +357,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (standalone) {
     const rawId = standalone[2]!;
     const id = decodeId(rawId);
-    const entry = entryForCanonicalId(id === "teacher-topbar" ? "top-bar" : id);
+    const entry = entryForCanonicalId(id) ?? workbenchDemoFor(id);
     const embedded = standalone[1] === "embedded";
     // Historical layout previews and their embedded hosts share a canonical ID
     // with the teaching scene. The new standalone preview has an explicit preset.
@@ -391,6 +401,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
+  const workbenchDemo = workbenchDemoFor(stageId);
+  if (workbenchDemo && (!view || view === "components")) return standaloneRoute(workbenchDemo, true, false);
   if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId)) return { kind: "gallery", view: "library" };
   const originalFlow = isStageId(stageId) && originalFlowIds.has(stageId) && !hasStageOptions(stageId, url);
   if (stageId !== agentEvidenceSpecimenId && isStageId(stageId) && (!view && !path && !originalFlow ||
@@ -409,6 +421,6 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const rawId = url.hash.slice(1);
   const decoded = decodeId(rawId);
   const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : decoded;
-  const selected = entryForCanonicalId(id) ?? entryForFlowAnchor(galleryAnchor(url.hash));
+  const selected = entryForCanonicalId(id) ?? entryForFlowAnchor(stageId) ?? workbenchDemo;
   return selected ? { kind: "gallery", view: "specimen", entry: selected } : { kind: "missing", id: id || rawId };
 }
