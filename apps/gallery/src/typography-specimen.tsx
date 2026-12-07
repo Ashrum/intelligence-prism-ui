@@ -57,7 +57,7 @@ export default function TypographySpecimen({ state }: { state: string }) {
 
   if (state === "scale") {
     return (
-      <div className="grid w-full max-w-4xl gap-5" data-stage-specimen="" data-visual-scope="component" data-typography-specimen={state}>
+      <div className="mx-auto grid w-full min-w-0 max-w-4xl gap-5" data-stage-specimen="" data-visual-scope="component" data-typography-specimen={state}>
         <Card render={<section />} aria-label="中英混排字阶实测" className="typography-specimen">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -148,7 +148,7 @@ export default function TypographySpecimen({ state }: { state: string }) {
   }
 
   return (
-    <div className="grid w-full max-w-4xl gap-5" data-stage-specimen="" data-visual-scope="component" data-typography-specimen={state}>
+    <div className="mx-auto grid w-full min-w-0 max-w-4xl gap-5" data-stage-specimen="" data-visual-scope="component" data-typography-specimen={state}>
       {/* Section 1: Anti-confusable CodeId & Slashed Zero */}
       <Card render={<section />} aria-label="防混淆编码与带斜杠零" className="grid gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
