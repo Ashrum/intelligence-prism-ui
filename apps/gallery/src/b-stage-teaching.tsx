@@ -30,7 +30,7 @@ import "./b-stage-teaching.css";
 
 const sendKeys = { always: "Enter", "mod-enter": "⌘/Ctrl + Enter" };
 const receiptModes = { auto: "自动回执", manual: "手动核对" };
-const voiceModes = { record: "录制语音材料", dictate: "中文听写" };
+const voiceModes = { dictate: "语音实时转文字", record: "录制语音材料" };
 const draftCharacterLimit = 12_000;
 const acceptedFiles = "image/*,audio/*,application/pdf,.pdf,text/plain,.txt,.md,.csv,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
 const otherSources = [
@@ -111,7 +111,7 @@ export default function TeachingStage({ state }: { state: string }) {
     return { openedAt: now, refreshedAt: now };
   });
   const [workspace, setWorkspace] = useState(() => initialWorkspace(state, persist));
-  const [voiceMode, setVoiceMode] = useState<keyof typeof voiceModes>("record");
+  const [voiceMode, setVoiceMode] = useState<keyof typeof voiceModes>("dictate");
   const [replySettingsOpen, setReplySettingsOpen] = useState(false);
   const [clearContextFor, setClearContextFor] = useState<TeachingSession | null>(null);
   const cancelClear = useRef<HTMLButtonElement>(null);
@@ -388,7 +388,7 @@ export default function TeachingStage({ state }: { state: string }) {
   }
 
   const voice = useTeachingComposerVoice({
-    identity: JSON.stringify([session, activeDraft, draft.revision]),
+    identity: JSON.stringify([session, activeDraft]),
     append: insertText, attach: (file) => addFiles([file]), notify, mode: voiceMode,
   });
 

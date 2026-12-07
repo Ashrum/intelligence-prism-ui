@@ -176,6 +176,8 @@ export function ComposerSurface({
   const [pasteView, setPasteView] = useState<PasteView>();
   const [overflowingAddress, setOverflowingAddress] = useState<string>();
   const [expandedEditor, setExpandedEditor] = useState<{ address: string; compactHeight: number }>();
+  const dragDepth = useRef(0);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const { scopeKey, sessionId, branchId, draftId } = draft.address;
   const addressKey = JSON.stringify([scopeKey, sessionId, branchId, draftId]);
   const revisionKey = composerRevisionKey(draft);
@@ -336,19 +338,19 @@ export function ComposerSurface({
   const primaryLabel = activeGeneration ? "停止生成" : tileAttachments || submitContent !== undefined ? copy.send : undefined;
   const primaryContent = submitContent ?? copy.send;
   const stopIcon = <Square aria-hidden="true" className="size-3 fill-current" />;
-  const slotLayer = "col-start-1 row-start-1 grid place-items-center transition-transform duration-200 motion-reduce:transition-none";
+  const slotLayer = "col-start-1 row-start-1 grid place-items-center transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none";
   const send = <ComposerSubmit aria-label={primaryLabel} title={primaryLabel} aria-busy={activeGeneration?.stopping || undefined}
     data-composer-stop={activeGeneration ? "" : undefined}
     disabled={activeGeneration ? Boolean(disabled || activeGeneration.stopping) : undefined}
     onActivate={activeGeneration?.onStop}
     className={cn(
-      tileAttachments && "transition-[background-color,color,box-shadow,scale] duration-200 enabled:active:scale-95 motion-reduce:transition-none",
+      tileAttachments && "transition-[background-color,color,box-shadow,transform,opacity] duration-150 ease-out enabled:active:scale-95 motion-reduce:transition-none",
       activeGeneration && "data-composer-stop:enabled:border-transparent data-composer-stop:enabled:bg-magenta-solid data-composer-stop:enabled:text-magenta-solid-foreground data-composer-stop:enabled:hover:bg-magenta-solid-hover data-composer-stop:enabled:active:bg-magenta-solid-hover",
     )}
     render={renderSubmit ?? <Button variant={submitVariant} size="sm" className="ms-auto" />}>
     {tileAttachments ? <span data-slot="composer-primary-content" aria-hidden="true" className="grid place-items-center">
-      <span className={cn(slotLayer, activeGeneration && "scale-0")}>{primaryContent}</span>
-      <span className={cn(slotLayer, !activeGeneration && "scale-0")}>{stopIcon}</span>
+      <span className={cn(slotLayer, activeGeneration ? "scale-75 opacity-0" : "scale-100 opacity-100")}>{primaryContent}</span>
+      <span className={cn(slotLayer, activeGeneration ? "scale-100 opacity-100" : "scale-75 opacity-0")}>{stopIcon}</span>
     </span> : activeGeneration ? stopIcon : primaryContent}
   </ComposerSubmit>;
   const queueAction = activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
@@ -464,13 +466,14 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 hover:not-[:where(:has(button:hover,a:hover,[role=button]:hover,label:hover))]:border-input focus-within:border-input focus-within:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
+        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out hover:not-[:where(:has(button:hover,a:hover,[role=button]:hover,label:hover))]:border-input focus-within:border-input focus-within:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
         expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
       )}
       data-composer-appearance={appearance}
       data-draft-expanded={draftExpanded ? "" : undefined}
+      data-dragging-files={isDraggingFiles ? "" : undefined}
       style={maxHeight ? { "--composer-max-height": maxHeight } as CSSProperties : undefined}
       value={editorValue}
       onValueChange={(next, { reason }) => changeParts(next, reason)}
@@ -500,16 +503,32 @@ export function ComposerSurface({
       pasteAsFileThreshold={pasteAsFileThreshold}
       onEscape={onEscape}
       allowEmpty={draft.attachments.length > 0}
+      onDragEnter={(event) => {
+        if (!onAddFiles || !canChange || !event.dataTransfer.types.includes("Files")) return;
+        dragDepth.current += 1;
+        setIsDraggingFiles(true);
+      }}
       onDragOver={(event) => {
-        if (onAddFiles && event.dataTransfer.types.includes("Files")) event.preventDefault();
+        if (onAddFiles && canChange && event.dataTransfer.types.includes("Files")) event.preventDefault();
+      }}
+      onDragLeave={(event) => {
+        if (!onAddFiles || !event.dataTransfer.types.includes("Files")) return;
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setIsDraggingFiles(false);
       }}
       onDropCapture={(event) => {
+        dragDepth.current = 0;
+        setIsDraggingFiles(false);
         const files = Array.from(event.dataTransfer.files);
         if (!onAddFiles || !files.length) return;
         event.preventDefault();
         if (canChange) addFiles(files);
       }}
     >
+      {isDraggingFiles && <div data-slot="composer-drag-hint" aria-live="polite"
+        className="pointer-events-none absolute end-3 top-2.5 z-10 rounded-full border border-[color:var(--ole-accent-blue-ui)] bg-card px-2.5 py-0.5 text-xs font-medium text-[color:var(--ole-accent-blue-text)] shadow-(--ole-shadow-tooltip)">
+        松开以添加材料
+      </div>}
       {tileAttachments && attachments}
       {tileAttachments && (retryFailed || textOnlySend) && <div data-slot="composer-attachment-recovery"
         className="flex min-w-0 flex-wrap items-center gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) rounded-md bg-muted px-(--ole-spacing-8) py-(--ole-spacing-2)">

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Lightbulb, MessageSquareText, Mic, Paperclip, Plus, Square, Upload, Wrench, X } from "lucide-react";
-import { useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FileUploadPicker } from "../particles/file-upload.js";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
@@ -55,7 +55,7 @@ export type AgentComposerTool = AgentComposerSource;
 
 export type AgentComposerVoiceControl =
   | { state: "idle"; label: string; onStart: () => void }
-  | { state: "recording"; label: string; cancelLabel?: string; onStop: () => void; onCancel?: () => void }
+  | { state: "recording"; label: string; elapsedSeconds?: number; cancelLabel?: string; onStop: () => void; onCancel?: () => void }
   | { state: "processing"; label: string; cancelLabel?: string; onCancel?: () => void };
 
 export interface AgentComposerControls {
@@ -213,12 +213,70 @@ function Usage({ used, limit, unit, label = "上下文用量" }: NonNullable<Age
   </div>;
 }
 
+const voiceEqualizerColumns = [
+  { dots: 2, delayMs: 0 },
+  { dots: 4, delayMs: 130 },
+  { dots: 3, delayMs: 260 },
+  { dots: 4, delayMs: 90 },
+  { dots: 2, delayMs: 210 },
+] as const;
+
+function formatVoiceDuration(totalSeconds: number) {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const minutes = String(Math.floor(safe / 60)).padStart(2, "0");
+  const seconds = String(safe % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
+function VoiceDotEqualizer() {
+  return <span data-slot="composer-voice-equalizer" aria-hidden="true"
+    className="inline-flex h-4 items-end gap-[2.5px]">
+    {voiceEqualizerColumns.map((column, colIndex) => (
+      <span key={colIndex} className="flex flex-col-reverse gap-[2px]">
+        {Array.from({ length: column.dots }, (_, dotIndex) => (
+          <i key={dotIndex} className="block size-[2.5px] rounded-full bg-magenta-solid"
+            style={{ animationDelay: `${column.delayMs + dotIndex * 85}ms` }} />
+        ))}
+      </span>
+    ))}
+  </span>;
+}
+
 function VoiceActions({ voice, disabled }: { voice: AgentComposerVoiceControl; disabled: boolean }) {
-  const VoiceIcon = voice.state === "idle" ? Mic : voice.state === "recording" ? Square : Spinner;
-  const action = voice.state === "idle" ? voice.onStart
-    : voice.state === "recording" ? voice.onStop : voice.onCancel;
+  const [internalSeconds, setInternalSeconds] = useState(0);
+  const isRecording = voice.state === "recording";
+  const controlledSeconds = isRecording ? voice.elapsedSeconds : undefined;
+
+  useEffect(() => {
+    if (!isRecording || controlledSeconds !== undefined) {
+      setInternalSeconds(0);
+      return;
+    }
+    setInternalSeconds(0);
+    const timer = window.setInterval(() => {
+      setInternalSeconds((previous) => previous + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isRecording, controlledSeconds]);
+
+  if (voice.state === "recording") {
+    const duration = formatVoiceDuration(controlledSeconds ?? internalSeconds);
+    return <div data-slot="composer-voice-listening"
+      className="inline-flex min-w-0 items-center gap-(--ole-spacing-8) rounded-full bg-muted py-0.5 ps-2.5 pe-0.5">
+      <VoiceDotEqualizer />
+      <span className="text-xs font-medium text-muted-foreground tabular-nums" aria-hidden="true">{duration}</span>
+      <span className="sr-only" role="status">正在语音听写</span>
+      <Button type="button" variant="magenta" size="icon-sm" className="size-7 rounded-full"
+        aria-label={voice.label} title={voice.label} onClick={voice.onStop}>
+        <Square aria-hidden="true" className="size-2.5 fill-current" />
+      </Button>
+    </div>;
+  }
+
+  const VoiceIcon = voice.state === "idle" ? Mic : Spinner;
+  const action = voice.state === "idle" ? voice.onStart : voice.onCancel;
   return <div className="flex min-w-0 max-w-full flex-wrap items-center gap-(--ole-spacing-4)">
-    <Button type="button" variant={voice.state === "recording" ? "magenta" : "ghost"} size="icon-sm"
+    <Button type="button" variant="ghost" size="icon-sm" className="rounded-full"
       aria-label={voice.label} title={voice.label}
       disabled={voice.state === "idle" && disabled}
       aria-disabled={(voice.state === "processing" && !action) || undefined}

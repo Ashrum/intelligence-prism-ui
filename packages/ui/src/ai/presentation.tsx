@@ -44,10 +44,10 @@ export function AiStateChip({ tone = "neutral", ...props }: AiStateChipProps) {
 export type MessageUserBubbleTone = "magenta" | "blue" | "lime" | "neutral";
 
 const userBubbleToneClasses: Record<MessageUserBubbleTone, string> = {
-  magenta: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-magenta-subtle-bg))]",
-  blue: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-blue-subtle-bg))]",
-  lime: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-lime-subtle-bg))]",
-  neutral: "bg-[var(--agent-user-bubble-bg,var(--ole-surface-layer-2))]",
+  magenta: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-magenta-solid-bg))] text-[var(--agent-user-bubble-fg,var(--ole-accent-magenta-solid-fg))]",
+  blue: "bg-[var(--agent-user-bubble-bg,var(--ole-action-ai-bg))] text-[var(--agent-user-bubble-fg,var(--ole-action-ai-fg))]",
+  lime: "bg-[var(--agent-user-bubble-bg,var(--ole-accent-lime-badge-bg))] text-[var(--agent-user-bubble-fg,var(--ole-accent-lime-badge-fg))]",
+  neutral: "bg-[var(--agent-user-bubble-bg,var(--ole-surface-layer-2))] text-[var(--agent-user-bubble-fg,var(--ole-text-primary))]",
 };
 
 // Message row and slots adapted from shadcn Base Message (MIT).
@@ -97,7 +97,7 @@ export function MessageFrame({
           "min-w-0 wrap-anywhere",
           conversation
             ? align === "end"
-              ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap text-foreground", userBubbleToneClasses[userBubbleTone])
+              ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
               : "max-w-full text-[14px] leading-[22px] text-foreground"
             : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
         )}>

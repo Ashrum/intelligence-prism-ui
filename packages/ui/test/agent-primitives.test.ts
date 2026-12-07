@@ -44,7 +44,7 @@ test("conversation messages retain attachments and opt into author chrome while 
   assert.match(compact, /data-variant="conversation"/);
   assert.match(compact, /Attachment sample<div[^>]*>Question/);
   assert.match(compact, /data-user-bubble-tone="magenta"/);
-  assert.match(compact, /max-w-\[82%\].*text-\[14px\] leading-\[22px\].*--ole-accent-magenta-subtle-bg/);
+  assert.match(compact, /max-w-\[82%\].*text-\[14px\] leading-\[22px\].*--ole-accent-magenta-solid-bg.*--ole-accent-magenta-solid-fg/);
   assert.doesNotMatch(compact, /border-border\/60/);
   assert.doesNotMatch(compact, /Teacher|Avatar sample/);
   const showingHeader = renderToStaticMarkup(createElement(AgentMessage, { ...props, showHeader: true, status: "Edited" }, "Question"));
