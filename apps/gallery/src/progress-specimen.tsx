@@ -92,10 +92,19 @@ const syncTones = [
 ] as const;
 
 function DotProgress() {
-  const [value, setValue] = useState(96);
+  const [value, setValue] = useState(76);
+  const [playing, setPlaying] = useState(true);
   const [tone, setTone] = useState<ProgressDotTrackTone>("success");
   const complete = value === 100;
   const detail = complete ? "同步完成" : value === 0 ? "等待同步" : `预计 ${(100 - value) * 6} 秒完成`;
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      setValue((current) => current >= 99 ? 62 : current + 1);
+    }, 750);
+    return () => window.clearInterval(timer);
+  }, [playing]);
 
   return (
     <Card
@@ -113,20 +122,23 @@ function DotProgress() {
           </ProgressLabel>
           <ProgressValue className="font-semibold" />
         </div>
-        <ProgressDotTrack columns={56} mode="progress" tone={tone} />
+        <ProgressDotTrack columns={56} mode="progress" tone={tone} active={playing && value > 0 && value < 100} />
       </Progress>
       <p className="text-ui-meta text-muted-foreground">{detail} · 本地推理节点</p>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3">
         <div className="flex flex-wrap gap-1">
+          <Button variant="outline" size="sm" onClick={() => setPlaying((current) => !current)}>
+            {playing ? "暂停演示" : "继续同步"}
+          </Button>
           <Button variant="outline" size="sm" aria-disabled={complete || undefined}
-            onClick={complete ? undefined : () => setValue((current) => Math.min(100, current + 12))}>
+            onClick={complete ? undefined : () => { setPlaying(false); setValue((current) => Math.min(100, current + 12)); }}>
             +12%
           </Button>
           <Button variant="outline" size="sm" aria-disabled={complete || undefined}
-            onClick={complete ? undefined : () => setValue(100)}>
+            onClick={complete ? undefined : () => { setPlaying(false); setValue(100); }}>
             满载 100%
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setValue(0)}>重置</Button>
+          <Button variant="ghost" size="sm" onClick={() => { setPlaying(false); setValue(0); }}>重置</Button>
         </div>
         <ToggleGroup aria-label="进度色调" variant="segmented" size="sm" value={[tone]}
           onValueChange={([next]) => {
@@ -144,6 +156,7 @@ function DotProgress() {
 
 const nodeLabels = ["华东教研节点", "华南同步节点", "校内扫描网关"];
 const latencySamples = [[38, 92, 214], [44, 128, 196]] as const;
+const settleDelays = [850, 1600, 2500] as const;
 const maxLatency = 250;
 
 function latencyTone(latency: number): ProgressDotTrackTone {
@@ -153,17 +166,21 @@ function latencyTone(latency: number): ProgressDotTrackTone {
 
 function DotScan() {
   const [sample, setSample] = useState(0);
-  const [scanning, setScanning] = useState(false);
+  const [probeId, setProbeId] = useState(0);
+  const [rowScanning, setRowScanning] = useState<readonly [boolean, boolean, boolean]>([false, false, false]);
   const latencies = latencySamples[sample]!;
+  const anyScanning = rowScanning.some(Boolean);
 
   useEffect(() => {
-    if (!scanning) return;
-    const timer = window.setTimeout(() => {
-      setSample((current) => (current + 1) % latencySamples.length);
-      setScanning(false);
-    }, 1100);
-    return () => window.clearTimeout(timer);
-  }, [scanning]);
+    if (probeId === 0) return;
+    const nextSample = probeId % latencySamples.length;
+    setSample(nextSample);
+    setRowScanning([true, true, true]);
+    const timers = settleDelays.map((delay, index) => window.setTimeout(() => {
+      setRowScanning((current) => current.map((flag, i) => i === index ? false : flag) as [boolean, boolean, boolean]);
+    }, delay));
+    return () => { timers.forEach((timer) => window.clearTimeout(timer)); };
+  }, [probeId]);
 
   return (
     <Card
@@ -174,30 +191,33 @@ function DotScan() {
       render={<section />}
     >
       <div className="divide-y divide-border">
-        {latencies.map((latency, index) => (
-          <Progress
-            key={nodeLabels[index]}
-            locale="zh-CN"
-            max={maxLatency}
-            value={scanning ? null : latency}
-            getAriaValueText={() => scanning ? "测速中" : `${latency} ms`}
-            className="grid grid-cols-[minmax(0,6em)_minmax(0,1fr)_3.75rem] items-center gap-2 py-2 first:pt-0 last:pb-0 sm:gap-3 @max-[224px]:grid-cols-[minmax(0,1fr)_3.75rem]"
-          >
-            <ProgressLabel className="text-ui-action">{nodeLabels[index]}</ProgressLabel>
-            <ProgressDotTrack className="mx-auto max-w-[180px] @max-[224px]:col-span-2 @max-[224px]:row-start-2"
-              columns={22} mode="scan-progress" tone={latencyTone(latency)} scanning={scanning} />
-            <ProgressValue className="text-right text-muted-foreground @max-[224px]:col-start-2 @max-[224px]:row-start-1">
-              {() => scanning ? "—" : `${latency} ms`}
-            </ProgressValue>
-          </Progress>
-        ))}
+        {latencies.map((latency, index) => {
+          const scanning = rowScanning[index]!;
+          return (
+            <Progress
+              key={nodeLabels[index]}
+              locale="zh-CN"
+              max={maxLatency}
+              value={scanning ? null : latency}
+              getAriaValueText={() => scanning ? "测速中" : `${latency} ms`}
+              className="grid grid-cols-[minmax(0,6em)_minmax(0,1fr)_3.75rem] items-center gap-2 py-2 first:pt-0 last:pb-0 sm:gap-3 @max-[224px]:grid-cols-[minmax(0,1fr)_3.75rem]"
+            >
+              <ProgressLabel className="text-ui-action">{nodeLabels[index]}</ProgressLabel>
+              <ProgressDotTrack className="mx-auto max-w-[180px] @max-[224px]:col-span-2 @max-[224px]:row-start-2"
+                columns={22} mode="scan-progress" tone={scanning ? "success" : latencyTone(latency)} scanning={scanning} />
+              <ProgressValue className="text-right text-muted-foreground @max-[224px]:col-start-2 @max-[224px]:row-start-1">
+                {() => scanning ? "— ms" : `${latency} ms`}
+              </ProgressValue>
+            </Progress>
+          );
+        })}
       </div>
-      <Button variant="outline" size="sm" className="self-center rounded-full" aria-disabled={scanning || undefined}
-        onClick={scanning ? undefined : () => setScanning(true)}>
-        重新测速
+      <Button variant="outline" size="sm" className="self-center rounded-full" aria-disabled={anyScanning || undefined}
+        onClick={anyScanning ? undefined : () => setProbeId((id) => id + 1)}>
+        {anyScanning ? "探测中…" : "重新测速"}
       </Button>
       <p role="status" className="sr-only">
-        {scanning ? "正在重新测速" : nodeLabels.map((label, index) => `${label} ${latencies[index]} ms`).join("，")}
+        {anyScanning ? "正在重新测速" : nodeLabels.map((label, index) => `${label} ${latencies[index]} ms`).join("，")}
       </p>
     </Card>
   );

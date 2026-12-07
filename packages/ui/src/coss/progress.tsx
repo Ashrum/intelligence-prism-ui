@@ -112,6 +112,8 @@ export interface ProgressDotTrackProps {
   rows?: number;
   columns?: number;
   scanning?: boolean;
+  /** Runs a gentle left-to-right optical shimmer through filled dots while in progress. */
+  active?: boolean;
   motion?: "auto" | "static";
   className?: string;
 }
@@ -133,7 +135,7 @@ class DotTrackRenderer {
   private last?: ProgressDot[];
   private lastFraction?: number;
   private from?: number | ProgressDot[];
-  private palette?: { resting: string; active: string; dark: boolean };
+  private palette?: { resting: string; active: string; shimmer: string; dark: boolean };
   private context?: CanvasRenderingContext2D | null;
   private readonly resize?: ResizeObserver;
 
@@ -159,9 +161,13 @@ class DotTrackRenderer {
     const modeChanged = before?.mode !== options.mode;
     const measurementChanged = !options.scanning && (modeChanged || before?.fraction !== options.fraction);
     if (!sameGrid || scanChanged || measurementChanged) {
-      this.from = sameGrid && this.animates
-        ? (!scanChanged && !modeChanged ? this.lastFraction : undefined) ?? this.last
-        : undefined;
+      if (sameGrid && this.animates) {
+        // When transitioning from scanning -> measured result, wipe smoothly left-to-right from 0.
+        this.from = scanChanged && !options.scanning ? 0
+          : (!scanChanged && !modeChanged ? this.lastFraction : undefined) ?? this.last;
+      } else {
+        this.from = undefined;
+      }
       this.origin = this.pausedAt ?? now;
       if (!sameGrid) {
         this.last = undefined;
@@ -209,9 +215,10 @@ class DotTrackRenderer {
       const token = (name: string) => style.getPropertyValue(name).trim();
       const resting = token("--ole-text-primary") || style.color;
       const active = token(toneTokens[options.tone]) || resting;
+      const shimmer = token("--ole-surface-layer-0") || token("--ole-surface-layer-1") || resting;
       const dark = canvas.closest("[data-ole-context]")?.getAttribute("data-ole-context") === "dark";
-      this.palette = clock.forcedColors ? { resting: "CanvasText", active: "CanvasText", dark: false }
-        : { resting, active, dark };
+      this.palette = clock.forcedColors ? { resting: "CanvasText", active: "CanvasText", shimmer: "Canvas", dark: false }
+        : { resting, active, shimmer, dark };
     }
 
     const elapsed = Math.max(0, now - this.origin);
@@ -219,8 +226,11 @@ class DotTrackRenderer {
     const settle = easeDotProgress(clampUnit(elapsed / progressDotSettleMs));
     const fraction = typeof this.from === "number"
       ? this.from + (options.fraction - this.from) * settle : options.fraction;
+    // Use shared clock timestamp `now` during scanning so multiple rows stay 100% phase-synchronized.
     const frame = computeDotProgressFrame({
-      ...options, width, height, fraction, elapsed, motion: this.animates ? "auto" : "static",
+      ...options, width, height, fraction,
+      elapsed: options.scanning || options.active ? now : elapsed,
+      motion: this.animates ? "auto" : "static",
     });
     const from = this.from;
     if (Array.isArray(from)) {
@@ -230,7 +240,7 @@ class DotTrackRenderer {
       });
     }
 
-    const { resting, active, dark } = this.palette;
+    const { resting, active, shimmer, dark } = this.palette;
     context.clearRect(0, 0, width, height);
     context.shadowBlur = 0;
     context.fillStyle = resting;
@@ -244,18 +254,28 @@ class DotTrackRenderer {
 
     context.fillStyle = active;
     context.shadowColor = active;
-    for (const { x, y, radius, alpha } of frame) {
+    for (const { x, y, radius, alpha, glint } of frame) {
       if (alpha <= progressDotRestingAlpha) continue;
       context.globalAlpha = (alpha - progressDotRestingAlpha) / (1 - progressDotRestingAlpha);
       context.shadowBlur = dark ? Math.min(3, radius) * clock.dpr * context.globalAlpha : 0;
       context.beginPath();
       context.arc(x, y, radius, 0, 2 * Math.PI);
       context.fill();
+      if (glint > 0.01) {
+        context.shadowBlur = 0;
+        context.fillStyle = shimmer;
+        context.globalAlpha = glint;
+        context.beginPath();
+        context.arc(x, y, radius, 0, 2 * Math.PI);
+        context.fill();
+        context.fillStyle = active;
+      }
     }
 
     this.last = frame;
     this.lastFraction = options.scanning || Array.isArray(from) ? undefined : fraction;
-    clock.work(this, this.animates && (options.scanning || from !== undefined), false);
+    const keepShimmering = options.active && !options.scanning && options.fraction > 0 && options.fraction < 1;
+    clock.work(this, this.animates && (options.scanning || from !== undefined || keepShimmering), false);
   }
 
   private restore = () => this.refresh(this.clock.now(), true);
@@ -272,8 +292,9 @@ export function ProgressDotTrack({
   mode = "progress",
   tone = "accent",
   rows = 3,
-  columns = 28,
+  columns = 36,
   scanning = false,
+  active = false,
   motion = "auto",
   className,
 }: ProgressDotTrackProps): React.ReactElement {
@@ -302,9 +323,9 @@ export function ProgressDotTrack({
 
   useLayoutEffect(() => {
     instance.current?.update({
-      mode, tone, rows: rowCount, columns: columnCount, scanning: isScanning, motion, fraction,
+      mode, tone, rows: rowCount, columns: columnCount, scanning: isScanning, active, motion, fraction,
     });
-  }, [mode, tone, rowCount, columnCount, isScanning, motion, fraction]);
+  }, [mode, tone, rowCount, columnCount, isScanning, active, motion, fraction]);
 
   return (
     <span
