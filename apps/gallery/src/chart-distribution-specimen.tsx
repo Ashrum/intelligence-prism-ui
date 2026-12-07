@@ -9,10 +9,10 @@ const histogramSeries = [{ id: "students", label: "学生人数", values: [2, 4,
 
 const stackedCategories = ["初二（1）班", "初二（2）班", "初二（3）班", "初二（4）班"] as const;
 const stackedSeries = [
-  { id: "excellent", label: "优秀 (≥90)", values: [34, 45, 31, 38] },
-  { id: "good", label: "良好 (80–89)", values: [36, 35, 38, 34] },
-  { id: "pass", label: "合格 (60–79)", values: [22, 16, 23, 21] },
-  { id: "support", label: "待提升 (<60)", values: [8, 4, 8, 7], hatched: true },
+  { id: "excellent", label: "优秀 (≥90)", values: [34, 45, 31, 38], color: "var(--ole-accent-lime-ui)" },
+  { id: "good", label: "良好 (80–89)", values: [36, 35, 38, 34], color: "var(--ole-accent-blue-ui)" },
+  { id: "pass", label: "合格 (60–79)", values: [22, 16, 23, 21], color: "var(--ole-text-muted)" },
+  { id: "support", label: "待提升 (<60)", values: [8, 4, 8, 7], color: "var(--ole-accent-magenta-ui)", hatched: true },
 ] as const;
 
 const divergingCategories = ["纵截距识读", "斜率变化量", "解析式求解", "图像交点", "行程建模", "分段函数"] as const;
@@ -78,7 +78,7 @@ export default function ChartDistributionSpecimen({ state = "histogram" }: { sta
 
   const legend =
     view === "stacked"
-      ? stackedSeries.map((s, idx) => ({ id: s.id, label: s.label, color: seriesColor(idx) }))
+      ? stackedSeries.map((s, idx) => ({ id: s.id, label: s.label, color: seriesColor(idx, s.color) }))
       : undefined;
 
   const tableColumns = [

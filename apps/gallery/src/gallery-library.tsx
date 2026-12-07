@@ -12,7 +12,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Activity, BarChart3, Bell, Circle, CircleDot, FileImage, Grip, Grid3X3, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Radar, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, TrendingUp, Wrench } from "lucide-react";
+import { Activity, BarChart3, Bell, ChartScatter, Circle, CircleDot, FileImage, Grip, Grid3X3, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, PieChart, Plus, Radar, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, TrendingUp, Wrench } from "lucide-react";
 import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
@@ -611,7 +611,7 @@ function ChartKpiMiniature() {
       <span className="text-[10px] text-muted-foreground">班级均分</span>
       <span className="text-sm font-semibold tabular-nums">86.4</span>
       <svg viewBox="0 0 60 16" className="h-3.5 w-full">
-        <path d="M 2 13 C 16 11, 28 8, 40 9 C 48 9, 54 4, 58 3" fill="none" stroke="var(--ole-chart-categorical-series-1)" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M 2 13 C 16 11, 28 8, 40 9 C 48 9, 54 4, 58 3" fill="none" stroke="var(--ole-accent-blue-ui)" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     </Card>
     <Card className="gap-1 border-border p-2">
@@ -619,7 +619,7 @@ function ChartKpiMiniature() {
       <span className="text-sm font-semibold tabular-nums">84.2%</span>
       <svg viewBox="0 0 60 16" className="h-3.5 w-full">
         {[6, 8, 10, 11, 12, 15].map((h, i) => (
-          <rect key={i} x={i * 10 + 1} y={16 - h} width="6" height={h} rx="1.5" fill="var(--ole-chart-categorical-series-3)" fillOpacity={i === 5 ? 1 : 0.4} />
+          <rect key={i} x={i * 10 + 1} y={16 - h} width="6" height={h} rx="1.5" fill="var(--ole-accent-lime-ui)" fillOpacity={i === 5 ? 1 : 0.4} />
         ))}
       </svg>
     </Card>
@@ -633,10 +633,10 @@ function ChartTrendMiniature() {
       <span className="text-muted-foreground tabular-nums">+3.8 分</span>
     </div>
     <svg viewBox="0 0 120 42" className="h-10 w-full">
-      <line x1="0" y1="22" x2="120" y2="22" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" />
-      <path d="M 4 32 C 26 28, 48 22, 72 20 C 92 18, 106 11, 116 8" fill="none" stroke="var(--ole-chart-categorical-series-1)" strokeWidth="2" strokeLinecap="round" />
-      <path d="M 4 34 C 28 31, 52 27, 76 25 C 96 23, 108 19, 116 17" fill="none" stroke="var(--ole-chart-categorical-series-2)" strokeWidth="1.4" strokeDasharray="3 3" />
-      <circle cx="116" cy="8" r="2.8" fill="var(--ole-chart-categorical-series-1)" />
+      <line x1="0" y1="22" x2="120" y2="22" stroke="var(--ole-accent-lime-ui)" strokeDasharray="2 2" />
+      <path d="M 4 32 C 26 28, 48 22, 72 20 C 92 18, 106 11, 116 8" fill="none" stroke="var(--ole-accent-blue-ui)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M 4 34 C 28 31, 52 27, 76 25 C 96 23, 108 19, 116 17" fill="none" stroke="var(--ole-text-secondary)" strokeWidth="1.4" strokeDasharray="3 3" />
+      <circle cx="116" cy="8" r="2.8" fill="var(--ole-accent-blue-ui)" />
     </svg>
   </Card>;
 }
@@ -649,12 +649,12 @@ function ChartDistributionMiniature() {
     </div>
     <svg viewBox="0 0 120 40" className="h-10 w-full">
       {[
-        { h: 8, c: "var(--ole-chart-sequential-low)" },
-        { h: 14, c: "var(--ole-chart-sequential-mid)" },
-        { h: 24, c: "var(--ole-chart-sequential-high)" },
-        { h: 34, c: "var(--ole-chart-categorical-series-1)" },
-        { h: 26, c: "var(--ole-chart-sequential-high)" },
-        { h: 10, c: "var(--ole-chart-sequential-mid)" },
+        { h: 8, c: "var(--ole-accent-blue-subtle-bg)" },
+        { h: 14, c: "color-mix(in srgb, var(--ole-accent-blue-ui) 55%, var(--ole-surface-layer-1))" },
+        { h: 24, c: "var(--ole-accent-blue-ui)" },
+        { h: 34, c: "var(--ole-accent-blue-ui)" },
+        { h: 26, c: "var(--ole-accent-lime-ui)" },
+        { h: 10, c: "var(--ole-accent-magenta-ui)" },
       ].map((bar, i) => (
         <rect key={i} x={6 + i * 19} y={38 - bar.h} width="12" height={bar.h} rx="2.5" fill={bar.c} />
       ))}
@@ -664,9 +664,9 @@ function ChartDistributionMiniature() {
 
 function ChartMasteryMiniature() {
   const tones = [
-    "var(--ole-chart-heatmap-high)", "var(--ole-chart-heatmap-mid)", "var(--ole-chart-heatmap-high)", "var(--ole-chart-heatmap-low)",
-    "var(--ole-chart-heatmap-high)", "var(--ole-chart-heatmap-low)", "var(--ole-feedback-warning-subtle-bg)", "var(--ole-chart-heatmap-mid)",
-    "var(--ole-chart-heatmap-mid)", "var(--ole-chart-heatmap-mid)", "var(--ole-chart-heatmap-low)", "var(--ole-chart-heatmap-high)",
+    "var(--ole-accent-lime-subtle-bg)", "var(--ole-accent-blue-subtle-bg)", "var(--ole-accent-lime-subtle-bg)", "var(--ole-surface-layer-2)",
+    "var(--ole-accent-lime-subtle-bg)", "var(--ole-surface-layer-2)", "var(--ole-accent-magenta-subtle-bg)", "var(--ole-accent-blue-subtle-bg)",
+    "var(--ole-accent-blue-subtle-bg)", "var(--ole-accent-blue-subtle-bg)", "var(--ole-surface-layer-2)", "var(--ole-accent-lime-subtle-bg)",
   ];
   return <Card className="w-full max-w-60 gap-1.5 border-border p-2.5 text-left" aria-hidden="true">
     <div className="flex items-center justify-between text-[10px]">
@@ -686,8 +686,58 @@ function ChartRadarMiniature() {
     <svg viewBox="0 0 80 56" className="h-12 w-20">
       <polygon points="40,6 62,19 62,43 40,54 18,43 18,19" fill="none" stroke="var(--ole-border-subtle)" strokeWidth="1" />
       <polygon points="40,15 53,23 53,39 40,46 27,39 27,23" fill="none" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" strokeWidth="1" />
-      <polygon points="40,10 58,21 55,41 40,48 22,38 24,18" fill="var(--ole-chart-categorical-series-1)" fillOpacity="0.2" stroke="var(--ole-chart-categorical-series-1)" strokeWidth="1.6" />
-      <polygon points="40,16 54,24 52,38 40,42 28,36 28,24" fill="none" stroke="var(--ole-chart-categorical-series-2)" strokeDasharray="2.5 2" strokeWidth="1.2" />
+      <polygon points="40,10 58,21 55,41 40,48 22,38 24,18" fill="var(--ole-accent-blue-ui)" fillOpacity="0.2" stroke="var(--ole-accent-blue-ui)" strokeWidth="1.6" />
+      <polygon points="40,16 54,24 52,38 40,42 28,36 28,24" fill="none" stroke="var(--ole-accent-lime-ui)" strokeWidth="1.2" />
+    </svg>
+  </Card>;
+}
+
+function ChartScatterMiniature() {
+  return <Card className="w-full max-w-60 gap-1 border-border p-2.5 text-left" aria-hidden="true">
+    <svg viewBox="0 0 120 44" className="h-10 w-full">
+      <line x1="60" y1="2" x2="60" y2="42" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" />
+      <line x1="4" y1="22" x2="116" y2="22" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" />
+      <circle cx="26" cy="11" r="3" fill="var(--ole-accent-lime-ui)" />
+      <circle cx="42" cy="14" r="3" fill="var(--ole-accent-lime-ui)" />
+      <circle cx="78" cy="13" r="3" fill="var(--ole-accent-blue-ui)" />
+      <circle cx="96" cy="16" r="3" fill="var(--ole-accent-blue-ui)" />
+      <circle cx="34" cy="31" r="2.6" fill="var(--ole-text-secondary)" />
+      <circle cx="84" cy="32" r="3" fill="var(--ole-accent-magenta-ui)" />
+      <circle cx="100" cy="36" r="3" fill="var(--ole-accent-magenta-ui)" />
+    </svg>
+  </Card>;
+}
+
+function ChartDonutMiniature() {
+  return <Card className="w-full max-w-60 flex-row items-center justify-center gap-3 border-border p-2.5 text-left" aria-hidden="true">
+    <svg viewBox="0 0 44 44" className="size-11 -rotate-90">
+      <circle cx="22" cy="22" r="16" fill="none" stroke="var(--ole-accent-magenta-ui)" strokeWidth="6" strokeDasharray="40 101" />
+      <circle cx="22" cy="22" r="16" fill="none" stroke="var(--ole-accent-blue-ui)" strokeWidth="6" strokeDasharray="28 101" strokeDashoffset="-42" />
+      <circle cx="22" cy="22" r="16" fill="none" stroke="var(--ole-accent-lime-ui)" strokeWidth="6" strokeDasharray="20 101" strokeDashoffset="-72" />
+    </svg>
+    <div className="grid gap-0.5 text-[10px] tabular-nums">
+      <span className="font-semibold text-foreground">42.1%</span>
+      <span className="text-muted-foreground">错因归因</span>
+    </div>
+  </Card>;
+}
+
+function ChartBoxPlotMiniature() {
+  return <Card className="w-full max-w-60 gap-1 border-border p-2.5 text-left" aria-hidden="true">
+    <svg viewBox="0 0 120 42" className="h-10 w-full">
+      {[
+        { x: 22, top: 8, q3: 14, med: 20, q1: 27, bot: 34, hi: false },
+        { x: 50, top: 4, q3: 10, med: 16, q1: 22, bot: 29, hi: true },
+        { x: 78, top: 10, q3: 16, med: 23, q1: 30, bot: 37, hi: false },
+        { x: 104, top: 7, q3: 13, med: 19, q1: 26, bot: 33, hi: false },
+      ].map((b, i) => (
+        <g key={i}>
+          <line x1={b.x} y1={b.top} x2={b.x} y2={b.bot} stroke={b.hi ? "var(--ole-accent-blue-ui)" : "var(--ole-text-secondary)"} strokeWidth="1.2" />
+          <rect x={b.x - 7} y={b.q3} width="14" height={b.q1 - b.q3} rx="2" fill={b.hi ? "var(--ole-accent-blue-subtle-bg)" : "var(--ole-surface-layer-2)"} stroke={b.hi ? "var(--ole-accent-blue-ui)" : "var(--ole-text-secondary)"} strokeWidth="1.2" />
+          <line x1={b.x - 6} y1={b.med} x2={b.x + 6} y2={b.med} stroke={b.hi ? "var(--ole-accent-blue-ui)" : "var(--ole-text-primary)"} strokeWidth="1.8" />
+        </g>
+      ))}
+      <circle cx="78" cy="39" r="2" fill="var(--ole-accent-magenta-ui)" />
     </svg>
   </Card>;
 }
@@ -716,6 +766,9 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "chart-distribution": { Icon: BarChart3, Miniature: ChartDistributionMiniature },
   "chart-mastery": { Icon: Grid3X3, Miniature: ChartMasteryMiniature },
   "chart-radar": { Icon: Radar, Miniature: ChartRadarMiniature },
+  "chart-scatter": { Icon: ChartScatter, Miniature: ChartScatterMiniature },
+  "chart-donut": { Icon: PieChart, Miniature: ChartDonutMiniature },
+  "chart-boxplot": { Icon: BarChart3, Miniature: ChartBoxPlotMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
   grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },

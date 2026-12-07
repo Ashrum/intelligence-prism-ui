@@ -214,9 +214,9 @@ export function PrismBarChart({
                   const h = Math.max(2, Math.abs(zeroY - yVal));
                   const fill =
                     val > 0
-                      ? "var(--ole-chart-categorical-series-1)"
+                      ? chartDivergingColors.positive
                       : val < 0
-                        ? "var(--ole-chart-categorical-series-6)"
+                        ? chartDivergingColors.negative
                         : chartDivergingColors.neutral;
                   return (
                     <g>

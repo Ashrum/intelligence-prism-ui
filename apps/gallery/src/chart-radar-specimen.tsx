@@ -7,9 +7,9 @@ type RadarView = "compare" | "single";
 const competencyAxes = ["数形结合", "逻辑推理", "运算求解", "建模应用", "空间想象", "数据分析"] as const;
 
 const allSeries: readonly RadarSeries[] = [
-  { id: "class2", label: "初二（2）班 · 本次", values: [91, 84, 88, 72, 85, 89] },
-  { id: "grade", label: "年级均线", values: [83, 81, 84, 78, 82, 84], dashed: true },
-  { id: "prev", label: "初二（2）班 · 上次月考", values: [85, 80, 84, 68, 81, 83] },
+  { id: "class2", label: "初二（2）班 · 本次", values: [91, 84, 88, 72, 85, 89], color: "var(--ole-accent-blue-ui)" },
+  { id: "prev", label: "初二（2）班 · 上次月考", values: [85, 80, 84, 68, 81, 83], color: "var(--ole-accent-lime-ui)" },
+  { id: "grade", label: "年级均线", values: [83, 81, 84, 78, 82, 84], color: "var(--ole-text-secondary)", dashed: true },
 ];
 
 export default function ChartRadarSpecimen({ state = "compare" }: { state?: string }) {
@@ -32,7 +32,7 @@ export default function ChartRadarSpecimen({ state = "compare" }: { state?: stri
     return {
       id: item.id,
       label: item.label,
-      color: seriesColor(idx),
+      color: seriesColor(idx, item.color),
       dashed: item.dashed,
       value: `均 ${avg.toFixed(1)}`,
     };

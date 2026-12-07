@@ -34,51 +34,51 @@ export interface PrismMasteryHeatmapProps {
 function masteryStyle(value: number): { backgroundColor: string; color: string } {
   if (value >= 88) {
     return {
-      backgroundColor: "var(--ole-chart-heatmap-high)",
-      color: "var(--ole-text-primary)",
+      backgroundColor: "var(--ole-accent-lime-subtle-bg)",
+      color: "var(--ole-accent-lime-subtle-fg)",
     };
   }
   if (value >= 78) {
     return {
-      backgroundColor: "var(--ole-chart-heatmap-mid)",
-      color: "var(--ole-text-primary)",
+      backgroundColor: "var(--ole-accent-blue-subtle-bg)",
+      color: "var(--ole-accent-blue-subtle-fg)",
     };
   }
   if (value >= 68) {
     return {
-      backgroundColor: "var(--ole-chart-heatmap-low)",
-      color: "var(--ole-text-primary)",
+      backgroundColor: "var(--ole-surface-layer-2)",
+      color: "var(--ole-text-secondary)",
     };
   }
   return {
-    backgroundColor: "var(--ole-feedback-warning-subtle-bg)",
-    color: "var(--ole-feedback-warning-subtle-fg)",
+    backgroundColor: "var(--ole-accent-magenta-subtle-bg)",
+    color: "var(--ole-accent-magenta-subtle-fg)",
   };
 }
 
 function divergingStyle(value: number): { backgroundColor: string; color: string } {
   if (value >= 4) {
     return {
-      backgroundColor: "var(--ole-chart-heatmap-high)",
-      color: "var(--ole-text-primary)",
+      backgroundColor: "var(--ole-accent-lime-subtle-bg)",
+      color: "var(--ole-accent-lime-subtle-fg)",
     };
   }
   if (value > 0) {
     return {
-      backgroundColor: "var(--ole-chart-heatmap-low)",
-      color: "var(--ole-text-primary)",
+      backgroundColor: "var(--ole-accent-blue-subtle-bg)",
+      color: "var(--ole-accent-blue-subtle-fg)",
     };
   }
   if (value <= -4) {
     return {
-      backgroundColor: "var(--ole-feedback-danger-subtle-bg)",
-      color: "var(--ole-feedback-danger-subtle-fg)",
+      backgroundColor: "var(--ole-accent-magenta-subtle-bg)",
+      color: "var(--ole-accent-magenta-subtle-fg)",
     };
   }
   if (value < 0) {
     return {
-      backgroundColor: "var(--ole-feedback-warning-subtle-bg)",
-      color: "var(--ole-feedback-warning-subtle-fg)",
+      backgroundColor: "color-mix(in srgb, var(--ole-accent-magenta-subtle-bg) 55%, var(--ole-surface-layer-1))",
+      color: "var(--ole-accent-magenta-subtle-fg)",
     };
   }
   return {
@@ -109,16 +109,16 @@ export function PrismMasteryHeatmap({
   const scaleSteps =
     mode === "diverging"
       ? [
-          { label: "≤ -4% 显著偏弱", bg: "var(--ole-feedback-danger-subtle-bg)" },
-          { label: "-4 ~ 0% 略低", bg: "var(--ole-feedback-warning-subtle-bg)" },
-          { label: "0 ~ +4% 略高", bg: "var(--ole-chart-heatmap-low)" },
-          { label: "≥ +4% 显著领先", bg: "var(--ole-chart-heatmap-high)" },
+          { label: "≤ -4% 显著偏弱", bg: "var(--ole-accent-magenta-subtle-bg)" },
+          { label: "-4 ~ 0% 略低", bg: "color-mix(in srgb, var(--ole-accent-magenta-subtle-bg) 55%, var(--ole-surface-layer-1))" },
+          { label: "0 ~ +4% 略高", bg: "var(--ole-accent-blue-subtle-bg)" },
+          { label: "≥ +4% 显著领先", bg: "var(--ole-accent-lime-subtle-bg)" },
         ]
       : [
-          { label: "<68% 待补强", bg: "var(--ole-feedback-warning-subtle-bg)" },
-          { label: "68–77% 巩固中", bg: "var(--ole-chart-heatmap-low)" },
-          { label: "78–87% 良好", bg: "var(--ole-chart-heatmap-mid)" },
-          { label: "≥88% 熟练", bg: "var(--ole-chart-heatmap-high)" },
+          { label: "<68% 待补强", bg: "var(--ole-accent-magenta-subtle-bg)" },
+          { label: "68–77% 巩固中", bg: "var(--ole-surface-layer-2)" },
+          { label: "78–87% 良好", bg: "var(--ole-accent-blue-subtle-bg)" },
+          { label: "≥88% 熟练", bg: "var(--ole-accent-lime-subtle-bg)" },
         ];
 
   return (

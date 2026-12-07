@@ -52,3 +52,24 @@ export {
   type PrismRadarChartProps,
   type RadarSeries,
 } from "./prism-radar-chart.js";
+
+export {
+  PrismScatterChart,
+  defaultScatterQuadrants,
+  type PrismScatterChartProps,
+  type ScatterPointDatum,
+  type ScatterQuadrantKey,
+  type ScatterQuadrantMeta,
+} from "./prism-scatter-chart.js";
+
+export {
+  PrismDonutChart,
+  type DonutSlice,
+  type PrismDonutChartProps,
+} from "./prism-donut-chart.js";
+
+export {
+  PrismBoxPlotChart,
+  type BoxPlotGroup,
+  type PrismBoxPlotChartProps,
+} from "./prism-boxplot-chart.js";

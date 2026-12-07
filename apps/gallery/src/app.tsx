@@ -413,6 +413,9 @@ const ChartTrendSpecimen = lazy(() => import("./chart-trend-specimen"));
 const ChartDistributionSpecimen = lazy(() => import("./chart-distribution-specimen"));
 const ChartMasterySpecimen = lazy(() => import("./chart-mastery-specimen"));
 const ChartRadarSpecimen = lazy(() => import("./chart-radar-specimen"));
+const ChartScatterSpecimen = lazy(() => import("./chart-scatter-specimen"));
+const ChartDonutSpecimen = lazy(() => import("./chart-donut-specimen"));
+const ChartBoxPlotSpecimen = lazy(() => import("./chart-boxplot-specimen"));
 
 const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
@@ -485,6 +488,9 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "chart-distribution": () => <ShowcaseFrame id="chart-distribution" title="成绩分布与分层对比" resettable><ChartDistributionSpecimen /></ShowcaseFrame>,
   "chart-mastery": () => <ShowcaseFrame id="chart-mastery" title="评价图谱诊断热力图" resettable><ChartMasterySpecimen /></ShowcaseFrame>,
   "chart-radar": () => <ShowcaseFrame id="chart-radar" title="学科素养多维雷达" resettable><ChartRadarSpecimen /></ShowcaseFrame>,
+  "chart-scatter": () => <ShowcaseFrame id="chart-scatter" title="四象限学情定位散点图" resettable><ChartScatterSpecimen /></ShowcaseFrame>,
+  "chart-donut": () => <ShowcaseFrame id="chart-donut" title="环形构成与错因归因" resettable><ChartDonutSpecimen /></ShowcaseFrame>,
+  "chart-boxplot": () => <ShowcaseFrame id="chart-boxplot" title="班级成绩箱线分布" resettable><ChartBoxPlotSpecimen /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

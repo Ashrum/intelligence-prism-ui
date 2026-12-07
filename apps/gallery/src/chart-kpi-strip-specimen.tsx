@@ -26,7 +26,7 @@ const kpiCards = [
     delta: { label: "+6.5%", tone: "positive" as const },
     meta: "32 / 38 项次",
     variant: "bar" as const,
-    seriesIndex: 2,
+    seriesIndex: 1,
     valueFormatter: (v: number) => v.toFixed(1),
     data: [
       { label: "周练一", value: 68.0 },
@@ -44,7 +44,7 @@ const kpiCards = [
     delta: { label: "100% 实考", tone: "neutral" as const },
     meta: "初二（2）班",
     variant: "bar" as const,
-    seriesIndex: 4,
+    seriesIndex: 3,
     data: [
       { label: "周练一", value: 41 },
       { label: "周练二", value: 42 },
@@ -61,7 +61,7 @@ const kpiCards = [
     delta: { label: "-4 题次", tone: "positive" as const },
     meta: "AI 批阅异常",
     variant: "area" as const,
-    seriesIndex: 1,
+    seriesIndex: 2,
     data: [
       { label: "周练一", value: 18 },
       { label: "周练二", value: 15 },

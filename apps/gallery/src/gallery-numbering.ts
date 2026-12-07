@@ -103,6 +103,9 @@ export const galleryNumbers = {
   "chart-distribution": 100,
   "chart-mastery": 101,
   "chart-radar": 102,
+  "chart-scatter": 103,
+  "chart-donut": 104,
+  "chart-boxplot": 105,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

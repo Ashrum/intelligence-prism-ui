@@ -1,27 +1,27 @@
 export type ChartPoint = { x: number; y: number };
 
 export const chartCategoricalColors = [
-  "var(--ole-chart-categorical-series-1)",
-  "var(--ole-chart-categorical-series-2)",
-  "var(--ole-chart-categorical-series-3)",
-  "var(--ole-chart-categorical-series-4)",
-  "var(--ole-chart-categorical-series-5)",
-  "var(--ole-chart-categorical-series-6)",
-  "var(--ole-chart-categorical-series-7)",
-  "var(--ole-chart-categorical-series-8)",
+  "var(--ole-accent-blue-ui)",
+  "var(--ole-accent-lime-ui)",
+  "var(--ole-accent-magenta-ui)",
+  "var(--ole-text-secondary)",
+  "var(--ole-accent-blue-subtle-fg)",
+  "var(--ole-accent-lime-subtle-fg)",
+  "var(--ole-accent-magenta-subtle-fg)",
+  "var(--ole-text-muted)",
 ] as const;
 
 export const chartSequentialColors = [
-  "var(--ole-chart-sequential-low)",
-  "var(--ole-chart-sequential-mid)",
-  "var(--ole-chart-sequential-high)",
-  "var(--ole-chart-categorical-series-1)",
+  "var(--ole-accent-blue-subtle-bg)",
+  "color-mix(in srgb, var(--ole-accent-blue-ui) 42%, var(--ole-surface-layer-1))",
+  "color-mix(in srgb, var(--ole-accent-blue-ui) 72%, var(--ole-surface-layer-1))",
+  "var(--ole-accent-blue-ui)",
 ] as const;
 
 export const chartDivergingColors = {
-  negative: "var(--ole-chart-diverging-negative)",
-  neutral: "var(--ole-chart-diverging-neutral)",
-  positive: "var(--ole-chart-diverging-positive)",
+  negative: "var(--ole-accent-magenta-solid-bg)",
+  neutral: "var(--ole-surface-layer-2)",
+  positive: "var(--ole-accent-blue-ui)",
 } as const;
 
 export function seriesColor(index: number, explicit?: string): string {

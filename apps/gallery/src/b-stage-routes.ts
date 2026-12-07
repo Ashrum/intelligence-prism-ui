@@ -79,6 +79,9 @@ export const stageStates = {
   "chart-distribution": { histogram: "分数段分布", stacked: "分层占比", diverging: "正负差值", loading: "加载态" },
   "chart-mastery": { mastery: "班级掌握度", delta: "较年级差值", loading: "加载态" },
   "chart-radar": { compare: "三层对比", single: "本班画像", loading: "加载态" },
+  "chart-scatter": { quadrant: "四象限定位", loading: "加载态" },
+  "chart-donut": { misconception: "错因归因", "question-type": "题型占比", loading: "加载态" },
+  "chart-boxplot": { classes: "四班分布", loading: "加载态" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

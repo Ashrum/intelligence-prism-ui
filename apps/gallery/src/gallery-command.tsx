@@ -2,7 +2,7 @@ import {
   AutocompleteClear, Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
-import { AppWindow, AtSign, BadgeCheck, BarChart3, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Grid3X3, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Radar, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, TrendingUp, Users, X, type LucideIcon } from "lucide-react";
+import { AppWindow, AtSign, BadgeCheck, BarChart3, CalendarDays, ChartScatter, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Grid3X3, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, PieChart, Radar, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, TrendingUp, Users, X, type LucideIcon } from "lucide-react";
 import { Activity, Bell, Bookmark, CircleDot, Grip, FileImage, FormInput, Inbox, Info, Link2, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShieldCheck, ShoppingBasket, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
@@ -65,6 +65,7 @@ const featuredIcons = {
   "prism-colors": Palette, ruler: Ruler, stepper: ListOrdered,
   "chart-kpi-strip": Activity, "chart-trend": TrendingUp, "chart-distribution": BarChart3,
   "chart-mastery": Grid3X3, "chart-radar": Radar,
+  "chart-scatter": ChartScatter, "chart-donut": PieChart, "chart-boxplot": BarChart3,
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>

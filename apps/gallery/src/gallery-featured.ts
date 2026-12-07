@@ -383,6 +383,18 @@ export const featuredSpecimens = ([
     id: "analytics", canonicalId: "chart-radar", title: "学科素养多维雷达",
     description: "6 维核心素养多层半透明多边形叠加对比，支持图例隔离与顶点/键盘逐维读数。", api: "@ole/ui/charts · ChartShell + PrismRadarChart",
   },
+  {
+    id: "analytics", canonicalId: "chart-scatter", title: "四象限学情定位散点图",
+    description: "作答耗时 × 得分率四象限学情诊断，支持图例按象限过滤与点击学生点查看个体归因。", api: "@ole/ui/charts · ChartShell + PrismScatterChart",
+  },
+  {
+    id: "analytics", canonicalId: "chart-donut", title: "环形构成与错因归因",
+    description: "精密环形占比图，中心动态读数随悬停实时联动，支持错因归因与题型分值双维度切换。", api: "@ole/ui/charts · ChartShell + PrismDonutChart",
+  },
+  {
+    id: "analytics", canonicalId: "chart-boxplot", title: "班级成绩箱线分布",
+    description: "多班对比五数概括（最高/Q3/中位/Q1/最低）与离群低分预警点，精准定位两极分化。", api: "@ole/ui/charts · ChartShell + PrismBoxPlotChart",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId & keyof typeof galleryNumbers;

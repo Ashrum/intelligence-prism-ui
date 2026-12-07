@@ -61,14 +61,14 @@ export default function ChartTrendSpecimen({ state = "ready" }: { state?: string
 
   const config = metricConfigs[metric];
   const series = [
-    { id: "class2", label: "初二（2）班", values: config.classValues, area: true },
-    { id: "grade", label: "年级均线", values: config.gradeValues, dashed: true },
+    { id: "class2", label: "初二（2）班", values: config.classValues, color: "var(--ole-accent-blue-ui)", area: true },
+    { id: "grade", label: "年级均线", values: config.gradeValues, color: "var(--ole-text-secondary)", dashed: true },
   ] as const;
 
   const legend = series.map((item, idx) => ({
     id: item.id,
     label: item.label,
-    color: seriesColor(idx),
+    color: seriesColor(idx, item.color),
     dashed: "dashed" in item ? item.dashed : false,
     value: `${item.values[item.values.length - 1]!.toFixed(1)}${config.unit}`,
   }));
