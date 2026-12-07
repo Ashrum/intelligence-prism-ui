@@ -247,14 +247,15 @@ function matrixAct(mode: MatrixMode, progress: number) {
   return "medium";
 }
 
-export function TeachingOpticalMatrix({ progress, mode, compact = false, surface = "dark",
+export function TeachingOpticalMatrix({ progress, mode, compact = false, surface,
   running = mode === "synthesizing" || mode === "upgrading" }: {
   progress: number;
   mode: MatrixMode;
   compact?: boolean;
-  surface?: "dark" | "light";
+  surface?: "dark" | "light" | "inherit";
   running?: boolean;
 }) {
+  const resolvedSurface = surface ?? (compact ? "inherit" : "dark");
   const fraction = Number.isFinite(progress) ? clamp(progress) : 0;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useRef({ progress: fraction, mode, running });
@@ -290,9 +291,10 @@ export function TeachingOpticalMatrix({ progress, mode, compact = false, surface
 
     const paint = (time?: number) => {
       const { mode, progress } = state.current;
+      const livePalette = readPalette(canvas);
       context.clearRect(0, 0, width, height);
-      if (compact) drawCompact(context, palette, width, height, progress, time);
-      else drawHero(context, palette, width, height, progress, time, mode);
+      if (compact) drawCompact(context, livePalette, width, height, progress, time);
+      else drawHero(context, livePalette, width, height, progress, time, mode);
       context.globalAlpha = 1;
     };
 
@@ -367,9 +369,10 @@ export function TeachingOpticalMatrix({ progress, mode, compact = false, surface
       document.removeEventListener("visibilitychange", refresh);
       motion.removeEventListener("change", refresh);
     };
-  }, [compact, surface]);
+  }, [compact, resolvedSurface]);
 
-  return <canvas ref={canvasRef} className="teaching-optical-matrix" data-ole-context={surface}
+  return <canvas ref={canvasRef} className="teaching-optical-matrix"
+    data-ole-context={resolvedSurface === "inherit" ? undefined : resolvedSurface}
     data-teaching-optical-matrix={compact ? "compact" : "hero"} data-mode={mode}
     data-progress={fraction} data-act={matrixAct(mode, fraction)} aria-hidden="true"
     width={compact ? 96 : 680} height={compact ? 24 : 425} />;

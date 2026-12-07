@@ -16,5 +16,6 @@
   block-size: 24px;
   flex: none;
   border-radius: var(--ole-radius-sm);
+  background: var(--ole-surface-layer-1);
   box-shadow: inset 0 0 0 var(--ole-border-width) var(--ole-border-subtle);
 }
