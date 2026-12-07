@@ -113,7 +113,7 @@ function DotProgress() {
           </ProgressLabel>
           <ProgressValue className="font-semibold" />
         </div>
-        <ProgressDotTrack columns={32} mode="progress" tone={tone} />
+        <ProgressDotTrack columns={56} mode="progress" tone={tone} />
       </Progress>
       <p className="text-ui-meta text-muted-foreground">{detail} · 本地推理节点</p>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3">
@@ -184,8 +184,8 @@ function DotScan() {
             className="grid grid-cols-[minmax(0,6em)_minmax(0,1fr)_3.75rem] items-center gap-2 py-2 first:pt-0 last:pb-0 sm:gap-3 @max-[224px]:grid-cols-[minmax(0,1fr)_3.75rem]"
           >
             <ProgressLabel className="text-ui-action">{nodeLabels[index]}</ProgressLabel>
-            <ProgressDotTrack className="@max-[224px]:col-span-2 @max-[224px]:row-start-2"
-              columns={18} mode="scan-progress" tone={latencyTone(latency)} scanning={scanning} />
+            <ProgressDotTrack className="mx-auto max-w-[180px] @max-[224px]:col-span-2 @max-[224px]:row-start-2"
+              columns={22} mode="scan-progress" tone={latencyTone(latency)} scanning={scanning} />
             <ProgressValue className="text-right text-muted-foreground @max-[224px]:col-start-2 @max-[224px]:row-start-1">
               {() => scanning ? "—" : `${latency} ms`}
             </ProgressValue>

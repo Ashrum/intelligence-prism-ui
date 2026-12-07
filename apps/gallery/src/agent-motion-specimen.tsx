@@ -59,7 +59,7 @@ function Overview() {
         const active = state === selected;
         return <Card key={state} render={<button type="button" />} aria-pressed={active} onClick={() => setSelected(state)}
           className={cn(
-            "min-w-0 cursor-pointer gap-0 overflow-hidden p-0 text-start shadow-none transition-[border-color,box-shadow] hover:border-input hover:shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "min-w-0 cursor-pointer gap-0 overflow-hidden p-0 text-start shadow-none transition-[border-color,box-shadow] hover:shadow-tooltip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             active && "border-[color:var(--ole-accent-blue-ui)] bg-card shadow-tooltip aria-pressed:hover:border-[color:var(--ole-accent-blue-ui)] aria-pressed:hover:shadow-tooltip",
           )}>
           <div className="grid h-24 place-items-center @min-[620px]:h-28">

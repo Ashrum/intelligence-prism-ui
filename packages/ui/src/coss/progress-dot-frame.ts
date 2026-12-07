@@ -33,10 +33,10 @@ export function easeDotProgress(value: number): number {
 export function computeDotProgressFrame({
   width, height, rows, columns, mode, fraction, scanning, motion, elapsed,
 }: DotProgressFrameOptions): ProgressDot[] {
-  const columnPitch = width / columns;
-  const rowPitch = Math.min(columnPitch, height / rows);
-  const radius = rowPitch * 0.31;
-  const top = (height - rows * rowPitch) / 2;
+  const pitch = Math.min(width / columns, height / rows);
+  const radius = pitch * 0.37;
+  const left = (width - columns * pitch) / 2;
+  const top = (height - rows * pitch) / 2;
   const frontier = clampUnit(fraction) * columns;
   // Average two fractional edges to soften the frontier without adding or removing fill.
   const fade = mode === "progress" ? Math.min(0.5, frontier, columns - frontier) : 0;
@@ -53,8 +53,8 @@ export function computeDotProgressFrame({
   });
 
   return Array.from({ length: rows * columns }, (_, index) => ({
-    x: (index % columns + 0.5) * columnPitch,
-    y: top + (Math.floor(index / columns) + 0.5) * rowPitch,
+    x: left + (index % columns + 0.5) * pitch,
+    y: top + (Math.floor(index / columns) + 0.5) * pitch,
     radius,
     alpha: columnAlphas[index % columns]!,
   }));

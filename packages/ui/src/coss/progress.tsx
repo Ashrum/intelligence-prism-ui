@@ -283,8 +283,8 @@ export function ProgressDotTrack({
   const fraction = Number.isNaN(ratio) ? 0 : clampUnit(ratio);
   const isScanning = scanning || !isMeasured;
   const rowCount = Number.isSafeInteger(rows) && rows > 0 ? rows : 3;
-  const columnCount = Number.isSafeInteger(columns) && columns > 0 ? columns : 28;
-  const height = rowCount * 8 + 4;
+  const columnCount = Number.isSafeInteger(columns) && columns > 0 ? columns : 36;
+  const height = rowCount * 8;
   const canvas = useRef<HTMLCanvasElement>(null);
   const instance = useRef<DotTrackRenderer>(undefined);
 
