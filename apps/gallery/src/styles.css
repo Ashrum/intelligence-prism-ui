@@ -30,21 +30,7 @@
   opacity: 0.1;
 }
 
-@font-face {
-  font-family: Geist;
-  src: url("./typefaces/Geist-Sans.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Geist Mono";
-  src: url("./typefaces/Geist-Mono.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-}
+/* Geist & Geist Mono @font-face declarations are bundled by @ole/ui/styles/fonts.css */
 
 .gallery {
   min-height: 100dvh;

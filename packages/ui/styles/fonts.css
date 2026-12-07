@@ -1,0 +1,29 @@
+/* OLE UI bundled typefaces: Geist Sans (geometric Latin) & Geist Mono (slashed-zero tabular mono).
+ * Licensed under SIL Open Font License 1.1 (see ./fonts/OFL.txt).
+ */
+
+@font-face {
+  font-family: "Geist";
+  src: url("./fonts/Geist-Sans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/Geist-Mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.ole-slashed-zero {
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+.ole-tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}

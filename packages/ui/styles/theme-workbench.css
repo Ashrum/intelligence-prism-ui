@@ -1,4 +1,5 @@
 @import "./tokens.css";
+@import "./fonts.css";
 @import "./stepper.css";
 
 @source "../dist/coss";
@@ -8,6 +9,7 @@
 @source "../dist/date-picker.js";
 @source "../dist/particles";
 @source "../dist/resizable-panels.js";
+@source "../dist/typography.js";
 @source "../dist/virtual-list.js";
 
 @source "../dist/layout";

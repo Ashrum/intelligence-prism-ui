@@ -80,7 +80,23 @@ const addedAssets: LockedAsset[] = [
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],
 }));
-const activeAssets = [...manifest.assets, ...addedAssets];
+const retiredLegacyAssetIds = new Set([
+  // Superseded PackE agent fixtures (14)
+  "ai-conversation-directory", "ai-streamed-answer", "ai-external-link", "ai-generation-approval",
+  "ai-original-attachment", "ai-paper-versions", "ai-work-surface",
+  "ai-attachment", "ai-composer", "ai-state-chip", "ai-code-block",
+  "ai-input-recovery", "ai-tool-approval", "ai-document-basket",
+  // Superseded LayoutFixtures regression fixtures (4)
+  "form", "focus", "fixture-overlays", "states",
+  // Superseded / early experimental entries (14)
+  "top-bar", "navigation-buttons", "workbench-search", "editable", "file-upload",
+  "inline-submission", "data-textures", "indicators", "data", "reui-data-table",
+  "filter-list-bulk", "paper-sortable", "grading-timeline", "virtual-list",
+]);
+const activeAssets = [
+  ...manifest.assets.filter((asset) => !retiredLegacyAssetIds.has(asset.canonicalId)),
+  ...addedAssets,
+];
 const legacyParameters = new Set(["fixture", "component", "query", "scenario",
   ...manifest.compatibility.flatMap(({ parameter }) => parameter.split(","))]);
 const base = import.meta.env.BASE_URL;
@@ -158,7 +174,7 @@ export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entrie
 const basicControlIds = new Set([
   "textarea", "radio-group", "switch", "field",
   "card", "command", "button", "input", "select", "autocomplete", "accordion", "breadcrumbs", "progress", "group",
-  "controls", "navigation-buttons", "searchable-picker", "sliders", "date-picker", "tags-input", "editable", "file-upload",
+  "controls", "searchable-picker", "sliders", "date-picker", "tags-input",
 ]);
 export const basicControlsCategory = {
   id: "basic-controls", anchor: "library-basic-controls", label: "基础控件",
@@ -239,7 +255,7 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
 }
 
 const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "chapter-tree", "sliders",
-  "home-overlays", "scoped-overlays", "loading-states", "agent-loading", "page-states", "resizable-panels", "foundations", "tags-input", "focus", "data-textures", "list", "split", "grading"]);
+  "home-overlays", "scoped-overlays", "loading-states", "agent-loading", "page-states", "resizable-panels", "foundations", "tags-input", "list", "split", "grading"]);
 const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
 
 function isTeachingLayout(id: string): id is "list" | "split" | "grading" {

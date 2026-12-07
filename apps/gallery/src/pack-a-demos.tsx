@@ -246,7 +246,7 @@ export function Foundations({ brandOnly = false, inCanvas = false }: { brandOnly
     </div>
     {colorSamples}
     <Button variant="link" size="sm" className="justify-self-start"
-      render={<a href={specimenHref("data-textures", "")} />}>进度与柱状图</Button>
+      render={<a href={specimenHref("chart-distribution", "")} />}>分布与柱状图</Button>
   </>;
 
   if (inCanvas) return <>{backdropControl}{content}</>;

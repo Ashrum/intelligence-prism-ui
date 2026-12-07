@@ -619,4 +619,52 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "LeaveConfirmDialog", "Message", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
     ],
   },
+  "chart-kpi-strip": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["PrismSparkStat", "PrismSparkStatGrid"],
+  },
+  "chart-trend": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismAreaLineChart"],
+  },
+  "chart-distribution": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismBarChart"],
+  },
+  "chart-mastery": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismMasteryHeatmap"],
+  },
+  "chart-radar": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismRadarChart"],
+  },
+  "chart-scatter": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismScatterChart", "Checkbox"],
+  },
+  "chart-donut": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismDonutChart"],
+  },
+  "chart-ridgeline": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismRidgelineChart"],
+  },
+  "chart-dumbbell": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismDumbbellChart"],
+  },
+  "chart-funnel": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismFunnelChart"],
+  },
+  "chart-combo": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismComboChart"],
+  },
+  "chart-bullet": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismBulletChart"],
+  },
 };

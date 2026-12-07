@@ -245,8 +245,9 @@ export const featuredSpecimens = ([
     description: "展开课程和章节，选中知识点查看学习内容。", api: "@ole/ui · Tree",
   },
   {
-    id: "component", canonicalId: "foundations", title: "色彩、材质与纸面",
-    description: "用同一段讲评对照标题、正文和元数据的排版，查看等宽资料编号。", api: "@ole/ui · Typography tokens",
+    id: "component", canonicalId: "foundations", title: "字体与数字排版",
+    description: "内置 Geist Sans 与带斜杠 0 的 Geist Mono，提供防混淆编码 CodeId、等宽表格数字 NumericText 与数学排版规范。",
+    api: "@ole/ui · CodeId + NumericText + Geist",
   },
   {
     id: "component", canonicalId: "tags-input", title: "标签输入",

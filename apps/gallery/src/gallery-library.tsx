@@ -1,8 +1,8 @@
 import {
   Alert, AlertDescription, AlertTitle,
   Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList,
-  BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn,
-  Group, GroupSeparator, GroupText, Input, Kbd, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
+  BreadcrumbPage, BreadcrumbSeparator, Button, buttonVariants, Card, CardDescription, CardHeader, CardTitle, cn, CodeId,
+  Group, GroupSeparator, GroupText, Input, Kbd, NumericText, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
   Meter, MeterIndicator, MeterTrack, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
 import { AiMotionMatrix, motionMatrixStates } from "@ole/ui/ai";
@@ -452,10 +452,13 @@ function ReviewScopeMiniature() {
 }
 
 function TypographyMiniature() {
-  return <Card className="grid w-full max-w-56 gap-1.5 p-3 text-left">
-    <span className="text-ui-title font-semibold">读懂函数图像</span>
-    <span className="text-ui-body">观察直线与坐标轴的交点。</span>
-    <code className="text-ui-meta text-muted-foreground">MATH-08-03</code>
+  return <Card className="grid w-full max-w-56 gap-2 p-3 text-left">
+    <div className="flex items-baseline justify-between gap-2">
+      <span className="font-mono ole-slashed-zero text-base font-semibold tracking-wider text-foreground">0O · 1lI</span>
+      <NumericText mono slashedZero unit="%" tone="accent" className="text-xs font-semibold">98.5</NumericText>
+    </div>
+    <span className="text-ui-meta text-muted-foreground">Geist Sans + 带斜杠 0 等宽数字</span>
+    <CodeId variant="pill" size="xs" className="w-fit">MAT-08-Q02I</CodeId>
   </Card>;
 }
 

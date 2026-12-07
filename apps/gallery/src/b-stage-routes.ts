@@ -47,7 +47,7 @@ export const stageStates = {
   "scoped-overlays": { classes: "选择讲评范围", examples: "浮层嵌套示例" },
   "page-states": { retry: "批量导出", examples: "页面状态一览" },
   "resizable-panels": { reading: "讲义对照阅读", examples: "分栏比例" },
-  foundations: { typography: "字体与排版", examples: "色彩与纸面" },
+  foundations: { typography: "防混淆与数字", scale: "中英混排与公式", examples: "纸面与层级" },
   focus: { paper: "纸面标尺" },
   "data-textures": { results: "进度与柱状图" },
   "tags-input": { filter: "关键词筛选", examples: "标签录入" },
