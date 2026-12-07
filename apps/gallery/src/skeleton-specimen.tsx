@@ -1,4 +1,5 @@
 import { Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, Skeleton } from "@ole/ui";
+import { AiMotionMatrix } from "@ole/ui/ai";
 import { FileText } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import coordinateImage from "./fixtures/coordinate-example.png";
@@ -35,7 +36,7 @@ const resources: Resource[] = [
 ];
 
 const panelClass =
-  "mx-auto w-full min-w-0 max-w-lg rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground sm:p-5";
+  "mx-auto w-full min-w-0 max-w-lg rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground shadow-(--ole-shadow-tooltip) sm:p-5";
 const thumbnailClass = "size-10 rounded-md";
 const actionClass = "h-7 w-14";
 
@@ -65,8 +66,9 @@ function ResourceListDemo() {
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border pb-3">
         <div className="min-w-0">
           <h3 id={headingId} className="text-ui-action font-semibold">教学资源</h3>
-          <p role="status" aria-atomic="true" className="text-ui-meta text-muted-foreground">
-            {loading ? "正在读取资源…" : `共 ${resources.length} 项资源`}
+          <p role="status" aria-atomic="true" className="mt-0.5 flex items-center gap-1.5 text-ui-meta text-muted-foreground">
+            {loading && <AiMotionMatrix state="retrieving" size="sm" shape="rounded" />}
+            <span>{loading ? "正在读取资源…" : `共 ${resources.length} 项资源`}</span>
           </p>
         </div>
         <Button size="sm" aria-controls={listId} className="w-24" onClick={() => setLoading(!loading)}>

@@ -83,7 +83,7 @@ export function CommandDialogPopup({
       <CommandDialogViewport>
         <CommandDialogPrimitive.Popup
           className={cn(
-            "relative row-start-2 flex max-h-105 min-h-0 w-full min-w-0 max-w-xl -translate-y-[calc(1.25rem*var(--nested-dialogs))] scale-[calc(1-0.1*var(--nested-dialogs))] flex-col rounded-(--ole-radius-floating) border border-border contrast-more:border-foreground forced-colors:border-[CanvasText] bg-popover text-popover-foreground opacity-[calc(1-0.1*var(--nested-dialogs))] shadow-overlay outline-none transition-[scale,opacity,translate] duration-[var(--ole-motion-duration-normal)] will-change-transform before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--ole-radius-floating)-1px)] before:bg-muted/72 data-nested:data-ending-style:translate-y-8 data-nested:data-starting-style:translate-y-8 data-nested-dialog-open:origin-top data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 **:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-1",
+            "relative row-start-2 flex max-h-105 min-h-0 w-full min-w-0 max-w-xl -translate-y-[calc(1.25rem*var(--nested-dialogs))] scale-[calc(1-0.1*var(--nested-dialogs))] flex-col overflow-hidden rounded-(--ole-radius-floating) border border-border contrast-more:border-foreground forced-colors:border-[CanvasText] bg-popover text-popover-foreground opacity-[calc(1-0.1*var(--nested-dialogs))] shadow-overlay outline-none transition-[scale,opacity,translate] duration-[var(--ole-motion-duration-normal)] will-change-transform data-nested:data-ending-style:translate-y-8 data-nested:data-starting-style:translate-y-8 data-nested-dialog-open:origin-top data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 **:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-1",
             className,
           )}
           data-slot="command-dialog-popup"
@@ -167,7 +167,7 @@ export function CommandPanel({
   return (
     <div
       className={cn(
-        "relative -mx-px not-has-[+[data-slot=command-footer]]:-mb-px min-h-0 rounded-t-xl not-has-[+[data-slot=command-footer]]:rounded-b-(--ole-radius-floating) border border-b-0 bg-popover bg-clip-padding [clip-path:inset(0_1px)] not-has-[+[data-slot=command-footer]]:[clip-path:inset(0_1px_1px_1px_round_0_0_calc(var(--ole-radius-floating)-1px)_calc(var(--ole-radius-floating)-1px))] **:data-[slot=scroll-area-scrollbar]:mt-2",
+        "relative min-h-0 border-t border-border bg-popover **:data-[slot=scroll-area-scrollbar]:mt-2",
         className,
       )}
       {...props}
@@ -209,7 +209,7 @@ export function CommandItem({
 }: React.ComponentProps<typeof AutocompleteItem>): React.ReactElement {
   return (
     <AutocompleteItem
-      className={cn("py-1.5", className)}
+      className={cn("rounded-lg px-2.5 py-2", className)}
       data-slot="command-item"
       {...props}
     />
@@ -252,7 +252,7 @@ export function CommandFooter({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-2 rounded-b-[calc(var(--ole-radius-floating)-1px)] border-t px-5 py-3 text-muted-foreground text-xs",
+        "flex items-center justify-between gap-2 rounded-b-[calc(var(--ole-radius-floating)-1px)] border-t border-border bg-muted/30 px-4 py-2.5 text-muted-foreground text-xs",
         className,
       )}
       data-slot="command-footer"

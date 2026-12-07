@@ -74,17 +74,18 @@ export function TagsInput({
 
   return (
     <div className={cn("grid min-w-0 gap-1.5", className)} data-slot="tags-input">
-      <InputGroup className="min-h-9 flex-wrap gap-1 p-1 sm:min-h-8 [&_input]:h-7 [&_input]:min-w-24 [&_input]:flex-1 [&_input]:px-1 sm:[&_input]:h-6">
+      <InputGroup className="min-h-9 flex-wrap gap-1.5 rounded-lg p-1.5 transition-shadow focus-within:shadow-(--ole-shadow-tooltip) sm:min-h-8 [&_input]:h-7 [&_input]:min-w-24 [&_input]:flex-1 [&_input]:px-1 sm:[&_input]:h-6">
         {tags.length > 0 && (
           <ul aria-label={label} role="list" className="flex min-w-0 max-w-full flex-wrap gap-1">
             {tags.map((tag) => (
               <Badge key={tag} render={<li />} variant="secondary"
-                className="h-auto min-h-6 min-w-0 max-w-full justify-start border-0 bg-accent ps-2 pe-0 text-accent-foreground whitespace-normal">
+                className="h-auto min-h-6 min-w-0 max-w-full justify-start rounded-md border border-border/80 bg-secondary ps-2.5 pe-0.5 text-xs font-medium text-secondary-foreground whitespace-normal">
                 <span className="min-w-0 wrap-anywhere">{tag}</span>
                 <span className="pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center">
                   <Button size="icon-xs" variant="ghost" aria-label={removeLabel(tag)} disabled={disabled}
+                    className="size-5 rounded-sm text-muted-foreground hover:text-foreground"
                     onClick={() => { update(tags.filter((item) => item !== tag)); input.current?.focus(); }}>
-                    <X aria-hidden="true" />
+                    <X aria-hidden="true" className="size-3" />
                   </Button>
                 </span>
               </Badge>

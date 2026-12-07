@@ -97,7 +97,7 @@ function MentionDraft({ preset }: { preset: string }) {
 
   return (
     <section aria-labelledby={titleId} data-stage-specimen="" data-tag-mentions-specimen={preset}
-      className="mx-auto grid w-full min-w-0 max-w-xl gap-4 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground sm:p-5">
+      className="mx-auto grid w-full min-w-0 max-w-xl gap-4 rounded-(--ole-radius-floating) border border-border bg-card p-4 text-card-foreground shadow-(--ole-shadow-tooltip) sm:p-5">
       <header className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border pb-3">
         <h3 id={titleId} className="text-ui-action font-semibold">备课协作便笺</h3>
         <span className="text-ui-meta text-muted-foreground">八年级数学 · 一次函数</span>
@@ -131,21 +131,21 @@ function MentionDraft({ preset }: { preset: string }) {
             {selected.map((teacher) => (
               <li key={teacher.id}>
                 <Badge variant="secondary" title={teacher.role}
-                  className="h-auto min-h-7 gap-1.5 ps-1 pe-0 text-ui-meta">
+                  className="h-auto min-h-7 gap-1.5 rounded-full border border-border/80 bg-secondary/80 ps-1 pe-1 py-0.5 text-ui-meta">
                   <Avatar className="size-5" aria-hidden="true">
                     {teacher.photo && <AvatarImage src={teacher.photo} alt="" />}
                     <AvatarFallback className="text-xs">{teacher.label[0]}</AvatarFallback>
                   </Avatar>
-                  {teacher.label}
+                  <span className="font-medium text-foreground">{teacher.label}</span>
                   <Button size="icon-xs" variant="ghost" aria-label={`移除 ${teacher.label}`}
-                    className="pointer-coarse:size-11"
+                    className="size-5 rounded-full text-muted-foreground hover:text-foreground pointer-coarse:size-11"
                     onClick={() => {
                       setDraft((current) => ({
                         ...current, revision: current.revision + 1, parts: withoutTeacher(current.parts, teacher),
                       }));
                       editor.current?.focus({ preventScroll: true });
                     }}>
-                    <X aria-hidden="true" />
+                    <X aria-hidden="true" className="size-3" />
                   </Button>
                 </Badge>
               </li>

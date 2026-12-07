@@ -11,7 +11,7 @@ const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "relative flex size-9 shrink-0 items-center justify-center rounded-md border bg-card text-foreground [&_svg:not([class*='size-'])]:size-4.5",
+        icon: "relative flex size-12 shrink-0 items-center justify-center rounded-2xl border border-border bg-muted/55 text-muted-foreground shadow-(--ole-shadow-tooltip) [&_svg:not([class*='size-'])]:size-5",
       },
     },
   },
@@ -52,38 +52,22 @@ export function EmptyHeader({
 export function EmptyMedia({
   className,
   variant = "default",
+  children,
   ...props
 }: React.ComponentProps<"div"> &
   VariantProps<typeof emptyMediaVariants>): React.ReactElement {
   return (
     <div
-      className={cn("relative mb-6", className)}
+      className={cn("relative mb-4", className)}
       data-slot="empty-media"
       data-variant={variant}
       {...props}
     >
-      {variant === "icon" && (
-        <>
-          <div
-            aria-hidden="true"
-            className={cn(
-              emptyMediaVariants({ className, variant }),
-              "pointer-events-none absolute bottom-px origin-bottom-left -translate-x-0.5 -rotate-10 scale-84 shadow-none",
-            )}
-          />
-          <div
-            aria-hidden="true"
-            className={cn(
-              emptyMediaVariants({ className, variant }),
-              "pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 rotate-10 scale-84 shadow-none",
-            )}
-          />
-        </>
-      )}
       <div
-        className={cn(emptyMediaVariants({ className, variant }))}
-        {...props}
-      />
+        className={cn(emptyMediaVariants({ variant }))}
+      >
+        {children}
+      </div>
     </div>
   );
 }
@@ -94,7 +78,7 @@ export function EmptyTitle({
 }: React.ComponentProps<"div">): React.ReactElement {
   return (
     <div
-      className={cn("font-heading font-semibold text-xl", className)}
+      className={cn("font-heading font-semibold text-base text-foreground", className)}
       data-slot="empty-title"
       {...props}
     />
