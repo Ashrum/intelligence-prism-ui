@@ -38,3 +38,17 @@ export {
   type BarSeries,
   type PrismBarChartProps,
 } from "./prism-bar-chart.js";
+
+export {
+  PrismMasteryHeatmap,
+  type HeatmapAxisItem,
+  type HeatmapCell,
+  type HeatmapScaleMode,
+  type PrismMasteryHeatmapProps,
+} from "./prism-mastery-heatmap.js";
+
+export {
+  PrismRadarChart,
+  type PrismRadarChartProps,
+  type RadarSeries,
+} from "./prism-radar-chart.js";

@@ -12,7 +12,7 @@ import {
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
-import { Activity, BarChart3, Bell, Circle, CircleDot, FileImage, Grip, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, TrendingUp, Wrench } from "lucide-react";
+import { Activity, BarChart3, Bell, Circle, CircleDot, FileImage, Grip, Grid3X3, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, Plus, Radar, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, TrendingUp, Wrench } from "lucide-react";
 import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
@@ -662,6 +662,36 @@ function ChartDistributionMiniature() {
   </Card>;
 }
 
+function ChartMasteryMiniature() {
+  const tones = [
+    "var(--ole-chart-heatmap-high)", "var(--ole-chart-heatmap-mid)", "var(--ole-chart-heatmap-high)", "var(--ole-chart-heatmap-low)",
+    "var(--ole-chart-heatmap-high)", "var(--ole-chart-heatmap-low)", "var(--ole-feedback-warning-subtle-bg)", "var(--ole-chart-heatmap-mid)",
+    "var(--ole-chart-heatmap-mid)", "var(--ole-chart-heatmap-mid)", "var(--ole-chart-heatmap-low)", "var(--ole-chart-heatmap-high)",
+  ];
+  return <Card className="w-full max-w-60 gap-1.5 border-border p-2.5 text-left" aria-hidden="true">
+    <div className="flex items-center justify-between text-[10px]">
+      <span className="font-medium text-foreground">诊断热力矩阵</span>
+      <span className="text-muted-foreground tabular-nums">4×6</span>
+    </div>
+    <div className="grid grid-cols-4 gap-1">
+      {tones.map((bg, i) => (
+        <span key={i} className="h-3 rounded-xs border border-border/40" style={{ backgroundColor: bg }} />
+      ))}
+    </div>
+  </Card>;
+}
+
+function ChartRadarMiniature() {
+  return <Card className="w-full max-w-60 items-center gap-1 border-border p-2.5 text-left" aria-hidden="true">
+    <svg viewBox="0 0 80 56" className="h-12 w-20">
+      <polygon points="40,6 62,19 62,43 40,54 18,43 18,19" fill="none" stroke="var(--ole-border-subtle)" strokeWidth="1" />
+      <polygon points="40,15 53,23 53,39 40,46 27,39 27,23" fill="none" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" strokeWidth="1" />
+      <polygon points="40,10 58,21 55,41 40,48 22,38 24,18" fill="var(--ole-chart-categorical-series-1)" fillOpacity="0.2" stroke="var(--ole-chart-categorical-series-1)" strokeWidth="1.6" />
+      <polygon points="40,16 54,24 52,38 40,42 28,36 28,24" fill="none" stroke="var(--ole-chart-categorical-series-2)" strokeDasharray="2.5 2" strokeWidth="1.2" />
+    </svg>
+  </Card>;
+}
+
 type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
@@ -684,6 +714,8 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "chart-kpi-strip": { Icon: Activity, Miniature: ChartKpiMiniature },
   "chart-trend": { Icon: TrendingUp, Miniature: ChartTrendMiniature },
   "chart-distribution": { Icon: BarChart3, Miniature: ChartDistributionMiniature },
+  "chart-mastery": { Icon: Grid3X3, Miniature: ChartMasteryMiniature },
+  "chart-radar": { Icon: Radar, Miniature: ChartRadarMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
   grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },

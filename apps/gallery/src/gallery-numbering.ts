@@ -101,6 +101,8 @@ export const galleryNumbers = {
   "chart-kpi-strip": 98,
   "chart-trend": 99,
   "chart-distribution": 100,
+  "chart-mastery": 101,
+  "chart-radar": 102,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

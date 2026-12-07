@@ -77,6 +77,8 @@ export const stageStates = {
   "chart-kpi-strip": { overview: "四卡总览", compact: "双列紧凑", loading: "骨架加载" },
   "chart-trend": { ready: "趋势对比", loading: "加载态", empty: "空数据", error: "失败重试" },
   "chart-distribution": { histogram: "分数段分布", stacked: "分层占比", diverging: "正负差值", loading: "加载态" },
+  "chart-mastery": { mastery: "班级掌握度", delta: "较年级差值", loading: "加载态" },
+  "chart-radar": { compare: "三层对比", single: "本班画像", loading: "加载态" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

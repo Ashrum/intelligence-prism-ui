@@ -411,6 +411,8 @@ const TeacherImageSpecimen = lazy(() => import("./teacher-image-specimen"));
 const ChartKpiStripSpecimen = lazy(() => import("./chart-kpi-strip-specimen"));
 const ChartTrendSpecimen = lazy(() => import("./chart-trend-specimen"));
 const ChartDistributionSpecimen = lazy(() => import("./chart-distribution-specimen"));
+const ChartMasterySpecimen = lazy(() => import("./chart-mastery-specimen"));
+const ChartRadarSpecimen = lazy(() => import("./chart-radar-specimen"));
 
 const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
@@ -481,6 +483,8 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "chart-kpi-strip": () => <ShowcaseFrame id="chart-kpi-strip" title="教研指标卡带" resettable><ChartKpiStripSpecimen /></ShowcaseFrame>,
   "chart-trend": () => <ShowcaseFrame id="chart-trend" title="学情趋势与均分对比" resettable><ChartTrendSpecimen /></ShowcaseFrame>,
   "chart-distribution": () => <ShowcaseFrame id="chart-distribution" title="成绩分布与分层对比" resettable><ChartDistributionSpecimen /></ShowcaseFrame>,
+  "chart-mastery": () => <ShowcaseFrame id="chart-mastery" title="评价图谱诊断热力图" resettable><ChartMasterySpecimen /></ShowcaseFrame>,
+  "chart-radar": () => <ShowcaseFrame id="chart-radar" title="学科素养多维雷达" resettable><ChartRadarSpecimen /></ShowcaseFrame>,
   "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,

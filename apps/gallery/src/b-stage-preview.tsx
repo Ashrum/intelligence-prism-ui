@@ -91,6 +91,8 @@ const scenes = {
   "chart-kpi-strip": lazy(() => import("./chart-kpi-strip-specimen")),
   "chart-trend": lazy(() => import("./chart-trend-specimen")),
   "chart-distribution": lazy(() => import("./chart-distribution-specimen")),
+  "chart-mastery": lazy(() => import("./chart-mastery-specimen")),
+  "chart-radar": lazy(() => import("./chart-radar-specimen")),
 };
 const originalExamples: Partial<Record<StageId, ComponentType>> = {
   "resizable-panels": lazy(async () => ({ default: (await import("./wave-two-demos")).ResizablePanelsStage })),

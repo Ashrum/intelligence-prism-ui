@@ -375,6 +375,14 @@ export const featuredSpecimens = ([
     id: "analytics", canonicalId: "chart-distribution", title: "成绩分布与分层对比",
     description: "一套柱状原语支持分数段连续色阶、各班分层斜纹堆叠与评价图谱正负发散对比。", api: "@ole/ui/charts · ChartShell + PrismBarChart",
   },
+  {
+    id: "analytics", canonicalId: "chart-mastery", title: "评价图谱诊断热力图",
+    description: "班级 × 评价图谱诊断资产掌握度矩阵，十字聚焦高亮并支持点击单元格下钻错因模式。", api: "@ole/ui/charts · ChartShell + PrismMasteryHeatmap",
+  },
+  {
+    id: "analytics", canonicalId: "chart-radar", title: "学科素养多维雷达",
+    description: "6 维核心素养多层半透明多边形叠加对比，支持图例隔离与顶点/键盘逐维读数。", api: "@ole/ui/charts · ChartShell + PrismRadarChart",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId & keyof typeof galleryNumbers;
