@@ -844,3 +844,56 @@
   gap: var(--ole-spacing-12);
   padding: var(--ole-spacing-16);
 }
+
+/* Composer micro-animations (A: voice dot equalizer, C: queue/attachment reveal, D: drag hint). */
+@keyframes ole-composer-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ole-voice-dot-bar {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.78);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+:where(
+  [data-slot="composer-queue-band"],
+  [data-slot="attachment"][data-attachment-appearance="tile"],
+  [data-slot="composer-voice-listening"],
+  [data-slot="composer-drag-hint"]
+) {
+  animation: ole-composer-reveal 160ms ease-out both;
+}
+
+[data-slot="composer-voice-equalizer"] > span > i,
+[data-slot="attachment-audio-bars"][data-audio-playing="true"] > span > i {
+  animation: ole-voice-dot-bar 780ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(
+    [data-slot="composer-queue-band"],
+    [data-slot="attachment"][data-attachment-appearance="tile"],
+    [data-slot="composer-voice-listening"],
+    [data-slot="composer-drag-hint"]
+  ) {
+    animation: none;
+  }
+
+  [data-slot="composer-voice-equalizer"] > span > i,
+  [data-slot="attachment-audio-bars"][data-audio-playing="true"] > span > i {
+    animation: none;
+  }
+}

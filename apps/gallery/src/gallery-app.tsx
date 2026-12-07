@@ -1,20 +1,22 @@
 import { lazy, Suspense, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button, type OleDensity } from "@ole/ui";
 import StagePreview from "./b-stage-preview";
+import { catalogSpecimenExample } from "./gallery-catalog";
 import { EmbeddedDocument, readEmbeddedDisplay, subscribeToEmbeddedDisplay } from "./gallery-embedded";
 import { GallerySelect } from "./gallery-select";
+import { featuredSpecimen } from "./gallery-featured";
 import { GalleryReview } from "./gallery-index";
 import { GalleryLibrary } from "./gallery-library";
 import { GalleryLoading } from "./gallery-loading";
 import { GalleryOverview } from "./gallery-overview";
 import { GalleryDocumentationShell } from "./gallery-documentation-shell";
-import { GalleryPreview, LegacyGalleryShell } from "./gallery-shell";
+import { GalleryPreview, GallerySurface, LegacyGalleryShell } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import { SpecimenShell } from "./specimen-shell";
 import {
-  galleryLocationHref, layoutFixtureHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
+  catalogSpecimenHref, galleryLocationHref, layoutFixtureHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
-import { isStageId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, isAgentReadingStage, isStageId } from "./b-stage-routes";
 const HomeSample = lazy(() => import("./app"));
 function renderHomeSample(entry: GalleryEntry, standalone = false) {
   const sample = <HomeSample entry={entry} standalone={standalone} />;
@@ -107,10 +109,20 @@ export function App() {
   if (route.kind === "stage") {
     const { entry } = route;
     if (!isStageId(entry.canonicalId)) throw new Error("Unknown specimen");
+    if (route.preview && isAgentReadingStage(entry.canonicalId)) {
+      return <GallerySurface theme={theme} density={density}>
+        <main id="gallery-main" className="gallery-main" tabIndex={-1} data-slot="gallery-preview">
+          <StagePreview id={entry.canonicalId} documentTheme={theme} readingPreview={{
+            title: entry.canonicalId === agentEvidenceSpecimenId ? "材料对话" : featuredSpecimen(entry.canonicalId)?.title ?? entry.example.label,
+            detailHref: catalogSpecimenHref(entry.canonicalId),
+          }} />
+        </main>
+      </GallerySurface>;
+    }
     const scene = <StagePreview id={entry.canonicalId} documentTheme={embedded ? undefined : theme} />;
     return embedded
       ? <EmbeddedDocument theme={theme} density={density} entry={entry}>{scene}</EmbeddedDocument>
-      : <GalleryPreview theme={theme} density={density} preferences={preferences} title={entry.example.label}
+      : <GalleryPreview theme={theme} density={density} preferences={preferences} title={catalogSpecimenExample(entry.example).label}
           detailHref={specimenHref(entry.canonicalId)}>{scene}</GalleryPreview>;
   }
   if (route.kind === "agent-contract") {

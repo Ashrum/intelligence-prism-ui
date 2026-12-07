@@ -1,332 +1,618 @@
-import { Badge, Button, Separator, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import {
-  AgentComposer, AiStateChip, AiTaskStateChip, Attachment, GenerationControls, InlineCitation, Message, MessageActions, Trace,
-  captureComposerSubmission, clearAcceptedComposerDraft,
-  type AgentComposerPreset, type AgentComposerReceiptHandle, type AgentDomainSlots, type AgentMessage, type ComposerAttachment, type ComposerDraft,
-  type ComposerPart, type ComposerReferenceKey, type ComposerSubmitIntent,
+  AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
+  Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+} from "@ole/ui";
+import {
+  AgentComposer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
+  type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
-import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUp, BookOpen, Camera, CircleHelp, ClipboardPaste, ClipboardList, Eraser, FileCheck2, FileText,
+  Files, Image as ImageIcon, Layers2, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal, Volume2,
+} from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  hasLocalAttachmentReceipt, newTeachingDraft, readTeachingStageDrafts, teachingSessions, writeTeachingStageDrafts,
+  type LocalTeachingAttachment, type TeachingSession,
+} from "./b-stage-teaching-drafts";
+import {
+  acceptTeachingSubmission, advanceTeachingConversation, busy, cancelTeachingSubmission, changeTeachingDraft, changeTeachingHistory,
+  editQueuedTeachingSubmission, hasTeachingContext, hasTeachingJob,
+  localInputOptions, newConversation, pendingLabel, resolveReference, searchMentions, sendQueuedTeachingSubmission, submitToConversation,
+  teachingDraftsForStorage,
+  type Conversation, type Exchange, type Pending,
+} from "./b-stage-teaching-flow";
+import { composerCommandsForPreset, composerScenes, composerTools, teachingSources } from "./b-stage-composer-catalog";
+import { useTeachingComposerVoice } from "./b-stage-composer-voice";
+import { createDemoAudioFile, createDemoImageFile } from "./b-stage-demo-media";
+import { teachingModels as models, teachingUsage } from "./b-stage-teaching-usage";
+import { GallerySelect } from "./gallery-select";
 import "./b-stage-teaching.css";
 
-const scenes = {
-  general: { label: "通用对话", context: ["通用会话", "附件解析"] },
-  teaching: { label: "教学备课", context: ["初中", "数学", "函数与图像"] },
-  research: { label: "教研分析", context: ["数学教研组", "两份固定版本资料"] },
-  admin: { label: "教务管理", context: ["八年级", "限课程安排"] },
-} satisfies Record<AgentComposerPreset, { label: string; context: readonly string[] }>;
-
-const sources = [
-  { id: "overview", version: "v3", label: "单元复习提纲 · v3" },
-  { id: "worksheet", version: "v1", label: "课堂练习 · v1" },
+const sendKeys = { always: "Enter", "mod-enter": "⌘/Ctrl + Enter" };
+const receiptModes = { auto: "自动回执", manual: "手动核对" };
+const voiceModes = { dictate: "语音实时转文字", record: "录制语音材料" };
+const draftCharacterLimit = 12_000;
+const acceptedFiles = "image/*,audio/*,application/pdf,.pdf,text/plain,.txt,.md,.csv,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
+const otherSources = [
+  { id: "clipboard", label: "从剪贴板粘贴文本", icon: <ClipboardPaste /> },
+  { id: "camera", label: "拍照", description: "拍摄或选取图片", icon: <Camera /> },
+  { id: "demo-image", label: "插入示例图片（板书）", description: "体验图片缩略图与大图预览", icon: <ImageIcon /> },
+  { id: "demo-audio", label: "插入示例音频（口述）", description: "体验音频卡片行内播放", icon: <Volume2 /> },
 ];
-const commands = {
-  general: [{ id: "summarize", label: "总结材料" }],
-  teaching: [{ id: "explain", label: "讲解步骤" }, { id: "practice", label: "设计课堂练习" }],
-  research: [{ id: "compare", label: "对比教研资料" }],
-  admin: [{ id: "check", label: "核验课程安排" }],
-};
-const teachingParts: readonly ComposerPart[] = [
-  { type: "text", text: "比较两条直线的斜率，并写一道当堂练习。 " },
-  { type: "reference", id: "overview", version: "v3" },
-];
-const failedUploads: readonly ComposerAttachment[] = [
-  { id: "overview-pdf", name: "单元复习提纲.pdf", status: "ready", meta: "840 KB" },
-  { id: "worksheet-pdf", name: "课堂练习.pdf", status: "failed", error: { message: "上传超时", retryable: true } },
-  { id: "answer-pdf", name: "参考答案.pdf", status: "failed", error: { message: "连接中断", retryable: true } },
-];
-const generalReply = "建议先核对材料的范围与已有结论，再列出需要补充的信息，并逐项确认下一步负责人和时间。";
-const fullReply = "先从图像上找出两个格点，计算纵向变化和横向变化的比值。让学生分别写出两条直线的斜率，再比较哪一条上升更快。";
+const commandIcons: Partial<Record<string, typeof FileText>> = { help: CircleHelp, compact: Layers2, model: SlidersHorizontal, plan: ListTree, clear: Eraser };
+const toolIcons = { "check-materials": FileCheck2, lesson: ClipboardList, "compare-sources": Files, governance: ShieldCheck };
+const toolOptions = composerTools.map(tool => {
+  const Icon = toolIcons[tool.id];
+  return { ...tool, icon: <Icon /> };
+});
 const guardDemo: AgentDomainSlots = {
   guardSubmission: (context) => ({ state: context.version === "v1" ? context.permission : "stale-version" }),
 };
+const modelOptions = Object.entries(models).map(([id, { label, tier, description, efforts }]) => ({
+  id, label, tier, description, efforts, supportsThinking: true, defaultEffort: "auto", autoEffortId: "auto",
+}));
 
-type ReadableMessage = Extract<AgentMessage, { visibility: "readable" }>;
-type Pending = { intent: ComposerSubmitIntent; snapshot: ComposerDraft };
-type Exchange = {
-  intent: ComposerSubmitIntent;
-  message: ReadableMessage;
-  reply: string;
-  generation: "running" | "stopping" | "stopped" | "completed";
-};
-type Demo = {
-  activeDraft: string;
-  parkedDraft?: string;
-  drafts: Record<string, ComposerDraft>;
-  pending: readonly Pending[];
-  exchanges: readonly Exchange[];
-  receipt?: Pending;
-  announcement: string;
-};
+type Workspace = { session: TeachingSession; conversations: Record<TeachingSession, Conversation> };
+type LocalFile = { file: File; session: TeachingSession; draftId: string; attachmentId: string };
 
-function makeDraft(id: string, parts: readonly ComposerPart[] = [], attachments: readonly ComposerAttachment[] = []): ComposerDraft {
+function referenceActions(parts: readonly ComposerPart[]) {
+  return teachingSources.flatMap<AgentComposerSource & { removeIndex?: number }>((source) => {
+    const selected = parts.flatMap((part, index) =>
+      part.type === "reference" && part.id === source.id && part.version === source.version ? [index] : []);
+    if (!selected.length) return [{ id: source.id, label: source.label, icon: <BookOpen />, description: source.typeLabel, removeIndex: undefined }];
+    return selected.map((index, occurrence) => ({
+      id: `remove-${source.id}-${index}`, group: "版本资料", removeIndex: index,
+      label: `移除 ${source.label}${selected.length > 1 ? `（第 ${occurrence + 1} 处）` : ""}`,
+    }));
+  });
+}
+
+function initialWorkspace(state: string, persist: boolean): Workspace {
+  const saved = persist ? readTeachingStageDrafts() : undefined;
   return {
-    schemaVersion: 1, address: { scopeKey: "gallery-school", sessionId: "functions", branchId: "main", draftId: id },
-    revision: 0, parts, attachments,
+    session: saved?.session ?? "project",
+    conversations: {
+      project: newConversation("project", state, saved?.conversations.project),
+      teaching: newConversation("teaching", state, saved?.conversations.teaching),
+    },
   };
 }
 
-function resolveReference({ id, version }: ComposerReferenceKey) {
-  return sources.find((source) => source.id === id && source.version === version) ?? null;
+function SubmissionDetails({ dispatch }: { dispatch: Exchange }) {
+  const { options, intent, preset, usage } = dispatch;
+  const model = models[options.model];
+  const toolLabels = composerTools.filter(({ id }) => options.tools.includes(id)).map(({ label }) => label);
+  return <Popover>
+    <PopoverTrigger render={<Button type="button" size="xs" variant="ghost" className="text-muted-foreground" />}>发送详情</PopoverTrigger>
+    <PopoverPopup align="end" className="b-teaching-popup">
+      <PopoverTitle className="text-sm">发送详情</PopoverTitle>
+      <dl className="b-teaching-summary">
+        <dt>场景</dt><dd>{composerScenes[preset]}</dd>
+        <dt>演示模型</dt><dd>{model.label}</dd>
+        <dt>思考模式</dt><dd>{options.thinking ? "Thinking" : "普通"}</dd>
+        {options.thinking && <><dt>推理档位</dt><dd>{model.efforts.find(({ id }) => id === options.effort)?.label ?? "默认"}</dd></>}
+        <dt>工具</dt><dd>{toolLabels.join("、") || "未选择"}</dd>
+        <dt>已附材料</dt><dd>{intent.attachmentIds.length} 份</dd>
+        <dt>本次输入估算</dt><dd data-teaching-input-tokens={usage.inputTokens}>{usage.inputTokens.toLocaleString("zh-CN")} Token</dd>
+      </dl>
+    </PopoverPopup>
+  </Popover>;
 }
 
-function searchMentions(query: string, { signal }: { signal: AbortSignal }) {
-  signal.throwIfAborted();
-  return sources.filter(({ label }) => label.includes(query));
-}
-
-function makeMessage(intent: ComposerSubmitIntent, draft: ComposerDraft): ReadableMessage {
-  const key = intent.identity.submissionId;
-  const identity = { conversationId: intent.identity.address.sessionId, branchId: intent.identity.address.branchId, messageId: key };
-  return {
-    schemaVersion: 1, key, visibility: "readable", role: "user", identity,
-    parts: [
-      ...intent.parts.map<ReadableMessage["parts"][number]>((part, index) => {
-        if (part.type === "text") return { key: `text-${index}`, visibility: "readable", type: "text", format: "plain", text: part.text };
-        const reference = resolveReference(part);
-        return reference
-          ? { key: `ref-${index}`, visibility: "readable", type: "citation", citation: { label: reference.label, preview: "已发送消息里的固定版本引用。", portalReady: true } }
-          : { key: `ref-${index}`, visibility: "unavailable", type: "citation" };
-      }),
-      ...draft.attachments.filter(({ id }) => intent.attachmentIds.includes(id)).map<ReadableMessage["parts"][number]>(({ id, name }) => ({
-        key: id, visibility: "readable", type: "attachment",
-        attachment: { state: "preview-unavailable", identity: { conversationId: identity.conversationId, messageId: key, fileId: id, version: "v1" }, name },
-      })),
-    ],
-  };
-}
-
-function initialDemo(state: string): Demo {
-  const draft = state === "draft"
-    ? makeDraft("next", [{ type: "text", text: "梳理这份项目材料的重点，列出待确认事项。" }], [
-      { id: "project-materials-pdf", name: "项目材料.pdf", status: "ready", meta: "示例文件 · 2.4 MB" },
-    ])
-    : state === "attachment-error" ? makeDraft("next", teachingParts, failedUploads) : makeDraft("next");
-  const result: Demo = { activeDraft: "next", drafts: { next: draft }, pending: [], exchanges: [], announcement: "" };
-  if (state !== "sent" && state !== "streaming") return result;
-  const original = { ...draft, parts: teachingParts };
-  const intent = captureComposerSubmission(original, "initial-submission");
-  return {
-    ...result,
-    drafts: { next: { ...draft, revision: 1 } },
-    receipt: { intent, snapshot: original },
-    exchanges: [{
-      intent, message: makeMessage(intent, original), reply: state === "streaming" ? fullReply.slice(0, 13) : fullReply,
-      generation: state === "streaming" ? "running" : "completed",
-    }],
-  };
+function appendPart(parts: readonly ComposerPart[], text: string): readonly ComposerPart[] {
+  const last = parts.at(-1);
+  if (!last) return [{ type: "text", text }];
+  if (last.type === "reference") return [...parts, { type: "text", text: "\n" + text }];
+  return [...parts.slice(0, -1), { type: "text", text: last.text + (last.text.endsWith("\n") ? "" : "\n") + text }];
 }
 
 export default function TeachingStage({ state }: { state: string }) {
-  const [demo, setDemo] = useState(() => initialDemo(state));
-  const [preset, setPreset] = useState<AgentComposerPreset>("general");
-  const [sendKey, setSendKey] = useState<"always" | "mod-enter">("always");
-  const input = useRef<HTMLDivElement>(null);
+  const persist = state === "draft" && window.self === window.top;
+  const [quotaClock, setQuotaClock] = useState(() => {
+    const now = Date.now();
+    return { openedAt: now, refreshedAt: now };
+  });
+  const [workspace, setWorkspace] = useState(() => initialWorkspace(state, persist));
+  const [voiceMode, setVoiceMode] = useState<keyof typeof voiceModes>("dictate");
+  const [replySettingsOpen, setReplySettingsOpen] = useState(false);
+  const [clearContextFor, setClearContextFor] = useState<TeachingSession | null>(null);
+  const cancelClear = useRef<HTMLButtonElement>(null);
+  const composerRegion = useRef<HTMLDivElement>(null);
   const receipts = useRef<AgentComposerReceiptHandle>(null);
-  const uploads = useRef(new Map<string, { attempt: string; timer: ReturnType<typeof setTimeout> }>());
-  const draft = demo.drafts[demo.activeDraft] ?? makeDraft(demo.activeDraft);
-  const current = demo.exchanges.at(-1);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const uploads = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const files = useRef<Map<string, LocalFile>>(new Map());
+  const seededDemoMedia = useRef(false);
+  if (!seededDemoMedia.current) {
+    seededDemoMedia.current = true;
+    files.current.set("demo-board-png", {
+      file: createDemoImageFile(), session: "project", draftId: "next", attachmentId: "demo-board-png",
+    });
+    files.current.set("demo-audio-wav", {
+      file: createDemoAudioFile(), session: "project", draftId: "next", attachmentId: "demo-audio-wav",
+    });
+  }
+  const { session, conversations: { project, teaching } } = workspace;
+  const room = workspace.conversations[session];
+  const { activeDraft, parkedDraft, drafts } = room.workspace;
+  const draft = drafts[activeDraft] ?? newTeachingDraft(session, activeDraft);
+  const current = room.exchanges.at(-1);
   const generating = current?.generation === "running";
-  const replyText = state === "draft" ? generalReply : fullReply;
   const stopping = current?.generation === "stopping";
-  const currentId = current?.intent.identity.submissionId;
-  const attempt = current && {
-    run: { conversationId: current.message.identity.conversationId, branchId: current.message.identity.branchId, runId: current.message.key },
-    attemptId: "1",
-  };
+  const queuedMessages = room.pending.filter(({ phase }) => phase === "queued").map((pending) => ({
+    id: pending.intent.identity.submissionId, text: pendingLabel(pending),
+  }));
+  const waiting = room.pending.find(({ phase }) => phase === "waiting");
+  const hasJob = hasTeachingJob(project) || hasTeachingJob(teaching);
+  const requiresCheck = draft.attachments.some((item) => item.status === "checking" && hasLocalAttachmentReceipt(item));
+  const currentReferenceActions = referenceActions(draft.parts);
+  const selection = room.options;
+  const { usage, nextResetAt } = teachingUsage(room, draft, [project, teaching], quotaClock);
+  const recoverableDrafts = Object.entries(room.workspace.recovered ?? {}).flatMap(([id]) => {
+    const item = drafts[id];
+    if (!item || id === activeDraft || (!item.parts.length && !item.attachments.length)) return [];
+    return [[id, item] as const];
+  });
+  const commands = composerCommandsForPreset(room.preset);
+  const characters = draft.parts.reduce((count, part) => count + (part.type === "text" ? [...part.text].length : 0), 0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuotaClock((previous) => ({ ...previous, refreshedAt: Date.now() }));
+    }, Math.max(0, nextResetAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [nextResetAt]);
+
+  useLayoutEffect(() => {
+    if (persist) writeTeachingStageDrafts(session, teachingDraftsForStorage(project), teachingDraftsForStorage(teaching));
+  }, [persist, session, project.workspace, project.pending, project.options, project.preset, project.parkedSettings,
+    teaching.workspace, teaching.pending, teaching.options, teaching.preset, teaching.parkedSettings]);
+
+  useLayoutEffect(() => {
+    if (!files.current.size) return;
+    const retained = new Set<string>();
+    function keep(attachment: LocalTeachingAttachment) {
+      if (attachment.localReceipt && hasLocalAttachmentReceipt(attachment)) retained.add(attachment.localReceipt.attemptId);
+    }
+    for (const previous of [project, teaching]) {
+      for (const draft of Object.values(previous.workspace.drafts)) draft.attachments.forEach(keep);
+      for (const { intent, snapshot } of [...previous.pending, ...previous.exchanges]) {
+        for (const attachment of snapshot.attachments) {
+          if (intent.attachmentIds.includes(attachment.id)) keep(attachment);
+        }
+      }
+    }
+    for (const [id, file] of files.current) {
+      const owner = workspace.conversations[file.session].workspace.drafts[file.draftId];
+      const uploading = owner?.attachments.some((item) => item.id === file.attachmentId && item.status === "uploading");
+      if (!retained.has(id) && !uploading) files.current.delete(id);
+    }
+  }, [project.workspace, project.pending, project.exchanges.length, teaching.workspace, teaching.pending, teaching.exchanges.length]);
+
+  useEffect(() => {
+    for (const receipt of [project.receipt, teaching.receipt]) {
+      if (receipt) receipts.current?.applyReceipt(receipt);
+    }
+  }, [project.receipt, teaching.receipt]);
 
   useEffect(() => {
     const tasks = uploads.current;
+    const localFiles = files.current;
     return () => {
-      for (const { timer } of tasks.values()) clearTimeout(timer);
+      for (const timer of tasks.values()) clearTimeout(timer);
       tasks.clear();
+      localFiles.clear();
     };
   }, []);
 
   useEffect(() => {
-    if (!currentId || !generating) return;
-    const timer = setInterval(() => setDemo((previous) => ({
-      ...previous,
-      exchanges: previous.exchanges.map((exchange) => {
-        if (exchange.intent.identity.submissionId !== currentId || exchange.generation !== "running") return exchange;
-        const reply = replyText.slice(0, exchange.reply.length + 1);
-        return { ...exchange, reply, generation: reply === replyText ? "completed" : "running" };
-      }),
-    })), 550);
+    if (!hasJob) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setWorkspace((previous) => {
+        const nextProject = advanceTeachingConversation(previous.conversations.project, now);
+        const nextTeaching = advanceTeachingConversation(previous.conversations.teaching, now);
+        if (nextProject === previous.conversations.project && nextTeaching === previous.conversations.teaching) return previous;
+        return { ...previous, conversations: { project: nextProject, teaching: nextTeaching } };
+      });
+    }, 150);
     return () => clearInterval(timer);
-  }, [currentId, generating, replyText]);
+  }, [hasJob]);
 
-  useEffect(() => {
-    if (!currentId || !stopping) return;
-    const timer = setTimeout(() => setDemo((previous) => ({
-      ...previous, announcement: "收到停止回执",
-      exchanges: previous.exchanges.map((exchange) => exchange.intent.identity.submissionId === currentId && exchange.generation === "stopping"
-        ? { ...exchange, generation: "stopped" } : exchange),
-    })), 250);
-    return () => clearTimeout(timer);
-  }, [currentId, stopping]);
-
-  function changeDraft(id: string, update: (current: ComposerDraft) => ComposerDraft) {
-    setDemo((previous) => {
-      const stored = previous.drafts[id];
-      return stored ? { ...previous, drafts: { ...previous.drafts, [id]: update(stored) } } : previous;
+  function changeRoom(owner: TeachingSession, update: (conversation: Conversation) => Conversation) {
+    setWorkspace((previous) => {
+      const original = previous.conversations[owner];
+      const updated = update(original);
+      return original === updated ? previous : { ...previous, conversations: { ...previous.conversations, [owner]: updated } };
     });
   }
 
-  function upload(id: string, uploadId: string, file?: File) {
-    const key = JSON.stringify([id, uploadId]);
-    const previous = uploads.current.get(key);
-    if (previous) clearTimeout(previous.timer);
-    const attemptId = crypto.randomUUID();
-    changeDraft(id, (owner) => ({
-      ...owner,
-      revision: file ? owner.revision + 1 : owner.revision,
-      attachments: owner.attachments.map((item) => item.id === uploadId
-        ? { ...item, ...(file ? { name: file.name, meta: `${Math.ceil(file.size / 1024)} KB` } : {}), status: "uploading", error: undefined }
-        : item),
-    }));
-    const timer = setTimeout(() => {
-      if (uploads.current.get(key)?.attempt !== attemptId) return;
-      uploads.current.delete(key);
-      changeDraft(id, (owner) => ({ ...owner, attachments: owner.attachments.map((item) =>
-        item.id === uploadId && item.status === "uploading" ? { ...item, status: "ready" } : item) }));
-    }, 700);
-    uploads.current.set(key, { attempt: attemptId, timer });
+  function updateDraft(update: (owner: ComposerDraft) => ComposerDraft) {
+    changeRoom(session, (previous) => changeTeachingDraft(previous, activeDraft, update));
   }
 
-  function receive({ intent, snapshot }: Pending) {
-    const receipt = { status: "accepted", identity: intent.identity } as const;
-    receipts.current?.applyReceipt(receipt);
-    setDemo((previous) => {
-      const id = intent.identity.address.draftId;
-      const original = previous.drafts[id];
-      if (!original) return previous;
-      const alreadyRead = previous.exchanges.some((exchange) => exchange.intent.identity.submissionId === intent.identity.submissionId);
-      const next = clearAcceptedComposerDraft(original, intent.identity, receipt,
-        intent.mode === "text-only" ? { mode: intent.mode } : undefined);
+  function notify(text: string) {
+    changeRoom(session, (previous) => ({ ...previous, notice: { text } }));
+  }
+
+  function insertText(text: string) {
+    updateDraft((owner) => ({ ...owner, revision: owner.revision + 1, parts: appendPart(owner.parts, text) }));
+  }
+
+  function runComposerCommand(id: string) {
+    if (id === "help") {
+      notify("输入 @ 查找材料，输入 / 选择命令。按 ↑ 或 ↓ 导航，按 Enter 或 Tab 选择，按 Esc 关闭。");
+      return;
+    }
+    if (id === "model") {
+      setReplySettingsOpen(true);
+      return;
+    }
+    if (id === "compact") {
+      changeRoom(session, (previous) => changeTeachingHistory(previous, "compact"));
+      return;
+    }
+    if (id === "clear") {
+      if (busy(room) || !hasTeachingContext(room)) {
+        changeRoom(session, (previous) => changeTeachingHistory(previous, "clear"));
+      } else {
+        setClearContextFor(session);
+      }
+      return;
+    }
+    const command = commands.find((item) => item.id === id);
+    if (command?.instruction) insertText(command.instruction);
+  }
+
+  async function addSource(id: string) {
+    if (id === "camera") {
+      cameraInput.current?.click();
+      return;
+    }
+    if (id === "demo-image") {
+      addFiles([createDemoImageFile()]);
+      return;
+    }
+    if (id === "demo-audio") {
+      addFiles([createDemoAudioFile()]);
+      return;
+    }
+    const removed = currentReferenceActions.find((action) => action.id === id)?.removeIndex;
+    if (removed !== undefined) {
+      updateDraft((owner) => owner.revision === draft.revision ? {
+        ...owner, revision: owner.revision + 1, parts: owner.parts.filter((_, index) => index !== removed),
+      } : owner);
+      return;
+    }
+    if (id === "clipboard") {
+      try {
+        const text = (await navigator.clipboard.readText()).trim();
+        if (!text) {
+          notify("剪贴板没有文本。也可在输入区使用 Ctrl/⌘ + V。");
+          return;
+        }
+        updateDraft((owner) => owner.revision === draft.revision
+          ? { ...owner, revision: owner.revision + 1, parts: appendPart(owner.parts, text) } : owner);
+      } catch {
+        notify("浏览器未允许读取剪贴板。请在输入区使用 Ctrl/⌘ + V。");
+      }
+      return;
+    }
+    const source = teachingSources.find((item) => item.id === id);
+    if (!source) return;
+    updateDraft((owner) => {
+      if (owner.parts.some((part) => part.type === "reference" && part.id === id && part.version === source.version)) return owner;
+      return { ...owner, revision: owner.revision + 1,
+        parts: [...owner.parts, { type: "reference", id, version: source.version }] };
+    });
+  }
+
+  function descriptor(file: File) {
+    return { name: file.name, meta: `${Math.max(1, Math.ceil(file.size / 1024))} KB` };
+  }
+
+  function startUpload(id: string, file?: File, replacing = false) {
+    const key = JSON.stringify([session, activeDraft, id]);
+    const previous = uploads.current.get(key);
+    if (previous) clearTimeout(previous);
+    const attemptId = crypto.randomUUID();
+    if (file) files.current.set(attemptId, { file, session, draftId: activeDraft, attachmentId: id });
+    const nextFile = replacing && file ? descriptor(file) : undefined;
+    if (nextFile) updateDraft((owner) => ({
+      ...owner, revision: owner.revision + 1,
+      attachments: owner.attachments.map((item) => item.id === id
+        ? { ...item, ...nextFile, status: "uploading", localReceipt: undefined, error: undefined } : item),
+    }));
+    const timer = setTimeout(() => {
+      if (uploads.current.get(key) !== timer) return;
+      uploads.current.delete(key);
+      updateDraft((owner) => {
+        if (!owner.attachments.some((item) => item.id === id && item.status === "uploading")) return owner;
+        return { ...owner, attachments: owner.attachments.map<LocalTeachingAttachment>((item) => item.id === id
+          ? { ...item, status: "ready", localReceipt: { fileId: item.id, attemptId } } : item) };
+      });
+    }, 700);
+    uploads.current.set(key, timer);
+  }
+
+  function addFiles(selected: readonly File[]) {
+    const queued = selected.map((file) => ({
+      file, attachment: { ...descriptor(file), id: crypto.randomUUID(), status: "uploading" as const },
+    }));
+    updateDraft((owner) => ({ ...owner, revision: owner.revision + 1,
+      attachments: [...owner.attachments, ...queued.map(({ attachment }) => attachment)] }));
+    for (const { attachment, file } of queued) startUpload(attachment.id, file);
+  }
+
+  function previewFile(attachment: LocalTeachingAttachment, sourceSession: string = session) {
+    const receipt = attachment.localReceipt;
+    if (!receipt || !hasLocalAttachmentReceipt(attachment)) return undefined;
+    const selected = files.current.get(receipt.attemptId);
+    return selected?.session === sourceSession && selected.attachmentId === attachment.id ? selected.file : undefined;
+  }
+
+  function retryAttachment(id: string) {
+    updateDraft((owner) => ({
+      ...owner, attachments: owner.attachments.map((item) => item.id === id
+        ? { ...item, status: "uploading", error: undefined } : item),
+    }));
+    startUpload(id);
+  }
+
+  function removeAttachment(id: string) {
+    const key = JSON.stringify([session, activeDraft, id]);
+    const timer = uploads.current.get(key);
+    if (timer) clearTimeout(timer);
+    uploads.current.delete(key);
+    updateDraft((owner) => ({
+      ...owner, revision: owner.revision + 1, attachments: owner.attachments.filter((item) => item.id !== id),
+    }));
+  }
+
+  function stop() {
+    const stopAt = Date.now() + 250;
+    const exchangeId = current?.message.key;
+    changeRoom(session, (previous) => {
+      const last = previous.exchanges.at(-1);
+      if (!last || last.message.key !== exchangeId || last.generation !== "running") return previous;
+      return { ...previous, exchanges: [...previous.exchanges.slice(0, -1), { ...last, generation: "stopping", stopAt }],
+        notice: { text: "正在核对停止回执", quiet: true } };
+    });
+  }
+
+  function restoreDraft(id: string, intent?: ComposerSubmitIntent) {
+    changeRoom(session, (previous) => {
+      const currentWorkspace = previous.workspace;
+      const nextDraft = currentWorkspace.drafts[id] ?? (intent && { ...newTeachingDraft(session, id), parts: intent.parts });
+      if (!nextDraft || currentWorkspace.activeDraft === id) return previous;
+      const settings = currentWorkspace.recovered?.[id];
+      const previousSettings = { preset: previous.preset, options: previous.options };
       return {
         ...previous,
-        drafts: { ...previous.drafts, [id]: next },
-        pending: previous.pending.filter((item) => item.intent.identity.submissionId !== intent.identity.submissionId),
-        receipt: { intent, snapshot },
-        exchanges: alreadyRead ? previous.exchanges : [
-          ...previous.exchanges, { intent, message: makeMessage(intent, snapshot), reply: "", generation: "running" },
-        ],
-        announcement: next === original ? "收到原提交回执，当前草稿保留" : `收到提交回执，发送了 ${intent.attachmentIds.length} 个附件`,
+        ...(settings && Object.hasOwn(composerScenes, settings.preset) ? {
+          preset: settings.preset, options: localInputOptions(settings.request),
+          parkedSettings: previous.parkedSettings ?? previousSettings,
+        } : {}),
+        workspace: {
+          ...currentWorkspace, activeDraft: id, parkedDraft: currentWorkspace.parkedDraft ?? currentWorkspace.activeDraft,
+          drafts: { ...currentWorkspace.drafts, [id]: nextDraft },
+        },
+        notice: { text: intent ? "原消息已另存为可编辑草稿" : "待发内容已恢复为可编辑草稿。" },
       };
     });
   }
 
-  function stop() {
-    if (!currentId) return;
-    setDemo((previous) => ({
-      ...previous, announcement: "正在核对停止回执",
-      exchanges: previous.exchanges.map((exchange) =>
-        exchange.intent.identity.submissionId === currentId && exchange.generation === "running"
-          ? { ...exchange, generation: "stopping" } : exchange),
-    }));
+  function accept(pending: Pending) {
+    const now = Date.now();
+    changeRoom(session, (previous) => acceptTeachingSubmission(previous, pending, now));
   }
 
-  function editOriginal(intent: ComposerSubmitIntent) {
-    const id = `edit-${intent.identity.submissionId}`;
-    setDemo((previous) => ({
-      ...previous,
-      activeDraft: id,
-      parkedDraft: previous.parkedDraft ?? previous.activeDraft,
-      drafts: { ...previous.drafts, [id]: previous.drafts[id] ?? makeDraft(id, intent.parts) },
-      announcement: "原消息已另存为可编辑草稿",
-    }));
-  }
+  const voice = useTeachingComposerVoice({
+    identity: JSON.stringify([session, activeDraft]),
+    append: insertText, attach: (file) => addFiles([file]), notify, mode: voiceMode,
+  });
 
-  return <section className="b-teaching-stage mx-auto grid min-w-0 w-full max-w-4xl gap-3"
-    data-stage-specimen="" aria-label="Agent 输入与草稿">
-    <div className="b-teaching-header flex flex-wrap items-center justify-between gap-2">
-      <ToggleGroup className="b-teaching-modes" aria-label="Agent 场景" size="sm" value={[preset]} onValueChange={([next]) => {
-        if (next && Object.hasOwn(scenes, next)) setPreset(next as AgentComposerPreset);
-      }}>
-        {Object.entries(scenes).map(([id, { label }]) => <ToggleGroupItem key={id} value={id}
-          onMouseDown={(event) => { if (input.current === document.activeElement) event.preventDefault(); }}>{label}</ToggleGroupItem>)}
-      </ToggleGroup>
-      <Badge variant="secondary">模拟会话</Badge>
-    </div>
-    <div className="b-teaching-context flex flex-wrap items-center gap-2" aria-label="当前上下文">
-      {scenes[preset].context.map((item) => <Badge key={item} variant="outline">{item}</Badge>)}
-      {demo.parkedDraft && <Button size="sm" variant="ghost" onClick={() => setDemo((previous) => ({
-        ...previous, activeDraft: previous.parkedDraft ?? previous.activeDraft, parkedDraft: undefined, announcement: "已返回下一稿",
-      }))}>返回下一稿</Button>}
-    </div>
-    <Separator />
-    <div className="b-teaching-content grid min-w-0 gap-3">
-      {demo.exchanges.map(({ intent, message, reply, generation }) => (
-        <div key={message.key} className="grid min-w-0 gap-3">
-          <Message align="end" author="你" data-attachment-count={intent.attachmentIds.length}>
-            {message.parts.map((part) => {
-              if (part.visibility !== "readable") return null;
-              if (part.type === "attachment") return <Attachment key={part.key} {...part.attachment} />;
-              if (part.type === "citation") return <InlineCitation key={part.key} {...part.citation} />;
-              if (part.type === "text") return <span key={part.key} className="whitespace-pre-wrap">{part.text}</span>;
-              return null;
-            })}
-          </Message>
-          <Message author="OLE Agent" messageActions={<MessageActions actions={[]} onAction={() => {}}
-            domainActions={<Button size="sm" variant="ghost" onClick={() => editOriginal(intent)}>编辑原消息</Button>} />}>
-            <div className="grid gap-2">
-              <Trace title="规则校验轨迹" status={
-                generation === "running" || generation === "stopping" ?
-                  <AiTaskStateChip state="generating" label="生成中" announcement="off" /> :
-                  generation === "completed" ? <AiTaskStateChip state="completed" label="已完成" motion="static" /> :
-                    <AiStateChip tone="neutral">已停止</AiStateChip>
-              }>
-                <p>已核对原提交身份和上下文。消息附件 {intent.attachmentIds.length} 个。</p>
-              </Trace>
-              <p>{reply}</p>
-            </div>
-          </Message>
-        </div>
-      ))}
-      <AgentComposer
-        preset={preset} draft={draft} inputRef={input} resolveReference={resolveReference}
-        mentionSources={searchMentions} portalReady commands={commands[preset]}
-        domainContext={{ id: "functions", version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
-        domainSlots={guardDemo}
-        allowTextOnlySubmit pendingSubmissions={demo.pending.map(({ intent }) => intent)} receiptRef={receipts} submitDisabled={generating || stopping}
-        submitOnEnter={sendKey} maxInputHeight={200} accept="image/*,application/pdf,.pdf"
-        onEscape={generating ? stop : undefined}
-        onPartsChange={(parts) => changeDraft(draft.address.draftId, (owner) => ({ ...owner, parts, revision: owner.revision + 1 }))}
-        onCommand={(command) => setDemo((previous) => ({ ...previous, announcement: `已选择指令：${command.label}` }))}
-        onSubmit={(intent) => setDemo((previous) => ({
-          ...previous, pending: [...previous.pending, { intent, snapshot: draft }], announcement: "已交接原提交，等待回执",
-        }))}
-        onAddFiles={(files) => {
-          const next = files.map((file) => ({ file, id: crypto.randomUUID() }));
-          changeDraft(draft.address.draftId, (owner) => ({ ...owner, revision: owner.revision + 1, attachments: [
-            ...owner.attachments, ...next.map(({ id, file }) => ({
-              id, name: file.name, status: "checking" as const, meta: `${Math.ceil(file.size / 1024)} KB`,
-            })),
-          ] }));
-          for (const { id } of next) upload(draft.address.draftId, id);
-        }}
-        onRemoveAttachment={(id) => changeDraft(draft.address.draftId, (owner) => ({
-          ...owner, revision: owner.revision + 1, attachments: owner.attachments.filter((item) => item.id !== id),
-        }))}
-        onRetryAttachment={(id) => upload(draft.address.draftId, id)}
-        onReplaceAttachment={(id, file) => upload(draft.address.draftId, id, file)}
-        onRejectFiles={() => setDemo((previous) => ({ ...previous, announcement: "此样例支持图片和 PDF" }))}
-        render={() => <Button type="button" size="sm" variant="ghost"
-          onClick={() => setSendKey((previous) => previous === "always" ? "mod-enter" : "always")}>
-          {sendKey === "always" ? "Enter 发送" : "⌘/Ctrl + Enter 发送"}
-        </Button>}
-        generationControls={attempt && (generating || stopping) ? <GenerationControls actions={[
-          { intent: { kind: "stop-generation", attempt }, label: "停止生成",
-            ...(stopping ? { availability: "in-progress", busyLabel: "核对停止回执" } : { availability: "enabled" }) },
-        ]} onAction={stop} /> : undefined}
-      />
-      {(demo.pending.length > 0 || demo.receipt) && <div className="flex flex-wrap gap-2">
-        {demo.pending.map((pending) => <Button key={pending.intent.identity.submissionId} variant="outline" size="sm" onClick={() => receive(pending)}>
-          接收原提交回执
-        </Button>)}
-        {demo.receipt && <Button variant="ghost" size="sm" onClick={() => receive(demo.receipt!)}>重投旧回执</Button>}
-      </div>}
-      <p className="text-xs text-muted-foreground empty:sr-only" role="status" aria-live="polite" aria-atomic="true">{demo.announcement}</p>
+  const voiceBusy = voice?.state === "recording" || voice?.state === "processing";
+  const empty = room.exchanges.length === 0;
+  const enqueue = busy(room);
+  const historySummary = room.history.summary;
+
+  return <section className="b-teaching-stage" data-stage-specimen="" data-teaching-session={session}
+    data-teaching-empty={empty || undefined} aria-label="Agent 输入与草稿">
+    <header className="b-teaching-header">
+      <GallerySelect label="会话" options={teachingSessions} size="sm" value={session}
+        onValueChange={(next) => setWorkspace((previous) => ({ ...previous, session: next }))} />
+      <Popover>
+        <PopoverTrigger render={<Button type="button" size="sm" variant="ghost" className="text-muted-foreground" />}>会话设置</PopoverTrigger>
+        <PopoverPopup align="end" className="b-teaching-popup" data-teaching-settings="">
+          <PopoverTitle className="text-sm">会话设置</PopoverTitle>
+          <p className="b-teaching-demo-note">本地演示。材料由当前浏览器处理，回执和回复在此生成。</p>
+          <div className="b-teaching-settings">
+            <GallerySelect label="Agent 场景" showLabel size="sm" options={composerScenes} value={room.preset}
+              onValueChange={(preset) => changeRoom(session, (previous) => ({ ...previous, preset }))} />
+            <GallerySelect label="发送快捷键" showLabel size="sm" options={sendKeys} value={room.sendKey}
+              onValueChange={(sendKey) => changeRoom(session, (previous) => ({ ...previous, sendKey }))} />
+            <GallerySelect label="语音输入方式" showLabel size="sm" options={voiceModes} value={voiceMode} onValueChange={setVoiceMode} />
+            <GallerySelect label="回执方式" showLabel size="sm" options={receiptModes} value={room.receiptMode}
+              onValueChange={(receiptMode) => changeRoom(session, (previous) => ({ ...previous, receiptMode }))} />
+            {waiting && !waiting.automatic && <Button type="button" size="sm" variant="outline" onClick={() => accept(waiting)}>接收原提交回执</Button>}
+            {room.acceptedReceipt && <Button type="button" size="sm" variant="ghost" onClick={() => {
+              if (room.acceptedReceipt) receipts.current?.applyReceipt(room.acceptedReceipt);
+              notify("收到原提交回执，当前草稿保留");
+            }}>重投旧回执</Button>}
+            {current && <Trace title="规则校验轨迹" status={generating || stopping ?
+              <AiTaskStateChip state="generating" label="生成中" announcement="off" /> :
+              current.generation === "completed" ? <AiTaskStateChip state="completed" label="已完成" motion="static" /> :
+              <AiStateChip tone="neutral">已停止</AiStateChip>}>
+              <p>已核对原提交身份和上下文。消息附件 {current.intent.attachmentIds.length} 个。</p>
+            </Trace>}
+          </div>
+        </PopoverPopup>
+      </Popover>
+    </header>
+    <AlertDialog open={clearContextFor !== null} onOpenChange={(open) => { if (!open) setClearContextFor(null); }}>
+      <AlertDialogPopup initialFocus={cancelClear}
+        finalFocus={() => composerRegion.current?.querySelector<HTMLElement>('[contenteditable="true"]') ?? true}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>开始新的上下文？</AlertDialogTitle>
+          <AlertDialogDescription>后续请求将从这里积累会话历史。你仍可回读已发消息、查看累计用量或撤销此操作。</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose ref={cancelClear} render={<Button variant="outline" />}>取消</AlertDialogClose>
+          <AlertDialogClose render={<Button />} onClick={() => {
+            if (clearContextFor) changeRoom(clearContextFor, (previous) => changeTeachingHistory(previous, "clear"));
+          }}>确认开始</AlertDialogClose>
+        </AlertDialogFooter>
+      </AlertDialogPopup>
+    </AlertDialog>
+    <div className="b-teaching-workspace">
+      <div className="b-teaching-conversation" data-teaching-conversation="" aria-label="会话消息">
+        {empty && <p className="b-teaching-prompt">{session === "project" ? "我们先看哪份材料？" : "这节课想准备什么？"}</p>}
+        {room.exchanges.map((exchange) => {
+          const { intent, message, reply, generation, options } = exchange;
+          const attachments = message.parts.flatMap((part) => {
+            if (part.visibility !== "readable" || part.type !== "attachment") return [];
+            const { attachment } = part;
+            if (attachment.state !== "unavailable") {
+              const { identity } = attachment;
+              const captured = exchange.snapshot.attachments.find(({ id }) => id === identity.fileId);
+              const file = captured && previewFile(captured, identity.conversationId);
+              if (file) return [<li key={part.key}><LocalAttachmentPreview file={file} identity={identity}
+                name={attachment.name} versionLabel={attachment.versionLabel} appearance="tile" /></li>];
+            }
+            return [<li key={part.key}><Attachment {...attachment} appearance="tile" /></li>];
+          });
+          const body = message.parts.flatMap((part) => {
+            if (part.visibility !== "readable") return [];
+            if (part.type === "citation") return [<InlineCitation key={part.key} {...part.citation} />];
+            if (part.type === "text") return [<p key={part.key} className="whitespace-pre-wrap">{part.text}</p>];
+            return [];
+          });
+          return <div key={message.key} className="b-teaching-exchange">
+            <Message align="end" variant="conversation" author="你" className="b-teaching-user-message" data-attachment-count={intent.attachmentIds.length}
+              attachments={attachments.length ? <ul role="list" data-slot="message-attachments" aria-label="消息附件"
+                className="flex min-w-0 max-w-full flex-wrap justify-end gap-(--ole-spacing-8)">{attachments}</ul> : undefined}
+              data-teaching-model={options.model} data-teaching-thinking={options.thinking ? "on" : "off"}
+              data-teaching-effort={options.thinking ? options.effort : undefined} data-teaching-tools={options.tools.join(",")}
+              data-teaching-response-style={options.responseStyle} messageActions={<>
+                <SubmissionDetails dispatch={exchange} />
+                <Button type="button" size="xs" variant="ghost" className="text-muted-foreground"
+                  onClick={() => restoreDraft(`edit-${intent.identity.submissionId}`, intent)}>编辑原消息</Button>
+              </>}>
+              {body.length ? <div className="b-teaching-message-parts">{body}</div> : undefined}
+            </Message>
+            <Message variant="conversation" author="OLE Agent">
+              <p className="whitespace-pre-wrap">{reply || (generation === "stopped" ? "已停止" : "正在回复…")}</p>
+            </Message>
+          </div>;
+        })}
+      </div>
+      <div ref={composerRegion} className="b-teaching-composer">
+        {(parkedDraft || recoverableDrafts.length > 0 || requiresCheck || room.history.start > 0) && <div className="b-teaching-recovery">
+          {historySummary && <Popover>
+            <PopoverTrigger render={<Button type="button" size="xs" variant="outline" />}>查看上下文摘要</PopoverTrigger>
+            <PopoverPopup align="start" side="top" className="b-teaching-popup" data-teaching-context-summary="">
+              <PopoverTitle className="text-sm">上下文摘要</PopoverTitle>
+              <p className="b-teaching-demo-note">会话第 {historySummary.first} 至 {room.history.start} 轮的本地摘录。</p>
+              <p className="whitespace-pre-wrap break-words text-ui-body">{historySummary.text}</p>
+            </PopoverPopup>
+          </Popover>}
+          {room.history.start > 0 && !historySummary && <span data-teaching-context-boundary="" className="text-ui-meta text-muted-foreground">
+            上下文从第 {room.history.start + 1} 轮开始
+          </span>}
+          {room.previousHistory && <Button type="button" size="xs" variant="ghost" disabled={enqueue}
+            onClick={() => changeRoom(session, (previous) => changeTeachingHistory(previous, "undo"))}>撤销上下文更改</Button>}
+          {parkedDraft && <Button type="button" size="xs" variant="ghost" onClick={() => {
+            changeRoom(session, (previous) => ({ ...previous, ...previous.parkedSettings, parkedSettings: undefined, workspace: {
+              ...previous.workspace, activeDraft: previous.workspace.parkedDraft ?? previous.workspace.activeDraft, parkedDraft: undefined,
+            }, notice: { text: "已返回下一稿" } }));
+          }}>返回下一稿</Button>}
+          {recoverableDrafts.map(([id, saved]) =>
+            <Button key={id} type="button" size="xs" variant="ghost"
+              title={saved.parts.find((part) => part.type === "text")?.text ?? saved.attachments[0]?.name}
+              onClick={() => restoreDraft(id)}>{id.startsWith("edit-cancelled-") ? "恢复已取消稿" : "恢复待发草稿"}</Button>)}
+          {requiresCheck && <Button type="button" size="xs" variant="outline" onClick={() => {
+            updateDraft((owner) => ({ ...owner, attachments: owner.attachments.map((item) =>
+              item.status === "checking" && hasLocalAttachmentReceipt(item) ? { ...item, status: "ready" } : item) }));
+            notify("已核对本地附件接收凭据。");
+          }}>重新核对附件</Button>}
+        </div>}
+        <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden aria-label="拍照或选择图片"
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) addFiles([file]);
+          }} />
+        <AgentComposer preset={room.preset} draft={draft} usage={usage} resolveReference={resolveReference} mentionSources={searchMentions}
+          appearance="conversation"
+          portalReady commands={commands} domainContext={{ id: session, version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
+          domainSlots={guardDemo} allowTextOnlySubmit pendingSubmissions={room.pending.map(({ intent }) => intent)} receiptRef={receipts}
+          submitDisabled={voiceBusy || characters > draftCharacterLimit} submitOnEnter={room.sendKey}
+          accept={acceptedFiles}
+          labels={{ send: enqueue ? "加入待发" : "发送", placeholder: "输入消息，使用 @ 引用或 / 选择命令" }}
+          submitContent={<ArrowUp aria-hidden="true" />}
+          renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
+          activeGeneration={generating || stopping ? { onStop: stop, stopping, queueLabel: "加入待发" } : undefined}
+          queuedMessages={queuedMessages}
+          onSendQueuedMessage={waiting ? undefined : ({ id }) => {
+            const now = Date.now();
+            changeRoom(session, (previous) => sendQueuedTeachingSubmission(previous, id, now));
+          }}
+          onEditQueuedMessage={({ id }) => changeRoom(session, (previous) => editQueuedTeachingSubmission(previous, id))}
+          onRemoveQueuedMessage={({ id }) => changeRoom(session, (previous) => cancelTeachingSubmission(previous, id))}
+          controls={{
+            replySettings: { open: replySettingsOpen, onOpenChange: setReplySettingsOpen },
+            model: { options: modelOptions, value: selection.model, effort: selection.effort, onChange: ({ modelId, effortId }) => {
+              if (!Object.hasOwn(models, modelId)) return;
+              changeRoom(session, (previous) => ({ ...previous, options: {
+                ...previous.options, model: modelId as keyof typeof models, effort: effortId ?? "auto",
+              } }));
+            } },
+            thinking: { value: selection.thinking, onChange: (thinking) =>
+              changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, thinking } })) },
+            tools: { options: toolOptions, value: selection.tools, onChange: (tools) =>
+              changeRoom(session, (previous) => ({ ...previous, options: { ...previous.options, tools } })) },
+            sources: { options: [...otherSources, ...currentReferenceActions], onAction: (id) => void addSource(id) },
+            voice,
+          }}
+          render={() => <Menu>
+            <MenuTrigger aria-label="命令" title="命令" render={<Button type="button" size="icon-sm" variant="ghost" />}>
+              <SquareTerminal aria-hidden="true" />
+            </MenuTrigger>
+            <MenuPopup align="start" side="top" aria-label="命令"
+              className="w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))] [&>div]:max-h-[min(var(--available-height),24rem,52dvh)]">
+              {(["scene", "conversation"] as const).map(group => <MenuGroup key={group}
+                className={group === "conversation" ? "mt-2" : undefined}>
+                <MenuGroupLabel>{group === "scene" ? composerScenes[room.preset] : "对话命令"}</MenuGroupLabel>
+                {commands.filter(command => command.group === group).map(command => {
+                  const Icon = commandIcons[command.id] ?? FileText;
+                  return <MenuItem key={command.id} label={command.label} aria-label={command.label} aria-description={command.description}
+                    onClick={() => runComposerCommand(command.id)}>
+                    <span aria-hidden="true" className="flex h-5 shrink-0 items-center self-start"><Icon className="size-4" /></span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="truncate text-sm font-medium leading-5">{command.label}</span>
+                      {command.description && <span className="truncate text-xs text-muted-foreground">{command.description}</span>}
+                    </span>
+                  </MenuItem>;
+                })}
+              </MenuGroup>)}
+            </MenuPopup>
+          </Menu>}
+          onEscape={generating ? stop : undefined}
+          onPartsChange={(parts) => updateDraft((owner) => ({ ...owner, parts, revision: owner.revision + 1 }))}
+          onCommand={({ id }) => runComposerCommand(id)}
+          onSubmit={(intent) => {
+            if (voiceBusy) return;
+            const now = Date.now();
+            changeRoom(session, (previous) => submitToConversation(previous, intent, now));
+          }}
+          onAddFiles={addFiles} onRemoveAttachment={removeAttachment} onRetryAttachment={retryAttachment}
+          getAttachmentPreviewFile={previewFile} onReplaceAttachment={(id, file) => startUpload(id, file, true)} onRejectFiles={() => notify("可添加图片、音频、PDF、文本、表格及常见 Office 文档。")} />
+        <p className={room.notice && !room.notice.quiet ? "b-teaching-notice" : "sr-only"}
+          role="status" aria-live="polite" aria-atomic="true">{room.notice?.text}</p>
+        {characters > draftCharacterLimit && <p className="b-teaching-notice" role="status">草稿已超过 12,000 字符，请精简后再发送。</p>}
+      </div>
     </div>
   </section>;
 }

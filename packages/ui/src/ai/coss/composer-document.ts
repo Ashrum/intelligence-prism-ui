@@ -30,6 +30,8 @@ type ComposerItemValue = {
   label: string;
   disabled?: boolean;
   description?: string;
+  badge?: string;
+  searchTerms?: readonly string[];
   icon?: ReactNode;
   type?: "mention" | "action" | "text" | "retry";
   kind?: string;

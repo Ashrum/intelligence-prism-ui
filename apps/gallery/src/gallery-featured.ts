@@ -1,4 +1,5 @@
-import type { StageId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, type StageId } from "./b-stage-routes.ts";
+import { agentEvidenceExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
 
 const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景" } as const;
@@ -8,7 +9,7 @@ export const featuredSpecimens = ([
     id: "agent",
     canonicalId: "ai-teaching-input",
     title: "Agent 输入与草稿",
-    description: "通用对话叠加教学、教研与教务上下文，支持附件重试、斜杠指令与中断流式响应。",
+    description: "在会话中编辑和恢复草稿、添加附件、插入引用，并查看发送回执。",
     api: "@ole/ui/ai · AgentComposer",
   },
   {
@@ -308,6 +309,47 @@ export const featuredSpecimens = ([
     id: "agent", canonicalId: "ai-stage-artifact-shell", title: "制品工作面",
     description: "对照项目核对清单的草稿与已确认版本，导出当前版本的文本。",
     api: "@ole/ui/ai · StageArtifactShell",
+  },
+  {
+    id: "agent", canonicalId: agentEvidenceSpecimenId, title: agentEvidenceExample.label,
+    description: agentEvidenceExample.action, api: "@ole/ui/ai · EvidencePopover",
+  },
+  {
+    id: "agent",
+    canonicalId: "agent-loading",
+    title: "六态点阵动效",
+    description: "展示思考、检索、分析、生成、待确认与完成六态点阵动效，支持多尺寸密度自适应与静态降级。",
+    api: "@ole/ui/ai · AiMotionMatrix / AiTaskStateChip",
+  },
+  {
+    id: "agent", canonicalId: "ai-message-scroller", title: "对话消息流",
+    description: "在长对话中上翻历史、流式跟底、查看未读提示，或在空线程点选提问建议发起新回合。",
+    api: "@ole/ui/ai · AgentThread / MessageScroller",
+  },
+  {
+    id: "agent", canonicalId: "ai-message", title: "对话消息",
+    description: "展示教师无描边气泡、Agent 回复、信心标说明、悬停操作反馈与后续提问建议。",
+    api: "@ole/ui/ai · AgentMessage / ConfidenceBadge",
+  },
+  {
+    id: "agent", canonicalId: "ai-trace", title: "思考与执行轨迹",
+    description: "轻量左导轨呈现推理步骤与执行计划对照，完成后自动收起并支持随时展开回看。",
+    api: "@ole/ui/ai · ExecutionTrace / Trace",
+  },
+  {
+    id: "agent", canonicalId: "ai-tool", title: "工具调用与重试",
+    description: "紧凑展示工具调用状态、部分/完整输入输出与多步工具链，失败时就地重试。",
+    api: "@ole/ui/ai · ToolCallCard / Tool",
+  },
+  {
+    id: "agent", canonicalId: "ai-confirmation", title: "审批与撤权确认",
+    description: "三区抬升审批卡，默认折叠变更与影响范围，按需填写理由并支持二次确认与撤权只读。",
+    api: "@ole/ui/ai · ApprovalGate / Confirmation",
+  },
+  {
+    id: "agent", canonicalId: "split-review-pane", title: "对话与原文并排",
+    description: "在仅对话、并排阅读与工作面独占间切换，实时拖拽分栏比例并支持撤权清屏保草稿。",
+    api: "@ole/ui · SplitReviewPane + SourcesBar",
   },
   {
     id: "education", canonicalId: "student-scan", title: "学生答卷扫描卡",

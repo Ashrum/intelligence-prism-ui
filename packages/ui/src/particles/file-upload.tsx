@@ -1,5 +1,5 @@
 import { Eye, FileIcon, FilePlus, X } from "lucide-react";
-import { useId, useRef, useState, type ReactElement } from "react";
+import { useId, useRef, useState, type ReactElement, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Button } from "../coss/button.js";
 import { Field, FieldDescription, FieldError } from "../coss/field.js";
@@ -42,6 +42,12 @@ function formatFileSize(size: number) {
   return `${size} B`;
 }
 
+export interface FileUploadPicker {
+  openFilePicker: () => void;
+  triggerRef: Ref<HTMLButtonElement>;
+  describedBy?: string;
+}
+
 export interface FileUploadProps {
   /** Native file picker filter, also applied to the local queue. */
   accept?: string;
@@ -53,6 +59,8 @@ export interface FileUploadProps {
   onValueChange?: (files: File[]) => void;
   onReject?: (rejected: FileRejection[]) => void;
   label?: string;
+  /** Use the host's action trigger while sharing this file picker and validation. */
+  renderPicker?: (picker: FileUploadPicker) => ReactElement;
   /** Enables a file drop area alongside the keyboard-accessible picker. */
   dropLabel?: string;
   queueLabel?: string;
@@ -68,7 +76,7 @@ export interface FileUploadProps {
 
 export function FileUpload({
   accept, maxSize, multiple = true, value: controlledValue, defaultValue = [], onValueChange, onReject,
-  label = multiple ? "Choose files" : "Choose file", dropLabel, queueLabel = "Selected files", hint,
+  label = multiple ? "Choose files" : "Choose file", renderPicker, dropLabel, queueLabel = "Selected files", hint,
   removeLabel = (file) => `Remove ${file.name}`,
   onPreview, previewLabel = (file) => `Preview ${file.name}`,
   rejectionLabel = ({ file, reason }) => `${file.name}: ${reason === "size" ? "File is too large" : "File type is not accepted"}`,
@@ -99,8 +107,13 @@ export function FileUpload({
     if (accepted.length) update(multiple ? [...files, ...accepted] : accepted.slice(0, 1));
   }
 
-  const picker = (
-    <Button ref={trigger} variant="outline" disabled={disabled} aria-describedby={description || undefined} onClick={() => input.current?.click()}>
+  function openFilePicker() {
+    if (!disabled) input.current?.click();
+  }
+
+  const describedBy = description || undefined;
+  const picker = renderPicker?.({ openFilePicker, triggerRef: trigger, describedBy }) ?? (
+    <Button ref={trigger} variant="outline" disabled={disabled} aria-describedby={describedBy} onClick={openFilePicker}>
       <FilePlus aria-hidden="true" /> {label}
     </Button>
   );
@@ -126,7 +139,7 @@ export function FileUpload({
       />
       {dropLabel ? (
         <div role="group" aria-label={dropLabel} data-slot="file-upload-dropzone" data-dragging={(!disabled && dragging) || undefined}
-          className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-input bg-card p-4 data-dragging:border-ring data-dragging:bg-accent"
+          className="flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-card p-4 transition-colors hover:border-[color:var(--ole-accent-blue-ui)] contrast-more:border-input data-dragging:border-ring data-dragging:bg-accent"
           onDragOver={(event) => {
             if (!event.dataTransfer.types.includes("Files")) return;
             event.preventDefault();

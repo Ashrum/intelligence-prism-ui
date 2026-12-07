@@ -5,6 +5,9 @@ export interface ComposerReferenceKey {
 
 export interface ComposerReference extends ComposerReferenceKey {
   label: string;
+  sourceLabel?: string;
+  typeLabel?: string;
+  searchTerms?: readonly string[];
 }
 
 export type ComposerReferenceResolver = (key: ComposerReferenceKey) => ComposerReference | null;
@@ -19,6 +22,10 @@ export interface ComposerAttachment {
   status: "checking" | "uploading" | "ready" | "failed";
   error?: { message: string; retryable?: boolean };
   meta?: string;
+  /** Optional media kind hint when a raw File object is not retained locally. */
+  kind?: "image" | "audio" | "file";
+  /** Optional thumbnail/preview URL for image attachments without a local File. */
+  previewUrl?: string;
 }
 
 export interface ComposerDraftAddress {
@@ -42,11 +49,21 @@ export interface ComposerSubmissionIdentity {
   submissionId: string;
 }
 
+export interface ComposerRequestOptions {
+  readonly modelId?: string;
+  /** Explicit Thinking request for hosts that offer this mode. */
+  readonly thinking?: boolean;
+  readonly effortId?: string;
+  readonly toolIds?: readonly string[];
+  readonly responseStyleId?: string;
+}
+
 export interface ComposerSubmitIntent {
   identity: ComposerSubmissionIdentity;
   parts: readonly ComposerPart[];
   attachmentIds: readonly string[];
   mode?: "text-only";
+  readonly options?: ComposerRequestOptions;
 }
 
 export interface ComposerSubmissionOptions {
@@ -111,14 +128,19 @@ export function prepareComposerClipboard(
 export function captureComposerSubmission(
   draft: ComposerDraft,
   submissionId: string,
-  options?: ComposerSubmissionOptions,
+  options?: Partial<ComposerSubmissionOptions> & { selection?: ComposerRequestOptions },
 ): ComposerSubmitIntent {
   const textOnly = options?.mode === "text-only";
+  const selection = options?.selection;
+  const requestOptions = selection && Object.freeze({ ...selection,
+    ...(selection.toolIds ? { toolIds: Object.freeze([...selection.toolIds]) } : {}),
+  });
   return {
     identity: { address: { ...draft.address }, revision: draft.revision, submissionId },
     parts: draft.parts.filter((part) => !textOnly || part.type === "text").map((part) => ({ ...part })),
     attachmentIds: textOnly ? [] : draft.attachments.map(({ id }) => id),
     ...(textOnly ? { mode: "text-only" } : {}),
+    ...(requestOptions ? { options: requestOptions } : {}),
   };
 }
 

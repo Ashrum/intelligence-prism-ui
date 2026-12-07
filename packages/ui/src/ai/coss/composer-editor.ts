@@ -171,12 +171,14 @@ function ComposerSuggestions({
   onItemSelect,
   getSuggestionsAnnouncement = defaultAnnouncement,
   submitOnEmptySuggestions,
+  selectSuggestionOnTab,
   isComposing,
   submitOnEnter,
   children,
 }: {
   enabled: boolean;
   submitOnEmptySuggestions: boolean;
+  selectSuggestionOnTab: boolean;
   isComposing: () => boolean;
   submitOnEnter: ComposerSubmitKey;
   items: readonly ComposerItemValue[];
@@ -238,6 +240,15 @@ function ComposerSuggestions({
       event.stopPropagation();
       onOpenChange(false);
       setHighlightedValue(undefined);
+    } else if (
+      event.key === "Tab" && selectSuggestionOnTab && highlightedId &&
+      !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey
+    ) {
+      // Open Claude UI RichComposerWithMentions uses forward Tab to accept a highlighted option.
+      const item = enabledItems.find((option) => option.id === highlightedId);
+      if (!item) return;
+      event.preventDefault();
+      selectItem(item, false);
     } else if (
       event.key === "Tab" ||
       (event.key === "Enter" && event.shiftKey && !keepOpenOnShift)
@@ -366,7 +377,8 @@ function focusComposerInput(
   event: MouseEvent<HTMLFormElement>,
   preventDefault: boolean,
 ): void {
-  if (event.defaultPrevented || !(event.target instanceof Element)) return;
+  // React portals bubble through the form without being part of its clickable surface.
+  if (event.defaultPrevented || !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
   const interactive = event.target.closest(
     "button, a, input, select, textarea, label, summary, [data-slot='composer-input'], [contenteditable], [role='button'], [role='combobox'], [role='menuitem'], [tabindex]:not([tabindex='-1'])",
   );
@@ -380,11 +392,14 @@ function focusComposerInput(
     '[data-slot="composer-input"]',
   );
   if (!input || input.matches(":disabled, [aria-disabled='true']")) return;
+  if (event.currentTarget.dataset.composerAppearance === "conversation" && (preventDefault || event.detail > 0)) {
+    input.setAttribute("data-pointer-focus", "");
+  }
   if (preventDefault) event.preventDefault();
   input.focus();
 }
 
-function useComposerInputLayout() {
+function useComposerInputLayout(onMeasureScroll?: (viewportHeight: number, contentHeight: number) => void) {
   const editor = useComposerEditorContext();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState<HTMLElement | null>(null);
@@ -399,6 +414,7 @@ function useComposerInputLayout() {
     const scroll = scrollRef.current;
     if (!scroll || !input) return;
     const frame = scroll.closest<HTMLElement>('[data-slot="composer"]');
+    const viewport = onMeasureScroll && scroll.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
     const controls = new Set<HTMLElement>();
     let animationFrame: number | null = null;
 
@@ -448,6 +464,7 @@ function useComposerInputLayout() {
           scroll.style.setProperty(property, value);
         }
       }
+      if (viewport) onMeasureScroll?.(viewport.clientHeight, viewport.scrollHeight);
       if (!frame || frame.dataset.layout !== "adaptive" || !controls.size) {
         frame?.removeAttribute("data-multiline");
         return;
@@ -480,6 +497,7 @@ function useComposerInputLayout() {
     scheduleMeasureRef.current = scheduleMeasure;
     measure();
     observer.observe(input);
+    if (viewport) observer.observe(viewport);
     if (frame) observer.observe(frame);
     input.addEventListener("input", scheduleMeasure);
     window.addEventListener("resize", scheduleMeasure);
@@ -492,7 +510,7 @@ function useComposerInputLayout() {
       window.removeEventListener("resize", scheduleMeasure);
       document.fonts.removeEventListener("loadingdone", scheduleMeasure);
     };
-  }, [input]);
+  }, [input, onMeasureScroll]);
   // Controlled drafts, layout props, and conditional actions can change without
   // an input event. Coalesce these commits with input and resize notifications.
   useLayoutEffect(() => {

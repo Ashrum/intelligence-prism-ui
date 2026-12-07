@@ -366,6 +366,104 @@ test("basket details preserve chosen subset and exact selected scope reaches arr
   await seen(page, "已将 图像上的截距 送入初二（2）班的合成编排草稿（4 分）。");
 }, 390));
 
+test("the golden question basket completes the teaching loop with exact focus return", () => scenario("golden basket", async (page) => {
+  await at(page, "/preview/ai-question-basket?canvas-theme=dark");
+  const trigger = page.getByRole("button", { name: /^题篮 \d 题/ });
+  const basket = page.getByRole("dialog", { name: "题篮", exact: true });
+  const first = page.getByRole("article", { name: "图像上的截距", exact: true });
+  const second = page.getByRole("article", { name: "解释坐标变化", exact: true });
+  const focused = (locator) => shown(locator.and(page.locator(":focus")));
+
+  await shown(page.locator('[data-stage-canvas="reading"] [data-stage-background="clean"][data-ole-context="dark"]'));
+  await click(page, "题篮 0 题 · 0 分");
+  await shown(basket.getByText("题篮为空"));
+  await click(basket, "返回选题");
+  await hidden(basket);
+  await focused(trigger);
+
+  const firstAnalysis = first.getByRole("button", { name: "查看解析" });
+  await page.keyboard.press("Tab");
+  await focused(firstAnalysis);
+  assert.deepEqual(await firstAnalysis.evaluate((button) => {
+    const css = getComputedStyle(button);
+    return [css.outlineStyle, css.outlineWidth];
+  }), ["solid", "2px"]);
+  await firstAnalysis.press("Enter");
+  const analysis = page.getByRole("region", { name: "题目解析" });
+  await focused(heading(analysis, "图像上的截距"));
+  await shown(heading(analysis, "解析步骤"));
+  await shown(analysis.getByText("C · 2", { exact: true }));
+  await shown(analysis.getByText("评价图谱中的诊断资产"));
+  await click(analysis, "加入题篮");
+  await click(analysis, "返回题目列表");
+  await focused(firstAnalysis);
+  const added = first.getByRole("button", { name: "已加入题篮" });
+  assert.equal(await added.getAttribute("aria-disabled"), "true");
+  await added.press("Enter");
+  await shown(page.getByRole("button", { name: "题篮 1 题 · 4 分" }));
+  await click(second, "加入题篮");
+
+  await click(page, "题篮 2 题 · 10 分");
+  const selectAll = basket.getByRole("checkbox", { name: "选择全部" });
+  const summary = basket.getByRole("region", { name: "已选题目统计" });
+  await shown(summary.getByText("已选 2 题 / 10 分"));
+  await shown(summary.getByText("基础 1 题"));
+  await shown(summary.getByText("巩固 1 题"));
+  const bars = summary.locator("div[aria-hidden=true] > span");
+  assert.deepEqual(await bars.evaluateAll((segments) => segments.map((segment) => segment.style.width)), ["50%", "50%"]);
+  await selectAll.click();
+  assert.ok(await basket.getByRole("button", { name: "进入编排草稿" }).isDisabled());
+  await basket.getByRole("checkbox", { name: "选择解释坐标变化" }).click();
+  assert.equal(await selectAll.getAttribute("aria-checked"), "mixed");
+  await shown(summary.getByText("已选 1 题 / 6 分"));
+  assert.deepEqual(await bars.evaluateAll((segments) => segments.map((segment) => segment.style.width)), ["0%", "100%"]);
+
+  const item = basket.getByRole("button", { name: "解释坐标变化", exact: true });
+  await item.click();
+  const child = page.getByRole("dialog", { name: "解释坐标变化" });
+  await focused(heading(child, "题目解析"));
+  await shown(child.getByText("B · 2", { exact: true }));
+  await shown(heading(child, "解析步骤"));
+  await shown(child.getByText("斜率变化量误读", { exact: true }));
+  await click(child, "返回题篮");
+  await focused(item);
+  await shown(summary.getByText("已选 1 题 / 6 分"));
+
+  await click(basket, "移出图像上的截距");
+  await focused(selectAll);
+  await click(basket, "关闭题篮");
+  await hidden(basket);
+  await focused(trigger);
+  await click(first, "加入题篮");
+  await click(page, "题篮 2 题 · 10 分");
+  await basket.getByRole("checkbox", { name: "选择图像上的截距" }).click();
+  await choose(basket, "编排班级", "初二（3）班");
+  await click(basket, "进入编排草稿");
+  await hidden(basket);
+  await focused(trigger);
+  await shown(page.getByRole("status").filter({ hasText: "已为初二（3）班生成编排草稿：1 题 · 6 分" }));
+}, 390));
+
+test("golden basket presets and the legacy component link keep their entry contracts", () => scenario("basket entries", async (page) => {
+  await at(page, "/preview/ai-question-basket?canvas-theme=light&state=added");
+  await shown(page.locator('[data-stage-background="clean"][data-ole-context="light"]'));
+  await shown(page.getByRole("button", { name: "已加入题篮" }));
+  await shown(page.getByRole("button", { name: "题篮 1 题 · 4 分", expanded: false }));
+  await at(page, "/preview/ai-question-basket?canvas-theme=light&state=basket-open");
+  await shown(page.getByRole("dialog", { name: "题篮", exact: true }).getByText("题篮合计 1 题 · 4 分"));
+  await click(page, "移出图像上的截距");
+  await shown(page.getByRole("button", { name: "返回选题" }).and(page.locator(":focus")));
+  await click(page, "返回选题");
+  await shown(page.getByRole("button", { name: "题篮 0 题 · 0 分" }).and(page.locator(":focus")));
+  await at(page, "/?view=specimen#ai-question-basket");
+  await click(page, "检定面板");
+  await page.getByRole("tab", { name: "公开 API 与来源" }).click();
+  await shown(page.getByRole("tabpanel").getByText(/import \{ AgentMessage, ConfidenceBadge \} from "@ole\/ui\/ai"/));
+  await at(page, "?component=ai-question-basket");
+  await shown(page.locator('main[data-gallery-example="ai-question-basket"]'));
+  await shown(page.getByRole("button", { name: "模拟第一题题版失效" }));
+}, 1440));
+
 test("paper association retries without saving another version; old fixed order survives V2", () => scenario("paper", async (page) => {
   await at(page, "?fixture=ai-paper-versions");
   await click(page, "模拟关联失败");

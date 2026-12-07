@@ -49,22 +49,14 @@
 }
 
 .stepper-specimen-track [data-stepper-presentation="track"] {
-  --stepper-marker-size: calc(var(--ole-spacing-32) + var(--ole-spacing-4));
-}
-
-.stepper-specimen-track [aria-current="step"] [data-slot="stepper-label"]::after {
-  margin-inline-start: var(--ole-spacing-6);
-  color: var(--ole-text-secondary);
-  font-size: var(--ole-typography-scale-metadata-font-size);
-  font-weight: 400;
-  white-space: nowrap;
-  content: "当前";
+  --stepper-marker-size: var(--ole-spacing-32);
 }
 
 .stepper-specimen-stage {
   gap: var(--ole-spacing-12);
-  padding: var(--ole-spacing-12) var(--ole-spacing-16) var(--ole-spacing-16);
-  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
+  padding: var(--ole-spacing-16) var(--ole-spacing-20);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
   background: var(--ole-surface-layer-0);
 }
 

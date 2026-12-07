@@ -75,7 +75,7 @@ export function Stepper({ steps, value, label, orientation = "horizontal", prese
           const visibleStatus = state === "error" || state === "pending";
           const trackContent = <>
             <span aria-hidden="true" data-slot="stepper-marker">
-              {Indicator ? <Indicator /> : current ? <span data-slot="stepper-current-dot" /> : index + 1}
+              {Indicator ? <Indicator /> : index + 1}
             </span>
             <span data-slot="stepper-copy">
               <span data-slot="stepper-label">{step.label}</span>

@@ -1,17 +1,23 @@
-import { Button, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext } from "@ole/ui";
-import { ExternalLink, RotateCcw } from "lucide-react";
+import {
+  Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext,
+} from "@ole/ui";
+import { ArrowLeft, ExternalLink, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { lazy, Suspense, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { clearTeachingStageDraftStorage } from "./b-stage-teaching-drafts";
 import { GalleryLoading } from "./gallery-loading";
 import { GallerySelect } from "./gallery-select";
 import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
 import { clearScanSpecimenHandoff, scanSpecimenHistoryForOptions } from "./scan-specimen-navigation";
 import {
-  badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, defaultStageOptions, readBadgeEvidence,
-  stageOptions, stageOptionsUrl, stageStates, type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
+  agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, composerSpecimenId, defaultStageOptions, readBadgeEvidence,
+  isAgentReadingStage, stageOptions, stageOptionsUrl, stageStates, teachingInputSpecimenId,
+  type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
 } from "./b-stage-routes";
 import "./b-stage-preview.css";
 import "./b-stage-ruler.css";
+
+const TeachingStage = lazy(() => import("./b-stage-teaching"));
 
 const scenes = {
   "date-picker": lazy(() => import("./b-stage-date")),
@@ -23,13 +29,22 @@ const scenes = {
   list: lazy(() => import("./teacher-list-stage")),
   split: lazy(async () => ({ default: (await import("./answer-review-stages")).AnswerComparisonStage })),
   grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
-  "ai-teaching-input": lazy(() => import("./b-stage-teaching")),
+  [teachingInputSpecimenId]: TeachingStage,
+  [composerSpecimenId]: TeachingStage,
+  "agent-loading": lazy(() => import("./agent-motion-specimen")),
+  "ai-message-scroller": lazy(() => import("./agent-scroller-specimen")),
+  "ai-message": lazy(() => import("./agent-message-specimen")),
+  "ai-trace": lazy(() => import("./agent-trace-specimen")),
+  "ai-tool": lazy(() => import("./agent-tool-specimen")),
+  "ai-confirmation": lazy(() => import("./agent-confirmation-specimen")),
   "ai-stage-artifact-shell": lazy(() => import("./agent-artifact-specimen")),
+  [agentEvidenceSpecimenId]: lazy(() => import("./agent-evidence-specimen")),
+  "split-review-pane": lazy(() => import("./agent-split-review-specimen")),
   command: lazy(async () => ({ default: (await import("./command-specimen")).CommandSpecimen })),
   card: lazy(async () => ({ default: (await import("./card-specimen")).CardSpecimen })),
   button: lazy(() => import("./button-specimen")),
   controls: lazy(() => import("./controls-stage")),
-  "ai-question-basket": lazy(async () => ({ default: (await import("./pack-e-paper")).QuestionBasketStage })),
+  "ai-question-basket": lazy(() => import("./agent-question-basket-specimen")),
   tabs: lazy(() => import("./tabs-specimen")),
   menu: lazy(() => import("./menu-specimen")),
   navigation: lazy(() => import("./navigation-specimen")),
@@ -82,7 +97,7 @@ const originalExamples: Partial<Record<StageId, ComponentType>> = {
   "scoped-overlays": lazy(async () => ({ default: (await import("./pack-b-demos")).ScopedOverlaysExample })),
   "page-states": lazy(async () => ({ default: (await import("./pack-b-demos")).PageStatesStage })),
 };
-const sharedStatePresets = new Set<StageId>(["progress", "group", "dialog", "textarea", "grading"]);
+const sharedStatePresets = new Set<StageId>(["progress", "group", "dialog", "textarea", "grading", agentEvidenceSpecimenId, "split-review-pane"]);
 const widths = { auto: "跟随画布", "720": "720 px", "960": "960 px" };
 const backgrounds = { clean: "纯净", grid: "点阵", ruler: "标尺" } as const;
 const canvasThemes = { auto: "跟随", light: "浅色", dark: "深色" } as const;
@@ -94,11 +109,12 @@ type StageDetail = {
   inspectorOpen: boolean;
 };
 
-export default function StagePreview({ id, standaloneLink = false, documentTheme, detail }: {
+export default function StagePreview({ id, standaloneLink = false, documentTheme, detail, readingPreview }: {
   id: StageId;
   standaloneLink?: boolean;
   documentTheme?: StageDetail["theme"];
   detail?: StageDetail;
+  readingPreview?: { title: string; detailHref: string };
 }) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, galleryLocationHref);
   const url = new URL(href);
@@ -116,6 +132,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   const Scene = scenes[id];
   const OriginalExample = state === "examples" ? originalExamples[id] : undefined;
   const fullCanvas = !!detail || documentTheme !== undefined;
+  const readingCanvas = isAgentReadingStage(id);
   const theme = canvasTheme === "auto" ? detail?.theme ?? documentTheme : canvasTheme;
   const isScanSpecimen = id === "student-scan" || id === "grading-monitor";
   function navigate(nextOptions: StageOptions, resetSection = false) {
@@ -139,6 +156,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   }
   function reset() {
     if (isScanSpecimen) clearScanSpecimenHandoff();
+    if (id === teachingInputSpecimenId || id === composerSpecimenId) clearTeachingStageDraftStorage();
     navigate(defaultStageOptions(id), true);
     setGeneration((value) => value + 1);
   }
@@ -152,7 +170,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     onValueChange={(value) => navigate({ ...options, width: value })} />;
   const sheet = <RulerSheet specimenRef={specimen}
     showReadout={background === "ruler"} className="b-stage-sheet" data-stage-scene={id}
-    data-stage-background={fullCanvas || background !== "ruler" ? background : undefined}
+    data-stage-background={fullCanvas || readingCanvas || background !== "ruler" ? background : undefined}
     data-ole-context={theme} data-prism-theme={theme}>
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<GalleryLoading />}>
@@ -165,9 +183,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     </div>
   </RulerSheet>;
 
-  return <div className="b-stage" data-specimen-stage="" data-visual-scope="stage"
-    data-many-presets={Object.keys(stageStates[id]).length >= 6 || undefined}
-    data-inspector-open={detail?.inspectorOpen}>
+  const toolbar =
     <div className="b-stage-control-row" data-visual-scope="chrome" data-specimen-toolbar=""
       role="group" aria-label="预览画布工具栏">
       <div className="b-stage-controls">
@@ -207,7 +223,31 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
         </Button>)}
         {detail?.actions}
       </div>
-    </div>
+    </div>;
+
+  return <div className="b-stage" data-specimen-stage="" data-visual-scope="stage"
+    data-many-presets={Object.keys(stageStates[id]).length >= 6 || undefined}
+    data-inspector-open={detail?.inspectorOpen} data-stage-presentation={readingPreview ? "reading" : undefined}
+    data-stage-canvas={readingCanvas ? "reading" : undefined}>
+    {readingPreview ? <header className="b-stage-preview-header" data-visual-scope="chrome">
+      <div className="b-stage-preview-header-inner">
+        <GalleryTooltip description="返回样例详情"
+          trigger={<Button size="icon-sm" variant="ghost" aria-label="返回样例详情"
+            render={<a href={readingPreview.detailHref} />} />}>
+          <ArrowLeft aria-hidden="true" />
+        </GalleryTooltip>
+        <h1 className="text-ui-title">{readingPreview.title}</h1>
+        <Popover>
+          <PopoverTrigger render={<Button size="sm" variant="ghost" />}>
+            <SlidersHorizontal aria-hidden="true" />预览设置
+          </PopoverTrigger>
+          <PopoverPopup align="end" className="b-stage-preview-options">
+            <PopoverTitle>预览设置</PopoverTitle>
+            {toolbar}
+          </PopoverPopup>
+        </Popover>
+      </div>
+    </header> : toolbar}
     {theme ? <PortalScope oleContext={theme}>{sheet}</PortalScope> : sheet}
     {detail?.inspector}
   </div>;

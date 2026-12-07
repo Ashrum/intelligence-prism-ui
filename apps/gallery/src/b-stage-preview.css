@@ -205,3 +205,83 @@
     border-end-end-radius: 0;
   }
 }
+
+.b-stage[data-stage-canvas="reading"] {
+  --b-stage-reading-gutter: clamp(var(--ole-spacing-8), 2vw, var(--ole-spacing-24));
+}
+
+.b-stage[data-stage-canvas="reading"] .b-stage-sheet[data-stage-background="clean"] {
+  min-block-size: 0;
+  background-color: var(--ole-surface-layer-1);
+}
+
+.b-stage[data-stage-canvas="reading"] .b-stage-sheet[data-stage-background="clean"] [data-slot="ruler-sheet-canvas"] {
+  align-items: start;
+}
+
+.b-stage[data-stage-canvas="reading"] .b-stage-sheet[data-stage-background="clean"] .b-stage-viewport {
+  inline-size: calc(100% - 2 * var(--b-stage-reading-gutter));
+  margin-block: clamp(var(--ole-spacing-12), 2vw, var(--ole-spacing-24));
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.b-stage[data-stage-presentation="reading"] {
+  gap: 0;
+}
+
+.b-stage-preview-header {
+  position: sticky;
+  z-index: var(--ole-z-index-shell);
+  inset-block-start: 0;
+  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
+  background: var(--ole-surface-layer-1);
+}
+
+.b-stage-preview-header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--ole-spacing-8);
+  inline-size: calc(100% - 2 * var(--b-stage-reading-gutter));
+  max-inline-size: 52rem;
+  min-block-size: var(--gallery-topbar-size);
+  margin-inline: auto;
+  padding-inline: clamp(var(--ole-spacing-12), 3vw, var(--ole-spacing-32));
+}
+
+.b-stage-preview-header-inner h1 {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.b-stage[data-stage-presentation="reading"] .b-stage-sheet {
+  inline-size: 100%;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.b-stage[data-stage-presentation="reading"] .b-stage-sheet[data-stage-background="clean"] {
+  background-color: var(--ole-surface-layer-0);
+}
+
+[data-slot="popover-positioner"]:has(> .b-stage-preview-options) {
+  inline-size: min(20rem, var(--available-width, 100vi));
+}
+
+.b-stage-preview-options {
+  inline-size: 100%;
+}
+
+.b-stage-preview-options :is(.b-stage-control-row, .b-stage-controls, .b-stage-view-options) {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+}
+
+.b-stage-preview-options .b-stage-control-row {
+  margin-block-start: var(--ole-spacing-8);
+}

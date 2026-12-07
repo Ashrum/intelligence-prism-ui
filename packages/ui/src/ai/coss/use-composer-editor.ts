@@ -65,6 +65,7 @@ type UseComposerEditorOptions = {
   validateItem?: (item: ComposerItemValue) => boolean;
   pasteAsFileThreshold?: number;
   submitOnEmptySuggestions?: boolean;
+  selectSuggestionOnTab?: boolean;
   keepMentionsOpenOnShift?: boolean;
   triggers?: readonly ComposerTrigger[];
   disabled?: boolean;
@@ -90,9 +91,11 @@ type ComposerEditorController = {
   reset: (value?: ComposerValue) => void;
   status: "ready" | "loading" | "error";
   tokenHosts: readonly HTMLSpanElement[];
+  activeTrigger: string | undefined;
   suggestions: {
     enabled: boolean;
     submitOnEmptySuggestions: boolean;
+    selectSuggestionOnTab: boolean;
     items: readonly ComposerItemValue[];
     open: boolean;
     keepOpenOnShift: boolean;
@@ -118,6 +121,7 @@ export function useComposerEditor({
   validateItem,
   pasteAsFileThreshold = 0,
   submitOnEmptySuggestions = false,
+  selectSuggestionOnTab = false,
   keepMentionsOpenOnShift = false,
   triggers = [],
   disabled = false,
@@ -846,10 +850,12 @@ export function useComposerEditor({
       },
     },
     status: trigger?.status ?? "ready",
+    activeTrigger: query?.character,
     suggestions: {
       isComposing: () => composing.current,
       submitOnEnter,
       submitOnEmptySuggestions,
+      selectSuggestionOnTab,
       enabled:
         triggers.length > 0 &&
         !isTextarea &&

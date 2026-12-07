@@ -61,3 +61,24 @@ test("an accepted text-only receipt leaves an attachment-only draft; normal rece
     ...withoutReferences, revision: draft.revision + 1, parts: [], attachments: [],
   });
 });
+
+test("dispatch options are immutable, belong to their submission, and survive text-only retries", () => {
+  const toolIds = ["lookup", "outline"];
+  const selection = { modelId: "model-a", effortId: "low", responseStyleId: "brief", toolIds };
+  const intent = captureComposerSubmission(draft, "text", { ...mode, selection });
+
+  selection.modelId = "model-b";
+  toolIds.splice(0, 1);
+  assert.deepEqual(intent.options, {
+    modelId: "model-a", effortId: "low", responseStyleId: "brief", toolIds: ["lookup", "outline"],
+  });
+  assert.ok(Object.isFrozen(intent.options));
+  assert.ok(Object.isFrozen(intent.options?.toolIds));
+  assert.equal(Object.hasOwn(captureComposerSubmission(draft, "legacy"), "options"), false);
+
+  const retry = captureComposerSubmission(draft, "retry", { mode: intent.mode, selection: intent.options });
+  assert.equal(retry.mode, "text-only");
+  assert.deepEqual(retry.options, intent.options);
+  assert.notEqual(retry.options, intent.options);
+  assert.deepEqual(retry.attachmentIds, []);
+});

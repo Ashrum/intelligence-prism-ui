@@ -8,6 +8,8 @@
 
 黄金样本按用途引用：GR-01 智能批阅列表页（`/teacher/grading`）用于产品列表页；GR-02 Gallery（`apps/gallery`）用于组件展示、文档与标本验收，其他黄金样本暂不编号。Gallery 历史签收名为 [GAL-02.2][gallery-golden]。公共组件与学科工具的接口分别查 `@ole/ui`、`@ole/subject-tools` 对应版本的公开导出。
 
+Agent 前端组件默认从 [Open Claude UI 文档](https://openclaudeui.com/docs)及对应的 MIT React 示例选取可复用实现。用 OLE 公共组件和语义 Token 承载教学、教研与教育治理数据，沿用当前权限、草稿和服务契约。直接移植时在组件包 SOURCE.md 记录上游文件与提交，并随包保留 LICENSE 通知。
+
 ## 按任务读取
 
 视觉小修按影响读取 [DESIGN][design] 和[施工解剖 §4.5][anatomy]相关章节；其他视觉任务读首行。可见外观变化验 [Gate A/B][gates] 及适用的 M5。按行点读，派单或门禁报错时扩展；治理候选按 `git -C <治理仓> show <核定提交>:<仓内路径>` 读取。

@@ -4,17 +4,28 @@ import { Toolbar as ToolbarPrimitive } from "@base-ui/react/toolbar";
 import type React from "react";
 import { cn } from "../cn.js";
 
+export type ToolbarVariant = "default" | "floating" | "subtle";
+
+const toolbarVariants: Record<ToolbarVariant, string> = {
+  default: "rounded-xl border border-border bg-card p-1 shadow-(--ole-shadow-tooltip)",
+  floating: "rounded-full border border-border bg-popover/95 px-1.5 py-1 shadow-(--ole-shadow-sticky-bar) backdrop-blur-sm",
+  subtle: "rounded-lg border border-transparent bg-muted/60 p-1",
+};
+
 export function Toolbar({
   className,
+  variant = "default",
   ...props
-}: ToolbarPrimitive.Root.Props): React.ReactElement {
+}: ToolbarPrimitive.Root.Props & { variant?: ToolbarVariant }): React.ReactElement {
   return (
     <ToolbarPrimitive.Root
       className={cn(
-        "relative flex gap-2 rounded-xl border bg-card p-1 text-card-foreground",
+        "relative flex items-center gap-1.5 text-card-foreground transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none",
+        toolbarVariants[variant],
         className,
       )}
       data-slot="toolbar"
+      data-variant={variant}
       {...props}
     />
   );
@@ -79,7 +90,7 @@ export function ToolbarSeparator({
   return (
     <ToolbarPrimitive.Separator
       className={cn(
-        "shrink-0 bg-border data-[orientation=horizontal]:my-0.5 data-[orientation=vertical]:my-1.5 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-px data-[orientation=vertical]:not-[[class^='h-']]:not-[[class*='_h-']]:self-stretch",
+        "shrink-0 bg-border data-[orientation=horizontal]:mx-1 data-[orientation=horizontal]:my-0.5 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:self-stretch data-[orientation=vertical]:mx-0.5 data-[orientation=vertical]:h-4 data-[orientation=vertical]:w-px data-[orientation=vertical]:self-center",
         className,
       )}
       data-slot="toolbar-separator"

@@ -1,37 +1,75 @@
-export { Attachment, type AttachmentProps, type AttachmentIdentity } from "./attachment.js";
-export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerProps } from "./composer.js";
+export { Attachment, LocalAttachmentPreview, type AttachmentProps, type AttachmentIdentity, type LocalAttachmentPreviewProps } from "./attachment.js";
+export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerProps, type ComposerQueuedMessage } from "./composer.js";
 export {
   AdminComposer, AgentComposer, ResearchComposer, TeachingComposer,
   type AgentComposerPreset, type AgentComposerProps, type AgentComposerReceiptHandle,
 } from "./agent-composer.js";
+export type {
+  AgentComposerControls, AgentComposerModel, AgentComposerModelSelection,
+  AgentComposerOption, AgentComposerSource, AgentComposerTool, AgentComposerVoiceControl,
+} from "./agent-composer-controls.js";
+export type { AgentComposerContextUsage, AgentComposerUsage, AgentComposerUsageLimit } from "./agent-composer-usage.js";
 export type { ComposerMentionSources } from "./composer-mentions.js";
 export type { ComposerSubmitKey } from "./coss/use-composer-editor.js";
 export {
   captureComposerSubmission, clearAcceptedComposerDraft,
   type ComposerAttachment, type ComposerDraft, type ComposerDraftAddress, type ComposerPart,
-  type ComposerReceipt, type ComposerReference, type ComposerReferenceKey, type ComposerReferenceResolver,
+  type ComposerReceipt, type ComposerReference, type ComposerReferenceKey, type ComposerReferenceResolver, type ComposerRequestOptions,
   type ComposerSubmissionIdentity, type ComposerSubmissionOptions, type ComposerSubmitIntent,
 } from "./draft.js";
 export {
-  MessageScroller, type MessageScrollerHandle, type MessageScrollerPosition, type MessageScrollerProps,
-  type MessageScrollerRow,
+  MessageScroller, MessageScrollerEndButton, MessageScrollerWithSlots,
+  type MessageScrollerEndButtonProps, type MessageScrollerHandle, type MessageScrollerPosition,
+  type MessageScrollerProps, type MessageScrollerRow, type MessageScrollerSlots,
 } from "./message-scroller.js";
 export {
-  AiStateChip, CodeBlock, Confirmation, InlineCitation, Message, Reasoning, Tool, Trace,
-  type AiStateChipProps, type AiStateTone, type CodeBlockProps, type ConfirmationDecision,
-  type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageProps,
-  type ReasoningProps, type ToolProps, type TraceProps,
+  AiStateChip, CodeBlock, Confirmation, ConfirmationFrame, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,
+  type AiStateChipProps, type AiStateTone, type AiStatusAppearance, type CodeBlockProps, type ConfirmationDecision,
+  type ConfirmationFrameProps, type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageFrameProps, type MessageProps,
+  type MessageUserBubbleTone, type ReasoningProps, type ToolProps, type TraceProps,
 } from "./presentation.js";
 export { AiTaskStateChip, type AiTaskStateChipState, type AiTaskStateChipProps } from "./task-state-chip.js";
+export { AiMotionMatrix, type AiMotionMatrixProps } from "./primitives/ai-motion-matrix.js";
+export {
+  computeMotionMatrixFrame, motionMatrixIsAnimating, motionMatrixRestingAlpha, motionMatrixSizes,
+  motionMatrixStates, motionMatrixTransitionMs,
+  type AiMotionMatrixShape, type AiMotionMatrixSize, type AiMotionMatrixState, type MotionMatrixDot, type MotionMatrixFrameOptions,
+} from "./primitives/ai-motion-matrix-frame.js";
 export { GenerationControls, MessageActions, type GenerationControlsProps, type MessageActionsProps } from "./agent-actions.js";
 export type {
   AgentActionView, AgentAnnouncement, AgentAttemptIdentity, AgentConfirmation, AgentConfirmationAction,
   AgentConfirmationIdentity, AgentDomainAction, AgentDomainContext, AgentDomainSlots, AgentGenerationAction,
-  AgentMessage, AgentMessageAction, AgentMessageContentSlots, AgentMessageIdentity, AgentMessagePart,
+  AgentMessageAction, AgentMessageContentSlots, AgentMessageIdentity, AgentMessagePart,
   AgentRunIdentity, AgentRunLifecycle, AgentRunProjection, AgentStatusLabel, AgentToolCall,
   AgentToolCallIdentity, AgentVisibilityFallback,
 } from "./agent-contract.js";
 export {
+  AgentThread, type AgentThreadEmptyProps, type AgentThreadProps, type AgentThreadScrollButtonProps,
+  type AgentThreadViewportProps,
+} from "./primitives/agent-thread.js";
+export {
+  AgentMessage, type AgentMessageActionsProps, type AgentMessagePartsProps, type AgentMessageProps, type AgentPartRenderer,
+} from "./primitives/agent-message.js";
+export { ConfidenceBadge, type ConfidenceBadgeProps, type ConfidenceLevel } from "./primitives/confidence-badge.js";
+export {
+  PromptSuggestions, type PromptSuggestion, type PromptSuggestionsItemProps, type PromptSuggestionsProps,
+} from "./primitives/prompt-suggestions.js";
+export {
   StageArtifactShell, type StageArtifactShellProps, type StageArtifactStatus, type StageArtifactHeaderProps,
   type StageArtifactSlotProps, type StageArtifactFooterProps,
 } from "./primitives/stage-artifact-shell.js";
+export {
+  EvidencePopover, type EvidencePopoverProps, type EvidencePopoverTriggerProps, type EvidencePopoverContentProps,
+} from "./primitives/evidence-popover.js";
+export {
+  ExecutionTrace, type ExecutionTraceProps, type ExecutionTraceSectionProps, type ExecutionTraceState,
+} from "./primitives/execution-trace.js";
+export {
+  ToolCallCard, type ToolCallCardProps, type ToolCallCardSectionProps, type ToolCallState,
+} from "./primitives/tool-call-card.js";
+export {
+  ApprovalGate, type ApprovalDecision, type ApprovalGateBlastRadiusProps, type ApprovalGateDiffProps,
+  type ApprovalGateIntent, type ApprovalGateProps, type ApprovalGateState, type BlastRadiusItem,
+} from "./primitives/approval-gate.js";
+
+export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps } from "./primitives/sources-bar.js";

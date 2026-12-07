@@ -10,7 +10,7 @@
   max-inline-size: 100%;
   gap: var(--ole-density-compact-inline-gap);
   padding: var(--ole-spacing-2) var(--ole-spacing-8);
-  border: var(--ole-border-width) solid var(--ole-border-control);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
   border-radius: var(--ole-radius-pill);
   background-color: var(--ole-surface-layer-2);
   color: var(--ole-text-primary);

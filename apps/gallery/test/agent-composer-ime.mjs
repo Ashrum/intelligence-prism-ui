@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto";
 import { createServer as createHttpServer } from "node:http";
 import { createRequire } from "node:module";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { closeTeachingSettings, openTeachingSettings, selectTeachingOption } from "../scripts/check-agent-composer-scenario.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const production = process.env.GALLERY_IME_URL ? new URL(process.env.GALLERY_IME_URL) : null;
@@ -42,7 +44,9 @@ try {
         }, { capture: true, passive: true });
       }
       new MutationObserver(() => {
-        const notice = document.querySelector('[aria-label="Agent 教学输入"] > p[role="status"]')?.textContent;
+        const statuses = [...document.querySelectorAll("[data-teaching-session] [role=status]")];
+        const notice = statuses.map((status) => status.textContent).find((text) =>
+          /^(已交接原提交|正在发送|已加入待发|正在核对停止回执|收到提交回执)/.test(text));
         if (notice && window.imeObserved.notices.at(-1) !== notice) window.imeObserved.notices.push(notice);
       }).observe(document, { childList: true, subtree: true, characterData: true });
     });
@@ -57,10 +61,10 @@ try {
     return page.evaluate(() => ({
       ...window.imeObserved,
       text: document.querySelector('[data-slot="composer-input"]').textContent,
-      stillGenerating: [...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "停止生成"),
+      stillGenerating: Boolean(document.querySelector('button[data-slot="composer-submit"][aria-label="停止生成"]:not([aria-busy="true"])')),
       counts: {
-        submits: window.imeObserved.notices.filter((text) => text.startsWith("已交接原提交")).length,
-        commands: window.imeObserved.notices.filter((text) => text.startsWith("已选择指令")).length,
+        submits: window.imeObserved.notices.filter((text) => /^(已交接原提交|正在发送|已加入待发)/.test(text)).length,
+        commands: Number(/分步讲解斜率|围绕斜率比较|设计一道离堂题/.test(document.querySelector('[data-slot="composer-input"]').textContent)),
         stops: window.imeObserved.notices.filter((text) => text.startsWith("正在核对停止回执")).length,
       },
     }));
@@ -74,7 +78,9 @@ try {
   for await (const command of commands) {
     if (command.trim() === "close") break;
     if (production && command.trim() === "slash") {
-      await page.getByRole("button", { name: "教学", exact: true }).click();
+      const settings = await openTeachingSettings(page, page);
+      await selectTeachingOption(page, page, "Agent 场景", "教学备课");
+      await closeTeachingSettings(page, settings);
       await editor.fill("/");
       continue;
     }
@@ -108,4 +114,3 @@ try {
   if (fixture) await fixture.close();
   if (http?.listening) await new Promise((resolve) => http.close(resolve));
 }
-import { createHash } from "node:crypto";

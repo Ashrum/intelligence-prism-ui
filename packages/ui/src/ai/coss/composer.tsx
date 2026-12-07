@@ -84,9 +84,10 @@ function ComposerFrame({
       </>
     ),
     className: cn(
-      "relative flex min-h-0 min-w-0 cursor-text flex-col rounded-(--composer-radius) border border-input bg-background pb-[calc(var(--composer-padding)-1px)] text-foreground",
+      "relative flex min-h-0 min-w-0 cursor-text flex-col rounded-(--composer-radius) border border-border contrast-more:border-input bg-background pb-[calc(var(--composer-padding)-1px)] text-foreground",
       "[--composer-radius:var(--ole-radius-lg)] [--composer-max-rows:4] [--composer-padding:--spacing(2)] md:[--composer-max-rows:8]",
-      "has-[[data-slot=composer-input]:focus-visible]:border-ring has-[[data-slot=composer-input]:focus-visible]:outline-[length:var(--ole-border-focus-ring-width)] has-[[data-slot=composer-input]:focus-visible]:outline-ring has-[[data-slot=composer-input]:focus-visible]:outline-offset-(--ole-border-focus-ring-offset)",
+      "data-[composer-appearance=conversation]:[--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))]",
+      "has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:border-ring has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:outline-[length:var(--ole-border-focus-ring-width)] has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:outline-ring has-[[data-slot=composer-input]:focus-visible:not([data-pointer-focus])]:outline-offset-(--ole-border-focus-ring-offset)",
       "aria-invalid:border-destructive has-aria-invalid:border-destructive data-disabled:cursor-default data-disabled:bg-muted data-disabled:text-(--ole-text-disabled)",
       "data-[layout=adaptive]:data-multiline:grid-rows-[minmax(0,1fr)_auto] data-[layout=adaptive]:grid data-[layout=adaptive]:grid-cols-[auto_minmax(0,1fr)_auto] data-[layout=adaptive]:items-center data-[layout=adaptive]:not-data-multiline:px-[calc(--spacing(2)-1px)] data-[layout=adaptive]:not-data-multiline:pt-[calc(var(--composer-padding)-1px)]",
       className,
@@ -119,6 +120,7 @@ export function Composer({
   validateItem,
   pasteAsFileThreshold,
   submitOnEmptySuggestions,
+  selectSuggestionOnTab,
   keepMentionsOpenOnShift,
   triggers,
   disabled,
@@ -143,6 +145,7 @@ export function Composer({
       validateItem={validateItem}
       pasteAsFileThreshold={pasteAsFileThreshold}
       submitOnEmptySuggestions={submitOnEmptySuggestions}
+      selectSuggestionOnTab={selectSuggestionOnTab}
       keepMentionsOpenOnShift={keepMentionsOpenOnShift}
       triggers={triggers}
       disabled={disabled}
@@ -159,6 +162,7 @@ export function Composer({
 
 export function ComposerInput({
   className,
+  onMeasureScroll,
   placeholder,
   renderToken,
   render,
@@ -167,11 +171,12 @@ export function ComposerInput({
 }: useRender.ComponentProps<"div"> & {
   placeholder?: string;
   renderToken?: (token: ComposerTokenPart) => ReactNode;
+  onMeasureScroll?: (viewportHeight: number, contentHeight: number) => void;
 }): ReactElement {
   const editor = useComposerEditorContext();
   const suggestions = useComposerSuggestionsContext();
   const tokenHosts = editor?.tokenHosts;
-  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout();
+  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout(onMeasureScroll);
   const textarea = editor?.isTextarea ?? false;
   const { ref: editorRef, ...editorProps } = editor?.inputProps ?? {};
   const defaultProps = {
@@ -216,7 +221,7 @@ export function ComposerInput({
     <>
       <ScrollArea
         ref={scrollRef}
-        className="in-[[data-layout=adaptive][data-multiline]]:col-span-full in-[[data-layout=adaptive][data-multiline]]:col-start-1 in-data-[layout=adaptive]:col-start-2 in-data-[layout=adaptive]:row-start-1 flex h-auto! min-h-0 min-w-0 flex-col in-[[data-layout=adaptive][data-multiline]]:self-stretch in-[[data-layout=adaptive]:not([data-multiline])]:rounded-none rounded-t-[inherit] text-base [--composer-scroll-padding:var(--composer-padding)] in-[[data-layout=adaptive]:not([data-multiline])]:[--composer-scroll-padding:0px] **:data-[slot=scroll-area-viewport]:h-auto! **:data-[slot=scroll-area-viewport]:max-h-[min(var(--composer-max-height,calc(var(--composer-max-rows,8)*var(--composer-line-height,1lh)+var(--composer-input-padding,--spacing(2))+var(--composer-scroll-padding))),50dvh)] **:data-[slot=scroll-area-viewport]:min-h-0 **:data-[slot=scroll-area-content]:pt-[max(0px,calc(var(--composer-scroll-padding)-1px))] **:data-[slot=scroll-area-viewport]:pb-0! md:text-sm"
+        className="in-[[data-layout=adaptive][data-multiline]]:col-span-full in-[[data-layout=adaptive][data-multiline]]:col-start-1 in-data-[layout=adaptive]:col-start-2 in-data-[layout=adaptive]:row-start-1 flex h-auto! min-h-0 min-w-0 flex-col in-[[data-layout=adaptive][data-multiline]]:self-stretch in-[[data-layout=adaptive]:not([data-multiline])]:rounded-none rounded-t-[inherit] text-base [--composer-scroll-padding:var(--composer-padding)] in-[[data-layout=adaptive]:not([data-multiline])]:[--composer-scroll-padding:0px] **:data-[slot=scroll-area-viewport]:h-auto! **:data-[slot=scroll-area-viewport]:max-h-[min(var(--composer-editor-height,var(--composer-max-height,calc(var(--composer-max-rows,8)*var(--composer-line-height,1lh)+var(--composer-input-padding,--spacing(2))+var(--composer-scroll-padding)))),var(--composer-viewport-height,50dvh))] **:data-[slot=scroll-area-viewport]:min-h-0 **:data-[slot=scroll-area-content]:pt-[max(0px,calc(var(--composer-scroll-padding)-1px))] **:data-[slot=scroll-area-viewport]:pb-0! md:text-sm"
         data-slot="composer-scroll-area"
         overscrollContain
         scrollFade
@@ -365,7 +370,7 @@ export function ComposerList({
   });
   return (
     <ScrollArea
-      className="flex flex-col *:data-[slot=scroll-area-viewport]:max-h-64 *:data-[slot=scroll-area-viewport]:min-h-0"
+      className="flex min-h-0 flex-col *:data-[slot=scroll-area-viewport]:max-h-64 *:data-[slot=scroll-area-viewport]:min-h-0"
       overscrollContain
       scrollbarGutter
       scrollFade
@@ -474,12 +479,13 @@ export function ComposerActionGroup({
 
 export function ComposerSubmit({
   disabled,
+  onActivate,
   className,
   style,
   render,
   ref,
   ...props
-}: Omit<ComponentProps<typeof ButtonPrimitive>, "type">): ReactElement {
+}: Omit<ComponentProps<typeof ButtonPrimitive>, "type"> & { onActivate?: () => void }): ReactElement {
   const editor = useComposerEditorContext();
   const preserveInputFocus = (event: MouseEvent<HTMLButtonElement>): void => {
     const input = editor?.rootRef.current?.querySelector(
@@ -501,7 +507,8 @@ export function ComposerSubmit({
     onClick: (event: MouseEvent<HTMLButtonElement>): void => {
       if (event.defaultPrevented || disabled) return;
       event.preventDefault();
-      editor?.submit();
+      if (onActivate) onActivate();
+      else editor?.submit();
     },
   };
   return (

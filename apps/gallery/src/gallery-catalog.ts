@@ -1,4 +1,4 @@
-import { bookmarkSearchAliases, isBookmarkSearch, stageStates } from "./b-stage-routes.ts";
+import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
 import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
@@ -48,6 +48,80 @@ const workbenchReference = (label: string, path: string): Reference => ({
 });
 const reuiBase = (name: string) => `https://github.com/keenthemes/reui/blob/067aa0dc7f8bbfec1cd76fc5ad31f842be5f569a/registry-reui/bases/base/reui/${name}.tsx`;
 const dice = (name: string): Reference[] => [{ label: `Dice UI ${name}`, href: `https://github.com/sadmann7/diceui/blob/618791b98e571772db9fd643c244b62df71bb726/docs/registry/bases/base/ui/${name}.tsx` }];
+
+export const agentEvidenceExample: GalleryExample = {
+  id: agentEvidenceSpecimenId,
+  label: "证据引用与回看",
+  sample: demo("agent-evidence-specimen"),
+  exports: ["Button", "Field", "FieldDescription", "FieldLabel", "PopoverClose", "SplitReviewPane", "Tabs", "TabsList", "TabsTab", "TabsPanel", "Textarea"],
+  aiExports: ["AgentMessage", "ConfidenceBadge", "EvidencePopover", "SourcesBar"],
+  action: "沿着回复中的引用查看材料原文，也可以打开文件回看关联清单。",
+  states: "可读、并排对照、访问已撤回。并排预设直达引用所指的固定版本和页码。窄画布改用工作面独占。",
+  extension: "桌面悬停页码可速览摘录，键盘和触屏可直接打开。使用受控 EvidencePopover 管理引用和焦点。Gallery 使用合成材料和本地访问预设。撤权隐藏预览、原文与清单，保留后续跟进草稿。清单复用第 94 号样例的制品工作面。",
+  implementation: [shared("ai/primitives/evidence-popover"), shared("ai/primitives/sources-bar"), shared("coss/popover"), shared("ai/presentation"),
+    shared("layout/split-review-pane"), "apps/gallery/src/agent-evidence-specimen.css", demo("agent-artifact-specimen"),
+    shared("ai/primitives/stage-artifact-shell")],
+  recipes: coss("popover", "tabs"),
+  related: [
+    { label: "制品工作面 · 第 94 号样例", href: "?view=specimen#ai-stage-artifact-shell" },
+    { label: "Pack E · InlineCitation 兼容夹具", href: "./?component=ai-inline-citation" },
+  ],
+};
+
+export function catalogSpecimenExample(example: GalleryExample) {
+  if (example.id === agentEvidenceSpecimenId) return agentEvidenceExample;
+  if (example.id === "agent-loading") return {
+    ...example,
+    label: "六态点阵动效", sample: demo("agent-motion-specimen"), exports: ["Button", "ToggleGroup", "ToggleGroupItem"],
+    aiExports: ["AiMotionMatrix", "AiTaskStateChip", "AgentMessage", "ExecutionTrace", "ToolCallCard", "ApprovalGate"],
+    action: "点击卡片查看状态过渡，切换点阵形状、尺寸与动效模式。也可演练完整流程或在教学对话中确认草案。",
+    states: "思考中、检索中、分析中、生成中、待你确认、已完成。提供六态总览、平滑过渡、对话嵌入三种预设。",
+    extension: "点阵继承宿主主题和减弱动态偏好。对话演示使用合成随堂记录，确认仅更新本地样例。",
+    implementation: [shared("ai/primitives/ai-motion-matrix"), "packages/ui/src/ai/primitives/ai-motion-matrix-frame.ts", shared("ai/task-state-chip")],
+    related: [{ label: "对话消息", href: "?view=specimen&group=agent#ai-message" },
+      { label: "审批与撤权确认", href: "?view=specimen&group=agent#ai-confirmation" }],
+  };
+  if (example.id === "ai-question-basket") return {
+    ...example,
+    sample: demo("agent-question-basket-specimen"),
+    exports: [
+      "Badge", "Button", "Checkbox", "DrawerChannelHost", "DrawerChannelProvider", "Empty", "SplitReviewPane",
+      "TooltipProvider", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "useBasketDrawer",
+      "useDrawerChannel",
+    ],
+    aiExports: ["AgentMessage", "ConfidenceBadge"],
+    action: "查看题目解析并加入题篮，勾选课堂练习题，核对分值和难度分布，选择班级后进入编排草稿。",
+    states: "空篮、已加入、打开题篮。题篮内可全选或部分选择，返回时恢复原解析入口和勾选状态。",
+    extension: "同一题只能加入一次，移出后可再次加入。编排回执显示目标班级和本次所选题目的题数及分值。",
+    implementation: [demo("gallery-select"), "apps/gallery/src/pack-e-paper-statistics.ts", shared("layout/drawer-channel"),
+      shared("layout/pilot-assets"), shared("layout/split-review-pane"), shared("ai/primitives/agent-message"),
+      shared("ai/primitives/confidence-badge")],
+    recipes: coss("checkbox", "select"),
+    related: [...(example.related ?? []),
+      { label: "Pack E · 题篮兼容夹具", href: "./?component=ai-question-basket" }],
+  };
+  if (example.id === "split-review-pane") return {
+    ...example,
+    sample: demo("agent-split-review-specimen"),
+    aiExports: agentEvidenceExample.aiExports,
+    action: "并排核对对话和固定版本原文，拖动或用方向键调整比例，也可独占工作面或回到原引用。",
+    states: "并排阅读、仅对话、工作面独占、撤权清屏。撤权后保留跟进草稿。",
+    implementation: [...new Set([...(example.implementation ?? []), demo("agent-evidence-specimen"),
+      ...(agentEvidenceExample.implementation ?? [])])],
+    related: [...(example.related ?? []),
+      { label: "Pack E · SplitReviewPane 兼容夹具", href: "./?component=split-review-pane" }],
+  };
+  if (example.id !== teachingInputSpecimenId) return example;
+  return {
+    ...example,
+    exports: [...example.exports, "Menu", "MenuCheckboxItem", "MenuItem", "MenuPopup", "MenuTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger"],
+    action: "在会话中编辑草稿、添加文件或插入引用，选择模型与工具后发送。切换会话后可回到原来的草稿。",
+    states: "草稿、附件失败、生成中、已发送。可以重试附件、停止回复、管理待发消息、编辑原消息并返回下一稿。",
+    extension: "同一标签页刷新可恢复各会话的草稿。恢复附件需要重新核对。Pack E 兼容夹具仍可演练继续原问题、另起话题与只补登记。",
+    implementation: [...(example.implementation ?? []), shared("ai/agent-composer-controls")],
+    related: [...(example.related ?? []), { label: "Pack E · 教学草稿兼容夹具", href: "./?fixture=ai-teaching-input" }],
+  };
+}
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
@@ -322,9 +396,9 @@ export const componentGroups: GalleryGroup[] = [
       states: "当前作业、移动子菜单、已置顶、取消后焦点返回。",
       recipes: coss("context-menu"), implementation: [shared("coss/context-menu")] },
     { id: "progress", label: "进度条", sample: demo("progress-specimen"),
-      exports: ["Progress", "ProgressTrack", "ProgressIndicator", "ProgressLabel", "ProgressValue", "Button", "Card"],
-      action: "逐份推进 24 份答卷的批阅进度，切换三种读数或完成剩余答卷。",
-      states: "基础条、百分比、完成份数、全部完成与重置。",
+      exports: ["Progress", "ProgressTrack", "ProgressIndicator", "ProgressDotTrack", "ProgressLabel", "ProgressValue", "Button", "Card", "ToggleGroup", "ToggleGroupItem"],
+      action: "逐份推进 24 份答卷，或查看点阵同步进度、切换色调和重测节点延迟。",
+      states: "基础条、百分比、完成份数、全部完成与重置、点阵进度、点阵扫描与延迟结果。",
       recipes: [...coss("progress"), { label: "COSS Progress Particles", href: "https://coss.com/ui/particles?tags=progress" }],
       implementation: [shared("coss/progress")] },
     { id: "alert-dialog", label: "确认弹窗", sample: demo("alert-dialog-specimen"),
@@ -635,28 +709,31 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
   }
   return example.href ?? (fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`);
 }
-export const catalogSourcePaths = [...new Set(galleryGroups.flatMap(({ examples }) =>
-  examples.flatMap(({ sample, implementation = [] }) => [sample, ...implementation])))].sort();
+export const catalogSourcePaths = [...new Set([
+  ...galleryGroups.flatMap(({ examples }) => examples.flatMap((example) => [example, catalogSpecimenExample(example)])),
+].flatMap(({ sample, implementation = [] }) => [sample, ...implementation]))].sort();
 
 const searchText = (value: string) => value.normalize("NFKC").toLowerCase();
 const searchTerms = (query: string) => searchText(query).trim().split(/\s+/).filter(Boolean);
 
+function indexExample(group: Pick<GalleryGroup, "collection" | "label">, example: GalleryExample) {
+  const { id, label, exports, action, states, extension, aiExports = [], options = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
+  const apiNames = [...exports, ...aiExports, ...(example.subjectExports ?? [])].map(searchText);
+  const controls = options.map(({ component, family, values }) => ({
+    names: (family ? [component, family] : [component]).map(searchText),
+    values: values.map(searchText),
+  }));
+  const presetAliases = id === "controls" ? bookmarkSearchAliases : [];
+  const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, ...presetAliases, example.practice?.label, action, states, extension,
+    ...controls.flatMap(({ values }) => values),
+    ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" "));
+  return { example, apiNames, text, controls };
+}
 const searchIndex = galleryGroups.map((group) => ({
   group,
-  entries: group.examples.map((example) => {
-    const { id, label, exports, action, states, extension, aiExports = [], options = [], recipes = [], drivers = [], history = [], hosts = [] } = example;
-    const apiNames = [...exports, ...aiExports, ...(example.subjectExports ?? [])].map(searchText);
-    const controls = options.map(({ component, family, values }) => ({
-      names: (family ? [component, family] : [component]).map(searchText),
-      values: values.map(searchText),
-    }));
-    const presetAliases = id === "controls" ? bookmarkSearchAliases : [];
-    const text = searchText([group.collection, group.label, id, label, directoryShortLabels[id], ...apiNames, ...presetAliases, example.practice?.label, action, states, extension,
-      ...controls.flatMap(({ values }) => values),
-      ...[...recipes, ...drivers, ...history, ...hosts].map(({ label }) => label)].join(" "));
-    return { example, apiNames, text, controls };
-  }),
+  entries: group.examples.map((example) => indexExample(group, example)),
 }));
+const agentEvidenceSearchEntry = indexExample({ label: "通用 Agent" }, agentEvidenceExample);
 const searchEntries = searchIndex.flatMap(({ entries }) => entries);
 const knownApis = new Set(searchEntries.flatMap(({ apiNames }) => apiNames));
 const knownOptions = new Set(searchEntries.flatMap(({ controls }) => controls.flatMap(({ values }) => values)));
@@ -672,17 +749,19 @@ function requestedControlOptions(terms: string[]) {
   return matches;
 }
 
-export function findGalleryExamples(query: string) {
+export function findGalleryExamples(query: string, includeAgentEvidence = false) {
   const terms = searchTerms(query);
   const options = [...requestedControlOptions(terms)];
   const requiredApis = options.length ? terms.filter((term) => knownApis.has(term)) : [];
+  const matches = ({ apiNames, text, controls }: ReturnType<typeof indexExample>) =>
+    terms.every((term) => text.includes(term)) &&
+    requiredApis.every((api) => apiNames.includes(api)) &&
+    options.every(([api, values]) => controls.some((control) => control.names.includes(api) &&
+      values.every((value) => control.values.includes(value))));
+  const matchesAgentEvidence = includeAgentEvidence && matches(agentEvidenceSearchEntry);
   return searchIndex.map(({ group, entries }) => ({
     ...group,
-    examples: entries.filter(({ apiNames, text, controls }) =>
-      terms.every((term) => text.includes(term)) &&
-      requiredApis.every((api) => apiNames.includes(api)) &&
-      options.every(([api, values]) => controls.some((control) => control.names.includes(api) &&
-        values.every((value) => control.values.includes(value)))))
+    examples: entries.filter((entry) => matches(entry) || matchesAgentEvidence && entry.example.id === agentEvidenceSpecimenId)
       .map(({ example }) => example),
   })).filter(({ examples }) => examples.length > 0);
 }

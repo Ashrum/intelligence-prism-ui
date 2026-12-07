@@ -1,8 +1,22 @@
 import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, type CardVariant } from "./card-variants.ts";
 
+export const agentEvidenceSpecimenId = "ai-inline-citation";
+export const teachingInputSpecimenId = "ai-teaching-input";
+export const composerSpecimenId = "ai-composer";
+const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" };
+
 export const stageStates = {
-  "ai-teaching-input": { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" },
+  [teachingInputSpecimenId]: teachingStates,
+  [composerSpecimenId]: teachingStates,
+  "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
+  "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
+  "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", variants: "经典与精简对照" },
+  "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照" },
+  "ai-tool": { running: "运行中", complete: "已完成", failed: "失败与重试", chain: "多步工具链" },
+  "ai-confirmation": { pending: "待审批", approved: "已批准与撤回", recovery: "失败与回执核对", revoked: "权限已撤回" },
   "ai-stage-artifact-shell": { versions: "版本对照" },
+  [agentEvidenceSpecimenId]: { readable: "可读", split: "并排对照", revoked: "访问已撤回" },
+  "split-review-pane": { split: "并排阅读", primary: "仅对话", secondary: "工作面独占", revoked: "撤权清屏" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
   "classroom-question": { bank: "题库题卡", create: "新建题目预览", review: "课堂讲评" },
@@ -48,7 +62,7 @@ export const stageStates = {
   accordion: { single: "单项展开", multiple: "多项对照", review: "定位待补充项" },
   breadcrumbs: { path: "资源路径", collapsed: "折叠层级", siblings: "同级切换" },
   "tag-mentions": { compose: "连续提及", multiple: "多人草稿", empty: "无匹配" },
-  progress: { basic: "基础进度", percent: "百分比", count: "已完成份数" },
+  progress: { basic: "基础进度", percent: "百分比", count: "已完成份数", "dot-progress": "点阵进度", "dot-scan": "点阵扫描" },
   "checkbox-group": { basic: "班级多选", disabled: "锁定班级", parent: "年级全选" },
   group: { horizontal: "试卷翻页", "zoom-bar": "卷面缩放条", image: "图片缩放", handout: "讲义适宽", vertical: "纵向缩放", suffix: "缩放输入" },
   toolbar: { review: "批阅工具", image: "课堂图片", document: "文档预览", unavailable: "暂无标注" },
@@ -100,8 +114,16 @@ export function isStageId(id: string): id is StageId {
   return Object.hasOwn(stageStates, id);
 }
 
+export const isStageSpecimen = isStageId;
+
+export function isAgentReadingStage(id: StageId) {
+  return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId || id === composerSpecimenId ||
+    id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation" ||
+    id === "ai-question-basket" || id === "agent-loading";
+}
+
 export function defaultStageOptions(id: StageId): StageOptions {
-  const background = id === "ruler" || id === "focus" ? "clean" : "ruler";
+  const background = id === "ruler" || id === "focus" || isAgentReadingStage(id) ? "clean" : "ruler";
   return { state: Object.keys(stageStates[id])[0]!, width: "auto", background, canvasTheme: "auto" };
 }
 

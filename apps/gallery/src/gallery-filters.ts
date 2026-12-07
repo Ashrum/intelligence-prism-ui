@@ -21,9 +21,10 @@ function groupsForView(view: GalleryView) {
   return view === "agent" ? galleryRouteGroups.filter(({ collection }) => collection === "教师动作") : galleryRouteGroups;
 }
 
-function matchingQueryIds(query: string) {
+function matchingQueryIds(query: string, view: GalleryView) {
   if (!query.trim()) return new Set(galleryEntries.map(({ canonicalId }) => canonicalId));
-  const matchingExamples = new Set(findGalleryExamples(query).flatMap(({ examples }) => examples));
+  const includeAgentEvidence = view === "library" || view === "overview" || view === "specimen";
+  const matchingExamples = new Set(findGalleryExamples(query, includeAgentEvidence).flatMap(({ examples }) => examples));
   const term = query.normalize("NFKC").trim().toLowerCase();
   const matchesAlias = (alias: string | null) => alias?.normalize("NFKC").toLowerCase() === term;
   return new Set(galleryRouteGroups.flatMap(({ aliases, entries, originalEnglishLabel }) => {
@@ -69,7 +70,7 @@ function withHashPriority(url: URL, view: GalleryView) {
   setSearchParameter(url, "scenario", scenario);
   const ids = hashTarget(url, view)?.ids;
   if (!ids) return url;
-  const queryIds = matchingQueryIds(query);
+  const queryIds = matchingQueryIds(query, view);
   const scenarioIds = scenarioOptions.get(scenario)?.hits;
   if (ids.some((id) => queryIds.has(id) && (!scenarioIds || scenarioIds.has(id)))) return url;
   const visibleInQuery = ids.some((id) => queryIds.has(id));
@@ -88,7 +89,7 @@ function withFilterPriority(url: URL, view: GalleryView) {
   const ids = hashTarget(url, view)?.ids;
   if (!ids) return url;
   const { query, scenario } = filterSelection(url);
-  const queryIds = matchingQueryIds(query);
+  const queryIds = matchingQueryIds(query, view);
   const scenarioIds = scenarioOptions.get(scenario)?.hits;
   if (!ids.some((id) => queryIds.has(id) && (!scenarioIds || scenarioIds.has(id)))) url.hash = "";
   return url;
@@ -177,7 +178,7 @@ export function useGalleryFilters(view: GalleryView) {
   }, [finishQuery, view]);
 
   const matches = useMemo(() => {
-    const queryIds = matchingQueryIds(query);
+    const queryIds = matchingQueryIds(query, view);
     const groups = groupsForView(view);
     const visibleIds = new Set(groups.flatMap(({ entries }) => entries.map(({ canonicalId }) => canonicalId)
       .filter((id) => queryIds.has(id))));

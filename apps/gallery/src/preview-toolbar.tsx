@@ -11,12 +11,12 @@ const iconButton = <Button variant="ghost" size="icon-sm" />;
 
 export function PreviewToolbar({ label, orientation = "vertical", className, ...props }:
   Omit<ComponentProps<typeof Toolbar>, "orientation"> & { label: string; orientation?: Orientation }) {
-  const layout = orientation === "vertical" ? "w-fit flex-col" : "w-fit max-w-full flex-wrap";
+  const layout = orientation === "vertical" ? "w-fit flex-col items-center" : "w-fit max-w-full flex-wrap items-center";
   return (
     <ToolbarOrientation.Provider value={orientation}>
       <TooltipProvider>
         <Toolbar {...props} orientation={orientation} aria-label={label} data-preview-toolbar=""
-          className={`${layout} gap-1 rounded-lg border-border${className ? ` ${className}` : ""}`} />
+          className={`${layout} gap-1${className ? ` ${className}` : ""}`} />
       </TooltipProvider>
     </ToolbarOrientation.Provider>
   );
@@ -67,7 +67,7 @@ export function PreviewToolbarDivider() {
 
 export function PreviewToolbarOptions(props: Omit<ComponentProps<typeof ToggleGroup>, "orientation" | "size">) {
   const orientation = useContext(ToolbarOrientation);
-  return <ToggleGroup {...props} orientation={orientation} size="sm" />;
+  return <ToggleGroup {...props} orientation={orientation} size="sm" variant={orientation === "horizontal" ? "segmented" : "default"} />;
 }
 
 export function PreviewToolbarToggle({ label, Icon, controls, children, value, disabled, describedBy }: IconControl & {

@@ -9,11 +9,18 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { measureSpecimenSandwich, measureLayoutBalance, measureSurface } from "./measure-visual-contract.mjs";
 import { artifactId, verifyArtifact, verifyRelatedDates } from "./check-golden-specimens.mjs";
+import { citationScenarioId, verifyCitationCanvas, verifyCitationScenario } from "./check-agent-citation-scenario.mjs";
+import {
+  attachTeachingFiles, closeTeachingSettings, openTeachingSettings, selectTeachingOption, teachingScenarioId,
+  verifyTeachingCanvas, verifyTeachingPersistence, verifyTeachingScenario, verifyTeachingStandalone, waitForReadyMaterial,
+} from "./check-agent-composer-scenario.mjs";
 
 const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
   "audit-only": { type: "boolean" },
   "golden-only": { type: "boolean" },
+  "agent-77-only": { type: "boolean" },
+  "agent-1-only": { type: "boolean" },
   "source-only": { type: "boolean" },
 } }).values;
 const galleryDir = fileURLToPath(new URL("../", import.meta.url));
@@ -40,7 +47,7 @@ const topbar = '[data-slot="gallery-topbar"]';
 const footer = "[data-gallery-status]";
 const rail = ".gallery-document-rail";
 const auditRoute = new URL("?view=audit", base).href;
-const goldenId = "ai-teaching-input";
+const goldenId = teachingScenarioId;
 const publicStageIds = new Set([goldenId, "date-picker", "exam-stepper"]);
 const publicComponent = (id) => '[data-stage-id=' + quote(id) + '] > [data-stage-state]';
 const goldenRoute = new URL("?view=specimen#" + goldenId, base).href;
@@ -765,8 +772,12 @@ async function goldenOne(viewport, theme) {
     const chrome = await captureChrome(page);
     if (chrome.viewport.theme !== theme) throw new Error("Rendered chrome theme does not match requested theme " + theme + " (" + chrome.viewport.theme + ")");
     if (requiresDrawer && (!chrome.viewport.coarsePointer || chrome.viewport.touchPoints < 1)) throw new Error("Mobile Chromium touch mode unavailable");
-    const initial = await surface(target, goldenId);
     const stageToolbar = stageLocator.getByRole("group", { name: "预览画布工具栏", exact: true });
+    const canvas = stageLocator.locator('[data-stage-scene="' + goldenId + '"]');
+    await settle(canvas.and(stageLocator.locator('[data-stage-background="clean"]')));
+    await button(stageToolbar.getByRole("group", { name: "画布背景", exact: true }), "标尺").click();
+    await settle(canvas.and(stageLocator.locator('[data-stage-background="ruler"]')));
+    const initial = await surface(target, goldenId);
     const toolbarHit = await viewportHits(stageToolbar, goldenId);
     const previews = host.locator(`a[href^="/preview/${goldenId}"]`);
     const toolbarPreview = stageToolbar.getByRole("link", { name: "独立预览", exact: true });
@@ -847,18 +858,26 @@ async function goldenOne(viewport, theme) {
     await viewportSelect.and(page.locator(":focus")).waitFor();
     const viewportReturnFocus = await viewportSelect.evaluate(measureSurface, { action: "focus" });
     business.controlsOutsideStage = await viewportSelect.count() === 1 && await target.getByRole("combobox", { name: "视口宽度" }).count() === 0;
-    const attachment = target.getByText("项目材料.pdf", { exact: true });
-    await attachment.waitFor();
-    await button(target, "移除 项目材料.pdf").click();
-    await attachment.waitFor({ state: "hidden" });
+    const attachmentName = "项目材料.pdf";
+    const materials = target.getByRole("list", { name: "待发送附件", exact: true });
+    const removeAttachment = button(materials, "移除 " + attachmentName);
+    await attachTeachingFiles(page, target, [{ name: attachmentName, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") }]);
+    await waitForReadyMaterial(materials, attachmentName);
+    await removeAttachment.click();
+    await removeAttachment.waitFor({ state: "hidden" });
     business.initialAttachmentRemoved = true;
+    let settings = await openTeachingSettings(page, target);
+    await selectTeachingOption(page, page, "回执方式", "手动核对");
+    await closeTeachingSettings(page, settings);
     await editor.fill(message);
     await button(target, "发送").click();
     await target.getByText("已交接原提交，等待回执", { exact: true }).waitFor();
     if (!(await editor.innerText()).includes(message)) throw new Error("Host handoff changed the draft before receipt");
     business.pendingReceiptVisible = true;
     const pending = await surface(target, goldenId, { flagViewportClipping: true });
-    await button(target, "接收原提交回执").click();
+    settings = await openTeachingSettings(page, target);
+    await button(page, "接收原提交回执").click();
+    await closeTeachingSettings(page, settings);
     await target.getByText("收到提交回执，发送了 0 个附件", { exact: true }).waitFor();
     const originalMessage = target.locator('[data-attachment-count="0"]').filter({ hasText: message });
     await originalMessage.waitFor({ state: "visible" });
@@ -1265,6 +1284,122 @@ async function artifactOne(viewport, theme) {
   }
 }
 
+async function recordCitationScenario() {
+  const id = citationScenarioId;
+  const number = galleryNumbers[id];
+  if (number !== 77 || galleryNumbers[artifactId] !== 94) {
+    throw new Error("The Agent application scenario requires Gallery specimen #77 and artifact #94");
+  }
+  const route = new URL("?view=specimen&group=agent&demo=agent#" + id, base).href;
+  const runs = [];
+  const infrastructureFailures = [];
+  for (const viewport of [referenceViewport, { width: 390, height: 844 }, { width: 320, height: 844 }]) {
+    for (const theme of ["light", "dark"]) {
+      const run = { id, number, viewport, theme, route, status: "infra-failed" };
+      let scenario;
+      try {
+        const hasTouch = viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+        scenario = await createScenario(viewport, theme, route, { hasTouch });
+        const { page } = scenario;
+        const host = page.locator('[data-specimen-id=' + quote(id) + ']');
+        const stage = host.locator(publicComponent(id));
+        await settle(stage.and(host.locator('[data-stage-state="readable"]')));
+        const presets = host.getByRole("group", { name: "场景预设", exact: true });
+        const source = await captureStatus(page);
+        run.binding = { ...scenario.binding, statusRevision: source?.revision ?? null,
+          statusRevisionKind: source?.revisionKind ?? null, packageProvenance: source?.packageProvenance ?? null };
+        run.rendered = await stage.evaluate((node) => ({
+          width: innerWidth, height: innerHeight,
+          theme: node.closest("[data-ole-context]")?.getAttribute("data-ole-context") ?? null,
+        }));
+        if (run.rendered.width !== viewport.width || run.rendered.height !== viewport.height || run.rendered.theme !== theme) {
+          throw new Error("Agent scenario rendered in an unexpected viewport or theme: " + JSON.stringify(run.rendered));
+        }
+        run.canvas = await verifyCitationCanvas(page, host, hasTouch);
+        run.interaction = await verifyCitationScenario(page, stage, presets, { hasTouch });
+      } catch (error) {
+        run.infrastructureError = error.message.split("\n").filter((line) => line.trim()).slice(0, 4).join(" ");
+      } finally {
+        await scenario?.context.close();
+      }
+      run.infrastructureFailures = [
+        ...(run.infrastructureError ? [run.infrastructureError] : []),
+        ...(scenario?.runtimeErrors ?? []),
+      ];
+      run.status = run.infrastructureFailures.length ? "infra-failed" : "pass";
+      runs.push(run);
+      infrastructureFailures.push(...run.infrastructureFailures.map((cause) => ({ id, number, viewport, theme, cause })));
+    }
+  }
+  return {
+    title: "Gallery M5 · #77 行内引用应用场景",
+    id, number, relatedArtifact: { id: artifactId, number: galleryNumbers[artifactId] }, route,
+    binding: baseBinding,
+    checkerSha256: hash(await readFile(new URL("./check-agent-citation-scenario.mjs", import.meta.url))),
+    sampling: "1440px、390px、320px 各实跑明暗主题。核对默认纯净画布与标尺开关。实测键盘引用预览、桌面悬停后短暂停留及超过 600 毫秒再点击进入原文、窄屏轻触。从正文、来源页码和来源文件进入原文，核对文件、材料版本、页码、制品版本和草稿。关闭回焦，并在关闭、引用浮层打开及工作面打开三种状态模拟撤权。",
+    limits: "样例使用合成材料与模拟权限变更。本项检查浏览器交互和渲染结果。",
+    runs, infrastructureFailures,
+  };
+}
+
+async function recordTeachingScenario() {
+  const id = teachingScenarioId;
+  const number = galleryNumbers[id];
+  if (number !== 1) throw new Error("The Agent draft scenario requires Gallery specimen #1");
+  const route = new URL("?view=specimen&group=agent#" + id, base).href;
+  const runs = [];
+  const infrastructureFailures = [];
+  for (const viewport of [referenceViewport, { width: 390, height: 844 }, { width: 320, height: 844 }]) {
+    for (const theme of ["light", "dark"]) {
+      const run = { id, number, viewport, theme, route, status: "infra-failed" };
+      let scenario;
+      try {
+        const hasTouch = viewport.width < contract.profiles.showcase.drawerBreakpointPx;
+        scenario = await createScenario(viewport, theme, route, { hasTouch });
+        const { page } = scenario;
+        const host = page.locator('[data-specimen-id=' + quote(id) + ']');
+        const stage = host.locator(publicComponent(id));
+        await settle(stage.and(host.locator('[data-stage-state="draft"]')));
+        const source = await captureStatus(page);
+        run.binding = { ...scenario.binding, statusRevision: source?.revision ?? null,
+          statusRevisionKind: source?.revisionKind ?? null, packageProvenance: source?.packageProvenance ?? null };
+        run.rendered = await stage.evaluate((node) => ({
+          width: innerWidth, height: innerHeight,
+          theme: node.closest("[data-ole-context]")?.getAttribute("data-ole-context") ?? null,
+          coarsePointer: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints,
+        }));
+        if (run.rendered.width !== viewport.width || run.rendered.height !== viewport.height || run.rendered.theme !== theme
+          || (hasTouch && (!run.rendered.coarsePointer || run.rendered.touchPoints < 1))) {
+          throw new Error("Agent draft scenario viewport, theme or touch mismatch: " + JSON.stringify(run.rendered));
+        }
+        run.canvas = await verifyTeachingCanvas(page, host, hasTouch);
+        run.interaction = await verifyTeachingScenario(page, stage, { hasTouch,
+          verifyCapabilities: viewport === referenceViewport && theme === "light" });
+        run.standalone = await verifyTeachingStandalone(page, base, hasTouch);
+        if (viewport === referenceViewport && theme === "light") run.persistence = await verifyTeachingPersistence(page);
+      } catch (error) {
+        run.infrastructureError = error.message.split("\n").filter((line) => line.trim()).slice(0, 4).join(" ");
+      } finally {
+        await scenario?.context.close();
+      }
+      run.infrastructureFailures = [
+        ...(run.infrastructureError ? [run.infrastructureError] : []),
+        ...(scenario?.runtimeErrors ?? []),
+      ];
+      run.status = run.infrastructureFailures.length ? "infra-failed" : "pass";
+      runs.push(run);
+      infrastructureFailures.push(...run.infrastructureFailures.map((cause) => ({ id, number, viewport, theme, cause })));
+    }
+  }
+  return {
+    title: "Gallery M5 · #1 Agent 输入与草稿",
+    id, number, route, binding: baseBinding,
+    checkerSha256: hash(await readFile(new URL("./check-agent-composer-scenario.mjs", import.meta.url))),
+    sampling: "1440px、390px、320px 明暗主题验证真实文件选择、会话草稿隔离、中文组字、精确附件快照与自动回执。桌面使用键盘，窄屏使用触屏。组字通过 Chromium 输入协议发出浏览器原生事件。桌面浅色另验证设置快照、待发取消与会话归属、三种教育动作、刷新后的草稿和附件恢复。",
+    runs, infrastructureFailures,
+  };
+}
+
 async function recordGolden() {
   const runs = [];
   const wideScreenBalance = await recordBalance();
@@ -1317,11 +1452,15 @@ async function recordGolden() {
       infrastructureFailures.push({ id, viewport, theme, cause });
     }
   }
+  const agentApplicationScenarios = await recordCitationScenario();
+  infrastructureFailures.push(...agentApplicationScenarios.infrastructureFailures);
+  const agentDraftScenario = await recordTeachingScenario();
+  infrastructureFailures.push(...agentDraftScenario.infrastructureFailures);
   return { title: "Gallery Phase 1A-DesignMe · M5 Draft", binding: baseBinding, route: goldenRoute, sourceScan,
     goldenSpecimensCheckerSha256: hash(await readFile(new URL("./check-golden-specimens.mjs", import.meta.url))),
-    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。制品工作面 #94 与日期表单联动另覆盖桌面与窄屏的明暗状态，以及 320px 暗色。",
+    sampling: "四种窗口尺寸、两主题实跑内嵌教学回执、尺规和键盘焦点。居中几何覆盖两主题的 Library、Overview 与三类 Specimen。亮纸标尺在暗色 Audit 对照测量。制品工作面 #94 与日期表单联动另覆盖桌面与窄屏的明暗状态，以及 320px 暗色。行内引用应用场景 #77 及 Agent 输入与草稿 #1 在桌面、390px 与 320px 的两种主题独立实测。",
     limits: "Draft v" + contract.version + " 提示级审计。回执取自本地样例状态机。对比度与热区以浏览器计算样式、轴向探针和实际焦点为据。仅覆盖报告列出的样例状态。",
-    runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, publicStages, infrastructureFailures };
+    runs, statusByRule: counts(runs), wideScreenBalance, darkPaperControl, overviewCellPadding, publicStages, agentApplicationScenarios, agentDraftScenario, infrastructureFailures };
 }
 
 async function save(relative, report, aliases = []) {
@@ -1331,7 +1470,7 @@ async function save(relative, report, aliases = []) {
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, bytes);
   }
-  const warnings = Object.values(report.statusByRule).reduce((total, group) => total + group.warn, 0);
+  const warnings = report.statusByRule && Object.values(report.statusByRule).reduce((total, group) => total + group.warn, 0);
   console.log(JSON.stringify({ file, samples: report.samples ?? report.runs.length, warnings,
     wideScreenBalance: report.wideScreenBalance?.statusByRule, infrastructureFailures: report.infrastructureFailures }));
   if (report.infrastructureFailures.length) process.exitCode = 2;
@@ -1341,12 +1480,19 @@ try {
   if (expectedSha && (expectedSha !== baseBinding.repoHead || baseBinding.repoDirty)) {
     throw new Error("Expected a clean worktree at " + expectedSha + ", got " + baseBinding.repoHead + " (dirty=" + baseBinding.repoDirty + ")");
   }
-  if (cli["audit-only"] && cli["golden-only"]) throw new Error("Choose at most one report filter");
-  if (!cli["golden-only"]) {
-    // Preserve the existing report path for consumers of earlier M5 receipts.
-    await save("m5-97-distribution.json", await recordAudit(), ["m5-65-distribution.json"]);
+  const filters = ["audit-only", "golden-only", "agent-77-only", "agent-1-only"];
+  if (filters.filter((filter) => cli[filter]).length > 1) throw new Error("Choose at most one report filter");
+  if (cli["agent-77-only"]) {
+    await save("agent-77-pilot/m5-report.json", await recordCitationScenario());
+  } else if (cli["agent-1-only"]) {
+    await save("agent-1-pilot/m5-report.json", await recordTeachingScenario());
+  } else {
+    if (!cli["golden-only"]) {
+      // Preserve the existing report path for consumers of earlier M5 receipts.
+      await save("m5-97-distribution.json", await recordAudit(), ["m5-65-distribution.json"]);
+    }
+    if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
   }
-  if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
 } finally {
   await browser.close();
 }

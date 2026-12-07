@@ -3,9 +3,10 @@ import {
   CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
 } from "@ole/ui";
 import { AppWindow, AtSign, BadgeCheck, CalendarDays, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, Users, X, type LucideIcon } from "lucide-react";
-import { Activity, Bell, Bookmark, CircleDot, FileImage, FormInput, Inbox, Info, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShoppingBasket, SlidersHorizontal, TextAlignStart, ToggleRight } from "lucide-react";
+import { Activity, Bell, Bookmark, CircleDot, Grip, FileImage, FormInput, Inbox, Info, Link2, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShieldCheck, ShoppingBasket, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
+import { catalogSpecimenExample } from "./gallery-catalog";
 import { directoryShortLabels } from "./gallery-directory-labels";
 import { featuredSpecimens, featuredSpecimen } from "./gallery-featured";
 import { gallerySearchChord } from "./gallery-keyboard";
@@ -37,7 +38,15 @@ type CommandResult = SpecimenResult | WorkbenchCommand;
 const featuredIcons = {
   controls: GroupIcon, "ai-question-basket": ShoppingBasket, reminders: Bell, toolbar: PanelLeft,
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList, "classroom-question": ClipboardList,
+  "agent-loading": Grip,
   "ai-stage-artifact-shell": ClipboardList,
+  "ai-inline-citation": Link2,
+  "ai-message-scroller": MessageSquare,
+  "ai-message": Sparkles,
+  "ai-trace": ListTree,
+  "ai-tool": Wrench,
+  "ai-confirmation": ShieldCheck,
+  "split-review-pane": PanelsTopLeft,
   list: ListChecks,
   split: PanelsTopLeft, grading: ClipboardList,
   "student-scan": Scan, "grading-monitor": Activity, "teaching-image": FileImage,
@@ -59,9 +68,10 @@ const featuredIcons = {
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>
   entries.map((entry): SpecimenResult => {
     const { canonicalId, example, asset, flowAnchor } = entry;
+    const specimen = catalogSpecimenExample(example);
     const featured = featuredSpecimen(canonicalId);
-    const title = featured?.title ?? example.label;
-    const api = [...new Set([...(example.aiExports ?? []), ...example.exports, ...(example.subjectExports ?? [])])];
+    const title = featured?.title ?? specimen.label;
+    const api = [...new Set([...(specimen.aiExports ?? []), ...specimen.exports, ...(specimen.subjectExports ?? [])])];
     const exactNames = [title, example.label, canonicalId, canonicalId.replaceAll("-", " ")].map(normalize);
     const featuredApi = featured?.api.split(/\s[·+]\s/) ?? [];
     const primary = [...exactNames, ...[asset.bareId, directoryShortLabels[example.id] ?? "", flowAnchor,
@@ -69,7 +79,7 @@ const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection
     const scenarios = galleryScenarios.filter(({ hits }) => hits.includes(canonicalId)).map(({ label }) => label);
     const keywords = [id, featured?.label ?? "", label, collection ?? "", originalEnglishLabel ?? "",
       ...aliases, ...asset.aliases, ...(specimenProfiles[canonicalId]?.components ?? []), ...asset.scenario, ...scenarios,
-      example.action, example.states, example.extension ?? "", featured?.description ?? ""].map(normalize);
+      specimen.action, specimen.states, specimen.extension ?? "", featured?.description ?? ""].map(normalize);
     const apiLabel = featured?.api ?? (api.slice(0, 2).join(" / ") || canonicalId);
     return { id: canonicalId, entry, label: title, description: `${featured?.label ?? entry.group} · ${apiLabel}`,
       icon: featured ? featuredIcons[featured.canonicalId] : PanelsTopLeft, primary, keywords,

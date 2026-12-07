@@ -32,11 +32,13 @@ export function ToggleGroup({
       className={cn(
         "flex w-fit *:focus-visible:z-10",
         orientation === "vertical" && "flex-col",
-        variant === "default"
-          ? "gap-0.5"
-          : orientation === "horizontal"
-            ? "*:not-first:rounded-s-none *:not-last:rounded-e-none *:not-first:border-s-0 *:not-last:border-e-0"
-            : "*:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0",
+        variant === "segmented"
+          ? "gap-0.5 rounded-lg bg-muted p-0.5"
+          : variant === "default"
+            ? "gap-0.5"
+            : orientation === "horizontal"
+              ? "*:not-first:rounded-s-none *:not-last:rounded-e-none *:not-first:border-s-0 *:not-last:border-e-0"
+              : "*:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0",
         className,
       )}
       data-size={size}
@@ -89,7 +91,7 @@ export function ToggleGroupSeparator({
   return (
     <Separator
       className={cn(
-        "pointer-events-none relative bg-input",
+        "pointer-events-none relative bg-border",
         className,
       )}
       orientation={orientation}
