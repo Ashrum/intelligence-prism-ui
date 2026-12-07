@@ -1,4 +1,4 @@
-import { Button, ToggleGroup, ToggleGroupItem, cn } from "@ole/ui";
+import { Button, Card, ToggleGroup, ToggleGroupItem, cn } from "@ole/ui";
 import {
   AgentMessage, AiMotionMatrix, ApprovalGate, ExecutionTrace, ToolCallCard, motionMatrixSizes, motionMatrixStates,
   type AiMotionMatrixProps, type AiMotionMatrixSize, type AiMotionMatrixState, type ApprovalDecision,
@@ -18,7 +18,6 @@ const states = {
 const shapes = { square: "方形", rounded: "圆角", circle: "圆形" };
 const sizes = { sm: "16 px", md: "20 px", lg: "32 px", xl: "56 px" } satisfies Record<AiMotionMatrixSize, string>;
 const motions = { auto: "动态", static: "静态降级" };
-const previewWell = "rounded-[14px] border border-border bg-card";
 
 function MatrixToggle<Value extends string>({ label, options, value, onChange }: {
   label: string;
@@ -27,12 +26,12 @@ function MatrixToggle<Value extends string>({ label, options, value, onChange }:
   onChange: (next: Value) => void;
 }) {
   const values = Object.keys(options) as Value[];
-  return <ToggleGroup aria-label={label} size="sm" variant="outline" value={[value]} className="shrink-0"
+  return <ToggleGroup aria-label={label} size="sm" variant="segmented" value={[value]} className="shrink-0"
     onValueChange={([next]) => {
       const selected = values.find((entry) => entry === next);
       if (selected) onChange(selected);
     }}>
-    {values.map((item) => <ToggleGroupItem key={item} value={item} className="px-2 tabular-nums">{options[item]}</ToggleGroupItem>)}
+    {values.map((item) => <ToggleGroupItem key={item} value={item} className="px-2.5 tabular-nums">{options[item]}</ToggleGroupItem>)}
   </ToggleGroup>;
 }
 
@@ -58,20 +57,22 @@ function Overview() {
     <div className="grid gap-x-4 gap-y-4 @min-[310px]:grid-cols-2 @min-[620px]:grid-cols-3">
       {motionMatrixStates.map((state) => {
         const active = state === selected;
-        return <Button key={state} type="button" variant="ghost" aria-pressed={active} onClick={() => setSelected(state)}
-          className="h-auto min-w-0 flex-col items-stretch gap-2 rounded-[14px] p-1 text-start whitespace-normal
-            hover:bg-muted/50 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-ring">
-          <span className={cn(previewWell, "grid h-24 place-items-center @min-[620px]:h-30", active && "border-primary")}>
+        return <Card key={state} render={<button type="button" />} aria-pressed={active} onClick={() => setSelected(state)}
+          className={cn(
+            "min-w-0 cursor-pointer gap-0 overflow-hidden p-0 text-start shadow-none transition-[border-color,background-color,box-shadow] hover:border-(--ole-border-strong) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            active && "border-[color:var(--ole-accent-blue-ui)] bg-[color:var(--ole-accent-blue-subtle-bg)]/35 shadow-tooltip",
+          )}>
+          <div className="grid h-24 place-items-center @min-[620px]:h-28">
             <AiMotionMatrix state={state} shape={shape} size={size} motion={motion} />
-          </span>
-          <span className="grid gap-0.5 px-1 pb-1">
+          </div>
+          <div className="grid gap-0.5 border-t border-border/60 px-3.5 py-2.5">
             <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span className="text-ui-body leading-[22px] font-medium text-foreground">{states[state].title}</span>
               <code className="text-ui-meta font-normal wrap-anywhere text-muted-foreground">{state}</code>
             </span>
             <span className="text-ui-hint font-normal text-muted-foreground">{states[state].pattern}</span>
-          </span>
-        </Button>;
+          </div>
+        </Card>;
       })}
     </div>
   </section>;
@@ -91,7 +92,7 @@ function Transitions() {
   }, [current, playing]);
 
   return <section aria-label="平滑过渡" className="grid gap-4">
-    <div className={cn(previewWell, "grid min-h-56 place-items-center gap-5 px-4 py-7")}>
+    <Card className="grid min-h-56 place-items-center gap-5 px-4 py-7 shadow-none">
       <div className="flex items-end justify-center gap-6 sm:gap-10">
         {(["xl", "lg", "md"] as const).map((size) => <div key={size} className="grid justify-items-center gap-2">
           <span className="grid h-14 place-items-center"><AiMotionMatrix state={current} size={size} /></span>
@@ -102,9 +103,9 @@ function Transitions() {
         <p className="text-ui-body leading-[22px] font-medium">{states[current].title}</p>
         <p className="text-ui-hint text-muted-foreground">{states[current].pattern}</p>
       </div>
-    </div>
+    </Card>
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <ToggleGroup aria-label="任务状态" size="sm" value={[current]} className="min-w-0 flex-wrap"
+      <ToggleGroup aria-label="任务状态" size="sm" variant="segmented" value={[current]} className="min-w-0 flex-wrap"
         onValueChange={([next]) => {
           const selected = motionMatrixStates.find((state) => state === next);
           if (selected) {
@@ -112,8 +113,7 @@ function Transitions() {
             setCurrent(selected);
           }
         }}>
-        {motionMatrixStates.map((state) => <ToggleGroupItem key={state} value={state}
-          className="rounded-full border border-transparent px-2.5 data-pressed:border-border">{states[state].title}</ToggleGroupItem>)}
+        {motionMatrixStates.map((state) => <ToggleGroupItem key={state} value={state} className="px-2.5">{states[state].title}</ToggleGroupItem>)}
       </ToggleGroup>
       <Button variant="outline" size="sm" onClick={() => {
         if (!playing) setCurrent("thinking");
