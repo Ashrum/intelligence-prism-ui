@@ -685,9 +685,11 @@ function ChartRadarMiniature() {
   return <Card className="w-full max-w-60 items-center gap-1 border-border p-2.5 text-left" aria-hidden="true">
     <svg viewBox="0 0 80 56" className="h-12 w-20">
       <circle cx="40" cy="28" r="22" fill="none" stroke="var(--ole-border-subtle)" strokeWidth="1" />
-      <circle cx="40" cy="28" r="13" fill="none" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" strokeWidth="1" />
-      <path d="M 40 9 C 52 10, 60 18, 58 29 C 56 41, 48 47, 38 46 C 27 45, 20 37, 22 25 C 24 14, 31 8, 40 9 Z" fill="var(--ole-accent-blue-ui)" fillOpacity="0.18" stroke="var(--ole-accent-blue-ui)" strokeWidth="1.6" />
-      <circle cx="40" cy="28" r="16" fill="none" stroke="var(--ole-text-secondary)" strokeDasharray="2.5 2" strokeWidth="1.1" />
+      <circle cx="40" cy="28" r="12" fill="none" stroke="var(--ole-border-subtle)" strokeDasharray="2 2" strokeWidth="1" />
+      <path d="M 40 7 C 53 9, 61 18, 57 31 C 53 43, 45 48, 35 45 C 24 42, 19 33, 23 22 C 26 12, 32 6, 40 7 Z" fill="var(--ole-accent-blue-ui)" fillOpacity="0.28" stroke="var(--ole-accent-blue-ui)" strokeWidth="1.8" />
+      <circle cx="40" cy="7" r="2" fill="var(--ole-accent-blue-ui)" />
+      <circle cx="57" cy="31" r="2" fill="var(--ole-accent-blue-ui)" />
+      <circle cx="23" cy="22" r="2" fill="var(--ole-accent-blue-ui)" />
     </svg>
   </Card>;
 }
@@ -866,8 +868,6 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   dialog: { Icon: AppWindow, Miniature: DialogMiniature },
 };
 
-const firstRowSpecimenIds: readonly FeaturedSpecimen["canonicalId"][] = ["field", "loading-states", "empty"];
-
 function FeaturedCard({ specimen, spotlight, search }: {
   specimen: FeaturedSpecimen;
   spotlight: boolean;
@@ -942,11 +942,11 @@ export function GalleryLibrary() {
   </section>;
 
   const showFeatured = !selection.anchor && !query && !scenario;
-  const featured = featuredGroup ? featuredSpecimens.filter(({ id }) => id === featuredGroup.id) : featuredSpecimens;
+  const featured = (featuredGroup ? featuredSpecimens.filter(({ id }) => id === featuredGroup.id) : featuredSpecimens)
+    .slice()
+    .sort((left, right) => left.galleryNumber - right.galleryNumber);
   const spotlight = featuredGroup ? [] : featured.slice(0, 3);
-  const firstRow = featured.filter((specimen) =>
-    firstRowSpecimenIds.includes(specimen.canonicalId) && !spotlight.includes(specimen));
-  const remaining = featured.filter((specimen) => !firstRow.includes(specimen) && !spotlight.includes(specimen));
+  const remaining = featured.filter((specimen) => !spotlight.includes(specimen));
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
     (!featuredGroup || featuredSpecimen(canonicalId)?.id === featuredGroup.id));
   const collectionLabel = featuredGroup?.label ?? selection.label;
@@ -986,9 +986,6 @@ export function GalleryLibrary() {
       </p>
     </header>
     {showFeatured ? <div className="gallery-library-grid" data-library-grid="" data-library-group={featuredGroup?.id}>
-      {firstRow.length > 0 && <div className="gallery-library-grid gallery-library-first-row">
-        {firstRow.map(renderFeaturedCard)}
-      </div>}
       {spotlight.length > 0 && <div className="gallery-library-grid gallery-library-spotlight">
         {spotlight.map(renderFeaturedCard)}
       </div>}
