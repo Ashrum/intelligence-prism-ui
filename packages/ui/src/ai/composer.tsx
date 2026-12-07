@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Pencil, Square, SquareTerminal, Trash2, X } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Pencil, Square, SquareTerminal, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
@@ -8,6 +8,7 @@ import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Kbd } from "../coss/kbd.js";
 import { Popover, PopoverClose, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
 import {
   attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
@@ -710,18 +711,30 @@ function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, foc
     return <li key={message.id} className="flex min-h-9 min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
       <span className="min-w-0 flex-1 truncate text-sm" title={message.text}>{message.text}</span>
       <div className="flex shrink-0 items-center gap-0.5">
-        {onSend && <Button type="button" size="xs" variant="ghost" disabled={disabled || stopping}
-          onClick={() => { focusEditor(); onSend(message); }}>插队发送</Button>}
-        {onEdit && <Button type="button" size="icon-xs" variant="ghost" aria-label="编辑待发消息" title="编辑"
-          className="text-muted-foreground hover:text-foreground" disabled={disabled}
-          onClick={() => { onEdit(message); focusEditor(); }}>
-          <Pencil aria-hidden="true" className="size-3.5" />
-        </Button>}
-        {onRemove && <Button type="button" size="icon-xs" variant="ghost" aria-label="删除待发消息" title="删除"
-          className="text-muted-foreground hover:text-destructive-foreground" disabled={disabled}
-          onClick={() => { focusEditor(); onRemove(message); }}>
-          <Trash2 aria-hidden="true" className="size-3.5" />
-        </Button>}
+        {onSend && <Tooltip>
+          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="立即发送"
+            className="text-muted-foreground hover:text-foreground" disabled={disabled || stopping}
+            onClick={() => { focusEditor(); onSend(message); }} />}>
+            <ArrowUp aria-hidden="true" className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipPopup side="top">立即发送</TooltipPopup>
+        </Tooltip>}
+        {onEdit && <Tooltip>
+          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="编辑待发消息"
+            className="text-muted-foreground hover:text-foreground" disabled={disabled}
+            onClick={() => { onEdit(message); focusEditor(); }} />}>
+            <Pencil aria-hidden="true" className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipPopup side="top">编辑</TooltipPopup>
+        </Tooltip>}
+        {onRemove && <Tooltip>
+          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="删除待发消息"
+            className="text-muted-foreground hover:text-destructive-foreground" disabled={disabled}
+            onClick={() => { focusEditor(); onRemove(message); }} />}>
+            <Trash2 aria-hidden="true" className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipPopup side="top">删除</TooltipPopup>
+        </Tooltip>}
         {preview && rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
           render={<Button type="button" size="icon-xs" variant="ghost" />}>
           <ChevronDown aria-hidden="true" className="in-data-panel-open:rotate-180" />
