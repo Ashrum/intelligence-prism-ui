@@ -706,7 +706,7 @@ export function ComposerSurface({
       </ComposerActions>
     </CossComposer>
   </>;
-  return contextItems?.length ? <div className="min-w-0 @container/composer-context">{surface}</div> : surface;
+  return dock || contextItems != null ? <div className="min-w-0 @container/composer-context">{surface}</div> : surface;
 }
 
 function ComposerContext({ items, label, overflowLabel }: {

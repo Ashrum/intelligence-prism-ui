@@ -61,6 +61,35 @@ for (const [width, height, theme] of [[1440, 900, "light"], [390, 844, "dark"]])
       // A background message update must leave the current text selection and focus alone.
       const deliver = (control) => control.evaluate((element) => element.click());
       await log.waitFor();
+      // Force a layout scroll clamp before ResizeObserver, as seen while the
+      // body at the bottom changes height after the document font becomes ready.
+      const clamp = await viewport.evaluate((element) => {
+        const log = element.querySelector('[role="log"]');
+        const padding = Number.parseFloat(getComputedStyle(log).paddingBottom);
+        const top = element.scrollTop;
+        log.style.paddingBottom = `${padding - 4}px`;
+        const clamped = element.scrollTop;
+        element.dispatchEvent(new Event("scroll"));
+        log.style.removeProperty("padding-bottom");
+        return { top, clamped };
+      });
+      assert.ok(clamp.clamped < clamp.top);
+      await waitForScrollToSettle(viewport);
+      assert.ok((await read(viewport)).distance <= 1);
+
+      // Preserve a deliberate one-pixel movement, even below the end-button threshold.
+      await viewport.evaluate((element) => {
+        const log = element.querySelector('[role="log"]');
+        const padding = Number.parseFloat(getComputedStyle(log).paddingBottom);
+        element.scrollTop -= 1;
+        element.dispatchEvent(new Event("scroll"));
+        log.style.paddingBottom = `${padding + 16}px`;
+      });
+      await waitForScrollToSettle(viewport);
+      assert.ok((await read(viewport)).distance > 8);
+      await viewport.evaluate((element) => element.querySelector('[role="log"]').style.removeProperty("padding-bottom"));
+      await viewport.press("End");
+      await waitForScrollToSettle(viewport);
       const initial = await read(viewport);
       assert.ok(initial.count >= 19 && initial.distance <= 1);
       const text = await log.locator('[data-message-id="a-18"] p').evaluate(async (paragraph) => {

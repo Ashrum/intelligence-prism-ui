@@ -246,13 +246,17 @@ function MessageViewport<Row extends MessageScrollerRow>({
     const top = element.scrollTop;
     const delta = top - lastTop.current;
     lastTop.current = top;
-    if (delta < -0.5) following.current = false;
-    if (delta > 0.5 && direction.current !== "away" && distance(element) <= bottomThreshold) {
+    const distanceToEnd = distance(element);
+    // A layout change may clamp scrollTop and emit scroll before ResizeObserver.
+    // At the new end the reader has not moved away unless they asked to.
+    const clampedToEnd = delta < -0.5 && distanceToEnd <= 0.5 && direction.current !== "away";
+    if (delta < -0.5 && !clampedToEnd) following.current = false;
+    if (delta > 0.5 && direction.current !== "away" && distanceToEnd <= bottomThreshold) {
       following.current = true;
       setUnreadCount(0);
     }
     if (!following.current) rememberReadingPosition();
-    setShowEnd(!following.current && distance(element) > bottomThreshold);
+    setShowEnd(!following.current && distanceToEnd > bottomThreshold);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
