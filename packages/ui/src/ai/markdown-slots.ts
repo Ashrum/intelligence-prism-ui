@@ -98,10 +98,13 @@ type OpenSlot = Delimiter & {
 type OpenFence = OpenSlot | (Delimiter & { kind: "code" });
 
 function readFence(line: string): (Delimiter & { info: string }) | undefined {
-  const match = /^ {0,3}(\x60{3,}|~{3,})([^\r\n]*)$/u.exec(line);
+  const match = /^ {0,3}(\x60{3,}|~{3,})[ \t]*/u.exec(line);
   if (!match) return;
   const markerRun = match[1]!;
-  return { marker: markerRun[0]!, width: markerRun.length, info: match[2]!.replace(/^[ \t]+|[ \t]+$/gu, "") };
+  const start = match[0].length;
+  let end = line.length;
+  while (end > start && (line[end - 1] === " " || line[end - 1] === "\t")) end -= 1;
+  return { marker: markerRun[0]!, width: markerRun.length, info: line.slice(start, end) };
 }
 
 function isClosingFence(open: OpenFence, fence: ReturnType<typeof readFence>): boolean {

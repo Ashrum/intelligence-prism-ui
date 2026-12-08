@@ -148,6 +148,7 @@ test("unknown schemas, malformed JSON and extra fields isolate their prose and o
     open + '{"slotKey":"citation","schemaVersion":1,"payload":{"label":"text","href":"https://example.test","__proto__":{"changed":"yes"}}}' + "\n" + delimiter + "\n",
     open + '{"slotKey":"citation","payload":' + "\n" + delimiter + "\n",
     fence().replace("ole-slot", "ole-slot extra=ignored"),
+    fence().replace("ole-slot", "ole-slot" + " ".repeat(16_384) + "extra=ignored"),
   ];
   const before = "前置段落\n";
   const between = "相邻正文\n";
