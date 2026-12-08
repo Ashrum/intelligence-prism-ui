@@ -216,6 +216,7 @@ export interface WorkbenchCommandItem {
   label: string;
   description?: string;
   icon?: ReactNode;
+  closeOnSelect?: boolean;
   onSelect: () => void;
   keywords?: readonly string[];
   itemProps?: DataAttributes;
@@ -306,7 +307,7 @@ export function WorkbenchCommandPalette({
               <CommandCollection>
                 {(item: WorkbenchCommandItem) => (
                   <CommandItem key={item.id} value={item} onClick={item.onSelect}
-                    render={<CommandDialogPrimitive.Close nativeButton={false} render={<div />} />}
+                    render={item.closeOnSelect === false ? <div /> : <CommandDialogPrimitive.Close nativeButton={false} render={<div />} />}
                     className="group/command cursor-pointer gap-2 forced-colors:data-highlighted:outline forced-colors:data-highlighted:outline-[Highlight] forced-colors:data-highlighted:-outline-offset-1 [&_mark]:bg-transparent [&_mark]:font-bold [&_mark]:text-(--ole-accent-blue-text)"
                     {...item.itemProps}>
                     {item.icon && <span aria-hidden="true" className="flex shrink-0 text-muted-foreground [&_svg]:size-4">{item.icon}</span>}
@@ -353,7 +354,7 @@ export interface WorkbenchNotificationItem {
   id: string;
   title: string;
   description?: string;
-  badge?: { label: string; variant?: BadgeProps["variant"] };
+  badge?: { label: ReactNode; variant?: BadgeProps["variant"] };
   timestamp?: { label: string; dateTime?: string };
   unread?: boolean;
   action?: ReactNode;
