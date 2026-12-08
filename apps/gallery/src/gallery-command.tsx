@@ -1,8 +1,7 @@
 import {
-  AutocompleteClear, Button, Command, CommandCollection, CommandDialog, CommandDialogPopup, CommandEmpty, CommandFooter, CommandGroup,
-  CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandPanel, DialogClose, DialogDescription, DialogTitle, Kbd,
+  Button, Kbd, WorkbenchCommandPalette, WorkbenchSearchDialog,
 } from "@ole/ui";
-import { AppWindow, AtSign, BadgeCheck, BarChart3, CalendarDays, ChartScatter, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Grid3X3, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, PieChart, Radar, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, TrendingUp, Users, X, type LucideIcon } from "lucide-react";
+import { AppWindow, AtSign, BadgeCheck, BarChart3, CalendarDays, ChartScatter, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Grid3X3, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, PieChart, Radar, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import { Activity, Bell, Bookmark, CircleDot, Grip, FileImage, FormInput, Inbox, Info, Link2, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShieldCheck, ShoppingBasket, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
@@ -173,74 +172,42 @@ export function GalleryCommand({ open, onOpenChange, onClose, onSelect, onToggle
 }) {
   const input = useRef<HTMLInputElement>(null);
   function select(result: CommandResult) {
-    onOpenChange(false);
     if ("entry" in result) onSelect(result.entry, result.state);
     else if (result.id === "theme") onToggleTheme();
     else onOpenIndex();
   }
 
-  return <CommandDialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(next) => { if (!next) onClose(); }}>
-    <CommandDialogPopup className="gallery-command-popup before:hidden" data-gallery-command="" data-visual-scope="chrome"
-      initialFocus={input} finalFocus={false}>
-      <DialogTitle className="sr-only">搜索组件</DialogTitle>
-      <DialogDescription className="sr-only">输入中文名、API、样例 ID 或操作。用方向键浏览匹配项，按回车键打开。</DialogDescription>
-      <GalleryCommandResults input={input} onSelect={select} />
-    </CommandDialogPopup>
-  </CommandDialog>;
+  return <WorkbenchSearchDialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(next) => { if (!next) onClose(); }}
+    title="搜索组件" description="输入中文名、API、样例 ID 或操作。用方向键浏览匹配项，按回车键打开。"
+    popupProps={{
+      className: "gallery-command-popup before:hidden", initialFocus: input, finalFocus: false,
+      "data-gallery-command": "", "data-visual-scope": "chrome",
+    }}
+    content={<GalleryCommandResults input={input} onSelect={select} />} />;
 }
 
 function GalleryCommandResults({ input, onSelect }: { input: Ref<HTMLInputElement>; onSelect: (result: CommandResult) => void }) {
   const [query, setQuery] = useState("");
   const normalizedQuery = normalize(query);
   const groups = useMemo(() => searchGroups(normalizedQuery), [normalizedQuery]);
-  const count = groups.reduce((sum, group) => sum + group.items.length, 0);
-
-  return <Command items={groups} value={query} onValueChange={setQuery} filter={null}
-    itemToStringValue={(item) => (item as CommandResult).label}>
-    <div className="gallery-command-input-row gallery-command-input-row-with-close">
-      <CommandInput ref={input} className="gallery-command-field" aria-label="搜索名称、ID、分类或关联组件" placeholder="搜索样例、API 或命令…"
-        spellCheck={false} />
-      <div className="gallery-command-input-actions">
-        <AutocompleteClear aria-label="清空搜索"
-          render={({ className: _className, ...clearProps }) => (
-            <Button {...clearProps} tabIndex={0} variant="ghost" size="sm" focusMode="inset">清空</Button>
-          )} />
-        <DialogClose aria-label="关闭组件搜索" aria-keyshortcuts="Escape" render={<Button variant="ghost" size="icon-sm" />}>
-          <X aria-hidden="true" />
-        </DialogClose>
-      </div>
-    </div>
-    <CommandPanel className="gallery-command-panel gallery-command-results">
-      <CommandEmpty>未找到匹配的样例。试试「Agent」「DatePicker」「失败」或「深色」。</CommandEmpty>
-      <CommandList aria-label="匹配结果">
-        {({ label, items }: ResultGroup) => <CommandGroup key={label} items={items}>
-          <CommandGroupLabel>{label}</CommandGroupLabel>
-          <CommandCollection>
-            {(result: CommandResult) => {
-              const { id, icon: Icon } = result;
-              const target = "entry" in result ? result : undefined;
-              return <CommandItem key={id} value={result} onClick={() => onSelect(result)} className="gallery-command-option"
-                data-gallery-command-result={target && !target.state ? target.entry.canonicalId : undefined}
-                data-gallery-command-state={target?.state} data-gallery-command-action={target ? undefined : id}>
-                <Icon className="gallery-command-option-icon" aria-hidden="true" />
-                <span className="gallery-command-option-text">
-                  <span className="gallery-command-option-title">{markMatch(result.label, normalizedQuery)}</span>
-                  <span className="gallery-command-option-meta">{markMatch(result.description, normalizedQuery)}</span>
-                </span>
-                <Kbd className="gallery-command-option-enter gallery-command-key" aria-hidden="true">↵</Kbd>
-              </CommandItem>;
-            }}
-          </CommandCollection>
-        </CommandGroup>}
-      </CommandList>
-    </CommandPanel>
-    <CommandFooter className="relative shrink-0">
-      <span className="gallery-command-footer-keys" aria-hidden="true">
-        <span><Kbd className="gallery-command-key">↑</Kbd> <Kbd className="gallery-command-key">↓</Kbd> 切换</span>
-        <span><Kbd className="gallery-command-key">↵</Kbd> 打开</span>
-        <span><Kbd className="gallery-command-key">Esc</Kbd> 关闭</span>
-      </span>
-      <output className="shrink-0" aria-live="polite">{count} 项结果</output>
-    </CommandFooter>
-  </Command>;
+  return <WorkbenchCommandPalette inputRef={input} inputLabel="搜索名称、ID、分类或关联组件"
+    placeholder="搜索样例、API 或命令…" query={query} onQueryChange={setQuery} filter={false}
+    clearButtonLabel="清空搜索" closeButtonLabel="关闭组件搜索"
+    emptyText="未找到匹配的样例。试试「Agent」「DatePicker」「失败」或「深色」。"
+    renderMatch={(value) => markMatch(value, normalizedQuery)}
+    groups={groups.map(({ label, items }) => ({
+      label,
+      items: items.map((result) => {
+        const { id, label: title, description, icon: Icon } = result;
+        const target = "entry" in result ? result : undefined;
+        return {
+          id, label: title, description, icon: <Icon />, onSelect: () => onSelect(result),
+          itemProps: {
+            "data-gallery-command-result": target && !target.state ? target.entry.canonicalId : undefined,
+            "data-gallery-command-state": target?.state,
+            "data-gallery-command-action": target ? undefined : id,
+          },
+        };
+      }),
+    }))} />;
 }

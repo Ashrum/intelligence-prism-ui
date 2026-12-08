@@ -1,5 +1,5 @@
 import {
-  Badge, Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle,
+  Badge, Button, Card, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle, NumericText,
   Popover, PopoverClose, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import { ArrowLeft, Bell, BellDot, Inbox, X } from "lucide-react";
@@ -44,7 +44,9 @@ type NoticeId = Notice["id"];
 const popupGap = 6;
 
 function NoticeTime({ notice }: { notice: Notice }) {
-  return <time dateTime={notice.dateTime} className="text-ui-meta font-normal text-muted-foreground tabular-nums">{notice.time}</time>;
+  return <time dateTime={notice.dateTime} className="text-ui-meta font-normal text-muted-foreground">
+    <NumericText tone="muted">{notice.time}</NumericText>
+  </time>;
 }
 
 function NotificationsPreview({ state }: { state: string }) {
@@ -116,7 +118,9 @@ function NotificationsPreview({ state }: { state: string }) {
             <PopoverTrigger id={triggerId} data-notice-trigger=""
               render={<Button variant="outline" size="sm" aria-label={`通知，${unreadCount} 条未读`} />}>
               <BellIcon aria-hidden="true" />通知
-              <Badge variant={unreadCount ? "info" : "secondary"} aria-hidden="true" data-notice-bell-count="">{unreadCount}</Badge>
+              <Badge variant={unreadCount ? "info" : "secondary"} aria-hidden="true" data-notice-bell-count="">
+                <NumericText className="text-current">{unreadCount}</NumericText>
+              </Badge>
             </PopoverTrigger>
             <PopoverPopup anchor={anchor} sideOffset={popupGap} align="start" collisionPadding={12}
               collisionAvoidance={{ side: "flip", align: "shift", fallbackAxisSide: "none" }}
@@ -125,7 +129,9 @@ function NotificationsPreview({ state }: { state: string }) {
               <header className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 border-b border-border pb-2">
                 <div className="min-w-0">
                   <PopoverTitle className="text-ui-action">{detail ? "通知详情" : "最近通知"}</PopoverTitle>
-                  {!detail && <p className="mt-1 text-ui-meta text-muted-foreground tabular-nums" data-notice-counts="">{countLabel}</p>}
+                  {!detail && <p className="mt-1 text-ui-meta text-muted-foreground" data-notice-counts="">
+                    <NumericText tone="muted">{unreadCount}</NumericText> 条未读 · <NumericText tone="muted">{readCount}</NumericText> 条已读
+                  </p>}
                 </div>
                 <div className="ms-auto flex items-center gap-1">
                   {!detail && unreadCount > 0 && (

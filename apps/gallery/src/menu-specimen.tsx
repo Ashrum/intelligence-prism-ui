@@ -1,9 +1,9 @@
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader,
-  AlertDialogPopup, AlertDialogTitle, Avatar, AvatarFallback, Badge, Button, Dialog,
+  AlertDialogPopup, AlertDialogTitle, Badge, Button, Dialog,
   DialogDescription, DialogHeader, DialogPanel, DialogPopup, DialogTitle, Menu, MenuCheckboxItem,
   MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger,
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, WorkbenchUserMenu,
 } from "@ole/ui";
 import { Archive, ArchiveRestore, ArrowDownUp, Check, ChevronDown, Columns3, Eye, Flag, School, UserRound } from "lucide-react";
 import { useRef, useState } from "react";
@@ -39,32 +39,22 @@ function AccountMenu() {
           <h3 className="text-ui-action font-semibold"><span role="status">{workspace.name}</span></h3>
           <p className="text-ui-meta text-muted-foreground">{account.institution}</p>
         </div>
-        <Menu onOpenChangeComplete={(menuOpen) => {
-          if (menuOpen || !requestedPanel.current) return;
-          setPanel(requestedPanel.current);
-          requestedPanel.current = null;
-          setOpen(true);
-        }}>
-          <MenuTrigger ref={menuTrigger} aria-label={menuLabel} render={<Button variant="ghost" size="icon-sm" />}>
-            <Avatar className="size-7" aria-hidden="true"><AvatarFallback>{account.initials}</AvatarFallback></Avatar>
-          </MenuTrigger>
-          <MenuPopup align="end" aria-label={menuLabel} className="w-72 max-w-[calc(100vw-2rem)]" data-visual-scope="component">
-            <div className="flex items-center gap-3 px-2 py-2">
-              <Avatar className="size-10" aria-hidden="true"><AvatarFallback>{account.initials}</AvatarFallback></Avatar>
-              <div className="grid min-w-0 gap-0.5">
-                <p className="text-ui-action font-semibold">{account.name}</p>
-                <p className="text-ui-meta text-muted-foreground">{account.institution} · {workspace.role}</p>
-              </div>
-            </div>
-            <MenuSeparator />
-            <MenuItem closeOnClick onClick={() => { requestedPanel.current = "profile"; }}>
-              <UserRound aria-hidden="true" />个人信息
-            </MenuItem>
-            <MenuItem closeOnClick onClick={() => { requestedPanel.current = "workspace"; }}>
-              <School aria-hidden="true" />切换工作空间
-            </MenuItem>
-          </MenuPopup>
-        </Menu>
+        <WorkbenchUserMenu name={account.name} fallback={account.initials} subtitle={`${account.institution} · ${workspace.role}`}
+          aria-label={menuLabel} triggerRef={menuTrigger}
+          popupProps={{ "aria-label": menuLabel, "data-visual-scope": "component" }}
+          onOpenChangeComplete={(menuOpen) => {
+            if (menuOpen || !requestedPanel.current) return;
+            setPanel(requestedPanel.current);
+            requestedPanel.current = null;
+            setOpen(true);
+          }}>
+          <MenuItem closeOnClick onClick={() => { requestedPanel.current = "profile"; }}>
+            <UserRound aria-hidden="true" />个人信息
+          </MenuItem>
+          <MenuItem closeOnClick onClick={() => { requestedPanel.current = "workspace"; }}>
+            <School aria-hidden="true" />切换工作空间
+          </MenuItem>
+        </WorkbenchUserMenu>
       </div>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup data-visual-scope="component" closeProps={{ "aria-label": "关闭对话框", ref: close }}

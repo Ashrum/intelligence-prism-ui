@@ -57,13 +57,14 @@ export function PopoverPopup({
 }): React.ReactElement {
   return (
     <PopoverPrimitive.Portal {...usePortalProps(portalProps)}>
+      {/* Apply the first measured coordinates immediately. Animate the popup within the positioner. */}
       <PopoverPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
         collisionAvoidance={collisionAvoidance}
         collisionPadding={collisionPadding}
-        className={cn("z-[var(--ole-z-index-popover)] h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none",
+        className={cn("z-[var(--ole-z-index-popover)] h-(--positioner-height) w-(--positioner-width) max-w-(--available-width)",
           positionerClassName)}
         data-slot="popover-positioner"
         side={side}

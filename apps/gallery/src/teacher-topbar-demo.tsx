@@ -1,11 +1,11 @@
 import {
-  Button, Command, CommandEmpty, CommandInput, CommandItem, CommandList, CommandPanel,
-  MenuCheckboxItem, MenuGroup, MenuGroupLabel, PopoverClose, PopoverTitle, Sheet, SheetHeader, SheetPanel,
+  Button, MenuCheckboxItem, Sheet, SheetHeader, SheetPanel,
   SheetPopup, SheetTitle, SheetTrigger, StatusDotBadge, TopBar, WorkbenchNavRail, WorkbenchNavRailItem,
-  WorkbenchNavTabs, WorkbenchNotificationMenu, WorkbenchSearchDialog, WorkbenchSearchTrigger, WorkbenchUserMenu,
+  WorkbenchCommandPalette, WorkbenchNavTabs, WorkbenchNotificationMenu, WorkbenchSearchDialog, WorkbenchSearchTrigger, WorkbenchUserMenu,
+  type WorkbenchNotificationItem,
 } from "@ole/ui";
 import {
-  BookOpen, ChartColumnBig, ChartNoAxesCombined, ChevronLeft, ChevronRight, Circle, CircleCheck, ClipboardCheck,
+  BookOpen, ChartColumnBig, ChartNoAxesCombined, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck,
   Clock3, Inbox, ListChecks, Menu, Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
@@ -14,10 +14,10 @@ import { galleryHref, galleryLocationChange } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
 
 const areas = [
-  { id: "agent", label: "Agent", icon: Sparkles },
-  { id: "grading", label: "智能批阅", icon: ClipboardCheck },
-  { id: "resources", label: "教学资源", icon: BookOpen },
-  { id: "analytics", label: "学情分析", icon: ChartNoAxesCombined },
+  { id: "agent", label: "Agent", description: "教师工作对话", icon: Sparkles },
+  { id: "grading", label: "智能批阅", description: "试卷与批阅任务", icon: ClipboardCheck },
+  { id: "resources", label: "教学资源", description: "查找课堂所需资源", icon: BookOpen },
+  { id: "analytics", label: "学情分析", description: "班级学习概览", icon: ChartNoAxesCombined },
 ] as const;
 type Area = typeof areas[number];
 
@@ -45,9 +45,11 @@ const exams = examTopics.map((title, index) => ({
 const examPageSize = 4;
 
 const notices = [
-  { title: "有答卷待复核", detail: "二次函数单元练习 · 3 份待处理" },
-  { title: "班级学情已更新", detail: "八年级 2 班 · 本周概览" },
-];
+  { id: "review", title: "有答卷待复核", description: "二次函数单元练习 · 3 份待处理",
+    badge: { label: "待复核", variant: "review-recommended" }, timestamp: { label: "09:20", dateTime: "09:20" } },
+  { id: "analytics", title: "班级学情已更新", description: "八年级 2 班 · 本周概览",
+    badge: { label: "已更新", variant: "success" }, timestamp: { label: "09:00", dateTime: "09:00" } },
+] satisfies readonly WorkbenchNotificationItem[];
 
 function areaHref(area: Area["id"], anchor = "teacher-topbar") {
   const params = new URLSearchParams(window.location.search);
@@ -185,21 +187,13 @@ function TeacherPaperList({ filter, page, onPage }: { filter: GradingStatus; pag
 }
 
 function WorkbenchSearchCommands({ onSelect }: { onSelect: (area: Area["id"]) => void }) {
-  return (
-    <Command items={areas} itemToStringValue={(item) => (item as Area).label}>
-      <CommandInput aria-label="搜索功能模块" placeholder="搜索功能模块…" />
-      <CommandPanel>
-        <CommandEmpty>未找到匹配模块。</CommandEmpty>
-        <CommandList>
-          {(area: Area) => (
-            <CommandItem key={area.id} value={area} onClick={() => onSelect(area.id)}>
-              <area.icon aria-hidden="true" />{area.label}
-            </CommandItem>
-          )}
-        </CommandList>
-      </CommandPanel>
-    </Command>
-  );
+  return <WorkbenchCommandPalette placeholder="搜索功能模块…" inputLabel="搜索功能模块"
+    emptyText="未找到匹配模块。" groups={[{
+      label: "工作台模块",
+      items: areas.map(({ id, label, description, icon: Icon }) => ({
+        id, label, description, icon: <Icon />, onSelect: () => onSelect(id),
+      })),
+    }]} />;
 }
 
 function TeacherTopbar({ active, unread, onReadAll, noticeOpen, onNoticeOpenChange, search, onSelect,
@@ -244,34 +238,13 @@ function TeacherTopbar({ active, unread, onReadAll, noticeOpen, onNoticeOpenChan
             <WorkbenchSearchTrigger ref={search.trigger} label="搜索" aria-label="搜索工作台页面" data-teacher-topbar-search="" />
             <WorkbenchNotificationMenu open={noticeOpen} onOpenChange={onNoticeOpenChange}
               state={noticeOpen ? "active" : unread ? "unread" : "idle"} aria-label={unread ? "通知，有未读" : "通知"}
-              popupProps={{ finalFocus: () => !search.open }}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <PopoverTitle>最近通知</PopoverTitle>
-                {unread && <PopoverClose render={<Button size="xs" variant="ghost" />}
-                  onClick={onReadAll}>全部标为已读</PopoverClose>}
-              </div>
-              <ul className="mt-1 divide-y divide-border">
-                {notices.map(({ title, detail }) => (
-                  <li className="flex items-start gap-2 py-2" key={title}>
-                    <Circle aria-hidden="true" data-unread={unread || undefined}
-                      size={6} fill="currentColor" stroke="none"
-                      className="mt-2 shrink-0 text-(--ole-accent-magenta-ui) not-data-unread:invisible" />
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-ui-action">
-                        {title}{unread && <span className="sr-only">，未读</span>}
-                      </p>
-                      <p className="text-ui-meta text-muted-foreground">{detail}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </WorkbenchNotificationMenu>
-            <WorkbenchUserMenu name="林老师" fallback="林" online={online} onlineLabel="在线"
+              popupProps={{ finalFocus: () => !search.open }}
+              unreadCount={unread ? notices.length : 0} readCount={unread ? 0 : notices.length}
+              onMarkAllRead={() => { onReadAll(); onNoticeOpenChange(false); }}
+              items={notices.map((notice) => ({ ...notice, unread }))} />
+            <WorkbenchUserMenu name="林老师" fallback="林" subtitle="数学教师" online={online} onlineLabel="在线"
               open={userMenuOpen} onOpenChange={onUserMenuOpenChange}>
-              <MenuGroup>
-                <MenuGroupLabel>林老师</MenuGroupLabel>
-                <MenuCheckboxItem checked={online} onCheckedChange={onOnlineChange}>显示在线状态</MenuCheckboxItem>
-              </MenuGroup>
+              <MenuCheckboxItem checked={online} onCheckedChange={onOnlineChange}>显示在线状态</MenuCheckboxItem>
             </WorkbenchUserMenu>
           </div>
         }
@@ -323,7 +296,6 @@ export function WorkbenchSearchDemo({ standalone = false }: { standalone?: boole
   function select(area: Area["id"]) {
     setActive(area);
     selectTeacherArea(area, standalone ? "workbench-search" : "teacher-topbar");
-    search.setSearchOpen(false);
   }
 
   function reset() {
@@ -363,11 +335,6 @@ export function TeacherTopbarDemo({ standalone = false }: { standalone?: boolean
     setUserMenuOpen(false);
   });
 
-  function selectArea(area: Area["id"]) {
-    selectTeacherArea(area);
-    search.setSearchOpen(false);
-  }
-
   function selectFilter(next: GradingStatus) {
     setFilter(next);
     setPaperPage(0);
@@ -389,7 +356,7 @@ export function TeacherTopbarDemo({ standalone = false }: { standalone?: boolean
     <ShowcaseFrame id="teacher-topbar" title="教师工作台顶栏" onReset={reset} onStageKeyDown={search.onStageKeyDown}>
       <WorkbenchSearchDialog open={search.open} onOpenChange={search.setSearchOpen}
         title="搜索工作台页面" description="在四个工作台模块中查找并切换。"
-        popupProps={{ finalFocus: search.trigger }} content={<WorkbenchSearchCommands onSelect={selectArea} />}>
+        popupProps={{ finalFocus: search.trigger }} content={<WorkbenchSearchCommands onSelect={selectTeacherArea} />}>
         <div className="teacher-app-frame" data-slot="teacher-app-frame">
           <TeacherTopbar active={active} unread={unread} onReadAll={() => setUnread(false)} noticeOpen={noticeOpen}
             onNoticeOpenChange={setNoticeOpen} search={search} onSelect={selectTeacherArea}
