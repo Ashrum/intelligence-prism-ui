@@ -15,7 +15,7 @@ export interface ChartLegendItem {
   id: string;
   label: string;
   color: string;
-  value?: string | number;
+  value?: string;
   dashed?: boolean;
   muted?: boolean;
 }
@@ -28,7 +28,8 @@ export interface ChartDataTableColumn {
   numeric?: boolean;
 }
 
-export type ChartDataTableRow = Readonly<Record<string, string | number | null>>;
+type ChartDataTableValue = string | number | null;
+export type ChartDataTableRow<Value extends ChartDataTableValue = ChartDataTableValue> = Record<string, Value>;
 
 export interface ChartDataTableRowAction {
   id?: string;
@@ -38,10 +39,10 @@ export interface ChartDataTableRowAction {
   onAction: () => void;
 }
 
-export interface ChartShellProps {
+export interface ChartShellProps<Value extends ChartDataTableValue = string | number> {
   title: string;
   subtitle?: string;
-  kpiValue?: string | number;
+  kpiValue?: string;
   kpiUnit?: string;
   kpiDelta?: { label: string; tone?: "positive" | "negative" | "neutral" };
   controls?: ReactNode;
@@ -55,13 +56,13 @@ export interface ChartShellProps {
   onRetry?: () => void;
   footnote?: string;
   tableColumns?: readonly ChartDataTableColumn[];
-  tableRows?: readonly ChartDataTableRow[];
-  getTableRowAction?: (row: ChartDataTableRow, index: number) => ChartDataTableRowAction | null | undefined;
+  tableRows?: readonly ChartDataTableRow<Value>[];
+  getTableRowAction?: (row: ChartDataTableRow<NoInfer<Value>>, index: number) => ChartDataTableRowAction | null | undefined;
   className?: string;
   children: ReactNode;
 }
 
-export function ChartShell({
+export function ChartShell<Value extends ChartDataTableValue = string | number>({
   title,
   subtitle,
   kpiValue,
@@ -82,7 +83,7 @@ export function ChartShell({
   getTableRowAction,
   className,
   children,
-}: ChartShellProps) {
+}: ChartShellProps<Value>) {
   const headingId = useId();
   const tableId = useId();
   const [tableOpen, setTableOpen] = useState(false);

@@ -34,13 +34,19 @@ async function open(t, id, viewport, colorScheme, hasTouch = false) {
   }
   const page = await context.newPage();
   const pageErrors = [];
+  const fontResponses = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("response", (response) => {
+    if (/Geist-Mono[^/]*\.woff2/i.test(new URL(response.url()).pathname)) {
+      fontResponses.push({ url: response.url(), status: response.status() });
+    }
+  });
   await page.addInitScript((theme) => localStorage.setItem("ole-gallery-theme", theme), colorScheme);
   await page.goto(new URL("/preview/" + id, base).href);
   const specimen = page.locator("[data-chart-" + id.replace("chart-", "").replace("kpi-strip", "kpi") + "-specimen]");
   await specimen.waitFor();
   t.after(() => assert.deepEqual(pageErrors, []));
-  return { page, specimen };
+  return { page, specimen, context, fontResponses };
 }
 
 async function readFont(locator) {
@@ -149,10 +155,116 @@ test("KPI columns follow the chart container at the same desktop viewport", asyn
   const { specimen } = await open(t, "chart-kpi-strip", { width: 1920, height: 1080 }, "light");
   const grid = specimen.locator('[data-slot="prism-spark-stat-grid"]');
   const columns = grid.locator('[data-slot="prism-spark-stat-grid-columns"]');
-  for (const [width, count] of [[960, 4], [620, 2], [390, 1]]) {
-    await grid.evaluate((element, next) => { element.style.inlineSize = next + "px"; }, width);
-    const trackCount = await columns.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
-    assert.equal(trackCount, count);
+  const setWidth = (width) => grid.evaluate((element, next) => { element.style.inlineSize = next + "px"; }, width);
+  const trackWidths = () => columns.evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.split(" ").map(Number.parseFloat).filter((width) => width > 0));
+  for (const [width, count] of [[960, 4], [800, 3], [620, 2], [390, 1]]) {
+    await setWidth(width);
+    assert.equal((await trackWidths()).length, count);
   }
-  await readFont(grid.locator('[data-slot="numeric-text"]').first());
+
+  await setWidth(960);
+  for (const count of [3, 2]) {
+    await columns.evaluate((element) => element.lastElementChild.remove());
+    const tracks = await trackWidths();
+    assert.equal(tracks.length, count);
+    assert.ok(Math.abs(tracks.reduce((sum, width) => sum + width, 0) - (960 - 12 * (count - 1))) < 1);
+  }
+  await setWidth(390);
+  const percentage = grid.locator('[data-slot="spark-stat-reading"]').nth(1);
+  await readFont(percentage.locator('[data-slot="numeric-text"]'));
+  const bounds = await percentage.evaluate((element) => {
+    const [value, unit] = [...element.children].map((child) => child.getBoundingClientRect());
+    return { valueBottom: value.bottom, unitTop: unit.top, unitLeft: unit.left, valueRight: value.right };
+  });
+  assert.ok(bounds.unitTop < bounds.valueBottom, "the percent unit stays on the value's line");
+  assert.ok(bounds.unitLeft >= bounds.valueRight, "the unit does not overlap the value");
+  assert.ok(await grid.evaluate((element) => element.scrollWidth === element.clientWidth));
 });
+
+
+async function platformFonts(context, page, selector) {
+  const client = await context.newCDPSession(page);
+  try {
+    await client.send("DOM.enable");
+    await client.send("CSS.enable");
+    const { root } = await client.send("DOM.getDocument");
+    const { nodeId } = await client.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+    assert.ok(nodeId, selector);
+    return (await client.send("CSS.getPlatformFontsForNode", { nodeId })).fonts;
+  } finally {
+    await client.detach();
+  }
+}
+
+async function centralInk(page, image) {
+  return page.evaluate(async (encoded) => {
+    const raster = new Image();
+    raster.src = "data:image/png;base64," + encoded;
+    await raster.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = raster.width;
+    canvas.height = raster.height;
+    const context = canvas.getContext("2d");
+    context.drawImage(raster, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const background = data.slice(0, 3);
+    const ink = [];
+    for (let offset = 0; offset < data.length; offset += 4) {
+      const difference = Math.abs(data[offset] - background[0]) + Math.abs(data[offset + 1] - background[1]) +
+        Math.abs(data[offset + 2] - background[2]);
+      if (difference < 180) continue;
+      const pixel = offset / 4;
+      ink.push([pixel % canvas.width, Math.floor(pixel / canvas.width)]);
+    }
+    const xs = ink.map(([x]) => x);
+    const ys = ink.map(([, y]) => y);
+    const xCenter = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const yCenter = (Math.min(...ys) + Math.max(...ys)) / 2;
+    return ink.filter(([x, y]) => Math.abs(x - xCenter) <= 5 && Math.abs(y - yCenter) <= 5).length;
+  }, image.toString("base64"));
+}
+
+for (const theme of ["light", "dark"]) {
+  test("Geist Mono is downloaded, used and rasterizes a slashed zero in " + theme, async (t) => {
+    const { page, specimen, context, fontResponses } = await open(t, "chart-trend", { width: 1440, height: 900 }, theme);
+    await page.evaluate(async () => { await document.fonts.ready; });
+    assert.ok(fontResponses.some(({ status }) => status === 200), "Geist Mono font asset was served");
+    assert.ok(await page.evaluate(() => document.fonts.check('24px "Geist Mono"', "0")));
+    const text = specimen.locator('[data-slot="prism-area-line-chart"] svg text').first();
+    const numeric = specimen.locator('[data-slot="numeric-text"]').first();
+    await readFont(text);
+    await readFont(numeric);
+    for (const [locator, id] of [[text, "chart-svg-font-proof"], [numeric, "chart-html-font-proof"]]) {
+      await locator.evaluate((element, marker) => { element.id = marker; }, id);
+      const fonts = await platformFonts(context, page, "#" + id);
+      assert.ok(fonts.some((font) => font.isCustomFont && /Geist.*Mono/i.test(font.familyName) && font.glyphCount > 0), JSON.stringify(fonts));
+    }
+
+    await numeric.evaluate((element) => {
+      const computed = getComputedStyle(element);
+      const probe = document.createElement("span");
+      probe.id = "chart-zero-raster-proof";
+      probe.textContent = "0";
+      Object.assign(probe.style, {
+        position: "fixed", top: "100px", left: "100px", zIndex: "9999", display: "grid", placeItems: "center",
+        width: "96px", height: "96px", fontFamily: computed.fontFamily, fontFeatureSettings: computed.fontFeatureSettings,
+        fontVariantNumeric: computed.fontVariantNumeric, fontSize: "48px", lineHeight: "1",
+        color: "var(--ole-text-primary)", background: "var(--ole-surface-layer-1)",
+      });
+      element.closest('[data-ole-context]')?.appendChild(probe);
+      if (!probe.isConnected) document.body.appendChild(probe);
+    });
+    const probe = page.locator("#chart-zero-raster-proof");
+    const slashed = await probe.screenshot({ scale: "css" });
+    await probe.evaluate((element) => {
+      element.style.fontVariantNumeric = "tabular-nums";
+      element.style.fontFeatureSettings = '"tnum" 1, "ss09" 1';
+    });
+    const plain = await probe.screenshot({ scale: "css" });
+    assert.notDeepEqual(slashed, plain);
+    const [slashInk, plainInk] = await Promise.all([centralInk(page, slashed), centralInk(page, plain)]);
+    assert.ok(slashInk > plainInk + 10, "slash adds center ink: " + slashInk + " vs " + plainInk);
+    t.diagnostic(theme + " Geist Mono delivered and used for SVG and HTML; zero center ink " + slashInk + " vs " + plainInk);
+  });
+}

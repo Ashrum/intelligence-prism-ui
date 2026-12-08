@@ -2,7 +2,7 @@ import { ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import { ChartShell, PrismDumbbellChart, type ChartShellStatus, type DumbbellRow } from "@ole/ui/charts";
 import { useState } from "react";
 
-const rows: readonly DumbbellRow[] = [
+const rows: readonly DumbbellRow<number | null>[] = [
   { id: "d1", label: "公式法求解", before: 57.6, after: 78.4 },
   { id: "d2", label: "因式分解法", before: 52.0, after: 71.2 },
   { id: "d3", label: "二次函数与方程", before: 63.9, after: 79.5 },

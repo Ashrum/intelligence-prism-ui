@@ -6,10 +6,10 @@ import { NumericText } from "../typography.js";
 
 export type HeatmapScaleMode = "mastery" | "diverging";
 
-export interface HeatmapCell {
+export interface HeatmapCell<Reading extends number | null = number> {
   rowId: string;
   colId: string;
-  value: number | null;
+  value: Reading;
   note?: string;
   sampleLabel?: string;
   denominator?: number;
@@ -30,15 +30,15 @@ export interface HeatmapThresholds {
   diverging?: readonly [number, number];
 }
 
-export interface PrismMasteryHeatmapProps {
+export interface PrismMasteryHeatmapProps<Reading extends number | null = number> {
   rows: readonly HeatmapAxisItem[];
   columns: readonly HeatmapAxisItem[];
-  cells: readonly HeatmapCell[];
+  cells: readonly HeatmapCell<Reading>[];
   mode?: HeatmapScaleMode;
   thresholds?: HeatmapThresholds;
   unit?: string;
   selectedCell?: { rowId: string; colId: string } | null;
-  onSelectCell?: (cell: HeatmapCell) => void;
+  onSelectCell?: (cell: HeatmapCell<NoInfer<Reading>>) => void;
   valueFormatter?: (value: number) => string;
   ariaLabel?: string;
   className?: string;
@@ -88,7 +88,7 @@ function cellKey(rowId: string, colId: string) {
 
 type HeatmapPosition = { rowId: string; colId: string };
 
-export function PrismMasteryHeatmap({
+export function PrismMasteryHeatmap<Reading extends number | null = number>({
   rows,
   columns,
   cells,
@@ -100,7 +100,7 @@ export function PrismMasteryHeatmap({
   valueFormatter = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1)),
   ariaLabel = "诊断热力矩阵",
   className,
-}: PrismMasteryHeatmapProps) {
+}: PrismMasteryHeatmapProps<Reading>) {
   const [hovered, setHovered] = useState<HeatmapPosition | null>(null);
   const [cursor, setCursor] = useState<HeatmapPosition | null>(null);
   const [focused, setFocused] = useState<HeatmapPosition | null>(null);

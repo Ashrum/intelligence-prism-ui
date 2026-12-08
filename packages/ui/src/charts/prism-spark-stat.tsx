@@ -83,6 +83,7 @@ export function PrismSparkStat({
   const linePath = variant === "area" ? buildMonotonePath(points) : "";
   const areaPath = variant === "area" ? buildAreaPath(linePath, points, height - 1) : "";
   const hovered = activeIndex !== null ? data[activeIndex] : null;
+  const detail = hovered?.label ?? meta;
   const activePoint = activeIndex !== null ? points[activeIndex] : points[points.length - 1];
 
   const deltaVariant =
@@ -109,16 +110,18 @@ export function PrismSparkStat({
         )}
       </div>
 
-      <div className="flex items-baseline justify-between gap-2">
-        <div className="flex items-baseline gap-1 tabular-nums">
+      <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+        <div data-slot="spark-stat-reading" className="inline-flex max-w-full shrink-0 items-baseline gap-1 whitespace-nowrap">
           <NumericText className="text-2xl leading-none font-semibold tracking-tight">
             {hovered ? valueFormatter(hovered.value) : value}
           </NumericText>
-          {unit && <span className="text-ui-meta text-muted-foreground">{unit}</span>}
+          {unit && <span className="shrink-0 text-ui-meta text-muted-foreground">{unit}</span>}
         </div>
-        <span className="truncate text-ui-meta text-muted-foreground tabular-nums">
-          {hovered ? hovered.label : meta ?? ""}
-        </span>
+        {detail && (
+          <span title={detail} className="min-w-0 flex-[1_1_7rem] truncate text-right text-ui-meta text-muted-foreground">
+            {/[0-9]/.test(detail) ? <NumericText className="inline text-inherit">{detail}</NumericText> : detail}
+          </span>
+        )}
       </div>
 
       {data.length > 0 && (
@@ -226,7 +229,10 @@ export function PrismSparkStatGrid({ children, className }: { children: ReactNod
       data-slot="prism-spark-stat-grid"
       className={cn("@container min-w-0", className)}
     >
-      <div data-slot="prism-spark-stat-grid-columns" className="grid min-w-0 grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[56rem]:grid-cols-4">
+      <div
+        data-slot="prism-spark-stat-grid-columns"
+        className="grid min-w-0 grid-cols-1 gap-3 @min-[30rem]:grid-cols-[repeat(auto-fit,minmax(max(14rem,calc((100%_-_2.25rem)/4)),1fr))]"
+      >
         {children}
       </div>
     </div>

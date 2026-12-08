@@ -3,15 +3,15 @@
 import { cn } from "../cn.js";
 import { NumericText } from "../typography.js";
 
-export interface DumbbellRow {
+export interface DumbbellRow<Reading extends number | null = number> {
   id: string;
   label: string;
-  before: number | null;
-  after: number | null;
+  before: Reading;
+  after: Reading;
 }
 
-export interface PrismDumbbellChartProps {
-  rows: readonly DumbbellRow[];
+export interface PrismDumbbellChartProps<Reading extends number | null = number> {
+  rows: readonly DumbbellRow<Reading>[];
   beforeLabel?: string;
   afterLabel?: string;
   domain?: readonly [number, number];
@@ -25,7 +25,7 @@ function present(value: number | null): value is number {
   return value !== null && Number.isFinite(value);
 }
 
-export function PrismDumbbellChart({
+export function PrismDumbbellChart<Reading extends number | null = number>({
   rows,
   beforeLabel = "讲评前",
   afterLabel = "补练后",
@@ -34,7 +34,7 @@ export function PrismDumbbellChart({
   unit = "%",
   ariaLabel = "前后测哑铃变化图",
   className,
-}: PrismDumbbellChartProps) {
+}: PrismDumbbellChartProps<Reading>) {
   const [minVal, maxVal] = domain;
   const span = maxVal - minVal || 1;
   const pct = (value: number) => Math.min(100, Math.max(0, ((value - minVal) / span) * 100));

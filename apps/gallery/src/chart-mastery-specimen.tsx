@@ -56,7 +56,7 @@ export default function ChartMasterySpecimen({ state = "mastery" }: { state?: st
 
   const status: ChartShellStatus = state === "loading" ? "loading" : "ready";
 
-  const cells: HeatmapCell[] = classes.flatMap((cls) =>
+  const cells: HeatmapCell<number | null>[] = classes.flatMap((cls) =>
     assets.map((asset) => {
       const raw = masteryMatrix[cls.id]?.[asset.id];
       const value = raw === undefined ? null : mode === "diverging" ? Number((raw - gradeMeanByAsset[asset.id]!).toFixed(1)) : raw;

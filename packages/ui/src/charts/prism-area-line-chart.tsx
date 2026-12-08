@@ -12,10 +12,10 @@ export interface AreaLineCategory {
   comparable?: boolean;
 }
 
-export interface AreaLineSeries {
+export interface AreaLineSeries<Reading extends number | null = number> {
   id: string;
   label: string;
-  values: readonly (number | null)[];
+  values: readonly Reading[];
   color?: string;
   area?: boolean;
   dashed?: boolean;
@@ -27,9 +27,12 @@ export interface ChartReferenceLine {
   color?: string;
 }
 
-export interface PrismAreaLineChartProps {
-  categories: readonly (string | AreaLineCategory)[];
-  series: readonly AreaLineSeries[];
+export interface PrismAreaLineChartProps<
+  Category extends string | AreaLineCategory = string,
+  Reading extends number | null = number,
+> {
+  categories: readonly Category[];
+  series: readonly AreaLineSeries<Reading>[];
   hiddenSeriesIds?: ReadonlySet<string>;
   referenceLine?: ChartReferenceLine;
   /** Controlled committed selection. Supply category objects for stable assessment IDs. */
@@ -64,7 +67,10 @@ function comparisonSegments(points: readonly (ChartPoint | null)[], categories: 
   return segments;
 }
 
-export function PrismAreaLineChart({
+export function PrismAreaLineChart<
+  Category extends string | AreaLineCategory = string,
+  Reading extends number | null = number,
+>({
   categories,
   series,
   hiddenSeriesIds,
@@ -78,7 +84,7 @@ export function PrismAreaLineChart({
   valueFormatter = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1)),
   ariaLabel = "趋势折线图",
   className,
-}: PrismAreaLineChartProps) {
+}: PrismAreaLineChartProps<Category, Reading>) {
   const uid = useId().replace(/:/g, "");
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(640);
@@ -97,13 +103,17 @@ export function PrismAreaLineChart({
     return () => observer.disconnect();
   }, []);
 
-  const items = categories.map((item, index) =>
+  const categoryInput: readonly (string | AreaLineCategory)[] = categories;
+  const items = categoryInput.map((item, index) =>
     typeof item === "string" ? { id: "legacy:" + index, label: item } : item);
   const visibleSeries = series
     .map((item, index) => ({ ...item, resolvedColor: seriesColor(index, item.color) }))
     .filter((item) => !hiddenSeriesIds?.has(item.id));
   const reference = referenceLine && isReading(referenceLine.value) ? referenceLine : undefined;
-  const allValues = visibleSeries.flatMap((item) => item.values.slice(0, items.length).filter(isReading));
+  const allValues = visibleSeries.flatMap((item) => {
+    const readings: readonly (number | null)[] = item.values;
+    return readings.slice(0, items.length).filter(isReading);
+  });
   if (reference) allValues.push(reference.value);
   const minVal = allValues.length ? Math.min(...allValues) : 0;
   const maxVal = allValues.length ? Math.max(...allValues) : 100;

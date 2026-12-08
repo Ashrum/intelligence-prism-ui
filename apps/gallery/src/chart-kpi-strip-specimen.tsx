@@ -24,7 +24,7 @@ const kpiCards = [
     value: "84.2",
     unit: "%",
     delta: { label: "+6.5%", tone: "positive" as const },
-    meta: "32 / 38 项次",
+    meta: "32 / 38 项次 · 覆盖六次可比测评 · 按测评实际分母核对",
     variant: "bar" as const,
     seriesIndex: 1,
     valueFormatter: (v: number) => v.toFixed(1),
