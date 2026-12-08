@@ -1,6 +1,6 @@
 import {
-  Accordion, AccordionItem, AccordionPanel, AccordionTrigger, Badge, Button, Collapsible, CollapsiblePanel,
-  CollapsibleTrigger, Field, FieldError, FieldLabel, Textarea,
+  Badge, Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Field, FieldError, FieldLabel,
+  GradingProcessStepsTable, NumericText, RubricPointItem, RubricScoreSummary, Textarea,
 } from "@ole/ui";
 import { Check } from "@ole/ui/icons";
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
@@ -178,40 +178,23 @@ function ReviewWorkspace({ subject, session }: { subject: AnswerReviewSubject; s
         </section>
 
         <form noValidate onSubmit={save} className="rubric-review__inspector" aria-labelledby={inspectorHeading}>
-          <h2 id={inspectorHeading} className="text-ui-title" ref={inspectorRef} tabIndex={-1}>评分点</h2>
-          <div className="rubric-review__summary tabular-nums" aria-live="polite" aria-atomic="true">
-            <dl>
-              <div><dt>原总分 · AI 建议</dt><dd>{suggestedScore} <span>/ {maximumScore} 分</span></dd></div>
-              <div><dt>{activeReceipt ? "已保存总分" : "拟给总分"}</dt>
-                <dd>{activeReceipt?.score ?? hypotheticalScore ?? "—"} <span>/ {maximumScore} 分</span></dd></div>
-            </dl>
-            {invalidPoint ? <p>请核对「{invalidPoint.label}」的分值。</p>
-              : changedPoints.length > 0 && <ul aria-label="影响总分的评分点">
-                {changedPoints.map(({ id, label, before, after }) => (
-                  <li key={id}>{label} <span>{before} → {after} 分</span></li>
-                ))}
-              </ul>}
-          </div>
-
-          <Accordion value={selected ? [selected] : []} onValueChange={([id]) => session.update(subject, { ...read(), selected: id })}>
+          <RubricScoreSummary title="评分点" headingId={inspectorHeading} headingRef={inspectorRef}
+            suggestedLabel="原总分" suggestedScore={suggestedScore} suggestionBadge={{ label: "AI 建议", variant: "info" }}
+            totalLabel={activeReceipt ? "已保存总分" : "拟给总分"} totalScore={activeReceipt?.score ?? hypotheticalScore ?? null}
+            maxScore={maximumScore} changes={changedPoints}
+            notice={invalidPoint ? <p>请核对「{invalidPoint.label}」的分值。</p> : undefined}
+            value={selected ? [selected] : []} onValueChange={([id]) => session.update(subject, { ...read(), selected: id })}>
             {scores.map((point) => (
-              <AccordionItem key={point.id} value={point.id} className="border-border">
-                <AccordionTrigger type="button" className="min-w-0 py-2.5">
-                  <span className="rubric-review__point-row">
-                    <span>{point.label}</span>
-                    <span className="tabular-nums">{activeReceipt?.points?.[point.id] ?? point.value ?? "—"} / {point.maximum} 分</span>
-                  </span>
-                </AccordionTrigger>
-                <AccordionPanel className="rubric-review__point-detail">
-                  <p><strong>评分依据</strong> {renderText(point.basis)}</p>
-                  <p className="tabular-nums">AI 建议 {point.suggested} / {point.maximum} 分</p>
-                  {!activeReceipt && <ReviewScoreField label={`${point.label} · 拟给分`} inputRef={selected === point.id ? scoreRef : undefined}
-                    value={point.raw} maximumScore={point.maximum} step={pointStep}
-                    error={validate ? point.error : undefined} onChange={(raw) => changeScore(point.id, raw)} />}
-                </AccordionPanel>
-              </AccordionItem>
+              <RubricPointItem key={point.id} value={point.id} label={point.label}
+                score={activeReceipt?.points?.[point.id] ?? point.value ?? null}
+                suggestedLabel="AI 建议" suggestedScore={point.suggested} maxScore={point.maximum}
+                basis={renderText(point.basis)}
+                scoreEditor={!activeReceipt && <ReviewScoreField label={`${point.label} · 拟给分`}
+                  inputRef={selected === point.id ? scoreRef : undefined}
+                  value={point.raw} maximumScore={point.maximum} step={pointStep}
+                  error={validate ? point.error : undefined} onChange={(raw) => changeScore(point.id, raw)} />} />
             ))}
-          </Accordion>
+          </RubricScoreSummary>
 
           {draft && <div className="rubric-review__draft">
             <Field invalid={validate && !reason}>
@@ -243,25 +226,32 @@ function ReviewWorkspace({ subject, session }: { subject: AnswerReviewSubject; s
             <Collapsible>
               <CollapsibleTrigger render={<Button type="button" size="sm" variant="link" className="px-0" />}>改判历史</CollapsibleTrigger>
               <CollapsiblePanel>
-                <ol reversed className="rubric-review__history">
-                  {[...history].reverse().map((entry) => (
-                    <li key={entry.id} className="wrap-anywhere">
-                      <p className="tabular-nums font-medium">{entry.kind === "saved" ? "改判记录" : "撤回记录"} {entry.id} · {entry.object.label} · {entry.object.version}</p>
-                      <p>{entry.actor} · <time dateTime={entry.recordedAt}>{gradingTime.format(new Date(entry.recordedAt))}</time></p>
-                      {entry.kind === "saved"
-                        ? <>
-                          <p className="tabular-nums">{entry.originalScore} → {entry.score} 分</p>
-                          {points.map(({ id, label, suggested }) => {
-                            const awarded = entry.points?.[id];
-                            return awarded !== undefined && awarded !== suggested
-                              ? <p key={id} className="tabular-nums">{label} {suggested} → {awarded} 分</p> : null;
-                          })}
-                          <p>{entry.reason}</p>
-                        </>
-                        : <p className="tabular-nums">恢复至 {entry.score} 分 · 原改判记录 {entry.previousId}</p>}
-                    </li>
-                  ))}
-                </ol>
+                <GradingProcessStepsTable label="改判历史" steps={[...history].reverse().map((entry) => ({
+                  id: String(entry.id),
+                  stage: entry.kind === "saved" ? "改判记录" : "撤回记录",
+                  time: { dateTime: entry.recordedAt, label: gradingTime.format(new Date(entry.recordedAt)) },
+                  version: entry.object.version,
+                  facts: [
+                    { label: "编号", kind: "code", value: String(entry.id) },
+                    { label: "对象", value: entry.object.label },
+                    { label: "核验人", value: entry.actor },
+                    { label: entry.kind === "saved" ? "分值变化" : "恢复至", kind: "number", unit: "分",
+                      value: entry.kind === "saved" ? `${entry.originalScore} → ${entry.score}` : entry.score },
+                    ...(entry.kind === "withdrawn"
+                      ? [{ label: "原改判记录", kind: "code" as const, value: String(entry.previousId) }]
+                      : []),
+                  ],
+                  detail: entry.kind === "saved" ? (
+                    <div className="grid gap-1">
+                      {points.map(({ id, label, suggested }) => {
+                        const awarded = entry.points?.[id];
+                        return awarded !== undefined && awarded !== suggested
+                          ? <p key={id}>{label} <NumericText unit="分">{suggested} → {awarded}</NumericText></p> : null;
+                      })}
+                      <p>{entry.reason}</p>
+                    </div>
+                  ) : undefined,
+                }))} />
               </CollapsiblePanel>
             </Collapsible>
           </div>}

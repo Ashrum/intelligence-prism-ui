@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { Fragment, useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Progress, ProgressTrack } from "../coss/progress.js";
+import { NumericText } from "../typography.js";
 import { OpticalBatchTrack, type ScanBatchStageId, type ScanBatchStageSnapshot } from "./scan-batch-optical-track.js";
 
 export type ScanBatchScanMode = "idle" | "running" | "paused" | "finished";
@@ -106,10 +107,12 @@ function stageReadout(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, rece
       value: complete + issues,
       eligible: total,
       details: [
-        `第 ${snapshot.batch} 批`, `${snapshot.pages} 页`,
-        active > 0 && `${snapshot.flowPaused || snapshot.scanMode === "paused" ? "暂停" : "扫描中"} ${active} 份`, queued > 0 && `待收 ${queued} 份`,
-        issues > 0 && `${issues} 份缺背面`,
-        estimated && `预计约 ${Math.ceil(receiptEstimateSeconds)} 秒`,
+        <>第 <NumericText tone="muted">{snapshot.batch}</NumericText> 批</>,
+        <><NumericText tone="muted">{snapshot.pages}</NumericText> 页</>,
+        active > 0 && <>{snapshot.flowPaused || snapshot.scanMode === "paused" ? "暂停" : "扫描中"} <NumericText tone="muted">{active}</NumericText> 份</>,
+        queued > 0 && <>待收 <NumericText tone="muted">{queued}</NumericText> 份</>,
+        issues > 0 && <><NumericText tone="muted">{issues}</NumericText> 份缺背面</>,
+        estimated && <>预计约 <NumericText tone="muted">{Math.ceil(receiptEstimateSeconds)}</NumericText> 秒</>,
       ],
       upstream: undefined,
     };
@@ -119,10 +122,12 @@ function stageReadout(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, rece
       value: complete + issues,
       eligible: Math.max(0, total - blocked - waiting),
       details: [
-        active > 0 && `${snapshot.flowPaused ? "暂停" : "解析中"} ${active} 份`, queued > 0 && `待解析 ${queued} 份`,
-        issues > 0 && `${issues} 份识别待核对`, waiting > 0 && `${waiting} 份待收齐`,
+        active > 0 && <>{snapshot.flowPaused ? "暂停" : "解析中"} <NumericText tone="muted">{active}</NumericText> 份</>,
+        queued > 0 && <>待解析 <NumericText tone="muted">{queued}</NumericText> 份</>,
+        issues > 0 && <><NumericText tone="muted">{issues}</NumericText> 份识别待核对</>,
+        waiting > 0 && <><NumericText tone="muted">{waiting}</NumericText> 份待收齐</>,
       ],
-      upstream: blocked > 0 ? `${blocked} 份待补页` : undefined,
+      upstream: blocked > 0 ? <><NumericText className="text-inherit">{blocked}</NumericText> 份待补页</> : undefined,
     };
   }
 
@@ -130,10 +135,11 @@ function stageReadout(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, rece
     value: complete,
     eligible: Math.max(0, total - blocked - waiting),
     details: [
-      active > 0 && `${snapshot.flowPaused ? "暂停" : "批阅中"} ${active} 份`, queued > 0 && `待批 ${queued} 份`,
-      waiting > 0 && `${waiting} 份待上游处理`,
+      active > 0 && <>{snapshot.flowPaused ? "暂停" : "批阅中"} <NumericText tone="muted">{active}</NumericText> 份</>,
+      queued > 0 && <>待批 <NumericText tone="muted">{queued}</NumericText> 份</>,
+      waiting > 0 && <><NumericText tone="muted">{waiting}</NumericText> 份待上游处理</>,
     ],
-    upstream: blocked > 0 ? `${blocked} 份待上游核对` : undefined,
+    upstream: blocked > 0 ? <><NumericText className="text-inherit">{blocked}</NumericText> 份待上游核对</> : undefined,
   };
 }
 
@@ -160,7 +166,7 @@ export function ScanTaskDeck({
       <div className="scan-task-deck-axis" aria-hidden="true">
         <span>处理阶段</span>
         <div className="scan-task-deck-scale">
-          {[0, 25, 50, 75, 100].map(value => <span key={value}>{value}%</span>)}
+          {[0, 25, 50, 75, 100].map(value => <NumericText key={value} tone="muted">{value}%</NumericText>)}
         </div>
         <span>批次占比（约）</span>
       </div>
@@ -178,9 +184,12 @@ export function ScanTaskDeck({
         const value = eligible > 0 ? Math.min(eligible, Math.max(0, measured)) : null;
         const max = eligible || undefined;
         const defaultCount = value === null ? labels.waiting : `${labels.count} ${value}/${eligible} 份`;
+        const shownDetails = details.filter(Boolean);
         const {
-          count = defaultCount,
-          detail = details.filter(Boolean).join(" · ") || undefined,
+          count = value === null ? labels.waiting : <>{labels.count} <NumericText>{value}/{eligible}</NumericText> 份</>,
+          detail = shownDetails.length > 0 ? shownDetails.map((part, index) => (
+            <Fragment key={index}>{index > 0 && " · "}{part}</Fragment>
+          )) : undefined,
           upstream = defaultUpstream,
           statusLabel = status.label,
           statusVariant = status.variant,

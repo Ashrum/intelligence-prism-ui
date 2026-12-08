@@ -128,9 +128,9 @@ export interface NumericTextProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
   children: ReactNode;
   /** Optional trailing unit (e.g. "%", "分", "人"). */
   unit?: string;
-  /** Use Geist Mono instead of Geist Sans tabular numerals. */
+  /** Use Geist Mono. Geist Sans is used when both mono and slashedZero are false. */
   mono?: boolean;
-  /** Force slashed zero (`0` with diagonal slash) for high-precision digits. */
+  /** Use slashed zero. Geist Mono draws it by default and uses OpenType `ss09` for plain zero. */
   slashedZero?: boolean;
   /** Semantic color tone for scores and deltas. */
   tone?: NumericTextTone;
@@ -147,29 +147,34 @@ const numericToneClasses: Record<NumericTextTone, string> = {
 /**
  * Tabular numeric display (`tabular-nums`) for scores, counts, countdowns,
  * and aligned table columns. Prevents horizontal jitter during live updates.
+ * The bundled Geist Mono has tabular digits and a default slashed zero. Its `ss09`
+ * alternate selects plain zero. Geist Sans uses `tnum` for a plain tabular zero.
+ * Neither bundle exposes `zero`, and Geist Sans's `ss09` slash does not combine
+ * with `tnum`. A slashed-zero request therefore uses Geist Mono in either mode.
  */
 export function NumericText({
   children,
   unit,
-  mono = false,
-  slashedZero = false,
+  mono = true,
+  slashedZero = true,
   tone = "default",
   className,
   style,
   ...props
 }: NumericTextProps) {
+  const useMono = mono || slashedZero;
   const numericStyle: CSSProperties = slashedZero
-    ? { fontVariantNumeric: "tabular-nums slashed-zero", fontFeatureSettings: '"tnum" 1, "zero" 1' }
-    : { fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum" 1' };
+    ? slashedZeroStyle
+    : { fontVariantNumeric: "tabular-nums", fontFeatureSettings: mono ? '"tnum" 1, "ss09" 1' : '"tnum" 1' };
 
   return (
     <span
       data-slot="numeric-text"
-      data-mono={mono ? "true" : undefined}
+      data-mono={useMono ? "true" : undefined}
       data-slashed-zero={slashedZero ? "true" : undefined}
       className={cn(
         "inline-flex items-baseline",
-        mono ? "font-mono" : "font-sans",
+        useMono ? "font-mono" : "font-sans",
         slashedZero ? "ole-slashed-zero" : "ole-tabular-nums",
         numericToneClasses[tone],
         className,

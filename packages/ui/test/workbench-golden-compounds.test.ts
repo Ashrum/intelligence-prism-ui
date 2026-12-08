@@ -181,7 +181,7 @@ test("grading data primitives expose status text and share the meter's clamped a
   assert.match(meter, /aria-valuenow="100"/);
   assert.match(meter, /aria-valuetext="100\.0% \(target 80\.0%\)"/);
   assert.match(meter, /data-slot="score-rate-meter-target"/);
-  assert.match(meter, /data-slot="numeric-text"[^>]*><span>100\.0%<\/span>/);
+  assert.match(meter, /data-slot="numeric-text" data-mono="true" data-slashed-zero="true"[^>]*><span>100\.0%<\/span>/);
 
   const untargeted = renderToStaticMarkup(h(ScoreRateMeter, { label: "Pass rate", value: 0, "aria-valuetext": "No passes" }));
   assert.match(untargeted, /aria-valuetext="No passes"/);

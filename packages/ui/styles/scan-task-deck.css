@@ -73,6 +73,8 @@
   background: var(--ole-surface-layer-2);
   color: var(--ole-text-muted);
   font-size: var(--ole-typography-scale-metadata-font-size);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }
 
 .scan-task-deck-axis > :last-child { text-align: end; }
@@ -84,9 +86,9 @@
   font: .6875rem / 1 var(--ole-typography-font-family-mono);
 }
 
-.scan-task-deck-scale span { inline-size: 0; display: flex; justify-content: center; }
-.scan-task-deck-scale span:first-child { justify-content: start; }
-.scan-task-deck-scale span:last-child { justify-content: end; }
+.scan-task-deck-scale > span { inline-size: 0; display: flex; justify-content: center; }
+.scan-task-deck-scale > span:first-child { justify-content: start; }
+.scan-task-deck-scale > span:last-child { justify-content: end; }
 
 .scan-task-deck-row {
   row-gap: var(--ole-spacing-6);
@@ -130,7 +132,8 @@
 .scan-task-deck-readout {
   grid-area: 1 / 2;
   gap: var(--ole-spacing-6);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }
 
 .scan-task-deck-readout > strong {

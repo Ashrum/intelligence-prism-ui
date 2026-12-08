@@ -147,7 +147,9 @@ test("the paper ruler frames the sheet only and puts both scales outside its rou
   assert.match(left, /inset: 0 100% 0 auto;/);
   const rails = block(ruler, ".prism-paper-top, .prism-paper-left");
   assert.match(rails, /display: none;/);
-  assert.match(rails, /font: 9px\/1 ui-monospace/);
+  assert.match(rails, /font: 9px\/1 var\(--ole-typography-font-family-mono\)/);
+  assert.match(rails, /font-variant-numeric: tabular-nums slashed-zero/);
+  assert.match(rails, /font-feature-settings: "tnum" 1, "zero" 1/);
   assert.doesNotMatch([rails, top, left].join(" "), /border(?:-[\w-]+)?:|background(?:-color)?:/);
 });
 

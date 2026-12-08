@@ -550,7 +550,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "AppShell", "Badge", "BasketTrigger", "Button", "Card", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger",
       "Drawer", "DrawerChannelHost", "DrawerClose", "DrawerDescription", "DrawerFooter", "DrawerHeader", "DrawerPanel",
       "DrawerPopup", "DrawerTitle", "DrawerTrigger", "Field", "FieldLabel", "FilterChipShell", "FilterSummaryList", "Input",
-      "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab",
+      "GradingQueueList", "NumericText", "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab",
     ],
   },
   "split": {
@@ -583,7 +583,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: [
       "Accordion", "AccordionItem", "AccordionPanel", "AccordionTrigger", "AppShell", "Badge", "Button", "Checkbox",
       "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "DrawerChannelHost", "Field", "FieldDescription",
-      "FieldError", "FieldLabel", "Input", "LayoutSplit", "LeaveConfirmDialog", "LeaveGuardProvider", "Textarea", "useLeaveGuard",
+      "CodeId", "FieldError", "FieldLabel", "GradingProcessStepsTable", "Input", "LayoutSplit", "LeaveConfirmDialog", "LeaveGuardProvider",
+      "NumericText", "RubricPointItem", "RubricScoreSummary", "Textarea", "useLeaveGuard",
     ],
   },
   "fixture-overlays": {

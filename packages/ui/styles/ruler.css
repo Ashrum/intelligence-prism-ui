@@ -31,7 +31,8 @@
   pointer-events: none;
   color: var(--ole-ruler-label);
   font: 10px/1 var(--ole-typography-font-family-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }
 
 :where(.prism-ruler-origin, .prism-ruler-top, .prism-ruler-left) {
@@ -140,6 +141,8 @@
   background: var(--ole-ruler-track-bg);
   color: var(--ole-ruler-label);
   font: 12px/1.5 var(--ole-typography-font-family-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }
 
 /* The inset host is measured before its one-pixel frame or tracks consume space.
@@ -231,7 +234,9 @@
   box-sizing: border-box;
   pointer-events: none;
   color: var(--ole-ruler-label);
-  font: 9px/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font: 9px/1 var(--ole-typography-font-family-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
   font-synthesis: none;
 }
 
@@ -390,7 +395,8 @@
   background-color: transparent;
   color: var(--ole-ruler-label);
   font: var(--ole-typography-scale-metadata-font-size) / 1 var(--ole-typography-font-family-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }
 
 .ole-ruler-sheet .ole-ruler-sheet-corner {
@@ -471,4 +477,6 @@
   background: var(--ole-feedback-info-subtle-bg);
   color: var(--ole-feedback-info-subtle-fg);
   font: var(--ole-typography-scale-metadata-font-size) / 1 var(--ole-typography-font-family-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
 }

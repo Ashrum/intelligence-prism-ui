@@ -27,3 +27,8 @@
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
+
+/* Geist Mono uses its plain-zero alternate for tabular digits without a slash. */
+.ole-tabular-nums.font-mono {
+  font-feature-settings: "tnum" 1, "ss09" 1;
+}

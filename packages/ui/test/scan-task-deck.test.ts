@@ -35,7 +35,9 @@ test("ScanTaskDeck renders three optical tracks, the percentage axis, and access
   assert.ok(heading);
   assert.ok(markup.includes(`aria-labelledby="${heading}"`));
   assert.match(markup, /data-monitor-state="flowing"/);
-  assert.match(markup, /class="scan-task-deck-scale"><span>0%<\/span><span>25%<\/span><span>50%<\/span><span>75%<\/span><span>100%<\/span>/);
+  const scale = markup.split('class="scan-task-deck-scale">')[1]!.split('</div>')[0]!;
+  assert.deepEqual(Array.from(scale.matchAll(/data-slashed-zero="true"[^>]*><span>(\d+)%<\/span>/g), match => match[1]),
+    ["0", "25", "50", "75", "100"]);
   assert.deepEqual(Array.from(markup.matchAll(/data-monitor-stage="([^"]+)"/g), match => match[1]), ["receipt", "parse", "grading"]);
   assert.deepEqual(Array.from(
     markup.matchAll(/class="scan-task-deck-track" data-monitor-flow="([^"]+)"[^>]*aria-hidden="true"><canvas>/g),
@@ -50,7 +52,29 @@ test("ScanTaskDeck renders three optical tracks, the percentage axis, and access
   assert.match(bars[0]!, /aria-valuemax="12"/);
   assert.match(bars[1]!, /aria-valuemax="7"/);
   assert.match(bars[2]!, /aria-valuemax="4"/);
-  assert.match(markup, /预计约 2 秒/);
+  assert.match(markup.replace(/<[^>]+>/g, ""), /预计约 2 秒/);
+});
+
+test("ScanTaskDeck applies slashed zero to the built-in detail and upstream digits", () => {
+  const markup = renderDeck({ receiptEstimateSeconds: 9.2, snapshot: {
+    ...snapshot, batch: 10, pages: 10,
+    stages: {
+      ...snapshot.stages,
+      receipt: { ...snapshot.stages.receipt, total: 10, complete: 0, issues: 0 },
+      parse: { ...snapshot.stages.parse, total: 20, blocked: 10 },
+    },
+  } });
+  const digits = '<span data-slot="numeric-text" data-mono="true" data-slashed-zero="true"[^>]*><span>';
+  for (const [before, value, after] of [
+    ["已收 ", "0/10", " 份"],
+    ["第 ", "10", " 批"],
+    ["", "10", " 页"],
+    ["预计约 ", "10", " 秒"],
+    ["", "10", " 份待补页"],
+  ]) {
+    assert.match(markup, new RegExp(`${before}${digits}${value}</span></span>${after}`));
+  }
+  assert.match(progressBars(markup)[0]!, /aria-valuetext="已收 0\/10 份"/);
 });
 
 test("optical slot allocation returns idle cells for invalid totals and bounds extreme counts", () => {
@@ -114,7 +138,7 @@ test("accessible progress and its visible readout use the same finite, clamped r
   assert.match(receipt!, /aria-valuenow="12"/);
   assert.match(receipt!, /aria-valuemax="12"/);
   assert.match(receipt!, /aria-valuetext="已收 12\/12 份"/);
-  assert.match(markup, /<strong>已收 12\/12 份<\/strong>/);
+  assert.match(markup, /<strong>已收 <span data-slot="numeric-text"[^>]*data-slashed-zero="true"[^>]*><span>12\/12<\/span><\/span> 份<\/strong>/);
   assert.match(parse!, /aria-valuenow="0"/);
   assert.match(parse!, /aria-valuemax="7"/);
   assert.match(parse!, /aria-valuetext="已解析 0\/7 份"/);
@@ -238,7 +262,7 @@ test("slots and stage overrides render independently of measured progress", () =
   assert.match(parse, /class="scan-task-deck-actions"><button>Inspect parsing<\/button>/);
   assert.match(markup, /已收 8\/12 份/);
   const grading = markup.split('data-monitor-stage="grading"')[1]!;
-  assert.match(grading, /class="scan-task-deck-readout"><strong>已批 2\/4 份<\/strong><\/div>/);
+  assert.match(grading, /class="scan-task-deck-readout"><strong>已批 <span data-slot="numeric-text"[^>]*><span>2\/4<\/span><\/span> 份<\/strong><\/div>/);
 });
 
 test("empty stage overrides omit their wrappers while numeric zero is rendered", () => {
@@ -246,8 +270,8 @@ test("empty stage overrides omit their wrappers while numeric zero is rendered",
     parse: { detail: "", upstream: "" },
     grading: { detail: 0, upstream: 0 },
   } });
-  assert.match(markup, /class="scan-task-deck-readout"><strong>已解析 5\/7 份<\/strong><\/div>/);
-  assert.match(markup, /class="scan-task-deck-readout"><strong>已批 2\/4 份<\/strong><span>0<\/span><span[^>]+data-slot="badge"[^>]*>0<\/span><\/div>/);
+  assert.match(markup, /class="scan-task-deck-readout"><strong>已解析 <span data-slot="numeric-text"[^>]*><span>5\/7<\/span><\/span> 份<\/strong><\/div>/);
+  assert.match(markup, /class="scan-task-deck-readout"><strong>已批 <span data-slot="numeric-text"[^>]*><span>2\/4<\/span><\/span> 份<\/strong><span>0<\/span><span[^>]+data-slot="badge"[^>]*>0<\/span><\/div>/);
 });
 
 test("BatchTrack aliases OpticalBatchTrack and forwards its optical state attributes", () => {
