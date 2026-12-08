@@ -1,6 +1,6 @@
 # ole-ui-system
 
-- **Status**: Candidate
+- **Status**: Frozen
 
 旧版见[冻结提交][frozen]。规范、制品与工程准入各查签收。[GitLab 主仓][repo]、[拓扑与运维][topology]与[交接与授权][handoff]。GitLab 是唯一研发真源。候选走 GitLab `wip/*`，GitHub 仅接收镜像。受限接管禁止合入或直推 `main`、发包、切换 `5175/5176` 或触碰 ERA／Prism ECS。凭据、活库及历史归档受保护。
 
@@ -25,13 +25,13 @@
 
 [frozen]: https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/9abd70460f150a4cc7b2dcb6405826139863c2e4/AGENTS.md
 [repo]: https://gitlab.wj985.cc/ole/ole-ui-system
-[topology]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_WORKSPACE_AND_REPO_TOPOLOGY_v1.0.md
-[handoff]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md
-[cold-start]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md#cold-start-check
-[design]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md
-[anatomy]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/AGENTS.md#45-视觉施工与取证
-[dispatch]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#visual-dispatch
-[gates]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#visual-gates
-[baseline]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#step3-baseline
+[topology]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/OLE_WORKSPACE_AND_REPO_TOPOLOGY_v1.0.md
+[handoff]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md
+[cold-start]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md#cold-start-check
+[design]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/ole-design-spec/DESIGN.md
+[anatomy]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/ole-design-spec/AGENTS.md#45-视觉施工与取证
+[dispatch]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#visual-dispatch
+[gates]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#visual-gates
+[baseline]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/ab4d433d259e103aa62e9e799955e46049cb2c15/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#step3-baseline
 [m1]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/00-architecture/layer-boundaries.md
 [selection]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/02-components/selection-guide.md
