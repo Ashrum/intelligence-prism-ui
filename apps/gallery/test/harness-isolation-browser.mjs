@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { openPresetControls } from "./preset-controls.mjs";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
+import { startPrivateAgentFixtures } from "./private-agent-fixtures.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const base = new URL(process.env.GALLERY_URL ?? "http://127.0.0.1:5288/");
@@ -9,7 +10,15 @@ assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
 let browser;
 
 before(async () => { browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN }); });
-after(async () => { await browser?.close(); });
+let privateFixtures;
+async function privateUrl(scene, embedded = false) {
+  privateFixtures ??= startPrivateAgentFixtures();
+  return (await privateFixtures).url(scene, embedded);
+}
+after(async () => {
+  await browser?.close();
+  if (privateFixtures) await (await privateFixtures).close();
+});
 
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const stageOf = (scope) => scope.locator('[data-slot="stage"]').first();
@@ -48,7 +57,7 @@ async function focusIs(locator) {
   await locator.and(locator.page().locator(":focus")).waitFor();
 }
 
-async function mountEmbeddedPair(page, id) {
+async function mountEmbeddedPair(page, id, source = new URL(`/embedded/${id}?theme=light&density=default&gallery-host=flow`, base).href) {
   await page.evaluate((src) => {
     const pair = document.createElement("div");
     pair.id = "isolation-test-pair";
@@ -62,7 +71,7 @@ async function mountEmbeddedPair(page, id) {
       pair.append(frame);
     }
     document.body.append(pair);
-  }, new URL(`/embedded/${id}?theme=light&density=default&gallery-host=flow`, base).href);
+  }, source);
   return ["a", "b"].map((side) => page.frameLocator(`[data-isolation-frame="${side}"]`));
 }
 
@@ -126,13 +135,13 @@ test("G3 teaching drafts and receipts stay in their instance while the independe
   const page = await scenario(t);
   const key = "ole-gallery-pack-e-teaching-input-v2";
   const independent = "独立页中的教学草稿";
-  await page.goto(new URL("/?fixture=ai-teaching-input", base).href);
+  await page.goto(await privateUrl("compat-input"));
   await slots(page);
   await editorOf(page).fill(independent);
   await page.waitForFunction(({ key, independent }) => sessionStorage.getItem(key)?.includes(independent), { key, independent });
   const baseline = await page.evaluate((key) => sessionStorage.getItem(key), key);
 
-  const [a, b] = await mountEmbeddedPair(page, "ai-teaching-input");
+  const [a, b] = await mountEmbeddedPair(page, "ai-teaching-input", await privateUrl("compat-input", true));
   await slots(a);
   await slots(b);
   assert.equal(await contents(editorOf(a)), "");
@@ -337,7 +346,7 @@ const resetCases = [
   },
   {
     name: "工具审批",
-    path: "/preview/ai-confirmation",
+    privateScene: "compat-approval",
     expires: 420,
     async start(stage, settings) {
       await press(settings, "模拟回执丢失");
@@ -375,10 +384,10 @@ function traceMockTimer(duration) {
   window.clearTimeout = (timer) => { pending.delete(timer); cancel(timer); };
 }
 
-for (const { name, path, anchor, expires, start } of resetCases) {
+for (const { name, path, privateScene, anchor, expires, start } of resetCases) {
   test(`G3 ${name}在途重置清理真实样例计时并恢复首轮状态`, async (t) => {
     const page = await scenario(t);
-    await page.goto(new URL(path, base).href);
+    await page.goto(privateScene ? await privateUrl(privateScene) : new URL(path, base).href);
     const sample = anchor ? page.locator(anchor) : page;
     await slots(sample);
     const stage = stageOf(sample);

@@ -10,7 +10,7 @@ import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
 import { clearScanSpecimenHandoff, scanSpecimenHistoryForOptions } from "./scan-specimen-navigation";
 import {
-  agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, composerSpecimenId, defaultStageOptions, readBadgeEvidence,
+  agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, defaultStageOptions, readBadgeEvidence,
   isAgentReadingStage, stageOptions, stageOptionsUrl, stageStates, teachingInputSpecimenId,
   type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
 } from "./b-stage-routes";
@@ -30,7 +30,6 @@ const scenes = {
   split: lazy(async () => ({ default: (await import("./answer-review-stages")).AnswerComparisonStage })),
   grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
   [teachingInputSpecimenId]: TeachingStage,
-  [composerSpecimenId]: TeachingStage,
   "agent-loading": lazy(() => import("./agent-motion-specimen")),
   "ai-message-scroller": lazy(() => import("./agent-scroller-specimen")),
   "ai-message": lazy(() => import("./agent-message-specimen")),
@@ -168,7 +167,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   }
   function reset() {
     if (isScanSpecimen) clearScanSpecimenHandoff();
-    if (id === teachingInputSpecimenId || id === composerSpecimenId) clearTeachingStageDraftStorage();
+    if (id === teachingInputSpecimenId) clearTeachingStageDraftStorage();
     navigate(defaultStageOptions(id), true);
     setGeneration((value) => value + 1);
   }

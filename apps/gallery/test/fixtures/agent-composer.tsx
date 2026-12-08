@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AdminComposer, AgentComposer, Composer, Confirmation, ResearchComposer, TeachingComposer, captureComposerSubmission, clearAcceptedComposerDraft,
   type AgentComposerPreset, type AgentComposerReceiptHandle, type AgentDomainContext, type AgentDomainSlots,
@@ -13,7 +13,8 @@ import {
 } from "@ole/ui";
 import "../../src/styles.css";
 import { GallerySandbox } from "../../src/gallery-sandbox";
-import { ToolsApproval } from "../../src/pack-e-approval";
+import { ToolsApproval } from "./pack-e-approval";
+import { TeachingInputExample, clearTeachingInputStorage } from "./pack-e-teaching-input";
 import { DocumentBasket } from "../../src/pack-e-work-surface";
 
 const initial: ComposerDraft = {
@@ -299,18 +300,31 @@ function PrimaryActionFixture() {
 }
 
 const scenario = new URLSearchParams(location.search).get("scenario");
-function PrivateScene({ workSurface }: { workSurface: boolean }) {
+function PrivateScene({ scene }: { scene: string }) {
   const controls = useRef<HTMLDivElement>(null);
-  return <PortalScope oleContext="light">
-    <div ref={controls} />
-    <GallerySandbox storage="memory" controlsHost={controls}><LeaveGuardProvider><DrawerChannelProvider>
-      {workSurface ? <DocumentBasket portalReady showcase /> : <ToolsApproval generation />}
-    </DrawerChannelProvider></LeaveGuardProvider></GallerySandbox>
-  </PortalScope>;
+  const stage = useRef<HTMLDivElement>(null);
+  const [generation, setGeneration] = useState(0);
+  const embedded = new URLSearchParams(location.search).has("embedded");
+  const teaching = scene === "compat-input";
+  useLayoutEffect(() => { if (generation) stage.current?.focus({ preventScroll: true }); }, [generation]);
+  return <PortalScope oleContext="light"><main data-gallery-example={teaching ? "ai-teaching-input" : undefined}>
+    <div ref={stage} data-slot="stage" tabIndex={-1}>
+      <GallerySandbox key={generation} storage={teaching && !embedded ? "session" : "memory"} controlsHost={controls}>
+        <LeaveGuardProvider><DrawerChannelProvider>
+          {scene === "work-surface" ? <DocumentBasket portalReady showcase /> : teaching ? <TeachingInputExample portalReady />
+            : <ToolsApproval generation={scene === "generation-control"} standalone={scene === "compat-approval"} />}
+        </DrawerChannelProvider></LeaveGuardProvider>
+      </GallerySandbox>
+    </div>
+    <div data-slot="sandbox-controls" ref={controls}><Button onClick={() => {
+      if (teaching && !embedded) clearTeachingInputStorage();
+      setGeneration(value => value + 1);
+    }}>重置演示</Button></div>
+  </main></PortalScope>;
 }
 
 const content = isIme ? <ImeFixture /> : scenario === "legacy-primitives" ? <LegacyPrimitivesFixture />
   : scenario === "primary-action" ? <PrimaryActionFixture />
-  : scenario === "work-surface" || scenario === "generation-control" ? <PrivateScene workSurface={scenario === "work-surface"} />
+  : scenario && ["work-surface", "generation-control", "compat-input", "compat-approval"].includes(scenario) ? <PrivateScene scene={scenario} />
   : <ContractFixture />;
 createRoot(document.getElementById("root")!).render(content);

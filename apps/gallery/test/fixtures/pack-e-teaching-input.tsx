@@ -4,8 +4,8 @@ import {
   AiStateChip, Composer, Message, captureComposerSubmission, clearAcceptedComposerDraft,
   type ComposerAttachment, type ComposerDraft, type ComposerReference, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
-import { GallerySelect } from "./gallery-select";
-import { SandboxControls, useNextFrame, useSessionStorageEnabled } from "./gallery-sandbox";
+import { GallerySelect } from "../../src/gallery-select";
+import { SandboxControls, useNextFrame, useSessionStorageEnabled } from "../../src/gallery-sandbox";
 import {
   TeachingInputPresetControls, useTeachingInputPresetDocument,
   type SubmissionMode, type TeachingInputPresetAction, type TeachingInputPresetState, type TeachingInputScene,

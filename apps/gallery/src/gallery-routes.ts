@@ -349,6 +349,10 @@ function standaloneRoute(entry: GalleryEntry, preview: boolean, embedded: boolea
   return { kind: "preview", entry };
 }
 
+function isCanonicalAgentPreview(id: string) {
+  return id === teachingInputSpecimenId || id === "ai-confirmation";
+}
+
 export function readGalleryRoute(url: URL): GalleryRoute {
   const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
   const standalone = /^(preview|embedded)\/([^/]+)\/?$/.exec(path);
@@ -358,6 +362,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const id = retiredAgentAliases.get(decoded) ?? decoded;
     const entry = entryForCanonicalId(id) ?? workbenchDemoFor(id);
     const embedded = standalone[1] === "embedded";
+    if (entry && isCanonicalAgentPreview(id)) return { kind: "stage", entry, preview: !embedded, embedded };
     // Historical layout previews and their embedded hosts share a canonical ID
     // with the teaching scene. The new standalone preview has an explicit preset.
     if (entry && isTeachingLayout(id) &&
@@ -381,8 +386,13 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
-  const replacement = retiredAgentAliases.get(fixture ?? component ?? "");
+  const requested = fixture || component || "";
+  const replacement = retiredAgentAliases.get(requested);
   if (replacement) return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(replacement)! };
+  if (isCanonicalAgentPreview(requested)) {
+    const entry = entryForCanonicalId(requested);
+    if (entry) return { kind: "stage", entry, preview: true, embedded: false };
+  }
   if (!fixture && component === "ai-question-basket") {
     return standaloneRoute(entryForCanonicalId(component)!, false, false);
   }

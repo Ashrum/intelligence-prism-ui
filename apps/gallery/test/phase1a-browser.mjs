@@ -10,6 +10,7 @@ import { specimenProfiles } from "../src/specimen-profiles.ts";
 import { agentEvidenceSpecimenId, isStageSpecimen, stageStates } from "../src/b-stage-routes.ts";
 import { galleryNumbers } from "../src/gallery-numbering.ts";
 import { openPresetControls } from "./preset-controls.mjs";
+import { startPrivateAgentFixtures } from "./private-agent-fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -390,13 +391,14 @@ for (const [width, height] of sizes) for (const theme of themes) {
 }
 
 test("the historical teaching fixture keeps the original reply and recovery flow", async () => {
+  const privateFixtures = await startPrivateAgentFixtures();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   try {
     for (const scenario of [{ condition: "未送达", action: "按原稿续发", outcome: "已按原稿续发并收到回执。" },
       { condition: "待回执", action: "确认收到回执", outcome: "已收到原提交回执。" }]) {
       const page = await context.newPage();
       try {
-        await page.goto(new URL("?fixture=ai-teaching-input", base).href);
+        await page.goto(privateFixtures.url("compat-input"));
         const fixture = page.locator('main[data-gallery-example="ai-teaching-input"]');
         await openPresetControls(fixture);
         await choose(page, "提交回执条件", scenario.condition);
@@ -413,10 +415,12 @@ test("the historical teaching fixture keeps the original reply and recovery flow
     }
   } finally {
     await context.close();
+    await privateFixtures.close();
   }
 });
 
-test("teachers find both old actions and open the original sample from a configured B stage", async () => {
+test("teachers find the official input and private registration still preserves the original request", async () => {
+  const privateFixtures = await startPrivateAgentFixtures();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   try {
     const page = await context.newPage();
@@ -434,12 +438,12 @@ test("teachers find both old actions and open the original sample from a configu
       await page.getByRole("link", { name: "打开原样例", exact: true }).click();
     }
 
-    await openFromSearch("另起话题 只补登记", "ai-teaching-input");
+    await openFromSearch("编辑原消息 附件失败", "ai-teaching-input");
     await page.getByRole("button", { name: "附件失败", exact: true }).click();
     await choose(page, "视口宽度", "720 px");
     await page.waitForURL(({ searchParams }) => searchParams.get("state") === "attachment-error" && searchParams.get("width") === "720");
-    await openOriginal();
-    await page.waitForURL(({ searchParams }) => searchParams.get("fixture") === "ai-teaching-input" && !searchParams.has("state") && !searchParams.has("width"));
+    await page.locator('[data-stage-id="ai-teaching-input"]').getByRole("button", { name: "忽略失败附件，仅发文本" }).waitFor();
+    await page.goto(privateFixtures.url("compat-input"));
     const teaching = page.locator('main[data-gallery-example="ai-teaching-input"]');
     await teaching.getByRole("button", { name: "另起话题", exact: true }).click();
     await teaching.getByText("当前消息将发起新话题。", { exact: true }).waitFor();
@@ -462,6 +466,7 @@ test("teachers find both old actions and open the original sample from a configu
     await exam.getByRole("heading", { name: "考试范围", exact: true }).waitFor();
   } finally {
     await context.close();
+    await privateFixtures.close();
   }
 });
 

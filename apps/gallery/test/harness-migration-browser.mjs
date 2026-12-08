@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { openPresetControls } from "./preset-controls.mjs";
+import { closeTeachingSettings, openTeachingSettings, selectTeachingOption } from "../scripts/check-agent-composer-scenario.mjs";
+import { retiredAgentAliases } from "../src/gallery-retired-routes.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -55,13 +57,12 @@ const receivePaper = pressButton("坐标图像.png", async (page) => {
 });
 const openSurface = pressButton("打开工作面", seeRole("button", "返回消息"));
 const retryList = pressButton("重试", seeText("Requested the assignment list again."));
-const approve = pressButton("批准", seeText(/已批准/));
-const message = enterText((area) => role(area, "textbox", "消息").first(), "课堂复核草稿");
 const bStageSources = {
   "status-labels": "apps/gallery/src/badge-specimen.tsx",
   breadcrumbs: "apps/gallery/src/breadcrumb-specimen.tsx",
   "searchable-picker": "apps/gallery/src/combobox-specimen.tsx",
   "ai-teaching-input": "apps/gallery/src/b-stage-teaching.tsx",
+  "ai-confirmation": "apps/gallery/src/agent-confirmation-specimen.tsx",
   "date-picker": "apps/gallery/src/b-stage-date.tsx",
   "exam-stepper": "apps/gallery/src/b-stage-exam.tsx",
 };
@@ -84,11 +85,21 @@ const bStageActions = {
     await actions["searchable-picker"](page, area);
   },
   "ai-teaching-input": async (page, area) => {
+    const settings = button(page, "预览设置");
+    await settings.click();
     await button(role(page, "group", "场景预设"), "附件失败").click();
+    await page.keyboard.press("Escape");
+    const timingSettings = await openTeachingSettings(page, area);
+    await selectTeachingOption(page, page, "回执方式", "手动核对");
+    await closeTeachingSettings(page, timingSettings);
     await button(area, "忽略失败附件，仅发文本").click();
-    await button(area, "接收原提交回执").click();
-    await area.getByText("收到提交回执，发送了 0 个附件", { exact: true }).waitFor();
+    await area.getByText("已交接原提交，等待回执", { exact: true }).waitFor();
+    const receiptSettings = await openTeachingSettings(page, area);
+    await button(page, "接收原提交回执").click();
+    await closeTeachingSettings(page, receiptSettings);
+    await area.locator('[data-slot="ai-message"][data-attachment-count="0"]').waitFor();
   },
+  "ai-confirmation": pressButton("批准追加", seeText("讲评清单已更新，回执已确认。")),
   "date-picker": async (page, area) => {
     const trigger = button(area, /考试日期范围/);
     await trigger.click();
@@ -181,24 +192,22 @@ const actions = {
   "virtual-list": enterText((a) => role(a, "searchbox", "Search rows"), "19"),
   "resizable-panels": pressButton("Collapse first panel", seeRole("button", "Expand first panel")),
   "ai-conversation-directory": pressButton("打开会话目录", seeRole("button", "课堂导入")),
-  "ai-teaching-input": pressButton("另起话题", seeText("当前消息将发起新话题。")),
+  "ai-teaching-input": bStageActions["ai-teaching-input"],
   "ai-streamed-answer": pressButton("开始流式回答", async (page, area) => {
     await openPresetControls(area);
     await seeRole("button", "接收代码围栏")(page);
   }),
   "ai-external-link": pressButton("查看站外资料", seeRole("button", "取消")),
-  "ai-generation-approval": pressButton("开始生成", seeRole("button", "仅本机停收")),
   "ai-original-attachment": receivePaper,
   "ai-question-basket": pressButton("图像上的截距", seeRole("region", "题目详情")),
   "ai-paper-versions": pressButton("保存为固定版", seeRole("button", "确认保存")),
   "ai-work-surface": openSurface,
   "ai-attachment": receivePaper,
-  "ai-composer": message,
   "ai-message-scroller": pressButton("查看当前锚点", seeText("当前跟随最新消息")),
   "ai-message": pressButton("练习固定版 · V1", seeText("合成端口已打开 练习固定版 · V1。")),
   "ai-trace": pressButton(/^读取习题与教学素材的处理过程/, seeText("已读取两份教学材料，当前保留原件版本。")),
   "ai-tool": pressButton(/^读取课堂练习记录/, seeSelector('[data-slot="ai-tool"] [aria-expanded="true"]')),
-  "ai-confirmation": approve,
+  "ai-confirmation": bStageActions["ai-confirmation"],
   "ai-state-chip": pressButton("登记状态", seeText("已登记所选状态。")),
   "ai-inline-citation": pressButton("课堂练习固定版 · V1", seeRole("button", "打开引用")),
   "ai-code-block": async (page, area) => {
@@ -216,8 +225,7 @@ const actions = {
 };
 
 test("G1 all frozen and canonical routes render the intended host, execute its action and return commit-bound source bytes", async () => {
-  const retired = new Set(["ai-input-recovery", "ai-tool-approval", "ai-document-basket"]);
-  const assets = lock.assets.filter(({ canonicalId }) => !retired.has(canonicalId));
+  const assets = lock.assets.filter(({ canonicalId }) => !retiredAgentAliases.has(canonicalId));
   assert.deepEqual(Object.keys(actions).sort(), assets.map((asset) => asset.canonicalId).sort());
   const outcomes = [];
   const responseHashes = new Set();
@@ -226,7 +234,6 @@ test("G1 all frozen and canonical routes render the intended host, execute its a
   try {
     for (const entry of assets) {
       const item = { canonicalId: entry.canonicalId, legacyUrl: entry.legacyUrl, renderer: entry.renderer, receipts: [] };
-      const sample = bStageSources[entry.canonicalId] ?? entry.source.sample.path;
       let legacy = entry.legacyUrl;
       if (bStageSources[entry.canonicalId] && entry.kind === "home") {
         const flow = new URL(legacy, base);
@@ -241,7 +248,9 @@ test("G1 all frozen and canonical routes render the intended host, execute its a
         try {
           const response = await page.goto(new URL(route, base).href);
           assert.equal(response.status(), 200);
-          const bStage = Boolean(bStageSources[entry.canonicalId] && route.startsWith("/preview/"));
+          const bStage = entry.canonicalId === "ai-teaching-input" || entry.canonicalId === "ai-confirmation" ||
+            Boolean(bStageSources[entry.canonicalId] && route.startsWith("/preview/"));
+          const sample = bStage ? bStageSources[entry.canonicalId] : entry.source.sample.path;
           const area = bStage ? bStageArea(page, entry.canonicalId) : page.locator(entry.expected.selector);
           await area.first().waitFor();
           assert.equal(await area.count(), 1, "unique locked renderer");

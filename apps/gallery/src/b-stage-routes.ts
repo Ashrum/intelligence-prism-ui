@@ -2,12 +2,10 @@ import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, typ
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
 export const teachingInputSpecimenId = "ai-teaching-input";
-export const composerSpecimenId = "ai-composer";
 const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" };
 
 export const stageStates = {
   [teachingInputSpecimenId]: teachingStates,
-  [composerSpecimenId]: teachingStates,
   "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
   "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
   "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", variants: "经典与精简对照" },
@@ -129,7 +127,7 @@ export function isStageId(id: string): id is StageId {
 export const isStageSpecimen = isStageId;
 
 export function isAgentReadingStage(id: StageId) {
-  return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId || id === composerSpecimenId ||
+  return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId ||
     id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation" ||
     id === "ai-question-basket" || id === "agent-loading";
 }

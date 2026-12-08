@@ -1,6 +1,6 @@
 import { Button } from "@ole/ui";
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
-import { GallerySelect } from "./gallery-select";
+import { GallerySelect } from "../../src/gallery-select";
 
 export const submissionModes = { normal: "正常接收", pending: "待回执", unreceived: "未送达", bound: "附件已绑定，登记失败" };
 export const teachingInputScenes = { default: "默认态", unreceived: "未送达续发", pending: "回执确认" };

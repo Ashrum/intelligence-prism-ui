@@ -4,9 +4,9 @@ import {
   AiStateChip, Confirmation, Message, Tool, Trace,
   type AiStateTone, type ConfirmationDecision, type ConfirmationState,
 } from "@ole/ui/ai";
-import { CodeOutput } from "./pack-e-answer";
-import { GallerySelect } from "./gallery-select";
-import { SandboxControls } from "./gallery-sandbox";
+import { CodeOutput } from "../../src/pack-e-answer";
+import { GallerySelect } from "../../src/gallery-select";
+import { SandboxControls } from "../../src/gallery-sandbox";
 
 const outcomes = {
   normal: "正常回执",

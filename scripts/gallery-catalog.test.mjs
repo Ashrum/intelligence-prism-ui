@@ -110,13 +110,20 @@ test("retired hashes show a missing page and active hashes still resolve", async
   for (const path of ["/preview/agent-ui-contract", "/preview/agent-ui-contract/?theme=dark&state=completed", "/embedded/agent-ui-contract", "/?view=specimen#agent-ui-contract"]) {
     assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "agent-ui-contract" });
   }
-  for (const [oldId, id] of [["ai-input-recovery", "ai-teaching-input"], ["ai-tool-approval", "ai-confirmation"], ["ai-document-basket", "ai-question-basket"]]) {
+  for (const [oldId, id] of [["ai-input-recovery", "ai-teaching-input"], ["ai-tool-approval", "ai-confirmation"], ["ai-document-basket", "ai-question-basket"],
+    ["ai-composer", "ai-teaching-input"], ["ai-generation-approval", "ai-confirmation"]]) {
     const current = galleryEntries.find(({ canonicalId }) => canonicalId === id);
     assert.ok(current, id);
     assert.equal(galleryEntries.some(({ canonicalId }) => canonicalId === oldId), false);
     for (const path of ["/?fixture=" + oldId, "/?view=specimen#" + oldId, "/preview/" + oldId, "/embedded/" + oldId]) {
       assert.equal(readGalleryRoute(new URL(path, "https://gallery.test")).entry, current, path);
     }
+  }
+  for (const [path, id] of [["/?fixture=ai-teaching-input", "ai-teaching-input"], ["/?component=ai-confirmation", "ai-confirmation"],
+    ["/embedded/ai-teaching-input?gallery-host=flow", "ai-teaching-input"], ["/embedded/ai-confirmation?gallery-host=flow", "ai-confirmation"]]) {
+    const route = readGalleryRoute(new URL(path, "https://gallery.test"));
+    assert.equal(route.kind, "stage", path);
+    assert.equal(route.entry.canonicalId, id, path);
   }
   for (const path of ["/#data-textures", "/?view=components&state=results#data-textures", "/?view=specimen#data-textures", "/preview/data-textures"]) {
     assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "data-textures" });
@@ -147,10 +154,9 @@ test("retired hashes show a missing page and active hashes still resolve", async
 test("teachers can look up each action and open its independent fixture", () => {
   const searchTargets = {
     "新建 切换": "ai-conversation-directory",
-    "另起话题 只补登记": "ai-teaching-input",
+    "编辑原消息 附件失败": "ai-teaching-input",
     "按需语法高亮": "ai-streamed-answer",
     "站外链接 草稿": "ai-external-link",
-    "停止服务端 查询原回执": "ai-generation-approval",
     "原消息附件 翻页": "ai-original-attachment",
     "只选一题": "ai-question-basket",
     "编排 仅重试关联": "ai-paper-versions",
@@ -171,7 +177,6 @@ test("teachers can look up each action and open its independent fixture", () => 
 test("each public Pack E component has an independent deep link and pinned selection evidence", () => {
   const focusedApis = {
     "ai-attachment": "Attachment",
-    "ai-composer": "Composer",
     "ai-message-scroller": "MessageScroller",
     "ai-message": "Message",
     "ai-trace": "Trace",

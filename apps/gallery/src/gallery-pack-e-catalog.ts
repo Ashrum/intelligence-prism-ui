@@ -118,7 +118,7 @@ const conversationExamples = [
     implementation: [...composerSource, shared("particles/file-upload"), shared("coss/scroll-area")],
     recipes: [cossComposer, coss("input#file", "File Input"), coss("scroll-area")], hosts: [draft, entry], drivers: [query],
     fidelity: simulated, related: [related("文件选择", "./#file-upload")],
-    extension: "生成期间可起草下一条。点击「编辑原消息」后可返回已另存的下一稿；迟到回执按原提交身份核对。原样例可继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发及只补登记，覆盖会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败和撤权待核对。",
+    extension: "生成期间可起草下一条。点击「编辑原消息」后可返回已另存的下一稿，迟到回执按原提交身份核对。",
   },
   {
     id: "ai-streamed-answer", label: "长回答、Markdown 与代码", sample: demo("pack-e-answer"), exports: ["Button", "PortalScope"],
@@ -140,14 +140,6 @@ const messageExamples = [
     recipes: [coss("button"), coss("dialog")], hosts: [host("工作台站外链接确认与权限检查", `${agent}/AgentExternalLink.tsx#L15`)],
     fidelity: simulated, extension: "打开端口只记录本次目标和次数，保留原对话与草稿。工作台提供独立浏览上下文。",
     related: [related("嵌套浮层", "./#scoped-overlays")],
-  },
-  {
-    id: "ai-generation-approval", label: "生成进度、停止与审批结果", sample: demo("pack-e-approval"), exports: approvalExports,
-    aiExports: ["Message", "Trace", "Tool", "Confirmation", "CodeBlock", "AiStateChip"], action: "本机停收、停止服务端生成、暂停观察、查看进度、批准或拒绝、查询原回执",
-    states: "正在生成、等待回查、观察暂停、待确认、批准、拒绝、空摘要、失败重试和无权",
-    implementation: [...aiSource, demo("pack-e-answer")], recipes: [trace, tool, confirmation, code, aiSourcePin], hosts: [generation, entry], drivers: stream,
-    related: [toolDemo], fidelity: simulated,
-    extension: "生成控制、审批计数和原回执读取使用可重复的合成端口。",
   },
   originalAttachmentExample,
 ] satisfies PackEExample[];
@@ -192,18 +184,6 @@ export const teacherActionExamples = teacherActionGroups.flatMap<PackEExample>((
 export const packEComponentExamples = [
   { ...originalAttachmentExample, id: "ai-attachment", label: "Attachment" },
   {
-    id: "ai-composer", label: "Composer", sample: demo("pack-e-teaching-input"), exports: ["Button", "PortalScope", ...selectExports], aiExports: ["AgentComposer", "Composer", "AiStateChip", "AiTaskStateChip", "clearAcceptedComposerDraft"],
-    action: "录入消息、键盘选择引用和命令、比较模型发送与普通登记", states: "草稿、附件失败、生成中、已发送",
-    options: [
-      controlOptions("Composer", { submitVariant: ["ai", "default"] }),
-      controlOptions("AiStateChip", { tone: ["ai", "neutral"] }),
-      controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] }),
-    ],
-    implementation: composerSource, recipes: [cossComposer, coss("scroll-area")], hosts: [draft, entry], drivers: [query],
-    extension: "宿主可用 captureComposerSubmission 固定草稿身份并由 clearAcceptedComposerDraft 按回执匹配清稿。样例提交直接消费公开 Composer 的意图。",
-    related: [inputDemo, related("教学输入与长文件", interactive("ai-teaching-input")), related("文件选择", "./#file-upload")],
-  },
-  {
     id: "ai-message-scroller", label: "MessageScroller", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["MessageScroller", "MessageScrollerWithSlots", "MessageScrollerEndButton", "AgentThread", "AgentMessage", "PromptSuggestions", "AiTaskStateChip", "Message"],
     action: "在 Teacher Agent 长对话中上翻、载入历史、接收新消息并返回最新消息", states: "长对话滚动、流式跟底、空线程与提问建议",
     options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
@@ -236,10 +216,11 @@ export const packEComponentExamples = [
     implementation: aiSource, recipes: [tool, coss("badge")], hosts: [entry, generation], related: [toolDemo],
   },
   {
-    id: "ai-confirmation", label: "Confirmation", sample: demo("pack-e-approval"), exports: [...approvalExports, "AlertDialog", "AlertDialogPopup", "Textarea"], aiExports: ["Confirmation", "ApprovalGate", "AgentMessage"],
+    id: "ai-confirmation", label: "Confirmation", sample: demo("agent-confirmation-specimen"), exports: [...approvalExports, "AlertDialog", "AlertDialogPopup", "Textarea"], aiExports: ["Confirmation", "ApprovalGate", "AgentMessage"],
     action: "核对变更后批准、退回或替换，并核对回执或撤回决定", states: "待审批、已批准与撤回、失败与回执核对、权限已撤回",
     options: [controlOptions("Confirmation", { state: ["pending", "submitting", "approved", "denied", "failed", "unavailable"] })],
-    implementation: aiSource, recipes: [confirmation, coss("button")], hosts: [entry, paper], related: [toolDemo],
+    implementation: aiSource, recipes: [confirmation, coss("button")], hosts: [entry, paper],
+    related: [related("工具调用", "?component=ai-tool")],
   },
   {
     id: "ai-state-chip", label: "AiStateChip", sample: demo("pack-e-component-demos"), exports: ["Badge", "Button", ...selectExports], aiExports: ["AiStateChip"],

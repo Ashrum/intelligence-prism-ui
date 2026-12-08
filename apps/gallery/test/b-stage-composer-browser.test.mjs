@@ -1,47 +1,27 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { createServer as createHttpServer } from "node:http";
 import { createRequire } from "node:module";
 import { after, before, test } from "node:test";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
 import { closeTeachingSettings, openTeachingSettings, selectTeachingOption } from "../scripts/check-agent-composer-scenario.mjs";
+import { startPrivateAgentFixtures } from "./private-agent-fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
 const gallery = process.env.GALLERY_URL;
 let browser;
 let fixtureServer;
-let fixtureHttp;
 let fixtureBase;
-let fixtureCache;
 
 before(async () => {
-  const root = fileURLToPath(new URL("../", import.meta.url));
-  const dependencies = join(root, "node_modules");
-  await mkdir(dependencies, { recursive: true });
-  fixtureCache = await mkdtemp(join(dependencies, ".vite-composer-"));
-  fixtureServer = await createServer({
-    root,
-    cacheDir: fixtureCache,
-    server: { middlewareMode: true, hmr: false, watch: null },
-    resolve: { dedupe: ["react", "react-dom"] },
-    optimizeDeps: { noDiscovery: true, include: ["react", "react-dom/client", "@ole/ui", "@ole/ui/ai"] },
-  });
-  fixtureHttp = createHttpServer(fixtureServer.middlewares);
-  await new Promise((resolve, reject) => fixtureHttp.once("error", reject).listen(0, "127.0.0.1", resolve));
-  fixtureBase = `http://127.0.0.1:${fixtureHttp.address().port}`;
+  fixtureServer = await startPrivateAgentFixtures();
+  fixtureBase = fixtureServer.base;
   browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
 });
 
 after(async () => {
   try {
     await browser?.close();
-    await fixtureServer?.close();
-    if (fixtureHttp?.listening) await new Promise((resolve) => fixtureHttp.close(resolve));
   } finally {
-    if (fixtureCache) await rm(fixtureCache, { recursive: true, force: true });
+    await fixtureServer?.close();
   }
 });
 

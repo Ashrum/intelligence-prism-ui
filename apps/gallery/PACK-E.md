@@ -1,6 +1,6 @@
 # 教师 Agent Gallery 样例
 
-从 Gallery 顶部进入「Agent 操作样例」，按会话与输入、消息与审批、题目与工作面浏览九组样例，也可搜索「只选一题」或「查询原回执」。验收清单和直达页内的「公开 API、来源与相关样例」列出制品、配方、宿主驱动、绑定提交及相关示范。
+从 Gallery 进入正式样例索引，按会话与输入、消息与审批、题目与工作面选择样例。验收清单和「公开 API、来源与相关样例」列出制品、配方、宿主驱动、绑定提交及相关示范。
 
 Gallery 从组件工作树构建，使用合成数据和合成端口。教师工作台在 2026-12-01 主干快照 `941471ea` 锁定正式制品 `@ole/ui@0.6.1`。[组件版本清单](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/71718c2f164953b4fde8e8b4a3f495cf5d28bf7d/packages/ui/package.json#L3) · [工作台锁文件快照](https://gitlab.wj985.cc/ole/ole-workbench/-/blob/941471eab7a5319656c653f553bfdceee4a33397/package-lock.json#L2148)
 
@@ -11,10 +11,10 @@ Gallery 从组件工作树构建，使用合成数据和合成端口。教师工
 | 教师动作 | 直达 | 公开组件与可观察结果 |
 | --- | --- | --- |
 | 新建、切换、读取归档和重试 | [会话目录](http://127.0.0.1:5188/?fixture=ai-conversation-directory) | DrawerChannel 与 PageStatePanel 管理窄屏关闭及加载、空、失败和无权。选中归档会话后显示只读状态。 |
-| 发送、澄清、恢复附件和原稿 | [教学输入](http://127.0.0.1:5188/?fixture=ai-teaching-input) | COSS 来源的公开 Composer 复用 FileUpload。纯文字走 AI 动作，含附件或固定版引用走普通登记。澄清按会话、工作版本和问题修订定位，继续原问题与另起话题分别保留草稿。刷新恢复标签页内的合成草稿引用，重新核对后提交。 |
+| 发送、恢复附件和原稿 | [Agent 输入与草稿](http://127.0.0.1:5188/?view=specimen#ai-teaching-input) | 公开 AgentComposer 复用文件控件，按会话保留草稿，按原提交核对回执。旧澄清修订和资源补登记在测试专用环境验证。 |
 | 读流式正文、代码和导出状态 | [长回答](http://127.0.0.1:5188/?fixture=ai-streamed-answer) | Message、MessageScroller、CodeBlock 消费合成段落、围栏和高亮节点，展示只读、获准导出与撤销读取。工作台候选快照提供 Markdown、高亮和导出接线的源码对照。 |
 | 确认站外跳转或取消 | [站外链接](http://127.0.0.1:5188/?fixture=ai-external-link) | Button link/xs、Dialog、PortalScope 和 LeaveGuard 管理焦点、草稿和旧意图。端口记录传入的规范地址和打开次数。 |
-| 停收、停生成、查进度和审批 | [生成与审批](http://127.0.0.1:5188/?fixture=ai-generation-approval) | Trace 和 Tool 用轻量行展示可展开的详情，独立的 Confirmation 卡片接收决定。Tool 和 Confirmation 共用审批状态。传输失败可重试，已提交但缺回执时只查原决定。 |
+| 批准、退回与回执核对 | [工具审批](http://127.0.0.1:5188/?view=specimen#ai-confirmation) | ApprovalGate 展示审批、影响范围、提交失败和原回执核对。旧停收与停止生成操作在测试专用环境验证。 |
 | 从原消息查看附件 | [附件预览](http://127.0.0.1:5188/?fixture=ai-original-attachment) | Attachment 对应发送消息、文件与版本。可对照两条原消息中的同名文件、逐项撤权并返回原按钮。PageStatePanel 区分目录失败、空及无权。SplitReviewPane 管理面板切换。合成 PDF 与 DOCX 页投影展示导航、缩放和浅色纸面，原生图片及视频使用本地素材。实际文件解码和导出权限由宿主提供。 |
 | 读选项、入篮、勾选和交接 | [题目与题篮](http://127.0.0.1:5188/?fixture=ai-question-basket) | InlineCitation、Checkbox、BasketTrigger 和单一 DrawerChannel 共享合成题篮状态。逐题勾选控制概览、分类读数、底栏和编排入口。真实全局题篮由工作台宿主持有。 |
 | 调序、保存固定版和打开相邻题 | [编排与固定版](http://127.0.0.1:5188/?fixture=ai-paper-versions) | 公共 Button 与 Confirmation 对接合成版本端口。试卷保存和关联原消息分别出回执，只重试关联。固定版原题顺序及相邻题层级可以回查。 |

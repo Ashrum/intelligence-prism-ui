@@ -5,15 +5,13 @@ import { GallerySandbox } from "./gallery-sandbox";
 import { hasEmbeddedSpecimenToolbar } from "./gallery-embedded";
 import { EmbeddedPresets } from "./gallery-presets";
 import { ExampleDetails } from "./gallery-index";
-import { galleryHref, goldenSpecimenId } from "./gallery-routes";
+import { galleryHref } from "./gallery-routes";
 import type { GalleryExample } from "./gallery-catalog";
-import { ToolsApproval } from "./pack-e-approval";
 import { OriginalAttachmentExample } from "./pack-e-attachments";
 import { CodeBlockExample, StreamedAnswer } from "./pack-e-answer";
 import { InlineCitationExample, MessageExample, MessageScrollerExample, SplitReviewPaneExample, StateChipExample, ToolExample, TraceExample } from "./pack-e-component-demos";
 import { ConversationDirectoryExample, ExternalLinkExample } from "./pack-e-conversation";
 import { PaperVersionsExample, QuestionBasketExample } from "./pack-e-paper";
-import { TeachingInputExample, clearTeachingInputStorage } from "./pack-e-teaching-input";
 import { DocumentBasket, clearWorkSurfacePreference } from "./pack-e-work-surface";
 import { FixtureDrawerViewport } from "./fixture-viewport";
 import { specimenProfiles } from "./specimen-profiles";
@@ -21,23 +19,19 @@ import "./embedded-fixtures.css";
 
 type PackEPage = { example: GalleryExample; fixture: boolean };
 
-const examples: Record<string, (portalReady: boolean, externalPresets: boolean) => ReactNode> = {
+const examples: Record<string, (portalReady: boolean) => ReactNode> = {
   "ai-conversation-directory": () => <ConversationDirectoryExample />,
-  "ai-teaching-input": (portalReady, externalPresets) => <TeachingInputExample portalReady={portalReady} externalPresets={externalPresets} />,
   "ai-streamed-answer": () => <StreamedAnswer />,
   "ai-external-link": (portalReady) => <ExternalLinkExample portalReady={portalReady} />,
-  "ai-generation-approval": () => <ToolsApproval generation />,
   "ai-original-attachment": () => <OriginalAttachmentExample />,
   "ai-question-basket": () => <QuestionBasketExample />,
   "ai-paper-versions": () => <PaperVersionsExample />,
   "ai-work-surface": (portalReady) => <DocumentBasket portalReady={portalReady} showcase />,
   "ai-attachment": () => <OriginalAttachmentExample />,
-  "ai-composer": (portalReady) => <TeachingInputExample portalReady={portalReady} standalone />,
   "ai-message-scroller": () => <MessageScrollerExample />,
   "ai-message": () => <MessageExample />,
   "ai-trace": () => <TraceExample />,
   "ai-tool": () => <ToolExample />,
-  "ai-confirmation": () => <ToolsApproval standalone />,
   "ai-state-chip": () => <StateChipExample />,
   "ai-inline-citation": (portalReady) => <InlineCitationExample portalReady={portalReady} />,
   "ai-code-block": () => <CodeBlockExample />,
@@ -54,13 +48,11 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
   const { example, fixture } = page;
   const renderExample = examples[example.id];
   const specimenToolbar = embedded && hasEmbeddedSpecimenToolbar();
-  const externalPresets = specimenToolbar && example.id === goldenSpecimenId;
   useLayoutEffect(() => {
     if (generation) stage.current?.focus({ preventScroll: true });
   }, [generation]);
 
   function resetExample() {
-    if (!embedded && example.id === goldenSpecimenId) clearTeachingInputStorage();
     if (!embedded && example.id === "ai-work-surface") clearWorkSurfacePreference();
     setGeneration((value) => value + 1);
   }
@@ -95,13 +87,12 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
             <LeaveGuardProvider>
               <DrawerChannelProvider>
                 {embedded && <FixtureDrawerViewport />}
-                {renderExample(portalHost !== null, externalPresets)}
+                {renderExample(portalHost !== null)}
               </DrawerChannelProvider>
             </LeaveGuardProvider>
           </GallerySandbox>
         </div>
-        {embedded ? (externalPresets ? null :
-          <EmbeddedPresets external={specimenToolbar} reset={resetControl}>{controls}</EmbeddedPresets>) : <>
+        {embedded ? <EmbeddedPresets external={specimenToolbar} reset={resetControl}>{controls}</EmbeddedPresets> : <>
           <section className="showcase-sandbox" data-slot="sandbox-controls" aria-label="演示设置">{resetControl}{controls}</section>
           <details className="agent-fixture-details">
             <summary>公开 API、来源与相关样例</summary>

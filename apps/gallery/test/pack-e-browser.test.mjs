@@ -7,6 +7,7 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { packEComponentExamples, teacherActionExamples } from "../src/gallery-pack-e-catalog.ts";
 import { openPresetControls } from "./preset-controls.mjs";
+import { startPrivateAgentFixtures } from "./private-agent-fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
@@ -15,6 +16,7 @@ const formats = { ".html": "text/html", ".css": "text/css", ".js": "text/javascr
 let url;
 let server;
 let browser;
+let privateFixtures;
 
 before(async () => {
   if (process.env.GALLERY_URL) url = new URL(process.env.GALLERY_URL);
@@ -38,6 +40,7 @@ before(async () => {
 
 after(async () => {
   await browser?.close();
+  if (privateFixtures) await (await privateFixtures).close();
   if (server) await new Promise((finish) => server.close(finish));
 });
 
@@ -53,6 +56,12 @@ async function choose(page, name, option) {
 
 async function at(page, query) {
   await page.goto(new URL(query, url).href);
+  await shown(page.getByRole("main"));
+}
+
+async function atPrivate(page, scene) {
+  privateFixtures ??= startPrivateAgentFixtures();
+  await page.goto((await privateFixtures).url(scene));
   await shown(page.getByRole("main"));
 }
 
@@ -117,7 +126,7 @@ test("directory retry, switching, archived read-only and Escape restore focus at
 }, 320));
 
 test("teaching input restores long attachments on reload and recovers original registration", () => scenario("teaching input", async (page) => {
-  await at(page, "?fixture=ai-teaching-input");
+  await atPrivate(page, "compat-input");
   await click(page, "另起话题");
   await seen(page, "当前消息将发起新话题。");
   await click(page, "导入长文件示例");
@@ -142,7 +151,7 @@ test("teaching input restores long attachments on reload and recovers original r
 }, 320));
 
 test("teaching clarification restores isolated drafts and resolves receipts against the submitted question revision", () => scenario("clarification scope", async (page) => {
-  await at(page, "?fixture=ai-teaching-input");
+  await atPrivate(page, "compat-input");
   const editor = page.getByRole("textbox", { name: "消息", exact: true });
   const original = page.getByRole("button", { name: "继续原问题", exact: true });
   const newTopic = page.getByRole("button", { name: "另起话题", exact: true });
@@ -211,7 +220,7 @@ test("legacy teaching drafts and receipts restore without inventing a clarificat
         identity: { address: intro.address, revision: intro.revision, submissionId: "legacy-intent" } } } },
     }));
   });
-  await at(page, "?fixture=ai-teaching-input");
+  await atPrivate(page, "compat-input");
   const editor = page.getByRole("textbox", { name: "消息", exact: true });
   await seen(page, "当前消息将回复上面的原问题。");
   assert.equal(await editor.innerText(), "");
@@ -266,7 +275,7 @@ test("external link defaults to cancellation, preserves the draft and invalidate
 }, 390));
 
 test("approval queries the original receipt and retries only a failed submission", () => scenario("approval", async (page) => {
-  await at(page, "?component=ai-confirmation");
+  await atPrivate(page, "compat-approval");
   const confirmation = page.getByRole("region", { name: "批准生成练习草案" });
   assert.equal(await confirmation.getAttribute("data-slot"), "ai-confirmation");
   assert.notEqual(
@@ -562,7 +571,7 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   await choose(page, "工具状态", "失败");
   await click(page, "重试工具");
   await seen(page, "已完成");
-  await at(page, "?component=ai-confirmation");
+  await atPrivate(page, "compat-approval");
   await choose(page, "审批回执条件", "无审批权限");
   await seen(page, "无权审批");
   await hidden(page.getByRole("button", { name: "批准", exact: true }));

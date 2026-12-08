@@ -166,13 +166,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Message",
     ],
   },
-  "ai-generation-approval": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Tool", "Trace",
-    ],
-  },
   "ai-original-attachment": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
@@ -478,12 +471,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: [
       "AiStateChip", "Attachment", "Button", "Message", "PageStatePanel", "Select", "SelectItem", "SelectPopup",
       "SelectTrigger", "SelectValue", "SplitReviewPane",
-    ],
-  },
-  "ai-composer": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AgentComposer", "AiStateChip", "AiTaskStateChip", "Button", "Composer", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
   "ai-message-scroller": {
