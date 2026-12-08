@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../cn.js";
-import { niceTicks } from "./chart-tokens.js";
+import { NumericText } from "../typography.js";
+import { chartNumericStyle, niceTicks } from "./chart-tokens.js";
 
 export type ScatterQuadrantKey = "priority" | "consolidate" | "stable" | "lead" | "steady" | "fast" | "support";
 export type ScatterLabelPlacement = "right" | "left" | "top" | "bottom" | "top-left" | "bottom-right" | "bottom-left";
@@ -172,7 +173,7 @@ export function PrismScatterChart({
       className={cn("relative w-full min-w-0 select-none", className)}
       style={{ height }}
     >
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
+      <svg style={chartNumericStyle} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
         <rect
           x={padLeft}
           y={padTop}
@@ -374,8 +375,8 @@ export function PrismScatterChart({
             <span className="font-normal text-muted-foreground">{quadrantLabel[hoveredPoint.quadrant]}</span>
           </p>
           <p className="mt-1 text-muted-foreground tabular-nums">
-            {xLabel} <strong className="text-foreground">{hoveredPoint.x}{xUnit}</strong> · {yLabel}{" "}
-            <strong className="text-foreground">{hoveredPoint.y}{yUnit}</strong>
+            {xLabel} <NumericText className="font-semibold" unit={xUnit}>{hoveredPoint.x}</NumericText> · {yLabel}{" "}
+            <NumericText className="font-semibold" unit={yUnit}>{hoveredPoint.y}</NumericText>
           </p>
         </div>
       )}

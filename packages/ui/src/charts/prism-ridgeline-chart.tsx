@@ -2,7 +2,7 @@
 
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../cn.js";
-import { buildAreaPath, buildMonotonePath, type ChartPoint } from "./chart-tokens.js";
+import { chartNumericStyle, buildAreaPath, buildMonotonePath, type ChartPoint } from "./chart-tokens.js";
 
 export interface RidgelineGroup {
   id: string;
@@ -104,7 +104,7 @@ export function PrismRidgelineChart({
       className={cn("relative w-full min-w-0 select-none", className)}
       style={{ height: totalHeight }}
     >
-      <svg width={width} height={totalHeight} viewBox={`0 0 ${width} ${totalHeight}`} className="block overflow-visible">
+      <svg style={chartNumericStyle} width={width} height={totalHeight} viewBox={`0 0 ${width} ${totalHeight}`} className="block overflow-visible">
         <defs>
           <linearGradient id={`${uid}-blue`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--ole-accent-blue-ui)" stopOpacity={0.32} />

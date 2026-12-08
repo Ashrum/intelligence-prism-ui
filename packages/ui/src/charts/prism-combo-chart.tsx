@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../cn.js";
-import { buildMonotonePath, niceTicks, type ChartPoint } from "./chart-tokens.js";
+import { NumericText } from "../typography.js";
+import { chartNumericStyle, buildMonotonePath, niceTicks, type ChartPoint } from "./chart-tokens.js";
 
 export interface PrismComboChartProps {
   categories: readonly string[];
@@ -82,7 +83,7 @@ export function PrismComboChart({
       className={cn("relative w-full min-w-0 select-none", className)}
       style={{ height }}
     >
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
+      <svg style={chartNumericStyle} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
         {leftScale.ticks.map((tick) => {
           const y = yLeft(tick);
           return (
@@ -183,14 +184,14 @@ export function PrismComboChart({
                 <span className="size-2 rounded-xs" style={{ backgroundColor: barColor }} />
                 {barLabel}
               </span>
-              <strong className="text-foreground">{barValues[activeIndex]}{barUnit}</strong>
+              <NumericText className="font-semibold" unit={barUnit}>{barValues[activeIndex]}</NumericText>
             </li>
             <li className="flex items-center justify-between gap-4">
               <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                 <span className="size-2 rounded-full" style={{ backgroundColor: lineColor }} />
                 {lineLabel}
               </span>
-              <strong className="text-foreground">{lineValues[activeIndex]}{lineUnit}</strong>
+              <NumericText className="font-semibold" unit={lineUnit}>{lineValues[activeIndex]}</NumericText>
             </li>
           </ul>
         </div>

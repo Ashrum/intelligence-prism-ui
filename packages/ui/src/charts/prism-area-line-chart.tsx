@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "../cn.js";
-import { buildAreaPath, buildLinearPath, buildMonotonePath, niceTicks, seriesColor, type ChartPoint } from "./chart-tokens.js";
+import { NumericText } from "../typography.js";
+import { buildAreaPath, buildLinearPath, buildMonotonePath, chartNumericStyle, niceTicks, seriesColor, type ChartPoint } from "./chart-tokens.js";
+
+export interface AreaLineCategory {
+  id: string;
+  label: string;
+  /** Marks a separate assessment and breaks the comparison path on both sides. */
+  comparable?: boolean;
+}
 
 export interface AreaLineSeries {
   id: string;
   label: string;
-  values: readonly number[];
+  values: readonly (number | null)[];
   color?: string;
   area?: boolean;
   dashed?: boolean;
@@ -20,10 +28,14 @@ export interface ChartReferenceLine {
 }
 
 export interface PrismAreaLineChartProps {
-  categories: readonly string[];
+  categories: readonly (string | AreaLineCategory)[];
   series: readonly AreaLineSeries[];
   hiddenSeriesIds?: ReadonlySet<string>;
   referenceLine?: ChartReferenceLine;
+  /** Controlled committed selection. Supply category objects for stable assessment IDs. */
+  selectedCategoryId?: string | null;
+  /** Receives null when the selected category is activated again or cleared with Escape. */
+  onSelectCategory?: (categoryId: string | null) => void;
   unit?: string;
   height?: number;
   smooth?: boolean;
@@ -33,11 +45,32 @@ export interface PrismAreaLineChartProps {
   className?: string;
 }
 
+function isReading(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function comparisonSegments(points: readonly (ChartPoint | null)[], categories: readonly AreaLineCategory[]) {
+  const segments: ChartPoint[][] = [];
+  let segment: ChartPoint[] = [];
+  for (const [index, point] of points.entries()) {
+    if (point && categories[index]?.comparable !== false) {
+      segment.push(point);
+    } else {
+      if (segment.length > 1) segments.push(segment);
+      segment = [];
+    }
+  }
+  if (segment.length > 1) segments.push(segment);
+  return segments;
+}
+
 export function PrismAreaLineChart({
   categories,
   series,
   hiddenSeriesIds,
   referenceLine,
+  selectedCategoryId,
+  onSelectCategory,
   unit = "",
   height = 248,
   smooth = true,
@@ -48,251 +81,247 @@ export function PrismAreaLineChart({
 }: PrismAreaLineChartProps) {
   const uid = useId().replace(/:/g, "");
   const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(640);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [containerWidth, setContainerWidth] = useState(640);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [cursorId, setCursorId] = useState<string | null>(null);
 
   useEffect(() => {
     const node = containerRef.current;
     if (!node) return;
-    const measure = () => {
-      const next = Math.max(260, Math.round(node.getBoundingClientRect().width));
-      setWidth((prev) => (prev === next ? prev : next));
-    };
+    const measure = () => setContainerWidth(Math.round(node.getBoundingClientRect().width));
     measure();
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
 
-  const visibleSeries = useMemo(
-    () =>
-      series
-        .map((item, index) => ({ ...item, resolvedColor: seriesColor(index, item.color) }))
-        .filter((item) => !hiddenSeriesIds?.has(item.id)),
-    [series, hiddenSeriesIds],
-  );
-
-  const { ticks, domainMin, domainMax } = useMemo(() => {
-    if (yDomain) {
-      return niceTicks(yDomain[0], yDomain[1], 4);
-    }
-    const allValues = visibleSeries.flatMap((s) => s.values);
-    if (referenceLine) allValues.push(referenceLine.value);
-    if (allValues.length === 0) return niceTicks(0, 100, 4);
-    const minVal = Math.min(...allValues);
-    const maxVal = Math.max(...allValues);
-    const pad = (maxVal - minVal) * 0.12 || 5;
-    return niceTicks(Math.max(0, minVal - pad), maxVal + pad, 4);
-  }, [visibleSeries, referenceLine, yDomain]);
+  const items = categories.map((item, index) =>
+    typeof item === "string" ? { id: "legacy:" + index, label: item } : item);
+  const visibleSeries = series
+    .map((item, index) => ({ ...item, resolvedColor: seriesColor(index, item.color) }))
+    .filter((item) => !hiddenSeriesIds?.has(item.id));
+  const reference = referenceLine && isReading(referenceLine.value) ? referenceLine : undefined;
+  const allValues = visibleSeries.flatMap((item) => item.values.slice(0, items.length).filter(isReading));
+  if (reference) allValues.push(reference.value);
+  const minVal = allValues.length ? Math.min(...allValues) : 0;
+  const maxVal = allValues.length ? Math.max(...allValues) : 100;
+  const pad = (maxVal - minVal) * 0.12 || 5;
+  const { ticks, domainMin, domainMax } = yDomain
+    ? niceTicks(yDomain[0], yDomain[1], 4)
+    : niceTicks(minVal < 0 ? minVal - pad : Math.max(0, minVal - pad), maxVal + pad, 4);
 
   const padLeft = 44;
-  const padRight = 18;
-  const padTop = 18;
-  const padBottom = 30;
-  const plotW = Math.max(100, width - padLeft - padRight);
-  const plotH = Math.max(80, height - padTop - padBottom);
+  const padRight = 24;
+  const padTop = 22;
+  const plotH = Math.max(80, height - padTop - 30);
+  const width = Math.max(260, containerWidth, padLeft + padRight + 28 * Math.max(0, items.length - 1));
+  const plotW = width - padLeft - padRight;
   const span = domainMax - domainMin || 1;
-
-  const xFor = (index: number) =>
-    categories.length <= 1 ? padLeft + plotW / 2 : padLeft + (index / (categories.length - 1)) * plotW;
+  const xFor = (index: number) => padLeft + (items.length <= 1 ? 0.5 : index / (items.length - 1)) * plotW;
   const yFor = (value: number) => padTop + plotH - ((value - domainMin) / span) * plotH;
+  const geometry = visibleSeries.map((item) => {
+    const points = items.map((_, index) => {
+      const value = item.values[index];
+      return isReading(value) ? { x: xFor(index), y: yFor(value) } : null;
+    });
+    const segments = comparisonSegments(points, items);
+    const paths = segments.map((segment) => {
+      const line = smooth ? buildMonotonePath(segment) : buildLinearPath(segment);
+      return { line, area: item.area ? buildAreaPath(line, segment, padTop + plotH) : "" };
+    });
+    return { ...item, points, paths };
+  });
 
-  const seriesGeometries = useMemo(
-    () =>
-      visibleSeries.map((item) => {
-        const pts: ChartPoint[] = categories.map((_, idx) => ({
-          x: xFor(idx),
-          y: yFor(item.values[idx] ?? 0),
-        }));
-        const linePath = smooth ? buildMonotonePath(pts) : buildLinearPath(pts);
-        const areaPath = item.area ? buildAreaPath(linePath, pts, padTop + plotH) : "";
-        return { ...item, points: pts, linePath, areaPath };
-      }),
-    [visibleSeries, categories, plotW, plotH, domainMin, span, smooth],
-  );
+  const selectedIndex = items.findIndex((item) => item.id === selectedCategoryId);
+  const hoveredIndex = items.findIndex((item) => item.id === hoveredId);
+  const focusedIndex = items.findIndex((item) => item.id === focusedId);
+  const previewIndex = hoveredIndex >= 0 ? hoveredIndex : focusedIndex;
+  const tooltipIndex = previewIndex >= 0 ? previewIndex : selectedIndex;
+  const tooltipCategory = items[tooltipIndex];
+  const tooltipReadings = geometry.flatMap((item) => {
+    const value = item.values[tooltipIndex];
+    return isReading(value) ? [{ id: item.id, label: item.label, color: item.resolvedColor, value }] : [];
+  });
+  const cursorIndex = items.findIndex((item) => item.id === cursorId);
+  const tabIndex = cursorIndex >= 0 ? cursorIndex : Math.max(selectedIndex, 0);
+  const labelStep = Math.max(1, Math.ceil(86 * Math.max(0, items.length - 1) / plotW));
 
-  const activeX = activeIndex !== null ? xFor(activeIndex) : null;
-  const tooltipOnLeft = activeX !== null && activeX > padLeft + plotW * 0.62;
+  function activate(id: string) {
+    if (onSelectCategory) onSelectCategory(id === selectedCategoryId ? null : id);
+  }
 
-  function handlePointerMove(clientX: number) {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect || categories.length === 0) return;
-    const relX = clientX - rect.left - padLeft;
-    const ratio = Math.min(1, Math.max(0, relX / plotW));
-    const nearest = Math.round(ratio * Math.max(0, categories.length - 1));
-    setActiveIndex(nearest);
+  function handleKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.key === "Escape") {
+      if (selectedIndex >= 0 && onSelectCategory) {
+        event.preventDefault();
+        event.stopPropagation();
+        onSelectCategory(null);
+      }
+      setHoveredId(null);
+      setFocusedId(null);
+      return;
+    }
+    let next = index;
+    switch (event.key) {
+      case "ArrowRight": next = Math.min(items.length - 1, index + 1); break;
+      case "ArrowLeft": next = Math.max(0, index - 1); break;
+      case "Home": next = 0; break;
+      case "End": next = items.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    setHoveredId(null);
+    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button")[next]?.focus();
   }
 
   return (
-    <div
-      ref={containerRef}
-      data-slot="prism-area-line-chart"
-      tabIndex={0}
-      role="group"
-      aria-label={ariaLabel}
-      onMouseMove={(e) => handlePointerMove(e.clientX)}
-      onMouseLeave={() => setActiveIndex(null)}
-      onKeyDown={(e) => {
-        if (categories.length === 0) return;
-        if (e.key === "ArrowRight") {
-          e.preventDefault();
-          setActiveIndex((prev) => (prev === null ? 0 : Math.min(categories.length - 1, prev + 1)));
-        } else if (e.key === "ArrowLeft") {
-          e.preventDefault();
-          setActiveIndex((prev) => (prev === null ? categories.length - 1 : Math.max(0, prev - 1)));
-        } else if (e.key === "Escape") {
-          setActiveIndex(null);
-        }
-      }}
-      className={cn(
-        "relative w-full min-w-0 select-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        className,
-      )}
-      style={{ height }}
-    >
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
-        <defs>
-          {seriesGeometries.map((item) => (
-            <linearGradient key={item.id} id={`${uid}-${item.id}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={item.resolvedColor} stopOpacity={0.18} />
-              <stop offset="100%" stopColor={item.resolvedColor} stopOpacity={0} />
-            </linearGradient>
-          ))}
-        </defs>
-
-        {ticks.map((tick) => {
-          const y = yFor(tick);
-          return (
+    <div ref={containerRef} data-slot="prism-area-line-chart" className={cn("min-w-0 overflow-x-auto rounded-md", className)}>
+      <div
+        role="group"
+        aria-label={ariaLabel}
+        data-chart-selected-id={items[selectedIndex]?.id}
+        className="relative select-none"
+        style={{ width, height }}
+      >
+        <svg width={width} height={height} viewBox={"0 0 " + width + " " + height} aria-hidden="true" className="block" style={chartNumericStyle}>
+          <defs>
+            <clipPath id={uid + "-plot"}>
+              <rect x={padLeft - 7} y={padTop - 7} width={plotW + 14} height={plotH + 14} />
+            </clipPath>
+            {geometry.map((item, index) => item.area && (
+              <linearGradient key={item.id} id={uid + "-area-" + index} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={item.resolvedColor} stopOpacity={0.18} />
+                <stop offset="100%" stopColor={item.resolvedColor} stopOpacity={0} />
+              </linearGradient>
+            ))}
+          </defs>
+          {ticks.map((tick) => (
             <g key={tick}>
-              <line
-                x1={padLeft}
-                y1={y}
-                x2={width - padRight}
-                y2={y}
-                stroke="var(--ole-border-subtle)"
-                strokeDasharray={tick === domainMin ? undefined : "3 3"}
-              />
-              <text
-                x={padLeft - 8}
-                y={y + 3.5}
-                textAnchor="end"
-                fill="var(--ole-text-muted)"
-                className="text-[11px] tabular-nums"
-              >
+              <line x1={padLeft} y1={yFor(tick)} x2={width - padRight} y2={yFor(tick)}
+                stroke="var(--ole-border-subtle)" strokeDasharray={tick === domainMin ? undefined : "3 3"} />
+              <text x={padLeft - 8} y={yFor(tick) + 3.5} textAnchor="end" fill="var(--ole-text-muted)" className="text-[11px]">
                 {valueFormatter(tick)}
               </text>
             </g>
-          );
-        })}
-
-        {referenceLine && (
-          <g>
-            <line
-              x1={padLeft}
-              y1={yFor(referenceLine.value)}
-              x2={width - padRight}
-              y2={yFor(referenceLine.value)}
-              stroke={referenceLine.color ?? "var(--ole-accent-lime-ui)"}
-              strokeWidth={1.25}
-              strokeDasharray="5 4"
-            />
-            <text
-              x={width - padRight}
-              y={yFor(referenceLine.value) - 6}
-              textAnchor="end"
-              fill={referenceLine.color ?? "var(--ole-text-secondary)"}
-              className="text-[11px] font-medium tabular-nums"
-            >
-              {referenceLine.label}
-            </text>
+          ))}
+          <g clipPath={"url(#" + uid + "-plot)"}>
+            {reference && (
+              <g>
+                <line x1={padLeft} y1={yFor(reference.value)} x2={width - padRight} y2={yFor(reference.value)}
+                  stroke={reference.color ?? "var(--ole-accent-lime-ui)"} strokeWidth={1.25} strokeDasharray="5 4" />
+                <text x={width - padRight} y={yFor(reference.value) - 6} textAnchor="end"
+                  fill={reference.color ?? "var(--ole-text-secondary)"} className="text-[11px] font-medium">{reference.label}</text>
+              </g>
+            )}
+            {geometry.map((item, index) => (
+              <g key={item.id}>
+                {item.paths.map((path) => path.area && (
+                  <path key={path.area} d={path.area} fill={"url(#" + uid + "-area-" + index + ")"} />
+                ))}
+                {item.paths.length > 0 && (
+                  <path data-chart-series-line={item.id} d={item.paths.map((path) => path.line).join(" ")} fill="none" stroke={item.resolvedColor}
+                    strokeWidth={item.dashed ? 1.75 : 2.2} strokeDasharray={item.dashed ? "5 4" : undefined}
+                    strokeLinecap="round" strokeLinejoin="round" />
+                )}
+              </g>
+            ))}
+            {selectedIndex >= 0 && (
+              <line x1={xFor(selectedIndex)} x2={xFor(selectedIndex)} y1={padTop} y2={padTop + plotH}
+                stroke="var(--ole-accent-blue-ui)" strokeWidth={1.5} />
+            )}
+            {previewIndex >= 0 && previewIndex !== selectedIndex && (
+              <line x1={xFor(previewIndex)} x2={xFor(previewIndex)} y1={padTop} y2={padTop + plotH}
+                stroke="var(--ole-border-control)" strokeDasharray="3 3" />
+            )}
+            {geometry.flatMap((item) => item.points.map((point, index) => {
+              if (!point) return null;
+              const category = items[index]!;
+              const active = index === selectedIndex || index === previewIndex;
+              return category.comparable === false ? (
+                <path key={item.id + "." + category.id} data-chart-special-point={category.id}
+                  d={"M " + point.x + " " + (point.y - 5) + " l 5 5 -5 5 -5 -5 Z"}
+                  fill={active ? item.resolvedColor : "var(--ole-surface-layer-1)"} stroke={item.resolvedColor} strokeWidth={1.75} />
+              ) : (
+                <circle key={item.id + "." + category.id} data-chart-reading={category.id} cx={point.x} cy={point.y}
+                  r={active ? 4.8 : 2.6} fill={active ? item.resolvedColor : "var(--ole-surface-layer-1)"}
+                  stroke={item.resolvedColor} strokeWidth={1.75} />
+              );
+            }))}
           </g>
-        )}
-
-        {seriesGeometries.map((item) => (
-          <g key={item.id}>
-            {item.areaPath && <path d={item.areaPath} fill={`url(#${uid}-${item.id})`} />}
-            <path
-              d={item.linePath}
-              fill="none"
-              stroke={item.resolvedColor}
-              strokeWidth={item.dashed ? 1.75 : 2.2}
-              strokeDasharray={item.dashed ? "5 4" : undefined}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-        ))}
-
-        {activeX !== null && (
-          <line
-            x1={activeX}
-            y1={padTop}
-            x2={activeX}
-            y2={padTop + plotH}
-            stroke="var(--ole-border-control)"
-            strokeWidth={1}
-            strokeDasharray="3 3"
-          />
-        )}
-
-        {seriesGeometries.map((item) =>
-          item.points.map((pt, idx) => {
-            const isActive = activeIndex === idx;
+          {items.map((item, index) => {
+            const last = items.length - 1;
+            if (index !== last && (index % labelStep !== 0 || (index > 0 && last - index < labelStep))) return null;
             return (
-              <circle
-                key={`${item.id}-${idx}`}
-                cx={pt.x}
-                cy={pt.y}
-                r={isActive ? 4.8 : 2.6}
-                fill={isActive ? item.resolvedColor : "var(--ole-surface-layer-1)"}
-                stroke={item.resolvedColor}
-                strokeWidth={isActive ? 2 : 1.75}
-                className="transition-[r] duration-150"
-              />
+              <text key={item.id} x={xFor(index)} y={height - 8}
+                textAnchor={index === 0 && last > 0 ? "start" : index === last && last > 0 ? "end" : "middle"}
+                fill={index === selectedIndex ? "var(--ole-text-primary)" : "var(--ole-text-muted)"} className="text-[11px]">
+                {item.comparable === false ? item.label + " ◇" : item.label}
+              </text>
             );
-          }),
-        )}
-
-        {categories.map((cat, idx) => (
-          <text
-            key={cat}
-            x={xFor(idx)}
-            y={height - 8}
-            textAnchor={idx === 0 ? "start" : idx === categories.length - 1 ? "end" : "middle"}
-            fill={activeIndex === idx ? "var(--ole-text-primary)" : "var(--ole-text-muted)"}
-            className={cn("text-[11px]", activeIndex === idx && "font-medium")}
-          >
-            {cat}
-          </text>
-        ))}
-      </svg>
-
-      {activeIndex !== null && activeX !== null && (
+          })}
+        </svg>
         <div
-          role="status"
-          aria-live="polite"
-          className="pointer-events-none absolute top-3 z-10 min-w-36 rounded-lg border border-border bg-popover/95 px-3 py-2 text-ui-meta text-popover-foreground shadow-(--ole-shadow-tooltip) backdrop-blur-xs"
-          style={{
-            left: tooltipOnLeft ? Math.max(8, activeX - 156) : Math.min(width - 156, activeX + 12),
+          className="absolute inset-x-0"
+          style={{ top: padTop, height: plotH }}
+          onPointerLeave={() => setHoveredId(null)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocusedId(null);
           }}
         >
-          <p className="mb-1.5 font-semibold text-foreground">{categories[activeIndex]}</p>
-          <ul className="grid gap-1 tabular-nums">
-            {seriesGeometries.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-4">
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <span className="size-2 rounded-full" style={{ backgroundColor: item.resolvedColor }} />
-                  {item.label}
-                </span>
-                <strong className="font-semibold text-foreground">
-                  {valueFormatter(item.values[activeIndex] ?? 0)}
-                  {unit}
-                </strong>
-              </li>
-            ))}
-          </ul>
+          {items.map((item, index) => {
+            const left = index === 0 ? 0 : (xFor(index - 1) + xFor(index)) / 2;
+            const right = index === items.length - 1 ? width : (xFor(index) + xFor(index + 1)) / 2;
+            const readings = geometry.flatMap((entry) => {
+              const value = entry.values[index];
+              return isReading(value) ? [entry.label + " " + valueFormatter(value) + unit] : [];
+            });
+            const accessibilityLabel = [
+              item.label,
+              item.comparable === false ? "专题测次，不可比" : "",
+              readings.length ? readings.join("，") : "暂无读数",
+            ].filter(Boolean).join("，");
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-chart-category-id={item.id}
+                aria-label={accessibilityLabel}
+                aria-pressed={onSelectCategory ? index === selectedIndex : undefined}
+                tabIndex={index === tabIndex ? 0 : -1}
+                onFocus={() => { setCursorId(item.id); setFocusedId(item.id); }}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") setHoveredId(item.id);
+                }}
+                onKeyDown={(event) => handleKey(event, index)}
+                onClick={() => activate(item.id)}
+                className="absolute inset-y-0 z-10 cursor-crosshair rounded-xs bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                style={{ left, width: right - left }}
+              />
+            );
+          })}
         </div>
-      )}
+        {tooltipCategory && tooltipReadings.length > 0 && (
+          <div aria-hidden="true" data-slot="chart-reading-tooltip"
+            className="pointer-events-none absolute top-2 z-20 w-44 rounded-lg border border-border bg-popover px-3 py-2 text-ui-meta text-popover-foreground shadow-(--ole-shadow-tooltip)"
+            style={{ left: xFor(tooltipIndex) > width * 0.62 ? Math.max(8, xFor(tooltipIndex) - 184) : Math.min(width - 184, xFor(tooltipIndex) + 12) }}>
+            <p className="font-semibold">{tooltipCategory.label}</p>
+            {tooltipCategory.comparable === false && <p className="text-muted-foreground">专题测次 · 不可比</p>}
+            <ul className="mt-1.5 grid gap-1">
+              {tooltipReadings.map((entry) => (
+                <li key={entry.id} className="flex justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                    <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: entry.color }} />
+                    {entry.label}
+                  </span>
+                  <NumericText unit={unit} className="font-semibold">{valueFormatter(entry.value)}</NumericText>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

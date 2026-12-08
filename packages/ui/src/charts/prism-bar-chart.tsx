@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "../cn.js";
-import { chartDivergingColors, chartSequentialColors, niceTicks, seriesColor } from "./chart-tokens.js";
+import { NumericText } from "../typography.js";
+import { chartNumericStyle, chartDivergingColors, chartSequentialColors, niceTicks, seriesColor } from "./chart-tokens.js";
 
 export type BarChartMode = "grouped" | "stacked" | "diverging";
 
@@ -109,7 +110,7 @@ export function PrismBarChart({
       className={cn("relative w-full min-w-0 select-none", className)}
       style={{ height }}
     >
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
+      <svg style={chartNumericStyle} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
         <defs>
           {visibleSeries.map((item) =>
             item.hatched ? (
@@ -320,10 +321,9 @@ export function PrismBarChart({
                     <span className="size-2 rounded-full" style={{ backgroundColor: s.resolvedColor }} />
                     {s.label}
                   </span>
-                  <strong className="font-semibold text-foreground">
+                  <NumericText className="font-semibold" unit={unit}>
                     {mode === "diverging" && v > 0 ? `+${valueFormatter(v)}` : valueFormatter(v)}
-                    {unit}
-                  </strong>
+                  </NumericText>
                 </li>
               );
             })}

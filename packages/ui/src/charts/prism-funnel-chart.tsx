@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../cn.js";
+import { chartNumericStyle } from "./chart-tokens.js";
 
 export interface FunnelStage {
   id: string;
@@ -85,7 +86,7 @@ export function PrismFunnelChart({
       className={cn("relative w-full min-w-0 select-none overflow-x-auto", className)}
       style={{ height }}
     >
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
+      <svg style={chartNumericStyle} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
         <line x1={padX} y1={baseY} x2={width - padX} y2={baseY} stroke="var(--ole-border-subtle)" />
 
         {/* Smooth Bezier flow ribbons connecting consecutive stages */}

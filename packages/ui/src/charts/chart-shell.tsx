@@ -3,6 +3,7 @@
 import { AlertCircle, BarChart3, ChevronDown, ChevronUp, RotateCcw, Table2 } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "../cn.js";
+import { NumericText } from "../typography.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Card } from "../coss/card.js";
@@ -14,7 +15,7 @@ export interface ChartLegendItem {
   id: string;
   label: string;
   color: string;
-  value?: string;
+  value?: string | number;
   dashed?: boolean;
   muted?: boolean;
 }
@@ -23,12 +24,24 @@ export interface ChartDataTableColumn {
   key: string;
   label: string;
   align?: "start" | "end";
+  /** Format preformatted numeric strings as NumericText. Defaults to end-aligned columns. */
+  numeric?: boolean;
+}
+
+export type ChartDataTableRow = Readonly<Record<string, string | number | null>>;
+
+export interface ChartDataTableRowAction {
+  id?: string;
+  label: string;
+  accessibleLabel?: string;
+  selected?: boolean;
+  onAction: () => void;
 }
 
 export interface ChartShellProps {
   title: string;
   subtitle?: string;
-  kpiValue?: string;
+  kpiValue?: string | number;
   kpiUnit?: string;
   kpiDelta?: { label: string; tone?: "positive" | "negative" | "neutral" };
   controls?: ReactNode;
@@ -42,7 +55,8 @@ export interface ChartShellProps {
   onRetry?: () => void;
   footnote?: string;
   tableColumns?: readonly ChartDataTableColumn[];
-  tableRows?: readonly Record<string, string | number>[];
+  tableRows?: readonly ChartDataTableRow[];
+  getTableRowAction?: (row: ChartDataTableRow, index: number) => ChartDataTableRowAction | null | undefined;
   className?: string;
   children: ReactNode;
 }
@@ -65,6 +79,7 @@ export function ChartShell({
   footnote,
   tableColumns,
   tableRows,
+  getTableRowAction,
   className,
   children,
 }: ChartShellProps) {
@@ -92,15 +107,15 @@ export function ChartShell({
             <h3 id={headingId} className="text-ui-title font-semibold tracking-tight text-foreground">
               {title}
             </h3>
-            {kpiValue && status === "ready" && (
-              <span className="inline-flex items-baseline gap-1 font-semibold text-foreground tabular-nums">
-                <span className="text-xl leading-none tracking-tight">{kpiValue}</span>
+            {kpiValue !== undefined && kpiValue !== "" && status === "ready" && (
+              <span className="inline-flex items-baseline gap-1 font-semibold text-foreground">
+                <NumericText className="text-xl leading-none tracking-tight">{kpiValue}</NumericText>
                 {kpiUnit && <span className="text-ui-meta font-normal text-muted-foreground">{kpiUnit}</span>}
               </span>
             )}
             {kpiDelta && status === "ready" && (
-              <Badge variant={deltaVariant} size="sm" className="tabular-nums">
-                {kpiDelta.label}
+              <Badge variant={deltaVariant} size="sm">
+                <NumericText className="text-inherit">{kpiDelta.label}</NumericText>
               </Badge>
             )}
           </div>
@@ -130,7 +145,7 @@ export function ChartShell({
                 <span key={item.id} className="inline-flex items-center gap-1.5 text-ui-meta text-muted-foreground">
                   {swatch}
                   <span>{item.label}</span>
-                  {item.value && <strong className="font-medium text-foreground tabular-nums">{item.value}</strong>}
+                  {item.value !== undefined && <NumericText className="font-medium">{item.value}</NumericText>}
                 </span>
               );
             }
@@ -148,9 +163,7 @@ export function ChartShell({
               >
                 {swatch}
                 <span>{item.label}</span>
-                {item.value && !hidden && (
-                  <strong className="font-medium text-foreground tabular-nums">{item.value}</strong>
-                )}
+                {item.value !== undefined && !hidden && <NumericText className="font-medium">{item.value}</NumericText>}
               </button>
             );
           })}
@@ -222,7 +235,8 @@ export function ChartShell({
           </div>
           {tableOpen && tableColumns && tableRows && status === "ready" && (
             <div id={tableId} className="mt-2.5 overflow-x-auto rounded-md border border-border bg-card">
-              <table className="w-full border-collapse text-ui-meta tabular-nums">
+              <table className="w-full border-collapse text-ui-meta">
+                <caption className="sr-only">{title}明细数据</caption>
                 <thead>
                   <tr className="border-b border-border bg-muted/50 text-muted-foreground">
                     {tableColumns.map((col) => (
@@ -234,25 +248,44 @@ export function ChartShell({
                         {col.label}
                       </th>
                     ))}
+                    {getTableRowAction && <th scope="col" className="px-3 py-1.5 text-right font-medium">操作</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {tableRows.map((row, idx) => (
-                    <tr key={idx} className="transition-colors hover:bg-muted/30">
-                      {tableColumns.map((col, colIdx) => (
-                        <td
-                          key={col.key}
-                          className={cn(
-                            "px-3 py-1.5",
-                            col.align === "end" ? "text-right" : "text-left",
-                            colIdx === 0 ? "font-medium text-foreground" : "text-muted-foreground",
-                          )}
-                        >
-                          {row[col.key]}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
+                  {tableRows.map((row, index) => {
+                    const action = getTableRowAction?.(row, index);
+                    return (
+                      <tr key={action?.id ?? index} className="transition-colors hover:bg-muted/30">
+                        {tableColumns.map((col, colIdx) => {
+                          const value = row[col.key];
+                          const numeric = col.numeric ?? (typeof value === "number" ||
+                            (col.align === "end" && typeof value === "string" && /[0-9]/.test(value)));
+                          return (
+                            <td
+                              key={col.key}
+                              className={cn(
+                                "px-3 py-1.5",
+                                col.align === "end" ? "text-right" : "text-left",
+                                colIdx === 0 ? "font-medium text-foreground" : "text-muted-foreground",
+                              )}
+                            >
+                              {value == null ? "缺失" : numeric ? <NumericText className="text-inherit">{value}</NumericText> : value}
+                            </td>
+                          );
+                        })}
+                        {getTableRowAction && (
+                          <td className="px-3 py-1.5 text-right">
+                            {action && (
+                              <Button type="button" size="sm" variant="ghost" aria-label={action.accessibleLabel}
+                                aria-pressed={action.selected} onClick={action.onAction}>
+                                {action.label}
+                              </Button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

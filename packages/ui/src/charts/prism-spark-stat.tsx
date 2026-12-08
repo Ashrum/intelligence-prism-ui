@@ -3,6 +3,7 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "../cn.js";
+import { NumericText } from "../typography.js";
 import { Badge } from "../coss/badge.js";
 import { Card } from "../coss/card.js";
 import { Skeleton } from "../coss/skeleton.js";
@@ -103,16 +104,16 @@ export function PrismSparkStat({
         {delta && (
           <Badge variant={deltaVariant} size="sm" className="shrink-0 gap-0.5 tabular-nums">
             <DeltaIcon className="size-3" aria-hidden="true" />
-            {delta.label}
+            <NumericText className="text-inherit">{delta.label}</NumericText>
           </Badge>
         )}
       </div>
 
       <div className="flex items-baseline justify-between gap-2">
         <div className="flex items-baseline gap-1 tabular-nums">
-          <strong className="text-2xl leading-none font-semibold tracking-tight text-foreground">
+          <NumericText className="text-2xl leading-none font-semibold tracking-tight">
             {hovered ? valueFormatter(hovered.value) : value}
-          </strong>
+          </NumericText>
           {unit && <span className="text-ui-meta text-muted-foreground">{unit}</span>}
         </div>
         <span className="truncate text-ui-meta text-muted-foreground tabular-nums">
@@ -223,9 +224,11 @@ export function PrismSparkStatGrid({ children, className }: { children: ReactNod
   return (
     <div
       data-slot="prism-spark-stat-grid"
-      className={cn("grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4", className)}
+      className={cn("@container min-w-0", className)}
     >
-      {children}
+      <div data-slot="prism-spark-stat-grid-columns" className="grid min-w-0 grid-cols-1 gap-3 @min-[30rem]:grid-cols-2 @min-[56rem]:grid-cols-4">
+        {children}
+      </div>
     </div>
   );
 }

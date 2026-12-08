@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "../cn.js";
+import { NumericText } from "../typography.js";
 
 export interface BulletItem {
   id: string;
@@ -49,7 +50,7 @@ export function PrismBulletChart({
             className="absolute bottom-0 -translate-x-1/2 rounded-full border border-border bg-card px-2 py-0.5 text-[10.5px] font-medium text-foreground shadow-xs"
             style={{ left: `${targetPct}%` }}
           >
-            目标 {sharedTarget}{unit}
+            目标 <NumericText className="text-inherit" unit={unit}>{sharedTarget}</NumericText>
           </span>
         </div>
         <span className="text-right">实际 / 差值</span>
@@ -104,15 +105,12 @@ export function PrismBulletChart({
               </div>
 
               <div className="text-right tabular-nums">
-                <p className="text-ui-body font-semibold text-foreground">
-                  {item.actual}
-                  {unit}
-                </p>
+                <p><NumericText className="text-ui-body font-semibold" unit={unit}>{item.actual}</NumericText></p>
                 <p
                   className="text-[11px] font-medium"
                   style={{ color: met ? "var(--ole-accent-lime-subtle-fg)" : "var(--ole-accent-magenta-subtle-fg)" }}
                 >
-                  {delta >= 0 ? `+${delta}` : delta}{unit}
+                  <NumericText className="text-inherit" unit={unit}>{delta >= 0 ? `+${delta}` : delta}</NumericText>
                 </p>
               </div>
             </div>

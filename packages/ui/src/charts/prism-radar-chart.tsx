@@ -2,7 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { cn } from "../cn.js";
-import { seriesColor } from "./chart-tokens.js";
+import { NumericText } from "../typography.js";
+import { chartNumericStyle, seriesColor } from "./chart-tokens.js";
 
 export interface RadarSeries {
   id: string;
@@ -110,7 +111,7 @@ export function PrismRadarChart({
         className,
       )}
     >
-      <svg
+      <svg style={chartNumericStyle}
         width={svgWidth}
         height={svgHeight}
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -252,9 +253,9 @@ export function PrismRadarChart({
                   />
                   {s.label}
                 </span>
-                <strong className="font-semibold text-foreground">
+                <NumericText className="font-semibold">
                   {val !== undefined ? `${valueFormatter(val)}${unit}` : `均 ${valueFormatter(avg)}${unit}`}
-                </strong>
+                </NumericText>
               </li>
             );
           })}

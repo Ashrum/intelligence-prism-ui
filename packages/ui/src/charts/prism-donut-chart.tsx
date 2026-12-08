@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { cn } from "../cn.js";
+import { NumericText } from "../typography.js";
 import { seriesColor } from "./chart-tokens.js";
 
 export interface DonutSlice {
@@ -116,8 +117,7 @@ export function PrismDonutChart({
                     <span className="truncate">{seg.label}</span>
                   </span>
                   <span className="shrink-0 text-ui-meta tabular-nums text-muted-foreground">
-                    <strong className="font-semibold text-foreground">{seg.percent.toFixed(1)}%</strong> · {seg.value}
-                    {unit}
+                    <NumericText className="font-semibold" unit="%">{seg.percent.toFixed(1)}</NumericText> · <NumericText tone="muted" unit={unit}>{seg.value}</NumericText>
                   </span>
                 </button>
               </li>
@@ -170,12 +170,12 @@ export function PrismDonutChart({
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center tabular-nums">
           <span className="truncate text-ui-meta text-muted-foreground">{active ? active.label : totalLabel}</span>
-          <strong className="mt-0.5 text-2xl leading-tight font-semibold tracking-tight text-foreground">
+          <NumericText className="mt-0.5 text-2xl leading-tight font-semibold tracking-tight">
             {active ? `${active.percent.toFixed(1)}%` : `${total}${unit}`}
-          </strong>
-          <span className="text-[11px] text-muted-foreground">
+          </NumericText>
+          <NumericText tone="muted" className="text-[11px]">
             {active ? `${active.value}${unit}` : `${slices.length} 项归因`}
-          </span>
+          </NumericText>
         </div>
       </div>
 
@@ -200,8 +200,7 @@ export function PrismDonutChart({
                     <span className="truncate">{seg.label}</span>
                   </span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">
-                    <strong className="font-semibold text-foreground">{seg.percent.toFixed(1)}%</strong> · {seg.value}
-                    {unit}
+                    <NumericText className="font-semibold" unit="%">{seg.percent.toFixed(1)}</NumericText> · <NumericText tone="muted" unit={unit}>{seg.value}</NumericText>
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">

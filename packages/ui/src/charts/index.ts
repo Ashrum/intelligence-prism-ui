@@ -13,6 +13,8 @@ export {
 export {
   ChartShell,
   type ChartDataTableColumn,
+  type ChartDataTableRow,
+  type ChartDataTableRowAction,
   type ChartLegendItem,
   type ChartShellProps,
   type ChartShellStatus,
@@ -27,6 +29,7 @@ export {
 
 export {
   PrismAreaLineChart,
+  type AreaLineCategory,
   type AreaLineSeries,
   type ChartReferenceLine,
   type PrismAreaLineChartProps,
@@ -44,6 +47,7 @@ export {
   type HeatmapAxisItem,
   type HeatmapCell,
   type HeatmapScaleMode,
+  type HeatmapThresholds,
   type PrismMasteryHeatmapProps,
 } from "./prism-mastery-heatmap.js";
 

@@ -113,3 +113,10 @@ export function buildAreaPath(linePath: string, points: readonly ChartPoint[], b
   const last = points[points.length - 1]!;
   return `${linePath} L ${last.x.toFixed(2)} ${baselineY.toFixed(2)} L ${first.x.toFixed(2)} ${baselineY.toFixed(2)} Z`;
 }
+
+/** Match NumericText for SVG labels, which cannot contain the HTML component. */
+export const chartNumericStyle = {
+  fontFamily: "var(--ole-typography-font-family-mono)",
+  fontVariantNumeric: "tabular-nums slashed-zero",
+  fontFeatureSettings: '"tnum" 1, "zero" 1',
+} as const;

@@ -85,7 +85,7 @@ export default function ChartKpiStripSpecimen({ state = "overview" }: { state?: 
       data-chart-kpi-specimen={state}
       className={compact ? "mx-auto w-full min-w-0 max-w-2xl" : "mx-auto w-full min-w-0 max-w-5xl"}
     >
-      <PrismSparkStatGrid className={compact ? "lg:grid-cols-2" : undefined}>
+      <PrismSparkStatGrid>
         {kpiCards.map((card) => (
           <PrismSparkStat key={card.label} {...card} loading={loading} />
         ))}
