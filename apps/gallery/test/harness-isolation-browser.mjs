@@ -337,7 +337,7 @@ const resetCases = [
   },
   {
     name: "工具审批",
-    path: "/preview/ai-tool-approval",
+    path: "/preview/ai-confirmation",
     expires: 420,
     async start(stage, settings) {
       await press(settings, "模拟回执丢失");

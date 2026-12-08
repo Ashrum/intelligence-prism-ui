@@ -213,19 +213,18 @@ const actions = {
   grading: pressButton("接管并改判", seeRole("button", /保存改判|确认改判|提交改判/)),
   "fixture-overlays": pressButton("打开 Dialog", seeRole("dialog", /.*/)),
   states: pressButton("重试", seeText("正在重试加载")),
-  "ai-input-recovery": message,
-  "ai-tool-approval": approve,
-  "ai-document-basket": openSurface,
 };
 
 test("G1 all frozen and canonical routes render the intended host, execute its action and return commit-bound source bytes", async () => {
-  assert.deepEqual(Object.keys(actions).sort(), lock.assets.map((asset) => asset.canonicalId).sort());
+  const retired = new Set(["ai-input-recovery", "ai-tool-approval", "ai-document-basket"]);
+  const assets = lock.assets.filter(({ canonicalId }) => !retired.has(canonicalId));
+  assert.deepEqual(Object.keys(actions).sort(), assets.map((asset) => asset.canonicalId).sort());
   const outcomes = [];
   const responseHashes = new Set();
   const failures = [];
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   try {
-    for (const entry of lock.assets) {
+    for (const entry of assets) {
       const item = { canonicalId: entry.canonicalId, legacyUrl: entry.legacyUrl, renderer: entry.renderer, receipts: [] };
       const sample = bStageSources[entry.canonicalId] ?? entry.source.sample.path;
       let legacy = entry.legacyUrl;

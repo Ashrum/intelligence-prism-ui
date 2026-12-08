@@ -1,6 +1,7 @@
 import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isAgentReadingStage, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
+import { retiredAgentAliases } from "./gallery-retired-routes.ts";
 
 type LockedAsset = {
   canonicalId: string;
@@ -90,8 +91,7 @@ const legacyParameters = new Set(["fixture", "component", "query", "scenario",
 const base = import.meta.env?.BASE_URL ?? "/";
 export const galleryLocationChange = "gallery-location-change";
 export const componentDirectorySearchId = "component-directory-search";
-export const agentContractPath = "preview/agent-ui-contract";
-export const galleryScenarios = manifest.scenarios;
+export const galleryScenarios = manifest.scenarios.filter(({ value }) => !retiredAgentAliases.has(value));
 
 export function subscribeToGalleryLocation(onChange: () => void) {
   window.addEventListener("popstate", onChange);
@@ -337,7 +337,6 @@ export type GalleryRoute =
   | { kind: "gallery"; view: "specimen"; entry: GalleryEntry }
   | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
-  | { kind: "agent-contract" }
   | { kind: "stage"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "preview"; entry: GalleryEntry }
   | { kind: "missing"; id: string };
@@ -352,11 +351,11 @@ function standaloneRoute(entry: GalleryEntry, preview: boolean, embedded: boolea
 
 export function readGalleryRoute(url: URL): GalleryRoute {
   const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
-  if (path === agentContractPath || path === agentContractPath + "/") return { kind: "agent-contract" };
   const standalone = /^(preview|embedded)\/([^/]+)\/?$/.exec(path);
   if (standalone) {
     const rawId = standalone[2]!;
-    const id = decodeId(rawId);
+    const decoded = decodeId(rawId);
+    const id = retiredAgentAliases.get(decoded) ?? decoded;
     const entry = entryForCanonicalId(id) ?? workbenchDemoFor(id);
     const embedded = standalone[1] === "embedded";
     // Historical layout previews and their embedded hosts share a canonical ID
@@ -382,6 +381,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
+  const replacement = retiredAgentAliases.get(fixture ?? component ?? "");
+  if (replacement) return { kind: "gallery", view: "specimen", entry: entryForCanonicalId(replacement)! };
   if (!fixture && component === "ai-question-basket") {
     return standaloneRoute(entryForCanonicalId(component)!, false, false);
   }
@@ -420,7 +421,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const rawId = url.hash.slice(1);
   const decoded = decodeId(rawId);
-  const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : decoded;
+  const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : retiredAgentAliases.get(decoded) ?? decoded;
   const selected = entryForCanonicalId(id) ?? entryForFlowAnchor(stageId) ?? workbenchDemo;
   return selected ? { kind: "gallery", view: "specimen", entry: selected } : { kind: "missing", id: id || rawId };
 }

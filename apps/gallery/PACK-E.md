@@ -11,7 +11,7 @@ Gallery 从组件工作树构建，使用合成数据和合成端口。教师工
 | 教师动作 | 直达 | 公开组件与可观察结果 |
 | --- | --- | --- |
 | 新建、切换、读取归档和重试 | [会话目录](http://127.0.0.1:5188/?fixture=ai-conversation-directory) | DrawerChannel 与 PageStatePanel 管理窄屏关闭及加载、空、失败和无权。选中归档会话后显示只读状态。 |
-| 发送、澄清、恢复附件和原稿 | [教学输入](http://127.0.0.1:5188/?fixture=ai-teaching-input) | COSS 来源的公开 Composer 复用 FileUpload。纯文字走 AI 动作，含附件或固定版引用走普通登记。澄清按会话、工作版本和问题修订定位，继续原问题与另起话题分别保留草稿。刷新恢复标签页内的合成草稿引用，重新核对后提交。IME 与剪贴板诊断见「输入与恢复」。 |
+| 发送、澄清、恢复附件和原稿 | [教学输入](http://127.0.0.1:5188/?fixture=ai-teaching-input) | COSS 来源的公开 Composer 复用 FileUpload。纯文字走 AI 动作，含附件或固定版引用走普通登记。澄清按会话、工作版本和问题修订定位，继续原问题与另起话题分别保留草稿。刷新恢复标签页内的合成草稿引用，重新核对后提交。 |
 | 读流式正文、代码和导出状态 | [长回答](http://127.0.0.1:5188/?fixture=ai-streamed-answer) | Message、MessageScroller、CodeBlock 消费合成段落、围栏和高亮节点，展示只读、获准导出与撤销读取。工作台候选快照提供 Markdown、高亮和导出接线的源码对照。 |
 | 确认站外跳转或取消 | [站外链接](http://127.0.0.1:5188/?fixture=ai-external-link) | Button link/xs、Dialog、PortalScope 和 LeaveGuard 管理焦点、草稿和旧意图。端口记录传入的规范地址和打开次数。 |
 | 停收、停生成、查进度和审批 | [生成与审批](http://127.0.0.1:5188/?fixture=ai-generation-approval) | Trace 和 Tool 用轻量行展示可展开的详情，独立的 Confirmation 卡片接收决定。Tool 和 Confirmation 共用审批状态。传输失败可重试，已提交但缺回执时只查原决定。 |
@@ -22,7 +22,7 @@ Gallery 从组件工作树构建，使用合成数据和合成端口。教师工
 
 在[长对话阅读](http://127.0.0.1:5188/?component=ai-message-scroller)中，上翻到较早的师生讨论，载入历史、接收一条新回复或增长末行，再通过键盘回到最新消息并继续跟随。
 
-原有三个直达入口 `ai-input-recovery`、`ai-tool-approval` 和 `ai-document-basket` 继续可用。单件对照从 `?view=review&query=Agent+组件` 进入。
+旧入口转到正式样例。输入对应 [Agent 输入与草稿](http://127.0.0.1:5188/?view=specimen#ai-teaching-input)，审批对应 [工具审批](http://127.0.0.1:5188/?view=specimen#ai-confirmation)，文档题篮对应 [试题篮](http://127.0.0.1:5188/?view=specimen#ai-question-basket)。IME 和剪贴板使用私有组件测试入口 `test/fixtures/agent-composer.html`。
 
 附件样例的 `coordinate-example.png` 由本次施工用 Pillow 按坐标绘制。`coordinate-example.webm` 是本次施工用 Canvas 绘制、由 Chrome MediaRecorder 编码的无声动画。两件素材均为本仓 Gallery 的原创合成示例，随 Gallery 源码交付，无第三方图像、音视频、字体复制或外部素材许可条件。题目、讲义投影和文本均为合成教例。
 

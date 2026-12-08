@@ -4,14 +4,15 @@ import { defineConfig } from "vite";
 import legacyLock from "../../docs/legacy-anchors.lock.json" with { type: "json" };
 import { gallerySceneSource } from "./scene-source.mjs";
 import { questionPracticePreview } from "./question-practice-preview.mjs";
+import { retiredAgentAliases } from "./src/gallery-retired-routes.ts";
 
 const galleryManifest = {
   groups: legacyLock.groups.map(({ id, order, label, anchor, collection, originalEnglishLabel, aliases }) =>
     ({ id, order, label, anchor, collection, originalEnglishLabel, aliases })),
-  assets: legacyLock.assets.map(({ canonicalId, bareId, kind, group, legacyUrl, host, aliases, scenario }) =>
+  assets: legacyLock.assets.filter(({ canonicalId }) => !retiredAgentAliases.has(canonicalId)).map(({ canonicalId, bareId, kind, group, legacyUrl, host, aliases, scenario }) =>
     ({ canonicalId, bareId, kind, group, legacyUrl, host, aliases, scenario })),
-  compatibility: legacyLock.compatibility.flatMap(({ target, parameter }) => parameter ? [{ target, parameter }] : []),
-  scenarios: legacyLock.scenario.map(({ value, label, hits }) => ({ value, label, hits })),
+  compatibility: legacyLock.compatibility.flatMap(({ target, parameter }) => parameter && !retiredAgentAliases.has(target) ? [{ target, parameter }] : []),
+  scenarios: legacyLock.scenario.filter(({ value }) => !retiredAgentAliases.has(value)).map(({ value, label, hits }) => ({ value, label, hits })),
 };
 
 export default defineConfig({

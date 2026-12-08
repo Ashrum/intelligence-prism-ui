@@ -6,7 +6,7 @@ import { agentEvidenceExample, catalogSourcePaths, componentGroups, exampleHref,
 import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
 import { specimenProfiles } from "../apps/gallery/src/specimen-profiles.ts";
 import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
-import { legacyPackEExamples, packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
+import { packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
 
 const ids = (query) => findGalleryExamples(query).flatMap(({ examples }) => examples.map(({ id }) => id));
 
@@ -76,7 +76,6 @@ test("Gallery examples name real package exports and checked-in source paths", (
   assert.ok(!fixtureExamples.find(({ id }) => id === "grading").exports.includes("ProcessHost"));
   assert.deepEqual(fixtureExamples.map(({ id }) => id), [
     "list", "split", "form", "focus", "grading", "overlays", "states",
-    "ai-input-recovery", "ai-tool-approval", "ai-document-basket",
   ]);
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });
@@ -108,6 +107,17 @@ test("retired hashes show a missing page and active hashes still resolve", async
     delete globalThis.__GALLERY_MANIFEST__;
   });
   assert.deepEqual(galleryEntries.map(({ canonicalId }) => canonicalId).sort(), Object.keys(galleryNumbers).sort());
+  for (const path of ["/preview/agent-ui-contract", "/preview/agent-ui-contract/?theme=dark&state=completed", "/embedded/agent-ui-contract", "/?view=specimen#agent-ui-contract"]) {
+    assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "agent-ui-contract" });
+  }
+  for (const [oldId, id] of [["ai-input-recovery", "ai-teaching-input"], ["ai-tool-approval", "ai-confirmation"], ["ai-document-basket", "ai-question-basket"]]) {
+    const current = galleryEntries.find(({ canonicalId }) => canonicalId === id);
+    assert.ok(current, id);
+    assert.equal(galleryEntries.some(({ canonicalId }) => canonicalId === oldId), false);
+    for (const path of ["/?fixture=" + oldId, "/?view=specimen#" + oldId, "/preview/" + oldId, "/embedded/" + oldId]) {
+      assert.equal(readGalleryRoute(new URL(path, "https://gallery.test")).entry, current, path);
+    }
+  }
   for (const path of ["/#data-textures", "/?view=components&state=results#data-textures", "/?view=specimen#data-textures", "/preview/data-textures"]) {
     assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "data-textures" });
   }
@@ -179,7 +189,7 @@ test("each public Pack E component has an independent deep link and pinned selec
     assert.equal(exampleHref(component), `?component=${component.id}`);
     assert.ok(findGalleryExamples(api).some(({ examples }) => examples.includes(component)));
   }
-  for (const example of [...legacyPackEExamples, ...teacherActionExamples, ...packEComponentExamples]) {
+  for (const example of [...teacherActionExamples, ...packEComponentExamples]) {
     assert.match(example.fidelity, /合成.*准入/);
     assert.ok(example.recipes?.length);
     assert.ok(example.related.length);
@@ -194,15 +204,6 @@ test("each public Pack E component has an independent deep link and pinned selec
   for (const [query, id] of [["长对话 返回最新消息", "ai-message-scroller"], ["同名附件 版本", "ai-original-attachment"]]) {
     assert.ok(findGalleryExamples(query).flatMap(({ examples }) => examples).some((item) => item.id === id), query);
   }
-  const input = legacyPackEExamples.find(({ id }) => id === "ai-input-recovery");
-  assert.match(input.extension, /onCommand/);
-  assert.ok(input.drivers.some(({ label }) => label.includes("TanStack Query")));
-  const approval = legacyPackEExamples.find(({ id }) => id === "ai-tool-approval");
-  assert.match(approval.extension, /onCopy/);
-  assert.ok(["Trace", "CodeBlock"].every((api) => approval.aiExports.includes(api)));
-  const document = legacyPackEExamples.find(({ id }) => id === "ai-document-basket");
-  assert.ok(["DrawerChannelHost", "DrawerChannelProvider", "Field", "Input", "Button", "PortalScope", "ToggleGroup"]
-    .every((api) => document.exports.includes(api)));
 });
 
 test("existing Gallery lookup includes upstream references and fixtures", () => {

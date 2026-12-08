@@ -70,6 +70,72 @@ async function fixture(page, mode) {
   await visible(input(page));
 }
 
+test("private Composer round trips a fixed reference and plaintext clipboard", () => scenario(async (page) => {
+  await fixture(page, "clipboard");
+  const result = await input(page).evaluate(editor => {
+    const type = "application/x-ole-composer-v1";
+    const clipboard = new DataTransfer();
+    clipboard.setData("text/plain", "只作普通文本回退");
+    clipboard.setData(type, JSON.stringify([{ type:"reference", id:"old", version:"v1" }]));
+    editor.focus();
+    editor.dispatchEvent(new ClipboardEvent("paste", { bubbles:true, cancelable:true, clipboardData:clipboard }));
+    return [...clipboard.types];
+  });
+  assert.deepEqual(result, ["text/plain", "application/x-ole-composer-v1"]);
+  await visible(input(page).locator('[data-composer-token="mention"]').getByText("旧资料", { exact:true }));
+  const copied = await input(page).evaluate(editor => {
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    document.getSelection().removeAllRanges();
+    document.getSelection().addRange(range);
+    const outgoing = new DataTransfer();
+    editor.dispatchEvent(new ClipboardEvent("copy", { bubbles:true, cancelable:true, clipboardData:outgoing }));
+    return { text:outgoing.getData("text/plain"), parts:outgoing.getData("application/x-ole-composer-v1") };
+  });
+  assert.equal(copied.text, "[引用]");
+  assert.deepEqual(JSON.parse(copied.parts).filter(({ type }) => type === "reference"), [{ type:"reference", id:"old", version:"v1" }]);
+}, 390));
+
+test("private work surface preserves hysteresis, focus and guarded editing", () => scenario(async (page) => {
+  await page.goto(new URL("/test/fixtures/agent-composer.html?scenario=work-surface&reviewWidth=1016", fixtureBase).href);
+  const mode = (value) => visible(page.locator(`[data-slot="split-review-pane"][data-mode="${value}"]`));
+  const click = (name) => button(page, name).click();
+  await mode("primary");
+  await click("课堂练习 · v1");
+  await click("打开引用");
+  await mode("split");
+  await click("1015 px");
+  await mode("secondary");
+  await click("1016 px");
+  await mode("secondary");
+  await click("1064 px");
+  await mode("split");
+  assert.equal(await button(page, "1064 px").getAttribute("aria-pressed"), "true");
+  await click("返回消息");
+  await mode("primary");
+  await visible(button(page, "课堂练习 · v1").and(page.locator(":focus")));
+  await page.goto(new URL("/test/fixtures/agent-composer.html?scenario=work-surface", fixtureBase).href);
+  await click("打开工作面");
+  await click("查看课堂练习");
+  await click("查看练习详情");
+  await visible(page.getByText("练习对象与适用范围", { exact:true }));
+  await click("返回上一层");
+  const note = page.getByRole("textbox", { name:"审阅备注" });
+  await note.fill("核对后再离开");
+  await click("返回上一层");
+  await click("继续编辑");
+  assert.equal(await note.inputValue(), "核对后再离开");
+  await click("返回上一层");
+  await click("放弃修改");
+  await visible(page.getByText("本班学情与资源", { exact:true }));
+}));
+
+test("private generation controls keep stopping and observing distinct", () => scenario(async (page) => {
+  await page.goto(new URL("/test/fixtures/agent-composer.html?scenario=generation-control", fixtureBase).href);
+  for (const label of ["开始生成", "仅本机停收", "停止服务端生成", "暂停观察", "查看生成进度"]) await button(page, label).click();
+  await visible(page.getByText("服务端已停止 · 已查进度 1 次", { exact:true }));
+}));
+
 async function teaching(page, mode) {
   const url = new URL("/preview/ai-teaching-input?state=" + mode, gallery);
   if (new URL(page.url()).origin === url.origin) await page.evaluate(() => sessionStorage.clear());

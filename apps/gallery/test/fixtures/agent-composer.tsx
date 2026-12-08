@@ -7,11 +7,14 @@ import {
 } from "@ole/ui/ai";
 import {
   Autocomplete, AutocompleteInput, AutocompleteItem, AutocompleteList, AutocompletePopup, Avatar, AvatarFallback,
-  Button, Calendar, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, Kbd, PortalScope, ScrollArea, Separator,
+  Button, Calendar, DrawerChannelProvider, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, Kbd, LeaveGuardProvider, PortalScope, ScrollArea, Separator,
   Sidebar, SidebarContent, SidebarInset, SidebarProvider, SidebarTrigger, Spinner, Table, TableBody, TableCaption,
   TableCell, TableHead, TableHeader, TableRow, useSidebar,
 } from "@ole/ui";
 import "../../src/styles.css";
+import { GallerySandbox } from "../../src/gallery-sandbox";
+import { ToolsApproval } from "../../src/pack-e-approval";
+import { DocumentBasket } from "../../src/pack-e-work-surface";
 
 const initial: ComposerDraft = {
   schemaVersion: 1, address: { scopeKey: "fixture", sessionId: "one", branchId: "main", draftId: "manual" },
@@ -29,7 +32,7 @@ const resolveReference = ({ id, version }: { id: string; version: string }) =>
 function ContractFixture() {
   const scenario = new URLSearchParams(location.search).get("scenario");
   const admin = scenario === "admin";
-  const mentions = scenario === "mentions";
+  const mentions = scenario === "mentions" || scenario === "clipboard";
   const mentionSequence = scenario === "mention-sequence";
   const longPaste = scenario === "long-paste";
   const ComposerEntry = scenario === "teaching" ? TeachingComposer : scenario === "research" ? ResearchComposer : AgentComposer;
@@ -90,6 +93,7 @@ function ContractFixture() {
 
   const shared = {
     resolveReference,
+    canCopyReference: ({ id, version }: { id: string; version: string }) => scenario === "clipboard" && id === "old" && version === "v1",
     receiptRef: receipts,
     onSubmit: handleSubmit,
     portalReady: true,
@@ -295,6 +299,18 @@ function PrimaryActionFixture() {
 }
 
 const scenario = new URLSearchParams(location.search).get("scenario");
+function PrivateScene({ workSurface }: { workSurface: boolean }) {
+  const controls = useRef<HTMLDivElement>(null);
+  return <PortalScope oleContext="light">
+    <div ref={controls} />
+    <GallerySandbox storage="memory" controlsHost={controls}><LeaveGuardProvider><DrawerChannelProvider>
+      {workSurface ? <DocumentBasket portalReady showcase /> : <ToolsApproval generation />}
+    </DrawerChannelProvider></LeaveGuardProvider></GallerySandbox>
+  </PortalScope>;
+}
+
 const content = isIme ? <ImeFixture /> : scenario === "legacy-primitives" ? <LegacyPrimitivesFixture />
-  : scenario === "primary-action" ? <PrimaryActionFixture /> : <ContractFixture />;
+  : scenario === "primary-action" ? <PrimaryActionFixture />
+  : scenario === "work-surface" || scenario === "generation-control" ? <PrivateScene workSurface={scenario === "work-surface"} />
+  : <ContractFixture />;
 createRoot(document.getElementById("root")!).render(content);

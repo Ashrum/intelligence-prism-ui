@@ -227,27 +227,6 @@ test("legacy teaching drafts and receipts restore without inventing a clarificat
   assert.equal(await page.getByRole("button", { name: "发送", exact: true }).isEnabled(), true);
 }, 390));
 
-test("clipboard inspection uses the public Input and reports both MIME values", () => scenario("clipboard inspection", async (page) => {
-  await at(page, "?fixture=ai-input-recovery");
-  const input = page.getByRole("textbox", { name: "剪贴板检查框", exact: true });
-  const customType = "application/x-ole-composer-v1";
-  const text = "剪贴板测试内容";
-  const custom = JSON.stringify({ version: 1, parts: [{ type: "text", text }] });
-  assert.equal(await input.getAttribute("data-slot"), "input");
-  await input.evaluate((field, { customType, text, custom }) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData("text/plain", text);
-    clipboardData.setData(customType, custom);
-    field.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
-  }, { customType, text, custom });
-  const receipt = page.getByLabel("剪贴板粘贴回执");
-  await shown(receipt.filter({ hasText: text }));
-  const result = JSON.parse(await receipt.innerText());
-  assert.deepEqual(result.types, ["text/plain", customType]);
-  assert.equal(result.plain, text);
-  assert.equal(result.custom, custom);
-}, 390));
-
 test("streamed answer recovers a partial fence and hides protected content on revocation", () => scenario("answer", async (page) => {
   await at(page, "?fixture=ai-streamed-answer");
   await click(page, "开始流式回答");
@@ -286,37 +265,28 @@ test("external link defaults to cancellation, preserves the draft and invalidate
   assert.equal(await page.getByRole("textbox", { name: "对话草稿" }).inputValue(), "保留我写的草稿");
 }, 390));
 
-test("tool and approval share receipt, query is read-only, and only transport failure retries", () => scenario("approval", async (page) => {
-  await at(page, "?fixture=ai-tool-approval");
-  const tool = page.locator('[data-slot="ai-tool"]');
+test("approval queries the original receipt and retries only a failed submission", () => scenario("approval", async (page) => {
+  await at(page, "?component=ai-confirmation");
   const confirmation = page.getByRole("region", { name: "批准生成练习草案" });
   assert.equal(await confirmation.getAttribute("data-slot"), "ai-confirmation");
-  assert.equal(await tool.getByRole("region", { name: "批准生成练习草案" }).count(), 0);
   assert.notEqual(
     await confirmation.getByRole("button", { name: "批准", exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor),
     await confirmation.getByRole("button", { name: "拒绝", exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor),
   );
   await click(page, "模拟回执丢失");
   await click(page, "批准");
-  await shown(tool.getByText("等待查询原回执", { exact: true }));
+  await shown(confirmation.getByText("等待查询原回执", { exact: true }));
   assert.equal(await page.locator("[data-decision-count]").getAttribute("data-decision-count"), "1");
   await click(page, "查询原回执");
-  await shown(tool.getByText("已批准", { exact: true }));
+  await shown(confirmation.getByText("已批准", { exact: true }));
   await seen(page, "已提交 1 次决定，尝试 1 次。");
   await click(page, "模拟提交失败");
   await click(page, "拒绝");
-  await shown(tool.getByText("提交失败，可重试", { exact: true }));
+  await shown(confirmation.getByText("提交失败，可重试", { exact: true }));
   await seen(page, "已提交 0 次决定，尝试 1 次。");
   await click(page, "重试拒绝");
-  await shown(tool.getByText("已拒绝", { exact: true }));
+  await shown(confirmation.getByText("已拒绝", { exact: true }));
   await seen(page, "已提交 1 次决定，尝试 2 次。");
-  await at(page, "?fixture=ai-generation-approval");
-  await click(page, "开始生成");
-  await click(page, "仅本机停收");
-  await click(page, "停止服务端生成");
-  await click(page, "暂停观察");
-  await click(page, "查看生成进度");
-  await seen(page, "服务端已停止 · 已查进度 1 次");
 }));
 
 test("attachments retry, keep paper light, play local media and return to the original trigger", () => scenario("attachments", async (page) => {
@@ -484,37 +454,10 @@ test("paper association retries without saving another version; old fixed order 
   await focussed(page, "课堂练习 · V1");
 }, 390));
 
-test("document work surface starts closed, exercises width hysteresis and returns up the stack", () => scenario("work surface", async (page) => {
+test("the old combined work surface opens the approved question basket specimen", () => scenario("retired work surface alias", async (page) => {
   await at(page, "?fixture=ai-document-basket&reviewWidth=1016");
-  const surface = page.locator("[data-mode][data-slot='split-review-pane']");
-  const mode = (value) => shown(surface.and(page.locator(`[data-mode="${value}"]`)));
-  await mode("primary");
-  await click(page, "课堂练习 · v1");
-  await click(page, "打开引用");
-  await mode("split");
-  await click(page, "1015 px");
-  await mode("secondary");
-  await click(page, "1016 px");
-  await mode("secondary");
-  await click(page, "1064 px");
-  await mode("split");
-  assert.equal(await page.getByRole("button", { name: "1064 px", exact: true }).getAttribute("aria-pressed"), "true");
-  await click(page, "返回消息");
-  await mode("primary");
-  await focussed(page, "课堂练习 · v1");
-  await at(page, "?fixture=ai-work-surface");
-  await click(page, "打开工作面");
-  await click(page, "查看课堂练习");
-  await click(page, "查看练习详情");
-  await seen(page, "练习对象与适用范围");
-  await click(page, "返回上一层");
-  await page.getByRole("textbox", { name: "审阅备注" }).fill("核对后再离开");
-  await click(page, "返回上一层");
-  await click(page, "继续编辑");
-  assert.equal(await page.getByRole("textbox", { name: "审阅备注" }).inputValue(), "核对后再离开");
-  await click(page, "返回上一层");
-  await page.getByRole("button", { name: "放弃修改", exact: true }).click();
-  await seen(page, "本班学情与资源");
+  await shown(page.locator('section[data-specimen-id="ai-question-basket"]'));
+  assert.equal(await page.locator('[data-gallery-example="ai-document-basket"]').count(), 0);
 }));
 
 test("component comparisons exercise code language and export, citation ports, and inert panes", () => scenario("component variants", async (page) => {

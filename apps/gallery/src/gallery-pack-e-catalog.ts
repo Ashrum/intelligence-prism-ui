@@ -66,9 +66,9 @@ const paper = host("工作台固定版与编排", `${workSurface}/PaperWorkSurfa
 const layout = host("工作台分栏、活动对象和返回", `${workSurface}/use-agent-work-surface.ts#L22`);
 
 const interactive = (id: string) => `?fixture=${id}`;
-const inputDemo = related("输入与恢复 · 授权、IME 与剪贴板诊断", interactive("ai-input-recovery"));
-const toolDemo = related("工具与审批", interactive("ai-tool-approval"));
-const documentDemo = related("文档与题篮", interactive("ai-document-basket"));
+const inputDemo = related("教学输入与草稿", interactive("ai-teaching-input"));
+const toolDemo = related("工具审批", "?component=ai-confirmation");
+const documentDemo = related("逐题选择与全局题篮", interactive("ai-question-basket"));
 
 const selectExports = ["Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"];
 const draftExports = ["Button", "Field", "FieldLabel", "PortalScope", ...selectExports];
@@ -95,40 +95,6 @@ const originalAttachmentExample = {
   related: [longConversation, related("文件选择", "./#file-upload"), related("纸面标尺", "?fixture=focus"), documentDemo],
 } satisfies PackEExample;
 
-export const legacyPackEExamples = [
-  {
-    id: "ai-input-recovery", label: "输入与恢复", sample: demo("pack-e-fixtures"), exports: [...draftExports, "Input"],
-    aiExports: ["Composer", "MessageScroller", "Message", "clearAcceptedComposerDraft"],
-    action: "输入文字和固定版引用、切换会话、恢复草稿、核对异步回执",
-    states: "@ 与 / 建议、中文输入法、提交失败、迟到回执、查看撤权、引用导出权限",
-    options: [controlOptions("Input", { variant: ["default"], size: ["default"] })],
-    implementation: [...composerSource, shared("ai/message-scroller"), shared("ai/presentation")],
-    recipes: [cossComposer, coss("scroll-area"), scroller, aiSourcePin], drivers: [query], hosts: [entry, draft],
-    fidelity: simulated, related: [related("教学输入与草稿恢复", interactive("ai-teaching-input"))],
-    extension: "Gallery 注入 onCommand，只显示选中命令。剪贴板和 IME 按钮是公共编辑器诊断，业务授权、传输和幂等由工作台持有。",
-  },
-  {
-    id: "ai-tool-approval", label: "工具与审批", sample: demo("pack-e-approval"), exports: approvalExports,
-    aiExports: ["Message", "Trace", "Tool", "Confirmation", "CodeBlock", "AiStateChip"],
-    action: "查看处理过程与工具结果，批准或拒绝，查回原回执或重试失败的决定",
-    states: "折叠过程、待确认、提交中、批准、拒绝、回执丢失、提交失败、无权、空摘要",
-    implementation: [...aiSource, demo("pack-e-answer")], recipes: [trace, tool, confirmation, code, aiSourcePin, coss("collapsible"), coss("badge")],
-    hosts: [entry, generation, output], drivers: stream, fidelity: simulated,
-    related: [related("生成进度与审批", interactive("ai-generation-approval"))],
-    extension: "工具与审批共用一个决定状态。Gallery 的 onCopy 处理合成示例文本。宿主接入时按目标版本核对受限正文导出端口。",
-  },
-  {
-    id: "ai-document-basket", label: "文档与题篮", sample: demo("pack-e-work-surface"), exports: surfaceExports,
-    aiExports: ["Message", "InlineCitation"],
-    action: "打开固定版引用，审阅文档，加入题篮并返回原消息",
-    states: "宽度迟滞、单栏与并排、引用预览、审阅焦点、题篮抽屉和回焦",
-    implementation: [...splitSource, shared("ai/presentation"), shared("layout/drawer-channel"), shared("layout/pilot-assets")],
-    recipes: [citation, coss("popover"), coss("toggle-group")], drivers: [panels], hosts: [layout, basket],
-    fidelity: simulated, related: [related("工作面三层返回", interactive("ai-work-surface")), related("逐题选择与全局题篮", interactive("ai-question-basket"))],
-    extension: "样例只向一个共享 DrawerChannel 投递题篮。教师试题篮状态由工作台宿主持有。",
-  },
-] satisfies PackEExample[];
-
 const conversationExamples = [
   {
     id: "ai-conversation-directory", label: "会话目录、错误重试与窄屏导航", sample: demo("pack-e-conversation"), exports: ["Button", "DrawerChannelHost", "DrawerChannelProvider", "PageStatePanel", "PortalScope", "useDrawerChannel", ...selectExports],
@@ -151,7 +117,7 @@ const conversationExamples = [
     ],
     implementation: [...composerSource, shared("particles/file-upload"), shared("coss/scroll-area")],
     recipes: [cossComposer, coss("input#file", "File Input"), coss("scroll-area")], hosts: [draft, entry], drivers: [query],
-    fidelity: simulated, related: [inputDemo, related("文件选择", "./#file-upload")],
+    fidelity: simulated, related: [related("文件选择", "./#file-upload")],
     extension: "生成期间可起草下一条。点击「编辑原消息」后可返回已另存的下一稿；迟到回执按原提交身份核对。原样例可继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发及只补登记，覆盖会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败和撤权待核对。",
   },
   {

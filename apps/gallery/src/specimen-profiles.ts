@@ -601,27 +601,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "AppShell", "DrawerChannelHost", "LayoutList", "PageStatePanel",
     ],
   },
-  "ai-input-recovery": {
-    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
-    components: [
-      "Button", "Composer", "Input", "Message", "MessageScroller", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue",
-    ],
-  },
-  "ai-tool-approval": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Tool", "Trace",
-    ],
-  },
-  "ai-document-basket": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "BasketTrigger", "Button", "DrawerChannelHost", "Field", "FieldLabel", "InlineCitation", "Input",
-      "LeaveConfirmDialog", "Message", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
-    ],
-  },
   "chart-kpi-strip": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: ["PrismSparkStat", "PrismSparkStatGrid"],

@@ -24,7 +24,6 @@ function renderHomeSample(entry: GalleryEntry, standalone = false) {
 }
 const LayoutFixtures = lazy(async () => ({ default: (await import("./layout-fixtures")).LayoutFixtures }));
 const PackEFixtures = lazy(async () => ({ default: (await import("./pack-e-fixtures")).PackEFixtures }));
-const AgentContractFixture = lazy(async () => ({ default: (await import("./agent-contract/agent-contract-fixture")).AgentContractFixture }));
 
 const themes = {
   light: "Light",
@@ -66,8 +65,7 @@ export function App() {
   const url = new URL(href);
   const route = readGalleryRoute(url);
   const embedded = (route.kind === "fixture" || route.kind === "agent-example" || route.kind === "stage") && route.embedded;
-  const [theme, setTheme] = useState(() => embedded || route.kind === "agent-contract" && url.searchParams.has("theme")
-    ? readEmbeddedDisplay(url.searchParams).theme : initialTheme());
+  const [theme, setTheme] = useState(() => embedded ? readEmbeddedDisplay(url.searchParams).theme : initialTheme());
   const [density, setDensity] = useState<OleDensity>(() => embedded ? readEmbeddedDisplay(url.searchParams).density
     : readPreference(densityKey) === "compact" ? "compact" : "default");
 
@@ -124,13 +122,6 @@ export function App() {
       ? <EmbeddedDocument theme={theme} density={density} entry={entry}>{scene}</EmbeddedDocument>
       : <GalleryPreview theme={theme} density={density} preferences={preferences} title={catalogSpecimenExample(entry.example).label}
           detailHref={specimenHref(entry.canonicalId)}>{scene}</GalleryPreview>;
-  }
-  if (route.kind === "agent-contract") {
-    return <GalleryPreview theme={theme} density={density} preferences={preferences} title="Agent UI 0.7.0 候选">
-      <Suspense fallback={<GalleryLoading label="正在加载演示…" />}>
-        <AgentContractFixture theme={theme} initialScenario={url.searchParams.get("state") === "completed" ? "completed" : undefined} />
-      </Suspense>
-    </GalleryPreview>;
   }
   if (route.kind === "fixture" || route.kind === "agent-example") {
     const { entry, preview } = route;

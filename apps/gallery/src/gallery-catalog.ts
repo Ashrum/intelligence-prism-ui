@@ -1,5 +1,5 @@
 import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
-import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
+import { packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
 import { specimenProfiles } from "./specimen-profiles.ts";
@@ -689,7 +689,6 @@ export const fixtureExamples: GalleryExample[] = [
   { id: "states", label: "页面状态", sample: demo("layout-fixtures"), exports: ["LayoutList", "PageStatePanel", "Button", "Spinner"],
     action: "重试、重置筛选、重试失败项", states: "加载、失败、无权限、空、无结果、部分成功",
     implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "页面反馈与组件页使用同一 OLE 面板。" },
-  ...legacyPackEExamples,
 ];
 
 const classroomQuestionExample: GalleryExample = {
