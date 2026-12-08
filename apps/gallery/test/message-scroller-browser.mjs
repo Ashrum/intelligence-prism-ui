@@ -70,10 +70,12 @@ for (const [width, height, theme] of [[1440, 900, "light"], [390, 844, "dark"]])
         log.style.paddingBottom = `${padding - 4}px`;
         const clamped = element.scrollTop;
         element.dispatchEvent(new Event("scroll"));
-        log.style.removeProperty("padding-bottom");
         return { top, clamped };
       });
       assert.ok(clamp.clamped < clamp.top);
+      // Let ResizeObserver see the shortened content before restoring it.
+      await waitForScrollToSettle(viewport);
+      await viewport.evaluate((element) => element.querySelector('[role="log"]').style.removeProperty("padding-bottom"));
       await waitForScrollToSettle(viewport);
       assert.ok((await read(viewport)).distance <= 1);
 

@@ -239,6 +239,38 @@ test("admin guard denies unsafe handoff and Confirmation rechecks current permis
   assert.equal(await input(page).textContent(), "");
 }));
 
+test("dock uses a single host announcer for unavailable references and guard errors while legacy keeps local validation live", () => scenario(async (page) => {
+  for (const mode of ["legacy-host", "dock-host"]) {
+    await fixture(page, mode);
+    const surface = page.locator("[data-composer-validation]");
+    const form = surface.locator("form");
+    const editor = input(page);
+    const send = button(page, "发送");
+    const announcer = surface.getByRole("status");
+    const dock = mode === "dock-host";
+    await button(page, "撤回引用").click();
+    const missing = form.locator("p").filter({ hasText: /^引用不可用$/ });
+    await visible(missing);
+    const description = await editor.getAttribute("aria-describedby");
+    assert.equal(await missing.getAttribute("id"), description);
+    assert.equal(await send.isDisabled(), true);
+    assert.equal(await announcer.count(), 1);
+    assert.equal(await announcer.textContent(), "引用不可用");
+    assert.equal(await form.getByRole("status").count(), dock ? 0 : 1);
+    assert.equal(await surface.locator("[data-host-announcer]").count(), dock ? 1 : 0);
+
+    await button(page, "移除失效引用").click();
+    await missing.waitFor({ state: "detached" });
+    await send.click();
+    await visible(form.locator("p").filter({ hasText: /^本次操作需要授权$/ }));
+    assert.equal(await surface.getAttribute("data-submissions"), "0");
+    assert.equal(await announcer.count(), 1);
+    assert.equal(await announcer.textContent(), "本次操作需要授权");
+    assert.equal(await form.getByRole("status").count(), dock ? 0 : 1);
+    assert.equal(await editor.textContent(), "给这份课堂练习提建议。");
+  }
+}));
+
 test("asynchronous mentions discard old results, announce failures and preserve input for retry", () => scenario(async (page) => {
   await fixture(page, "mentions");
   const editor = input(page);

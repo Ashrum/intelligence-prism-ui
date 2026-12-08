@@ -294,7 +294,42 @@ function PrimaryActionFixture() {
   </PortalScope>;
 }
 
+function ValidationFixture({ dock }: { dock: boolean }) {
+  const [draft, setDraft] = useState<ComposerDraft>(() => ({
+    ...initial, attachments: [], parts: [...initial.parts, { type: "reference", id: "old", version: "v1" }],
+  }));
+  const [readable, setReadable] = useState(true);
+  const [speech, setSpeech] = useState("");
+  const [submissions, setSubmissions] = useState(0);
+  function announce(text: string) {
+    if (dock) setSpeech(text);
+  }
+
+  return <PortalScope oleContext="light">
+    <main data-composer-validation="" data-submissions={submissions} className="mx-auto grid max-w-3xl gap-2">
+      <AgentComposer draft={draft} appearance={dock ? "dock" : "conversation"} submissionFeedback="host"
+        resolveReference={readable ? resolveReference : () => null}
+        domainContext={{ id: "exam", version: "v1", permission: "allowed", source: { kind: "composer", address: draft.address } }}
+        domainSlots={{ guardSubmission: () => {
+          const notice = "本次操作需要授权";
+          announce(notice);
+          return { state: "denied", notice };
+        } }}
+        onPartsChange={(parts) => setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }))}
+        onSubmit={() => setSubmissions((count) => count + 1)} />
+      <Button onClick={() => { setReadable(false); announce("引用不可用"); }}>撤回引用</Button>
+      <Button onClick={() => {
+        setDraft((current) => ({ ...current, parts: current.parts.filter((part) => part.type === "text"), revision: current.revision + 1 }));
+        announce("");
+      }}>移除失效引用</Button>
+      {dock && <p data-host-announcer="" role="status" aria-live="polite" aria-atomic="true">{speech}</p>}
+    </main>
+  </PortalScope>;
+}
+
 const scenario = new URLSearchParams(location.search).get("scenario");
 const content = isIme ? <ImeFixture /> : scenario === "legacy-primitives" ? <LegacyPrimitivesFixture />
-  : scenario === "primary-action" ? <PrimaryActionFixture /> : <ContractFixture />;
+  : scenario === "primary-action" ? <PrimaryActionFixture />
+  : scenario === "dock-host" || scenario === "legacy-host" ? <ValidationFixture dock={scenario === "dock-host"} />
+  : <ContractFixture />;
 createRoot(document.getElementById("root")!).render(content);

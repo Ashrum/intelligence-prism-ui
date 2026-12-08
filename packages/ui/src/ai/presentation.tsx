@@ -98,9 +98,10 @@ export function MessageFrame({
           "min-w-0 wrap-anywhere",
           conversation
             ? align === "end"
-              ? cn("rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap",
-                reading ? "max-w-[85%] bg-muted text-foreground" : cn("max-w-[82%]", userBubbleToneClasses[userBubbleTone]))
-              : cn("max-w-full text-foreground", reading ? "text-read-body" : "text-[14px] leading-[22px]")
+              ? cn(reading ? "max-w-[85%]" : "max-w-[82%]",
+                "rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap",
+                reading ? "bg-muted text-foreground" : userBubbleToneClasses[userBubbleTone])
+              : reading ? "max-w-full text-read-body text-foreground" : "max-w-full text-[14px] leading-[22px] text-foreground"
             : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
         )}>
           {children}

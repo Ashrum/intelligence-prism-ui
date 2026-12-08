@@ -346,6 +346,7 @@ export function ComposerSurface({
     status === "failed" && error?.retryable === true ? [id] : [])));
   const canChange = !disabled && !readOnly;
   const dock = appearance === "dock";
+  const validationNoticeRole = dock && submissionFeedback === "host" ? undefined : "status";
   const tileAttachments = dock || appearance === "conversation";
   const inputHeight = maxInputHeight ?? (tileAttachments ? 384 : undefined);
   const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
@@ -673,9 +674,9 @@ export function ComposerSurface({
             onReplaceAttachment(id, accepted[0]);
           }
         }} />}
-      {missingReference && <p id={statusId} role={showInternalFeedback ? "status" : undefined} className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
+      {missingReference && <p id={statusId} role={validationNoticeRole} className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
       {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
-      {guardNotice?.key === revisionKey && <p role={showInternalFeedback ? "status" : undefined} className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
+      {guardNotice?.key === revisionKey && <p role={validationNoticeRole} className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
       {!tileAttachments && retainAttachmentsNote}
       {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)", dock && "shrink-0",
