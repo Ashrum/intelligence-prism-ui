@@ -4,6 +4,8 @@
 
 旧版见[冻结提交][frozen]。规范、制品与工程准入各查签收。[GitLab 主仓][repo]、[拓扑与运维][topology]与[交接与授权][handoff]。GitLab 是唯一研发真源。候选走 GitLab `wip/*`，GitHub 仅接收镜像。受限接管禁止合入或直推 `main`、发包、切换 `5175/5176` 或触碰 ERA／Prism ECS。凭据、活库及历史归档受保护。
 
+接力时先按[冷启动检查][cold-start]完整读取工作区 `HANDOVER.md`，核对工作树与端口。核准前不改代码。现场与台账明显冲突或无获准下一步时停手。
+
 ## 按任务读取
 
 - 涉及可见 UI，按[手册 §一][dispatch]先查 `apps/gallery/src/gallery-catalog.ts`，绑定已签样板、视图状态、公开导出与宿主。小修可复用有效选型行，按影响点读 [DESIGN][design] 和[施工 §4.5][anatomy]。新增、重构或视觉评审读 DESIGN 全文及手册 §一／[§四][gates]。外参与 GR-01／GR-02 的适用范围见 DESIGN §1／§6。线上 Gallery 对照见 [Prism](https://prism.wj985.cc/)。
@@ -25,6 +27,7 @@
 [repo]: https://gitlab.wj985.cc/ole/ole-ui-system
 [topology]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_WORKSPACE_AND_REPO_TOPOLOGY_v1.0.md
 [handoff]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md
+[cold-start]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/AGENT_HANDOFF_AND_AUDIT_PROTOCOL_v1.0.md#cold-start-check
 [design]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md
 [anatomy]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/AGENTS.md#45-视觉施工与取证
 [dispatch]: https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#visual-dispatch
