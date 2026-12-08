@@ -689,3 +689,28 @@ test("same-page scene switching preserves editor and selection; composition cann
   await openTeachingSettings(page, page);
   assert.equal(await button(page, "接收原提交回执").count(), 1);
 }));
+
+test("composition Enter tail is ignored once and an independent Enter still submits", { skip: !gallery }, () => scenario(async (page) => {
+  for (const selection of ["Enter", " ", "1", "pointer"]) {
+    await teaching(page, "draft");
+    await teachingSetting(page, "回执方式", "手动核对");
+    const editor = input(page);
+    await editor.fill(`选词后发送 ${selection}`);
+    await editor.dispatchEvent("compositionstart", { data: "词" });
+    if (selection === "pointer") await editor.dispatchEvent("pointerdown", { pointerType: "mouse" });
+    else await editor.dispatchEvent("keydown", {
+      key: selection, code: selection === "Enter" ? "Enter" : selection === " " ? "Space" : "Digit1",
+      isComposing: true, keyCode: 229, bubbles: true, cancelable: true,
+    });
+    await editor.dispatchEvent("compositionend", { data: "词" });
+    if (selection === "Enter") {
+      await editor.dispatchEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true });
+      await editor.dispatchEvent("keyup", { key: "Enter", code: "Enter", bubbles: true });
+    }
+    const pending = page.getByText("已交接原提交，等待回执", { exact: true });
+    assert.equal(await pending.count(), 0, selection);
+    await editor.press("Enter");
+    await visible(pending);
+    assert.equal(await pending.count(), 1, selection);
+  }
+}));
