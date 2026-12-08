@@ -1,8 +1,6 @@
 import { Badge, Card, Skeleton } from "@ole/ui";
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import "./scan-batch-optical-track.css";
 import "./scan-optical-workspace.css";
-import "./scan-task-deck.css";
 import "./teaching-image-workspace.css";
 
 function StudentReceiptSkeleton() {

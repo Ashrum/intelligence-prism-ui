@@ -14,6 +14,7 @@ const scanComponents = [
   "Drawer", "DrawerClose", "DrawerDescription", "DrawerHeader", "DrawerPanel",
   "DrawerPopup", "DrawerTitle", "DrawerTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger",
   "PrismRulerShell", "Progress", "ProgressIndicator", "ProgressTrack",
+  "ScanTaskDeck", "OpticalBatchTrack",
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {

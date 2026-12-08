@@ -728,8 +728,9 @@ const classroomQuestionExample: GalleryExample = {
 };
 
 const gradingWorkbench = "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading";
-const scanSources = [demo("scan-batch-monitor"), demo("scan-task-deck"), "apps/gallery/src/scan-task-deck.css", demo("teacher-other-scan-tasks"),
-  demo("scan-batch-optical-track"), "apps/gallery/src/scan-batch-optical-track.css", demo("batch-grading-progress"),
+const scanSources = [demo("scan-batch-monitor"), demo("teacher-other-scan-tasks"), demo("batch-grading-progress"),
+  "packages/ui/src/layout/scan-task-deck.tsx", "packages/ui/src/layout/scan-batch-optical-track.tsx",
+  "packages/ui/src/layout/observe-ole-context.ts", "packages/ui/styles/scan-task-deck.css",
   "apps/gallery/src/scan-batch-monitor-model.ts", "apps/gallery/src/scan-specimen-navigation.ts", "apps/gallery/src/teacher-scan-specimen.css"];
 const teacherMediaExamples: GalleryExample[] = [
   { id: "student-scan", label: "学生答卷扫描卡", sample: demo("teacher-scan-specimen"), href: "./#student-scan",
@@ -742,7 +743,7 @@ const teacherMediaExamples: GalleryExample[] = [
     recipes: coss("toggle-group", "progress", "button"), extension: "OLE Optical Matrix 双栏卷面使用本地扫描样张，顶部复用 96 号任务监控。" },
   { id: "grading-monitor", label: "批阅任务监控器", sample: demo("teacher-monitor-specimen"), href: "./#grading-monitor",
     exports: specimenProfiles["grading-monitor"]!.components,
-    implementation: scanSources,
+    implementation: [...scanSources, demo("scan-task-deck")],
     action: "查看整批答卷的收卷、解析和批阅进度，定位积压或异常，按需打开原卷。",
     states: "高速流转、异常核对、连续收卷、批阅完成。",
     hosts: [{ label: "工作台首页 · 任务监控", href: `${gradingWorkbench}/next/GradingHomeNext.tsx#L189` },

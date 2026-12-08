@@ -1,11 +1,32 @@
+"use client";
+
 import { useLayoutEffect, useRef } from "react";
-import { observeOleContext } from "./observe-ole-context";
-import type { ScanBatchStageId, ScanBatchStageSnapshot } from "./scan-batch-monitor-model";
-import "./scan-batch-optical-track.css";
+import { observeOleContext } from "./observe-ole-context.js";
+
+export type ScanBatchStageId = "receipt" | "parse" | "grading";
+export type ScanBatchStageSnapshot = {
+  total: number;
+  complete: number;
+  active: number;
+  queued: number;
+  issues: number;
+  blocked: number;
+  waiting: number;
+};
+
+export type OpticalBatchTrackMotion = "running" | "paused" | "still";
+
+export interface OpticalBatchTrackProps {
+  phase: ScanBatchStageId;
+  counts: ScanBatchStageSnapshot;
+  motion: OpticalBatchTrackMotion;
+  settled?: boolean;
+  compact?: boolean;
+  surface?: "dark" | "light" | "inherit";
+}
 
 const segments = ["complete", "active", "queued", "issues", "blocked", "waiting"] as const;
 type Segment = typeof segments[number] | "idle";
-type TrackMotion = "running" | "paused" | "still";
 
 const columns = 4;
 const rows = 3;
@@ -13,18 +34,37 @@ const maxSlots = 12;
 const frameInterval = 1000 / 30;
 const stillTime = 260;
 
-function proportionSlots(counts: ScanBatchStageSnapshot, slotCount: number): Segment[] {
-  const buckets = segments.filter(segment => counts[segment] > 0).map(segment => {
-    const share = counts[segment] / counts.total * slotCount;
+export function proportionSlots(counts: ScanBatchStageSnapshot, slotCount: number): Segment[] {
+  const size = Number.isFinite(slotCount) ? Math.min(maxSlots, Math.floor(slotCount)) : 0;
+  if (size <= 0) return [];
+
+  const { total } = counts;
+  if (!Number.isFinite(total) || total <= 0) return Array.from({ length: size }, () => "idle");
+
+  const fractions: Array<{ segment: Segment; fraction: number }> = segments
+    .filter(segment => Number.isFinite(counts[segment]) && counts[segment] > 0)
+    .slice(0, size)
+    .map(segment => ({ segment, fraction: Math.min(counts[segment], total) / total }));
+  if (fractions.length === 0) return Array.from({ length: size }, () => "idle");
+
+  // Keep unaccounted capacity idle instead of inflating partial buckets to 100%.
+  const sum = fractions.reduce((acc, { fraction }) => acc + fraction, 0);
+  if (1 - sum > 1e-6 && fractions.length < size) {
+    fractions.push({ segment: "idle", fraction: 1 - sum });
+  }
+  // Normalize overreported buckets before allocating slots.
+  const scale = Math.max(1, sum);
+  const buckets = fractions.map(({ segment, fraction }) => {
+    const share = fraction / scale * size;
     return { segment, share, slots: Math.max(1, Math.floor(share)) };
   });
-  if (buckets.length === 0) return Array.from({ length: slotCount }, () => "idle");
 
   // Preserve a visible cell for every nonempty bucket, then assign the remaining
   // cells by largest difference from the batch proportions.
-  const unassigned = slotCount - buckets.reduce((total, bucket) => total + bucket.slots, 0);
+  const unassigned = size - buckets.reduce((sum, bucket) => sum + bucket.slots, 0);
   const direction = Math.sign(unassigned);
-  for (let i = 0; i < Math.abs(unassigned); i++) {
+  const adjustments = Math.min(size, Math.abs(unassigned));
+  for (let i = 0; i < adjustments; i++) {
     const [bucket] = buckets.filter(bucket => direction > 0 || bucket.slots > 1).sort((a, b) =>
       direction * ((b.share - b.slots) - (a.share - a.slots)));
     if (bucket) bucket.slots += direction;
@@ -174,14 +214,7 @@ function drawTrack(context: CanvasRenderingContext2D, palette: ReturnType<typeof
   context.globalAlpha = 1;
 }
 
-export function BatchTrack({ phase, counts, motion, settled, compact = false, surface = "inherit" }: {
-  phase: ScanBatchStageId;
-  counts: ScanBatchStageSnapshot;
-  motion: TrackMotion;
-  settled?: boolean;
-  compact?: boolean;
-  surface?: "dark" | "light" | "inherit";
-}) {
+export function OpticalBatchTrack({ phase, counts, motion, settled, compact = false, surface = "inherit" }: OpticalBatchTrackProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(stillTime);
   const complete = counts.total > 0 && counts.complete === counts.total;

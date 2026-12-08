@@ -1,10 +1,10 @@
 import {
   Button, Drawer, DrawerClose, DrawerDescription, DrawerHeader, DrawerPanel, DrawerPopup, DrawerTitle, DrawerTrigger,
-  Progress, ProgressIndicator, ProgressTrack,
+  Progress, ProgressIndicator, ProgressTrack, type ScanBatchSnapshot,
 } from "@ole/ui";
 import { X } from "lucide-react";
 import { useRef } from "react";
-import { scanBatchClass, scanBatchTaskTitle, type ScanBatchSnapshot } from "./scan-batch-monitor-model";
+import { scanBatchClass, scanBatchTaskTitle } from "./scan-batch-monitor-model";
 import "./teacher-scan-specimen.css";
 
 export function BatchGradingProgress({ snapshot, onOpenChange }: {

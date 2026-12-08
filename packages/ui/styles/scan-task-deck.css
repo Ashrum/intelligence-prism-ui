@@ -39,7 +39,7 @@
 }
 
 .scan-task-deck-title h2,
-.scan-task-deck-header p { margin: 0; }
+.scan-task-deck-subtitle { margin: 0; }
 
 .scan-task-deck-title h2 {
   font-size: 1.0625rem;
@@ -47,7 +47,7 @@
   font-weight: var(--ole-typography-scale-section-title-font-weight);
 }
 
-.scan-task-deck-header p,
+.scan-task-deck-subtitle,
 .scan-task-deck-readout,
 .scan-task-deck-miniature-row {
   color: var(--ole-text-muted);
@@ -55,7 +55,7 @@
   line-height: var(--ole-typography-scale-metadata-line-height);
 }
 
-.scan-task-deck-header p { margin-block-start: var(--ole-spacing-2); }
+.scan-task-deck-subtitle { margin-block-start: var(--ole-spacing-2); }
 
 .scan-task-deck-axis,
 .scan-task-deck-row {
@@ -167,9 +167,6 @@
 }
 
 @container scan-task-deck (max-width: 740px) {
-  .scan-task-deck-register { display: none; }
-  .scan-task-deck-sheet .prism-paper-frame[data-coordinate-grid] { margin: 0; border: 0; }
-  .scan-task-deck-sheet .prism-paper-frame > :is(.prism-paper-top, .prism-paper-left) { display: none; }
   .scan-task-deck-axis { display: none; }
   .scan-task-deck-header, .scan-task-deck-row { padding-inline: var(--ole-spacing-12); }
   .scan-task-deck-row { grid-template-columns: minmax(0, 1fr); }
@@ -177,4 +174,30 @@
   .scan-task-deck-readout { grid-area: 2 / 1; }
   .scan-task-deck-row > .scan-task-deck-track { grid-area: 3 / 1; }
   .scan-task-deck-actions { grid-area: 4 / 1; }
+}
+.scan-task-deck-track {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: calc(var(--ole-spacing-32) + var(--ole-spacing-4));
+  overflow: clip;
+  padding: calc(var(--ole-spacing-6) / 2) calc((var(--ole-spacing-6) + var(--ole-spacing-4)) / 2);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-lg);
+  background: light-dark(
+    var(--ole-surface-layer-1),
+    color-mix(in srgb, var(--ole-surface-layer-0) 96%, var(--ole-accent-blue-ui))
+  );
+  color: var(--ole-text-primary);
+}
+
+.scan-task-deck-track[data-flow-compact="true"] {
+  block-size: var(--ole-spacing-16);
+  padding: var(--ole-spacing-2);
+  border-radius: var(--ole-radius-sm);
+}
+
+.scan-task-deck-track > canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
 }

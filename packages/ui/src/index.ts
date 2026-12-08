@@ -90,6 +90,22 @@ export * from "./layout/overlays.js";
 export * from "./layout/page-states.js";
 export * from "./layout/pilot-assets.js";
 export * from "./layout/split-review-pane.js";
+export {
+  OpticalBatchTrack,
+  OpticalBatchTrack as BatchTrack,
+  type OpticalBatchTrackProps,
+  type OpticalBatchTrackMotion,
+  type ScanBatchStageId,
+  type ScanBatchStageSnapshot,
+} from "./layout/scan-batch-optical-track.js";
+export {
+  ScanTaskDeck,
+  type ScanTaskDeckProps,
+  type ScanTaskDeckStageOverride,
+  type ScanBatchFlowState,
+  type ScanBatchScanMode,
+  type ScanBatchSnapshot,
+} from "./layout/scan-task-deck.js";
 export * from "./layout/workbench-topbar-controls.js";
 export * from "./layout/workbench-sidebar-nav.js";
 export * from "./layout/workbench-data-primitives.js";

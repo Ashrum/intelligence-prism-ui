@@ -1,6 +1,6 @@
 {
   "name": "@ole/ui",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "OLE UI components and Smart Prism theme for React 19",
   "type": "module",
   "license": "MIT",
@@ -45,6 +45,7 @@
     "./styles/fonts.css": "./styles/fonts.css",
     "./styles/theme-workbench.css": "./styles/theme-workbench.css",
     "./styles/ruler.css": "./styles/ruler.css",
+    "./styles/scan-task-deck.css": "./styles/scan-task-deck.css",
     "./styles/stepper.css": "./styles/stepper.css",
     "./styles/ai-task-state-chip.css": "./styles/ai-task-state-chip.css"
   },

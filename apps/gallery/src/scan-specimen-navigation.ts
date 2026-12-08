@@ -1,11 +1,11 @@
 import { scanSpecimenHistoryKey, stageOptions, stageOptionsUrl, withoutScanSpecimenHistory } from "./b-stage-routes";
 import { galleryLocationChange, previewHref, readGalleryRoute, specimenHref } from "./gallery-routes";
-import type { ScanBatchPreset as ScanPreset, ScanBatchSnapshot } from "./scan-batch-monitor-model";
+import type { GalleryScanBatchSnapshot, ScanBatchPreset as ScanPreset } from "./scan-batch-monitor-model";
 
 type ScanView = "cards" | "monitor";
 type ReviewIssue = "missing-back" | "parse-issue";
 type ScanSnapshot = {
-  batch: ScanBatchSnapshot;
+  batch: GalleryScanBatchSnapshot;
   remainingMs: number | undefined;
   student: number | undefined;
 };
@@ -33,11 +33,11 @@ export function readScanSpecimenHandoff(preset: ScanPreset, view: ScanView): Sca
   if (snapshot) return { ...snapshot, session: entry.session, issue: entry.issue };
 }
 
-export function readBatchMonitorHandoff(preset: ScanPreset): ScanBatchSnapshot | undefined {
+export function readBatchMonitorHandoff(preset: ScanPreset): GalleryScanBatchSnapshot | undefined {
   return readScanSpecimenHandoff(preset, "monitor")?.batch;
 }
 
-export function saveBatchMonitorHandoff(preset: ScanPreset, batch: ScanBatchSnapshot): void {
+export function saveBatchMonitorHandoff(preset: ScanPreset, batch: GalleryScanBatchSnapshot): void {
   const prior = readScanSpecimenHandoff(preset, "monitor");
   if (!prior) return;
   const sameRound = prior.batch.round === batch.round;
@@ -48,7 +48,7 @@ export function saveBatchMonitorHandoff(preset: ScanPreset, batch: ScanBatchSnap
 }
 
 export function saveScanSpecimenHandoff(
-  session: string | undefined, batch: ScanBatchSnapshot, remainingMs: number | undefined, student: number | undefined,
+  session: string | undefined, batch: GalleryScanBatchSnapshot, remainingMs: number | undefined, student: number | undefined,
 ): void {
   if (session && snapshots.has(session)) snapshots.set(session, { batch, remainingMs, student });
 }
@@ -75,7 +75,7 @@ export function scanSpecimenHistoryForOptions(current: URL, next: URL, keepTask:
 }
 
 export function openBatchReceipts(
-  preset: ScanPreset, batch: ScanBatchSnapshot, issue?: ReviewIssue,
+  preset: ScanPreset, batch: GalleryScanBatchSnapshot, issue?: ReviewIssue,
 ): void {
   const current = new URL(location.href);
   const route = readGalleryRoute(current);

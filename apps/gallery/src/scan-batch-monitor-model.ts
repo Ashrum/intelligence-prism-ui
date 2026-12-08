@@ -1,33 +1,12 @@
+import type { ScanBatchFlowState, ScanBatchScanMode, ScanBatchSnapshot, ScanBatchStageId } from "@ole/ui";
+
 export const scanBatchDemoTotal = 12;
 export const scanBatchTaskTitle = "平面直角坐标系随堂练习";
 export const scanBatchClass = "八年级（2）班";
 
+export type GalleryScanBatchSnapshot = ScanBatchSnapshot & { round: number };
+
 export type ScanBatchPreset = "scanning" | "concurrent" | "exception" | "complete";
-export type ScanBatchStageId = "receipt" | "parse" | "grading";
-export type ScanBatchStageSnapshot = {
-  total: number;
-  complete: number;
-  active: number;
-  queued: number;
-  issues: number;
-  blocked: number;
-  waiting: number;
-};
-
-type ScanMode = "idle" | "running" | "paused" | "finished";
-type FlowState = "idle" | "flowing" | "paused" | "exception" | "complete";
-
-export type ScanBatchSnapshot = {
-  batch: number;
-  round: number;
-  state: FlowState;
-  scanMode: ScanMode;
-  gradingStarted: boolean;
-  flowPaused: boolean;
-  stages: Readonly<Record<ScanBatchStageId, ScanBatchStageSnapshot>>;
-  pages: number;
-};
-
 export type ScanBatchCounts = {
   total: number;
   received: number;
@@ -35,7 +14,7 @@ export type ScanBatchCounts = {
   graded: number;
   missing: number;
   parseIssues: number;
-  scanMode: ScanMode;
+  scanMode: ScanBatchScanMode;
   gradingStarted: boolean;
   receiptActive?: number;
   parseActive?: number;
@@ -50,13 +29,13 @@ export function scanBatchPreset(value: string): ScanBatchPreset {
 }
 
 // Receipt and parsing totals include papers awaiting review. Stage buckets are disjoint.
-function readScanBatchSnapshot(counts: ScanBatchCounts): ScanBatchSnapshot {
+function readScanBatchSnapshot(counts: ScanBatchCounts): GalleryScanBatchSnapshot {
   const {
     total, received, parsed, graded, missing, parseIssues, scanMode, gradingStarted,
     receiptActive = 0, parseActive = 0, gradingActive = 0, flowPaused = false, round = 1,
   } = counts;
   const verified = parsed - parseIssues;
-  let state: FlowState = "idle";
+  let state: ScanBatchFlowState = "idle";
   if (graded === total) state = "complete";
   else if (flowPaused) state = "paused";
   else if (scanMode === "running" || parseActive > 0 || gradingActive > 0) state = "flowing";
@@ -84,7 +63,7 @@ function readScanBatchSnapshot(counts: ScanBatchCounts): ScanBatchSnapshot {
   };
 }
 
-function readCounts(snapshot: ScanBatchSnapshot): ScanBatchCounts {
+function readCounts(snapshot: GalleryScanBatchSnapshot): ScanBatchCounts {
   const { receipt, parse, grading } = snapshot.stages;
   return {
     total: receipt.total, received: receipt.complete + receipt.issues, parsed: parse.complete + parse.issues,
@@ -94,7 +73,7 @@ function readCounts(snapshot: ScanBatchSnapshot): ScanBatchCounts {
   };
 }
 
-export function summarizeScanBatch(counts: ScanBatchCounts): ScanBatchSnapshot {
+export function summarizeScanBatch(counts: ScanBatchCounts): GalleryScanBatchSnapshot {
   const { total, received, missing, parsed, parseIssues, graded, gradingStarted } = counts;
   const scanMode = received === total ? "finished" : counts.scanMode;
   const receiptCapacity = Math.min(total - received, Math.ceil(total / 8));
@@ -108,7 +87,7 @@ export function summarizeScanBatch(counts: ScanBatchCounts): ScanBatchSnapshot {
   });
 }
 
-export function createScanBatchSnapshot(preset: ScanBatchPreset, total = scanBatchDemoTotal, round = 1): ScanBatchSnapshot {
+export function createScanBatchSnapshot(preset: ScanBatchPreset, total = scanBatchDemoTotal, round = 1): GalleryScanBatchSnapshot {
   const counts: ScanBatchCounts = {
     total, round, received: 0, parsed: 0, graded: 0, missing: 0, parseIssues: 0,
     scanMode: "finished", gradingStarted: true,
@@ -135,16 +114,16 @@ export function createScanBatchSnapshot(preset: ScanBatchPreset, total = scanBat
   }
 }
 
-function activeBatchWork(snapshot: ScanBatchSnapshot, stage: ScanBatchStageId) {
+function activeBatchWork(snapshot: GalleryScanBatchSnapshot, stage: ScanBatchStageId) {
   if (snapshot.flowPaused || stage === "receipt" && snapshot.scanMode !== "running") return 0;
   return snapshot.stages[stage].active;
 }
 
-export function hasActiveScanBatchWork(snapshot: ScanBatchSnapshot) {
+export function hasActiveScanBatchWork(snapshot: GalleryScanBatchSnapshot) {
   return Boolean(activeBatchWork(snapshot, "receipt") || activeBatchWork(snapshot, "parse") || activeBatchWork(snapshot, "grading"));
 }
 
-export function advanceScanBatch(snapshot: ScanBatchSnapshot, stage: ScanBatchStageId): ScanBatchSnapshot {
+export function advanceScanBatch(snapshot: GalleryScanBatchSnapshot, stage: ScanBatchStageId): GalleryScanBatchSnapshot {
   const amount = activeBatchWork(snapshot, stage);
   if (amount === 0) return snapshot;
   const counts = readCounts(snapshot);
@@ -156,7 +135,7 @@ export function advanceScanBatch(snapshot: ScanBatchSnapshot, stage: ScanBatchSt
   return summarizeScanBatch(counts);
 }
 
-export function toggleScanBatchFlow(snapshot: ScanBatchSnapshot): ScanBatchSnapshot {
+export function toggleScanBatchFlow(snapshot: GalleryScanBatchSnapshot): GalleryScanBatchSnapshot {
   const counts = readCounts(snapshot);
   if (snapshot.flowPaused) {
     return summarizeScanBatch({ ...counts, flowPaused: false, scanMode: counts.scanMode === "finished" ? "finished" : "running" });
@@ -164,14 +143,14 @@ export function toggleScanBatchFlow(snapshot: ScanBatchSnapshot): ScanBatchSnaps
   return readScanBatchSnapshot({ ...counts, flowPaused: true, scanMode: counts.scanMode === "running" ? "paused" : counts.scanMode });
 }
 
-export function toggleScanBatchReceipt(snapshot: ScanBatchSnapshot): ScanBatchSnapshot {
+export function toggleScanBatchReceipt(snapshot: GalleryScanBatchSnapshot): GalleryScanBatchSnapshot {
   if (snapshot.scanMode === "finished") return snapshot;
   const counts = readCounts(snapshot);
   const scanMode = counts.scanMode === "running" ? "paused" : "running";
   return summarizeScanBatch({ ...counts, scanMode });
 }
 
-export function startScanBatchGrading(snapshot: ScanBatchSnapshot): ScanBatchSnapshot {
+export function startScanBatchGrading(snapshot: GalleryScanBatchSnapshot): GalleryScanBatchSnapshot {
   if (snapshot.gradingStarted || snapshot.stages.grading.queued === 0) return snapshot;
   return summarizeScanBatch({ ...readCounts(snapshot), gradingStarted: true });
 }

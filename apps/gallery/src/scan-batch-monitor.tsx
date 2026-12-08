@@ -1,16 +1,15 @@
-import { Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "@ole/ui";
+import { Badge, Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, ScanTaskDeck } from "@ole/ui";
 import { Pause, Play, ScanLine } from "lucide-react";
 import type { MouseEvent, RefObject } from "react";
 import { BatchGradingProgress } from "./batch-grading-progress";
-import type { ScanBatchPreset, ScanBatchSnapshot } from "./scan-batch-monitor-model";
-import { ScanTaskDeck } from "./scan-task-deck";
+import { scanBatchClass, scanBatchTaskTitle, type GalleryScanBatchSnapshot, type ScanBatchPreset } from "./scan-batch-monitor-model";
 import { OtherScanTasks } from "./teacher-other-scan-tasks";
 
 type ReviewIssue = "missing-back" | "parse-issue";
 
 type Props = {
   preset: ScanBatchPreset;
-  snapshot: ScanBatchSnapshot;
+  snapshot: GalleryScanBatchSnapshot;
   location: "monitor" | "cards";
   receiptActionRef?: RefObject<HTMLButtonElement | null>;
   receiptEstimateSeconds?: number;
@@ -38,7 +37,9 @@ export function ScanBatchMonitor({
     return <Button size="sm" variant="outline" data-review-action={issue} aria-haspopup={location === "cards" ? "dialog" : undefined}
       onClick={event => onReview(event, issue)}>{label}</Button>;
   }
-  return <ScanTaskDeck snapshot={snapshot} receiptEstimateSeconds={receiptEstimateSeconds} scanAction={<>
+  return <ScanTaskDeck snapshot={snapshot} receiptEstimateSeconds={receiptEstimateSeconds}
+    badge={<Badge variant="outline">画廊模拟</Badge>}
+    subtitle={<>{scanBatchTaskTitle} · {scanBatchClass} · 应收 {receipt.total} 份</>} scanAction={<>
     {concurrent && <span className="text-xs tabular-nums text-muted-foreground">第 {snapshot.round} 轮演示</span>}
     <Button variant="outline" size="sm" disabled={concurrent ? endOfPaperReview : snapshot.scanMode === "finished"} onClick={onToggle}>
       {concurrent ? frozen ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" /> : <ScanLine aria-hidden="true" />}

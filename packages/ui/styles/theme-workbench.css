@@ -1,6 +1,7 @@
 @import "./tokens.css";
 @import "./fonts.css";
 @import "./stepper.css";
+@import "./scan-task-deck.css";
 
 @source "../dist/coss";
 @source "../dist/ai";

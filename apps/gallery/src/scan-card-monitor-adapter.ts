@@ -1,7 +1,7 @@
-import { createScanBatchSnapshot, summarizeScanBatch, type ScanBatchSnapshot } from "./scan-batch-monitor-model";
+import { createScanBatchSnapshot, summarizeScanBatch, type GalleryScanBatchSnapshot } from "./scan-batch-monitor-model";
 import { scanFeedOrder, scanMetrics, scanRoster, type ScanPreset, type ScanSheet, type ScanState } from "./teacher-scan-model";
 
-export function scanBatchSnapshotFromScanState(state: ScanState, round: number): ScanBatchSnapshot {
+export function scanBatchSnapshotFromScanState(state: ScanState, round: number): GalleryScanBatchSnapshot {
   const counts = scanMetrics(state);
   return summarizeScanBatch({
     ...counts, total: scanRoster.length, scanMode: state.scanMode, gradingStarted: state.gradingStarted,

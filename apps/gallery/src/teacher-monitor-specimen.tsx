@@ -1,9 +1,10 @@
+import type { ScanBatchStageId } from "@ole/ui";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { ScanBatchMonitor } from "./scan-batch-monitor";
 import {
   advanceScanBatch, createScanBatchSnapshot, hasActiveScanBatchWork, scanBatchPreset,
   startScanBatchGrading, toggleScanBatchFlow, toggleScanBatchReceipt,
-  type ScanBatchPreset, type ScanBatchStageId,
+  type ScanBatchPreset,
 } from "./scan-batch-monitor-model";
 import { openBatchReceipts, readBatchMonitorHandoff, saveBatchMonitorHandoff } from "./scan-specimen-navigation";
 import "./teacher-scan-specimen.css";
