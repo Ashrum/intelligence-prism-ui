@@ -1,6 +1,8 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Dialog, DialogClose, DialogDescription, DialogPopup, DialogTitle, PortalScope } from "@ole/ui";
+import {
+  Button, Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, PortalScope,
+} from "@ole/ui";
 import {
   AgentComposer, AgentMessage, ApprovalGate, ExecutionTrace, InlineCitation, MessageScroller, ToolCallCard,
   agentBaseSlotCatalog, parseAgentMarkdownSlots,
@@ -116,6 +118,30 @@ function Fixture() {
   const editor = useRef<HTMLDivElement>(null);
   const receipt = useRef<AgentComposerReceiptHandle>(null);
   const openingDocument = useRef(false);
+  const returnFromRevokedSurface = useRef(false);
+
+  useEffect(() => {
+    // The browser harness can inject a service delivery while modal focus is active.
+    function receiveRevocation() {
+      const focus = document.activeElement;
+      returnFromRevokedSurface.current = Boolean(focus?.closest(
+        '[data-slot="dialog-popup"],[data-slot="popover-popup"],[data-slot="message-scroller-content"]',
+      ));
+      openingDocument.current = false;
+      setReadable(false);
+      setDocumentOpen(false);
+      setText("");
+    }
+
+    document.addEventListener("uiai-fixture-revoke", receiveRevocation);
+    return () => document.removeEventListener("uiai-fixture-revoke", receiveRevocation);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (readable || !returnFromRevokedSurface.current) return;
+    returnFromRevokedSurface.current = false;
+    editor.current?.focus({ preventScroll: true });
+  }, [readable]);
   const live = readable ? text : "";
   const markdown = firstParagraph + firstOpen + blocks.slice(0, step).join("");
   const projection: AgentMarkdownProjection = readable ? {
@@ -162,9 +188,8 @@ function Fixture() {
         <Button size="sm" variant="outline" onClick={() => setFault(fault === "callback" ? "none" : "callback")}>插槽异常</Button>
         <Button size="sm" variant="outline" onClick={() => setFault(fault === "child" ? "none" : "child")}>组件异常</Button>
         <Button size="sm" variant="outline" onClick={() => {
-          setReadable(!readable);
-          setDocumentOpen(false);
-          setText("");
+          if (readable) document.dispatchEvent(new Event("uiai-fixture-revoke"));
+          else setReadable(true);
         }}>{readable ? "撤回权限" : "恢复权限"}</Button>
         <span className="self-center text-ui-hint text-muted-foreground" data-uiai-send-count={sent}>已发送 {sent}</span>
       </div>
@@ -213,10 +238,18 @@ function Fixture() {
       if (!open) openingDocument.current = false;
       setDocumentOpen(open);
     }}>
-      <DialogPopup finalFocus={() => citation.current?.isConnected ? citation.current : editor.current}>
-        <DialogTitle>{reference.label}</DialogTitle>
-        <DialogDescription>教材第 42 页。记录两条直线在横坐标增加 1 时的纵坐标变化。</DialogDescription>
-        <DialogClose render={<Button type="button" variant="outline" size="sm" />}>返回引用</DialogClose>
+      <DialogPopup finalFocus={() => citation.current?.isConnected ? citation.current : editor.current}
+        closeProps={{ "aria-label": "关闭原文" }} className="motion-reduce:transition-none">
+        <DialogHeader className="pe-12">
+          <DialogTitle>{reference.label}</DialogTitle>
+          <DialogDescription>教材第 42 页</DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          <p className="text-read-body">记录两条直线在横坐标增加 1 时的纵坐标变化。</p>
+        </DialogPanel>
+        <DialogFooter variant="bare">
+          <DialogClose render={<Button type="button" variant="outline" size="sm" />}>返回引用</DialogClose>
+        </DialogFooter>
       </DialogPopup>
     </Dialog>}
     <div ref={setPortal} />
