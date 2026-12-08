@@ -274,7 +274,7 @@ function PrimaryActionFixture() {
   const [stops, setStops] = useState(0);
   return <PortalScope oleContext="light">
     <main className="mx-auto grid max-w-3xl gap-2">
-      <Composer draft={draft}
+      <Composer draft={draft} resolveReference={resolveReference}
         onPartsChange={(parts) => setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }))}
         onSubmit={() => {
           setSends((count) => count + 1);
