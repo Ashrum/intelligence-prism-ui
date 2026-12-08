@@ -159,6 +159,7 @@ export function useComposerEditor({
   const rootRef = useRef<HTMLFormElement>(null);
   const composing = useRef(false);
   const cancelledComposition = useRef(false);
+  const composingEnter = useRef<string | undefined>(undefined);
   const [isComposing, setIsComposing] = useState(false);
   const compositionValue = useRef(value);
   const ignoreCompositionInput = useRef(false);
@@ -269,8 +270,13 @@ export function useComposerEditor({
         };
       }
     };
+    const clearComposingEnter = () => { composingEnter.current = undefined; };
     input.addEventListener("beforeinput", beforeInput);
-    return () => input.removeEventListener("beforeinput", beforeInput);
+    input.ownerDocument.addEventListener("pointerdown", clearComposingEnter, true);
+    return () => {
+      input.removeEventListener("beforeinput", beforeInput);
+      input.ownerDocument.removeEventListener("pointerdown", clearComposingEnter, true);
+    };
   }, [inputElement, disabled, readOnly]);
 
   useLayoutEffect(() => {
@@ -328,6 +334,7 @@ export function useComposerEditor({
       if (!authorityChanged && !disabled && !readOnly) return;
       composing.current = false;
       cancelledComposition.current = true;
+      composingEnter.current = undefined;
       ignoreCompositionInput.current = true;
       setIsComposing(false);
       setQuery(null);
@@ -666,13 +673,31 @@ export function useComposerEditor({
       "aria-disabled": disabled || undefined,
       "aria-readonly": readOnly || undefined,
       "aria-multiline": true,
+      onKeyDownCapture: (event) => {
+        const { key, code, keyCode, isComposing } = event.nativeEvent;
+        const physicalKey = code || key;
+        if (key !== "Enter") {
+          composingEnter.current = undefined;
+        } else if (composing.current || isComposing || keyCode === 229) {
+          composingEnter.current = physicalKey;
+        } else if (composingEnter.current === physicalKey) {
+          // WebKit can emit a second Enter from the composition-confirming key
+          // before its keyup. Consume that one event before suggestions or submit.
+          composingEnter.current = undefined;
+          event.preventDefault();
+        } else {
+          composingEnter.current = undefined;
+        }
+      },
       onKeyDown,
       onKeyUp: (event) => {
+        composingEnter.current = undefined;
         if (!event.defaultPrevented && !composing.current) updateQuery();
       },
       onClick: updateQuery,
       onFocus: updateQuery,
       onBlur: (event) => {
+        composingEnter.current = undefined;
         lastSelection.current =
           readSelection(event.currentTarget) ?? lastSelection.current;
         dismissedQuery.current = null;
@@ -688,6 +713,7 @@ export function useComposerEditor({
       onCompositionStart: () => {
         if (disabled || readOnly) return;
         cancelledComposition.current = false;
+        composingEnter.current = undefined;
         ignoreCompositionInput.current = false;
         pendingInput.current = {
           type: "composition",

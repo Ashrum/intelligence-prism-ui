@@ -20,6 +20,8 @@ export interface ToolCallCardProps extends Omit<ToolProps, "state"> {
   error?: ReactNode;
   onRetry?: () => void;
   retryLabel?: ReactNode;
+  announcement?: "off" | "polite";
+  visibility?: "readable" | "unavailable";
 }
 
 export type ToolCallCardSectionProps = ComponentProps<typeof ToolDetailBlock>;
@@ -56,8 +58,8 @@ const toolMatrixStates: Partial<Record<ToolCallState, AiMotionMatrixState>> = {
 
 function ToolCallCardView({
   state, toolCall, stateLabel, tone, input, output, error, children, className, actions, onRetry, retryLabel = "重试",
-  statusAppearance = "plain", icon, ...props
-}: ToolCallCardProps) {
+  statusAppearance = "plain", announcement = "polite", icon, ...props
+}: Omit<ToolCallCardProps, "visibility">) {
   const root = useRef<HTMLDivElement>(null);
   const currentState = state ?? toolCall?.status;
   const status = currentState ? toolStates[currentState] : undefined;
@@ -65,6 +67,7 @@ function ToolCallCardView({
   const matrixIcon = matrixState ? <AiMotionMatrix state={matrixState} size="sm" shape="rounded" /> : undefined;
   const resolvedIcon = icon ?? matrixIcon;
   const inlineMatrix = icon && matrixIcon ? matrixIcon : undefined;
+  const live = announcement === "polite" ? "polite" : undefined;
   const canRetry = (currentState === "failed" || currentState === "error") && onRetry;
   const details = [input, output, error, children].some((part) => part != null && typeof part !== "boolean");
 
@@ -73,8 +76,8 @@ function ToolCallCardView({
     <ToolPresentation detailAppearance="rail" {...props} icon={resolvedIcon} toolCall={toolCall} statusAppearance={statusAppearance}
       statusOverride={status && {
         label: inlineMatrix
-          ? <span className="inline-flex items-center gap-1.5">{inlineMatrix}<span aria-live="polite">{stateLabel ?? status.label}</span></span>
-          : <span aria-live="polite">{stateLabel ?? status.label}</span>,
+          ? <span className="inline-flex items-center gap-1.5">{inlineMatrix}<span aria-live={live}>{stateLabel ?? status.label}</span></span>
+          : <span aria-live={live}>{stateLabel ?? status.label}</span>,
         tone: tone ?? status.tone,
       }}
       actions={canRetry ? <>{actions}<Button type="button" size="xs" variant="ghost"
@@ -89,4 +92,9 @@ function ToolCallCardView({
   </div>;
 }
 
-export const ToolCallCard = Object.assign(ToolCallCardView, { Input, Output, Error: ErrorDetails });
+function ToolCallCardRoot({ visibility = "readable", ...props }: ToolCallCardProps) {
+  if (visibility === "unavailable") return <p data-slot="ai-tool-call-fallback" className="text-ui-hint text-muted-foreground">工具详情不可用</p>;
+  return <ToolCallCardView {...props} />;
+}
+
+export const ToolCallCard = Object.assign(ToolCallCardRoot, { Input, Output, Error: ErrorDetails });

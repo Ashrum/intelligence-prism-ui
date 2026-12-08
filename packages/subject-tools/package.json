@@ -1,6 +1,6 @@
 {
   "name": "@ole/subject-tools",
-  "version": "0.1.0-b.1",
+  "version": "0.1.0-b.2",
   "description": "OLE subject-specific presets for React 19",
   "type": "module",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
-    "@ole/ui": "0.9.7",
+    "@ole/ui": "0.9.8-rc.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

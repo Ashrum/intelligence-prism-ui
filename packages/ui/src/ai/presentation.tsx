@@ -55,7 +55,7 @@ export interface MessageProps extends ComponentProps<"article"> {
   align?: "start" | "end";
   author?: ReactNode;
   avatar?: ReactNode;
-  variant?: "default" | "conversation";
+  variant?: "default" | "conversation" | "reading";
   /** Customizable user bubble tone for conversation messages (defaults to OLE Smart Prism magenta). */
   userBubbleTone?: MessageUserBubbleTone;
   /** Conversation messages hide author and avatar by default. */
@@ -78,11 +78,12 @@ export function MessageFrame({
   align = "start", author, avatar, status, attachments, footer, messageActions, children, className,
   variant = "default", userBubbleTone = "magenta", showHeader = variant === "default", ...props
 }: MessageFrameProps) {
-  const conversation = variant === "conversation";
+  const reading = variant === "reading";
+  const conversation = reading || variant === "conversation";
   const hasActions = messageActions != null && typeof messageActions !== "boolean";
   return (
     <article data-slot="ai-message" data-align={align} data-variant={conversation ? variant : undefined}
-      data-user-bubble-tone={conversation && align === "end" ? userBubbleTone : undefined} className={cn(
+      data-user-bubble-tone={conversation && align === "end" ? (reading ? "neutral" : userBubbleTone) : undefined} className={cn(
       "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
       conversation && "w-full",
       className,
@@ -97,8 +98,9 @@ export function MessageFrame({
           "min-w-0 wrap-anywhere",
           conversation
             ? align === "end"
-              ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
-              : "max-w-full text-[14px] leading-[22px] text-foreground"
+              ? cn("rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap",
+                reading ? "max-w-[85%] bg-muted text-foreground" : cn("max-w-[82%]", userBubbleToneClasses[userBubbleTone]))
+              : cn("max-w-full text-foreground", reading ? "text-read-body" : "text-[14px] leading-[22px]")
             : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
         )}>
           {children}
@@ -120,6 +122,10 @@ export interface TraceProps {
   actions?: ReactNode;
   variant?: "subtle" | "card";
   detailAppearance?: "divider" | "rail";
+  /** Bound the disclosure body independently of the surrounding message viewport. */
+  containDetails?: boolean;
+  /** Avoid height easing from changing output while preserving the disclosure transition. */
+  streaming?: boolean;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -128,13 +134,13 @@ export interface TraceProps {
 
 // Retain the single focusable disclosure row from the shadcn Base Trace recipe.
 export function Trace({ title, icon, status, summary, actions, children, variant = "subtle",
-  detailAppearance = "divider", open, defaultOpen, onOpenChange, className }: TraceProps) {
+  detailAppearance = "divider", containDetails, streaming, open, defaultOpen, onOpenChange, className }: TraceProps) {
   const card = variant === "card";
   const heading = <>
     {icon && <span aria-hidden="true" className="flex shrink-0 items-center [&_svg]:size-4">{icon}</span>}
-    <span className={"flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5"}>
-      <span className="min-w-0 wrap-anywhere">{title}</span>
-      {summary != null && <span className="min-w-0 wrap-anywhere text-ui-hint font-normal text-muted-foreground">{summary}</span>}
+    <span className={cn("flex min-w-0 flex-1 items-baseline gap-x-2 gap-y-0.5", !containDetails && "flex-wrap")}>
+      <span className={cn("min-w-0", containDetails ? "truncate" : "wrap-anywhere")}>{title}</span>
+      {summary != null && <span className={cn("min-w-0 text-ui-hint font-normal text-muted-foreground", containDetails ? "truncate" : "wrap-anywhere")}>{summary}</span>}
       {status}
     </span>
   </>;
@@ -153,9 +159,11 @@ export function Trace({ title, icon, status, summary, actions, children, variant
             </CollapsibleTrigger>}
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
-      {children != null && <CollapsiblePanel className="motion-reduce:transition-none">
+      {children != null && <CollapsiblePanel className={cn("motion-reduce:transition-none",
+        containDetails && "duration-150", streaming && "not-data-starting-style:not-data-ending-style:transition-none")}>
         <div className={cn(
           "min-w-0 text-ui-body text-muted-foreground",
+          containDetails && "max-h-[17.5rem] overflow-y-auto overscroll-y-contain",
           card && "border-t border-border px-4 py-3",
           !card && (detailAppearance === "rail" ? "ml-2 border-l border-border/70 py-1.5 pl-3.5" : "mx-2 border-t border-border py-2"),
         )}>{children}</div>
@@ -332,10 +340,19 @@ export interface InlineCitationProps {
   disabled?: boolean;
   portalReady?: boolean;
   openLabel?: string;
+  /** The host can own final focus when opening a separate workspace. */
+  finalFocus?: ComponentProps<typeof PopoverPopup>["finalFocus"];
+  /** Use the placeholder while the original source is unavailable. */
+  visibility?: "readable" | "unavailable";
   className?: string;
 }
 
-export function InlineCitation({ ref, label, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
+export function InlineCitation({ visibility = "readable", ...props }: InlineCitationProps) {
+  if (visibility === "unavailable") return <span data-slot="ai-inline-citation-fallback" className="text-muted-foreground">引用不可用</span>;
+  return <ReadableInlineCitation {...props} />;
+}
+
+function ReadableInlineCitation({ ref, label, preview, onOpen, disabled, portalReady, openLabel = "打开引用", finalFocus, className }: Omit<InlineCitationProps, "visibility">) {
   const [open, setOpen] = useState(false);
   const classes = cn("inline-flex h-auto min-h-6 max-w-full min-w-0 align-baseline wrap-anywhere whitespace-normal", className);
   if (preview == null || !portalReady || disabled) {
@@ -347,7 +364,7 @@ export function InlineCitation({ ref, label, preview, onOpen, disabled, portalRe
       <PopoverTrigger ref={ref} data-slot="ai-inline-citation" render={<Button type="button" variant="outline" size="xs" className={classes} />}>
         {label}
       </PopoverTrigger>
-      <PopoverPopup align="start" className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">
+      <PopoverPopup align="start" finalFocus={finalFocus} className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">
         <div className="text-sm">{preview}</div>
         {onOpen && <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); onOpen(); }}>{openLabel}</Button>}
       </PopoverPopup>

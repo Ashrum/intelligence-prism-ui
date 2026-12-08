@@ -54,6 +54,7 @@ export interface ApprovalGateProps {
     confirmLabel?: string;
   };
   reasonLabel?: string;
+  visibility?: "readable" | "unavailable";
   announcement?: ConfirmationProps["announcement"];
   children?: ReactNode;
   className?: string;
@@ -260,6 +261,9 @@ function ApprovalGateView({
 }
 
 function ApprovalGateRoot(props: ApprovalGateProps) {
+  if (props.visibility === "unavailable") {
+    return <p data-slot="ai-approval-gate-fallback" className="text-ui-hint text-muted-foreground">审批详情不可用</p>;
+  }
   const target = props.target;
   const key = target && JSON.stringify([
     target.run.conversationId, target.run.branchId, target.run.runId, target.confirmationId, target.version,

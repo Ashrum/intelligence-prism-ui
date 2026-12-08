@@ -1,5 +1,5 @@
 export { Attachment, LocalAttachmentPreview, type AttachmentProps, type AttachmentIdentity, type LocalAttachmentPreviewProps } from "./attachment.js";
-export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerProps, type ComposerQueuedMessage } from "./composer.js";
+export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerContextItem, type ComposerProps, type ComposerQueuedMessage } from "./composer.js";
 export {
   AdminComposer, AgentComposer, ResearchComposer, TeachingComposer,
   type AgentComposerPreset, type AgentComposerProps, type AgentComposerReceiptHandle,
@@ -48,7 +48,7 @@ export {
   type AgentThreadViewportProps,
 } from "./primitives/agent-thread.js";
 export {
-  AgentMessage, type AgentMessageActionsProps, type AgentMessagePartsProps, type AgentMessageProps, type AgentPartRenderer,
+  AgentMessage, type AgentMessageActionsProps, type AgentMessagePartsProps, type AgentMessageProps, type AgentMessageSlotProps, type AgentPartRenderer,
 } from "./primitives/agent-message.js";
 export { ConfidenceBadge, type ConfidenceBadgeProps, type ConfidenceLevel } from "./primitives/confidence-badge.js";
 export {
@@ -73,3 +73,12 @@ export {
 } from "./primitives/approval-gate.js";
 
 export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps } from "./primitives/sources-bar.js";
+
+export {
+  agentBaseSlotCatalog, agentSlotFenceLimits, type AgentBaseSlotDefinition, type AgentBaseSlotKey,
+  type AgentSlotPayload, type AgentValidatedSlot,
+} from "./base-slot-catalog.js";
+export {
+  parseAgentMarkdownSlots, agentSlotRenderFallback, type AgentMarkdownProjection, type AgentMarkdownSlotPart,
+  type AgentSlotFallback, type AgentSlotFencePhase, type AgentMarkdownDisplayContext,
+} from "./markdown-slots.js";

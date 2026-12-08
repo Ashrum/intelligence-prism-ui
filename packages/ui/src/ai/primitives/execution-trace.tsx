@@ -11,6 +11,9 @@ export type ExecutionTraceState = "idle" | "running" | "completed" | "stopped" |
 export interface ExecutionTraceProps extends Omit<TraceProps, "icon"> {
   state: ExecutionTraceState;
   duration?: ReactNode;
+  presentation?: "rollup";
+  announcement?: "off" | "polite";
+  visibility?: "readable" | "unavailable";
 }
 
 export type ExecutionTraceSectionProps = ComponentProps<"div"> & { label?: ReactNode };
@@ -32,9 +35,11 @@ function Plan({ label: _label, ...props }: ExecutionTraceSectionProps) {
 }
 
 function ExecutionTraceView({
-  state, status, summary, duration, children, open: controlledOpen, defaultOpen, onOpenChange, ...props
-}: ExecutionTraceProps) {
-  const [localOpen, setLocalOpen] = useState(() => defaultOpen ?? state === "running");
+  state, status, summary, duration, children, presentation, announcement = "polite",
+  open: controlledOpen, defaultOpen, onOpenChange, ...props
+}: Omit<ExecutionTraceProps, "visibility">) {
+  const rollup = presentation === "rollup";
+  const [localOpen, setLocalOpen] = useState(() => defaultOpen ?? (!rollup && state === "running"));
   const open = controlledOpen ?? localOpen;
   const previousState = useRef(state);
   const root = useRef<HTMLDivElement>(null);
@@ -42,7 +47,7 @@ function ExecutionTraceView({
   useEffect(() => {
     const collapse = shouldCollapseExecutionTrace(previousState.current, state, open);
     previousState.current = state;
-    if (!collapse) return;
+    if (rollup || !collapse) return;
 
     const panel = root.current?.querySelector('[data-slot="collapsible-panel"]');
     if (panel?.contains(panel.ownerDocument.activeElement)) {
@@ -50,7 +55,7 @@ function ExecutionTraceView({
     }
     if (controlledOpen === undefined) setLocalOpen(false);
     onOpenChange?.(false);
-  }, [state, open, controlledOpen, onOpenChange]);
+  }, [state, open, rollup, controlledOpen, onOpenChange]);
 
   const sections = Children.toArray(children);
   const reasoning = sections.find((node) => isValidElement<ExecutionTraceSectionProps>(node) && node.type === Reasoning);
@@ -62,14 +67,14 @@ function ExecutionTraceView({
   const matrixMotion = state === "running" || state === "completed" ? "auto" : "static";
 
   return <div ref={root} data-slot="ai-execution-trace" data-state={state} className="w-full min-w-0">
-    <Trace detailAppearance="rail" {...props} open={open} onOpenChange={(next) => {
+    <Trace detailAppearance="rail" containDetails={rollup} streaming={rollup && state === "running"} {...props} open={open} onOpenChange={(next) => {
       if (controlledOpen === undefined) setLocalOpen(next);
       onOpenChange?.(next);
     }}
       icon={<AiMotionMatrix state={matrixState} size="sm" shape="rounded" motion={matrixMotion} />}
       summary={summary}
-      status={<span className="flex flex-wrap items-baseline gap-x-2 text-ui-hint font-normal text-muted-foreground">
-        <span aria-live="polite">{status ?? stateLabels[state]}</span>
+      status={<span className={`flex items-baseline gap-x-2 text-ui-hint font-normal text-muted-foreground ${rollup ? "shrink-0 whitespace-nowrap" : "flex-wrap"}`}>
+        <span aria-live={announcement === "polite" ? "polite" : undefined}>{status ?? stateLabels[state]}</span>
         {duration != null && <span className="tabular-nums">{duration}</span>}
       </span>}>
       {tabbed ? <>
@@ -87,4 +92,9 @@ function ExecutionTraceView({
   </div>;
 }
 
-export const ExecutionTrace = Object.assign(ExecutionTraceView, { Reasoning, Plan });
+function ExecutionTraceRoot({ visibility = "readable", ...props }: ExecutionTraceProps) {
+  if (visibility === "unavailable") return <p data-slot="ai-execution-trace-fallback" className="text-ui-hint text-muted-foreground">运行说明不可用</p>;
+  return <ExecutionTraceView {...props} />;
+}
+
+export const ExecutionTrace = Object.assign(ExecutionTraceRoot, { Reasoning, Plan });
