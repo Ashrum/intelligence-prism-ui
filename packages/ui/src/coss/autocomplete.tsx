@@ -17,6 +17,7 @@ export function AutocompleteInput({
   showClear = false,
   startAddon,
   size,
+  unstyled = false,
   triggerProps,
   clearProps,
   ...props
@@ -25,6 +26,7 @@ export function AutocompleteInput({
   showClear?: boolean;
   startAddon?: React.ReactNode;
   size?: "sm" | "default" | "lg" | number;
+  unstyled?: boolean;
   ref?: React.Ref<HTMLInputElement>;
   triggerProps?: AutocompletePrimitive.Trigger.Props;
   clearProps?: AutocompletePrimitive.Clear.Props;
@@ -47,6 +49,7 @@ export function AutocompleteInput({
       )}
       <AutocompletePrimitive.Input
         className={cn(
+          unstyled && "relative inline-flex w-full bg-transparent text-base sm:text-sm",
           startAddon &&
             "data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(7.5)-1px)] *:data-[slot=autocomplete-input]:ps-[calc(--spacing(8.5)-1px)] sm:data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(7)-1px)] sm:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(8)-1px)]",
           sizeValue === "sm"
@@ -55,7 +58,7 @@ export function AutocompleteInput({
           className,
         )}
         data-slot="autocomplete-input"
-        render={<Input nativeInput size={sizeValue} />}
+        render={<Input nativeInput unstyled={unstyled} size={sizeValue} />}
         {...props}
       />
       {showTrigger && (

@@ -67,9 +67,15 @@ export interface GradingQueueListProps extends Omit<ComponentPropsWithoutRef<"se
   onExpandedChange?: (expanded: boolean) => void;
   expandLabel?: (count: ReactNode) => ReactNode;
   collapseLabel?: ReactNode;
+  /** Row container treatment: "divided" inside one Card (default) or "cards" for individual rounded row cards with left attention bar. */
+  rowVariant?: "divided" | "cards";
 }
 
-function GradingQueueRow({ item }: { item: GradingQueueRowItem }) {
+export function GradingQueueRowCard({ item, variant = "cards", className }: {
+  item: GradingQueueRowItem;
+  variant?: "divided" | "cards";
+  className?: string;
+}) {
   const { primaryAction } = item;
   let action = item.action;
   if (primaryAction) {
@@ -86,7 +92,13 @@ function GradingQueueRow({ item }: { item: GradingQueueRowItem }) {
   return (
     <li ref={item.rowRef} data-slot="grading-queue-row" data-grading-queue-row={item.id}
       data-needs-attention={item.needsAttention || undefined} tabIndex={-1}
-      className="relative isolate grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-s-[3px] border-s-transparent px-3 py-2.5 outline-offset-[calc(-1*var(--ole-border-focus-ring-width))] outline-ring transition-colors hover:bg-muted/40 focus-visible:outline-solid focus-visible:outline-[length:var(--ole-border-focus-ring-width)] has-focus-visible:outline-solid has-focus-visible:outline-[length:var(--ole-border-focus-ring-width)] data-[needs-attention]:border-s-(--ole-accent-magenta-ui) data-[needs-attention]:bg-(--ole-surface-layer-2) @min-[34rem]:grid-cols-[minmax(0,1fr)_11.5rem_7rem] @min-[34rem]:px-4">
+      className={cn(
+        "relative isolate grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2.5 outline-offset-[calc(-1*var(--ole-border-focus-ring-width))] outline-ring transition-colors hover:bg-muted/40 focus-visible:outline-solid focus-visible:outline-[length:var(--ole-border-focus-ring-width)] has-focus-visible:outline-solid has-focus-visible:outline-[length:var(--ole-border-focus-ring-width)] @min-[34rem]:grid-cols-[minmax(0,1fr)_11.5rem_7rem] @min-[34rem]:px-4",
+        variant === "cards"
+          ? "rounded-(--ole-radius-lg) border border-border bg-card data-[needs-attention]:border-s-[3px] data-[needs-attention]:border-s-(--ole-accent-magenta-ui) data-[needs-attention]:bg-(--ole-surface-layer-2)"
+          : "border-s-[3px] border-s-transparent data-[needs-attention]:border-s-(--ole-accent-magenta-ui) data-[needs-attention]:bg-(--ole-surface-layer-2)",
+        className,
+      )}>
       <div className="col-span-full min-w-0 @min-[34rem]:col-span-1">
         <h3 className="text-ui-body wrap-anywhere font-medium">{item.title}</h3>
         {item.metadata != null && <div data-slot="grading-queue-metadata"
@@ -106,7 +118,7 @@ function GradingQueueRow({ item }: { item: GradingQueueRowItem }) {
 export function GradingQueueList({
   title, headerTrailing, items = [], tabs, tabsLabel = "筛选", tabValue, defaultTabValue, onTabValueChange,
   emptyState = { state: "empty" }, previewLimit = 3, expanded, defaultExpanded = false, onExpandedChange,
-  expandLabel = (count) => <>展开其余 {count} 项</>, collapseLabel = "收起其余项", className, ...sectionProps
+  expandLabel = (count) => <>展开其余 {count} 项</>, collapseLabel = "收起其余项", rowVariant = "divided", className, ...sectionProps
 }: GradingQueueListProps) {
   const heading = useId();
   const [localTab, setLocalTab] = useState(defaultTabValue);
@@ -120,16 +132,18 @@ export function GradingQueueList({
 
     const preview = rows.slice(0, limit);
     const remainder = rows.slice(limit);
+    const isCards = rowVariant === "cards";
+    const listClass = isCards ? "grid gap-2" : "divide-y divide-border";
     return (
       <Collapsible open={open && remainder.length > 0} onOpenChange={(next) => {
         if (expanded === undefined) setLocalExpanded(next);
         onExpandedChange?.(next);
       }}>
-        {preview.length > 0 && <ul className="divide-y divide-border">
-          {preview.map((item) => <GradingQueueRow key={item.id} item={item} />)}
+        {preview.length > 0 && <ul className={listClass}>
+          {preview.map((item) => <GradingQueueRowCard key={item.id} item={item} variant={rowVariant} />)}
         </ul>}
         {remainder.length > 0 && <>
-          <div className={cn("flex justify-center px-3 py-1.5", preview.length > 0 && "border-t border-border")}>
+          <div className={cn("flex justify-center py-1.5", !isCards && "px-3", !isCards && preview.length > 0 && "border-t border-border")}>
             <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
               {open
                 ? <>{collapseLabel}<ChevronUp aria-hidden="true" /></>
@@ -137,8 +151,8 @@ export function GradingQueueList({
             </CollapsibleTrigger>
           </div>
           <CollapsiblePanel>
-            <ul className="divide-y divide-border border-t border-border">
-              {remainder.map((item) => <GradingQueueRow key={item.id} item={item} />)}
+            <ul className={cn(listClass, !isCards && "border-t border-border")}>
+              {remainder.map((item) => <GradingQueueRowCard key={item.id} item={item} variant={rowVariant} />)}
             </ul>
           </CollapsiblePanel>
         </>}
@@ -146,11 +160,9 @@ export function GradingQueueList({
     );
   }
 
-  return (
-    <Card render={<section />} aria-labelledby={sectionProps["aria-label"] ? undefined : heading} {...sectionProps}
-      data-slot="grading-queue-list"
-      className={cn("@container w-full min-w-0 border-border", className)}>
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-3 @min-[34rem]:px-4">
+  const body = (
+    <>
+      <header className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2", rowVariant === "cards" ? "pb-2" : "px-3 py-3 @min-[34rem]:px-4")}>
         <h2 id={heading} className="text-ui-title wrap-anywhere">{title}</h2>
         {headerTrailing}
       </header>
@@ -161,7 +173,7 @@ export function GradingQueueList({
           onTabValueChange?.(value);
         }}>
           <TabsList aria-label={tabsLabel} size="sm" variant="underline"
-            className="w-full min-w-0 flex-wrap justify-start px-3 @min-[34rem]:px-4">
+            className={cn("w-full min-w-0 flex-wrap justify-start", rowVariant === "cards" ? "mb-2" : "px-3 @min-[34rem]:px-4")}>
             {tabs?.map(({ value, label, items: rows }) => (
               <TabsTab key={value} value={value} className="grow-0 px-2.5">
                 {label} <NumericText className="text-ui-meta" tone="muted">{rows.length}</NumericText>
@@ -175,6 +187,24 @@ export function GradingQueueList({
           ))}
         </Tabs>
       ) : renderRows(items, emptyState)}
+    </>
+  );
+
+  if (rowVariant === "cards") {
+    return (
+      <section aria-labelledby={sectionProps["aria-label"] ? undefined : heading} {...sectionProps}
+        data-slot="grading-queue-list" data-row-variant="cards"
+        className={cn("@container w-full min-w-0", className)}>
+        {body}
+      </section>
+    );
+  }
+
+  return (
+    <Card render={<section />} aria-labelledby={sectionProps["aria-label"] ? undefined : heading} {...sectionProps}
+      data-slot="grading-queue-list" data-row-variant="divided"
+      className={cn("@container w-full min-w-0 border-border", className)}>
+      {body}
     </Card>
   );
 }

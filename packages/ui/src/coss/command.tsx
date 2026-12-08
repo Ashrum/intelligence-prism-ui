@@ -121,8 +121,9 @@ export function CommandInput({
     <div className="px-2.5 py-1.5">
       <AutocompleteInput
         autoFocus
+        unstyled
         className={cn(
-          "border-transparent! bg-transparent! has-focus-visible:ring-0",
+          "border-0! bg-transparent! shadow-none! ring-0!",
           className,
         )}
         placeholder={placeholder}
