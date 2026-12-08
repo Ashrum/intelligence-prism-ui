@@ -169,7 +169,7 @@ export function GradingProcessStepsTable({
       </TableHeader>
       <TableBody>
         {steps.map(({ id, time, stage, version, facts, supplement, detail, detailLabel = "查看详情" }) => (
-          <TableRow key={id} className="border-border">
+          <TableRow key={id} data-process-step={id} className="border-border">
             <TableCell className={cell}>
               <time dateTime={time.dateTime}>
                 <NumericText tone="muted" className="whitespace-normal">{time.label}</NumericText>

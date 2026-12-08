@@ -86,14 +86,14 @@ function GradingQueueRow({ item }: { item: GradingQueueRowItem }) {
   return (
     <li ref={item.rowRef} data-slot="grading-queue-row" data-grading-queue-row={item.id}
       data-needs-attention={item.needsAttention || undefined} tabIndex={-1}
-      className="relative isolate grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-s-[3px] border-s-transparent px-3 py-2.5 outline-offset-[calc(-1*var(--ole-border-focus-ring-width))] outline-ring transition-colors hover:bg-muted/40 focus-visible:outline-solid focus-visible:outline-[length:var(--ole-border-focus-ring-width)] has-focus-visible:outline-solid has-focus-visible:outline-[length:var(--ole-border-focus-ring-width)] data-[needs-attention]:border-s-(--ole-accent-magenta-ui) data-[needs-attention]:bg-(--ole-surface-layer-2) @min-[34rem]:grid-cols-[minmax(0,1fr)_11rem_7rem] @min-[34rem]:px-4">
+      className="relative isolate grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-s-[3px] border-s-transparent px-3 py-2.5 outline-offset-[calc(-1*var(--ole-border-focus-ring-width))] outline-ring transition-colors hover:bg-muted/40 focus-visible:outline-solid focus-visible:outline-[length:var(--ole-border-focus-ring-width)] has-focus-visible:outline-solid has-focus-visible:outline-[length:var(--ole-border-focus-ring-width)] data-[needs-attention]:border-s-(--ole-accent-magenta-ui) data-[needs-attention]:bg-(--ole-surface-layer-2) @min-[34rem]:grid-cols-[minmax(0,1fr)_11.5rem_7rem] @min-[34rem]:px-4">
       <div className="col-span-full min-w-0 @min-[34rem]:col-span-1">
         <h3 className="text-ui-body wrap-anywhere font-medium">{item.title}</h3>
         {item.metadata != null && <div data-slot="grading-queue-metadata"
           className="text-ui-meta wrap-anywhere text-muted-foreground tabular-nums">{item.metadata}</div>}
       </div>
-      <div data-slot="grading-queue-status" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <Badge variant={item.status.variant}>{item.status.label}</Badge>
+      <div data-slot="grading-queue-status" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @min-[34rem]:grid @min-[34rem]:grid-cols-[6.25rem_minmax(0,1fr)] @min-[34rem]:items-center">
+        <Badge variant={item.status.variant} className="justify-self-start">{item.status.label}</Badge>
         {item.timestamp && <time dateTime={item.timestamp.dateTime} className="max-w-full text-ui-meta wrap-anywhere">
           <NumericText tone="muted">{item.timestamp.label}</NumericText>
         </time>}
