@@ -26,12 +26,15 @@ import {
   ReviewScoreField as GradingScoreField, sampleReviewer, type GradingChange, type GradingDraft, type GradingEvent,
 } from "./grading-review-shared";
 
+const currentFixtures = { list: fixtures.list, split: fixtures.split, grading: fixtures.grading } as const;
+type CurrentFixture = keyof typeof currentFixtures;
+
 export function LayoutFixtureLinks() {
   return (
     <nav className="flex flex-wrap gap-2" aria-label="工作台场景" lang="zh">
-      {(Object.keys(fixtures) as Fixture[]).map((id) => (
+      {(Object.keys(currentFixtures) as CurrentFixture[]).map((id) => (
         <Button key={id} variant="outline" size="sm" render={<a href={layoutFixtureHref(id, false)} />}>
-          {fixtures[id]}
+          {currentFixtures[id]}
         </Button>
       ))}
     </nav>
@@ -1135,7 +1138,7 @@ function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }
 }) {
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={onChange} triggerRef={triggerRef} />
+      <GallerySelect label="布局夹具" options={currentFixtures} value={fixture as CurrentFixture} onValueChange={onChange} triggerRef={triggerRef} />
       {showSelection && <FixtureSelection fixture={fixture} label={fixtures[fixture]} />}
     </div>
   );

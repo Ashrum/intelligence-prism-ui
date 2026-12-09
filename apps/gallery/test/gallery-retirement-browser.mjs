@@ -102,3 +102,21 @@ test("the former Composer stage aliases render the current teaching stage", asyn
     }
   } finally { await page.close(); }
 });
+
+
+test("the layout fixture switcher offers only current reachable examples", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("?fixture=list", base).href, { waitUntil: "domcontentloaded" });
+    await page.getByRole("combobox", { name: "布局夹具" }).click();
+    await page.getByRole("option", { name: "清单", exact: true }).waitFor();
+    assert.deepEqual(await page.getByRole("option").allTextContents(), ["清单", "分屏审阅", "AI 批阅"]);
+    await page.getByRole("option", { name: "分屏审阅" }).click();
+    await page.locator('[data-fixture="split"]').waitFor();
+    assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
+    await page.getByRole("combobox", { name: "布局夹具" }).click();
+    await page.getByRole("option", { name: "AI 批阅" }).click();
+    await page.locator('[data-fixture="grading"]').waitFor();
+    assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
+  } finally { await page.close(); }
+});
