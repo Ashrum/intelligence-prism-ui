@@ -337,6 +337,7 @@ export type GalleryRoute =
   | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-contract" }
+  | { kind: "scoring-form" }
   | { kind: "stage"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "preview"; entry: GalleryEntry }
   | { kind: "missing"; id: string };
@@ -382,6 +383,9 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
+  // The controls specimen still links to the scoring-rules workflow. Keep its
+  // working host until that workflow is migrated to a current specimen.
+  if (fixture === "form") return { kind: "scoring-form" };
   if (fixture === "states") {
     const current = entryForCanonicalId("page-states");
     if (current) return { kind: "stage", entry: current, preview: false, embedded: false };
