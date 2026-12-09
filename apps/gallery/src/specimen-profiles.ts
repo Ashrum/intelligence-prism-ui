@@ -346,12 +346,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Tabs", "TabsList", "TabsPanel", "TabsTab", "Toolbar", "ToolbarButton", "ToolbarGroup",
     ],
   },
-  "virtual-list": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
-    components: [
-      "Button", "Input", "Toggle", "VirtualList",
-    ],
-  },
   "resizable-panels": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
     components: [

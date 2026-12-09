@@ -582,10 +582,6 @@ export const componentGroups: GalleryGroup[] = [
 
 
 
-    { id: "virtual-list", label: "虚拟列表", sample: demo("wave-two-demos"), exports: ["VirtualList", "Input", "Button", "Toggle"],
-      action: "搜索长列表、追加记录、到底部并恢复滚动", states: "可变行高、底部锚定、重新挂载、空结果",
-      implementation: [shared("virtual-list")], drivers: [{ label: "TanStack Virtual", href: "https://tanstack.com/virtual/latest" }],
-      extension: "OLE 包装行高测量、底部跟随和滚动快照。操作栏由基础控件组合。" },
     { id: "resizable-panels", label: "可调整分栏", sample: demo("handout-split-specimen"), exports: ["ResizablePanelGroup", "ResizablePanel", "ResizableHandle", "NumberField", "ToggleGroup", "ToggleGroupItem", "Button"],
       action: "选取讲义，在目录与正文之间拖动或用方向键调宽，双击还原比例。原有示例支持折叠和比例预设。", states: "讲义选择、35%／65% 初始比例、拖动、精细步进、输入、复位、单选、自由比例无选中",
       options: [
