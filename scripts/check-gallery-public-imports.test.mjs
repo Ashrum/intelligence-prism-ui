@@ -93,3 +93,61 @@ test("full gate checks TS import types (including typeof), alias resolution, and
     put("apps/gallery/scene-source.mjs", 'import "@ole/ui/src/private";');
     assert.deepEqual(await check(), ["apps/gallery/scene-source.mjs:1: 未公开的 @ole/ui 子路径: @ole/ui/src/private"]);
   }));
+
+test("full gate resumes HTML modules after SVG/MathML without treating foreign title/style as HTML raw text", () =>
+  withGalleryFixture(async (put, check) => {
+    const page = id => [
+      '<svg><g><svg><title/></svg><style/></g></svg>',
+      '<math><mrow><mtext><svg><title/></svg></mtext></mrow></math>',
+      '<svg/><math/><textarea><script type="module">import "private/inert";</script></textarea>',
+      '<svg><foreignObject><textarea><script type="module">import "private/inert";</script></textarea></foreignObject></svg>',
+      '<!-- <script type="module">import "private/inert";</script> -->',
+      '<script type="text/plain">import "private/inert";</script>',
+      `<script type="module">import "${id}";</script>`,
+    ].join("\n");
+    put("apps/gallery/index.html", page("private/live"));
+    assert.deepEqual(await check(), ["apps/gallery/index.html:7: 绕过 @ole/ui 公开入口: private/live"]);
+    put("apps/gallery/index.html", page("@ole/ui/ai"));
+    assert.deepEqual(await check(), []);
+    const integrationPoint = id => [
+      '<svg><foreignObject><script type="module">import "' + id + '";</script></foreignObject></svg>',
+      '<math><annotation-xml encoding="text&sol;html"><script type="module">import "' + id + '";</script></annotation-xml></math>',
+      '<svg><script type="module">import "' + id + '";</script></svg>',
+    ].join("\n");
+    put("apps/gallery/index.html", integrationPoint("private/live"));
+    assert.deepEqual(await check(), [
+      "apps/gallery/index.html:1: 绕过 @ole/ui 公开入口: private/live",
+      "apps/gallery/index.html:2: 绕过 @ole/ui 公开入口: private/live",
+      "apps/gallery/index.html:3: 绕过 @ole/ui 公开入口: private/live",
+    ]);
+    put("apps/gallery/index.html", integrationPoint("@ole/ui/ai"));
+    assert.deepEqual(await check(), []);
+  }));
+
+test("full gate decodes type and asset attributes once before checking HTML module imports", () =>
+  withGalleryFixture(async (put, check) => {
+    const page = (a, b, c, d) => [
+      `<script type="&#109;odule">import "${a}";</script>`,
+      `<script type=" &#X4D;ODuLe ">import "${b}";</script>`,
+      `<script src="&commat;ole&sol;ui&sol;${c}"></script>`,
+      `<link href="&#64;ole&#x2F;ui&sol;styles&sol;${d}&period;css">`,
+      '<script type="&amp;#109;odule">import "private/inert";</script>',
+    ].join("\n");
+    put("apps/gallery/index.html", page("private/a", "private/b", "c", "d"));
+    assert.deepEqual(await check(), [
+      "apps/gallery/index.html:1: 绕过 @ole/ui 公开入口: private/a",
+      "apps/gallery/index.html:2: 绕过 @ole/ui 公开入口: private/b",
+      "apps/gallery/index.html:3: 未公开的 @ole/ui 子路径: @ole/ui/c",
+      "apps/gallery/index.html:4: 未公开的 @ole/ui 子路径: @ole/ui/styles/d.css",
+    ]);
+    put("apps/gallery/index.html", page("@ole/ui", "@ole/ui/ai", "ai", "theme"));
+    assert.deepEqual(await check(), []);
+  }));
+
+test("HTML attribute references respect boundaries, replacement characters and literal module source", () => {
+  const names = s => requests("doc.html", s).map(ref => ref.name);
+  assert.deepEqual(names('<link href="&#65&#x41;&#X42;&amp=1&amp!&sol;&sol&lowbar;&apos;&quot;&lt;&gt;">'),
+    ['AAB&amp=1&!/&sol_\'"<>']);
+  assert.deepEqual(names('<link href="&#0;&#55296;&#x110000;&#x80;&amp;sol;">'), ["\uFFFD\uFFFD\uFFFD€&sol;"]);
+  assert.deepEqual(names('<script type="module">import "./literal&amp;.js";</script>'), ["./literal&amp;.js"]);
+});

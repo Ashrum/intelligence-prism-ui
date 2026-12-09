@@ -9,41 +9,99 @@ const sourceExt = /\.(?:[cm]?[tj]sx?|css|html)$/i;
 const literals = node => node && (ts.isStringLiteralLike(node) || ts.isNoSubstitutionTemplateLiteral(node))
   ? [node.text] : node && ts.isArrayLiteralExpression(node) ? node.elements.flatMap(literals) : [];
 
+// HTML names producing ASCII (the module/path alphabet), plus the common legacy nbsp.
+const asciiRefs = {
+  AMP: "&", amp: "&", apos: "'", ast: "*", bsol: "\\", colon: ":", comma: ",", commat: "@", DiacriticalGrave: "`",
+  dollar: "$", equals: "=", excl: "!", fjlig: "fj", grave: "`", GT: ">", gt: ">", Hat: "^", lbrace: "{",
+  lbrack: "[", lcub: "{", lowbar: "_", lpar: "(", lsqb: "[", LT: "<", lt: "<", midast: "*", nbsp: "\u00a0",
+  NewLine: "\n", num: "#", percnt: "%", period: ".", plus: "+", quest: "?", QUOT: '"', quot: '"', rbrace: "}",
+  rbrack: "]", rcub: "}", rpar: ")", rsqb: "]", semi: ";", sol: "/", Tab: "\t", UnderBar: "_", verbar: "|",
+  vert: "|", VerticalLine: "|",
+};
+const c1 = new TextDecoder("windows-1252");
+function attributeValue(raw) {
+  return raw.replace(/&(?:#[xX]([\da-fA-F]+);?|#(\d+);?|([a-zA-Z][a-zA-Z0-9]*)(;?))/g,
+    (whole, hex, decimal, name, semi, index) => {
+      if (name) {
+        if (!Object.hasOwn(asciiRefs, name)) return whole;
+        if (!semi && (!/^(?:AMP|amp|LT|lt|GT|gt|QUOT|quot|nbsp)$/.test(name) ||
+            /[=a-zA-Z0-9]/.test(raw.charAt(index + whole.length)))) return whole;
+        return asciiRefs[name];
+      }
+      const n = Number.parseInt(hex ?? decimal, hex ? 16 : 10);
+      if (!n || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff)) return "\uFFFD";
+      return n >= 0x80 && n <= 0x9f ? c1.decode(Uint8Array.of(n)) : String.fromCodePoint(n);
+    });
+}
+
+const htmlSpace = /^[\t\n\f\r ]+|[\t\n\f\r ]+$/g;
+const voidHtml = /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/;
+function elementNamespace(parent, name) {
+  // An integration point is itself foreign; its eligible *children* are parsed as HTML.
+  if (parent?.ns === "svg" && !/^(?:desc|title|foreignobject)$/.test(parent.name)) return "svg";
+  if (parent?.ns === "math") {
+    if (parent.name === "annotation-xml" && name === "svg") return "svg";
+    const textPoint = /^(?:mi|mo|mn|ms|mtext)$/.test(parent.name) && !/^(?:mglyph|malignmark)$/.test(name);
+    if (!textPoint && !parent.htmlAnnotation) return "math";
+  }
+  return name === "svg" || name === "math" ? name : "html";
+}
+
+function htmlRequests(file, source, add) {
+  const stack = [];
+  const tags = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[|<(\/?)([a-z][\w:-]*)(?=[\t\n\f\r />])((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+  for (let tag; (tag = tags.exec(source));) {
+    const name = tag[2]?.toLowerCase();
+    if (!name) {
+      if (!tag[0].startsWith("<!--")) {
+        // CDATA is special in foreign content only; in HTML it is a bogus comment ending at the next ">".
+        const terminator = stack.at(-1) && stack.at(-1).ns !== "html" ? "]]>" : ">";
+        const i = source.indexOf(terminator, tags.lastIndex);
+        tags.lastIndex = i < 0 ? source.length : i + terminator.length;
+      }
+      continue;
+    }
+    if (tag[1]) {
+      const i = stack.findLastIndex(el => el.name === name);
+      if (i >= 0) stack.length = i;
+      continue;
+    }
+    const ns = elementNamespace(stack.at(-1), name);
+    const attrs = new Map();
+    let selfClosing = false;
+    for (const attr of tag[3].matchAll(/([^\t\n\f\r =/>]+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'|([^\t\n\f\r >]+)))?|(\/)/g)) {
+      // A trailing slash inside an unquoted value is data, not the self-closing flag.
+      if (attr[5]) { selfClosing = attr.index === tag[3].length - 1; continue; }
+      const key = attr[1].toLowerCase();
+      if (!attrs.has(key)) attrs.set(key, attributeValue(attr[2] ?? attr[3] ?? attr[4] ?? ""));
+    }
+    const external = name === "link" ? attrs.get("href") : name === "script" ? attrs.get("src") : undefined;
+    if (external) add(external.replace(htmlSpace, "").replace(/[\t\n\r]/g, ""), source.slice(0, tag.index).split("\n").length);
+    if (ns !== "html" && selfClosing) continue;
+    // HTML raw-text/RCDATA rules do not apply to identically named SVG or MathML elements.
+    // Vite also extracts non-self-closing module script tags from inline SVG.
+    if (name === "script" || (ns === "html" && /^(?:textarea|title|style|noscript|iframe|noembed|noframes|xmp)$/.test(name))) {
+      const start = tags.lastIndex;
+      const close = new RegExp(`</${name}(?=[\\t\\n\\f\\r />])(?:[^>"']|"[^"]*"|'[^']*')*>`, "gi");
+      close.lastIndex = start;
+      const end = close.exec(source);
+      tags.lastIndex = end ? close.lastIndex : source.length;
+      if (name === "script" && !attrs.has("src") && attrs.get("type")?.replace(htmlSpace, "").toLowerCase() === "module") {
+        const offset = source.slice(0, start).split("\n").length - 1;
+        for (const ref of requests(file + ".mjs", source.slice(start, end?.index))) add(ref.name, offset + ref.line);
+      }
+    } else if (ns !== "html" || !voidHtml.test(name)) {
+      stack.push({ ns, name, htmlAnnotation: name === "annotation-xml" && /^(?:text\/html|application\/xhtml\+xml)$/i.test(attrs.get("encoding")) });
+    }
+  }
+}
+
 // Only module/stylesheet requests count; source inventory strings are not imports.
 export function requests(file, source) {
   const result = [];
   const add = (name, line) => result.push({ name, line });
   if (/\.html$/i.test(file)) {
-    // Only executable inline modules share the JS walker; src scripts and link assets remain direct requests.
-    const tags = /<!--[\s\S]*?(?:-->|$)|<([\w:-]+)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
-    for (let tag; (tag = tags.exec(source));) {
-      const name = tag[1]?.toLowerCase();
-      if (!name) continue;
-      if (/^(?:textarea|title|style|noscript|iframe|noembed|noframes|xmp)$/.test(name)) {
-        const close = new RegExp(`</${name}\\s*>`, "gi");
-        close.lastIndex = tags.lastIndex;
-        tags.lastIndex = close.exec(source) ? close.lastIndex : source.length;
-        continue;
-      }
-      if (name !== "link" && name !== "script") continue;
-      const attrs = new Map();
-      for (const attr of tag[2].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
-        const key = attr[1].toLowerCase();
-        if (!attrs.has(key)) attrs.set(key, attr[2] ?? attr[3] ?? attr[4] ?? "");
-      }
-      const external = attrs.get(name === "link" ? "href" : "src");
-      if (external) add(external, source.slice(0, tag.index).split("\n").length);
-      if (name !== "script") continue;
-      const start = tags.lastIndex;
-      const close = /<\/script\s*>/gi;
-      close.lastIndex = start;
-      const end = close.exec(source);
-      tags.lastIndex = end ? close.lastIndex : source.length;
-      if (!attrs.has("src") && attrs.get("type")?.toLowerCase() === "module") {
-        const lineOffset = source.slice(0, start).split("\n").length - 1;
-        for (const { name: spec, line } of requests(file + ".mjs", source.slice(start, end?.index))) add(spec, lineOffset + line);
-      }
-    }
+    htmlRequests(file, source, add);
   } else if (/\.css$/i.test(file)) {
     const css = source.replace(/\/\*[\s\S]*?\*\//g, text => text.replace(/[^\n]/g, " "));
     const pattern = /@(?:import|reference|source)\s+["']([^"']+)["']|url\(\s*["']?([^)"'\s]+)["']?\s*\)/gi;
