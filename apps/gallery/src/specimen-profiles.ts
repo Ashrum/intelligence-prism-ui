@@ -327,13 +327,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Alert", "AlertDescription", "AlertTitle", "Button", "PageStatePanel",
     ],
   },
-  "indicators": {
-    layout: "reading", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Badge", "Button", "Meter", "MeterIndicator", "MeterLabel", "MeterTrack", "MeterValue", "Progress",
-      "ProgressIndicator", "ProgressLabel", "ProgressTrack", "ProgressValue", "Toggle",
-    ],
-  },
   "classroom-question": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [

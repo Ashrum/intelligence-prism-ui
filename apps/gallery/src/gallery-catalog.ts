@@ -569,19 +569,6 @@ export const componentGroups: GalleryGroup[] = [
       recipes: [...coss("accordion"), { label: "COSS Accordion Particles", href: "https://coss.com/ui/particles?tags=accordion" }],
       implementation: [shared("coss/accordion")] },
 
-    { id: "indicators", label: "进度与仪表", sample: demo("pack-b-demos"), exports: ["Badge", "Progress", "Meter", "MeterTrack", "Toggle", "Button"],
-      action: "查看任务进度和额度", states: "确定／不定进度、容量读数、选中状态", recipes: coss("progress", "meter"), extension: "读数含义来自 OLE。",
-      options: [
-        controlOptions("Badge", { variant: ["secondary", "info", "success", "outline"], size: ["default"] }),
-        controlOptions("MeterTrack", { pattern: ["solid"] }, "Meter"),
-        controlOptions("Toggle", { variant: ["default"], size: ["default"] }),
-        controlOptions("Button", { variant: ["outline"], size: ["default"] }),
-      ] },
-
-
-
-
-
     { id: "resizable-panels", label: "可调整分栏", sample: demo("handout-split-specimen"), exports: ["ResizablePanelGroup", "ResizablePanel", "ResizableHandle", "NumberField", "ToggleGroup", "ToggleGroupItem", "Button"],
       action: "选取讲义，在目录与正文之间拖动或用方向键调宽，双击还原比例。原有示例支持折叠和比例预设。", states: "讲义选择、35%／65% 初始比例、拖动、精细步进、输入、复位、单选、自由比例无选中",
       options: [

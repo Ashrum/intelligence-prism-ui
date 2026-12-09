@@ -57,7 +57,7 @@ import { Foundations } from "./pack-a-demos";
 import { ControlExamples } from "./controls-stage";
 import { LoadingStatesDemo } from "./loading-states-demo";
 import { AgentLoadingDemo } from "./agent-loading-demo";
-import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
+import { PageStatesDemo, ScopedOverlaysDemo } from "./pack-b-demos";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { ExamStepperDemo } from "./exam-stepper-demo";
 import { ChapterTreeDemo } from "./chapter-tree-demo";
@@ -337,7 +337,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "loading-states": () => <LoadingStatesDemo />,
   "agent-loading": () => <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>,
   "page-states": () => <PageStatesDemo />,
-  indicators: () => <ProgressAndBadges />,
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
   "ai-stage-artifact-shell": () => <ShowcaseFrame id="ai-stage-artifact-shell" title="制品工作面" resettable><StageArtifactSpecimen /></ShowcaseFrame>,
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
