@@ -75,7 +75,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   assert.ok(fixtureExamples.find(({ id }) => id === "form").exports.includes("ProcessHost"));
   assert.ok(!fixtureExamples.find(({ id }) => id === "grading").exports.includes("ProcessHost"));
   assert.deepEqual(fixtureExamples.map(({ id }) => id), [
-    "list", "split", "form", "grading", "overlays",
+    "list", "split", "form", "grading",
   ]);
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });
@@ -139,15 +139,15 @@ test("retired hashes show a missing page and active hashes still resolve", async
   assert.equal(statesAlias.entry.canonicalId, "page-states");
   const { stageOptions } = await import("../apps/gallery/src/b-stage-routes.ts");
   assert.equal(stageOptions("page-states", new URL("/?fixture=states", "https://gallery.test")).state, "examples");
-  for (const id of ["virtual-list", "indicators"]) assert.deepEqual(readGalleryRoute(new URL(`/#browse?sample=${id}`, "https://gallery.test")), { kind: "missing", id });
-  for (const id of ["navigation-buttons", "editable", "file-upload", "paper-sortable", "grading-timeline", "reui-data-table", "filter-list-bulk", "data", "virtual-list", "indicators"]) {
+  for (const id of ["virtual-list", "indicators", "fixture-overlays"]) assert.deepEqual(readGalleryRoute(new URL(`/#browse?sample=${id}`, "https://gallery.test")), { kind: "missing", id });
+  for (const id of ["navigation-buttons", "editable", "file-upload", "paper-sortable", "grading-timeline", "reui-data-table", "filter-list-bulk", "data", "virtual-list", "indicators", "fixture-overlays"]) {
     assert.deepEqual(readGalleryRoute(new URL(`/#${id}`, "https://gallery.test")), { kind: "missing", id });
   }
   const composerAlias = readGalleryRoute(new URL("/?view=specimen#ai-composer", "https://gallery.test"));
   assert.equal(composerAlias.kind, "gallery");
   assert.equal(composerAlias.entry.canonicalId, "ai-teaching-input");
   assert.equal(readGalleryRoute(new URL("/?component=ai-composer", "https://gallery.test")).kind, "missing");
-  for (const path of ["/?fixture=ai-input-recovery", "/?fixture=ai-paper-versions", "/?component=ai-code-block", "/?fixture=unknown"]) {
+  for (const path of ["/?fixture=overlays", "/preview/fixture-overlays", "/embedded/fixture-overlays", "/?fixture=ai-input-recovery", "/?fixture=ai-paper-versions", "/?component=ai-code-block", "/?fixture=unknown"]) {
     const route = readGalleryRoute(new URL(path, "https://gallery.test"));
     assert.equal(route.kind, "missing", path);
   }
@@ -256,7 +256,7 @@ test("Gallery search keeps shown variant and size values associated with their p
   assert.deepEqual(ids("Tabs underline"), ["tabs", "list"]);
   assert.deepEqual(ids("Alert warning"), ["inline-alerts"]);
   assert.deepEqual(ids("AlertDialog bare"), ["overlays"]);
-  assert.deepEqual(ids("WorkbenchDialog lg"), ["overlays"]);
+  assert.deepEqual(ids("WorkbenchDialog lg"), []);
   assert.deepEqual(ids("Meter hatch"), ["foundations"]);
   assert.deepEqual(ids("Button ghost ai-suggested"), []);
   assert.deepEqual(ids("Button ai-suggested"), []);
