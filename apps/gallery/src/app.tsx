@@ -61,7 +61,7 @@ import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { ExamStepperDemo } from "./exam-stepper-demo";
 import { ChapterTreeDemo } from "./chapter-tree-demo";
-import { DatePickerDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
+import { DatePickerDemo, ResizablePanelsDemo, TagsInputDemo } from "./wave-two-demos";
 import { ShowcaseFrame } from "./showcase-frame";
 import { CardSpecimen } from "./card-specimen";
 import { CommandSpecimen } from "./command-specimen";
@@ -355,7 +355,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "chart-funnel": () => <ShowcaseFrame id="chart-funnel" title="教学闭环转化漏斗" resettable><ChartFunnelSpecimen /></ShowcaseFrame>,
   "chart-combo": () => <ShowcaseFrame id="chart-combo" title="柱线双轴组合图" resettable><ChartComboSpecimen /></ShowcaseFrame>,
   "chart-bullet": () => <ShowcaseFrame id="chart-bullet" title="目标达成子弹排行图" resettable><ChartBulletSpecimen /></ShowcaseFrame>,
-  "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,
 };
 

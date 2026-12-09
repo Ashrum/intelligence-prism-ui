@@ -413,14 +413,14 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   }
 
   const retiredBrowse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
-  if (retiredBrowse === "data-textures") return { kind: "missing", id: retiredBrowse };
+  if (retiredBrowse === "data-textures" || retiredBrowse === "virtual-list") return { kind: "missing", id: retiredBrowse };
 
   const view = url.searchParams.get("view");
   if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
   // Retired samples do not fall through to an unrelated audit stream.
-  if (stageId === "reui-data-table" || stageId === "filter-list-bulk" || stageId === "data" || stageId === "data-textures" || stageId === "navigation-buttons" || stageId === "editable" || stageId === "file-upload" || stageId === "paper-sortable" || stageId === "grading-timeline") return { kind: "missing", id: stageId };
+  if (stageId === "virtual-list" || stageId === "reui-data-table" || stageId === "filter-list-bulk" || stageId === "data" || stageId === "data-textures" || stageId === "navigation-buttons" || stageId === "editable" || stageId === "file-upload" || stageId === "paper-sortable" || stageId === "grading-timeline") return { kind: "missing", id: stageId };
   const workbenchDemo = workbenchDemoFor(stageId);
   if (workbenchDemo && (!view || view === "components")) return standaloneRoute(workbenchDemo, true, false);
   if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId)) return { kind: "gallery", view: "library" };
