@@ -285,6 +285,7 @@ const ChartDumbbellSpecimen = lazy(() => import("./chart-dumbbell-specimen"));
 const ChartFunnelSpecimen = lazy(() => import("./chart-funnel-specimen"));
 const ChartComboSpecimen = lazy(() => import("./chart-combo-specimen"));
 const ChartBulletSpecimen = lazy(() => import("./chart-bullet-specimen"));
+const ChartTreemapSpecimen = lazy(() => import("./chart-treemap-specimen"));
 const OleLogoSpecimen = lazy(() => import("./ole-logo-specimen"));
 
 const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
@@ -356,6 +357,7 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "chart-funnel": () => <ShowcaseFrame id="chart-funnel" title="教学闭环转化漏斗" resettable><ChartFunnelSpecimen /></ShowcaseFrame>,
   "chart-combo": () => <ShowcaseFrame id="chart-combo" title="柱线双轴组合图" resettable><ChartComboSpecimen /></ShowcaseFrame>,
   "chart-bullet": () => <ShowcaseFrame id="chart-bullet" title="目标达成子弹排行图" resettable><ChartBulletSpecimen /></ShowcaseFrame>,
+  "chart-treemap": () => <ShowcaseFrame id="chart-treemap" title="分层占比矩形树图" resettable><ChartTreemapSpecimen /></ShowcaseFrame>,
   "resizable-panels": () => <ResizablePanelsDemo />,
 };
 

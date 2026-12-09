@@ -83,6 +83,7 @@ export const stageStates = {
   "chart-funnel": { loop: "错题闭环漏斗", loading: "加载态" },
   "chart-combo": { weekly: "练习量与得分率", loading: "加载态" },
   "chart-bullet": { ranking: "班级达标排行", loading: "加载态" },
+  "chart-treemap": { triage: "学生分层分布", loading: "加载态" },
 } as const;
 
 export type StageId = keyof typeof stageStates;

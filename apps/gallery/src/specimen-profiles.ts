@@ -476,4 +476,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: ["ChartShell", "PrismBulletChart"],
   },
+  "chart-treemap": {
+    layout: "wide", stageMode: "auto", inlineDebug: false,
+    components: ["ChartShell", "PrismTreemapChart"],
+  },
 };

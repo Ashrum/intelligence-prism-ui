@@ -78,6 +78,7 @@ export const galleryNumbers = {
   "chart-combo": 76,
   "chart-bullet": 77,
   "ole-logo": 78,
+  "chart-treemap": 79,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

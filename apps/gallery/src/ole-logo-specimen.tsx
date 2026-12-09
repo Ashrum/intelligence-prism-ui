@@ -1,4 +1,4 @@
-import { Button, Field, FieldLabel, Slider, SliderValue, Switch } from "@ole/ui";
+import { Button, Field, FieldLabel, OleLogo, Slider, SliderValue, Switch } from "@ole/ui";
 import { useId, useState } from "react";
 import "./ole-logo-specimen.css";
 
@@ -45,35 +45,39 @@ export default function OleLogoSpecimen() {
       <Field className="ole-logo-grid-toggle"><Switch id={gridId} checked={grid} onCheckedChange={setGrid} />
         <FieldLabel htmlFor={gridId}>显示网格与安全净空线</FieldLabel></Field>
       <figure className="ole-logo-surface" data-ole-context="light"><figcaption>独立标 · 128 × 128</figcaption>
-        <div className="ole-logo-grid-example"><img src={url("ole-mark.svg")} alt="OLE 独立图形标" />
+        <div className="ole-logo-grid-example"><OleLogo size={144} aria-label="OLE 独立图形标" />
           {grid && <img className="ole-logo-grid-overlay" src={url("ole-mark-grid.svg")} alt="" aria-hidden="true" />}</div>
       </figure>
     </section>
     <section className="ole-logo-section"><h3>独立标与单色标</h3><p>独立标用于已有品牌名称的场景。单色标适用于公文、水印和单色输出，可随文字颜色使用。</p>
       <div className="ole-logo-pair">{(["light", "dark"] as const).map((theme) => <figure key={theme} className="ole-logo-surface" data-ole-context={theme}>
         <figcaption>{theme === "light" ? "浅色背景" : "深色背景"}</figcaption>
-        <div className="ole-logo-marks"><div><img src={url("ole-mark.svg")} alt="彩色独立标" /><span>彩色独立标</span></div>
-          <div><img className={theme === "dark" ? "ole-logo-mono-dark" : undefined} src={url("ole-mark-mono.svg")} alt="单色独立标" /><span>单色标</span></div></div>
+        <div className="ole-logo-marks"><div><OleLogo size={96} aria-hidden /><span>彩色独立标</span></div>
+          <div><OleLogo size={96} tone="mono" aria-hidden /><span>单色标</span></div></div>
       </figure>)}</div>
     </section>
     <section className="ole-logo-section"><h3>尺寸与图标</h3><p>从 16 px 到 128 px 比较图形细节；小尺寸请在目标设备上检查。带底座图标适合浏览器标签页与应用入口。</p>
       {([
-        ["浅色背景 · 独立标", "light", "ole-mark.svg"],
-        ["深色背景 · 独立标", "dark", "ole-mark.svg"],
-        ["浅色背景 · Favicon", "light", "ole-favicon.svg"],
-        ["深色背景 · Favicon", "dark", "ole-favicon.svg"],
-      ] as const).map(([label, theme, name]) => <figure key={label} className="ole-logo-ladder" data-ole-context={theme}>
+        ["浅色背景 · 独立标", "light", "logo"],
+        ["深色背景 · 独立标", "dark", "logo"],
+        ["浅色背景 · Favicon", "light", "favicon"],
+        ["深色背景 · Favicon", "dark", "favicon"],
+      ] as const).map(([label, theme, mark]) => <figure key={label} className="ole-logo-ladder" data-ole-context={theme}>
         <figcaption>{label}</figcaption><div className="ole-logo-sizes">{[16, 20, 24, 32, 48, 64, 96, 128].map((px) => <figure key={px}>
-          <img src={url(name)} alt="" width={px} height={px} /><figcaption>{px} px</figcaption></figure>)}</div></figure>)}
+          {mark === "logo" ? <OleLogo size={px} aria-hidden /> : <img src={url("ole-favicon.svg")} alt="" width={px} height={px} />}
+          <figcaption>{px} px</figcaption></figure>)}</div></figure>)}
       <Field className="ole-logo-scrubber"><Slider min={12} max={192} step={1} value={size}
         getAriaValueText={(formatted) => `${formatted} 像素`}
         onValueChange={(value) => { if (typeof value === "number") setSize(value); }}>
         <div className="ole-logo-slider-label"><FieldLabel>自由缩放测试</FieldLabel><SliderValue>{(formatted) => `${formatted[0]} px`}</SliderValue></div>
       </Slider></Field>
       <div className="ole-logo-scrub-previews">{([
-        ["浅色独立标", "light", "ole-mark.svg"], ["深色独立标", "dark", "ole-mark.svg"], ["Favicon", "light", "ole-favicon.svg"],
-      ] as const).map(([label, theme, name]) => <figure key={label} className="ole-logo-surface" data-ole-context={theme}>
-        <figcaption>{label}</figcaption><img src={url(name)} alt="" width={size} height={size} data-logo-scrub-image="" />
+        ["浅色独立标", "light", "logo"], ["深色独立标", "dark", "logo"], ["Favicon", "light", "favicon"],
+      ] as const).map(([label, theme, mark]) => <figure key={label} className="ole-logo-surface" data-ole-context={theme}>
+        <figcaption>{label}</figcaption>
+        {mark === "logo"
+          ? <OleLogo className="ole-logo-scrub-image" size={size} aria-hidden />
+          : <img className="ole-logo-scrub-image" src={url("ole-favicon.svg")} alt="" width={size} height={size} />}
       </figure>)}</div>
     </section>
     <section className="ole-logo-section"><h3>产品场景示意</h3><p>在浏览器标签、工作台导航和应用入口中查看标识比例。</p>

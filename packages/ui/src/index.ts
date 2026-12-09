@@ -112,4 +112,5 @@ export * from "./layout/workbench-data-primitives.js";
 export * from "./layout/grading-queue-list.js";
 export * from "./layout/grading-review-primitives.js";
 export * from "./typography.js";
+export { OleLogo, type OleLogoProps } from "./ole-logo.js";
 export { AiStateChip, type AiStateChipProps, type AiStateTone } from "./ai/presentation.js";

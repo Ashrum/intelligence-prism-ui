@@ -789,6 +789,19 @@ function ChartBulletMiniature() {
   </Card>;
 }
 
+function ChartTreemapMiniature() {
+  return <Card className="w-full max-w-60 border-border p-2 text-left" aria-hidden="true">
+    <div className="grid h-10 grid-cols-3 gap-1">
+      <div className="rounded-xs border border-(--ole-feedback-success-ui)/40 bg-(--ole-feedback-success-ui)/12" />
+      <div className="grid grid-rows-2 gap-1">
+        <div className="rounded-xs border border-(--ole-feedback-warning-ui)/45 bg-(--ole-feedback-warning-ui)/12" />
+        <div className="rounded-xs border border-(--ole-accent-magenta-ui)/80 bg-(--ole-accent-magenta-ui)/20" />
+      </div>
+      <div className="rounded-xs border border-(--ole-accent-blue-ui)/40 bg-(--ole-accent-blue-ui)/12" />
+    </div>
+  </Card>;
+}
+
 type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
@@ -821,6 +834,7 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "chart-funnel": { Icon: ListFilter, Miniature: ChartFunnelMiniature },
   "chart-combo": { Icon: TrendingUp, Miniature: ChartComboMiniature },
   "chart-bullet": { Icon: ListChecks, Miniature: ChartBulletMiniature },
+  "chart-treemap": { Icon: PanelsTopLeft, Miniature: ChartTreemapMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
   split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
   grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },
