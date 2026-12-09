@@ -102,3 +102,4 @@ export {
   type BulletItem,
   type PrismBulletChartProps,
 } from "./prism-bullet-chart.js";
+export { PrismValueMatrix, type ValueMatrixAxis, type ValueMatrixCell, type PrismValueMatrixProps } from "./prism-value-matrix.js";
