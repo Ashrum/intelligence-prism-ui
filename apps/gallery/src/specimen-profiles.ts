@@ -348,19 +348,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "PaginationNext", "PaginationPrevious", "ToggleGroup", "ToggleGroupItem",
     ],
   },
-  "reui-data-table": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "Button", "DataTable", "Input", "Separator",
-    ],
-  },
-  "filter-list-bulk": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "BulkActionBar", "Button", "Checkbox", "DataTable", "Field", "FieldLabel", "QueryFilters", "Select",
-      "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
   "classroom-question": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [

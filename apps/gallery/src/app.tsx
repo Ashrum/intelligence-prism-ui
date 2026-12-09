@@ -78,10 +78,8 @@ import { InlineSubmissionDemo } from "./inline-submission-demo";
 import { AgentLoadingDemo } from "./agent-loading-demo";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
-import { QueryFiltersDemo } from "./query-filters-demo";
 import { ExamStepperDemo } from "./exam-stepper-demo";
 import { ChapterTreeDemo } from "./chapter-tree-demo";
-import { DataTableCandidateDemo } from "./reui-data-table-demo";
 import { DatePickerDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
 import { ShowcaseFrame } from "./showcase-frame";
 import { CardSpecimen } from "./card-specimen";
@@ -471,8 +469,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "page-states": () => <PageStatesDemo />,
   indicators: () => <ProgressAndBadges />,
   data: () => <DataDisplay />,
-  "reui-data-table": () => <DataTableCandidateDemo />,
-  "filter-list-bulk": () => <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>,
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
   "ai-stage-artifact-shell": () => <ShowcaseFrame id="ai-stage-artifact-shell" title="制品工作面" resettable><StageArtifactSpecimen /></ShowcaseFrame>,
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
