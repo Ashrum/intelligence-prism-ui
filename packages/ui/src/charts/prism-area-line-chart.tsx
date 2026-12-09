@@ -8,6 +8,8 @@ import { buildAreaPath, buildLinearPath, buildMonotonePath, chartNumericStyle, n
 export interface AreaLineCategory {
   id: string;
   label: string;
+  /** Additional readout such as the underlying score or sample. */
+  detail?: string;
   /** Marks a separate assessment and breaks the comparison path on both sides. */
   comparable?: boolean;
 }
@@ -46,6 +48,8 @@ export interface PrismAreaLineChartProps<
   valueFormatter?: (value: number) => string;
   ariaLabel?: string;
   className?: string;
+  /** Compact 48px reading surface without axes. */
+  variant?: "default" | "spark";
 }
 
 function isReading(value: unknown): value is number {
@@ -84,6 +88,7 @@ export function PrismAreaLineChart<
   valueFormatter = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1)),
   ariaLabel = "趋势折线图",
   className,
+  variant = "default",
 }: PrismAreaLineChartProps<Category, Reading>) {
   const uid = useId().replace(/:/g, "");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -122,11 +127,13 @@ export function PrismAreaLineChart<
     ? niceTicks(yDomain[0], yDomain[1], 4)
     : niceTicks(minVal < 0 ? minVal - pad : Math.max(0, minVal - pad), maxVal + pad, 4);
 
-  const padLeft = 44;
-  const padRight = 24;
-  const padTop = 22;
-  const plotH = Math.max(80, height - padTop - 30);
-  const width = Math.max(260, containerWidth, padLeft + padRight + 28 * Math.max(0, items.length - 1));
+  const compact = variant === "spark";
+  const effectiveHeight = compact && height === 248 ? 48 : height;
+  const padLeft = compact ? 6 : 44;
+  const padRight = compact ? 6 : 24;
+  const padTop = compact ? 5 : 22;
+  const plotH = compact ? Math.max(1, effectiveHeight - 10) : Math.max(80, effectiveHeight - padTop - 30);
+  const width = compact ? Math.max(48, containerWidth) : Math.max(260, containerWidth, padLeft + padRight + 28 * Math.max(0, items.length - 1));
   const plotW = width - padLeft - padRight;
   const span = domainMax - domainMin || 1;
   const xFor = (index: number) => padLeft + (items.length <= 1 ? 0.5 : index / (items.length - 1)) * plotW;
@@ -193,9 +200,9 @@ export function PrismAreaLineChart<
         aria-label={ariaLabel}
         data-chart-selected-id={items[selectedIndex]?.id}
         className="relative select-none"
-        style={{ width, height }}
+        style={{ width, height: effectiveHeight }}
       >
-        <svg width={width} height={height} viewBox={"0 0 " + width + " " + height} aria-hidden="true" className="block" style={chartNumericStyle}>
+        <svg width={width} height={effectiveHeight} viewBox={"0 0 " + width + " " + effectiveHeight} aria-hidden="true" className="block" style={chartNumericStyle}>
           <defs>
             <clipPath id={uid + "-plot"}>
               <rect x={padLeft - 7} y={padTop - 7} width={plotW + 14} height={plotH + 14} />
@@ -207,7 +214,7 @@ export function PrismAreaLineChart<
               </linearGradient>
             ))}
           </defs>
-          {ticks.map((tick) => (
+          {!compact && ticks.map((tick) => (
             <g key={tick}>
               <line x1={padLeft} y1={yFor(tick)} x2={width - padRight} y2={yFor(tick)}
                 stroke="var(--ole-border-subtle)" strokeDasharray={tick === domainMin ? undefined : "3 3"} />
@@ -221,8 +228,8 @@ export function PrismAreaLineChart<
               <g>
                 <line x1={padLeft} y1={yFor(reference.value)} x2={width - padRight} y2={yFor(reference.value)}
                   stroke={reference.color ?? "var(--ole-accent-lime-ui)"} strokeWidth={1.25} strokeDasharray="5 4" />
-                <text x={width - padRight} y={yFor(reference.value) - 6} textAnchor="end"
-                  fill={reference.color ?? "var(--ole-text-secondary)"} className="text-[11px] font-medium">{reference.label}</text>
+                {!compact && <text x={width - padRight} y={yFor(reference.value) - 6} textAnchor="end"
+                  fill={reference.color ?? "var(--ole-text-secondary)"} className="text-[11px] font-medium">{reference.label}</text>}
               </g>
             )}
             {geometry.map((item, index) => (
@@ -260,7 +267,7 @@ export function PrismAreaLineChart<
               );
             }))}
           </g>
-          {items.map((item, index) => {
+          {!compact && items.map((item, index) => {
             const last = items.length - 1;
             if (index !== last && (index % labelStep !== 0 || (index > 0 && last - index < labelStep))) return null;
             return (
@@ -272,6 +279,24 @@ export function PrismAreaLineChart<
             );
           })}
         </svg>
+        {compact && items.length ? <div role="slider" tabIndex={0} aria-label={ariaLabel + "读数"}
+          aria-valuemin={1} aria-valuemax={items.length} aria-valuenow={Math.max(0, cursorIndex) + 1}
+          aria-valuetext={(() => { const index = Math.max(0, cursorIndex); const item = items[index]!;
+            const values = geometry.flatMap((entry) => { const value = entry.values[index]; return isReading(value) ? [entry.label + " " + valueFormatter(value) + unit] : []; });
+            return [item.label, values.length ? values.join("，") : "暂无读数", item.detail].filter(Boolean).join("，"); })()}
+          className="absolute inset-0 rounded-xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          onFocus={() => { const item = items[Math.max(0, cursorIndex)]!; setCursorId(item.id); setFocusedId(item.id); }}
+          onBlur={() => setFocusedId(null)}
+          onPointerLeave={() => setHoveredId(null)}
+          onPointerDown={(event) => { const rect = event.currentTarget.getBoundingClientRect();
+            const index = Math.max(0, Math.min(items.length - 1, Math.round((event.clientX - rect.left - padLeft) / plotW * (items.length - 1))));
+            const item = items[index]!; setCursorId(item.id); setFocusedId(item.id); activate(item.id); }}
+          onPointerMove={(event) => { if (event.pointerType !== "mouse") return; const rect = event.currentTarget.getBoundingClientRect();
+            const index = Math.max(0, Math.min(items.length - 1, Math.round((event.clientX - rect.left - padLeft) / plotW * (items.length - 1)))); setHoveredId(items[index]!.id); }}
+          onKeyDown={(event) => { let index = Math.max(0, cursorIndex); if (event.key === "ArrowRight") index = Math.min(items.length - 1, index + 1);
+            else if (event.key === "ArrowLeft") index = Math.max(0, index - 1); else if (event.key === "Home") index = 0;
+            else if (event.key === "End") index = items.length - 1; else if (event.key === "Enter" || event.key === " ") { if (!onSelectCategory) return; event.preventDefault(); activate(items[index]!.id); return; } else return; event.preventDefault(); setCursorId(items[index]!.id); setFocusedId(items[index]!.id); }} />
+          : !compact ? (
         <div
           className="absolute inset-x-0"
           style={{ top: padTop, height: plotH }}
@@ -312,11 +337,13 @@ export function PrismAreaLineChart<
             );
           })}
         </div>
+        ) : null}
         {tooltipCategory && tooltipReadings.length > 0 && (
           <div aria-hidden="true" data-slot="chart-reading-tooltip"
             className="pointer-events-none absolute top-2 z-20 w-44 rounded-lg border border-border bg-popover px-3 py-2 text-ui-meta text-popover-foreground shadow-(--ole-shadow-tooltip)"
             style={{ left: xFor(tooltipIndex) > width * 0.62 ? Math.max(8, xFor(tooltipIndex) - 184) : Math.min(width - 184, xFor(tooltipIndex) + 12) }}>
             <p className="font-semibold">{tooltipCategory.label}</p>
+            {tooltipCategory.detail && <p className="text-muted-foreground">{tooltipCategory.detail}</p>}
             {tooltipCategory.comparable === false && <p className="text-muted-foreground">专题测次 · 不可比</p>}
             <ul className="mt-1.5 grid gap-1">
               {tooltipReadings.map((entry) => (

@@ -166,6 +166,12 @@ export default function ChartTrendSpecimen({ state = "ready" }: { state?: string
           </>
         }
       >
+        <section className="space-y-2" aria-label="紧凑趋势示例">
+          <h3 className="text-ui-action">紧凑趋势</h3>
+          <PrismAreaLineChart variant="spark" categories={[{ id: "a", label: "第一次", detail: "均分 60 / 100" }, { id: "b", label: "第二次", detail: "均分 75 / 100" }]}
+            series={[{ id: "class", label: "得分率", values: [60, 75] }]} yDomain={[50, 90]}
+            referenceLine={{ label: "目标线", value: 70 }} unit="%" ariaLabel="班级得分趋势" />
+        </section>
         <PrismAreaLineChart
           categories={assessments}
           selectedCategoryId={selected}
