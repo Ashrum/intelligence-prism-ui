@@ -402,6 +402,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
+  // Retired samples do not fall through to an unrelated audit stream.
+  if (stageId === "navigation-buttons" || stageId === "editable" || stageId === "file-upload") return { kind: "missing", id: stageId };
   const workbenchDemo = workbenchDemoFor(stageId);
   if (workbenchDemo && (!view || view === "components")) return standaloneRoute(workbenchDemo, true, false);
   if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId)) return { kind: "gallery", view: "library" };

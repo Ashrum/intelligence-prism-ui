@@ -69,3 +69,17 @@ test("retired fixture URLs show an explicit missing state", async () => {
     assert.match(await page.locator("#gallery-main").innerText(), /ai-input-recovery/);
   } finally { await page.close(); }
 });
+
+
+test("Audit breadcrumb opens the current workbench navigation specimen", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("?view=audit#breadcrumbs", base).href, { waitUntil: "domcontentloaded" });
+    const breadcrumb = page.locator("#breadcrumbs");
+    await breadcrumb.waitFor();
+    await breadcrumb.getByRole("link", { name: "教学资源", exact: true }).click();
+    await page.locator('[data-navigation-specimen="workbench"]').waitFor();
+    assert.equal(new URL(page.url()).hash, "#navigation");
+    assert.equal(new URL(page.url()).searchParams.get("nav-section"), "papers");
+  } finally { await page.close(); }
+});

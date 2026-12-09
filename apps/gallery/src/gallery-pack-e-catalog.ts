@@ -85,7 +85,7 @@ const conversationExamples = [
     ],
     implementation: [...composerSource, shared("particles/file-upload"), shared("coss/scroll-area")],
     recipes: [cossComposer, coss("input#file", "File Input"), coss("scroll-area")], hosts: [draft, entry], drivers: [query],
-    fidelity: simulated, related: [inputDemo, related("文件选择", "./#file-upload")],
+    fidelity: simulated, related: [related("长对话滚动", "?view=specimen#ai-message-scroller")],
     extension: "生成期间可起草下一条。点击「编辑原消息」后可返回已另存的下一稿；迟到回执按原提交身份核对。原样例可继续原问题或另起话题、更新澄清问题、核对投递目标、刷新恢复草稿、未送达续发及只补登记，覆盖会话、工作版本与问题修订、原问题与新话题草稿、纯文、附件、@、斜杠命令 /、中文 IME、上传失败和撤权待核对。",
   },
 ] satisfies PackEExample[];
@@ -121,7 +121,7 @@ export const packEComponentExamples = [
     ],
     implementation: composerSource, recipes: [cossComposer, coss("scroll-area")], hosts: [draft, entry], drivers: [query],
     extension: "宿主可用 captureComposerSubmission 固定草稿身份并由 clearAcceptedComposerDraft 按回执匹配清稿。样例提交直接消费公开 Composer 的意图。",
-    related: [inputDemo, related("教学输入与长文件", interactive("ai-teaching-input")), related("文件选择", "./#file-upload")],
+    related: [inputDemo, related("教学输入与长文件", interactive("ai-teaching-input"))],
   },
   {
     id: "ai-message-scroller", label: "MessageScroller", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["MessageScroller", "MessageScrollerWithSlots", "MessageScrollerEndButton", "AgentThread", "AgentMessage", "PromptSuggestions", "AiTaskStateChip", "Message"],

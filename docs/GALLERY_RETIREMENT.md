@@ -5,3 +5,31 @@
 `gallery-retirement-browser.mjs` 验证旧入口迁移、Agent／验收、筛选、窄屏、缺失页面以及黄金旧链接。`gallery-index-browser.mjs` 验证当前索引、来源链接及结果搜索；`pack-e-browser.test.mjs` 只验证仍在现役清单的 fixture 和组件。已删除 fixture 的浏览器断言可从退役前组件仓 `dcc35a6a213e2aa738497c073e1f40a366bafaba` 回看，不代表当前入口仍可运行。
 
 `scripts/audit-gallery-harness.mjs`、`docs/gallery-audit-v2.json` 和锁表是原 Phase 0 证据。`harness-filters-browser.mjs`、`harness-migration-browser.mjs` 以及同轮 Phase 1/2 harness 断言旧目录，按历史候选及其环境回放，不作为本候选现行通过断言；其验收边界与 SHA 由 `scripts/check-gallery-harness-scope.mjs` 固定。正式视觉合同入口仍为 `apps/gallery/scripts/check-visual-contract.mjs`，使用现行 Audit 和黄金标本；本次日常开发未运行 77 标本全量审计。
+
+## 19 条未编号记录的逐项回执
+
+初始清单针对本轨 `22b7def`，路由与登记结果见本机 `outputs/20261209-gallery-retirement/residual-inventory.json`。有共同 ID 的两条 overlays 分别为组件与布局夹具。下表的“待核”表示尚未证明可删除，不能据此批删共享源码。
+
+| 分类／ID | 核验结果与本次处理 |
+| --- | --- |
+| 导航／teacher-topbar | 旧锚点实际解析到现行 `top-bar` 预览；按 DESIGN 兼容合同保留。 |
+| 导航／navigation-buttons | 未登记、旧详情不可达；移除专属旧样例和目录，Audit 面包屑转向现行 `navigation` 标本。 |
+| 导航／editable | 未登记、旧详情不可达；仅被旧 app 映射调用的演示和目录已移除，公共 Editable 保留。 |
+| 导航／file-upload | 未登记、旧详情不可达；移除仅被旧 app 映射调用的演示及旧测试，清理现役样例失效链接；公共文件上传能力保留。 |
+| 浮层／overlays | 未登记，旧组件 hash 回落 Audit；与布局夹具同名，待分别核查引用。 |
+| 浮层／inline-submission | 未登记，旧 hash 回落 Audit；提交表单实现被现行按钮标本和布局夹具导入，待拆分。 |
+| 数据／data-textures | 未登记，旧 hash 已显示缺失；b-stage 仍持映射，待核。 |
+| 数据／indicators | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／data | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／reui-data-table | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／filter-list-bulk | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／paper-sortable | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／grading-timeline | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／virtual-list | 未登记，旧 hash 回落 Audit；wave-two 文件还含现役组件，待核。 |
+| Agent／ai-composer | 旧 component 参数显示缺失；b-stage 路由及预览仍有同 ID 映射，暂留待核。 |
+| 布局／form | 未登记，旧 fixture 参数显示缺失；与现行布局共享 `layout-fixtures.tsx`，待核。 |
+| 布局／focus | 未登记，旧 fixture 参数显示缺失；与现行布局共享 `layout-fixtures.tsx`，待核。 |
+| 布局／overlays | 未登记，旧 fixture 参数显示缺失；与上方同名组件分开，待核。 |
+| 布局／states | 未登记，旧 fixture 参数显示缺失；与现行布局共享 `layout-fixtures.tsx`，待核。 |
+
+`apps/gallery/test/file-upload-browser.mjs` 专测已退役的旧 `#file-upload` 画廊示例，原件可从 `22b7def` 回放；这不涉及公共包的 FileUpload 组件。

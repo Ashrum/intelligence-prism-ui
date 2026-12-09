@@ -55,7 +55,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 73);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 70);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
@@ -128,6 +128,9 @@ test("retired hashes show a missing page and active hashes still resolve", async
   for (const view of ["agent", "review"]) {
     const route = readGalleryRoute(new URL(`/?view=${view}`, "https://gallery.test"));
     assert.deepEqual(route, { kind: "gallery", view }, view);
+  }
+  for (const id of ["navigation-buttons", "editable", "file-upload"]) {
+    assert.deepEqual(readGalleryRoute(new URL(`/#${id}`, "https://gallery.test")), { kind: "missing", id });
   }
   for (const path of ["/?fixture=ai-input-recovery", "/?fixture=ai-paper-versions", "/?component=ai-code-block", "/?fixture=unknown"]) {
     const route = readGalleryRoute(new URL(path, "https://gallery.test"));
@@ -221,14 +224,14 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
   assert.ok(ids("保存后离开").includes("form"));
   assert.ok(ids("工作台场景 焦点").includes("split"));
   assert.ok(ids("ｔａｎｓｔａｃｋ virtual").includes("virtual-list"));
-  assert.deepEqual(ids("Dice UI"), ["tags-input", "editable", "file-upload"]);
+  assert.deepEqual(ids("Dice UI"), ["tags-input"]);
   assert.ok(ids("加载 只重试失败项").includes("loading-states"));
   assert.ok(ids("图表 刷新 零值").includes("data-textures"));
   assert.deepEqual(ids("xq89--no-match"), []);
 });
 
 test("Gallery search keeps shown variant and size values associated with their public controls", () => {
-  assert.ok(ids("Button ghost").includes("navigation-buttons"));
+  assert.ok(ids("Button ghost").includes("button"));
   assert.deepEqual(ids("Button icon-xs"), ["button", "controls"]);
   assert.deepEqual(ids("Ｂｕｔｔｏｎ OUTLINE icon-xs"), ["controls"]);
   assert.deepEqual(ids("Badge ai-suggested"), ["status-labels"]);

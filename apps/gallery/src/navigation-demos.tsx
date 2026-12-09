@@ -5,12 +5,12 @@ import {
   Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Toggle,
 } from "@ole/ui";
-import { ArrowLeft, BookOpen, CircleAlert, ClipboardCheck } from "lucide-react";
+import { BookOpen, CircleAlert, ClipboardCheck } from "lucide-react";
 import { lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
-import { galleryHref, specimenHref } from "./gallery-routes";
+import { specimenHref } from "./gallery-routes";
 import { GradingRecordsTabs, ReviewPeriodTabs } from "./tabs-specimen";
 import { GradingReminderDot } from "./teacher-topbar-demo";
 
@@ -23,7 +23,7 @@ export function workbenchNavigationDestination(value: string | null): WorkbenchD
 }
 
 function navigationHref(destination: WorkbenchDestination) {
-  return specimenHref("navigation-buttons", `?navigation=${destination}`);
+  return specimenHref("navigation", `?state=workbench&nav-section=${destination}`);
 }
 
 export function WorkbenchNavigationLinks({ current, linkProps = (destination) => ({ href: navigationHref(destination) }) }: {
@@ -64,25 +64,6 @@ export function WorkbenchNavigationLinks({ current, linkProps = (destination) =>
         )}
       </nav>
     </div>
-  );
-}
-
-export function NavigationButtonsDemo() {
-  const destination = new URLSearchParams(window.location.search).get("navigation");
-  const current = workbenchNavigationDestination(destination);
-  const resourcesActive = current !== "review";
-
-  return (
-    <DemoSection id="navigation-buttons" title="导航按钮 · Button" lang="zh">
-      <WorkbenchNavigationLinks current={current} />
-      <div className="flex flex-wrap gap-(--ole-inline-gap)">
-        <Button size="icon-sm" variant="outline" aria-label="返回组件目录"
-          render={<a href={galleryHref("?view=library")} />}><ArrowLeft aria-hidden="true" /></Button>
-        <Button size="sm" variant="outline" render={<a href={resourcesActive ? specimenHref("list", "?state=resources") : specimenHref("grading", "")} />}>
-          {resourcesActive ? "打开清单样例" : "打开批阅样例"}
-        </Button>
-      </div>
-    </DemoSection>
   );
 }
 

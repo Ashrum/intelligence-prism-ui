@@ -67,11 +67,10 @@ import { DemoSection } from "./demo-section";
 import { SearchablePickerDemo, SliderDemo } from "./control-demos";
 import { DraftConfirmation } from "./draft-confirmation";
 import { InlineAlertDemo, ReminderDemo, StatusLabelsDemo } from "./feedback-demos";
-import { UploadFeedbackDemo } from "./file-upload-demo";
 import { SandboxControls } from "./gallery-sandbox";
 import { GallerySelect } from "./gallery-select";
 import { entryForSample, specimenHref, type GalleryEntry } from "./gallery-routes";
-import { BreadcrumbDemo, NavigationButtonsDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
+import { BreadcrumbDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { Foundations } from "./pack-a-demos";
 import { ControlExamples } from "./controls-stage";
 import { DataTextureDemo } from "./data-texture-demo";
@@ -86,7 +85,7 @@ import { GradingTimelineDemo } from "./grading-timeline-demo";
 import { ChapterTreeDemo } from "./chapter-tree-demo";
 import { PaperSortableDemo } from "./paper-sortable-demo";
 import { DataTableCandidateDemo } from "./reui-data-table-demo";
-import { DatePickerDemo, EditableDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
+import { DatePickerDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
 import { ShowcaseFrame } from "./showcase-frame";
 import { CardSpecimen } from "./card-specimen";
 import { CommandSpecimen } from "./command-specimen";
@@ -454,7 +453,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   controls: () => <Controls />,
   "status-labels": () => <StatusLabelsDemo />,
   "top-bar": (standalone) => <TeacherTopbarDemo standalone={standalone} />,
-  "navigation-buttons": () => <NavigationButtonsDemo />,
   "workbench-search": (standalone) => <WorkbenchSearchDemo standalone={standalone} />,
   "chapter-tree": () => <ChapterTreeDemo />,
   "exam-stepper": () => <ExamStepperDemo />,
@@ -466,8 +464,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   sliders: () => <SliderDemo />,
   "date-picker": () => <DatePickerDemo />,
   "tags-input": () => <TagsInputDemo />,
-  editable: () => <EditableDemo />,
-  "file-upload": () => <UploadFeedbackDemo />,
   reminders: () => <ReminderDemo />,
   "inline-alerts": () => <InlineAlertDemo />,
   "home-overlays": () => <Overlays />,

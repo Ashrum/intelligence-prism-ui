@@ -287,12 +287,7 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("tabs", "sidebar", "sheet", "popover", "command", "menu", "avatar"),
       implementation: [shared("layout/app-shell"), shared("layout/workbench-topbar-controls"), shared("layout/workbench-sidebar-nav"), shared("layout/workbench-data-primitives")],
       extension: "模块路由、批阅试卷、计数、提醒和教师账户为 Gallery 合成数据。" },
-    { id: "navigation-buttons", label: "导航按钮", sample: demo("navigation-demos"), exports: ["Button"],
-      action: "前往页面、返回组件目录搜索", states: "真实链接、当前页、选中与常规、提醒图标", recipes: coss("button"),
-      options: [
-        controlOptions("Button", { variant: ["secondary", "ghost", "outline"], size: ["sm"] }),
-        controlOptions("Button", { variant: ["outline"], size: ["icon-sm"] }),
-      ] },
+
     { id: "workbench-search", label: "工作台搜索", sample: demo("teacher-topbar-demo"), exports: ["WorkbenchSearchTrigger", "WorkbenchSearchDialog", "Command"],
       action: "用 Ctrl+K 或 ⌘K 搜索功能并跳转", states: "键盘打开、过滤、空结果、选择、关闭回焦",
       implementation: [shared("layout/workbench-topbar-controls")],
@@ -376,15 +371,8 @@ export const componentGroups: GalleryGroup[] = [
       action: "按回车或逗号添加关键词，同时按多个标签筛选教学资料，移除关键词恢复结果。", states: "全部资料、交集筛选、无结果、清空恢复、中文 IME、去重、粘贴、上限、退格、删除后回焦",
       implementation: [shared("particles/tags-input"), demo("wave-two-demos")], recipes: coss("combobox#multiple-selection", "input-group", "badge"), history: dice("tags-input"),
       extension: "COSS 多选标签承担有候选名单的选择。OLE 以 InputGroup 和 Badge 组合自由录入与分隔逻辑。" },
-    { id: "editable", label: "行内编辑", sample: demo("wave-two-demos"), exports: ["Editable", "Input", "Button", "Field", "FieldLabel"],
-      action: "就地改名、保存或按 Escape 取消", states: "进入编辑、中文输入、确认、取消和回焦",
-      implementation: [shared("particles/editable")], recipes: coss("input", "button", "field"), history: dice("editable"),
-      extension: "OLE 维护单行草稿及确认、取消和回焦。" },
-    { id: "file-upload", label: "文件选择、拖入与预览", sample: demo("file-upload-demo"), exports: ["FileUpload", "Input", "Button", "Field", "FieldDescription", "FieldError", "Alert", "Dialog"],
-      action: "选择或拖入多个文件、预览、移除和重试", states: "格式与大小校验、部分拒收、重选同文件、预览关闭回焦、失败保留和重试",
-      implementation: [shared("particles/file-upload"), "packages/ui/src/particles/SOURCE.md"],
-      recipes: [...coss("input#file", "field"), ...shadcn("attachment", "Attachment"), { label: "ReUI Base File Upload · 交互参考", href: "https://reui.io/docs/components/base/file-upload" }], history: dice("file-upload"),
-      extension: "COSS Input 与 Button 调用系统选择器。队列行采用 Base Attachment 的媒体、名称、元数据和操作结构。OLE 保留累计选择、校验和回焦，宿主提供处理与重试。" },
+
+
   ] },
   { label: "提示与浮层", examples: [
     { id: "dialog", label: "对话框", sample: demo("dialog-specimen"),

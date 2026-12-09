@@ -189,12 +189,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "WorkbenchSearchDialog", "WorkbenchSearchTrigger", "WorkbenchUserMenu",
     ],
   },
-  "navigation-buttons": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
-    components: [
-      "Button",
-    ],
-  },
   "workbench-search": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
@@ -269,19 +263,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: [
       "Card", "CardHeader", "CardPanel", "CardTitle", "TagsInput", "Button", "Label", "Empty",
       "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription",
-    ],
-  },
-  "editable": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
-    components: [
-      "Editable",
-    ],
-  },
-  "file-upload": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Alert", "AlertDescription", "Button", "Dialog", "DialogClose", "DialogDescription", "DialogFooter",
-      "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "FileUpload",
     ],
   },
   "reminders": {

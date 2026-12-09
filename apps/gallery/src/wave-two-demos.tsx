@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import {
-  Button, DatePicker, Editable, Field, FieldLabel, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
+  Button, DatePicker, Field, FieldLabel, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
   NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, Toggle,
   ToggleGroup, ToggleGroupItem, VirtualList,
   type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
@@ -166,12 +166,6 @@ export function DatePickerDemo() {
       <DatePicker label="Single date" />
       <DatePicker mode="range" label="Date range" />
     </div>
-  </DemoSection>;
-}
-
-export function EditableDemo() {
-  return <DemoSection id="editable" title="Editable">
-    <Editable label="Display text" defaultValue="Sample text" className="max-w-sm" />
   </DemoSection>;
 }
 
