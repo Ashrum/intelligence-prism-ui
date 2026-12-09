@@ -25,8 +25,6 @@
 }
 
 .gallery-document-topbar .gallery-brand { gap: var(--ole-spacing-12); }
-.gallery-document-topbar .wordmark-mark { display: inline-flex; }
-.gallery-document-topbar .wordmark-mark > span { background: var(--ole-action-primary-bg); }
 
 .gallery-document-content {
   min-block-size: calc(100dvh - var(--gallery-topbar-size));

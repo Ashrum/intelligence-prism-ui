@@ -8,6 +8,7 @@ import { releaseReferences } from "./gallery-pack-e-catalog";
 import { galleryHref } from "./gallery-routes";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
 import geistLicense from "./typefaces/OFL.txt?url";
+import { OleBrandLockup } from "./ole-brand-lockup";
 
 const compactToolbarQuery = "(width < 760px)";
 
@@ -25,7 +26,7 @@ export function isPlainLinkClick(event: MouseEvent) {
 
 export function Wordmark({ onClick }: { onClick?: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   return <a href={galleryHref()} className="wordmark" aria-label="OLE UI 画廊" onClick={onClick}>
-    <span className="wordmark-mark" aria-hidden="true"><span /><span /><span /></span><span className="wordmark-label">OLE UI</span>
+    <OleBrandLockup /><span className="wordmark-label">UI</span>
   </a>;
 }
 

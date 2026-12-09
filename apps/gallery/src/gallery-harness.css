@@ -283,10 +283,6 @@
   .gallery-provenance-label { display: none; }
 }
 
-@media (width < 540px) {
-  .wordmark-mark { display: none; }
-}
-
 @media (360px <= width < 390px) {
   .gallery-topbar { padding-inline: var(--ole-spacing-8); }
 }

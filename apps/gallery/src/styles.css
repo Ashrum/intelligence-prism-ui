@@ -62,21 +62,17 @@
   white-space: nowrap;
 }
 
-.wordmark-mark {
+.gallery-brand-lockup {
   display: inline-flex;
-  align-items: center;
-  gap: var(--ole-spacing-2);
-  block-size: var(--ole-spacing-16);
+  flex: none;
+  inline-size: auto;
+  block-size: 28px;
 }
 
-.wordmark-mark > span {
-  inline-size: var(--ole-spacing-4);
-  block-size: 80%;
-  border-radius: var(--ole-radius-pill);
-  background: var(--ole-accent-blue-brand-raw);
-}
-.wordmark-mark > span:nth-child(2) { block-size: 100%; background: var(--ole-accent-magenta-brand-raw); }
-.wordmark-mark > span:nth-child(3) { block-size: 60%; background: var(--ole-accent-lime-brand-raw); }
+.gallery-brand-lockup img { display: block; inline-size: auto; block-size: 100%; }
+.gallery-brand-lockup .gallery-brand-dark { display: none; }
+[data-ole-context="dark"] .gallery-brand-lockup .gallery-brand-light { display: none; }
+[data-ole-context="dark"] .gallery-brand-lockup .gallery-brand-dark { display: block; }
 
 .gallery-version {
   font-family: var(--ole-typography-font-family-mono);
