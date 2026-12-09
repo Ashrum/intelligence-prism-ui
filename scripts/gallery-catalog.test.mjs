@@ -132,6 +132,10 @@ test("retired hashes show a missing page and active hashes still resolve", async
   for (const id of ["navigation-buttons", "editable", "file-upload"]) {
     assert.deepEqual(readGalleryRoute(new URL(`/#${id}`, "https://gallery.test")), { kind: "missing", id });
   }
+  const composerAlias = readGalleryRoute(new URL("/?view=specimen#ai-composer", "https://gallery.test"));
+  assert.equal(composerAlias.kind, "gallery");
+  assert.equal(composerAlias.entry.canonicalId, "ai-teaching-input");
+  assert.equal(readGalleryRoute(new URL("/?component=ai-composer", "https://gallery.test")).kind, "missing");
   for (const path of ["/?fixture=ai-input-recovery", "/?fixture=ai-paper-versions", "/?component=ai-code-block", "/?fixture=unknown"]) {
     const route = readGalleryRoute(new URL(path, "https://gallery.test"));
     assert.equal(route.kind, "missing", path);
@@ -181,7 +185,6 @@ test("teachers can look up each action and open its independent fixture", () => 
 
 test("each public Pack E component has an independent deep link and pinned selection evidence", () => {
   const focusedApis = {
-    "ai-composer": "Composer",
     "ai-message-scroller": "MessageScroller",
     "ai-message": "Message",
     "ai-trace": "Trace",

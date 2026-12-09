@@ -26,7 +26,7 @@
 | 数据／paper-sortable | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／grading-timeline | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／virtual-list | 未登记，旧 hash 回落 Audit；wave-two 文件还含现役组件，待核。 |
-| Agent／ai-composer | 旧 component 参数显示缺失；b-stage 路由及预览仍有同 ID 映射，暂留待核。 |
+| Agent／ai-composer | 旧 component 参数显示缺失；旧 browse 与 specimen 别名改指同一个现行 `ai-teaching-input` 舞台。原 b-stage 别名和旧元数据已移除；旧独立 component 夹具与该舞台并非完全等价。 |
 | 布局／form | 未登记，旧 fixture 参数显示缺失；与现行布局共享 `layout-fixtures.tsx`，待核。 |
 | 布局／focus | 未登记，旧 fixture 参数显示缺失；与现行布局共享 `layout-fixtures.tsx`，待核。 |
 | 布局／overlays | 未登记，旧 fixture 参数显示缺失；与上方同名组件分开，待核。 |

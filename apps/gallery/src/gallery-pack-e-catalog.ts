@@ -112,18 +112,6 @@ export const teacherActionExamples = teacherActionGroups.flatMap<PackEExample>((
 
 export const packEComponentExamples = [
   {
-    id: "ai-composer", label: "Composer", sample: demo("pack-e-teaching-input"), exports: ["Button", "PortalScope", ...selectExports], aiExports: ["AgentComposer", "Composer", "AiStateChip", "AiTaskStateChip", "clearAcceptedComposerDraft"],
-    action: "录入消息、键盘选择引用和命令、比较模型发送与普通登记", states: "草稿、附件失败、生成中、已发送",
-    options: [
-      controlOptions("Composer", { submitVariant: ["ai", "default"] }),
-      controlOptions("AiStateChip", { tone: ["ai", "neutral"] }),
-      controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] }),
-    ],
-    implementation: composerSource, recipes: [cossComposer, coss("scroll-area")], hosts: [draft, entry], drivers: [query],
-    extension: "宿主可用 captureComposerSubmission 固定草稿身份并由 clearAcceptedComposerDraft 按回执匹配清稿。样例提交直接消费公开 Composer 的意图。",
-    related: [inputDemo, related("教学输入与长文件", interactive("ai-teaching-input"))],
-  },
-  {
     id: "ai-message-scroller", label: "MessageScroller", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["MessageScroller", "MessageScrollerWithSlots", "MessageScrollerEndButton", "AgentThread", "AgentMessage", "PromptSuggestions", "AiTaskStateChip", "Message"],
     action: "在 Teacher Agent 长对话中上翻、载入历史、接收新消息并返回最新消息", states: "长对话滚动、流式跟底、空线程与提问建议",
     options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
