@@ -55,7 +55,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 64);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 63);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
@@ -128,6 +128,11 @@ test("retired hashes show a missing page and active hashes still resolve", async
   for (const view of ["agent", "review"]) {
     const route = readGalleryRoute(new URL(`/?view=${view}`, "https://gallery.test"));
     assert.deepEqual(route, { kind: "gallery", view }, view);
+  }
+  for (const path of ["/#inline-submission", "/preview/inline-submission"]) {
+    const inlineAlias = readGalleryRoute(new URL(path, "https://gallery.test"));
+    assert.equal(inlineAlias.kind, "stage", path);
+    assert.equal(inlineAlias.entry.canonicalId, "button", path);
   }
   const statesAlias = readGalleryRoute(new URL("/?fixture=states", "https://gallery.test"));
   assert.equal(statesAlias.kind, "stage");

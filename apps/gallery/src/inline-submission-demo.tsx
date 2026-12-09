@@ -1,6 +1,5 @@
 import { Button, Field, FieldDescription, FieldError, FieldLabel, Input, type ProcessAction } from "@ole/ui";
 import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type Ref } from "react";
-import { ShowcaseFrame } from "./showcase-frame";
 import "./forms-paper-pilots.css";
 
 export const assignmentDraftExample = { title: "一次函数复习" };
@@ -140,14 +139,5 @@ export function AssignmentDraftForm({ submission }: {
           data-submission-receipts={receipt?.count ?? 0}>{status}</p>
       </div>
     </SubmissionForm>
-  );
-}
-
-export function InlineSubmissionDemo() {
-  const submission = useTitleSubmission(assignmentDraftExample);
-  return (
-    <ShowcaseFrame id="inline-submission" title="保存与提交 · 按钮忙碌" token="Button / Field" onReset={submission.reset}>
-      <AssignmentDraftForm submission={submission} />
-    </ShowcaseFrame>
   );
 }

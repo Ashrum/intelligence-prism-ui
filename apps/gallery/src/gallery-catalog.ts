@@ -446,11 +446,7 @@ export const componentGroups: GalleryGroup[] = [
       action: "在安排讲评的对话框内勾选班级、应用范围和确认安排，或逐层关闭原有浮层示例。", states: "主题草稿、待应用班级、已确认安排、逐层取消与回焦、局部主题和密度",
       implementation: [demo("pack-b-demos"), shared("coss/popover"), shared("coss/checkbox-group")],
       recipes: coss("dialog", "popover", "checkbox-group", "menu", "sheet", "drawer", "toast"), extension: "PortalScope 提供 OLE 主题、密度和挂载宿主。" },
-    { id: "inline-submission", label: "保存与提交 · 按钮忙碌", sample: demo("inline-submission-demo"), exports: ["Button", "Field", "FieldLabel", "Input"],
-      action: "编辑作业标题、原位保存草稿", states: "待保存、按钮忙碌、保存回执、保存期间继续编辑",
-      options: [controlOptions("Button", { variant: ["default"], size: ["default"] })],
-      implementation: [shared("coss/button"), shared("coss/spinner")], recipes: coss("button", "field", "input"),
-      related: [{ label: "长任务取消与恢复", href: "?view=specimen&state=queue#loading-states" }] },
+
     { id: "loading-states", label: "骨架屏", sample: demo("skeleton-specimen"), exports: ["Skeleton", "Badge", "Button", "Card", "CardHeader", "CardPanel", "ToggleGroup", "ToggleGroupItem", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Progress", "ProgressLabel", "ProgressDotTrack"],
       aiExports: ["AgentMessage", "AiMotionMatrix"],
       action: "对照资源列表、Agent 对话、制品卡片和课堂题卡加载前后的布局，或读取批阅清单、查看逐份进度、取消后继续、只重试失败项。",

@@ -157,3 +157,22 @@ test("the retired states fixture opens all six current feedback states and their
     }
   } finally { await page.close(); }
 });
+
+test("the old inline-save links use the current draft form and preserve validation and receipts", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    for (const href of ["#inline-submission", "preview/inline-submission"]) {
+      await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
+      const stage = page.locator('[data-stage-id="button"]');
+      const title = stage.getByRole("textbox", { name: "作业标题" });
+      await title.waitFor();
+      await title.fill("");
+      await stage.getByRole("button", { name: "保存草稿", exact: true }).click();
+      await stage.getByText("请输入作业标题。", { exact: true }).waitFor();
+      await title.fill("函数单元复习");
+      await stage.getByRole("button", { name: "保存草稿", exact: true }).click();
+      await stage.getByRole("status").filter({ hasText: "草稿已保存。" }).waitFor();
+      assert.equal(await stage.locator('[data-submission-receipts]').getAttribute("data-submission-receipts"), "1");
+    }
+  } finally { await page.close(); }
+});

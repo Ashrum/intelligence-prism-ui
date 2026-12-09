@@ -56,7 +56,6 @@ import { BreadcrumbDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigat
 import { Foundations } from "./pack-a-demos";
 import { ControlExamples } from "./controls-stage";
 import { LoadingStatesDemo } from "./loading-states-demo";
-import { InlineSubmissionDemo } from "./inline-submission-demo";
 import { AgentLoadingDemo } from "./agent-loading-demo";
 import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-demos";
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
@@ -335,7 +334,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "inline-alerts": () => <InlineAlertDemo />,
   "home-overlays": () => <Overlays />,
   "scoped-overlays": () => <ScopedOverlaysDemo />,
-  "inline-submission": () => <InlineSubmissionDemo />,
   "loading-states": () => <LoadingStatesDemo />,
   "agent-loading": () => <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>,
   "page-states": () => <PageStatesDemo />,
