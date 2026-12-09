@@ -75,7 +75,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   assert.ok(fixtureExamples.find(({ id }) => id === "form").exports.includes("ProcessHost"));
   assert.ok(!fixtureExamples.find(({ id }) => id === "grading").exports.includes("ProcessHost"));
   assert.deepEqual(fixtureExamples.map(({ id }) => id), [
-    "list", "split", "form", "focus", "grading", "overlays", "states",
+    "list", "split", "form", "focus", "grading", "overlays",
   ]);
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });
@@ -129,6 +129,11 @@ test("retired hashes show a missing page and active hashes still resolve", async
     const route = readGalleryRoute(new URL(`/?view=${view}`, "https://gallery.test"));
     assert.deepEqual(route, { kind: "gallery", view }, view);
   }
+  const statesAlias = readGalleryRoute(new URL("/?fixture=states", "https://gallery.test"));
+  assert.equal(statesAlias.kind, "stage");
+  assert.equal(statesAlias.entry.canonicalId, "page-states");
+  const { stageOptions } = await import("../apps/gallery/src/b-stage-routes.ts");
+  assert.equal(stageOptions("page-states", new URL("/?fixture=states", "https://gallery.test")).state, "examples");
   for (const id of ["navigation-buttons", "editable", "file-upload"]) {
     assert.deepEqual(readGalleryRoute(new URL(`/#${id}`, "https://gallery.test")), { kind: "missing", id });
   }

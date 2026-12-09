@@ -148,7 +148,8 @@ function stageHashOptions(id: StageId, url: URL) {
 export function stageOptions(id: StageId, url: URL): StageOptions {
   const hash = stageHashOptions(id, url);
   const get = (key: typeof optionKeys[number]) => hash?.params.get(key) ?? url.searchParams.get(key);
-  const requestedState = get("state") ?? (id === "controls" && url.searchParams.get("controls") === "buttons" ? "examples" : "");
+  const requestedState = get("state") ?? (id === "page-states" && url.searchParams.get("fixture") === "states" ||
+    id === "controls" && url.searchParams.get("controls") === "buttons" ? "examples" : "");
   const width = get("width");
   const background = get("background");
   const canvasTheme = get("canvas-theme");

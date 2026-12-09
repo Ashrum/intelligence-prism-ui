@@ -123,7 +123,6 @@ export const layoutFixtureLabels = {
   focus: "纸面标尺",
   grading: "AI 批阅",
   overlays: "浮层",
-  states: "页面状态",
 } as const;
 
 export type LayoutFixtureId = keyof typeof layoutFixtureLabels;
@@ -382,6 +381,10 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
+  if (fixture === "states") {
+    const current = entryForCanonicalId("page-states");
+    if (current) return { kind: "stage", entry: current, preview: false, embedded: false };
+  }
   if (!fixture && component === "ai-question-basket") {
     return standaloneRoute(entryForCanonicalId(component)!, false, false);
   }

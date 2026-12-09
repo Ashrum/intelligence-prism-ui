@@ -135,3 +135,23 @@ test("the current overlays example opens a current assignment table", async () =
     await page.locator('[data-table-specimen="selectable"]').waitFor();
   } finally { await page.close(); }
 });
+
+test("the retired states fixture opens all six current feedback states and their recovery actions", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("?fixture=states", base).href, { waitUntil: "domcontentloaded" });
+    const stage = page.locator('[data-stage-id="page-states"]');
+    await stage.getByText("Fetching assignment submissions.", { exact: true }).waitFor();
+    for (const title of ["Loading", "Empty", "Error", "Partial success", "No results", "Forbidden"]) {
+      assert.equal(await stage.getByText(title, { exact: true }).count(), 1, title);
+    }
+    for (const [button, feedback] of [
+      ["重试", "Requested the assignment list again."],
+      ["重试失败项", "Retried the 4 failed submissions."],
+      ["重置筛选", "Cleared the assignment filters."],
+    ]) {
+      await stage.getByRole("button", { name: button, exact: true }).click();
+      await stage.getByRole("status").filter({ hasText: feedback }).waitFor();
+    }
+  } finally { await page.close(); }
+});
