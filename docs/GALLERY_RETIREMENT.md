@@ -18,7 +18,7 @@
 | 导航／file-upload | 未登记、旧详情不可达；移除仅被旧 app 映射调用的演示及旧测试，清理现役样例失效链接；公共文件上传能力保留。 |
 | 浮层／overlays | 未登记，旧组件 hash 回落 Audit；与布局夹具同名，待分别核查引用。 |
 | 浮层／inline-submission | 未登记，旧 hash 回落 Audit；提交表单实现被现行按钮标本和布局夹具导入，待拆分。 |
-| 数据／data-textures | 未登记，旧 hash 已显示缺失；隐藏 browse 仍可进入 b-stage。自动审批拒绝移除该映射，理由是现行 harness、浏览器测试及目录仍覆盖，替代能力与消费者迁移未证明；未执行，保留待裁决。 |
+| 数据／data-textures | 用户已明确授权退役旧运行入口并保留历史回放；旧目录及渲染映射已移除，普通及隐藏入口均显示缺失；历史源码和测试保留。 |
 | 数据／indicators | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／data | 未登记，旧 hash 回落 Audit；现役浮层的作业预览链接已迁至现行表格，旧 DataDisplay 源码待核历史依赖。 |
 | 数据／reui-data-table | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |

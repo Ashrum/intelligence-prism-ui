@@ -572,12 +572,7 @@ export const componentGroups: GalleryGroup[] = [
       states: "单项展开、多项展开、受控定位；跳转后焦点落在目标题目上。",
       recipes: [...coss("accordion"), { label: "COSS Accordion Particles", href: "https://coss.com/ui/particles?tags=accordion" }],
       implementation: [shared("coss/accordion")] },
-    { id: "data-textures", label: "图表加载与刷新 · 再考结果", sample: demo("chart-loading-demo"), exports: ["Button", "Skeleton", "Meter", "Switch"],
-      action: "读取再考结果、刷新已显示的柱图、重试或查看空结果", states: "首次加载、刷新时保留旧数据、失败恢复、零值与空结果、斜纹",
-      options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
-      implementation: [demo("data-texture-demo"), demo("pack-a-demos"), shared("coss/skeleton"), shared("coss/button")],
-      recipes: coss("skeleton", "button", "meter"), related: [{ label: "批阅队列进度", href: "?view=specimen&state=queue#loading-states" }],
-      extension: "沿用 OLE 再考结果柱图的类别、纹理和直接计数。读数单位为项次。" },
+
     { id: "indicators", label: "进度与仪表", sample: demo("pack-b-demos"), exports: ["Badge", "Progress", "Meter", "MeterTrack", "Toggle", "Button"],
       action: "查看任务进度和额度", states: "确定／不定进度、容量读数、选中状态", recipes: coss("progress", "meter"), extension: "读数含义来自 OLE。",
       options: [

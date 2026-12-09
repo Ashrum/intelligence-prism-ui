@@ -55,7 +55,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 68);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 67);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
@@ -107,7 +107,7 @@ test("retired hashes show a missing page and active hashes still resolve", async
     delete globalThis.__GALLERY_MANIFEST__;
   });
   assert.deepEqual(galleryEntries.map(({ canonicalId }) => canonicalId).sort(), Object.keys(galleryNumbers).sort());
-  for (const path of ["/#data-textures", "/?view=components&state=results#data-textures", "/?view=specimen#data-textures", "/preview/data-textures"]) {
+  for (const path of ["/#data-textures", "/?view=components&state=results#data-textures", "/?view=specimen#data-textures", "/preview/data-textures", "/#browse?sample=data-textures", "/?view=library#browse?sample=data-textures"]) {
     assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "data-textures" });
   }
   for (const [path, id] of [
@@ -236,7 +236,7 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
   assert.ok(ids("ｔａｎｓｔａｃｋ virtual").includes("virtual-list"));
   assert.deepEqual(ids("Dice UI"), ["tags-input"]);
   assert.ok(ids("加载 只重试失败项").includes("loading-states"));
-  assert.ok(ids("图表 刷新 零值").includes("data-textures"));
+  assert.ok(!ids("图表 刷新 零值").includes("data-textures"));
   assert.deepEqual(ids("xq89--no-match"), []);
 });
 

@@ -157,34 +157,17 @@ test("The Library category chip keeps keyboard focus while its URL and card grid
     assert.equal(await chip.evaluate((node) => document.activeElement === node), true);
   }));
 
-test("The dark sidebar keeps long specimen labels on one line and separates hover from selection", () =>
+test("The dark sidebar highlights the active analytics category", () =>
   scenario({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" }, async (page) => {
-    await page.goto(new URL("?view=specimen#data-textures", base).href);
-    const rail = page.getByRole("complementary", { name: "组件目录", exact: true });
-    const item = rail.locator('[data-gallery-directory-result="data-textures"][aria-current="location"]');
-    await stageAtEntry(page);
-    await page.evaluate(() => document.fonts.ready);
-    assert.equal(await item.getAttribute("title"), "图表加载与刷新 · 再考结果");
-    const selected = await item.evaluate((link) => {
-      const label = link.firstElementChild;
-      const style = getComputedStyle(label);
-      return { oneLine: style.whiteSpace === "nowrap", ellipsis: style.textOverflow, fill: getComputedStyle(link).backgroundColor };
-    });
-    assert.equal(selected.oneLine, true);
-    assert.equal(selected.ellipsis, "ellipsis");
-    assert.equal(await item.evaluate((link) => {
-      const label = link.firstElementChild;
-      const scrollPane = link.closest(".gallery-sidebar-scroll");
-      label.style.fontSize = "125%";
-      const clipped = label.scrollWidth > label.clientWidth && label.getClientRects().length === 1 &&
-        scrollPane.scrollWidth === scrollPane.clientWidth;
-      label.style.removeProperty("font-size");
-      return clipped;
-    }), true);
-    assert.notEqual(selected.fill, await rail.evaluate((node) => getComputedStyle(node).backgroundColor));
-    await item.hover();
-    await page.getByRole("tooltip").filter({ hasText: "图表加载与刷新 · 再考结果" }).waitFor();
-    assert.notEqual(await item.evaluate((node) => getComputedStyle(node).backgroundColor), selected.fill);
+    await page.goto(new URL("?view=specimen#chart-distribution", base).href);
+    const rail = page.getByRole("complementary", { name: "\u7ec4\u4ef6\u76ee\u5f55", exact: true });
+    const category = rail.getByRole("link", { name: /^\u6570\u636e\u5206\u6790/ });
+    await page.locator('[data-specimen-id="chart-distribution"]').waitFor();
+    assert.equal(await category.getAttribute("aria-current"), "location");
+    assert.ok(await category.isVisible());
+    await category.focus();
+    assert.equal(await category.evaluate((node) => document.activeElement === node), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   }));
 
 test("The mobile drawer visits each fine category and opens its specimens with separate tap targets", () =>

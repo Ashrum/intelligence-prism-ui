@@ -73,7 +73,6 @@ import { entryForSample, specimenHref, type GalleryEntry } from "./gallery-route
 import { BreadcrumbDemo, PaginationDemo, TabsDemo, ToolbarDemo } from "./navigation-demos";
 import { Foundations } from "./pack-a-demos";
 import { ControlExamples } from "./controls-stage";
-import { DataTextureDemo } from "./data-texture-demo";
 import { LoadingStatesDemo } from "./loading-states-demo";
 import { InlineSubmissionDemo } from "./inline-submission-demo";
 import { AgentLoadingDemo } from "./agent-loading-demo";
@@ -470,7 +469,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "loading-states": () => <LoadingStatesDemo />,
   "agent-loading": () => <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>,
   "page-states": () => <PageStatesDemo />,
-  "data-textures": () => <DataTextureDemo />,
   indicators: () => <ProgressAndBadges />,
   data: () => <DataDisplay />,
   "reui-data-table": () => <DataTableCandidateDemo />,
