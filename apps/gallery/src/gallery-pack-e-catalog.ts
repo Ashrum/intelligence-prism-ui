@@ -99,7 +99,7 @@ const workSurfaceExamples = [
     implementation: ["apps/gallery/src/pack-e-paper-statistics.ts", shared("layout/drawer-channel"), shared("layout/pilot-assets"), ...aiSource],
     recipes: [citation, coss("checkbox"), coss("select")], hosts: [basket, host("工作台篮体与难度图例", "papers/PapersBasketBody.tsx#L24")],
     fidelity: simulated, extension: "两张题卡与篮窗共享一份题篮。同一题只能加入一次，移出后恢复加入按钮；编排仅包含勾选的有效题目。",
-    related: [documentDemo, related("材料与工作面", "?view=specimen#ai-stage-artifact-shell")],
+    related: [documentDemo],
   },
 ] satisfies PackEExample[];
 
@@ -129,7 +129,7 @@ export const packEComponentExamples = [
     options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
     implementation: [shared("ai/message-scroller"), ...aiSource.slice(1)], recipes: [scroller, aiSourcePin],
     hosts: [host("OLE 原视口首行锚定", "agent-workspace-page/TeacherHistoryWindow.tsx"), entry],
-    related: [inputDemo, related("消息样例", "?view=specimen#ai-message"), related("教学输入与附件", "?view=specimen#ai-teaching-input")],
+    related: [inputDemo, related("消息样例", "?view=specimen#ai-message")],
   },
   {
     id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", "Textarea", "Tooltip", ...selectExports], aiExports: ["Message", "MessageFrame", "AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiTaskStateChip"],

@@ -137,7 +137,9 @@ test("retired hashes show a missing page and active hashes still resolve", async
     assert.equal(route.kind, "missing", path);
   }
   for (const entry of galleryEntries) {
-    const references = [...(entry.example.related ?? []), ...(entry.example.practice ? [entry.example.practice] : [])];
+    const related = entry.example.related ?? [];
+    assert.equal(new Set(related.map(({ href }) => href)).size, related.length, `${entry.canonicalId}: duplicate related link`);
+    const references = [...related, ...(entry.example.practice ? [entry.example.practice] : [])];
     for (const reference of references) {
       if (!reference.href || /^(?:https?:|mailto:)/.test(reference.href)) continue;
       const url = new URL(reference.href, "https://gallery.test/");
