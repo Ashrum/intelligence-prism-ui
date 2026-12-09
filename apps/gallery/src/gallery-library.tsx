@@ -792,6 +792,7 @@ function ChartBulletMiniature() {
 type FeaturedPreview = { Icon: LucideIcon } & ({ Miniature: ComponentType } | { deferred: DeferredMiniature });
 
 const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview> = {
+  "ole-logo": { Icon: Palette, Miniature: () => <img src={`${import.meta.env.BASE_URL}ole-mark.svg`} alt="" width="96" height="96" /> },
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "agent-loading": { Icon: Grip, Miniature: MotionMatrixMiniature },
   "ai-stage-artifact-shell": { Icon: FileSpreadsheet, Miniature: StageArtifactMiniature },

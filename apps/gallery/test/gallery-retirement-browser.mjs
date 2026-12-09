@@ -14,7 +14,7 @@ test("old stream URL and current Agent/review entries use the documentation shel
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
-    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=agent", "agent", 6], ["?view=review", "review", 77]]) {
+    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=agent", "agent", 6], ["?view=review", "review", 78]]) {
       await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
       assert.equal(await page.locator("#gallery-main").getAttribute("data-gallery-view"), view);
       assert.equal(await page.locator(".gallery-view-navigation, .gallery-directory-rail").count(), 0);

@@ -285,9 +285,11 @@ const ChartDumbbellSpecimen = lazy(() => import("./chart-dumbbell-specimen"));
 const ChartFunnelSpecimen = lazy(() => import("./chart-funnel-specimen"));
 const ChartComboSpecimen = lazy(() => import("./chart-combo-specimen"));
 const ChartBulletSpecimen = lazy(() => import("./chart-bullet-specimen"));
+const OleLogoSpecimen = lazy(() => import("./ole-logo-specimen"));
 
 const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  "ole-logo": () => <ShowcaseFrame id="ole-logo" title="OLE 品牌标识"><OleLogoSpecimen /></ShowcaseFrame>,
   textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
   "radio-group": () => <ShowcaseFrame id="radio-group" title="单选组" resettable><RadioGroupSpecimen state="basic" /></ShowcaseFrame>,
   switch: () => <ShowcaseFrame id="switch" title="开关" resettable><SwitchSpecimen state="texture" /></ShowcaseFrame>,

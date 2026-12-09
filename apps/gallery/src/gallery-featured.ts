@@ -5,6 +5,8 @@ import { galleryNumbers } from "./gallery-numbering.ts";
 const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景", analytics: "数据分析" } as const;
 
 export const featuredSpecimens = ([
+  { id: "component", canonicalId: "ole-logo", title: "OLE 品牌标识",
+    description: "查看标识的横竖版、单色、尺寸和浅暗背景，下载矢量资源。", api: "Gallery · SVG 品牌资源" },
   {
     id: "agent",
     canonicalId: "ai-teaching-input",

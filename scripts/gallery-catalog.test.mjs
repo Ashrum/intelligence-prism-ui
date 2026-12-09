@@ -36,7 +36,7 @@ test("the EvidencePopover pilot shares number 53 with its Pack E compatibility f
   const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
   const legacy = packEComponentExamples.find((item) => item.id === id);
   assert.equal(galleryNumbers[id], 53);
-  assert.equal(Object.keys(galleryNumbers).length, 77);
+  assert.equal(Object.keys(galleryNumbers).length, 78);
   assert.match(agentEvidenceExample.extension, /第 62 号样例/);
   assert.match(agentEvidenceExample.related.find(({ href }) => href === "?view=specimen#ai-stage-artifact-shell").label, /第 62 号样例/);
   assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
@@ -55,7 +55,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 61);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 62);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);

@@ -5,6 +5,7 @@ export const teachingInputSpecimenId = "ai-teaching-input";
 const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" };
 
 export const stageStates = {
+  "ole-logo": { overview: "标识与资源" },
   [teachingInputSpecimenId]: teachingStates,
   "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
   "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },

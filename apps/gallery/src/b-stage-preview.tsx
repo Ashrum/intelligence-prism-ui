@@ -20,6 +20,7 @@ import "./b-stage-ruler.css";
 const TeachingStage = lazy(() => import("./b-stage-teaching"));
 
 const scenes = {
+  "ole-logo": lazy(() => import("./ole-logo-specimen")),
   "date-picker": lazy(() => import("./b-stage-date")),
   "exam-stepper": lazy(() => import("./b-stage-exam")),
   "classroom-question": lazy(() => import("./classroom-question-specimen")),

@@ -1,7 +1,7 @@
 export function createInventory(registry, manifestAssets) {
   const numbered = Object.entries(registry).sort(([, left], [, right]) => left - right);
-  if (numbered.length !== 77 || numbered.some(([, number], index) => number !== index + 1)) {
-    throw new Error("Gallery registry must number its 77 specimens uniquely from 1 through 77");
+  if (numbered.length !== 78 || numbered.some(([, number], index) => number !== index + 1)) {
+    throw new Error("Gallery registry must number its 78 specimens uniquely from 1 through 78");
   }
   if (registry["ai-stage-artifact-shell"] !== 62) throw new Error("Gallery number 62 must identify ai-stage-artifact-shell");
 

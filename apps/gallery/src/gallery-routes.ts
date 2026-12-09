@@ -35,6 +35,7 @@ const manifest = __GALLERY_MANIFEST__;
 const addedAssets: LockedAsset[] = [
   { id: "command", group: "navigation-and-selection" },
   { id: "card", group: "foundations" },
+  { id: "ole-logo", group: "foundations" },
   { id: "button", group: "foundations" },
   { id: "menu", group: "feedback-and-overlays" },
   { id: "navigation", group: "navigation-and-selection" },

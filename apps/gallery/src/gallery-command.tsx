@@ -35,6 +35,7 @@ type WorkbenchCommand = SearchResult & { id: "theme" | "index" };
 type CommandResult = SpecimenResult | WorkbenchCommand;
 
 const featuredIcons = {
+  "ole-logo": Palette,
   controls: GroupIcon, "ai-question-basket": ShoppingBasket, reminders: Bell, toolbar: PanelLeft,
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList, "classroom-question": ClipboardList,
   "agent-loading": Grip,

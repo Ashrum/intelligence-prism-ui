@@ -18,6 +18,7 @@ const scanComponents = [
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "ole-logo": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Field", "FieldLabel", "Slider", "SliderValue", "Switch"] },
   "ai-stage-artifact-shell": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["StageArtifactShell", "AiStateChip", "Button", "Badge", "Tabs", "TabsList", "TabsTab", "TabsPanel"],

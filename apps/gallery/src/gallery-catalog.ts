@@ -127,6 +127,11 @@ export function catalogSpecimenExample(example: GalleryExample) {
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
+    { id: "ole-logo", label: "OLE 品牌标识", sample: demo("ole-logo-specimen"), exports: ["Button", "Field", "FieldLabel", "Slider", "SliderValue", "Switch"],
+      action: "查看横竖版、独立标、单色标及图标在不同背景和尺寸下的效果，下载 SVG 资源。",
+      states: "浅色与深色背景、16–128 px 尺寸、彩色及单色。",
+      extension: "来源为 OLE 品牌标识画板；标本展示 Gallery 资源，未声明为 @ole/ui 导出。竖版副标题使用字体回退，导出使用时请检查字体。",
+      implementation: ["apps/gallery/src/ole-logo-specimen.css", "apps/gallery/public/ole-mark.svg", "apps/gallery/public/ole-mark-grid.svg", "apps/gallery/public/ole-mark-mono.svg", "apps/gallery/public/ole-lockup-light.svg", "apps/gallery/public/ole-lockup-dark.svg", "apps/gallery/public/ole-lockup-vertical-light.svg", "apps/gallery/public/ole-lockup-vertical-dark.svg", "apps/gallery/public/ole-favicon.svg"] },
     { id: "prism-colors", label: "颜色", sample: demo("prism-colors-specimen"), exports: ["Button", "Badge"],
       action: "在讲评单上对照品牌强调、表面与文字、操作和反馈。", states: "浅色、深色、暗色工作区内的浅色纸面。",
       recipes: [{ label: "COSS Styling", href: "https://coss.com/ui/docs/styling" }],
