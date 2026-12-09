@@ -120,6 +120,10 @@ export interface TraceProps {
   actions?: ReactNode;
   variant?: "subtle" | "card";
   detailAppearance?: "divider" | "rail";
+  /** Bound the disclosure body independently of the surrounding message viewport. */
+  containDetails?: boolean;
+  /** Avoid height easing from changing output while preserving the disclosure transition. */
+  streaming?: boolean;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -128,13 +132,13 @@ export interface TraceProps {
 
 // Retain the single focusable disclosure row from the shadcn Base Trace recipe.
 export function Trace({ title, icon, status, summary, actions, children, variant = "subtle",
-  detailAppearance = "divider", open, defaultOpen, onOpenChange, className }: TraceProps) {
+  detailAppearance = "divider", containDetails, streaming, open, defaultOpen, onOpenChange, className }: TraceProps) {
   const card = variant === "card";
   const heading = <>
     {icon && <span aria-hidden="true" className="flex shrink-0 items-center [&_svg]:size-4">{icon}</span>}
-    <span className={"flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5"}>
-      <span className="min-w-0 wrap-anywhere">{title}</span>
-      {summary != null && <span className="min-w-0 wrap-anywhere text-ui-hint font-normal text-muted-foreground">{summary}</span>}
+    <span className={cn("flex min-w-0 flex-1 items-baseline gap-x-2 gap-y-0.5", !containDetails && "flex-wrap")}>
+      <span className={cn("min-w-0", containDetails ? "truncate" : "wrap-anywhere")}>{title}</span>
+      {summary != null && <span className={cn("min-w-0 text-ui-hint font-normal text-muted-foreground", containDetails ? "truncate" : "wrap-anywhere")}>{summary}</span>}
       {status}
     </span>
   </>;
@@ -153,9 +157,11 @@ export function Trace({ title, icon, status, summary, actions, children, variant
             </CollapsibleTrigger>}
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
-      {children != null && <CollapsiblePanel className="motion-reduce:transition-none">
+      {children != null && <CollapsiblePanel className={cn("motion-reduce:transition-none",
+        containDetails && "duration-150", streaming && "not-data-starting-style:not-data-ending-style:transition-none")}>
         <div className={cn(
           "min-w-0 text-ui-body text-muted-foreground",
+          containDetails && "max-h-[17.5rem] overflow-y-auto overscroll-y-contain",
           card && "border-t border-border px-4 py-3",
           !card && (detailAppearance === "rail" ? "ml-2 border-l border-border/70 py-1.5 pl-3.5" : "mx-2 border-t border-border py-2"),
         )}>{children}</div>

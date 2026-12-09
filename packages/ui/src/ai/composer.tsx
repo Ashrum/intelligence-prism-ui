@@ -59,6 +59,8 @@ const defaultLabels = {
   unavailableReference: "引用不可用",
   submitFailed: "发送失败，草稿已保留",
   suggestions: "建议",
+  context: "本次范围",
+  contextOverflow: (count: number) => `查看其余 ${count} 项范围`,
   referenceSuggestions: "引用材料",
   commandSuggestions: "快捷命令",
   commandEmpty: "没有找到匹配的命令",
@@ -81,6 +83,11 @@ const defaultLabels = {
   collapseDraft: "收起草稿",
   suggestionCount: (count: number) => `${count} 条建议，按方向键选择`,
 };
+
+export interface ComposerContextItem {
+  id: string;
+  label: string;
+}
 
 export interface ComposerProps {
   draft: ComposerDraft;
@@ -120,8 +127,9 @@ export interface ComposerProps {
   onEditQueuedMessage?: (message: ComposerQueuedMessage) => void;
   onRemoveQueuedMessage?: (message: ComposerQueuedMessage) => void;
   pasteAsFileThreshold?: number;
-  /** Use attachment tiles above the editor and the conversation input surface. */
-  appearance?: "conversation";
+  /** The dock follows its container width and retains the single Composer submit path. */
+  appearance?: "conversation" | "dock";
+  contextItems?: readonly ComposerContextItem[];
   maxInputHeight?: string | number;
   onEscape?: () => void;
   portalReady?: boolean;
@@ -160,7 +168,7 @@ export function ComposerSurface({
   submitVariant = "default", submitOnEnter = "desktop", portalReady = false, labels, inputRef, className,
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
   renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
-  pasteAsFileThreshold, appearance, maxInputHeight, onEscape, renderSubmit, submitContent, activeGeneration,
+  pasteAsFileThreshold, appearance, contextItems, maxInputHeight, onEscape, renderSubmit, submitContent, activeGeneration,
   queuedMessages, onSendQueuedMessage, onEditQueuedMessage, onRemoveQueuedMessage,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
@@ -335,7 +343,9 @@ export function ComposerSurface({
   const retryableIds = () => Array.from(new Set(draft.attachments.flatMap(({ id, status, error }) =>
     status === "failed" && error?.retryable === true ? [id] : [])));
   const canChange = !disabled && !readOnly;
-  const tileAttachments = appearance === "conversation";
+  const dock = appearance === "dock";
+  const validationNoticeRole = dock && submissionFeedback === "host" ? undefined : "status";
+  const tileAttachments = dock || appearance === "conversation";
   const inputHeight = maxInputHeight ?? (tileAttachments ? 384 : undefined);
   const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
   const primaryLabel = activeGeneration ? "停止生成" : tileAttachments || submitContent !== undefined ? copy.send : undefined;
@@ -492,7 +502,7 @@ export function ComposerSurface({
     </ul>
   ));
 
-  return <>
+  const surface = <>
     {queuedMessages && queuedMessages.length > 0 && <QueueBand
       key={`queue:${addressKey}`} messages={queuedMessages}
       onSend={onSendQueuedMessage} onEdit={onEditQueuedMessage} onRemove={onRemoveQueuedMessage}
@@ -504,7 +514,8 @@ export function ComposerSurface({
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
         tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[color:var(--ole-accent-blue-ui)]/50 focus-within:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
-        expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
+        dock && "max-h-[min(24rem,55dvh)] [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] duration-150",
+        !dock && expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
       )}
@@ -572,6 +583,7 @@ export function ComposerSurface({
         className="pointer-events-none absolute end-3 top-2.5 z-10 rounded-full border border-[color:var(--ole-accent-blue-ui)] bg-card px-2.5 py-0.5 text-xs font-medium text-[color:var(--ole-accent-blue-text)] shadow-(--ole-shadow-tooltip)">
         松开以添加材料
       </div>}
+      {contextItems?.length ? <ComposerContext items={contextItems} label={copy.context} overflowLabel={copy.contextOverflow} /> : null}
       {tileAttachments && attachments}
       {tileAttachments && (retryFailed || textOnlySend) && <div data-slot="composer-attachment-recovery"
         className="flex min-w-0 flex-wrap items-center gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) rounded-md bg-muted px-(--ole-spacing-8) py-(--ole-spacing-2)">
@@ -580,7 +592,7 @@ export function ComposerSurface({
       <ComposerInput
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
-        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate")}
+        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-8 md:min-h-8")}
         onPointerDown={tileAttachments ? markEditorPointerFocus : undefined}
         onPointerUp={tileAttachments ? clearUnfocusedEditorPointer : undefined}
         onPointerCancel={tileAttachments ? clearUnfocusedEditorPointer : undefined}
@@ -611,7 +623,7 @@ export function ComposerSurface({
           if (!disabled && !readOnly) addFiles(files);
         }}
       />
-      {showDraftExpansion && <Button type="button" variant="ghost" size="xs" disabled={disabled}
+      {!dock && showDraftExpansion && <Button type="button" variant="ghost" size="xs" disabled={disabled}
         aria-controls={editorId} aria-expanded={draftExpanded}
         className="self-end pointer-coarse:min-h-11"
         onMouseDown={(event) => event.preventDefault()}
@@ -660,12 +672,12 @@ export function ComposerSurface({
             onReplaceAttachment(id, accepted[0]);
           }
         }} />}
-      {missingReference && <p id={statusId} role="status" className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
+      {missingReference && <p id={statusId} role={validationNoticeRole} className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
       {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
-      {guardNotice?.key === revisionKey && <p role="status" className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
+      {guardNotice?.key === revisionKey && <p role={validationNoticeRole} className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
       {!tileAttachments && retainAttachmentsNote}
       {renderSelectedTools}
-      <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)",
+      <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)", dock && "shrink-0",
         tileAttachments && "justify-start",
         (generationControls != null || renderTools != null || hasTrailingActions
           || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
@@ -693,6 +705,38 @@ export function ComposerSurface({
       </ComposerActions>
     </CossComposer>
   </>;
+  return dock || contextItems != null ? <div className="min-w-0 @container/composer-context">{surface}</div> : surface;
+}
+
+function ComposerContext({ items, label, overflowLabel }: {
+  items: readonly ComposerContextItem[];
+  label: string;
+  overflowLabel: (count: number) => string;
+}) {
+  const chip = "min-h-6 min-w-0 max-w-full rounded-full before:rounded-full";
+  const visibleItems = items.length > 3 ? items.slice(0, 2) : items;
+  const remaining = items.slice(visibleItems.length);
+
+  function disclosure(list: readonly ComposerContextItem[], trigger: string, accessibleLabel?: string, className?: string) {
+    return <Popover>
+      <PopoverTrigger aria-label={accessibleLabel} render={<Button size="xs" variant="outline" type="button"
+        className={cn(chip, className)} />}><span className="truncate">{trigger}</span></PopoverTrigger>
+      <PopoverPopup align="start" side="top" className="w-64 max-w-(--available-width) wrap-anywhere">
+        <PopoverTitle className="text-ui-control">{label}</PopoverTitle>
+        <ul className="mt-2 grid min-w-0 gap-2">
+          {list.map(item => <li key={item.id} className="text-ui-control font-medium">{item.label}</li>)}
+        </ul>
+      </PopoverPopup>
+    </Popover>;
+  }
+
+  return <div role="group" aria-label={label} data-slot="composer-context" className="min-w-0 shrink-0">
+    <div className="hidden min-w-0 items-center gap-1 @min-[400px]/composer-context:flex">
+      {visibleItems.map((item) => <div key={item.id} className="min-w-0">{disclosure([item], item.label)}</div>)}
+      {remaining.length > 0 && disclosure(remaining, `+${remaining.length}`, overflowLabel(remaining.length), "shrink-0")}
+    </div>
+    <div className="@min-[400px]/composer-context:hidden">{disclosure(items, label)}</div>
+  </div>;
 }
 
 function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, focusEditor }: {
