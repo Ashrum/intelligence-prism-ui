@@ -333,13 +333,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Alert", "AlertDescription", "AlertTitle", "Button", "PageStatePanel",
     ],
   },
-  "data-textures": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Button", "Field", "FieldLabel", "Meter", "MeterIndicator", "MeterLabel", "MeterTrack", "MeterValue",
-      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Skeleton", "Switch",
-    ],
-  },
   "indicators": {
     layout: "reading", stageMode: "auto", inlineDebug: true,
     components: [

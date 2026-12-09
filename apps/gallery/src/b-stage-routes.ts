@@ -47,7 +47,6 @@ export const stageStates = {
   "resizable-panels": { reading: "讲义对照阅读", examples: "分栏比例" },
   foundations: { typography: "防混淆与数字", scale: "中英混排与公式", examples: "纸面与层级" },
   focus: { paper: "纸面标尺" },
-  "data-textures": { results: "进度与柱状图" },
   "tags-input": { filter: "关键词筛选", examples: "标签录入" },
   tooltip: { "icon-short": "图片工具", grouped: "文档工具组", keyboard: "键盘焦点" },
   field: { publish: "发布资料", invalid: "必填校验", readonly: "已发布", "publication-code": "发布编号校验" },

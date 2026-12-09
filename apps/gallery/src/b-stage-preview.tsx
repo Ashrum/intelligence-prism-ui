@@ -62,7 +62,6 @@ const scenes = {
   "resizable-panels": lazy(() => import("./handout-split-specimen")),
   foundations: lazy(() => import("./typography-specimen")),
   focus: lazy(async () => ({ default: (await import("./layout-fixtures")).FocusPaperSpecimen })),
-  "data-textures": lazy(async () => ({ default: (await import("./data-texture-demo")).DataTextureStage })),
   "tags-input": lazy(() => import("./resource-tags-specimen")),
   tooltip: lazy(() => import("./tooltip-specimen")),
   field: lazy(() => import("./field-specimen")),
