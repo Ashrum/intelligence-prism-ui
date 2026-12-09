@@ -23,8 +23,8 @@
 | 数据／data | 未登记，旧 hash 回落 Audit；现役浮层的作业预览链接已迁至现行表格，旧 DataDisplay 源码待核历史依赖。 |
 | 数据／reui-data-table | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／filter-list-bulk | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
-| 数据／paper-sortable | 未登记，旧演示仍被历史 harness 和测试引用；自动审批拒绝删除源码与测试，理由是可能破坏历史验收契约、授权不足；未执行。 |
-| 数据／grading-timeline | 未登记，旧演示仍被历史 harness 和测试引用；自动审批拒绝删除源码与测试，理由是可能破坏历史验收契约、授权不足；未执行。 |
+| 数据／paper-sortable | 用户已明确授权退役并保留历史回放；旧源码、目录和专属测试已移除，旧链接显示缺失。 |
+| 数据／grading-timeline | 用户已明确授权退役并保留历史回放；旧源码、目录和专属测试已移除，旧链接显示缺失。 |
 | 数据／virtual-list | 未登记，旧 hash 回落 Audit；wave-two 文件还含现役组件，待核。 |
 | Agent／ai-composer | 旧 component 参数显示缺失；旧 browse 与 specimen 别名改指同一个现行 `ai-teaching-input` 舞台。原 b-stage 别名和旧元数据已移除；旧独立 component 夹具与该舞台并非完全等价。 |
 | 布局／form | 旧 fixture 参数显示缺失；现役切换器已移除该选项，共享 `layout-fixtures.tsx` 实现仍待专项迁移。 |
@@ -33,3 +33,5 @@
 | 布局／states | 旧 fixture 参数已映射到现役 page-states；六态与三个恢复动作均由现行舞台承载，旧布局实现与元数据已移除。 |
 
 `apps/gallery/test/file-upload-browser.mjs` 专测已退役的旧 `#file-upload` 画廊示例。已核验 Phase 2 独立复验候选 `4e2516aa964a6da545d0f0a7f727aaa980959c7c` 的 Git 对象内仍有该源码、测试、历史 harness 和锁表；历史回放须使用该提交及对应构建环境，不能用当前候选。此次未实跑历史全量回放。公共包的 FileUpload 组件不受影响。
+
+历史 Phase 2 回放提交：`4e2516aa964a6da545d0f0a7f727aaa980959c7c`；原源码、测试、harness 和锁表均保留在 Git。本轮未实跑历史回放。

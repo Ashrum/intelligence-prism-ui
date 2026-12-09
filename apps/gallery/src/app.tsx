@@ -81,9 +81,7 @@ import { PageStatesDemo, ProgressAndBadges, ScopedOverlaysDemo } from "./pack-b-
 import { TeacherTopbarDemo, WorkbenchSearchDemo } from "./teacher-topbar-demo";
 import { QueryFiltersDemo } from "./query-filters-demo";
 import { ExamStepperDemo } from "./exam-stepper-demo";
-import { GradingTimelineDemo } from "./grading-timeline-demo";
 import { ChapterTreeDemo } from "./chapter-tree-demo";
-import { PaperSortableDemo } from "./paper-sortable-demo";
 import { DataTableCandidateDemo } from "./reui-data-table-demo";
 import { DatePickerDemo, ResizablePanelsDemo, TagsInputDemo, VirtualListDemo } from "./wave-two-demos";
 import { ShowcaseFrame } from "./showcase-frame";
@@ -477,7 +475,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   data: () => <DataDisplay />,
   "reui-data-table": () => <DataTableCandidateDemo />,
   "filter-list-bulk": () => <DemoSection id="filter-list-bulk" title="筛选作业与批量复核" lang="zh"><QueryFiltersDemo /></DemoSection>,
-  "paper-sortable": () => <PaperSortableDemo />,
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
   "ai-stage-artifact-shell": () => <ShowcaseFrame id="ai-stage-artifact-shell" title="制品工作面" resettable><StageArtifactSpecimen /></ShowcaseFrame>,
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
@@ -495,7 +492,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "chart-funnel": () => <ShowcaseFrame id="chart-funnel" title="教学闭环转化漏斗" resettable><ChartFunnelSpecimen /></ShowcaseFrame>,
   "chart-combo": () => <ShowcaseFrame id="chart-combo" title="柱线双轴组合图" resettable><ChartComboSpecimen /></ShowcaseFrame>,
   "chart-bullet": () => <ShowcaseFrame id="chart-bullet" title="目标达成子弹排行图" resettable><ChartBulletSpecimen /></ShowcaseFrame>,
-  "grading-timeline": () => <GradingTimelineDemo />,
   "virtual-list": () => <VirtualListDemo />,
   "resizable-panels": () => <ResizablePanelsDemo />,
 };

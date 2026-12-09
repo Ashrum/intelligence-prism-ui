@@ -368,12 +368,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
-  "paper-sortable": {
-    layout: "wide", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Button", "Sortable", "Toggle",
-    ],
-  },
   "classroom-question": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
@@ -384,13 +378,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Skeleton", "Textarea",
       "Table", "TableBody", "TableCell", "TableHead", "TableHeader", "TableRow",
       "Tabs", "TabsList", "TabsPanel", "TabsTab", "Toolbar", "ToolbarButton", "ToolbarGroup",
-    ],
-  },
-  "grading-timeline": {
-    layout: "wide", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Badge", "Button", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Field", "FieldLabel", "Input",
-      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Timeline",
     ],
   },
   "virtual-list": {
