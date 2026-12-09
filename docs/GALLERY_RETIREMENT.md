@@ -18,13 +18,13 @@
 | 导航／file-upload | 未登记、旧详情不可达；移除仅被旧 app 映射调用的演示及旧测试，清理现役样例失效链接；公共文件上传能力保留。 |
 | 浮层／overlays | 未登记，旧组件 hash 回落 Audit；与布局夹具同名，待分别核查引用。 |
 | 浮层／inline-submission | 未登记，旧 hash 回落 Audit；提交表单实现被现行按钮标本和布局夹具导入，待拆分。 |
-| 数据／data-textures | 未登记，旧 hash 已显示缺失；b-stage 仍持映射，待核。 |
+| 数据／data-textures | 未登记，旧 hash 已显示缺失；隐藏 browse 仍可进入 b-stage。自动审批拒绝移除该映射，理由是现行 harness、浏览器测试及目录仍覆盖，替代能力与消费者迁移未证明；未执行，保留待裁决。 |
 | 数据／indicators | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／data | 未登记，旧 hash 回落 Audit；现役浮层的作业预览链接已迁至现行表格，旧 DataDisplay 源码待核历史依赖。 |
 | 数据／reui-data-table | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／filter-list-bulk | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
-| 数据／paper-sortable | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
-| 数据／grading-timeline | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／paper-sortable | 未登记，旧演示仍被历史 harness 和测试引用；自动审批拒绝删除源码与测试，理由是可能破坏历史验收契约、授权不足；未执行。 |
+| 数据／grading-timeline | 未登记，旧演示仍被历史 harness 和测试引用；自动审批拒绝删除源码与测试，理由是可能破坏历史验收契约、授权不足；未执行。 |
 | 数据／virtual-list | 未登记，旧 hash 回落 Audit；wave-two 文件还含现役组件，待核。 |
 | Agent／ai-composer | 旧 component 参数显示缺失；旧 browse 与 specimen 别名改指同一个现行 `ai-teaching-input` 舞台。原 b-stage 别名和旧元数据已移除；旧独立 component 夹具与该舞台并非完全等价。 |
 | 布局／form | 旧 fixture 参数显示缺失；现役切换器已移除该选项，共享 `layout-fixtures.tsx` 实现仍待专项迁移。 |

@@ -29,18 +29,6 @@ import {
 const currentFixtures = { list: fixtures.list, split: fixtures.split, grading: fixtures.grading } as const;
 type CurrentFixture = keyof typeof currentFixtures;
 
-export function LayoutFixtureLinks() {
-  return (
-    <nav className="flex flex-wrap gap-2" aria-label="工作台场景" lang="zh">
-      {(Object.keys(currentFixtures) as CurrentFixture[]).map((id) => (
-        <Button key={id} variant="outline" size="sm" render={<a href={layoutFixtureHref(id, false)} />}>
-          {currentFixtures[id]}
-        </Button>
-      ))}
-    </nav>
-  );
-}
-
 function Action({ children, onClick, primary, disabled, label }: {
   children: ReactNode; onClick?: () => void; primary?: boolean; disabled?: boolean; label?: string;
 }) {
