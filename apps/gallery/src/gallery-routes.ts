@@ -355,7 +355,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const standalone = /^(preview|embedded)\/([^/]+)\/?$/.exec(path);
   if (standalone) {
     const rawId = standalone[2]!;
-    const id = decodeId(rawId);
+    const decoded = decodeId(rawId);
+    const id = decoded === "inline-submission" ? "button" : decoded;
     const entry = entryForCanonicalId(id) ?? workbenchDemoFor(id);
     const embedded = standalone[1] === "embedded";
     // Historical layout previews and their embedded hosts share a canonical ID
@@ -401,6 +402,11 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   }
 
   if (fixture || component) return { kind: "missing", id: fixture ?? component ?? "" };
+
+  if (url.hash.split("?")[0] === "#inline-submission") {
+    const current = entryForCanonicalId("button");
+    if (current) return { kind: "stage", entry: current, preview: false, embedded: false };
+  }
 
   const retiredBrowse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
   if (retiredBrowse === "data-textures") return { kind: "missing", id: retiredBrowse };

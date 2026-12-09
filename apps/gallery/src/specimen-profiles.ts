@@ -307,12 +307,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Toggle", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
     ],
   },
-  "inline-submission": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Button", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
-    ],
-  },
   "loading-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
