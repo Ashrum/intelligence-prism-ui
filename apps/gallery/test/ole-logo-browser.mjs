@@ -47,7 +47,7 @@ test("Logo grid, keyboard resizing and SVG copy report success or failure", asyn
     await slider.focus();
     await slider.press("End");
     assert.equal(await slider.getAttribute("aria-valuenow"), "192");
-    assert.deepEqual(await guide.locator("[data-logo-scrub-image]").evaluateAll((images) => images.map((image) => image.width)), [192, 192, 192]);
+    assert.deepEqual(await guide.locator(".ole-logo-scrub-image").evaluateAll((images) => images.map((image) => image.getBoundingClientRect().width)), [192, 192, 192]);
     await slider.press("Home");
     assert.equal(await slider.getAttribute("aria-valuenow"), "12");
     await guide.getByRole("button", { name: "复制 SVG" }).first().click();

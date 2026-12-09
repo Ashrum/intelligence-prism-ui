@@ -13,8 +13,6 @@
 .ole-logo-vertical { width: min(200px, 100%); height: 200px; }
 .ole-logo-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ole-spacing-24); }
 .ole-logo-marks div { display: grid; justify-items: center; gap: var(--ole-spacing-8); font-size: var(--ole-typography-scale-metadata-font-size); }
-.ole-logo-marks img { width: 96px; height: 96px; }
-.ole-logo-mono-dark { filter: invert(1); }
 .ole-logo-note { font-size: var(--ole-typography-scale-metadata-font-size); }
 .ole-logo-sizes { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ole-spacing-16); }
 .ole-logo-sizes figure { display: grid; justify-items: center; align-content: end; gap: var(--ole-spacing-8); margin: 0; }
@@ -30,8 +28,7 @@
 
 [data-slot="field"].ole-logo-grid-toggle { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: var(--ole-spacing-8); }
 .ole-logo-grid-example { position: relative; width: 144px; height: 144px; }
-.ole-logo-grid-example img { display: block; width: 100%; height: 100%; }
-.ole-logo-grid-example .ole-logo-grid-overlay { position: absolute; inset: 0; pointer-events: none; }
+.ole-logo-grid-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ole-logo-ladder { display: grid; gap: var(--ole-spacing-12); margin: 0; padding: var(--ole-spacing-16); background: var(--ole-surface-layer-0); color: var(--ole-text-primary); border: var(--ole-border-width) solid var(--ole-border-subtle); border-radius: var(--ole-radius-md); }
 .ole-logo-ladder > figcaption { color: var(--ole-text-secondary); font-size: var(--ole-typography-scale-metadata-font-size); }
 .ole-logo-scrubber { max-width: 480px; }

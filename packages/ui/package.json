@@ -50,7 +50,7 @@
     "./styles/ai-task-state-chip.css": "./styles/ai-task-state-chip.css"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-logo-assets.mjs",
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
