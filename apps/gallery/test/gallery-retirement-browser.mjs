@@ -68,9 +68,11 @@ test("the signed top-bar and teaching layout links still reach their intended ho
 test("retired fixture URLs show an explicit missing state", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    await page.goto(new URL("?fixture=ai-input-recovery", base).href);
-    await page.getByRole("heading", { name: "找不到预览" }).waitFor();
-    assert.match(await page.locator("#gallery-main").innerText(), /ai-input-recovery/);
+    for (const [href, id] of [["?fixture=ai-input-recovery", "ai-input-recovery"], ["#paper-sortable", "paper-sortable"], ["#grading-timeline", "grading-timeline"]]) {
+      await page.goto(new URL(href, base).href);
+      await page.getByRole("heading", { name: "找不到预览" }).waitFor();
+      assert.ok((await page.locator("#gallery-main").innerText()).includes(id));
+    }
   } finally { await page.close(); }
 });
 
