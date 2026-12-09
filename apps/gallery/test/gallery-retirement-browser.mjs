@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { after, before, test } from "node:test";
+
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5190";
+let browser;
+before(async () => { browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN }); });
+after(async () => { await browser?.close(); });
+
+test("old stream URL and current Agent/review entries use the documentation shell", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  try {
+    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=agent", "agent", 6], ["?view=review", "review", 77]]) {
+      await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
+      assert.equal(await page.locator("#gallery-main").getAttribute("data-gallery-view"), view);
+      assert.equal(await page.locator(".gallery-view-navigation, .gallery-directory-rail").count(), 0);
+      if (count !== null) assert.equal(await page.locator(".review-example").count(), count);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test("review search and Agent navigation work on the narrow documentation shell", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
+  try {
+    await page.goto(new URL("?view=review", base).href, { waitUntil: "domcontentloaded" });
+    await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("Button icon-xs");
+    await page.waitForFunction(() => document.querySelector(".directory-count")?.textContent?.includes("2 个样例"));
+    assert.ok((await page.locator(".review-example").allTextContents()).some((label) => label.includes("按钮")));
+    await page.getByRole("button", { name: "组件目录" }).click();
+    await page.getByRole("link", { name: "Agent 操作样例" }).click();
+    await page.locator('[data-gallery-view="agent"]').waitFor();
+    assert.equal(await page.locator(".review-example").count(), 6);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally { await page.close(); }
+});
+
+test("the signed top-bar and teaching layout links still reach their intended hosts", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    for (const href of ["/preview/top-bar", "/#teacher-topbar", "/#list", "/#grading"]) {
+      const errors = [];
+      const onError = (error) => errors.push(error.message);
+      page.on("pageerror", onError);
+      await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
+      await page.locator("#gallery-main").waitFor();
+      assert.ok((await page.locator("#gallery-main").innerText()).trim().length > 15, href);
+      if (href === "/#list" || href === "/#grading") {
+        const id = href.slice(2);
+        await page.waitForFunction((id) => document.activeElement?.id === id, id);
+        const specimen = page.locator(`[id="${id}"]`);
+        await specimen.getByRole("button", { name: "进入演示" }).click();
+        const frame = specimen.locator("iframe");
+        await frame.waitFor();
+        assert.match(await frame.getAttribute("src"), new RegExp(`/embedded/${id}\\?`));
+      }
+      assert.deepEqual(errors, [], href);
+      page.off("pageerror", onError);
+    }
+  } finally { await page.close(); }
+});
+
+
+test("retired fixture URLs show an explicit missing state", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(new URL("?fixture=ai-input-recovery", base).href);
+    await page.getByRole("heading", { name: "找不到预览" }).waitFor();
+    assert.match(await page.locator("#gallery-main").innerText(), /ai-input-recovery/);
+  } finally { await page.close(); }
+});
+
+
+test("Audit breadcrumb opens the current workbench navigation specimen", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("?view=audit#breadcrumbs", base).href, { waitUntil: "domcontentloaded" });
+    const breadcrumb = page.locator("#breadcrumbs");
+    await breadcrumb.waitFor();
+    await breadcrumb.getByRole("link", { name: "教学资源", exact: true }).click();
+    await page.locator('[data-navigation-specimen="workbench"]').waitFor();
+    assert.equal(new URL(page.url()).hash, "#navigation");
+    assert.equal(new URL(page.url()).searchParams.get("nav-section"), "papers");
+  } finally { await page.close(); }
+});

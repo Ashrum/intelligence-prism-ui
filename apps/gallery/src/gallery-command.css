@@ -72,5 +72,3 @@
   :where([data-slot="command-dialog-viewport"]):has(> .gallery-command-popup) { padding-block: var(--ole-spacing-16); }
   .gallery-command-popup { max-block-size: 100%; }
 }
-
-.gallery-directory-count { padding-block: var(--ole-spacing-8); }

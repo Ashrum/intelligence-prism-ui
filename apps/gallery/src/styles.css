@@ -45,15 +45,11 @@
   padding: 0 clamp(1rem, 4vw, 3rem) 4rem;
 }
 
-.gallery-view-navigation,
 .gallery-topbar-actions {
   display: flex;
   align-items: center;
   gap: var(--ole-spacing-4);
 }
-
-.gallery-nav-short,
-.gallery-nav-icon { display: none; }
 
 .wordmark {
   display: inline-flex;
@@ -103,24 +99,6 @@
   min-block-size: calc(var(--ole-interaction-min-hit-target) + var(--ole-spacing-4));
 }
 
-.gallery-directory-drawer {
-  min-block-size: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.directory-toolbar {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  display: grid;
-  gap: var(--ole-spacing-4);
-  padding: var(--ole-spacing-12);
-  border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
-  background: var(--ole-surface-layer-1);
-}
-.gallery-directory-drawer .directory-toolbar { background: var(--ole-surface-overlay); }
-
 .directory-search {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -138,23 +116,7 @@
 }
 .directory-count { font-variant-numeric: tabular-nums; }
 
-.directory-groups {
-  display: grid;
-  gap: var(--ole-spacing-12);
-  padding: var(--ole-spacing-12);
-}
-.directory-group a {
-  display: block;
-  align-content: center;
-  min-block-size: var(--ole-interaction-min-hit-target);
-  padding: var(--ole-spacing-4) var(--ole-spacing-8);
-  border-radius: var(--ole-radius-md);
-  font-size: var(--ole-typography-scale-ui-control-font-size);
-  line-height: var(--ole-typography-scale-ui-control-line-height);
-  overflow-wrap: anywhere;
-}
-.directory-group a:hover { background: var(--ole-surface-hover); }
-:is(.wordmark, .directory-group a, .review-example, .review-practice, .review-references a,
+:is(.wordmark, .review-example, .review-practice, .review-references a,
   .guide-sources > summary, .agent-fixture-details > summary):focus-visible {
   outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
   outline-offset: var(--ole-border-focus-ring-offset);

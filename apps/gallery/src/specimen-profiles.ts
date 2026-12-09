@@ -139,13 +139,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: ["Card", "CardFrame", "Frame", "Tabs", "Field", "Input", "Select", "Table", "Checkbox", "Pagination", "Empty"],
   },
-  "ai-conversation-directory": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "DrawerChannelHost", "Message", "PageStatePanel", "Select", "SelectItem",
-      "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
   "ai-teaching-input": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
@@ -153,51 +146,11 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "SelectValue", "ToggleGroup", "ToggleGroupItem",
     ],
   },
-  "ai-streamed-answer": {
-    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Message", "MessageScroller",
-    ],
-  },
-  "ai-external-link": {
-    layout: "reading", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Button", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPopup",
-      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Message",
-    ],
-  },
-  "ai-generation-approval": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Tool", "Trace",
-    ],
-  },
-  "ai-original-attachment": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AiStateChip", "Attachment", "Button", "Message", "PageStatePanel", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "SplitReviewPane",
-    ],
-  },
   "ai-question-basket": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
       "AiStateChip", "Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "InlineCitation",
       "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "SplitReviewPane",
-    ],
-  },
-  "ai-paper-versions": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "Button", "Confirmation", "InlineCitation", "Message", "SplitReviewPane",
-    ],
-  },
-  "ai-work-surface": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "Button", "Field", "FieldLabel", "InlineCitation", "Input", "LeaveConfirmDialog", "Message",
-      "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
     ],
   },
   "foundations": {
@@ -234,12 +187,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Sheet", "SheetHeader", "SheetPanel", "SheetPopup", "SheetTitle", "SheetTrigger", "StatusDotBadge", "TopBar",
       "WorkbenchNavRail", "WorkbenchNavRailItem", "WorkbenchNavTabs", "WorkbenchNotificationMenu",
       "WorkbenchSearchDialog", "WorkbenchSearchTrigger", "WorkbenchUserMenu",
-    ],
-  },
-  "navigation-buttons": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
-    components: [
-      "Button",
     ],
   },
   "workbench-search": {
@@ -316,19 +263,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: [
       "Card", "CardHeader", "CardPanel", "CardTitle", "TagsInput", "Button", "Label", "Empty",
       "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription",
-    ],
-  },
-  "editable": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
-    components: [
-      "Editable",
-    ],
-  },
-  "file-upload": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Alert", "AlertDescription", "Button", "Dialog", "DialogClose", "DialogDescription", "DialogFooter",
-      "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "FileUpload",
     ],
   },
   "reminders": {
@@ -473,13 +407,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "ToggleGroup", "ToggleGroupItem", "ToggleGroupSeparator",
     ],
   },
-  "ai-attachment": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AiStateChip", "Attachment", "Button", "Message", "PageStatePanel", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "SplitReviewPane",
-    ],
-  },
   "ai-composer": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
@@ -520,22 +447,10 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Textarea",
     ],
   },
-  "ai-state-chip": {
-    layout: "reading", stageMode: "auto", inlineDebug: true,
-    components: [
-      "AiStateChip", "Badge", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
   "ai-inline-citation": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
       "Button", "InlineCitation", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
-  "ai-code-block": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock",
     ],
   },
   "split-review-pane": {
@@ -599,27 +514,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
       "AppShell", "DrawerChannelHost", "LayoutList", "PageStatePanel",
-    ],
-  },
-  "ai-input-recovery": {
-    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
-    components: [
-      "Button", "Composer", "Input", "Message", "MessageScroller", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue",
-    ],
-  },
-  "ai-tool-approval": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Tool", "Trace",
-    ],
-  },
-  "ai-document-basket": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "BasketTrigger", "Button", "DrawerChannelHost", "Field", "FieldLabel", "InlineCitation", "Input",
-      "LeaveConfirmDialog", "Message", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
     ],
   },
   "chart-kpi-strip": {

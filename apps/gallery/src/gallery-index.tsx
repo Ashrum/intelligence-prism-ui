@@ -1,47 +1,25 @@
 import { Button, FilterBar, Input, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "@ole/ui";
-import { ArrowUpRight, ChevronDown, Search } from "lucide-react";
-import { useId, type MouseEventHandler, type Ref } from "react";
+import { ArrowUpRight, Search } from "lucide-react";
+import { useId } from "react";
 import { exampleHref, type GalleryExample } from "./gallery-catalog";
-import { directoryShortLabels } from "./gallery-directory-labels";
-import { componentDirectorySearchId, galleryLinkHref, useGalleryNavigation } from "./gallery-filters";
+import { useGalleryNavigation } from "./gallery-filters";
 import { releaseReferences } from "./gallery-pack-e-catalog";
-import { GalleryTooltip } from "./gallery-tooltip";
-import { galleryReferenceHref, specimenHref, type GalleryEntry } from "./gallery-routes";
+import { galleryReferenceHref } from "./gallery-routes";
 import source from "./layout-fixtures.tsx?scene-source";
 import "./gallery-filters.css";
 
 export { componentDirectorySearchId } from "./gallery-filters";
 
-function DirectorySearch({ id, inputRef, compact }: {
-  id?: string;
-  inputRef?: Ref<HTMLInputElement>;
-  compact?: boolean;
-}) {
+function DirectorySearch({ id }: { id?: string }) {
   const { query, changeQuery, finishQuery } = useGalleryNavigation();
   return (
     <form className="directory-search" onSubmit={(event) => { event.preventDefault(); finishQuery(); }}>
       <Search size={14} aria-hidden="true" />
-      <Input id={id} ref={inputRef} type="search" variant="subtle" size="sm" aria-label="查找组件、动作或场景"
-        placeholder={compact ? "查找组件" : "查找组件、动作或场景"} value={query}
+      <Input id={id} type="search" variant="subtle" size="sm" aria-label="查找组件、动作或场景"
+        placeholder="查找组件、动作或场景" value={query}
         onBlur={finishQuery} onChange={(event) => changeQuery(event.target.value)} />
     </form>
   );
-}
-
-function directoryResultHref(url: URL, entry: GalleryEntry, query: string, selectSpecimen: boolean) {
-  const next = selectSpecimen ? new URL(specimenHref(entry.canonicalId, url.search), url) : new URL(url);
-  if (!selectSpecimen) next.hash = entry.flowAnchor;
-  if (entry.kind === "sample") {
-    const result = new URL(exampleHref(entry.example, false, query), url);
-    for (const [key, value] of result.searchParams) next.searchParams.set(key, value);
-  }
-  if (selectSpecimen) {
-    for (const key of ["query", "scenario"]) {
-      const value = url.searchParams.get(key);
-      if (value) next.searchParams.set(key, value);
-    }
-  }
-  return galleryLinkHref(next);
 }
 
 export function EmptyGalleryResults() {
@@ -51,57 +29,6 @@ export function EmptyGalleryResults() {
 function ClearGalleryFilters({ onClear }: { onClear: () => void }) {
   const { clearFilters } = useGalleryNavigation();
   return <Button type="button" size="xs" variant="outline" onClick={() => { clearFilters(); onClear(); }}>清除筛选</Button>;
-}
-
-export function ComponentDirectory({ searchRef, onNavigate, shortLabels, onClear, isGroupExpanded, onToggleGroup, selectSpecimen = false }: {
-  searchRef?: Ref<HTMLInputElement>;
-  onNavigate: MouseEventHandler<HTMLAnchorElement>;
-  shortLabels: boolean;
-  onClear: () => void;
-  isGroupExpanded: (id: string) => boolean;
-  onToggleGroup: (id: string) => void;
-  selectSpecimen?: boolean;
-}) {
-  const { url, query, scenario, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
-  const directoryId = useId();
-  const filtered = Boolean(query || scenario);
-  const showDirectoryFeedback = selectSpecimen || !shortLabels;
-  return (
-    <div className="component-directory">
-      <div className={searchRef ? "directory-toolbar" : "directory-toolbar gallery-directory-count"}>
-        {searchRef && <DirectorySearch id={componentDirectorySearchId} inputRef={searchRef} compact />}
-        <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>
-      </div>
-      <div className="directory-groups">
-        {groups.map(({ id, label, entries, total }) => {
-          const groupId = `${directoryId}-${id}`;
-          const open = entries.length > 0 && (filtered || isGroupExpanded(id));
-          const count = filtered ? `${entries.length} / ${total}` : String(entries.length);
-          return <div className="directory-group" key={id} data-gallery-directory-group={id} data-empty={!entries.length || undefined}>
-            <h2>{filtered && open ? <span className="directory-group-caption">
-              <span>{label}</span><span className="gallery-capsule-count" data-gallery-group-count="">{count}</span>
-            </span> : <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={groupId}
-              aria-description={`${count} 个样例`} disabled={!entries.length}
-              aria-label={label} className="directory-group-toggle" onClick={() => onToggleGroup(id)}>
-              <ChevronDown aria-hidden="true" /><span>{label}</span><span aria-hidden="true" data-gallery-group-count="">{count}</span>
-            </Button>}</h2>
-            <ul id={groupId} hidden={!open}>{entries.map((entry) => {
-              const { example, canonicalId } = entry;
-              const shortLabel = shortLabels ? directoryShortLabels[example.id] : undefined;
-              const current = activeCanonicalId === canonicalId ? "location" : undefined;
-              const link = <a href={directoryResultHref(url, entry, query, selectSpecimen)} aria-current={current}
-                data-gallery-directory-result={canonicalId} onClick={onNavigate}>{shortLabel ?? example.label}</a>;
-              return <li key={canonicalId}>{shortLabel ? (
-                <GalleryTooltip trigger={link} description={example.label}>{shortLabel}</GalleryTooltip>
-              ) : link}</li>;
-            })}</ul>
-          </div>;
-        })}
-        {showDirectoryFeedback && matchedCanonicalIds.size === 0 && <EmptyGalleryResults />}
-      </div>
-      {showDirectoryFeedback && filtered && <div className="gallery-drawer-clear"><ClearGalleryFilters onClear={onClear} /></div>}
-    </div>
-  );
 }
 
 const commonScenarioValues = new Set(["list", "split", "form", "focus", "grading"]);

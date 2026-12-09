@@ -12,10 +12,10 @@ const misconceptionSlices: readonly DonutSlice[] = [
 ];
 
 const questionTypeSlices: readonly DonutSlice[] = [
-  { id: "q1", label: "解答题（建模与综合）", value: 48, color: "var(--ole-accent-blue-ui)" },
-  { id: "q2", label: "选择题（概念与读图）", value: 24, color: "var(--ole-accent-lime-ui)" },
+  { id: "q1", label: "解答题（建模与综合）", value: 48, detail: "4 题 · 48 分 · 48.0%", color: "var(--ole-accent-blue-ui)" },
+  { id: "q2", label: "选择题（概念与读图）", value: 24, detail: "8 题 · 24 分 · 24.0%", color: "var(--ole-accent-lime-ui)" },
   { id: "q3", label: "填空题（解析式求解）", value: 18, color: "var(--ole-text-secondary)" },
-  { id: "q4", label: "易错压轴附加问", value: 10, color: "var(--ole-accent-magenta-ui)" },
+  { id: "q4", label: "易错压轴附加问", value: 10, disabled: true, detail: "1 题 · 10 分 · 10.0% · 无可定位题目", color: "var(--ole-accent-magenta-ui)" },
 ];
 
 export default function ChartDonutSpecimen({ state = "misconception" }: { state?: string }) {
@@ -23,6 +23,7 @@ export default function ChartDonutSpecimen({ state = "misconception" }: { state?
   const [mode, setMode] = useState<DonutMode>(initialMode);
   const [layout, setLayout] = useState<"bar" | "donut">("bar");
   const [selectedSegment, setSelectedSegment] = useState("");
+  const [selected, setSelected] = useState<string>();
 
   useEffect(() => {
     if (state === "misconception" || state === "question-type") setMode(state);
@@ -108,7 +109,9 @@ export default function ChartDonutSpecimen({ state = "misconception" }: { state?
           totalLabel={isMisconception ? "错因总计" : "试卷满分"}
           unit={unit}
           ariaLabel={isMisconception ? "错因模式归因构成图" : "试卷题型分值占比构成图"}
+          onSelectSlice={isMisconception ? undefined : setSelected}
         />
+        {!isMisconception && <p role="status" className="text-ui-meta">{selected ? `已选择 ${slices.find(slice => slice.id === selected)?.label}` : "可选择有定位目标的题型"}</p>}
       </ChartShell>
     </div>
   );

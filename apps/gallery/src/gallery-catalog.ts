@@ -1,8 +1,9 @@
 import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
-import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
+import { packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
 import { specimenProfiles } from "./specimen-profiles.ts";
+import { galleryNumbers } from "./gallery-numbering.ts";
 
 type Reference = { label: string; href: string };
 
@@ -129,7 +130,7 @@ export const componentGroups: GalleryGroup[] = [
     { id: "prism-colors", label: "颜色", sample: demo("prism-colors-specimen"), exports: ["Button", "Badge"],
       action: "在讲评单上对照品牌强调、表面与文字、操作和反馈。", states: "浅色、深色、暗色工作区内的浅色纸面。",
       recipes: [{ label: "COSS Styling", href: "https://coss.com/ui/docs/styling" }],
-      related: [{ label: "色彩、材质与纸面", href: "?view=components#foundations" }],
+      related: [{ label: "色彩、材质与纸面", href: "?view=audit#foundations" }],
       implementation: ["packages/ui/styles/tokens.css", "packages/ui/styles/theme-workbench.css", demo("pack-a-demos")] },
     { id: "avatar", label: "头像", sample: demo("avatar-specimen"),
       exports: ["Avatar", "AvatarImage", "AvatarFallback", "Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Button"],
@@ -183,7 +184,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Badge", { variant: ["destructive", "secondary"], size: ["sm"] }),
       ],
       recipes: [...coss("badge#with-icon", "badge#with-count", "badge#with-link"), { label: "COSS Badge Particles", href: "https://coss.com/ui/particles?tags=badge" }], implementation: [shared("coss/badge"), demo("feedback-demos")],
-      related: [{ label: "状态标签完整变体与尺寸", href: "?view=components#status-labels" }], extension: "OLE 定义批阅事实和异常等级。" },
+      related: [{ label: "状态标签完整变体与尺寸", href: "?view=audit#status-labels" }], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "基础控件", examples: [
     { id: "field", label: "表单字段", sample: demo("field-specimen"),
@@ -286,12 +287,7 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("tabs", "sidebar", "sheet", "popover", "command", "menu", "avatar"),
       implementation: [shared("layout/app-shell"), shared("layout/workbench-topbar-controls"), shared("layout/workbench-sidebar-nav"), shared("layout/workbench-data-primitives")],
       extension: "模块路由、批阅试卷、计数、提醒和教师账户为 Gallery 合成数据。" },
-    { id: "navigation-buttons", label: "导航按钮", sample: demo("navigation-demos"), exports: ["Button"],
-      action: "前往页面、返回组件目录搜索", states: "真实链接、当前页、选中与常规、提醒图标", recipes: coss("button"),
-      options: [
-        controlOptions("Button", { variant: ["secondary", "ghost", "outline"], size: ["sm"] }),
-        controlOptions("Button", { variant: ["outline"], size: ["icon-sm"] }),
-      ] },
+
     { id: "workbench-search", label: "工作台搜索", sample: demo("teacher-topbar-demo"), exports: ["WorkbenchSearchTrigger", "WorkbenchSearchDialog", "Command"],
       action: "用 Ctrl+K 或 ⌘K 搜索功能并跳转", states: "键盘打开、过滤、空结果、选择、关闭回焦",
       implementation: [shared("layout/workbench-topbar-controls")],
@@ -334,7 +330,7 @@ export const componentGroups: GalleryGroup[] = [
       action: "打开教学档案不同分区，或从工作台导航进入教学资源与批阅页面。", states: "当前分区、普通链接、键盘焦点、标准／紧凑／大号尺寸。",
       recipes: [...coss("button"), { label: "COSS Navigation Particles · 上游参照", href: "https://coss.com/ui/particles?tags=navigation" }],
       implementation: [shared("coss/button"), shared("coss/scroll-area"), demo("navigation-demos"), "apps/gallery/src/navigation-specimen.css"],
-      related: [{ label: "工作台导航按钮", href: "?view=specimen#navigation-buttons" }] },
+      related: [{ label: "导航组件", href: "?view=specimen#navigation" }] },
     { id: "pagination", label: "分页", sample: demo("pagination-specimen"), exports: ["Pagination", "PaginationLink", "PaginationPrevious", "PaginationNext", "Select", "Button", "Alert", "Table"],
       action: "按页码翻看试卷，用上下页连续浏览，或直接跳到一段记录。", states: "当前页、首尾边界、省略页码、范围跳转。在「翻页与重试」中可调整每页条数，模拟失败并重试。",
       recipes: [...coss("pagination"), { label: "COSS Pagination Particles", href: "https://coss.com/ui/particles?tags=pagination" }],
@@ -375,15 +371,8 @@ export const componentGroups: GalleryGroup[] = [
       action: "按回车或逗号添加关键词，同时按多个标签筛选教学资料，移除关键词恢复结果。", states: "全部资料、交集筛选、无结果、清空恢复、中文 IME、去重、粘贴、上限、退格、删除后回焦",
       implementation: [shared("particles/tags-input"), demo("wave-two-demos")], recipes: coss("combobox#multiple-selection", "input-group", "badge"), history: dice("tags-input"),
       extension: "COSS 多选标签承担有候选名单的选择。OLE 以 InputGroup 和 Badge 组合自由录入与分隔逻辑。" },
-    { id: "editable", label: "行内编辑", sample: demo("wave-two-demos"), exports: ["Editable", "Input", "Button", "Field", "FieldLabel"],
-      action: "就地改名、保存或按 Escape 取消", states: "进入编辑、中文输入、确认、取消和回焦",
-      implementation: [shared("particles/editable")], recipes: coss("input", "button", "field"), history: dice("editable"),
-      extension: "OLE 维护单行草稿及确认、取消和回焦。" },
-    { id: "file-upload", label: "文件选择、拖入与预览", sample: demo("file-upload-demo"), exports: ["FileUpload", "Input", "Button", "Field", "FieldDescription", "FieldError", "Alert", "Dialog"],
-      action: "选择或拖入多个文件、预览、移除和重试", states: "格式与大小校验、部分拒收、重选同文件、预览关闭回焦、失败保留和重试",
-      implementation: [shared("particles/file-upload"), "packages/ui/src/particles/SOURCE.md"],
-      recipes: [...coss("input#file", "field"), ...shadcn("attachment", "Attachment"), { label: "ReUI Base File Upload · 交互参考", href: "https://reui.io/docs/components/base/file-upload" }], history: dice("file-upload"),
-      extension: "COSS Input 与 Button 调用系统选择器。队列行采用 Base Attachment 的媒体、名称、元数据和操作结构。OLE 保留累计选择、校验和回焦，宿主提供处理与重试。" },
+
+
   ] },
   { label: "提示与浮层", examples: [
     { id: "dialog", label: "对话框", sample: demo("dialog-specimen"),
@@ -485,7 +474,7 @@ export const componentGroups: GalleryGroup[] = [
   { label: "数据与布局", examples: [
     { id: "ruler", label: "内容区标尺", sample: demo("ruler-specimen"), exports: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"],
       action: "从批阅任务列表进入详情，观察标尺如何贴合各页正文的顶边和左边。", states: "工作台、任务列表、任务详情；展开或收起二级导航。",
-      related: [{ label: "原卷纸面与检查器", href: "?fixture=focus" }],
+      related: [{ label: "批阅与卷面", href: "?view=specimen#grading" }],
       implementation: [shared("ruler-shell"), "packages/ui/styles/ruler.css"],
       extension: "沿用智能批阅列表 GR-01 的正文纸面。顶尺沿纸框上方，左尺沿纸框左方，页头和导航在纸外。进入任务详情后，批阅摘要使用同一装配。" },
     { id: "table", label: "表格", sample: demo("table-specimen"),
@@ -689,7 +678,6 @@ export const fixtureExamples: GalleryExample[] = [
   { id: "states", label: "页面状态", sample: demo("layout-fixtures"), exports: ["LayoutList", "PageStatePanel", "Button", "Spinner"],
     action: "重试、重置筛选、重试失败项", states: "加载、失败、无权限、空、无结果、部分成功",
     implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "页面反馈与组件页使用同一 OLE 面板。" },
-  ...legacyPackEExamples,
 ];
 
 const classroomQuestionExample: GalleryExample = {
@@ -802,7 +790,9 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
   return example.href ?? (fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`);
 }
 export const catalogSourcePaths = [...new Set([
-  ...galleryGroups.flatMap(({ examples }) => examples.flatMap((example) => [example, catalogSpecimenExample(example)])),
+  // Publish source only for numbered specimens and the two supported workbench composition demos.
+  ...galleryGroups.flatMap(({ examples }) => examples.filter(({ id }) => Object.hasOwn(galleryNumbers, id) || id === "top-bar" || id === "workbench-search")
+    .flatMap((example) => [example, catalogSpecimenExample(example)])),
 ].flatMap(({ sample, implementation = [] }) => [sample, ...implementation]))].sort();
 
 const searchText = (value: string) => value.normalize("NFKC").toLowerCase();

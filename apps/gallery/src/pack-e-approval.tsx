@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@ole/ui";
 import {
-  AiStateChip, Confirmation, Message, Tool, Trace,
-  type AiStateTone, type ConfirmationDecision, type ConfirmationState,
+  Confirmation, type AiStateTone, type ConfirmationDecision, type ConfirmationState,
 } from "@ole/ui/ai";
-import { CodeOutput } from "./pack-e-answer";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 
@@ -32,7 +30,7 @@ const approvalPresentation: Record<Phase, { state: ConfirmationState; label: str
 
 const terminal = (decision: ConfirmationDecision) => decision === "approve" ? "approved" : "denied";
 
-export function ToolsApproval({ generation = false, standalone = false }: { generation?: boolean; standalone?: boolean }) {
+export function ToolsApproval() {
   const [outcome, setOutcome] = useState<Outcome>("normal");
   const [receipt, setReceipt] = useState(initial);
   const active = useRef(initial);
@@ -82,24 +80,14 @@ export function ToolsApproval({ generation = false, standalone = false }: { gene
     apply({ ...current, phase: terminal(current.last) });
   }
 
-  const { label, tone, state } = approvalPresentation[receipt.phase];
+  const { label, state } = approvalPresentation[receipt.phase];
   return <div className="agent-fixture-stack">
-    {generation && <GenerationExample />}
     <SandboxControls>
       <GallerySelect label="审批回执条件" options={outcomes} value={outcome} onValueChange={reset} />
       <Button size="sm" variant="outline" disabled={outcome === "lost"} onClick={() => reset("lost")}>模拟回执丢失</Button>
       <Button size="sm" variant="outline" disabled={outcome === "failed"} onClick={() => reset("failed")}>模拟提交失败</Button>
       <Button size="sm" variant="ghost" onClick={() => reset("normal")}>重置审批</Button>
     </SandboxControls>
-    {!standalone && <>
-      <Message author="Agent">已汇总本单元的练习分布。请确认能否生成课堂练习草案。</Message>
-      <Trace title="查看处理过程" status={<AiStateChip tone="success">读取完成</AiStateChip>}>
-        <p>已按知识点读取两组练习。教师确认后可以生成练习草案。</p>
-      </Trace>
-      <Tool title="生成课堂练习草案" state={{ label, tone }}>
-        <CodeOutput canExport />
-      </Tool>
-    </>}
     <Confirmation title="批准生成练习草案" state={state} statusLabel={label} onDecision={decide}
       approveLabel={receipt.phase === "failed" ? (receipt.last === "approve" ? "重试批准" : "改为批准") : "批准"}
       denyLabel={receipt.phase === "failed" ? (receipt.last === "deny" ? "重试拒绝" : "改为拒绝") : "拒绝"}>
@@ -112,29 +100,4 @@ export function ToolsApproval({ generation = false, standalone = false }: { gene
         data-decision-count={receipt.committed}>已提交 {receipt.committed} 次决定，尝试 {receipt.attempts} 次。</p>
     </div>
   </div>;
-}
-
-type Run = "idle" | "running" | "not-listening" | "checking" | "paused" | "stopped";
-const runStatuses: Record<Run, string> = {
-  idle: "等待开始", running: "服务端正在生成", "not-listening": "本机已停收，服务端仍在生成",
-  checking: "已请求服务端停止，等待回查", paused: "已暂停观察，服务端状态待查", stopped: "服务端已停止",
-};
-
-function GenerationExample() {
-  const [run, setRun] = useState<Run>("idle");
-  const [checks, setChecks] = useState(0);
-  return <section className="agent-fixture-section grid gap-3" aria-label="生成控制">
-    <h2 className="text-block-title">生成课堂练习</h2>
-    <p role="status">{runStatuses[run]}{checks > 0 && ` · 已查进度 ${checks} 次`}</p>
-    <div className="agent-controls">
-      {(run === "idle" || run === "stopped") && <Button size="sm" variant="ai" onClick={() => { setChecks(0); setRun("running"); }}>开始生成</Button>}
-      {run === "running" && <Button size="sm" variant="outline" onClick={() => setRun("not-listening")}>仅本机停收</Button>}
-      {(run === "running" || run === "not-listening") && <Button size="sm" variant="outline" onClick={() => setRun("checking")}>停止服务端生成</Button>}
-      {run === "checking" && <Button size="sm" variant="outline" onClick={() => setRun("paused")}>暂停观察</Button>}
-      {run !== "idle" && <Button size="sm" variant="ghost" onClick={() => {
-        setChecks((count) => count + 1);
-        if (run === "checking" || run === "paused") setRun("stopped");
-      }}>查看生成进度</Button>}
-    </div>
-  </section>;
 }

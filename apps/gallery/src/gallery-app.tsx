@@ -10,7 +10,7 @@ import { GalleryLibrary } from "./gallery-library";
 import { GalleryLoading } from "./gallery-loading";
 import { GalleryOverview } from "./gallery-overview";
 import { GalleryDocumentationShell } from "./gallery-documentation-shell";
-import { GalleryPreview, GallerySurface, LegacyGalleryShell } from "./gallery-shell";
+import { GalleryPreview, GallerySurface } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import { SpecimenShell } from "./specimen-shell";
 import {
@@ -177,21 +177,15 @@ export function App() {
     case "library":
       content = <GalleryLibrary />;
       break;
-    case "components":
     case "audit":
       content = <Suspense fallback={<GalleryLoading />}>
-        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit={route.view === "audit"} />
+        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit />
       </Suspense>;
       break;
     default:
       content = <GalleryReview teacherOnly={route.view === "agent"} />;
   }
 
-  if (route.view === "components" || route.view === "agent" || route.view === "review") {
-    return <LegacyGalleryShell view={route.view} theme={theme} density={density} preferences={preferences}>
-      {content}
-    </LegacyGalleryShell>;
-  }
   return <GalleryDocumentationShell view={route.view} theme={theme} density={density} onThemeChange={changeTheme}>
     {content}
   </GalleryDocumentationShell>;

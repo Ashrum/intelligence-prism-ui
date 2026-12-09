@@ -6,7 +6,7 @@ import { agentEvidenceExample, catalogSourcePaths, componentGroups, exampleHref,
 import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
 import { specimenProfiles } from "../apps/gallery/src/specimen-profiles.ts";
 import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
-import { legacyPackEExamples, packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
+import { packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
 
 const ids = (query) => findGalleryExamples(query).flatMap(({ examples }) => examples.map(({ id }) => id));
 
@@ -55,7 +55,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 73);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 70);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
@@ -76,7 +76,6 @@ test("Gallery examples name real package exports and checked-in source paths", (
   assert.ok(!fixtureExamples.find(({ id }) => id === "grading").exports.includes("ProcessHost"));
   assert.deepEqual(fixtureExamples.map(({ id }) => id), [
     "list", "split", "form", "focus", "grading", "overlays", "states",
-    "ai-input-recovery", "ai-tool-approval", "ai-document-basket",
   ]);
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });
@@ -122,6 +121,35 @@ test("retired hashes show a missing page and active hashes still resolve", async
     assert.equal(route.entry.canonicalId, id, path);
     assert.equal(galleryEntries.includes(route.entry), false, path);
   }
+  for (const path of ["/?view=components", "/components?query=button", "/?view=components#foundations"]) {
+    const route = readGalleryRoute(new URL(path, "https://gallery.test"));
+    assert.deepEqual(route, { kind: "gallery", view: "audit" }, path);
+  }
+  for (const view of ["agent", "review"]) {
+    const route = readGalleryRoute(new URL(`/?view=${view}`, "https://gallery.test"));
+    assert.deepEqual(route, { kind: "gallery", view }, view);
+  }
+  for (const id of ["navigation-buttons", "editable", "file-upload"]) {
+    assert.deepEqual(readGalleryRoute(new URL(`/#${id}`, "https://gallery.test")), { kind: "missing", id });
+  }
+  for (const path of ["/?fixture=ai-input-recovery", "/?fixture=ai-paper-versions", "/?component=ai-code-block", "/?fixture=unknown"]) {
+    const route = readGalleryRoute(new URL(path, "https://gallery.test"));
+    assert.equal(route.kind, "missing", path);
+  }
+  for (const entry of galleryEntries) {
+    const related = entry.example.related ?? [];
+    assert.equal(new Set(related.map(({ href }) => href)).size, related.length, `${entry.canonicalId}: duplicate related link`);
+    const references = [...related, ...(entry.example.practice ? [entry.example.practice] : [])];
+    for (const reference of references) {
+      if (!reference.href || /^(?:https?:|mailto:)/.test(reference.href)) continue;
+      const url = new URL(reference.href, "https://gallery.test/");
+      const route = readGalleryRoute(url);
+      assert.notEqual(route.kind, "missing", `${entry.canonicalId}: ${reference.href}`);
+      if (url.searchParams.has("fixture") || url.searchParams.has("component")) {
+        assert.ok(route.kind !== "gallery" || route.view !== "audit", `${entry.canonicalId}: ${reference.href}`);
+      }
+    }
+  }
   const topBarDetail = readGalleryRoute(new URL("/?view=specimen#top-bar", "https://gallery.test"));
   assert.equal(topBarDetail.kind, "gallery");
   assert.equal(topBarDetail.view, "specimen");
@@ -136,15 +164,8 @@ test("retired hashes show a missing page and active hashes still resolve", async
 
 test("teachers can look up each action and open its independent fixture", () => {
   const searchTargets = {
-    "新建 切换": "ai-conversation-directory",
     "另起话题 只补登记": "ai-teaching-input",
-    "按需语法高亮": "ai-streamed-answer",
-    "站外链接 草稿": "ai-external-link",
-    "停止服务端 查询原回执": "ai-generation-approval",
-    "原消息附件 翻页": "ai-original-attachment",
     "只选一题": "ai-question-basket",
-    "编排 仅重试关联": "ai-paper-versions",
-    "返回上一层 键盘调宽": "ai-work-surface",
   };
   assert.deepEqual(teacherActionExamples.map(({ id }) => id).sort(), Object.values(searchTargets).sort());
   for (const [query, target] of Object.entries(searchTargets)) {
@@ -160,16 +181,13 @@ test("teachers can look up each action and open its independent fixture", () => 
 
 test("each public Pack E component has an independent deep link and pinned selection evidence", () => {
   const focusedApis = {
-    "ai-attachment": "Attachment",
     "ai-composer": "Composer",
     "ai-message-scroller": "MessageScroller",
     "ai-message": "Message",
     "ai-trace": "Trace",
     "ai-tool": "Tool",
     "ai-confirmation": "Confirmation",
-    "ai-state-chip": "AiStateChip",
     "ai-inline-citation": "InlineCitation",
-    "ai-code-block": "CodeBlock",
     "split-review-pane": "SplitReviewPane",
   };
   assert.deepEqual(packEComponentExamples.map(({ id }) => id).sort(), Object.keys(focusedApis).sort());
@@ -179,7 +197,7 @@ test("each public Pack E component has an independent deep link and pinned selec
     assert.equal(exampleHref(component), `?component=${component.id}`);
     assert.ok(findGalleryExamples(api).some(({ examples }) => examples.includes(component)));
   }
-  for (const example of [...legacyPackEExamples, ...teacherActionExamples, ...packEComponentExamples]) {
+  for (const example of [...teacherActionExamples, ...packEComponentExamples]) {
     assert.match(example.fidelity, /合成.*准入/);
     assert.ok(example.recipes?.length);
     assert.ok(example.related.length);
@@ -189,20 +207,10 @@ test("each public Pack E component has an independent deep link and pinned selec
   assert.match(releaseReferences[0].label, /正式制品.*0\.6\.1/);
   assert.match(releaseReferences[1].label, /正式锁.*0\.6\.1.*主干快照.*941471ea/);
   assert.match(releaseReferences[2].label, /业务准入.*签收/);
-  const teacherAnswer = teacherActionExamples.find(({ id }) => id === "ai-streamed-answer");
-  assert.equal(teacherAnswer.practice.href, "?component=ai-message-scroller");
-  for (const [query, id] of [["长对话 返回最新消息", "ai-message-scroller"], ["同名附件 版本", "ai-original-attachment"]]) {
+  for (const [query, id] of [["长对话 返回最新消息", "ai-message-scroller"]]) {
     assert.ok(findGalleryExamples(query).flatMap(({ examples }) => examples).some((item) => item.id === id), query);
   }
-  const input = legacyPackEExamples.find(({ id }) => id === "ai-input-recovery");
-  assert.match(input.extension, /onCommand/);
-  assert.ok(input.drivers.some(({ label }) => label.includes("TanStack Query")));
-  const approval = legacyPackEExamples.find(({ id }) => id === "ai-tool-approval");
-  assert.match(approval.extension, /onCopy/);
-  assert.ok(["Trace", "CodeBlock"].every((api) => approval.aiExports.includes(api)));
-  const document = legacyPackEExamples.find(({ id }) => id === "ai-document-basket");
-  assert.ok(["DrawerChannelHost", "DrawerChannelProvider", "Field", "Input", "Button", "PortalScope", "ToggleGroup"]
-    .every((api) => document.exports.includes(api)));
+
 });
 
 test("existing Gallery lookup includes upstream references and fixtures", () => {
@@ -218,17 +226,17 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
   assert.ok(ids("保存后离开").includes("form"));
   assert.ok(ids("工作台场景 焦点").includes("split"));
   assert.ok(ids("ｔａｎｓｔａｃｋ virtual").includes("virtual-list"));
-  assert.deepEqual(ids("Dice UI"), ["tags-input", "editable", "file-upload"]);
+  assert.deepEqual(ids("Dice UI"), ["tags-input"]);
   assert.ok(ids("加载 只重试失败项").includes("loading-states"));
   assert.ok(ids("图表 刷新 零值").includes("data-textures"));
   assert.deepEqual(ids("xq89--no-match"), []);
 });
 
 test("Gallery search keeps shown variant and size values associated with their public controls", () => {
-  assert.ok(ids("Button ghost").includes("navigation-buttons"));
+  assert.ok(ids("Button ghost").includes("button"));
   assert.deepEqual(ids("Button icon-xs"), ["button", "controls"]);
   assert.deepEqual(ids("Ｂｕｔｔｏｎ OUTLINE icon-xs"), ["controls"]);
-  assert.deepEqual(ids("Badge ai-suggested"), ["status-labels", "ai-state-chip"]);
+  assert.deepEqual(ids("Badge ai-suggested"), ["status-labels"]);
   assert.deepEqual(ids("Badge default lg"), ["status-labels"]);
   assert.deepEqual(ids("Combobox subtle"), ["searchable-picker"]);
   assert.deepEqual(ids("Tabs underline"), ["tabs", "list"]);
