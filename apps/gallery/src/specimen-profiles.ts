@@ -340,14 +340,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "ProgressIndicator", "ProgressLabel", "ProgressTrack", "ProgressValue", "Toggle",
     ],
   },
-  "data": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Button", "DataTable", "FilterBar", "FilterBarActions", "FilterBarBody", "FilterBarChips", "FilterBarHeader",
-      "FilterChipOptions", "FilterChipShell", "Pagination", "PaginationContent", "PaginationItem", "PaginationLink",
-      "PaginationNext", "PaginationPrevious", "ToggleGroup", "ToggleGroupItem",
-    ],
-  },
   "classroom-question": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [

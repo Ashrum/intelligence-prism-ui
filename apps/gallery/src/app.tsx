@@ -8,16 +8,6 @@ import {
   ContextMenuSubPopup,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
-  DataTable,
-  FilterBar,
-  FilterBarActions,
-  FilterBarBody,
-  FilterBarChips,
-  FilterBarHeader,
-  FilterChipOptions,
-  FilterChipShell,
-  useDataTable,
-  type ColumnDef,
   Dialog,
   DialogClose,
   DialogDescription,
@@ -30,12 +20,6 @@ import {
   Field,
   FieldLabel,
   Input,
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
   Popover,
   PopoverClose,
   PopoverDescription,
@@ -59,8 +43,6 @@ import {
   SheetTrigger,
   ToastPrimitive,
   ToastProvider,
-  ToggleGroup,
-  ToggleGroupItem,
 } from "@ole/ui";
 import { ArrowUpRight, Check, Layers, PanelRightOpen } from "lucide-react";
 import { DemoSection } from "./demo-section";
@@ -115,13 +97,6 @@ const subjects = [
   { value: "science", label: "Science" },
   { value: "language", label: "Language arts" },
 ];
-const assignmentRows = [
-  { id: "linear-equations", title: "Linear equations", subject: "Mathematics", status: "Ready", submitted: 28, reviewed: 28, due: "Nov 24", reviewer: "R. Chen" },
-  { id: "states-of-matter", title: "States of matter", subject: "Science", status: "In review", submitted: 31, reviewed: 19, due: "Nov 25", reviewer: "M. Lin" },
-  { id: "reading-inference", title: "Reading inference", subject: "Language arts", status: "Draft", submitted: 0, reviewed: 0, due: "Nov 27", reviewer: "S. Wu" },
-  { id: "fractions", title: "Equivalent fractions", subject: "Mathematics", status: "Ready", submitted: 24, reviewed: 24, due: "Nov 28", reviewer: "R. Chen" },
-];
-
 function SubjectSelect({ label }: { label: string }) {
   return (
     <Select items={subjects} defaultValue="math">
@@ -295,109 +270,6 @@ function OverlaysContent() {
   );
 }
 
-const assignmentColumns: ColumnDef<(typeof assignmentRows)[number]>[] = [
-  { accessorKey: "title", header: "Assignment" },
-  { accessorKey: "subject", header: "Subject" },
-  { accessorKey: "status", header: "Status" },
-  { accessorKey: "submitted", header: "Submissions" },
-  { accessorKey: "reviewed", header: "Reviewed" },
-  { accessorKey: "due", header: "Due date" },
-  { accessorKey: "reviewer", header: "Reviewer" },
-];
-const assignmentStatuses = ["Ready", "In review", "Draft", "Archived"].map((status) => ({
-  id: status, label: status, count: assignmentRows.filter((row) => row.status === status).length,
-}));
-
-function DataDisplay() {
-  return <DemoSection id="data" title="Data display"><DataDisplayContent /></DemoSection>;
-}
-
-function DataDisplayContent() {
-  const filterOptionsId = useId();
-  const [expanded, setExpanded] = useState(false);
-  const [status, setStatus] = useState("Ready");
-  const [page, setPage] = useState(1);
-  const expandButton = useRef<HTMLButtonElement>(null);
-  const rows = status ? assignmentRows.filter((row) => row.status === status) : assignmentRows;
-  const pageSize = 2;
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const table = useDataTable({ data: rows.slice((page - 1) * pageSize, page * pageSize), columns: assignmentColumns, getRowId: (row) => row.id });
-  const numericColumn = (id: string) => id === "submitted" || id === "reviewed";
-  const pageArrow = <Button variant="ghost" className="aria-disabled:text-disabled-foreground aria-disabled:hover:bg-transparent" />;
-
-  function filterBy(next: string) {
-    setStatus(next);
-    setPage(1);
-  }
-
-  return (
-    <>
-      <FilterBar aria-label="Assignment filters">
-        <FilterBarHeader expanded={expanded} className="max-sm:flex-col max-sm:items-start max-sm:py-2">
-          <span className="text-ui-action">Filters</span>
-          {status && (
-            <FilterBarChips aria-label="Applied assignment filters" className="max-sm:w-full max-sm:flex-wrap max-sm:overflow-x-visible">
-              <FilterChipShell label="Status" removeLabel={`Remove status filter: ${status}`} onRemove={() => {
-                filterBy("");
-                expandButton.current?.focus();
-              }}>
-                <FilterChipOptions options={assignmentStatuses} value={status} valueLabel={status}
-                  triggerLabel={`Change status filter: ${status}`} optionsLabel="Status options" onValueChange={filterBy} />
-              </FilterChipShell>
-            </FilterBarChips>
-          )}
-          <FilterBarActions className="max-sm:max-w-full max-sm:flex-wrap"
-            reset={{ children: "Reset", disabled: !status, onClick: () => filterBy("") }}
-            toggle={{
-              ref: expandButton, "aria-expanded": expanded, "aria-controls": filterOptionsId,
-              children: expanded ? "Collapse filters" : "Expand filters", onClick: () => setExpanded(!expanded),
-            }}
-          />
-        </FilterBarHeader>
-        <FilterBarBody id={filterOptionsId} expanded={expanded}>
-          <ToggleGroup size="sm" aria-label="Assignment status" className="max-w-full flex-wrap p-2"
-            value={status ? [status] : []} onValueChange={([next]) => filterBy(next ?? "")}>
-            {assignmentStatuses.map((option) => (
-              <ToggleGroupItem key={option.id} value={option.id} disabled={option.count === 0}>
-                {status === option.id && <Check aria-hidden="true" />}
-                {option.label} <span className="tabular-nums">{option.count}</span>
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </FilterBarBody>
-      </FilterBar>
-      <p className="text-ui-hint text-muted-foreground">Scroll the assignment table to see due dates and reviewers.</p>
-      <DataTable table={table} aria-label="Example assignment statuses" tableClassName="min-w-[84rem]"
-        getHeaderClassName={({ column }) => numericColumn(column.id) ? "text-right" : undefined}
-        getCellClassName={({ column }) => numericColumn(column.id) ? "text-right" : column.id === "title" ? "font-medium" : undefined} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-ui-hint text-muted-foreground tabular-nums" role="status">
-          {rows.length} {rows.length === 1 ? "assignment" : "assignments"}. Page {page} of {pageCount}.
-        </p>
-        <Pagination aria-label="Assignment pages" className="mx-0 w-auto">
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious render={pageArrow} aria-disabled={page === 1} onClick={() => setPage(Math.max(1, page - 1))} />
-            </PaginationItem>
-            {Array.from({ length: pageCount }, (_, index) => (
-              <PaginationItem key={index}>
-                <PaginationLink render={<Button size="icon" variant={page === index + 1 ? "outline" : "ghost"} />}
-                  className={page === index + 1 ? "border-info-border bg-info text-info-foreground hover:bg-accent hover:text-accent-foreground" : undefined}
-                  aria-label={`Page ${index + 1}`} isActive={page === index + 1} onClick={() => setPage(index + 1)}>
-                  {index + 1}
-                </PaginationLink>
-              </PaginationItem>
-            ))}
-            <PaginationItem>
-              <PaginationNext render={pageArrow} aria-disabled={page === pageCount} onClick={() => setPage(Math.min(pageCount, page + 1))} />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
-      </div>
-    </>
-  );
-}
-
 const ClassroomQuestionSpecimen = lazy(() => import("./classroom-question-specimen"));
 const TeacherScanSpecimen = lazy(() => import("./teacher-scan-specimen"));
 const TeacherMonitorSpecimen = lazy(() => import("./teacher-monitor-specimen"));
@@ -468,7 +340,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "agent-loading": () => <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>,
   "page-states": () => <PageStatesDemo />,
   indicators: () => <ProgressAndBadges />,
-  data: () => <DataDisplay />,
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
   "ai-stage-artifact-shell": () => <ShowcaseFrame id="ai-stage-artifact-shell" title="制品工作面" resettable><StageArtifactSpecimen /></ShowcaseFrame>,
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,

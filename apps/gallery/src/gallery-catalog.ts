@@ -581,11 +581,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Toggle", { variant: ["default"], size: ["default"] }),
         controlOptions("Button", { variant: ["outline"], size: ["default"] }),
       ] },
-    { id: "data", label: "表格与筛选", sample: demo("app"), exports: ["DataTable", "useDataTable", "FilterBar", "FilterChipShell", "FilterChipOptions", "ToggleGroup", "Pagination"],
-      action: "筛选、改值、清除条件和翻页", states: "零计数、无结果、横向滚动、当前页",
-      implementation: [shared("data-table"), shared("particles/filter-bar"), "packages/ui/src/particles/SOURCE.md"],
-      recipes: [...coss("table#data-table-with-tanstack", "pagination"), { label: "COSS Cal.com 筛选示例", href: "https://github.com/cosscom/ui/tree/11f4620946e5fb0e2c12a815388ccdf5b3120dd0/apps/examples/calcom/components/app" }],
-      drivers: [reactTable], extension: "DataTable 组合 COSS Table 和 TanStack 行模型。FilterBar 来自 COSS 应用示例，含 OLE 受控筛选和计数。" },
+
 
 
 
