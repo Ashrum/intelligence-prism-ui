@@ -2,6 +2,7 @@ import { Badge, Checkbox, Label, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import {
   ChartShell,
   PrismScatterChart,
+  PrismCorrelationScatter,
   defaultScatterQuadrants,
   knowledgeQuadrants,
   type ChartShellStatus,
@@ -44,6 +45,7 @@ export default function ChartScatterSpecimen({ state = "knowledge" }: { state?: 
   const [showLabels, setShowLabels] = useState(true);
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string>("k1");
+  const [correlationSelected, setCorrelationSelected] = useState<string>();
 
   useEffect(() => {
     if (state === "knowledge" || state === "student") {
@@ -183,6 +185,16 @@ export default function ChartScatterSpecimen({ state = "knowledge" }: { state?: 
           </div>
         </div>
       </ChartShell>
+      <section data-correlation-scatter-specimen className="mt-6 grid gap-3" aria-label="相关性散点图样例">
+        <h2 className="text-section-title">相关性散点与离群点</h2>
+        <PrismCorrelationScatter ariaLabel="成对数据散点图" xLabel="读数 x" yLabel="读数 y" xDomain={[0, 7]} yDomain={[0, 12]}
+          groups={[{ id: "sample", label: "样例点" }, { id: "outlier", label: "离群点", symbol: "diamond" }]}
+          points={[{ id: "a", label: "点 A", x: 1, y: 2, group: "sample" },
+            { id: "b", label: "点 B", x: 1.2, y: 2.2, group: "sample" },
+            { id: "f", label: "离群点 F", x: 6, y: 0, group: "outlier" }]}
+          selectedId={correlationSelected} onSelectPoint={point => setCorrelationSelected(point.id)} />
+        <p role="status" className="text-ui-meta">{correlationSelected ? `已选择 ${correlationSelected}` : "选择点查看原始坐标"}</p>
+      </section>
     </div>
   );
 }

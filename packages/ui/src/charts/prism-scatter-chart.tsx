@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../cn.js";
 import { NumericText } from "../typography.js";
 import { chartNumericStyle, niceTicks } from "./chart-tokens.js";
+import { spreadScatterHits } from "./scatter-hit-layout.js";
 
 export type ScatterQuadrantKey = "priority" | "consolidate" | "stable" | "lead" | "steady" | "fast" | "support";
 export type ScatterLabelPlacement = "right" | "left" | "top" | "bottom" | "top-left" | "bottom-right" | "bottom-left";
@@ -104,7 +105,9 @@ export function PrismScatterChart({
   className,
 }: PrismScatterChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(720);
+  const [containerWidth, setContainerWidth] = useState(720);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const touchPress = useRef<{ pointerId: number; id: string | null } | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -112,7 +115,7 @@ export function PrismScatterChart({
     if (!node) return;
     const measure = () => {
       const next = Math.max(300, Math.round(node.getBoundingClientRect().width));
-      setWidth((prev) => (prev === next ? prev : next));
+      setContainerWidth((prev) => (prev === next ? prev : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -124,6 +127,9 @@ export function PrismScatterChart({
     () => points.filter((p) => !hiddenQuadrants?.has(p.quadrant)),
     [points, hiddenQuadrants],
   );
+
+  // A wider scrollable canvas guarantees a separate 24px target for every point.
+  const width = Math.max(containerWidth, visiblePoints.length * 24 + 24);
 
   const quadrantColor = useMemo(
     () => Object.fromEntries(quadrants.map((q) => [q.key, q.color])) as Record<string, string>,
@@ -161,6 +167,18 @@ export function PrismScatterChart({
   const splitX = xFor(xSplit);
   const splitY = yFor(ySplit);
   const hoveredPoint = visiblePoints.find((p) => p.id === hoveredId) ?? null;
+  const hits = spreadScatterHits(visiblePoints.map((point) => ({ id: point.id, x: xFor(point.x), y: yFor(point.y) })), width);
+  const hitById = new Map(hits.map((hit) => [hit.id, hit]));
+  const hitFromTarget = (target: EventTarget | null) => target instanceof Element
+    ? target.closest<SVGGElement>("[data-scatter-point]")?.dataset.scatterPoint ?? null : null;
+  const nearest = (svg: SVGSVGElement, clientX: number, clientY: number) => {
+    const box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) return null;
+    const x = (clientX - box.left) * width / box.width, y = (clientY - box.top) * height / box.height;
+    const candidates = hits.map((hit) => ({ id: hit.id, distance: Math.hypot(hit.x - x, hit.y - y) }))
+      .filter((hit) => hit.distance <= 12).sort((a, b) => a.distance - b.distance || a.id.localeCompare(b.id));
+    return candidates[0]?.id ?? null;
+  };
 
   return (
     <div
@@ -171,9 +189,23 @@ export function PrismScatterChart({
       aria-label={ariaLabel}
       onMouseLeave={() => setHoveredId(null)}
       className={cn("relative w-full min-w-0 select-none", className)}
-      style={{ height }}
+      style={{ minHeight: height }}
     >
-      <svg style={chartNumericStyle} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
+      <div className="overflow-x-auto"><div className="relative" style={{ width }}>
+      <svg style={chartNumericStyle} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible"
+        onPointerDown={(event) => {
+          if (event.isPrimary && event.pointerType === "touch") touchPress.current = {
+            pointerId: event.pointerId, id: nearest(event.currentTarget, event.clientX, event.clientY) ?? hitFromTarget(event.target),
+          };
+        }}
+        onPointerCancel={(event) => { if (touchPress.current?.pointerId === event.pointerId) touchPress.current = null; }}
+        onClick={(event) => {
+          const touch = event.detail > 0 ? touchPress.current : null;
+          touchPress.current = null;
+          const id = touch ? touch.id : nearest(event.currentTarget, event.clientX, event.clientY) ?? hitFromTarget(event.target);
+          const point = visiblePoints.find((candidate) => candidate.id === id);
+          if (point) onSelectPoint?.(point);
+        }}>
         <rect
           x={padLeft}
           y={padTop}
@@ -315,14 +347,14 @@ export function PrismScatterChart({
           return (
             <g
               key={pt.id}
+              data-scatter-point={pt.id}
               tabIndex={0}
               role="button"
               aria-pressed={isSelected}
               aria-label={`${pt.label}：${xLabel} ${pt.x}${xUnit}，${yLabel} ${pt.y}${yUnit}（${quadrantLabel[pt.quadrant] ?? pt.quadrant}）`}
               onMouseEnter={() => setHoveredId(pt.id)}
-              onFocus={() => setHoveredId(pt.id)}
-              onBlur={() => setHoveredId(null)}
-              onClick={() => onSelectPoint?.(pt)}
+              onFocus={() => { setHoveredId(pt.id); setFocusedId(pt.id); }}
+              onBlur={() => { setHoveredId(null); setFocusedId(null); }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -331,6 +363,10 @@ export function PrismScatterChart({
               }}
               className="cursor-pointer focus:outline-none"
             >
+              <rect data-scatter-hit-rect="" x={(hitById.get(pt.id)?.hitX ?? cx) - 12} y={cy - 12}
+                width={24} height={24} fill="transparent" pointerEvents="fill" />
+              {focusedId === pt.id && <circle cx={cx} cy={cy} r={r + 5} fill="none" stroke="var(--ole-text-primary)"
+                strokeWidth={2} strokeDasharray="2 2" pointerEvents="none" />}
               {isHovered && !isSelected && <circle cx={cx} cy={cy} r={r + 4} fill={color} fillOpacity={0.18} />}
               <circle
                 cx={cx}
@@ -340,6 +376,8 @@ export function PrismScatterChart({
                 stroke={isSelected ? "var(--ole-text-primary)" : "var(--ole-text-secondary)"}
                 strokeOpacity={isSelected ? 1 : 0.45}
                 strokeWidth={isSelected ? 2.25 : 1}
+                data-scatter-mark=""
+                pointerEvents="none"
                 className="transition-all duration-150"
               />
               {shouldRenderLabel && (
@@ -380,6 +418,7 @@ export function PrismScatterChart({
           </p>
         </div>
       )}
+      </div></div>
     </div>
   );
 }
