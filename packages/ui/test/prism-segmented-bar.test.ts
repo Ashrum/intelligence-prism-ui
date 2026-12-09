@@ -40,5 +40,9 @@ test("large finite segments do not overflow when converted to percentages", () =
 test("unrepresentable aggregate is reported unavailable, never as an empty dataset", () => {
   const html = renderToStaticMarkup(createElement(PrismSegmentedBar, { label: "大数", segments: [{ id: "a", label: "A", value: 1e308 }, { id: "b", label: "B", value: 1e308 }] }));
   assert.match(html, /总量超出可表示范围，无法绘制/);
-  assert.doesNotMatch(html, /无数据|NaN|Infinity/);
+  assert.match(html, /占比不可计算/);
+  assert.doesNotMatch(html, /无数据|NaN|Infinity|0\.0%/);
+  assert.doesNotThrow(() => renderToStaticMarkup(createElement(PrismSegmentedBar, { label: "大数",
+    segments: [{ id: "a", label: "A", value: 1e308 }, { id: "b", label: "B", value: 1e308 }], total: 1e308,
+    shareFormatter: () => { throw new Error("must not format overflow"); } })));
 });

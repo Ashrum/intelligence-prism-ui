@@ -56,6 +56,7 @@ export function PrismSegmentedBar({ label, segments, total, unit = "", legend = 
   const effectiveTotal = overflow ? 0 : total !== undefined && !invalidTotal ? total : sum;
   const remainder = Math.max(0, effectiveTotal - sum);
   const percent = (value: number, segment?: PrismSegment) => {
+    if (overflow) return { text: "占比不可计算" };
     const custom = shareFormatter?.(value, effectiveTotal, segment);
     if (custom) return custom;
     const ratio = effectiveTotal > 0 ? value / effectiveTotal : 0;
@@ -70,7 +71,7 @@ export function PrismSegmentedBar({ label, segments, total, unit = "", legend = 
   });
   const remainderShare = percent(remainder);
   const description = [label, ...rows.map((r) => r.accessible), ...(remainder > 0 ? [`余量 ${remainderShare.ariaText ?? remainderShare.text}`] : []),
-    ...(overflow ? ["总量超出可表示范围，无法绘制"] : effectiveTotal === 0 ? ["无数据"] : []), ...(invalid ? [`${invalid} 项数值无效，未绘制`] : []), ...(invalidTotal ? ["总量无效，按有效分段之和显示"] : [])].join("；");
+    ...(overflow ? ["总量超出可表示范围，无法绘制"] : effectiveTotal === 0 ? ["无数据"] : []), ...(invalid ? [`${invalid} 项数值无效，未绘制`] : []), ...(invalidTotal && !overflow ? ["总量无效，按有效分段之和显示"] : [])].join("；");
 
   const visible = overflow ? [] : rows.filter((row) => row.segment.value > 0);
   const coveredWidth = effectiveTotal ? Math.min(trackWidth, (sum / effectiveTotal) * trackWidth) : 0;
