@@ -20,7 +20,6 @@ const choices = {
     ["标识模型建议、规则通过和人工核验", 'Badge variant="ai-suggested" / "rule-verified" / "human-verified"'],
     ["教师接管并改判", 'Button variant="magenta"'],
   ],
-  overlays: [["打开复核设置，按内容选择弹窗宽度", 'WorkbenchDialog size="sm" / "md" / "lg"']],
 
 } as const;
 

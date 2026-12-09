@@ -4,10 +4,10 @@ import {
   AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldError, FieldLabel,
   FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
-  Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Tabs, TabsList, TabsTab, Textarea, ToastPrimitive, ToastProvider, ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, WorkbenchDialog,
+  PortalScope, PrismRulerShell, ProcessHost,
+  Tabs, TabsList, TabsTab, Textarea, ToggleGroup, ToggleGroupItem, ToggleGroupSeparator,
   useBasketDrawer, useDrawerChannel, useLeaveGuard,
-  type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
+  type AppShellProps, type DrawerChannelView, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
 import { GallerySelect } from "./gallery-select";
 import { componentDirectorySearchId } from "./gallery-index";
@@ -15,7 +15,7 @@ import { galleryHref, galleryLocationChange, layoutFixtureHref, layoutFixtureLab
 import { FixtureSelection } from "./fixture-selection";
 import { FixtureDrawerViewport } from "./fixture-viewport";
 import { EmbeddedPresets } from "./gallery-presets";
-import { GallerySandbox, SandboxControls, useFixtureDelay, useSessionStorageEnabled } from "./gallery-sandbox";
+import { GallerySandbox, SandboxControls, useSessionStorageEnabled } from "./gallery-sandbox";
 import { SubmissionForm, SubmissionTitleField, useTitleSubmission } from "./inline-submission-demo";
 import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
 import "./embedded-fixtures.css";
@@ -896,169 +896,10 @@ function FormFixture({ onFixtureChange, embedded, routeLink }: {
   );
 }
 
-function OverlaysFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: FixtureSandbox }) {
-  const channel = useDrawerChannel();
-  const guard = useLeaveGuard();
-  const delay = useFixtureDelay();
-  const helpId = useId();
-  const [toast] = useState(ToastPrimitive.createToastManager);
-  const [dialog, setDialog] = useState(false);
-  const [dialogSize, setDialogSize] = useState<"sm" | "md" | "lg">("md");
-  const [drafts, setDrafts] = useState({ score: "", note: "" });
-  const [failSave, setFailSave] = useState(false);
-  const [status, setStatus] = useState("");
-  const live = useRef(drafts);
-  const fail = useRef(failSave);
-  const fields = { score: useRef<HTMLInputElement>(null), note: useRef<HTMLInputElement>(null) };
-  const dialogFocus = useRef<HTMLInputElement>(null);
-  const leaveFocus = useRef<HTMLInputElement>(null);
-  const sequence = useRef(0);
-  const navigation = drawer("nav", "导航", "navigation");
-  const selection = drawer("selection", "对象选择", "selection");
-  const auxiliary = drawer("aux", "辅助内容", "auxiliary");
-  const detail = drawer("detail", "对象详情", "business");
-  const active = channel.state.views.at(-1)?.id;
-  const inlineStatuses = active === navigation.id ? ["blocked", "failed"] as const : [];
-
-  function update(key: keyof typeof drafts, value: string) {
-    live.current = { ...live.current, [key]: value };
-    setDrafts(live.current);
-  }
-  function hostLabel(id: string) {
-    return id === "score" ? "评分草稿" : "批注草稿";
-  }
-  function editHost(key: keyof typeof drafts): LeaveGuardHost {
-    return {
-      id: key, objectId: "answer-01", dirty: live.current[key] !== "",
-      discard: () => update(key, ""),
-      async save() {
-        await delay(800);
-        if (fail.current) throw new Error("暂时无法保存。请重试。");
-        update(key, "");
-      },
-      returnToEdit() {
-        const root = channel.state.views[0];
-        if (root) channel.invalidateView(root.id, () => fields[key].current);
-        else leaveFocus.current = fields[key].current;
-      },
-    };
-  }
-  function requestLeave(target: string, hosts: readonly (keyof typeof drafts)[] = ["score", "note"]) {
-    const id = `fixture-leave:${++sequence.current}`;
-    guard.request({
-      id, target,
-      read: () => ({ intentId: id, target, valid: true, hosts: hosts.map(editHost) }),
-      navigate: () => {
-        if (channel.state.views[0]) channel.invalidateView(channel.state.views[0].id);
-        setStatus(`已前往 ${target}`);
-      },
-    });
-  }
-  function retry(hostId: string) {
-    if (hostId !== "score" && hostId !== "note") return;
-    fail.current = false;
-    setFailSave(false);
-    requestLeave("资源入口", [hostId]);
-  }
-  function notify() {
-    toast.add({ title: "已收到通知", description: "可以继续当前操作。" });
-  }
-  const leaveDialog = <LeaveConfirmDialog hostLabel={hostLabel} inlineStatuses={inlineStatuses} onRetry={retry}
-    finalFocus={() => {
-      const target = leaveFocus.current;
-      leaveFocus.current = null;
-      return target ?? true;
-    }} />;
-  const drawerHost = (
-    <DrawerChannelHost closeLabel="关闭" backLabel="返回" overlay={active ? leaveDialog : undefined}
-      renderView={(view) => {
-        if (view.id === navigation.id) return (
-          <div className="space-y-4 p-4">
-            <div className="flex flex-wrap gap-2">
-              <Action onClick={() => channel.pushChild(navigation.id, selection)}>对象选择</Action>
-              <Action onClick={() => requestLeave("资源入口")}>前往资源入口</Action>
-            </div>
-            <LeaveConfirmDialog presentation="inline" inlineStatuses={inlineStatuses} hostLabel={hostLabel} onRetry={retry} />
-          </div>
-        );
-        if (view.id === auxiliary.id) return (
-          <div className="space-y-4 p-4">
-            <p>答案 01</p>
-            <Action onClick={() => channel.pushChild(auxiliary.id, detail)}>打开详情</Action>
-          </div>
-        );
-        return (
-          <div className="space-y-4 p-4">
-            <p>{view.title} · 答案 01</p>
-            <div className="flex flex-wrap gap-2">
-              <Popover>
-                <PopoverTrigger aria-describedby={helpId} render={<Button size="sm" variant="outline" />}>轻浮层</PopoverTrigger>
-                <span id={helpId} className="sr-only">按 ESC 返回详情操作。</span>
-                <PopoverPopup initialFocus={false} finalFocus={false}>
-                  <p>按 ESC 返回详情操作。</p>
-                </PopoverPopup>
-              </Popover>
-              <Select items={[{ value: "a", label: "答案 01" }, { value: "b", label: "答案 02" }]} defaultValue="a">
-                <SelectTrigger aria-label="选择答案"><SelectValue /></SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="a">答案 01</SelectItem><SelectItem value="b">答案 02</SelectItem>
-                </SelectPopup>
-              </Select>
-              <Action onClick={notify}>触发通知</Action>
-            </div>
-          </div>
-        );
-      }} />
-  );
-  return (
-    <FixtureShell switcher={switcher} sandbox={sandbox} overlays={
-      <ToastProvider toastManager={toast}>
-        {drawerHost}
-        {!active && leaveDialog}
-        <WorkbenchDialog size={dialogSize} title="复核设置与已登记的长标题详情" description="填写备注或返回当前页面。"
-          open={dialog} onOpenChange={setDialog} initialFocus={dialogFocus}
-          footer={<><Action onClick={notify}>触发通知</Action><Action primary onClick={() => setDialog(false)}>完成</Action></>}>
-          <Field className="my-2"><FieldLabel>备注</FieldLabel><Input ref={dialogFocus} /></Field>
-          <ul className="space-y-2">{Array.from({ length: 40 }, (_, index) => <li key={index}>复核设置 {index + 1}</li>)}</ul>
-        </WorkbenchDialog>
-      </ToastProvider>
-    }>
-      <LayoutList header={{ title: "浮层与离开守卫" }}>
-        <div className="grid gap-4 py-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Action onClick={() => channel.openRoot(navigation)}>打开导航 Drawer</Action>
-            <Action onClick={() => channel.openRoot(auxiliary)}>打开辅助 Drawer</Action>
-            <Action onClick={() => setDialog(true)}>打开 Dialog</Action>
-          </div>
-          <Field><FieldLabel>评分草稿</FieldLabel>
-            <Input ref={fields.score} className="max-w-sm" value={drafts.score} onChange={(event) => update("score", event.target.value)} />
-          </Field>
-          <Field><FieldLabel>批注草稿</FieldLabel>
-            <Input ref={fields.note} className="max-w-sm" value={drafts.note} onChange={(event) => update("note", event.target.value)} />
-          </Field>
-          <SandboxControls>
-            <GallerySelect label="Dialog 尺寸" options={{ sm: "SM", md: "MD", lg: "LG" }}
-              value={dialogSize} onValueChange={setDialogSize} />
-            <Field><FieldLabel>
-              <Checkbox checked={failSave} onCheckedChange={(checked) => { fail.current = checked; setFailSave(checked); }} />
-              模拟保存失败
-            </FieldLabel></Field>
-          </SandboxControls>
-          <div className="flex flex-wrap gap-2">
-            <Action onClick={() => update("score", "")}>处理评分草稿</Action>
-            <Action onClick={() => update("note", "")}>处理批注草稿</Action>
-            <Action onClick={() => requestLeave("资源入口")}>离开编辑</Action>
-          </div>
-          <output aria-live="polite">{status}</output>
-        </div>
-      </LayoutList>
-    </FixtureShell>
-  );
-}
 
 
 const components = {
-  list: ListFixture, split: SplitFixture, overlays: OverlaysFixture,
+  list: ListFixture, split: SplitFixture,
 };
 
 function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }: {
@@ -1088,7 +929,7 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
   const stage = useRef<HTMLDivElement>(null);
   const standaloneLink = embedded ? undefined : routeLink;
   const Component = fixture === "form" || fixture === "grading" ? null : components[fixture];
-  const stageMode = specimenProfiles[fixture === "overlays" ? "fixture-overlays" : fixture]?.stageMode ?? "auto";
+  const stageMode = specimenProfiles[fixture]?.stageMode ?? "auto";
 
   useLayoutEffect(() => setFixture(initialFixture), [initialFixture]);
 

@@ -29,7 +29,7 @@
 | Agent／ai-composer | 旧 component 参数显示缺失；旧 browse 与 specimen 别名改指同一个现行 `ai-teaching-input` 舞台。原 b-stage 别名和旧元数据已移除；旧独立 component 夹具与该舞台并非完全等价。 |
 | 布局／form | 现役控件样例仍链接评分规则表单；已恢复 `?fixture=form` 和夹具切换选项，保留表单校验、回执及离开保护，待能力迁移后再考虑退役。 |
 | 布局／focus | 旧隐藏浏览入口迁入现役 ruler 的原卷纸面预设，保留评分检查器、Agent 草稿和嵌套预览；旧全屏夹具分支与旧登记移除，原卷公共场景保留。旧 `?fixture=focus` 仍明确显示缺失。 |
-| 布局／overlays | 旧 fixture 参数显示缺失；现役切换器已移除该选项，与上方同名组件分开；共享实现待专项迁移。 |
+| 布局／overlays | 旧夹具无现役路由、编号或调用，已删除专属实现与目录登记；历史入口明确显示缺失。现役 home-overlays / scoped-overlays 及公共浮层能力保留，历史测试与证据仅按固定提交回放。 |
 | 布局／states | 旧 fixture 参数已映射到现役 page-states；六态与三个恢复动作均由现行舞台承载，旧布局实现与元数据已移除。 |
 
 `apps/gallery/test/file-upload-browser.mjs` 专测已退役的旧 `#file-upload` 画廊示例。已核验 Phase 2 独立复验候选 `4e2516aa964a6da545d0f0a7f727aaa980959c7c` 的 Git 对象内仍有该源码、测试、历史 harness 和锁表；历史回放须使用该提交及对应构建环境，不能用当前候选。此次未实跑历史全量回放。公共包的 FileUpload 组件不受影响。

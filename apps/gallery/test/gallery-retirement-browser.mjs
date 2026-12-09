@@ -68,7 +68,7 @@ test("the signed top-bar and teaching layout links still reach their intended ho
 test("retired fixture URLs show an explicit missing state", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
-    for (const [href, id] of [["?fixture=ai-input-recovery", "ai-input-recovery"], ["#paper-sortable", "paper-sortable"], ["#grading-timeline", "grading-timeline"], ["#reui-data-table", "reui-data-table"], ["#filter-list-bulk", "filter-list-bulk"], ["#data", "data"], ["#virtual-list", "virtual-list"], ["#indicators", "indicators"], ["#browse?sample=data-textures", "data-textures"]]) {
+    for (const [href, id] of [["?fixture=overlays", "overlays"], ["/preview/fixture-overlays", "fixture-overlays"], ["#fixture-overlays", "fixture-overlays"], ["#browse?sample=fixture-overlays", "fixture-overlays"], ["?fixture=ai-input-recovery", "ai-input-recovery"], ["#paper-sortable", "paper-sortable"], ["#grading-timeline", "grading-timeline"], ["#reui-data-table", "reui-data-table"], ["#filter-list-bulk", "filter-list-bulk"], ["#data", "data"], ["#virtual-list", "virtual-list"], ["#indicators", "indicators"], ["#browse?sample=data-textures", "data-textures"]]) {
       await page.goto(new URL(href, base).href);
       await page.getByRole("heading", { name: "找不到预览" }).waitFor();
       assert.ok((await page.locator("#gallery-main").innerText()).includes(id));
@@ -240,5 +240,20 @@ test("current ruler specimen exposes the migrated paper preset and standalone pr
       await page.getByRole("button", { name: "评分检查器" }).click();
       await page.getByRole("dialog").getByRole("textbox", { name: "当前答案评分" }).waitFor();
     }
+  } finally { await page.close(); }
+});
+
+
+test("current scoped overlays retain class selection and confirmation", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("?view=specimen&state=classes#scoped-overlays", base).href);
+    await page.getByRole("button", { name: "安排讲评" }).click();
+    const dialog = page.getByRole("dialog", { name: "安排讲评" });
+    await dialog.getByRole("button", { name: "选择班级" }).click();
+    await page.getByRole("checkbox", { name: "八年级 2 班" }).check();
+    await page.getByRole("button", { name: "应用班级" }).click();
+    await dialog.getByRole("button", { name: "确认安排" }).click();
+    await page.locator('[data-review-scope-summary]').getByText("八年级 1 班、八年级 2 班").waitFor();
   } finally { await page.close(); }
 });

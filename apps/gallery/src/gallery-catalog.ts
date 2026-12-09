@@ -614,11 +614,7 @@ export const fixtureExamples: GalleryExample[] = [
       "apps/gallery/src/rubric-review-specimen.css", demo("layout-fixtures")],
     hosts: [{ label: "工作台批阅 · 按评分点核分", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading/AiGradingReviewEditor.tsx" }],
     recipes: coss("accordion", "badge", "field"), extension: "草稿与回执按题保存在当前画布内，原卷和评分均为画廊示例。" },
-  { id: "overlays", label: "浮层组合", sample: demo("layout-fixtures"), exports: ["WorkbenchDialog", "DrawerChannelHost", "LeaveConfirmDialog", "Popover", "Select", "ToastProvider", "Button"],
-    action: "打开复核设置、在抽屉中切换、处理未保存的编辑", states: "SM／MD／LG、全屏、嵌套浮层、继续／放弃／保存、失败重试和回焦",
-    options: [controlOptions("WorkbenchDialog", { size: ["sm", "md", "lg"] })],
-    implementation: [shared("layout/overlays"), shared("layout/drawer-channel"), shared("coss/dialog"), shared("coss/alert-dialog")], recipes: coss("dialog", "alert-dialog", "drawer"),
-    extension: "公开弹层槽位提供材质和焦点。OLE 管理安全区、全屏、抽屉层级和离开意图。" },
+
 
 ];
 

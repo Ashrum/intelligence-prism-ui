@@ -427,14 +427,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "NumericText", "RubricPointItem", "RubricScoreSummary", "Textarea", "useLeaveGuard",
     ],
   },
-  "fixture-overlays": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AppShell", "Button", "Checkbox", "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutList",
-      "LeaveConfirmDialog", "Popover", "PopoverPopup", "PopoverTrigger", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "ToastProvider", "WorkbenchDialog",
-    ],
-  },
   "chart-kpi-strip": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: ["PrismSparkStat", "PrismSparkStatGrid"],
