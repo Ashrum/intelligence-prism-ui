@@ -147,6 +147,15 @@ export default function ChartDistributionSpecimen({ state = "histogram" }: { sta
           </ToggleGroup>
         }
       >
+        {view === "histogram" && <section aria-label="分数段目标线示例" className="space-y-2">
+          <h3 className="text-ui-action">分数段与目标线</h3>
+          <PrismBarChart categories={["0–30", "30–60", "60–90", "90–100"]}
+            series={[{ id: "people", label: "人数", values: [3, null, 0, 12] }]}
+            categoryReferences={[{ id: "pass", label: "及格线 60 分", position: 0.5, color: "var(--ole-accent-blue-ui)" },
+              { id: "excellent", label: "优秀线 90 分", position: 0.75, color: "var(--ole-accent-lime-ui)" }]}
+            yDomain={[0, 12]} valueLabelFormatter={(value) => value === 0 ? "" : String(value)} unit="人"
+            ariaLabel="分数段人数与目标线" />
+        </section>}
         <PrismBarChart
           categories={activeConfig.categories}
           series={activeConfig.series}
