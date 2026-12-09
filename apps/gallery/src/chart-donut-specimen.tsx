@@ -1,5 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { ChartShell, PrismDonutChart, type ChartShellStatus, type DonutSlice } from "@ole/ui/charts";
+import { ChartShell, PrismDonutChart, PrismSegmentedBar, type ChartShellStatus, type DonutSlice } from "@ole/ui/charts";
 import { useEffect, useState } from "react";
 
 type DonutMode = "misconception" | "question-type";
@@ -22,6 +22,7 @@ export default function ChartDonutSpecimen({ state = "misconception" }: { state?
   const initialMode: DonutMode = state === "question-type" ? "question-type" : "misconception";
   const [mode, setMode] = useState<DonutMode>(initialMode);
   const [layout, setLayout] = useState<"bar" | "donut">("bar");
+  const [selectedSegment, setSelectedSegment] = useState("");
 
   useEffect(() => {
     if (state === "misconception" || state === "question-type") setMode(state);
@@ -95,6 +96,12 @@ export default function ChartDonutSpecimen({ state = "misconception" }: { state?
           </div>
         }
       >
+        <section className="space-y-2" aria-label="紧凑分段条示例">
+          <h3 className="text-ui-action">紧凑分段条</h3>
+          <PrismSegmentedBar label="题目完成进度" segments={[{ id: "done", label: "已完成", value: 3, tone: "success" }, { id: "review", label: "待复核", value: .01, tone: "warning" }, { id: "pending", label: "待确认", value: .01, tone: "info" }]} total={6} unit="题" legend="none" onSelect={(segment) => setSelectedSegment(segment.label)} />
+          <PrismSegmentedBar label="常规分段进度" segments={[{ id: "normal", label: "常规完成", value: 3, tone: "success" }, { id: "normal-review", label: "常规复核", value: 1, tone: "warning" }]} total={6} unit="题" legend="none" onSelect={(segment) => setSelectedSegment(segment.label)} />
+          <output data-segment-demo-result="">{selectedSegment ? `已选择：${selectedSegment}` : "选择分段查看"}</output>
+        </section>
         <PrismDonutChart
           slices={slices}
           layout={layout}

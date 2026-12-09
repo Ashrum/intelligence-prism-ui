@@ -102,3 +102,11 @@ export {
   type BulletItem,
   type PrismBulletChartProps,
 } from "./prism-bullet-chart.js";
+
+export {
+  PrismSegmentedBar,
+  type PrismSegment,
+  type PrismSegmentTone,
+  type PrismSegmentShareFormatter,
+  type PrismSegmentedBarProps,
+} from "./prism-segmented-bar.js";
