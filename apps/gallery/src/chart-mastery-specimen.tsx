@@ -2,6 +2,7 @@ import { Badge, NumericText, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import {
   ChartShell,
   PrismMasteryHeatmap,
+  PrismValueMatrix,
   type ChartShellStatus,
   type HeatmapAxisItem,
   type HeatmapCell,
@@ -158,6 +159,15 @@ export default function ChartMasterySpecimen({ state = "mastery" }: { state?: st
           </div>
         </div>
       </ChartShell>
+      <section data-value-matrix-specimen className="mt-6 grid gap-3" aria-label="题型与难度的分值矩阵样例">
+        <h2 className="text-section-title">题型 × 难度分值</h2>
+        <p className="text-ui-meta text-muted-foreground">颜色只表示当前矩阵的相对分值；缺测与零分分别展示。</p>
+        <PrismValueMatrix ariaLabel="题型与难度分值矩阵" rowHeader="题型" unit=" 分"
+          rows={[{ id: "choice", label: "选择题" }, { id: "answer", label: "解答题" }]}
+          columns={[{ id: "basic", label: "基础" }, { id: "advance", label: "提升" }]}
+          cells={[{ rowId: "choice", colId: "basic", value: 0 }, { rowId: "choice", colId: "advance", value: null },
+            { rowId: "answer", colId: "basic", value: 2 }, { rowId: "answer", colId: "advance", value: 5 }]} />
+      </section>
     </div>
   );
 }

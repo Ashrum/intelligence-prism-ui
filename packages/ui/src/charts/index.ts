@@ -110,3 +110,5 @@ export {
   type PrismSegmentShareFormatter,
   type PrismSegmentedBarProps,
 } from "./prism-segmented-bar.js";
+
+export { PrismValueMatrix, type ValueMatrixAxis, type ValueMatrixCell, type PrismValueMatrixProps } from "./prism-value-matrix.js";
