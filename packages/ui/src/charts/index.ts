@@ -37,7 +37,10 @@ export {
 
 export {
   PrismBarChart,
+  barCategoryPosition,
+  type BarCategoryRange,
   type BarChartMode,
+  type BarCategoryReference,
   type BarSeries,
   type PrismBarChartProps,
 } from "./prism-bar-chart.js";

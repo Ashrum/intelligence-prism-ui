@@ -7,28 +7,50 @@ import { chartNumericStyle, chartDivergingColors, chartSequentialColors, niceTic
 
 export type BarChartMode = "grouped" | "stacked" | "diverging";
 
-export interface BarSeries {
+export interface BarSeries<Value extends number | null = number> {
   id: string;
   label: string;
-  values: readonly number[];
+  values: readonly Value[];
   color?: string;
   hatched?: boolean;
 }
 
-export interface PrismBarChartProps {
+/** Position is a normalized category-axis coordinate, not a value on the vertical axis. */
+export interface BarCategoryReference {
+  id: string;
+  label: string;
+  position: number;
+  color?: string;
+}
+
+export interface BarCategoryRange { from: number; to: number }
+
+/** Map an axis value into equal category bands, rejecting gaps and invalid ranges. */
+export function barCategoryPosition(value: number, ranges: readonly BarCategoryRange[]): number | null {
+  if (!Number.isFinite(value) || !ranges.length || !ranges.every((r, i) => Number.isFinite(r.from) && Number.isFinite(r.to) && r.from < r.to && (i === 0 || r.from >= ranges[i - 1]!.to))) return null;
+  const index = ranges.findIndex((r, i) => value >= r.from && (value < r.to || i === ranges.length - 1 && value === r.to));
+  if (index < 0) return null;
+  const range = ranges[index]!;
+  return (index + (value - range.from) / (range.to - range.from)) / ranges.length;
+}
+
+export interface PrismBarChartProps<Value extends number | null = number> {
   categories: readonly string[];
-  series: readonly BarSeries[];
+  series: readonly BarSeries<Value>[];
   mode?: BarChartMode;
   sequential?: boolean;
   hiddenSeriesIds?: ReadonlySet<string>;
   unit?: string;
   height?: number;
   valueFormatter?: (value: number) => string;
+  valueLabelFormatter?: (value: number) => string;
+  yDomain?: readonly [number, number];
+  categoryReferences?: readonly BarCategoryReference[];
   ariaLabel?: string;
   className?: string;
 }
 
-export function PrismBarChart({
+export function PrismBarChart<Value extends number | null = number>({
   categories,
   series,
   mode = "grouped",
@@ -37,9 +59,12 @@ export function PrismBarChart({
   unit = "",
   height = 248,
   valueFormatter = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1)),
+  valueLabelFormatter,
+  yDomain,
+  categoryReferences = [],
   ariaLabel = "柱状分布图",
   className,
-}: PrismBarChartProps) {
+}: PrismBarChartProps<Value>) {
   const uid = useId().replace(/:/g, "");
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
@@ -67,20 +92,25 @@ export function PrismBarChart({
   );
 
   const { ticks, domainMin, domainMax } = useMemo(() => {
+    if (yDomain && yDomain.every(Number.isFinite) && yDomain[0] < yDomain[1]) {
+      const ticks = niceTicks(yDomain[0], yDomain[1], 4).ticks.filter((tick) => tick >= yDomain[0] && tick <= yDomain[1]);
+      return { ticks, domainMin: yDomain[0], domainMax: yDomain[1] };
+    }
     if (visibleSeries.length === 0 || categories.length === 0) return niceTicks(0, 100, 4);
     if (mode === "stacked") {
       const totals = categories.map((_, idx) =>
-        visibleSeries.reduce((sum, s) => sum + Math.max(0, s.values[idx] ?? 0), 0),
+        visibleSeries.reduce((sum, s) => { const v = s.values[idx]; return sum + (typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0); }, 0),
       );
       return niceTicks(0, Math.max(...totals, 10), 4);
     }
-    const vals = visibleSeries.flatMap((s) => s.values);
+    const readings: readonly (number | null)[] = visibleSeries.flatMap((s) => s.values);
+    const vals = readings.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
     if (mode === "diverging") {
       const bound = Math.max(...vals.map((v) => Math.abs(v)), 5);
       return niceTicks(-bound, bound, 4);
     }
     return niceTicks(0, Math.max(...vals, 10), 4);
-  }, [visibleSeries, categories, mode]);
+  }, [visibleSeries, categories, mode, yDomain]);
 
   const padLeft = 44;
   const padRight = 16;
@@ -90,6 +120,9 @@ export function PrismBarChart({
   const plotH = Math.max(80, height - padTop - padBottom);
   const span = domainMax - domainMin || 1;
   const groupW = plotW / Math.max(1, categories.length);
+  // Reserve enough room for the widest label; all categories remain available through the readout.
+  const widestLabel = Math.max(0, ...categories.map((label) => Array.from(label).reduce((size, char) => size + (char.charCodeAt(0) > 255 ? 12 : 8), 0)));
+  const labelStep = Math.max(1, Math.ceil((widestLabel + 8) / groupW));
   const yFor = (value: number) => padTop + plotH - ((value - domainMin) / span) * plotH;
   const zeroY = yFor(0);
 
@@ -99,15 +132,34 @@ export function PrismBarChart({
     return chartSequentialColors[idx]!;
   };
 
+  const references = categoryReferences.filter(({ position }) => Number.isFinite(position) && position >= 0 && position <= 1);
+
   return (
+    <div className="min-w-0">
+      {references.length > 0 && <ul aria-label="目标线" className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-ui-meta text-muted-foreground">
+        {references.map((line) => <li key={line.id} className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className="w-4 border-t border-dashed" style={{ borderColor: line.color ?? "var(--ole-text-secondary)" }} />{line.label}
+        </li>)}
+      </ul>}
     <div
       ref={containerRef}
       data-slot="prism-bar-chart"
       data-bar-mode={mode}
       role="group"
+      tabIndex={0}
       aria-label={ariaLabel}
+      onFocus={() => setActiveIndex((index) => index ?? (categories.length ? 0 : null))}
+      onBlur={() => setActiveIndex(null)}
+      onKeyDown={(event) => {
+        if (!categories.length) return;
+        if (event.key === "ArrowRight") { event.preventDefault(); setActiveIndex((index) => Math.min(categories.length - 1, (index ?? -1) + 1)); }
+        else if (event.key === "ArrowLeft") { event.preventDefault(); setActiveIndex((index) => Math.max(0, (index ?? categories.length) - 1)); }
+        else if (event.key === "Home") { event.preventDefault(); setActiveIndex(0); }
+        else if (event.key === "End") { event.preventDefault(); setActiveIndex(categories.length - 1); }
+        else if (event.key === "Escape") setActiveIndex(null);
+      }}
       onMouseLeave={() => setActiveIndex(null)}
-      className={cn("relative w-full min-w-0 select-none", className)}
+      className={cn("relative w-full min-w-0 select-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", className)}
       style={{ height }}
     >
       <svg style={chartNumericStyle} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="block overflow-visible">
@@ -166,7 +218,7 @@ export function PrismBarChart({
             <g
               key={cat}
               onMouseEnter={() => setActiveIndex(catIdx)}
-              className="cursor-pointer"
+              className="cursor-default"
             >
               <rect
                 x={groupX + 2}
@@ -184,7 +236,9 @@ export function PrismBarChart({
                   const barW = Math.min(44, usableW);
                   const barX = groupX + (groupW - barW) / 2;
                   return visibleSeries.map((s) => {
-                    const val = Math.max(0, s.values[catIdx] ?? 0);
+                    const raw = s.values[catIdx];
+                    if (typeof raw !== "number" || !Number.isFinite(raw)) return null;
+                    const val = Math.max(0, raw);
                     const yBottom = yFor(acc);
                     acc += val;
                     const yTop = yFor(acc);
@@ -207,7 +261,8 @@ export function PrismBarChart({
                 (() => {
                   const s = visibleSeries[0];
                   if (!s) return null;
-                  const val = s.values[catIdx] ?? 0;
+                  const val = s.values[catIdx];
+                  if (typeof val !== "number" || !Number.isFinite(val)) return null;
                   const barW = Math.min(42, usableW);
                   const barX = groupX + (groupW - barW) / 2;
                   const yVal = yFor(val);
@@ -222,6 +277,8 @@ export function PrismBarChart({
                   return (
                     <g>
                       <rect
+                        data-bar-category={catIdx}
+                        data-bar-series={s.id}
                         x={barX}
                         y={y}
                         width={barW}
@@ -245,7 +302,8 @@ export function PrismBarChart({
                 })()
               ) : (
                 visibleSeries.map((s, sIdx) => {
-                  const val = s.values[catIdx] ?? 0;
+                  const val = s.values[catIdx];
+                  if (typeof val !== "number" || !Number.isFinite(val)) return null;
                   const gap = visibleSeries.length > 1 ? 4 : 0;
                   const barW = Math.min(44, (usableW - gap * (visibleSeries.length - 1)) / Math.max(1, visibleSeries.length));
                   const totalGroupBarsW = barW * visibleSeries.length + gap * (visibleSeries.length - 1);
@@ -261,6 +319,8 @@ export function PrismBarChart({
                   return (
                     <g key={s.id}>
                       <rect
+                        data-bar-category={catIdx}
+                        data-bar-series={s.id}
                         x={barX}
                         y={y}
                         width={barW}
@@ -277,7 +337,7 @@ export function PrismBarChart({
                           fill={isActive ? "var(--ole-text-primary)" : "var(--ole-text-muted)"}
                           className="text-[11px] font-medium tabular-nums"
                         >
-                          {valueFormatter(val)}
+                          {valueLabelFormatter ? valueLabelFormatter(val) : valueFormatter(val)}
                         </text>
                       )}
                     </g>
@@ -285,7 +345,8 @@ export function PrismBarChart({
                 })
               )}
 
-              <text
+              {catIdx % labelStep === 0 && <text
+                data-bar-category-label={catIdx}
                 x={groupX + groupW / 2}
                 y={height - 10}
                 textAnchor="middle"
@@ -293,10 +354,15 @@ export function PrismBarChart({
                 className={cn("text-[11px]", isActive && "font-medium")}
               >
                 {cat}
-              </text>
+              </text>}
             </g>
           );
         })}
+        {references.map((line) => <line key={line.id} data-bar-reference={line.id}
+          x1={padLeft + line.position * plotW} x2={padLeft + line.position * plotW} y1={padTop} y2={padTop + plotH}
+          stroke={line.color ?? "var(--ole-text-secondary)"} strokeWidth={1.5} strokeDasharray="5 4" pointerEvents="none">
+          <title>{line.label}</title>
+        </line>)}
       </svg>
 
       {activeIndex !== null && (
@@ -314,22 +380,23 @@ export function PrismBarChart({
           <p className="mb-1.5 font-semibold text-foreground">{categories[activeIndex]}</p>
           <ul className="grid gap-1 tabular-nums">
             {visibleSeries.map((s) => {
-              const v = s.values[activeIndex] ?? 0;
+              const v = s.values[activeIndex];
               return (
                 <li key={s.id} className="flex items-center justify-between gap-4">
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                     <span className="size-2 rounded-full" style={{ backgroundColor: s.resolvedColor }} />
                     {s.label}
                   </span>
-                  <NumericText className="font-semibold" unit={unit}>
+                  {typeof v !== "number" || !Number.isFinite(v) ? <span>未提供</span> : <NumericText className="font-semibold" unit={unit}>
                     {mode === "diverging" && v > 0 ? `+${valueFormatter(v)}` : valueFormatter(v)}
-                  </NumericText>
+                  </NumericText>}
                 </li>
               );
             })}
           </ul>
         </div>
       )}
+    </div>
     </div>
   );
 }
