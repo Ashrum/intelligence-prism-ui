@@ -6,6 +6,7 @@ import { dirname, extname, resolve, sep } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { packEComponentExamples, teacherActionExamples } from "../src/gallery-pack-e-catalog.ts";
+import { galleryNumbers } from "../src/gallery-numbering.ts";
 import { openPresetControls } from "./preset-controls.mjs";
 
 const require = createRequire(import.meta.url);
@@ -78,17 +79,17 @@ async function scenario(name, run, width = 1440) {
 test("search and all action/component deep links render their own operation and provenance", () => scenario("index", async (page) => {
   await at(page, "/components");
   await page.getByRole("link", { name: "Agent 操作样例", exact: true }).click();
-  await shown(heading(page, "OLE Agent 操作样例"));
-  for (const name of ["会话与输入", "消息与审批", "题目与工作面"]) {
-    assert.equal(await page.getByRole("region", { name, exact: true }).locator("li > a.review-example").count(), 3);
+  await shown(heading(page, "Agent 操作样例"));
+  for (const [name, count] of [["会话与输入", 1], ["题目与工作面", 5]]) {
+    assert.equal(await page.getByRole("region", { name, exact: true }).locator("li > a.review-example").count(), count);
   }
-  assert.equal(await page.locator("main a.review-example").count(), 9);
+  assert.equal(await page.locator("main a.review-example").count(), 6);
   await at(page, "?view=review&query=教师动作");
   await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("只选一题");
   await page.getByRole("link", { name: "题目引用、逐题选择与全局题篮" }).click();
   await shown(heading(page, "题目引用、逐题选择与全局题篮"));
   for (const [kind, examples] of [["fixture", teacherActionExamples], ["component", packEComponentExamples]]) {
-    for (const { id, label } of examples) {
+    for (const { id, label } of examples.filter(({ id }) => Object.hasOwn(galleryNumbers, id))) {
       await at(page, `?${kind}=${id}`);
       await shown(heading(page, label));
       assert.equal(await page.getByRole("main").getAttribute("data-gallery-example"), id);
@@ -97,24 +98,6 @@ test("search and all action/component deep links render their own operation and 
     }
   }
 }));
-
-test("directory retry, switching, archived read-only and Escape restore focus at 320px", () => scenario("directory", async (page) => {
-  await at(page, "?fixture=ai-conversation-directory");
-  await choose(page, "目录条件", "首次失败");
-  await click(page, "打开会话目录");
-  await shown(heading(page, "会话目录加载失败"));
-  await click(page, "重试");
-  await click(page, "课堂导入");
-  await shown(heading(page, "课堂导入"));
-  await focussed(page, "打开会话目录");
-  await choose(page, "目录条件", "目录可用");
-  await click(page, "打开会话目录");
-  await page.getByRole("button", { name: "上周课堂记录" }).click();
-  await seen(page, "已归档 · 只读");
-  await click(page, "打开会话目录");
-  await page.keyboard.press("Escape");
-  await focussed(page, "打开会话目录");
-}, 320));
 
 test("teaching input restores long attachments on reload and recovers original registration", () => scenario("teaching input", async (page) => {
   await at(page, "?fixture=ai-teaching-input");
@@ -225,122 +208,6 @@ test("legacy teaching drafts and receipts restore without inventing a clarificat
   await click(page, "继续原问题");
   await editor.fill("当前澄清的回复");
   assert.equal(await page.getByRole("button", { name: "发送", exact: true }).isEnabled(), true);
-}, 390));
-
-test("clipboard inspection uses the public Input and reports both MIME values", () => scenario("clipboard inspection", async (page) => {
-  await at(page, "?fixture=ai-input-recovery");
-  const input = page.getByRole("textbox", { name: "剪贴板检查框", exact: true });
-  const customType = "application/x-ole-composer-v1";
-  const text = "剪贴板测试内容";
-  const custom = JSON.stringify({ version: 1, parts: [{ type: "text", text }] });
-  assert.equal(await input.getAttribute("data-slot"), "input");
-  await input.evaluate((field, { customType, text, custom }) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData("text/plain", text);
-    clipboardData.setData(customType, custom);
-    field.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
-  }, { customType, text, custom });
-  const receipt = page.getByLabel("剪贴板粘贴回执");
-  await shown(receipt.filter({ hasText: text }));
-  const result = JSON.parse(await receipt.innerText());
-  assert.deepEqual(result.types, ["text/plain", customType]);
-  assert.equal(result.plain, text);
-  assert.equal(result.custom, custom);
-}, 390));
-
-test("streamed answer recovers a partial fence and hides protected content on revocation", () => scenario("answer", async (page) => {
-  await at(page, "?fixture=ai-streamed-answer");
-  await click(page, "开始流式回答");
-  await click(page, "接收代码围栏");
-  const partial = await page.locator("pre").innerText();
-  await click(page, "模拟接收失败");
-  await shown(page.locator("pre"));
-  await hidden(page.getByRole("button", { name: "复制代码" }));
-  await click(page, "继续接收");
-  await click(page, "接收完成");
-  assert.ok((await page.locator("pre").innerText()).startsWith(partial));
-  assert.ok(await page.locator(".agent-scroll-stage").evaluate((stage) =>
-    [...stage.querySelectorAll("*")].some((element) => /auto|scroll/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight)));
-  await click(page, "按需高亮");
-  await shown(page.locator(".agent-code-keyword"));
-  await click(page, "授予合成导出许可");
-  await shown(page.getByRole("button", { name: "复制代码" }));
-  await click(page, "撤销读取权限");
-  await hidden(page.locator("pre"));
-}, 390));
-
-test("external link defaults to cancellation, preserves the draft and invalidates revoked intent", () => scenario("external link", async (page) => {
-  await at(page, "?fixture=ai-external-link");
-  await page.getByRole("textbox", { name: "对话草稿" }).fill("保留我写的草稿");
-  await click(page, "查看站外资料");
-  await focussed(page, "取消");
-  await page.keyboard.press("Escape");
-  await focussed(page, "查看站外资料");
-  await click(page, "查看站外资料");
-  await click(page, "模拟权限变更");
-  await seen(page, "已打开 0 次。已撤销链接权限，待确认动作已经取消。");
-  await click(page, "恢复站外链接权限");
-  await click(page, "查看站外资料");
-  await click(page, "打开链接");
-  await seen(page, "已打开 1 次。已将此地址交给 Gallery 的合成打开端口。");
-  assert.equal(await page.getByRole("textbox", { name: "对话草稿" }).inputValue(), "保留我写的草稿");
-}, 390));
-
-test("tool and approval share receipt, query is read-only, and only transport failure retries", () => scenario("approval", async (page) => {
-  await at(page, "?fixture=ai-tool-approval");
-  const tool = page.locator('[data-slot="ai-tool"]');
-  const confirmation = page.getByRole("region", { name: "批准生成练习草案" });
-  assert.equal(await confirmation.getAttribute("data-slot"), "ai-confirmation");
-  assert.equal(await tool.getByRole("region", { name: "批准生成练习草案" }).count(), 0);
-  assert.notEqual(
-    await confirmation.getByRole("button", { name: "批准", exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor),
-    await confirmation.getByRole("button", { name: "拒绝", exact: true }).evaluate((button) => getComputedStyle(button).backgroundColor),
-  );
-  await click(page, "模拟回执丢失");
-  await click(page, "批准");
-  await shown(tool.getByText("等待查询原回执", { exact: true }));
-  assert.equal(await page.locator("[data-decision-count]").getAttribute("data-decision-count"), "1");
-  await click(page, "查询原回执");
-  await shown(tool.getByText("已批准", { exact: true }));
-  await seen(page, "已提交 1 次决定，尝试 1 次。");
-  await click(page, "模拟提交失败");
-  await click(page, "拒绝");
-  await shown(tool.getByText("提交失败，可重试", { exact: true }));
-  await seen(page, "已提交 0 次决定，尝试 1 次。");
-  await click(page, "重试拒绝");
-  await shown(tool.getByText("已拒绝", { exact: true }));
-  await seen(page, "已提交 1 次决定，尝试 2 次。");
-  await at(page, "?fixture=ai-generation-approval");
-  await click(page, "开始生成");
-  await click(page, "仅本机停收");
-  await click(page, "停止服务端生成");
-  await click(page, "暂停观察");
-  await click(page, "查看生成进度");
-  await seen(page, "服务端已停止 · 已查进度 1 次");
-}));
-
-test("attachments retry, keep paper light, play local media and return to the original trigger", () => scenario("attachments", async (page) => {
-  await at(page, "?fixture=ai-original-attachment");
-  await choose(page, "主题", "Dark");
-  await choose(page, "附件读取条件", "附件列表首次失败");
-  await shown(heading(page, "原消息附件读取失败"));
-  await click(page, "重试");
-  await click(page, "课堂练习讲义.pdf");
-  await click(page, "下一页");
-  await click(page, "放大");
-  await seen(page, "第 2 / 2 页 · 125%");
-  const paper = page.getByRole("region", { name: "PDF 纸面滚动区域" }).locator('article[data-ole-context="paperForcedLight"]');
-  await shown(paper);
-  assert.notEqual(await paper.evaluate((element) => getComputedStyle(element).backgroundColor),
-    await page.locator(".gallery").evaluate((element) => getComputedStyle(element).backgroundColor));
-  await click(page, "回到原消息");
-  await focussed(page, "课堂练习讲义.pdf");
-  await click(page, "点沿函数图像移动.webm");
-  await shown(page.locator("video"));
-  await page.locator("video").evaluate((video) => video.play());
-  await page.waitForFunction(() => document.querySelector("video").currentTime > 0);
-  await click(page, "撤销读取权限");
-  await hidden(page.locator("video"));
 }, 390));
 
 test("basket details preserve chosen subset and exact selected scope reaches arrangement", () => scenario("question basket", async (page) => {
@@ -464,71 +331,7 @@ test("golden basket presets and the legacy component link keep their entry contr
   await shown(page.getByRole("button", { name: "模拟第一题题版失效" }));
 }, 1440));
 
-test("paper association retries without saving another version; old fixed order survives V2", () => scenario("paper", async (page) => {
-  await at(page, "?fixture=ai-paper-versions");
-  await click(page, "模拟关联失败");
-  await click(page, "保存为固定版");
-  await click(page, "确认保存");
-  await click(page, "仅重试 V1 关联");
-  await seen(page, "已保存 1 个版本 · 已关联 1 次。V1 已关联原消息，版本保存次数未增加。");
-  await click(page, "下移图像上的截距");
-  await click(page, "恢复关联端口");
-  await click(page, "保存为固定版");
-  await click(page, "确认保存");
-  await click(page, "课堂练习 · V1");
-  await click(page, "1 · 图像上的截距");
-  await click(page, "下一题");
-  await shown(heading(page, "解释坐标变化"));
-  await click(page, "返回固定版");
-  await click(page, "返回原消息");
-  await focussed(page, "课堂练习 · V1");
-}, 390));
-
-test("document work surface starts closed, exercises width hysteresis and returns up the stack", () => scenario("work surface", async (page) => {
-  await at(page, "?fixture=ai-document-basket&reviewWidth=1016");
-  const surface = page.locator("[data-mode][data-slot='split-review-pane']");
-  const mode = (value) => shown(surface.and(page.locator(`[data-mode="${value}"]`)));
-  await mode("primary");
-  await click(page, "课堂练习 · v1");
-  await click(page, "打开引用");
-  await mode("split");
-  await click(page, "1015 px");
-  await mode("secondary");
-  await click(page, "1016 px");
-  await mode("secondary");
-  await click(page, "1064 px");
-  await mode("split");
-  assert.equal(await page.getByRole("button", { name: "1064 px", exact: true }).getAttribute("aria-pressed"), "true");
-  await click(page, "返回消息");
-  await mode("primary");
-  await focussed(page, "课堂练习 · v1");
-  await at(page, "?fixture=ai-work-surface");
-  await click(page, "打开工作面");
-  await click(page, "查看课堂练习");
-  await click(page, "查看练习详情");
-  await seen(page, "练习对象与适用范围");
-  await click(page, "返回上一层");
-  await page.getByRole("textbox", { name: "审阅备注" }).fill("核对后再离开");
-  await click(page, "返回上一层");
-  await click(page, "继续编辑");
-  assert.equal(await page.getByRole("textbox", { name: "审阅备注" }).inputValue(), "核对后再离开");
-  await click(page, "返回上一层");
-  await page.getByRole("button", { name: "放弃修改", exact: true }).click();
-  await seen(page, "本班学情与资源");
-}));
-
-test("component comparisons exercise code language and export, citation ports, and inert panes", () => scenario("component variants", async (page) => {
-  await at(page, "?component=ai-code-block");
-  await shown(page.locator("figcaption").getByText("JavaScript", { exact: true }));
-  await click(page, "隐藏语言标签");
-  await hidden(page.locator("figcaption"));
-  await click(page, "授予导出许可");
-  await click(page, "复制代码");
-  await seen(page, "已复制示例代码。");
-  await hidden(page.locator("figcaption").getByText("JavaScript", { exact: true }));
-  await click(page, "显示高亮节点");
-  await shown(page.locator(".agent-code-keyword"));
-  assert.ok(await page.locator("pre").evaluate((pre) => pre.scrollWidth > pre.clientWidth));
+test("component comparisons exercise citation ports and inert panes", () => scenario("component variants", async (page) => {
   await at(page, "?component=ai-inline-citation");
   await choose(page, "引用变体", "仅预览");
   await click(page, "课堂练习固定版 · V1");
@@ -550,29 +353,7 @@ test("component comparisons exercise code language and export, citation ports, a
   await focussed(page, "看右侧");
 }, 320));
 
-test("remaining component controls compare editable, anchored, aligned, disclosure and trust states", () => scenario("component state matrix", async (page) => {
-  await at(page, "?component=ai-composer");
-  const editor = page.getByRole("textbox", { name: "消息" });
-  await choose(page, "Composer 变体", "只读");
-  assert.equal(await editor.getAttribute("contenteditable"), "false");
-  await choose(page, "Composer 变体", "引用失效");
-  await seen(page, "引用不可用");
-  await choose(page, "Composer 变体", "可编辑");
-  await click(page, "导入长文件示例");
-  await click(page, "模拟上传失败");
-  await click(page, "重试上传");
-  await click(page, "完成上传");
-  assert.equal(await page.getByRole("button", { name: "登记资源", exact: true }).isEnabled(), true);
-  const composer = page.locator('[data-slot="composer"]');
-  await editor.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  assert.equal(await editor.evaluate((element) => element.matches(":focus-visible")), true);
-  assert.ok(await composer.evaluate((element) => parseFloat(getComputedStyle(element).outlineWidth) > 0));
-  for (const control of await composer.getByRole("button").all()) {
-    const { width, height } = await control.boundingBox();
-    assert.ok(width >= 24 && height >= 24, "Composer controls meet the minimum hit target");
-  }
+test("current component controls compare anchored, aligned, disclosure and trust states", () => scenario("component state matrix", async (page) => {
   await at(page, "?component=ai-message-scroller");
   await choose(page, "初始位置", "第 8 条锚点");
   await click(page, "查看当前锚点");
@@ -623,246 +404,5 @@ test("remaining component controls compare editable, anchored, aligned, disclosu
   await choose(page, "审批回执条件", "无审批权限");
   await seen(page, "无权审批");
   await hidden(page.getByRole("button", { name: "批准", exact: true }));
-  await at(page, "?component=ai-state-chip");
-  await choose(page, "状态 tone", "error · 读取失败");
-  await click(page, "登记状态");
-  await seen(page, "已登记所选状态。");
-  await click(page, "禁用登记动作");
-  assert.equal(await page.getByRole("button", { name: "登记状态", exact: true }).isEnabled(), false);
-  await seen(page, "当前版本尚无样例核验记录。");
+
 }, 320));
-
-test("verification badges require separate evidence and follow the selected object version", () => scenario("verification facts", async (page) => {
-  await at(page, "?component=ai-state-chip");
-  const evidence = page.getByRole("region", { name: "核验依据", exact: true });
-  const fact = (name) => evidence.getByRole("listitem").filter({ hasText: name });
-  await seen(page, "当前版本尚无样例核验记录。");
-  await click(page, "生成合成 AI 建议");
-  await shown(fact("AI 建议通过").locator("svg.lucide-sparkles"));
-  await hidden(fact("规则校验通过"));
-  await hidden(fact("人工已核验"));
-  await click(page, "运行样例规则校验");
-  await shown(fact("规则校验通过").locator("svg.lucide-shield-check"));
-  await shown(fact("规则校验通过").getByText("样例规则仅核对建议分值，8 分在 0–10 分范围内。", { exact: true }));
-  await hidden(fact("人工已核验"));
-  await click(page, "确认样例人工核验");
-  const human = fact("人工已核验");
-  await shown(human.locator("svg.lucide-user-check"));
-  assert.match(await human.innerText(), /课堂练习 Q-01 · V1 · 示例教师（合成）/);
-  const humanTime = await human.locator("time").getAttribute("datetime");
-  assert.ok(Number.isFinite(Date.parse(humanTime)));
-
-  await choose(page, "核验对象版本", "V2");
-  await seen(page, "当前版本尚无样例核验记录。");
-  await click(page, "运行样例规则校验");
-  assert.match(await fact("规则校验通过").innerText(), /课堂练习 Q-01 · V2/);
-  await hidden(fact("AI 建议通过"));
-  await hidden(human);
-  await choose(page, "核验对象版本", "V1");
-  assert.equal(await human.locator("time").getAttribute("datetime"), humanTime);
-}, 320));
-
-test("paper sortable modes keep a visible keyboard-selected mark and render tabular scores", () => scenario("paper sortable controls", async (page) => {
-  await at(page, "#paper-sortable");
-  const demo = page.locator("#paper-sortable");
-  await openPresetControls(demo);
-  const action = (name) => demo.getByRole("button", { name, exact: true });
-  const list = demo.getByRole("list", { name: "试卷题序" });
-  const names = ["网格视图", "只读试卷", "锁定相似证明题"];
-  for (const name of names) {
-    const toggle = action(name);
-    assert.equal(await toggle.getAttribute("data-slot"), "toggle");
-    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
-    await hidden(toggle.locator("svg.lucide-check"));
-    await toggle.press("Space");
-    await action("恢复初始题序").focus();
-    assert.equal(await toggle.getAttribute("aria-pressed"), "true");
-    await shown(toggle.locator("svg.lucide-check"));
-  }
-  assert.equal(await list.getAttribute("data-layout"), "grid");
-  assert.equal(await action("拖动排序：证明三角形相似").isDisabled(), true);
-  const scoreStyles = () => list.getByText(/^\d+ 分(?: · 已锁定)?$/).evaluateAll((values) => values.map((value) => getComputedStyle(value).fontVariantNumeric));
-  assert.deepEqual(await scoreStyles(), Array(4).fill("tabular-nums"));
-  await page.setViewportSize({ width: 1440, height: 900 });
-  assert.deepEqual(await scoreStyles(), Array(4).fill("tabular-nums"));
-  for (const name of names) {
-    const toggle = action(name);
-    await toggle.press("Enter");
-    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
-    await hidden(toggle.locator("svg.lucide-check"));
-  }
-}, 390));
-
-// The rails clip spare labels. Measure the painted row/column instead of counting DOM nodes.
-function paperMarks(rail) {
-  return rail.evaluate((element) => {
-    const bounds = element.getBoundingClientRect();
-    const marks = [];
-    for (const mark of element.querySelectorAll("span")) {
-      const range = document.createRange();
-      range.selectNodeContents(mark);
-      const glyph = range.getBoundingClientRect();
-      if (!glyph.width || glyph.right <= bounds.left || glyph.left >= bounds.right ||
-          glyph.bottom <= bounds.top || glyph.top >= bounds.bottom) continue;
-      marks.push({ label: mark.textContent, x: glyph.x - bounds.x, y: glyph.y - bounds.y,
-        complete: glyph.left >= bounds.left - 1 && glyph.right <= bounds.right + 1 &&
-          glyph.top >= bounds.top - 1 && glyph.bottom <= bounds.bottom + 1 });
-    }
-    return marks;
-  });
-}
-
-async function ticksPastLastLabel(page, rail, axis) {
-  const box = await rail.boundingBox();
-  const clip = axis === "x" ? { x: box.x + 3264, y: box.y + box.height - 5, width: 24, height: 4 }
-    : { x: box.x + box.width - 5, y: box.y + 4096, width: 4, height: 24 };
-  const image = await page.screenshot({ clip, scale: "css" });
-  const [major, majorBlank, minor, minorBlank] = await page.evaluate(async (base64) => {
-    const img = new Image();
-    img.src = "data:image/png;base64," + base64;
-    await img.decode();
-    const context = new OffscreenCanvas(img.width, img.height).getContext("2d");
-    context.drawImage(img, 0, 0);
-    const pixel = (across, along) => {
-      const x = img.width > img.height ? along : across;
-      const y = img.width > img.height ? across : along;
-      return [...context.getImageData(x, y, 1, 1).data].join();
-    };
-    return [pixel(0, 0), pixel(0, 8), pixel(3, 16), pixel(3, 8)];
-  }, image.toString("base64"));
-  assert.notEqual(major, majorBlank, "major tick continues beyond the last label");
-  assert.notEqual(minor, minorBlank, "minor tick continues beyond the last label");
-}
-
-for (const [width, theme] of [[1920, "light"], [390, "dark"]]) {
-  test(`paper ruler fits complete coordinates at fixed pitches outside the sheet at ${width}px`, () => scenario("paper ruler", async (page) => {
-    await page.emulateMedia({ colorScheme: theme });
-    await at(page, "?fixture=focus");
-    const sheet = page.locator(".fixture-focus-sheet");
-    const paper = sheet.getByRole("article", { name: "原卷 · 数学第 6 题" });
-    const frame = sheet.locator(".prism-paper-frame");
-    const top = sheet.locator(".prism-paper-top");
-    const left = sheet.locator(".prism-paper-left");
-    const stage = page.locator('[data-slot="workbench-focus-stage"]');
-    const checkStageCenter = async () => {
-      const geometry = await stage.evaluate((el) => {
-        const stageBox = el.getBoundingClientRect();
-        const paperBox = el.querySelector(".prism-paper-frame").getBoundingClientRect();
-        return { left: paperBox.left - stageBox.left, right: stageBox.right - paperBox.right };
-      });
-      assert.ok(Math.abs(geometry.left - geometry.right) <= 1, JSON.stringify(geometry));
-    };
-    await shown(top);
-    await shown(left);
-    await checkStageCenter();
-    await click(page, "贴边");
-    await checkStageCenter();
-    await click(page, "标准留白");
-    const checkColumns = async () => {
-      const columns = await paperMarks(top);
-      const room = await top.evaluate((el) => el.clientWidth);
-      assert.ok(columns.length > 0 && columns.length <= 21 && columns.every((mark) => mark.complete), JSON.stringify(columns));
-      assert.ok(columns.length === 21 || room < (columns.length * 160) + 18, "use available width");
-      assert.ok(Math.abs(columns[0].x - 6) <= 1);
-      columns.forEach((mark, i) => {
-        assert.equal(mark.label, String(i).padStart(2, "0"));
-        assert.ok(Math.abs(mark.x - columns[0].x - i * 160) <= 1);
-      });
-      return columns.length;
-    };
-    const initialColumns = await checkColumns();
-    const resize = async (nextWidth) => {
-      await page.setViewportSize({ width: nextWidth, height: 900 });
-      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    };
-    if (width === 1920) {
-      const shellChrome = width - await top.evaluate((el) => el.clientWidth);
-      // The next label starts after a 6px inset and needs another two full digits.
-      // Resize the actual Gallery window with its inspector and navigation present.
-      for (const next of [8, 20]) {
-        await resize(shellChrome + next * 160 + 14);
-        assert.equal(await checkColumns(), next);
-        await resize(shellChrome + next * 160 + 20);
-        assert.equal(await checkColumns(), next + 1);
-      }
-      await resize(shellChrome + 23 * 160);
-      assert.equal(await checkColumns(), 21);
-      await ticksPastLastLabel(page, top, "x");
-    }
-    await resize(width === 390 ? 1920 : 390);
-    const resizedColumns = await checkColumns();
-    assert.ok(width === 390 ? resizedColumns > initialColumns : resizedColumns < initialColumns);
-    await resize(width);
-    assert.equal(await checkColumns(), initialColumns);
-    const checkLetters = async () => {
-      const rows = await paperMarks(left);
-      assert.ok(rows.length > 0 && rows.length <= 26 && rows.every((row) => row.complete));
-      assert.equal(rows.map((row) => row.label).join(""), "ABCDEFGHIJKLMNOPQRSTUVWXYZ".slice(0, rows.length));
-      assert.ok(Math.abs(rows[0].y - 6) <= 1);
-      rows.forEach((mark, i) => assert.ok(Math.abs(mark.y - rows[0].y - i * 160) <= 1));
-      return rows.length;
-    };
-    const initial = await checkLetters();
-    assert.ok(initial < 26);
-    await paper.getByRole("region", { name: "作答记录" }).focus();
-    const readout = sheet.getByText("第 6 题 · 作答记录", { exact: true });
-    assert.equal(await readout.count(), 1);
-    if (width === 390) await shown(readout);
-
-    for (const [size, expected] of [[322, 2], [350, 3]]) {
-      await frame.evaluate((el, length) => {
-        el.style.inlineSize = el.style.blockSize = length + "px";
-      }, size);
-      assert.ok(await frame.evaluate((el) => el.clientWidth === el.clientHeight));
-      assert.equal(await checkColumns(), expected);
-      assert.equal(await checkLetters(), expected);
-    }
-    await frame.evaluate((el) => { el.style.removeProperty("inline-size"); el.style.removeProperty("block-size"); });
-    await paper.evaluate((el) => { el.style.minHeight = "4608px"; });
-    assert.equal(await checkLetters(), 26);
-    await stage.evaluate((el) => { el.scrollTop = 3900; });
-    await ticksPastLastLabel(page, left, "y");
-    await stage.evaluate((el) => { el.scrollTop = 0; });
-    const classicScrollbar = await page.addStyleTag({ content: '[data-slot="workbench-focus-stage"]::-webkit-scrollbar { width: 16px; }' });
-    assert.ok(await stage.evaluate((el) => el.scrollHeight > el.clientHeight));
-    assert.equal(await stage.evaluate((el) => el.clientLeft), 16);
-    assert.equal(await stage.evaluate((el) => el.offsetWidth - el.clientWidth), 32);
-    await checkStageCenter();
-    await classicScrollbar.evaluate((el) => el.remove());
-    await paper.evaluate((el) => { el.style.minHeight = "1173px"; });
-    const shortened = await checkLetters();
-    assert.ok(shortened > initial && shortened < 26);
-    await paper.evaluate((el) => el.style.removeProperty("min-height"));
-    assert.equal(await checkLetters(), initial);
-    assert.ok(await stage.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
-    await page.emulateMedia({ forcedColors: "active" });
-    const systemColors = await top.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return { foreground: style.color, background: style.backgroundColor, ticks: style.backgroundImage };
-    });
-    assert.notEqual(systemColors.foreground, systemColors.background);
-    assert.match(systemColors.ticks, /repeating-linear-gradient/);
-    await page.emulateMedia({ forcedColors: "none" });
-
-    await at(page, "./#foundations");
-    const structural = page.locator("#foundations .prism-paper-frame");
-    const columns = structural.locator(".prism-paper-top");
-    const rows = structural.locator(".prism-paper-left");
-    const structuralGaps = await structural.evaluate((el) => {
-      const hostBox = el.parentElement.getBoundingClientRect();
-      const paperBox = el.getBoundingClientRect();
-      return { left: paperBox.left - hostBox.left, right: hostBox.right - paperBox.right };
-    });
-    assert.ok(Math.abs(structuralGaps.left - structuralGaps.right) <= 1, JSON.stringify(structuralGaps));
-    if (width === 390) {
-      await hidden(columns);
-      await hidden(rows);
-      await shown(structural.getByRole("group", { name: "Canvas ruler readout" }));
-    } else {
-      assert.deepEqual(await columns.locator("span:visible").allTextContents(), ["Stem", "Rubric"]);
-      assert.deepEqual(await rows.locator("span:visible").allTextContents(), ["Q1", "Q2"]);
-    }
-    await structural.getByRole("button", { name: /Q2 · Rubric/ }).focus();
-    assert.equal(await structural.locator('[aria-live="polite"]').textContent(), "Row Q2, Column Rubric");
-  }, width));
-}

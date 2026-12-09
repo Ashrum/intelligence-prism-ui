@@ -1,8 +1,9 @@
 import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
-import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
+import { packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
 import { specimenProfiles } from "./specimen-profiles.ts";
+import { galleryNumbers } from "./gallery-numbering.ts";
 
 type Reference = { label: string; href: string };
 
@@ -129,7 +130,7 @@ export const componentGroups: GalleryGroup[] = [
     { id: "prism-colors", label: "颜色", sample: demo("prism-colors-specimen"), exports: ["Button", "Badge"],
       action: "在讲评单上对照品牌强调、表面与文字、操作和反馈。", states: "浅色、深色、暗色工作区内的浅色纸面。",
       recipes: [{ label: "COSS Styling", href: "https://coss.com/ui/docs/styling" }],
-      related: [{ label: "色彩、材质与纸面", href: "?view=components#foundations" }],
+      related: [{ label: "色彩、材质与纸面", href: "?view=audit#foundations" }],
       implementation: ["packages/ui/styles/tokens.css", "packages/ui/styles/theme-workbench.css", demo("pack-a-demos")] },
     { id: "avatar", label: "头像", sample: demo("avatar-specimen"),
       exports: ["Avatar", "AvatarImage", "AvatarFallback", "Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Button"],
@@ -183,7 +184,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Badge", { variant: ["destructive", "secondary"], size: ["sm"] }),
       ],
       recipes: [...coss("badge#with-icon", "badge#with-count", "badge#with-link"), { label: "COSS Badge Particles", href: "https://coss.com/ui/particles?tags=badge" }], implementation: [shared("coss/badge"), demo("feedback-demos")],
-      related: [{ label: "状态标签完整变体与尺寸", href: "?view=components#status-labels" }], extension: "OLE 定义批阅事实和异常等级。" },
+      related: [{ label: "状态标签完整变体与尺寸", href: "?view=audit#status-labels" }], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "基础控件", examples: [
     { id: "field", label: "表单字段", sample: demo("field-specimen"),
@@ -334,7 +335,7 @@ export const componentGroups: GalleryGroup[] = [
       action: "打开教学档案不同分区，或从工作台导航进入教学资源与批阅页面。", states: "当前分区、普通链接、键盘焦点、标准／紧凑／大号尺寸。",
       recipes: [...coss("button"), { label: "COSS Navigation Particles · 上游参照", href: "https://coss.com/ui/particles?tags=navigation" }],
       implementation: [shared("coss/button"), shared("coss/scroll-area"), demo("navigation-demos"), "apps/gallery/src/navigation-specimen.css"],
-      related: [{ label: "工作台导航按钮", href: "?view=specimen#navigation-buttons" }] },
+      related: [{ label: "导航组件", href: "?view=specimen#navigation" }] },
     { id: "pagination", label: "分页", sample: demo("pagination-specimen"), exports: ["Pagination", "PaginationLink", "PaginationPrevious", "PaginationNext", "Select", "Button", "Alert", "Table"],
       action: "按页码翻看试卷，用上下页连续浏览，或直接跳到一段记录。", states: "当前页、首尾边界、省略页码、范围跳转。在「翻页与重试」中可调整每页条数，模拟失败并重试。",
       recipes: [...coss("pagination"), { label: "COSS Pagination Particles", href: "https://coss.com/ui/particles?tags=pagination" }],
@@ -485,7 +486,7 @@ export const componentGroups: GalleryGroup[] = [
   { label: "数据与布局", examples: [
     { id: "ruler", label: "内容区标尺", sample: demo("ruler-specimen"), exports: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"],
       action: "从批阅任务列表进入详情，观察标尺如何贴合各页正文的顶边和左边。", states: "工作台、任务列表、任务详情；展开或收起二级导航。",
-      related: [{ label: "原卷纸面与检查器", href: "?fixture=focus" }],
+      related: [{ label: "批阅与卷面", href: "?view=specimen#grading" }],
       implementation: [shared("ruler-shell"), "packages/ui/styles/ruler.css"],
       extension: "沿用智能批阅列表 GR-01 的正文纸面。顶尺沿纸框上方，左尺沿纸框左方，页头和导航在纸外。进入任务详情后，批阅摘要使用同一装配。" },
     { id: "table", label: "表格", sample: demo("table-specimen"),
@@ -689,7 +690,6 @@ export const fixtureExamples: GalleryExample[] = [
   { id: "states", label: "页面状态", sample: demo("layout-fixtures"), exports: ["LayoutList", "PageStatePanel", "Button", "Spinner"],
     action: "重试、重置筛选、重试失败项", states: "加载、失败、无权限、空、无结果、部分成功",
     implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "页面反馈与组件页使用同一 OLE 面板。" },
-  ...legacyPackEExamples,
 ];
 
 const classroomQuestionExample: GalleryExample = {
@@ -802,7 +802,9 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
   return example.href ?? (fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`);
 }
 export const catalogSourcePaths = [...new Set([
-  ...galleryGroups.flatMap(({ examples }) => examples.flatMap((example) => [example, catalogSpecimenExample(example)])),
+  // Publish source only for numbered specimens and the two supported workbench composition demos.
+  ...galleryGroups.flatMap(({ examples }) => examples.filter(({ id }) => Object.hasOwn(galleryNumbers, id) || id === "top-bar" || id === "workbench-search")
+    .flatMap((example) => [example, catalogSpecimenExample(example)])),
 ].flatMap(({ sample, implementation = [] }) => [sample, ...implementation]))].sort();
 
 const searchText = (value: string) => value.normalize("NFKC").toLowerCase();

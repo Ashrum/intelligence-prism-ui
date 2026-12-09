@@ -329,9 +329,8 @@ export function galleryAnchor(hash: string) {
   return anchor === "top-bar" ? "teacher-topbar" : anchor;
 }
 
-export type LegacyGalleryView = "components" | "agent" | "review";
-export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit";
-export type GalleryView = LegacyGalleryView | DocumentationGalleryView;
+export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit" | "agent" | "review";
+export type GalleryView = DocumentationGalleryView;
 export type GalleryRoute =
   | { kind: "gallery"; view: Exclude<GalleryView, "specimen"> }
   | { kind: "gallery"; view: "specimen"; entry: GalleryEntry }
@@ -397,6 +396,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     return standaloneRoute(entry, false, false);
   }
 
+  if (fixture || component) return { kind: "missing", id: fixture ?? component ?? "" };
+
   const view = url.searchParams.get("view");
   if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
@@ -410,12 +411,14 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const stageEntry = entryForCanonicalId(stageId);
     return stageEntry ? { kind: "gallery", view: "specimen", entry: stageEntry } : { kind: "missing", id: stageId };
   }
-  if (view === "library" || view === "overview" || view === "audit" || view === "components" || view === "agent" || view === "review") {
+  // Old component-stream links keep their anchors and filters, but use the current audit view.
+  if (view === "components") return { kind: "gallery", view: "audit" };
+  if (view === "library" || view === "overview" || view === "audit" || view === "agent" || view === "review") {
     return { kind: "gallery", view };
   }
   if (view !== "specimen") {
     const legacyLink = path || url.hash || [...url.searchParams.keys()].some((key) => legacyParameters.has(key));
-    return { kind: "gallery", view: legacyLink ? "components" : "library" };
+    return { kind: "gallery", view: legacyLink ? "audit" : "library" };
   }
 
   const rawId = url.hash.slice(1);
