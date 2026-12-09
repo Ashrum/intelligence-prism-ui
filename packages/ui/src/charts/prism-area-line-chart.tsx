@@ -164,6 +164,12 @@ export function PrismAreaLineChart<
   const cursorIndex = items.findIndex((item) => item.id === cursorId);
   const tabIndex = cursorIndex >= 0 ? cursorIndex : Math.max(selectedIndex, 0);
   const labelStep = Math.max(1, Math.ceil(86 * Math.max(0, items.length - 1) / plotW));
+  const viewportWidth = typeof window === "undefined" ? 1024 : window.innerWidth;
+  const tooltipWidth = compact ? Math.min(176, Math.max(144, width), Math.max(1, viewportWidth - 16)) : 176;
+  const chartLeft = containerRef.current?.getBoundingClientRect().left ?? 0;
+  const desiredLeft = xFor(tooltipIndex) > width * 0.62 ? xFor(tooltipIndex) - tooltipWidth - 8 : xFor(tooltipIndex) + 12;
+  const tooltipLeft = compact ? Math.max(8 - chartLeft, Math.min(viewportWidth - 8 - chartLeft - tooltipWidth, desiredLeft))
+    : Math.max(0, Math.min(width - tooltipWidth, desiredLeft));
 
   function activate(id: string) {
     if (onSelectCategory) onSelectCategory(id === selectedCategoryId ? null : id);
@@ -194,7 +200,7 @@ export function PrismAreaLineChart<
   }
 
   return (
-    <div ref={containerRef} data-slot="prism-area-line-chart" className={cn("min-w-0 overflow-x-auto rounded-md", className)}>
+    <div ref={containerRef} data-slot="prism-area-line-chart" className={cn("min-w-0 rounded-md", compact ? "overflow-visible" : "overflow-x-auto", className)}>
       <div
         role="group"
         aria-label={ariaLabel}
@@ -340,8 +346,8 @@ export function PrismAreaLineChart<
         ) : null}
         {tooltipCategory && tooltipReadings.length > 0 && (
           <div aria-hidden="true" data-slot="chart-reading-tooltip"
-            className="pointer-events-none absolute top-2 z-20 w-44 rounded-lg border border-border bg-popover px-3 py-2 text-ui-meta text-popover-foreground shadow-(--ole-shadow-tooltip)"
-            style={{ left: xFor(tooltipIndex) > width * 0.62 ? Math.max(8, xFor(tooltipIndex) - 184) : Math.min(width - 184, xFor(tooltipIndex) + 12) }}>
+            className="pointer-events-none absolute top-2 z-20 break-words rounded-lg border border-border bg-popover px-3 py-2 text-ui-meta text-popover-foreground shadow-(--ole-shadow-tooltip)"
+            style={{ left: tooltipLeft, width: tooltipWidth }}>
             <p className="font-semibold">{tooltipCategory.label}</p>
             {tooltipCategory.detail && <p className="text-muted-foreground">{tooltipCategory.detail}</p>}
             {tooltipCategory.comparable === false && <p className="text-muted-foreground">专题测次 · 不可比</p>}
