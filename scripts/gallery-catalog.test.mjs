@@ -55,7 +55,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 67);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 65);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
@@ -134,7 +134,7 @@ test("retired hashes show a missing page and active hashes still resolve", async
   assert.equal(statesAlias.entry.canonicalId, "page-states");
   const { stageOptions } = await import("../apps/gallery/src/b-stage-routes.ts");
   assert.equal(stageOptions("page-states", new URL("/?fixture=states", "https://gallery.test")).state, "examples");
-  for (const id of ["navigation-buttons", "editable", "file-upload", "paper-sortable", "grading-timeline"]) {
+  for (const id of ["navigation-buttons", "editable", "file-upload", "paper-sortable", "grading-timeline", "reui-data-table", "filter-list-bulk"]) {
     assert.deepEqual(readGalleryRoute(new URL(`/#${id}`, "https://gallery.test")), { kind: "missing", id });
   }
   const composerAlias = readGalleryRoute(new URL("/?view=specimen#ai-composer", "https://gallery.test"));

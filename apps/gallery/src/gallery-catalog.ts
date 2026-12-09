@@ -586,13 +586,8 @@ export const componentGroups: GalleryGroup[] = [
       implementation: [shared("data-table"), shared("particles/filter-bar"), "packages/ui/src/particles/SOURCE.md"],
       recipes: [...coss("table#data-table-with-tanstack", "pagination"), { label: "COSS Cal.com 筛选示例", href: "https://github.com/cosscom/ui/tree/11f4620946e5fb0e2c12a815388ccdf5b3120dd0/apps/examples/calcom/components/app" }],
       drivers: [reactTable], extension: "DataTable 组合 COSS Table 和 TanStack 行模型。FilterBar 来自 COSS 应用示例，含 OLE 受控筛选和计数。" },
-    { id: "reui-data-table", label: "虚拟表格、固定列与编辑", sample: demo("reui-data-table-demo"), exports: ["DataTable", "useDataTable", "Input", "Button", "Separator"],
-      action: "滚动千行记录、固定列、调整列宽或编写备注", states: "固定列、虚拟行、键盘调宽、编辑与取消",
-      implementation: [shared("data-table")], recipes: [{ label: "ReUI Base Data Grid · 交互参考", href: "https://reui.io/docs/components/base/data-grid" }], drivers: [reactTable] },
-    { id: "filter-list-bulk", label: "筛选作业与批量复核", sample: demo("query-filters-demo"), exports: ["QueryFilters", "FilterBar", "BulkActionBar", "DataTable", "Checkbox", "Button"],
-      action: "组合条件、保存筛选、本页全选、批量复核、仅重试失败项", states: "全部满足／任一满足、无匹配、处理中、逐项回执与查询待确认项",
-      implementation: [shared("particles/query-filters"), shared("particles/bulk-action-bar"), demo("batch-assignment-list")],
-      recipes: [{ label: "ReUI Base Filters · 交互参考", href: "https://reui.io/docs/components/base/filters" }] },
+
+
 
 
     { id: "virtual-list", label: "虚拟列表", sample: demo("wave-two-demos"), exports: ["VirtualList", "Input", "Button", "Toggle"],

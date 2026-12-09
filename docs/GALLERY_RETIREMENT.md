@@ -21,8 +21,8 @@
 | 数据／data-textures | 用户已明确授权退役旧运行入口并保留历史回放；旧目录及渲染映射已移除，普通及隐藏入口均显示缺失；历史源码和测试保留。 |
 | 数据／indicators | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／data | 未登记，旧 hash 回落 Audit；现役浮层的作业预览链接已迁至现行表格，旧 DataDisplay 源码待核历史依赖。 |
-| 数据／reui-data-table | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
-| 数据／filter-list-bulk | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／reui-data-table | 无现役编号或 b-stage 入口；旧 app 映射和目录已移除，旧链接显示缺失。历史源码及测试保留，未声称现役标本功能等价。 |
+| 数据／filter-list-bulk | 无现役编号或 b-stage 入口；旧 app 映射和目录已移除，旧链接显示缺失。历史源码及测试保留，未声称现役标本功能等价。 |
 | 数据／paper-sortable | 用户已明确授权退役并保留历史回放；旧源码、目录和专属测试已移除，旧链接显示缺失。 |
 | 数据／grading-timeline | 用户已明确授权退役并保留历史回放；旧源码、目录和专属测试已移除，旧链接显示缺失。 |
 | 数据／virtual-list | 未登记，旧 hash 回落 Audit；wave-two 文件还含现役组件，待核。 |
