@@ -115,3 +115,4 @@ export {
 } from "./prism-segmented-bar.js";
 
 export { PrismValueMatrix, type ValueMatrixAxis, type ValueMatrixCell, type PrismValueMatrixProps } from "./prism-value-matrix.js";
+export { PrismCorrelationScatter, type CorrelationScatterPoint, type CorrelationScatterGroup, type PrismCorrelationScatterProps } from "./prism-correlation-scatter.js";
