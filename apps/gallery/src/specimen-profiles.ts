@@ -418,15 +418,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "LayoutForm", "LeaveConfirmDialog", "ProcessHost",
     ],
   },
-  "focus": {
-    layout: "full-stage", stageMode: "paper", inlineDebug: false,
-    components: [
-      "AppShell", "Button", "DrawerChannelHost", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
-      "InspectorSlot", "PaperStage", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
-      "PopoverTitle", "PopoverTrigger", "PortalScope", "PrismRulerShell", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Textarea", "ToggleGroup", "ToggleGroupItem", "ToggleGroupSeparator",
-    ],
-  },
   "grading": {
     layout: "full-stage", stageMode: "paper", inlineDebug: false,
     components: [

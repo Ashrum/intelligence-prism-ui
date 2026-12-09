@@ -939,7 +939,7 @@ export function GalleryLibrary() {
   }
 
   const requestedBrowse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
-  const browse = requestedBrowse === "ai-composer" ? "ai-teaching-input" : requestedBrowse;
+  const browse = requestedBrowse === "ai-composer" ? "ai-teaching-input" : requestedBrowse === "focus" ? "ruler" : requestedBrowse;
   if (browse && isStageSpecimen(browse)) return <section className="gallery-library" aria-label="嵌入预览">
     <Button size="sm" variant="ghost" className="justify-self-start" render={<a href={galleryHref("?view=library")} />}>返回组件库</Button>
     <StagePreview id={browse} standaloneLink />

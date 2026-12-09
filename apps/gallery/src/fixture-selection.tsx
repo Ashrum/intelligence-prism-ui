@@ -16,7 +16,6 @@ const choices = {
     ["切换场景前保护未保存的表单", "LeaveGuardProvider + useLeaveGuard().request + LeaveConfirmDialog"],
     ["将必填说明及错误与字段关联", "Field + FieldLabel + FieldDescription + FieldError"],
   ],
-  focus: [["在检查器和 Agent 间切换，仅保留一个选中项", 'ToggleGroup variant="outline" size="sm" + ToggleGroupItem']],
   grading: [
     ["标识模型建议、规则通过和人工核验", 'Badge variant="ai-suggested" / "rule-verified" / "human-verified"'],
     ["教师接管并改判", 'Button variant="magenta"'],

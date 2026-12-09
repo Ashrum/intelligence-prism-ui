@@ -75,7 +75,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   assert.ok(fixtureExamples.find(({ id }) => id === "form").exports.includes("ProcessHost"));
   assert.ok(!fixtureExamples.find(({ id }) => id === "grading").exports.includes("ProcessHost"));
   assert.deepEqual(fixtureExamples.map(({ id }) => id), [
-    "list", "split", "form", "focus", "grading", "overlays",
+    "list", "split", "form", "grading", "overlays",
   ]);
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });

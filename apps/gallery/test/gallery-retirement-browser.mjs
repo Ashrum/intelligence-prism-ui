@@ -202,3 +202,43 @@ test("the controls specimen opens the working scoring-rules form", async () => {
     assert.equal(await title.inputValue(), "变更后的规则");
   } finally { await page.close(); }
 });
+
+test("legacy paper browse preserves the ruler, review inspector and Agent draft", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("#browse?sample=focus", base).href);
+    await page.locator('[data-stage-id="ruler"][data-stage-width]').waitFor();
+    const paper = page.locator('[data-focus-paper-specimen]');
+    await paper.waitFor();
+    await paper.getByRole("heading", { name: "原卷 · 数学第 6 题" }).waitFor();
+    await paper.getByRole("button", { name: "贴边" }).click();
+    assert.equal(await paper.locator(".fixture-focus-sheet").getAttribute("data-fixture-edge"), "true");
+    await paper.getByRole("button", { name: "评分检查器" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "保存评分" }).click();
+    await dialog.getByText("请输入分数。", { exact: true }).waitFor();
+    await dialog.getByRole("textbox", { name: "当前答案评分" }).fill("8");
+    await dialog.getByRole("button", { name: "保存评分" }).click();
+    await dialog.getByText("已保存 8 分").waitFor();
+    await dialog.getByRole("button", { name: "Agent" }).click();
+    await dialog.getByRole("textbox", { name: "Agent 草稿" }).fill("草稿保留");
+    await dialog.getByRole("button", { name: "检查器" }).click();
+    await dialog.getByRole("button", { name: "Agent" }).click();
+    assert.equal(await dialog.getByRole("textbox", { name: "Agent 草稿" }).inputValue(), "草稿保留");
+    await dialog.getByRole("button", { name: "原卷预览" }).click();
+    await page.getByRole("heading", { name: "原卷预览" }).waitFor();
+  } finally { await page.close(); }
+});
+
+
+test("current ruler specimen exposes the migrated paper preset and standalone preview", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    for (const href of ["?view=specimen&state=paper#ruler", "/preview/ruler?state=paper"]) {
+      await page.goto(new URL(href, base).href);
+      await page.locator('[data-stage-id="ruler"] [data-focus-paper-specimen]').waitFor();
+      await page.getByRole("button", { name: "评分检查器" }).click();
+      await page.getByRole("dialog").getByRole("textbox", { name: "当前答案评分" }).waitFor();
+    }
+  } finally { await page.close(); }
+});
