@@ -29,7 +29,7 @@ function TraceTurn({ preset }: { preset: string }) {
           duration={completed ? "8 秒" : undefined}>
           <ExecutionTrace.Reasoning>
             <ol className="list-decimal space-y-1 pl-4">{contained
-              ? Array.from({ length: 18 + count }, (_, index) => <li key={index}>第 {index + 1} 条：{steps[index % steps.length]}</li>)
+              ? Array.from({ length: 18 + count }, (_, index) => <li key={index}>{steps[index % steps.length]}</li>)
               : steps.slice(0, count).map((step) => <li key={step}>{step}</li>)}</ol>
           </ExecutionTrace.Reasoning>
           {plan && <ExecutionTrace.Plan>

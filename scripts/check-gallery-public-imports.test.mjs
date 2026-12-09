@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
-import { boundaryReason, requests } from "./check-gallery-public-imports.mjs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { boundaryReason, checkGallery, requests } from "./check-gallery-public-imports.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const file = resolve(root, "apps/gallery/src/demo.tsx");
 const context = { root, exports: JSON.parse(readFileSync(resolve(root, "packages/ui/package.json"))).exports,
@@ -28,23 +28,68 @@ test("CSS and dynamic module requests cannot bypass package exports", () => {
   }
 });
 
-test("real Gallery check reads inherited tsconfig aliases, resolved Vite aliases and actual CSS imports together", async () => {
-  const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
-  const { checkGallery } = await import("./check-gallery-public-imports.mjs");
+async function withGalleryFixture(run) {
   // Local to this checkout so Vite/TS resolve through the same installed dependencies.
   const scratch = resolve(root, "node_modules"); const dir = mkdtempSync(resolve(scratch, ".gallery-import-test-"));
   const put = (name, value) => { const f = resolve(dir, name); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, value); };
   try {
-    put("packages/ui/package.json", JSON.stringify({ exports: { ".": "./dist/index.js", "./styles/theme.css": "./styles/theme.css" } }));
+    put("packages/ui/package.json", JSON.stringify({ exports: { ".": "./dist/index.js", "./ai": "./dist/ai/index.js", "./styles/theme.css": "./styles/theme.css" } }));
     put("tsconfig.json", JSON.stringify({ compilerOptions: { paths: { "private/*": ["./packages/ui/src/*"] } } }));
     put("apps/gallery/tsconfig.json", JSON.stringify({ extends: "../../tsconfig.json", include: ["src"] }));
     put("apps/gallery/vite.config.mjs", 'export default {resolve:{alias:{shortcut:' + JSON.stringify(resolve(dir, "packages/ui/src")) + '}}};');
+    put("apps/gallery/src/app.ts", 'export {};');
+    await run(put, () => checkGallery(dir));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+test("real Gallery check reads inherited tsconfig aliases, resolved Vite aliases and actual CSS imports together", () =>
+  withGalleryFixture(async (put, check) => {
     put("apps/gallery/src/app.ts", 'import "private/x";\nimport "shortcut/y";\nimport "../../../packages/ui/src/z";');
     put("apps/gallery/src/app.css", '@import "@ole/ui/styles/not-exported.css";');
-    const findings = await checkGallery(dir);
+    const findings = await check();
     assert.deepEqual(findings.map(s => s.split(": ").at(-1)).sort(), ["../../../packages/ui/src/z", "@ole/ui/styles/not-exported.css", "private/x", "shortcut/y"].sort());
     put("apps/gallery/src/app.ts", 'import "@ole/ui"; const documentation = "packages/ui/src/x";');
     put("apps/gallery/src/app.css", '@import "@ole/ui/styles/theme.css";');
-    assert.deepEqual(await checkGallery(dir), []);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
-});
+    assert.deepEqual(await check(), []);
+  }));
+
+test("full gate locates inline HTML module requests and accepts only public entries", () =>
+  withGalleryFixture(async (put, check) => {
+    const html = (a, b, c) => [
+      '<link rel="stylesheet" href="@ole/ui/styles/theme.css">',
+      '<script type="module" src="./src/app.ts">import "@ole/ui/ignored-external-body";</script>',
+      '<script type="application/json">{"text":"private/ignored"}</script>',
+      '<!-- <script type="module">import "@ole/ui/ignored-comment";</script> -->',
+      '<SCRIPT data-note="x > y" data-src="metadata" TYPE=module>',
+      `import "${a}";`, `export { Composer } from "${b}";`, `void import("${c}");`, '</SCRIPT>',
+    ].join("\n");
+    put("apps/gallery/index.html", html("../../packages/ui/src/a", "@ole/ui/src/b", "shortcut/c"));
+    assert.deepEqual(await check(), [
+      "apps/gallery/index.html:6: 绕过 @ole/ui 公开入口: ../../packages/ui/src/a",
+      "apps/gallery/index.html:7: 未公开的 @ole/ui 子路径: @ole/ui/src/b",
+      "apps/gallery/index.html:8: 绕过 @ole/ui 公开入口: shortcut/c",
+    ]);
+    put("apps/gallery/index.html", '<link href="@ole/ui/bad.css"><script src="@ole/ui/bad.js"></script>');
+    assert.deepEqual(await check(), [
+      "apps/gallery/index.html:1: 未公开的 @ole/ui 子路径: @ole/ui/bad.css",
+      "apps/gallery/index.html:1: 未公开的 @ole/ui 子路径: @ole/ui/bad.js",
+    ]);
+    put("apps/gallery/index.html", '<textarea><script type="module">import "@ole/ui/ignored";</script></textarea>\n'
+      + html("@ole/ui", "@ole/ui/ai", "@ole/ui/styles/theme.css"));
+    assert.deepEqual(await check(), []);
+  }));
+
+test("full gate checks TS import types (including typeof), alias resolution, and leaves inventory text alone", () =>
+  withGalleryFixture(async (put, check) => {
+    const types = (a, b) => `type T = import("${a}").Thing;\ntype Api = typeof import("${b}");`;
+    put("apps/gallery/src/app.ts", types("@ole/ui/src/private", "private/internal"));
+    put("apps/gallery/scene-source.mjs", 'const doc = "packages/ui/src/ai/composer.tsx";');
+    assert.deepEqual(await check(), [
+      "apps/gallery/src/app.ts:1: 未公开的 @ole/ui 子路径: @ole/ui/src/private",
+      "apps/gallery/src/app.ts:2: 绕过 @ole/ui 公开入口: private/internal",
+    ]);
+    put("apps/gallery/src/app.ts", types("@ole/ui/ai", "@ole/ui"));
+    assert.deepEqual(await check(), []);
+    put("apps/gallery/scene-source.mjs", 'import "@ole/ui/src/private";');
+    assert.deepEqual(await check(), ["apps/gallery/scene-source.mjs:1: 未公开的 @ole/ui 子路径: @ole/ui/src/private"]);
+  }));

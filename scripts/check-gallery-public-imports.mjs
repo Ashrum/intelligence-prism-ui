@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, realpathSync, readdirSync } from "node:fs";
-import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { resolveConfig } from "vite";
@@ -13,16 +13,47 @@ const literals = node => node && (ts.isStringLiteralLike(node) || ts.isNoSubstit
 export function requests(file, source) {
   const result = [];
   const add = (name, line) => result.push({ name, line });
-  if (/\.(?:css|html)$/i.test(file)) {
+  if (/\.html$/i.test(file)) {
+    // Only executable inline modules share the JS walker; src scripts and link assets remain direct requests.
+    const tags = /<!--[\s\S]*?(?:-->|$)|<([\w:-]+)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+    for (let tag; (tag = tags.exec(source));) {
+      const name = tag[1]?.toLowerCase();
+      if (!name) continue;
+      if (/^(?:textarea|title|style|noscript|iframe|noembed|noframes|xmp)$/.test(name)) {
+        const close = new RegExp(`</${name}\\s*>`, "gi");
+        close.lastIndex = tags.lastIndex;
+        tags.lastIndex = close.exec(source) ? close.lastIndex : source.length;
+        continue;
+      }
+      if (name !== "link" && name !== "script") continue;
+      const attrs = new Map();
+      for (const attr of tag[2].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
+        const key = attr[1].toLowerCase();
+        if (!attrs.has(key)) attrs.set(key, attr[2] ?? attr[3] ?? attr[4] ?? "");
+      }
+      const external = attrs.get(name === "link" ? "href" : "src");
+      if (external) add(external, source.slice(0, tag.index).split("\n").length);
+      if (name !== "script") continue;
+      const start = tags.lastIndex;
+      const close = /<\/script\s*>/gi;
+      close.lastIndex = start;
+      const end = close.exec(source);
+      tags.lastIndex = end ? close.lastIndex : source.length;
+      if (!attrs.has("src") && attrs.get("type")?.toLowerCase() === "module") {
+        const lineOffset = source.slice(0, start).split("\n").length - 1;
+        for (const { name: spec, line } of requests(file + ".mjs", source.slice(start, end?.index))) add(spec, lineOffset + line);
+      }
+    }
+  } else if (/\.css$/i.test(file)) {
     const css = source.replace(/\/\*[\s\S]*?\*\//g, text => text.replace(/[^\n]/g, " "));
-    const pattern = extname(file) === ".html" ? /<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*["']([^"']+)["']/gi
-      : /@(?:import|reference|source)\s+["']([^"']+)["']|url\(\s*["']?([^)"'\s]+)["']?\s*\)/gi;
+    const pattern = /@(?:import|reference|source)\s+["']([^"']+)["']|url\(\s*["']?([^)"'\s]+)["']?\s*\)/gi;
     for (const match of css.matchAll(pattern)) add(match[1] ?? match[2], css.slice(0, match.index).split("\n").length);
   } else {
     const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
     const visit = node => {
       let spec;
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) spec = node.moduleSpecifier;
+      else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) spec = node.argument.literal;
       else if (ts.isExternalModuleReference(node)) spec = node.expression;
       else if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
         /^(?:require(?:\.resolve)?|import\.meta\.glob)$/.test(node.expression.getText(tree)))) spec = node.arguments[0];
