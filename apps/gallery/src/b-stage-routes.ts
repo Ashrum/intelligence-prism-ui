@@ -46,7 +46,6 @@ export const stageStates = {
   "page-states": { retry: "批量导出", examples: "页面状态一览" },
   "resizable-panels": { reading: "讲义对照阅读", examples: "分栏比例" },
   foundations: { typography: "防混淆与数字", scale: "中英混排与公式", examples: "纸面与层级" },
-  focus: { paper: "纸面标尺" },
   "tags-input": { filter: "关键词筛选", examples: "标签录入" },
   tooltip: { "icon-short": "图片工具", grouped: "文档工具组", keyboard: "键盘焦点" },
   field: { publish: "发布资料", invalid: "必填校验", readonly: "已发布", "publication-code": "发布编号校验" },
@@ -69,7 +68,7 @@ export const stageStates = {
   "status-labels": { queue: "批阅队列", evidence: "核验依据", issues: "异常等级" },
   dialog: { answer: "学生作答", notes: "讲评备注", long: "长内容" },
   "prism-colors": { light: "浅色", dark: "深色", paper: "局部纸面" },
-  ruler: { compare: "工作台", list: "一级列表", detail: "二级详情" },
+  ruler: { compare: "工作台", list: "一级列表", detail: "二级详情", paper: "原卷纸面" },
   stepper: { horizontal: "横向", vertical: "纵向", revisit: "回访", pending: "等待校验", error: "校验失败" },
   "chart-kpi-strip": { overview: "四卡总览", compact: "双列紧凑", loading: "骨架加载" },
   "chart-trend": { ready: "趋势对比", loading: "加载态", empty: "空数据", error: "失败重试" },
@@ -132,7 +131,7 @@ export function isAgentReadingStage(id: StageId) {
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {
-  const background = id === "ruler" || id === "focus" || isAgentReadingStage(id) ? "clean" : "ruler";
+  const background = id === "ruler" || isAgentReadingStage(id) ? "clean" : "ruler";
   return { state: Object.keys(stageStates[id])[0]!, width: "auto", background, canvasTheme: "auto" };
 }
 
@@ -141,7 +140,7 @@ function stageHashOptions(id: StageId, url: URL) {
   if (query === undefined) return;
   const anchor = fragment.replace(/^\//, "");
   const params = new URLSearchParams(query);
-  if (anchor === id || anchor === "browse" && params.get("sample") === id) return { fragment, params };
+  if (anchor === id || anchor === "browse" && (params.get("sample") === id || id === "ruler" && params.get("sample") === "focus")) return { fragment, params };
 }
 
 export function stageOptions(id: StageId, url: URL): StageOptions {
@@ -149,7 +148,8 @@ export function stageOptions(id: StageId, url: URL): StageOptions {
   const get = (key: typeof optionKeys[number]) => hash?.params.get(key) ?? url.searchParams.get(key);
   const oldInline = id === "button" && (url.hash.split("?")[0] === "#inline-submission" ||
     /\/(?:preview|embedded)\/inline-submission\/?$/.test(url.pathname));
-  const requestedState = get("state") ?? (oldInline ? "draft" :
+  const oldPaper = id === "ruler" && url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample") === "focus";
+  const requestedState = get("state") ?? (oldInline ? "draft" : oldPaper ? "paper" :
     id === "page-states" && url.searchParams.get("fixture") === "states" ||
     id === "controls" && url.searchParams.get("controls") === "buttons" ? "examples" : "");
   const width = get("width");

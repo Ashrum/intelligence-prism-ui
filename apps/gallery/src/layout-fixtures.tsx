@@ -326,9 +326,7 @@ function ReviewScoreField(props: Omit<ComponentProps<typeof GradingScoreField>, 
   return <GradingScoreField {...props} maximumScore={maximumScore} />;
 }
 
-function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
-  switcher?: ReactNode; themeSelector?: ReactNode; sandbox?: FixtureSandbox; canvas?: boolean;
-}) {
+function FocusPaperScene() {
   const channel = useDrawerChannel();
   const scope = useRef<HTMLDivElement>(null);
   const outsidePortal = useRef<HTMLDivElement>(null);
@@ -340,8 +338,6 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
     inlineTabsRef.current = null;
     host?.querySelector<HTMLElement>(`[data-slot="workbench-auxiliary-view"]:not([hidden]) [data-pane-choice="${pane}"]`)?.focus();
   }, [pane]);
-  const [paneSize, setPaneSize] = useState<"sm" | "md">("md");
-  const [shown, setShown] = useState(true);
   const [score, setScore] = useState("");
   const [scoreError, setScoreError] = useState<string>();
   const [draft, setDraft] = useState("");
@@ -350,15 +346,12 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
   const [paperGeneration, setPaperGeneration] = useState(0);
   const auxiliary = drawer("review-aux", "复核辅助", "auxiliary");
   const preview = drawer("review-preview", "原卷预览", "business", "xl");
-  const activeView = channel.state.views.at(-1);
   const previewInDrawer = () => channel.pushChild(auxiliary.id, preview);
   function resetReview() {
     const root = channel.state.views[0];
     if (root) channel.invalidateView(root.id);
     inlineTabsRef.current = null;
     setPane("inspector");
-    setPaneSize("md");
-    setShown(true);
     setScore("");
     setScoreError(undefined);
     setDraft("");
@@ -394,9 +387,6 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
   const content = (kind: typeof pane, inDrawer: boolean) => {
     const auxiliaryActions = <>
       <Action onClick={inDrawer ? previewInDrawer : () => channel.openRoot(preview)}>原卷预览</Action>
-      {!inDrawer && <Action onClick={() => setPaneSize(paneSize === "md" ? "sm" : "md")}>
-        {paneSize === "md" ? "切换到 SM" : "切换到 MD"}
-      </Action>}
     </>;
     return <InspectorSlot label={kind === "inspector" ? "评分检查器" : "复核 Agent"} controls={tabs}>
       {kind === "inspector" ? (
@@ -424,55 +414,26 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
   const overlays = (
     <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={(view) =>
       view.id === auxiliary.id ? content(pane, true)
-        : view.id === preview.id ? <PaperSample readOnly heading={canvas ? "h2" : "h1"} /> : <NavigationRails />}
+        : view.id === preview.id ? <PaperSample readOnly heading="h2" /> : <NavigationRails />}
       returnFocus={() => scope.current?.querySelector<HTMLElement>('[data-slot="workbench-auxiliary"]:not([hidden]) [data-review-score]') ?? null} />
   );
-  const auxTrigger = <Action onClick={() => {
-    if (shown) channel.openRoot(auxiliary);
-    else setShown(true);
-  }}>辅助</Action>;
-  const paperScene = (auxiliaryInline: boolean) => (
+  const paperScene = (
     <FocusStage
-      restoreInline={shown && activeView?.id === auxiliary.id && auxiliaryInline}
-      onRestore={() => channel.requestExit("system")}
       edge={edge}
-      embedded={canvas || sandbox?.embedded === true}
-      heading={canvas ? "h2" : "h1"}
+      embedded
+      heading="h2"
       generation={paperGeneration}
       onReset={resetReview}
       portals={{ outside: outsidePortal, inside: insidePortal }}
       toolbar={<>
         <Action onClick={() => setEdge(!edge)}>{edge ? "标准留白" : "贴边"}</Action>
         <Action onClick={() => channel.openRoot(preview)}>预览</Action>
-        {themeSelector}
-        {canvas && <Action onClick={() => channel.openRoot(auxiliary)}>评分检查器</Action>}
-        {auxiliaryInline && <Action onClick={() => setShown(false)}>收起辅助</Action>}
+        <Action onClick={() => channel.openRoot(auxiliary)}>评分检查器</Action>
       </>}
     />
   );
-  const config: AppShellProps = {
-    mode: "immersive",
-    focusTopBar: {
-      back: <Button variant="outline" data-slot="workbench-action" render={<a href={galleryHref()} />}>返回</Button>,
-      identity: <div className="flex min-w-0 items-center gap-x-2">
-        {switcher}<span className="min-w-0 truncate" title="人工复核 · 答案 01">人工复核 · 答案 01</span>
-      </div>,
-    },
-    l1: <NavigationRails />,
-    navigationEntry: <Action onClick={() => channel.openRoot(drawer("nav", "导航", "navigation"))}>导航</Action>,
-    scroll: "page", overlays,
-    budget: { paddingStart: edge ? 0 : 16, paddingEnd: edge ? 0 : 16, contentMinWidth: 720 },
-    auxiliaryPane: {
-      open: shown,
-      size: paneSize, minSize: "sm", objectId: "answer-01", active: pane,
-      inspector: content("inspector", false), agent: content("agent", false), label: "复核辅助栏",
-      entry: { presentation: { kind: "drawer", size: "md" }, trigger: auxTrigger },
-    },
-    children: (layout) => paperScene(layout.auxiliaryPane?.kind === "inline"),
-  };
   return <div ref={scope} className="contents">
-    {canvas ? <>{paperScene(false)}{overlays}</> : sandbox?.embedded
-      ? <div className="fixture-focus-viewport"><AppShell {...config} /></div> : <AppShell {...config} />}
+    {paperScene}{overlays}
     <div ref={outsidePortal} data-paper-portals="outside" data-paper-owner="focus" data-ole-context="dark" />
     <div ref={insidePortal} data-paper-portals="inside" data-paper-owner="focus" data-ole-context="paperForcedLight" />
   </div>;
@@ -481,7 +442,7 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
 export function FocusPaperSpecimen() {
   return <section aria-label="原卷纸面与检查器" data-stage-specimen="" data-focus-paper-specimen=""
     className="mx-auto w-full min-w-0 max-w-4xl">
-    <DrawerChannelProvider><FocusFixture canvas /></DrawerChannelProvider>
+    <DrawerChannelProvider><FocusPaperScene /></DrawerChannelProvider>
   </section>;
 }
 
@@ -500,10 +461,7 @@ type FocusPaperProps = {
   toolbar: ReactNode; onReset: () => void; portals: ComponentProps<typeof PaperPilotFrame>["portals"];
 };
 
-function FocusStage({ restoreInline, onRestore, generation, ...paper }: FocusPaperProps & {
-  restoreInline: boolean; onRestore: () => void; generation: number;
-}) {
-  useEffect(() => { if (restoreInline) onRestore(); }, [restoreInline, onRestore]);
+function FocusStage({ generation, ...paper }: FocusPaperProps & { generation: number }) {
   return <FocusPaper {...paper} key={generation} resetFocus={generation > 0} />;
 }
 
@@ -1100,8 +1058,7 @@ function OverlaysFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: 
 
 
 const components = {
-  list: ListFixture, split: SplitFixture, focus: FocusFixture,
-  overlays: OverlaysFixture,
+  list: ListFixture, split: SplitFixture, overlays: OverlaysFixture,
 };
 
 function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }: {
@@ -1115,7 +1072,7 @@ function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }
   );
 }
 
-export function LayoutFixtures({ initialFixture, preview = false, embedded = false, theme, density, themeSelector, routeLink }: {
+export function LayoutFixtures({ initialFixture, preview = false, embedded = false, theme, density, routeLink }: {
   initialFixture: Fixture;
   preview?: boolean;
   embedded?: boolean;
@@ -1159,7 +1116,7 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
 
   const content = Component
     ? <Component switcher={embedded ? null : <FixtureIdentity switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />}
-        routeLink={standaloneLink} />} themeSelector={themeSelector} sandbox={sandbox} />
+        routeLink={standaloneLink} />} sandbox={sandbox} />
     : fixture === "grading" ? <GradingFixture onFixtureChange={changeFixture} sandbox={sandbox} embedded={embedded} routeLink={standaloneLink} />
       : <FormFixture onFixtureChange={changeFixture} embedded={embedded} routeLink={standaloneLink} />;
 

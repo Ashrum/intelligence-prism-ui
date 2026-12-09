@@ -61,7 +61,6 @@ const scenes = {
   "page-states": lazy(() => import("./export-retry-specimen")),
   "resizable-panels": lazy(() => import("./handout-split-specimen")),
   foundations: lazy(() => import("./typography-specimen")),
-  focus: lazy(async () => ({ default: (await import("./layout-fixtures")).FocusPaperSpecimen })),
   "tags-input": lazy(() => import("./resource-tags-specimen")),
   tooltip: lazy(() => import("./tooltip-specimen")),
   field: lazy(() => import("./field-specimen")),
@@ -119,6 +118,8 @@ type StageDetail = {
   inspectorOpen: boolean;
 };
 
+const FocusPaper = lazy(async () => ({ default: (await import("./layout-fixtures")).FocusPaperSpecimen }));
+
 export default function StagePreview({ id, standaloneLink = false, documentTheme, detail, readingPreview }: {
   id: StageId;
   standaloneLink?: boolean;
@@ -139,7 +140,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
       return viewport.current?.querySelector<HTMLElement>("[data-stage-specimen]") ?? null;
     },
   }), []);
-  const Scene = scenes[id];
+  const Scene = id === "ruler" && state === "paper" ? FocusPaper : scenes[id];
   const OriginalExample = state === "examples" ? originalExamples[id] : undefined;
   const fullCanvas = !!detail || documentTheme !== undefined;
   const readingCanvas = isAgentReadingStage(id);
@@ -225,10 +226,10 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
         </Button>
         {standaloneLink && (detail ? <GalleryTooltip description="在新窗口打开独立预览"
           trigger={<Button size="sm" variant="ghost" className="text-xs" aria-label="独立预览"
-            render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />} />}>
+            render={<a href={previewHref(id, id === "ruler" && state === "paper" ? "?state=paper" : undefined)} target="_blank" rel="noreferrer" />} />}>
           <ExternalLink aria-hidden="true" /><span className="b-stage-action-label">独立预览</span>
         </GalleryTooltip> : <Button size="sm" variant="ghost" className="text-xs"
-          render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />}>
+          render={<a href={previewHref(id, id === "ruler" && state === "paper" ? "?state=paper" : undefined)} target="_blank" rel="noreferrer" />}>
           独立预览
         </Button>)}
         {detail?.actions}

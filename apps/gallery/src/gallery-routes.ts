@@ -120,7 +120,6 @@ export const layoutFixtureLabels = {
   list: "清单",
   split: "分屏审阅",
   form: "表单",
-  focus: "纸面标尺",
   grading: "AI 批阅",
   overlays: "浮层",
 } as const;
@@ -324,7 +323,7 @@ function decodeId(value: string) {
 export function galleryAnchor(hash: string) {
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const sample = path === "browse" ? new URLSearchParams(query).get("sample") : null;
-  const currentSample = sample === "ai-composer" ? teachingInputSpecimenId : sample;
+  const currentSample = sample === "ai-composer" ? teachingInputSpecimenId : sample === "focus" ? "ruler" : sample;
   const anchor = decodeId(currentSample && currentSample !== agentEvidenceSpecimenId && isStageId(currentSample) ? currentSample : path ?? "");
   return anchor === "top-bar" ? "teacher-topbar" : anchor === "ai-composer" ? teachingInputSpecimenId : anchor;
 }
