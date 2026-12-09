@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -105,7 +106,10 @@ export function verifyGalleryArtifacts(packages) {
       try {
         if (provenance.version !== manifest.version) throw new Error("版本与检出不一致");
         compile(workspaceRoot, output, publicTypes);
-        if (entry.name === "@ole/ui") publicTypes = compiledTypes(manifest, output);
+        if (entry.name === "@ole/ui") {
+          execFileSync(process.execPath, [join(workspaceRoot, "scripts/build-logo-assets.mjs"), output], { cwd: workspaceRoot });
+          publicTypes = compiledTypes(manifest, output);
+        }
 
         const expected = publicFiles(workspaceRoot, manifest, expectedRoot);
         const actual = new Map();

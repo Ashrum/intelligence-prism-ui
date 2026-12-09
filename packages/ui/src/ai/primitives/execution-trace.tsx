@@ -11,6 +11,7 @@ export type ExecutionTraceState = "idle" | "running" | "completed" | "stopped" |
 export interface ExecutionTraceProps extends Omit<TraceProps, "icon"> {
   state: ExecutionTraceState;
   duration?: ReactNode;
+  announcement?: "off" | "polite";
 }
 
 export type ExecutionTraceSectionProps = ComponentProps<"div"> & { label?: ReactNode };
@@ -32,7 +33,7 @@ function Plan({ label: _label, ...props }: ExecutionTraceSectionProps) {
 }
 
 function ExecutionTraceView({
-  state, status, summary, duration, children, open: controlledOpen, defaultOpen, onOpenChange, ...props
+  state, status, summary, duration, children, announcement = "polite", open: controlledOpen, defaultOpen, onOpenChange, ...props
 }: ExecutionTraceProps) {
   const [localOpen, setLocalOpen] = useState(() => defaultOpen ?? state === "running");
   const open = controlledOpen ?? localOpen;
@@ -69,7 +70,7 @@ function ExecutionTraceView({
       icon={<AiMotionMatrix state={matrixState} size="sm" shape="rounded" motion={matrixMotion} />}
       summary={summary}
       status={<span className="flex flex-wrap items-baseline gap-x-2 text-ui-hint font-normal text-muted-foreground">
-        <span aria-live="polite">{status ?? stateLabels[state]}</span>
+        <span aria-live={announcement === "polite" ? "polite" : undefined}>{status ?? stateLabels[state]}</span>
         {duration != null && <span className="tabular-nums">{duration}</span>}
       </span>}>
       {tabbed ? <>

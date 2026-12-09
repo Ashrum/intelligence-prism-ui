@@ -9,6 +9,7 @@ const steps = [
 ];
 
 function TraceTurn({ preset }: { preset: string }) {
+  const contained = preset === "contained";
   const plan = preset === "plan";
   const [state, setState] = useState<ExecutionTraceState>(
     preset === "completed" ? "completed" : preset === "interrupted" ? "stopped" : "running",
@@ -22,11 +23,14 @@ function TraceTurn({ preset }: { preset: string }) {
     <AgentMessage align="end" aria-label="教师消息">看一下七年级二班第 12 题。帮我找出常见错因，准备两道讲评追问。</AgentMessage>
     <AgentMessage aria-label="Agent 回复">
       <div className="grid w-full min-w-0 gap-3">
-        <ExecutionTrace title="梳理第 12 题错因" state={state} open={open} onOpenChange={setOpen}
+        <ExecutionTrace title={contained ? "逐项核对题组与作答依据，汇总教师可复核的讲评线索" : "梳理第 12 题错因"} state={state}
+          announcement={contained ? "off" : "polite"} containDetails={contained} streaming={contained && running} open={open} onOpenChange={setOpen}
           variant={plan ? "card" : "subtle"} summary={completed ? "已整理 3 个步骤" : undefined}
           duration={completed ? "8 秒" : undefined}>
           <ExecutionTrace.Reasoning>
-            <ol className="list-decimal space-y-1 pl-4">{steps.slice(0, count).map((step) => <li key={step}>{step}</li>)}</ol>
+            <ol className="list-decimal space-y-1 pl-4">{contained
+              ? Array.from({ length: 18 + count }, (_, index) => <li key={index}>{steps[index % steps.length]}</li>)
+              : steps.slice(0, count).map((step) => <li key={step}>{step}</li>)}</ol>
           </ExecutionTrace.Reasoning>
           {plan && <ExecutionTrace.Plan>
             <ol className="list-decimal space-y-1 pl-4">

@@ -2,7 +2,7 @@ import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, typ
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
 export const teachingInputSpecimenId = "ai-teaching-input";
-const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" };
+const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送", dock: "公共输入坞" };
 
 export const stageStates = {
   "ole-logo": { overview: "标识与资源" },
@@ -10,7 +10,7 @@ export const stageStates = {
   "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
   "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
   "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", variants: "经典与精简对照" },
-  "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照" },
+  "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照", contained: "静默流式详情" },
   "ai-tool": { running: "运行中", complete: "已完成", failed: "失败与重试", chain: "多步工具链" },
   "ai-confirmation": { pending: "待审批", approved: "已批准与撤回", recovery: "失败与回执核对", revoked: "权限已撤回" },
   "ai-stage-artifact-shell": { versions: "版本对照" },

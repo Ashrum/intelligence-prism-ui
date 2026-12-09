@@ -3,7 +3,7 @@ import {
   Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
-  AgentComposer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
+  AgentComposer, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import {
@@ -107,7 +107,45 @@ function appendPart(parts: readonly ComposerPart[], text: string): readonly Comp
   return [...parts.slice(0, -1), { type: "text", text: last.text + (last.text.endsWith("\n") ? "" : "\n") + text }];
 }
 
+function DockSpecimen() {
+  const [draft, setDraft] = useState<ComposerDraft>({
+    schemaVersion: 1, revision: 0, address: { scopeKey: "gallery", sessionId: "demo", branchId: "dock", draftId: "dock" },
+    parts: [{ type: "text", text: "整理本次讲评范围" }], attachments: [],
+  });
+  const submissions = useRef(0);
+  const [guarded, setGuarded] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const [notice, setNotice] = useState("");
+  const Input = guarded ? AgentComposer : Composer;
+  return <section data-stage-specimen="" aria-label="公共输入坞" className="mx-auto grid w-full max-w-[48rem] gap-4 px-2 py-3">
+    <Input {...(guarded ? {
+      domainContext: { id: "rubric", version: "1", permission: "allowed" as const, source: { kind: "composer" as const, address: draft.address } },
+      domainSlots: { guardSubmission: () => {
+        setNotice("提交受阻，请核对评分依据");
+        return { state: "denied" as const, notice: "请核对评分依据" };
+      } },
+    } : {})} appearance="dock" submissionFeedback="host" draft={draft} portalReady
+      contextItems={["七年级二班", "本周讲评", "方程与不等式", "随堂诊断与授课范围说明"].map(label => ({ id: label, label }))}
+      resolveReference={() => missing ? null : { id: "rubric", version: "1", label: "评分依据" }}
+      onPartsChange={parts => setDraft(prev => ({ ...prev, revision: prev.revision + 1, parts }))}
+      onSubmit={() => setNotice(`已接收第 ${++submissions.current} 次提交`)} />
+    <Button type="button" size="sm" variant="outline" className="justify-self-start" onClick={() => {
+      setMissing(!missing);
+      setDraft(prev => ({ ...prev, revision: prev.revision + 1,
+        parts: [...prev.parts.filter(part => part.type !== "reference"), { type: "reference", id: "rubric", version: "1" }] }));
+      setNotice(missing ? "已恢复评分依据" : "引用不可用，未提交");
+    }}>{missing ? "恢复引用" : "模拟引用失效"}</Button>
+    <Button type="button" size="sm" variant="outline" className="justify-self-start"
+      onClick={() => { setGuarded(!guarded); setNotice(""); }}>{guarded ? "返回公共输入坞" : "模拟教师提交守卫"}</Button>
+    <p role="status" className="text-ui-hint text-muted-foreground">{notice}</p>
+  </section>;
+}
+
 export default function TeachingStage({ state }: { state: string }) {
+  return state === "dock" ? <DockSpecimen /> : <TeachingConversation state={state} />;
+}
+
+function TeachingConversation({ state }: { state: string }) {
   const persist = state === "draft" && window.self === window.top;
   const [quotaClock, setQuotaClock] = useState(() => {
     const now = Date.now();

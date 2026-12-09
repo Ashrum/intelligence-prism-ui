@@ -14,9 +14,10 @@
   },
   "scripts": {
     "build": "npm run build --workspaces",
-    "check": "npm run check:color-tokens && npm run check:gallery-select && npm run check:no-radix && npm run check -w @ole/ui && npm run build -w @ole/ui && node scripts/check-no-radix.mjs --verify-dist && npm run check -w @ole/subject-tools && npm run build -w @ole/subject-tools && npm run check -w @ole/gallery && npm run build -w @ole/gallery",
+    "check": "npm run check:color-tokens && npm run check:gallery-select && npm run check:gallery-public-imports && npm run check:no-radix && npm run check -w @ole/ui && npm run build -w @ole/ui && node scripts/check-no-radix.mjs --verify-dist && npm run check -w @ole/subject-tools && npm run build -w @ole/subject-tools && npm run check -w @ole/gallery && npm run build -w @ole/gallery",
     "check:color-tokens": "node scripts/check-color-tokens.mjs",
     "check:gallery-select": "node scripts/check-gallery-select.mjs",
+    "check:gallery-public-imports": "node --test scripts/check-gallery-public-imports.test.mjs && node scripts/check-gallery-public-imports.mjs",
     "check:no-radix": "node scripts/check-no-radix.mjs",
     "test": "node --experimental-strip-types --test packages/ui/test/*.test.ts packages/subject-tools/test/*.test.ts scripts/*.test.mjs",
     "dev": "npm run build -w @ole/ui && npm run build -w @ole/subject-tools && npm run dev -w @ole/gallery",
