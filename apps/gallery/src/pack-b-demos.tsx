@@ -1,57 +1,15 @@
 import { useState } from "react";
 import {
-  Badge, Button, DatePicker, Dialog, DialogDescription, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger,
+  Button, DatePicker, Dialog, DialogDescription, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger,
   Drawer, DrawerDescription, DrawerHeader, DrawerPanel, DrawerPopup, DrawerTitle, DrawerTrigger,
   Menu, MenuItem, MenuPopup, MenuSub, MenuSubPopup, MenuSubTrigger, MenuTrigger,
-  Meter, MeterIndicator, MeterLabel, MeterTrack, MeterValue, PageStatePanel,
-  Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue,
+  PageStatePanel,
+  Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope,
   Sheet, SheetDescription, SheetHeader, SheetPanel, SheetPopup, SheetTitle, SheetTrigger,
   ToastPrimitive, ToastProvider, Toggle, type OleDensity,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
-import { SandboxControls } from "./gallery-sandbox";
 import { GalleryTooltip } from "./gallery-tooltip";
-
-export function ProgressAndBadges() {
-  return <DemoSection id="indicators" title="Badge, Progress and Meter"><ProgressAndBadgesStage /></DemoSection>;
-}
-
-function ProgressAndBadgesStage() {
-  const [reviewed, setReviewed] = useState(8);
-  const [loading, setLoading] = useState(false);
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">{reviewed} reviewed</Badge>
-        <Badge variant="info">Review queue</Badge>
-        <Badge variant="success">Ready to return</Badge>
-        <Badge variant="outline">12 assigned</Badge>
-      </div>
-      <div className="grid max-w-lg gap-4">
-        <Progress value={loading ? null : reviewed} max={12}>
-          <div className="flex items-baseline justify-between gap-2">
-            <ProgressLabel>{loading ? "Checking review queue" : "Assignment reviews"}</ProgressLabel>
-            <ProgressValue />
-          </div>
-          <ProgressTrack><ProgressIndicator /></ProgressTrack>
-        </Progress>
-        <Meter value={reviewed} max={12}>
-          <div className="flex items-baseline justify-between gap-2">
-            <MeterLabel>Queue capacity used</MeterLabel>
-            <MeterValue>{() => `${reviewed} / 12`}</MeterValue>
-          </div>
-          <MeterTrack><MeterIndicator /></MeterTrack>
-        </Meter>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => setReviewed((value) => value === 12 ? 0 : value + 1)}>
-          {reviewed === 12 ? "Reset review count" : "Review next assignment"}
-        </Button>
-      </div>
-      <SandboxControls><Toggle pressed={loading} onPressedChange={setLoading}>Check queue</Toggle></SandboxControls>
-    </>
-  );
-}
 
 export function PageStatesDemo() {
   return <DemoSection id="page-states" title="PageStatePanel"><PageStatesStage /></DemoSection>;

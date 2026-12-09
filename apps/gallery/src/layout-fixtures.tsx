@@ -4,10 +4,10 @@ import {
   AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldError, FieldLabel,
   FilterChipShell, FilterSummaryList, Input, InspectorSlot,
   LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
-  Popover, PopoverPopup, PopoverTrigger, PortalScope, PrismRulerShell, ProcessHost, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Tabs, TabsList, TabsTab, Textarea, ToastPrimitive, ToastProvider, ToggleGroup, ToggleGroupItem, ToggleGroupSeparator, WorkbenchDialog,
+  PortalScope, PrismRulerShell, ProcessHost,
+  Tabs, TabsList, TabsTab, Textarea, ToggleGroup, ToggleGroupItem, ToggleGroupSeparator,
   useBasketDrawer, useDrawerChannel, useLeaveGuard,
-  type AppShellProps, type DrawerChannelView, type LeaveGuardHost, type OleContext, type OleDensity, type ProcessAction,
+  type AppShellProps, type DrawerChannelView, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
 import { GallerySelect } from "./gallery-select";
 import { componentDirectorySearchId } from "./gallery-index";
@@ -15,7 +15,7 @@ import { galleryHref, galleryLocationChange, layoutFixtureHref, layoutFixtureLab
 import { FixtureSelection } from "./fixture-selection";
 import { FixtureDrawerViewport } from "./fixture-viewport";
 import { EmbeddedPresets } from "./gallery-presets";
-import { GallerySandbox, SandboxControls, useFixtureDelay, useSessionStorageEnabled } from "./gallery-sandbox";
+import { GallerySandbox, SandboxControls, useSessionStorageEnabled } from "./gallery-sandbox";
 import { SubmissionForm, SubmissionTitleField, useTitleSubmission } from "./inline-submission-demo";
 import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
 import "./embedded-fixtures.css";
@@ -26,17 +26,8 @@ import {
   ReviewScoreField as GradingScoreField, sampleReviewer, type GradingChange, type GradingDraft, type GradingEvent,
 } from "./grading-review-shared";
 
-export function LayoutFixtureLinks() {
-  return (
-    <nav className="flex flex-wrap gap-2" aria-label="工作台场景" lang="zh">
-      {(Object.keys(fixtures) as Fixture[]).map((id) => (
-        <Button key={id} variant="outline" size="sm" render={<a href={layoutFixtureHref(id, false)} />}>
-          {fixtures[id]}
-        </Button>
-      ))}
-    </nav>
-  );
-}
+const currentFixtures = { list: fixtures.list, split: fixtures.split, form: fixtures.form, grading: fixtures.grading } as const;
+type CurrentFixture = keyof typeof currentFixtures;
 
 function Action({ children, onClick, primary, disabled, label }: {
   children: ReactNode; onClick?: () => void; primary?: boolean; disabled?: boolean; label?: string;
@@ -335,9 +326,7 @@ function ReviewScoreField(props: Omit<ComponentProps<typeof GradingScoreField>, 
   return <GradingScoreField {...props} maximumScore={maximumScore} />;
 }
 
-function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
-  switcher?: ReactNode; themeSelector?: ReactNode; sandbox?: FixtureSandbox; canvas?: boolean;
-}) {
+function FocusPaperScene() {
   const channel = useDrawerChannel();
   const scope = useRef<HTMLDivElement>(null);
   const outsidePortal = useRef<HTMLDivElement>(null);
@@ -349,8 +338,6 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
     inlineTabsRef.current = null;
     host?.querySelector<HTMLElement>(`[data-slot="workbench-auxiliary-view"]:not([hidden]) [data-pane-choice="${pane}"]`)?.focus();
   }, [pane]);
-  const [paneSize, setPaneSize] = useState<"sm" | "md">("md");
-  const [shown, setShown] = useState(true);
   const [score, setScore] = useState("");
   const [scoreError, setScoreError] = useState<string>();
   const [draft, setDraft] = useState("");
@@ -359,15 +346,12 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
   const [paperGeneration, setPaperGeneration] = useState(0);
   const auxiliary = drawer("review-aux", "复核辅助", "auxiliary");
   const preview = drawer("review-preview", "原卷预览", "business", "xl");
-  const activeView = channel.state.views.at(-1);
   const previewInDrawer = () => channel.pushChild(auxiliary.id, preview);
   function resetReview() {
     const root = channel.state.views[0];
     if (root) channel.invalidateView(root.id);
     inlineTabsRef.current = null;
     setPane("inspector");
-    setPaneSize("md");
-    setShown(true);
     setScore("");
     setScoreError(undefined);
     setDraft("");
@@ -403,9 +387,6 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
   const content = (kind: typeof pane, inDrawer: boolean) => {
     const auxiliaryActions = <>
       <Action onClick={inDrawer ? previewInDrawer : () => channel.openRoot(preview)}>原卷预览</Action>
-      {!inDrawer && <Action onClick={() => setPaneSize(paneSize === "md" ? "sm" : "md")}>
-        {paneSize === "md" ? "切换到 SM" : "切换到 MD"}
-      </Action>}
     </>;
     return <InspectorSlot label={kind === "inspector" ? "评分检查器" : "复核 Agent"} controls={tabs}>
       {kind === "inspector" ? (
@@ -433,55 +414,26 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
   const overlays = (
     <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={(view) =>
       view.id === auxiliary.id ? content(pane, true)
-        : view.id === preview.id ? <PaperSample readOnly heading={canvas ? "h2" : "h1"} /> : <NavigationRails />}
+        : view.id === preview.id ? <PaperSample readOnly heading="h2" /> : <NavigationRails />}
       returnFocus={() => scope.current?.querySelector<HTMLElement>('[data-slot="workbench-auxiliary"]:not([hidden]) [data-review-score]') ?? null} />
   );
-  const auxTrigger = <Action onClick={() => {
-    if (shown) channel.openRoot(auxiliary);
-    else setShown(true);
-  }}>辅助</Action>;
-  const paperScene = (auxiliaryInline: boolean) => (
+  const paperScene = (
     <FocusStage
-      restoreInline={shown && activeView?.id === auxiliary.id && auxiliaryInline}
-      onRestore={() => channel.requestExit("system")}
       edge={edge}
-      embedded={canvas || sandbox?.embedded === true}
-      heading={canvas ? "h2" : "h1"}
+      embedded
+      heading="h2"
       generation={paperGeneration}
       onReset={resetReview}
       portals={{ outside: outsidePortal, inside: insidePortal }}
       toolbar={<>
         <Action onClick={() => setEdge(!edge)}>{edge ? "标准留白" : "贴边"}</Action>
         <Action onClick={() => channel.openRoot(preview)}>预览</Action>
-        {themeSelector}
-        {canvas && <Action onClick={() => channel.openRoot(auxiliary)}>评分检查器</Action>}
-        {auxiliaryInline && <Action onClick={() => setShown(false)}>收起辅助</Action>}
+        <Action onClick={() => channel.openRoot(auxiliary)}>评分检查器</Action>
       </>}
     />
   );
-  const config: AppShellProps = {
-    mode: "immersive",
-    focusTopBar: {
-      back: <Button variant="outline" data-slot="workbench-action" render={<a href={galleryHref()} />}>返回</Button>,
-      identity: <div className="flex min-w-0 items-center gap-x-2">
-        {switcher}<span className="min-w-0 truncate" title="人工复核 · 答案 01">人工复核 · 答案 01</span>
-      </div>,
-    },
-    l1: <NavigationRails />,
-    navigationEntry: <Action onClick={() => channel.openRoot(drawer("nav", "导航", "navigation"))}>导航</Action>,
-    scroll: "page", overlays,
-    budget: { paddingStart: edge ? 0 : 16, paddingEnd: edge ? 0 : 16, contentMinWidth: 720 },
-    auxiliaryPane: {
-      open: shown,
-      size: paneSize, minSize: "sm", objectId: "answer-01", active: pane,
-      inspector: content("inspector", false), agent: content("agent", false), label: "复核辅助栏",
-      entry: { presentation: { kind: "drawer", size: "md" }, trigger: auxTrigger },
-    },
-    children: (layout) => paperScene(layout.auxiliaryPane?.kind === "inline"),
-  };
   return <div ref={scope} className="contents">
-    {canvas ? <>{paperScene(false)}{overlays}</> : sandbox?.embedded
-      ? <div className="fixture-focus-viewport"><AppShell {...config} /></div> : <AppShell {...config} />}
+    {paperScene}{overlays}
     <div ref={outsidePortal} data-paper-portals="outside" data-paper-owner="focus" data-ole-context="dark" />
     <div ref={insidePortal} data-paper-portals="inside" data-paper-owner="focus" data-ole-context="paperForcedLight" />
   </div>;
@@ -490,7 +442,7 @@ function FocusFixture({ switcher, themeSelector, sandbox, canvas = false }: {
 export function FocusPaperSpecimen() {
   return <section aria-label="原卷纸面与检查器" data-stage-specimen="" data-focus-paper-specimen=""
     className="mx-auto w-full min-w-0 max-w-4xl">
-    <DrawerChannelProvider><FocusFixture canvas /></DrawerChannelProvider>
+    <DrawerChannelProvider><FocusPaperScene /></DrawerChannelProvider>
   </section>;
 }
 
@@ -509,10 +461,7 @@ type FocusPaperProps = {
   toolbar: ReactNode; onReset: () => void; portals: ComponentProps<typeof PaperPilotFrame>["portals"];
 };
 
-function FocusStage({ restoreInline, onRestore, generation, ...paper }: FocusPaperProps & {
-  restoreInline: boolean; onRestore: () => void; generation: number;
-}) {
-  useEffect(() => { if (restoreInline) onRestore(); }, [restoreInline, onRestore]);
+function FocusStage({ generation, ...paper }: FocusPaperProps & { generation: number }) {
   return <FocusPaper {...paper} key={generation} resetFocus={generation > 0} />;
 }
 
@@ -947,187 +896,10 @@ function FormFixture({ onFixtureChange, embedded, routeLink }: {
   );
 }
 
-function OverlaysFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: FixtureSandbox }) {
-  const channel = useDrawerChannel();
-  const guard = useLeaveGuard();
-  const delay = useFixtureDelay();
-  const helpId = useId();
-  const [toast] = useState(ToastPrimitive.createToastManager);
-  const [dialog, setDialog] = useState(false);
-  const [dialogSize, setDialogSize] = useState<"sm" | "md" | "lg">("md");
-  const [drafts, setDrafts] = useState({ score: "", note: "" });
-  const [failSave, setFailSave] = useState(false);
-  const [status, setStatus] = useState("");
-  const live = useRef(drafts);
-  const fail = useRef(failSave);
-  const fields = { score: useRef<HTMLInputElement>(null), note: useRef<HTMLInputElement>(null) };
-  const dialogFocus = useRef<HTMLInputElement>(null);
-  const leaveFocus = useRef<HTMLInputElement>(null);
-  const sequence = useRef(0);
-  const navigation = drawer("nav", "导航", "navigation");
-  const selection = drawer("selection", "对象选择", "selection");
-  const auxiliary = drawer("aux", "辅助内容", "auxiliary");
-  const detail = drawer("detail", "对象详情", "business");
-  const active = channel.state.views.at(-1)?.id;
-  const inlineStatuses = active === navigation.id ? ["blocked", "failed"] as const : [];
 
-  function update(key: keyof typeof drafts, value: string) {
-    live.current = { ...live.current, [key]: value };
-    setDrafts(live.current);
-  }
-  function hostLabel(id: string) {
-    return id === "score" ? "评分草稿" : "批注草稿";
-  }
-  function editHost(key: keyof typeof drafts): LeaveGuardHost {
-    return {
-      id: key, objectId: "answer-01", dirty: live.current[key] !== "",
-      discard: () => update(key, ""),
-      async save() {
-        await delay(800);
-        if (fail.current) throw new Error("暂时无法保存。请重试。");
-        update(key, "");
-      },
-      returnToEdit() {
-        const root = channel.state.views[0];
-        if (root) channel.invalidateView(root.id, () => fields[key].current);
-        else leaveFocus.current = fields[key].current;
-      },
-    };
-  }
-  function requestLeave(target: string, hosts: readonly (keyof typeof drafts)[] = ["score", "note"]) {
-    const id = `fixture-leave:${++sequence.current}`;
-    guard.request({
-      id, target,
-      read: () => ({ intentId: id, target, valid: true, hosts: hosts.map(editHost) }),
-      navigate: () => {
-        if (channel.state.views[0]) channel.invalidateView(channel.state.views[0].id);
-        setStatus(`已前往 ${target}`);
-      },
-    });
-  }
-  function retry(hostId: string) {
-    if (hostId !== "score" && hostId !== "note") return;
-    fail.current = false;
-    setFailSave(false);
-    requestLeave("资源入口", [hostId]);
-  }
-  function notify() {
-    toast.add({ title: "已收到通知", description: "可以继续当前操作。" });
-  }
-  const leaveDialog = <LeaveConfirmDialog hostLabel={hostLabel} inlineStatuses={inlineStatuses} onRetry={retry}
-    finalFocus={() => {
-      const target = leaveFocus.current;
-      leaveFocus.current = null;
-      return target ?? true;
-    }} />;
-  const drawerHost = (
-    <DrawerChannelHost closeLabel="关闭" backLabel="返回" overlay={active ? leaveDialog : undefined}
-      renderView={(view) => {
-        if (view.id === navigation.id) return (
-          <div className="space-y-4 p-4">
-            <div className="flex flex-wrap gap-2">
-              <Action onClick={() => channel.pushChild(navigation.id, selection)}>对象选择</Action>
-              <Action onClick={() => requestLeave("资源入口")}>前往资源入口</Action>
-            </div>
-            <LeaveConfirmDialog presentation="inline" inlineStatuses={inlineStatuses} hostLabel={hostLabel} onRetry={retry} />
-          </div>
-        );
-        if (view.id === auxiliary.id) return (
-          <div className="space-y-4 p-4">
-            <p>答案 01</p>
-            <Action onClick={() => channel.pushChild(auxiliary.id, detail)}>打开详情</Action>
-          </div>
-        );
-        return (
-          <div className="space-y-4 p-4">
-            <p>{view.title} · 答案 01</p>
-            <div className="flex flex-wrap gap-2">
-              <Popover>
-                <PopoverTrigger aria-describedby={helpId} render={<Button size="sm" variant="outline" />}>轻浮层</PopoverTrigger>
-                <span id={helpId} className="sr-only">按 ESC 返回详情操作。</span>
-                <PopoverPopup initialFocus={false} finalFocus={false}>
-                  <p>按 ESC 返回详情操作。</p>
-                </PopoverPopup>
-              </Popover>
-              <Select items={[{ value: "a", label: "答案 01" }, { value: "b", label: "答案 02" }]} defaultValue="a">
-                <SelectTrigger aria-label="选择答案"><SelectValue /></SelectTrigger>
-                <SelectPopup>
-                  <SelectItem value="a">答案 01</SelectItem><SelectItem value="b">答案 02</SelectItem>
-                </SelectPopup>
-              </Select>
-              <Action onClick={notify}>触发通知</Action>
-            </div>
-          </div>
-        );
-      }} />
-  );
-  return (
-    <FixtureShell switcher={switcher} sandbox={sandbox} overlays={
-      <ToastProvider toastManager={toast}>
-        {drawerHost}
-        {!active && leaveDialog}
-        <WorkbenchDialog size={dialogSize} title="复核设置与已登记的长标题详情" description="填写备注或返回当前页面。"
-          open={dialog} onOpenChange={setDialog} initialFocus={dialogFocus}
-          footer={<><Action onClick={notify}>触发通知</Action><Action primary onClick={() => setDialog(false)}>完成</Action></>}>
-          <Field className="my-2"><FieldLabel>备注</FieldLabel><Input ref={dialogFocus} /></Field>
-          <ul className="space-y-2">{Array.from({ length: 40 }, (_, index) => <li key={index}>复核设置 {index + 1}</li>)}</ul>
-        </WorkbenchDialog>
-      </ToastProvider>
-    }>
-      <LayoutList header={{ title: "浮层与离开守卫" }}>
-        <div className="grid gap-4 py-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Action onClick={() => channel.openRoot(navigation)}>打开导航 Drawer</Action>
-            <Action onClick={() => channel.openRoot(auxiliary)}>打开辅助 Drawer</Action>
-            <Action onClick={() => setDialog(true)}>打开 Dialog</Action>
-          </div>
-          <Field><FieldLabel>评分草稿</FieldLabel>
-            <Input ref={fields.score} className="max-w-sm" value={drafts.score} onChange={(event) => update("score", event.target.value)} />
-          </Field>
-          <Field><FieldLabel>批注草稿</FieldLabel>
-            <Input ref={fields.note} className="max-w-sm" value={drafts.note} onChange={(event) => update("note", event.target.value)} />
-          </Field>
-          <SandboxControls>
-            <GallerySelect label="Dialog 尺寸" options={{ sm: "SM", md: "MD", lg: "LG" }}
-              value={dialogSize} onValueChange={setDialogSize} />
-            <Field><FieldLabel>
-              <Checkbox checked={failSave} onCheckedChange={(checked) => { fail.current = checked; setFailSave(checked); }} />
-              模拟保存失败
-            </FieldLabel></Field>
-          </SandboxControls>
-          <div className="flex flex-wrap gap-2">
-            <Action onClick={() => update("score", "")}>处理评分草稿</Action>
-            <Action onClick={() => update("note", "")}>处理批注草稿</Action>
-            <Action onClick={() => requestLeave("资源入口")}>离开编辑</Action>
-          </div>
-          <output aria-live="polite">{status}</output>
-        </div>
-      </LayoutList>
-    </FixtureShell>
-  );
-}
-
-function StatesFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: FixtureSandbox }) {
-  const [action, setAction] = useState("");
-  return (
-    <FixtureShell switcher={switcher} sandbox={sandbox}>
-      <LayoutList header={sandbox.embedded ? undefined : { title: "页面状态" }} bottomBar={<output aria-live="polite">{action}</output>}>
-        <div className="grid gap-3 py-3">
-          <PageStatePanel state="loading" description="正在读取当前资源。" />
-          <PageStatePanel state="error" description="读取资源时连接中断。" onRetry={() => setAction("正在重试加载")} />
-          <PageStatePanel state="forbidden" description="当前账号无法查看此资源。" />
-          <PageStatePanel state="empty" description="当前还没有资源。" />
-          <PageStatePanel state="no-results" description="没有资源符合当前筛选条件。" onReset={() => setAction("筛选条件已重置")} />
-          <PageStatePanel state="partial-success" description="已处理 8 项，另有 2 项失败。" onRetryFailed={() => setAction("正在重试 2 个失败项")} />
-        </div>
-      </LayoutList>
-    </FixtureShell>
-  );
-}
 
 const components = {
-  list: ListFixture, split: SplitFixture, focus: FocusFixture,
-  overlays: OverlaysFixture, states: StatesFixture,
+  list: ListFixture, split: SplitFixture,
 };
 
 function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }: {
@@ -1135,13 +907,13 @@ function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }
 }) {
   return (
     <div className="flex min-w-0 items-center gap-1">
-      <GallerySelect label="布局夹具" options={fixtures} value={fixture} onValueChange={onChange} triggerRef={triggerRef} />
+      <GallerySelect label="布局夹具" options={currentFixtures} value={fixture as CurrentFixture} onValueChange={onChange} triggerRef={triggerRef} />
       {showSelection && <FixtureSelection fixture={fixture} label={fixtures[fixture]} />}
     </div>
   );
 }
 
-export function LayoutFixtures({ initialFixture, preview = false, embedded = false, theme, density, themeSelector, routeLink }: {
+export function LayoutFixtures({ initialFixture, preview = false, embedded = false, theme, density, routeLink }: {
   initialFixture: Fixture;
   preview?: boolean;
   embedded?: boolean;
@@ -1157,7 +929,7 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
   const stage = useRef<HTMLDivElement>(null);
   const standaloneLink = embedded ? undefined : routeLink;
   const Component = fixture === "form" || fixture === "grading" ? null : components[fixture];
-  const stageMode = specimenProfiles[fixture === "overlays" ? "fixture-overlays" : fixture]?.stageMode ?? "auto";
+  const stageMode = specimenProfiles[fixture]?.stageMode ?? "auto";
 
   useLayoutEffect(() => setFixture(initialFixture), [initialFixture]);
 
@@ -1185,7 +957,7 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
 
   const content = Component
     ? <Component switcher={embedded ? null : <FixtureIdentity switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />}
-        routeLink={standaloneLink} />} themeSelector={themeSelector} sandbox={sandbox} />
+        routeLink={standaloneLink} />} sandbox={sandbox} />
     : fixture === "grading" ? <GradingFixture onFixtureChange={changeFixture} sandbox={sandbox} embedded={embedded} routeLink={standaloneLink} />
       : <FormFixture onFixtureChange={changeFixture} embedded={embedded} routeLink={standaloneLink} />;
 

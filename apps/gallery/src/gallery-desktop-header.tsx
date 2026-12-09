@@ -7,6 +7,7 @@ import { gallerySearchChord, hasOpenModal, isEditableShortcutTarget } from "./ga
 import { entryForCanonicalId, type GalleryEntry } from "./gallery-routes";
 import type { GalleryTheme } from "./gallery-shell";
 import sceneSource from "./layout-fixtures.tsx?scene-source";
+import { OleBrandLockup } from "./ole-brand-lockup";
 import "./gallery-desktop-header.css";
 
 export function GalleryDesktopHeader({
@@ -56,11 +57,8 @@ export function GalleryDesktopHeader({
     <div className="gallery-desktop-header-identity">
       {menuTrigger}
       <a className="gallery-desktop-header-brand" href={homeHref} onClick={onHomeClick} aria-label="OLE UI 组件画廊">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M16.9 6.2A7.5 7.5 0 1 0 19.5 12c0-1.45-.41-2.8-1.12-3.95l-2.18 1.55"
-            stroke="currentColor" strokeWidth={2.35} strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span className="gallery-desktop-header-title">OLE UI</span>
+        <OleBrandLockup />
+        <span className="gallery-desktop-header-title">UI</span>
         <span className="gallery-desktop-header-divider" aria-hidden="true" />
         <span className="gallery-desktop-header-subtitle">Gallery</span>
       </a>

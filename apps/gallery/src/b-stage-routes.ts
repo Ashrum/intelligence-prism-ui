@@ -2,12 +2,11 @@ import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, typ
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
 export const teachingInputSpecimenId = "ai-teaching-input";
-export const composerSpecimenId = "ai-composer";
 const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送" };
 
 export const stageStates = {
+  "ole-logo": { overview: "标识与资源" },
   [teachingInputSpecimenId]: teachingStates,
-  [composerSpecimenId]: teachingStates,
   "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
   "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
   "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", variants: "经典与精简对照" },
@@ -48,8 +47,6 @@ export const stageStates = {
   "page-states": { retry: "批量导出", examples: "页面状态一览" },
   "resizable-panels": { reading: "讲义对照阅读", examples: "分栏比例" },
   foundations: { typography: "防混淆与数字", scale: "中英混排与公式", examples: "纸面与层级" },
-  focus: { paper: "纸面标尺" },
-  "data-textures": { results: "进度与柱状图" },
   "tags-input": { filter: "关键词筛选", examples: "标签录入" },
   tooltip: { "icon-short": "图片工具", grouped: "文档工具组", keyboard: "键盘焦点" },
   field: { publish: "发布资料", invalid: "必填校验", readonly: "已发布", "publication-code": "发布编号校验" },
@@ -72,7 +69,7 @@ export const stageStates = {
   "status-labels": { queue: "批阅队列", evidence: "核验依据", issues: "异常等级" },
   dialog: { answer: "学生作答", notes: "讲评备注", long: "长内容" },
   "prism-colors": { light: "浅色", dark: "深色", paper: "局部纸面" },
-  ruler: { compare: "工作台", list: "一级列表", detail: "二级详情" },
+  ruler: { compare: "工作台", list: "一级列表", detail: "二级详情", paper: "原卷纸面" },
   stepper: { horizontal: "横向", vertical: "纵向", revisit: "回访", pending: "等待校验", error: "校验失败" },
   "chart-kpi-strip": { overview: "四卡总览", compact: "双列紧凑", loading: "骨架加载" },
   "chart-trend": { ready: "趋势对比", loading: "加载态", empty: "空数据", error: "失败重试" },
@@ -129,13 +126,13 @@ export function isStageId(id: string): id is StageId {
 export const isStageSpecimen = isStageId;
 
 export function isAgentReadingStage(id: StageId) {
-  return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId || id === composerSpecimenId ||
+  return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId ||
     id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation" ||
     id === "ai-question-basket" || id === "agent-loading";
 }
 
 export function defaultStageOptions(id: StageId): StageOptions {
-  const background = id === "ruler" || id === "focus" || isAgentReadingStage(id) ? "clean" : "ruler";
+  const background = id === "ruler" || isAgentReadingStage(id) ? "clean" : "ruler";
   return { state: Object.keys(stageStates[id])[0]!, width: "auto", background, canvasTheme: "auto" };
 }
 
@@ -144,13 +141,18 @@ function stageHashOptions(id: StageId, url: URL) {
   if (query === undefined) return;
   const anchor = fragment.replace(/^\//, "");
   const params = new URLSearchParams(query);
-  if (anchor === id || anchor === "browse" && params.get("sample") === id) return { fragment, params };
+  if (anchor === id || anchor === "browse" && (params.get("sample") === id || id === "ruler" && params.get("sample") === "focus")) return { fragment, params };
 }
 
 export function stageOptions(id: StageId, url: URL): StageOptions {
   const hash = stageHashOptions(id, url);
   const get = (key: typeof optionKeys[number]) => hash?.params.get(key) ?? url.searchParams.get(key);
-  const requestedState = get("state") ?? (id === "controls" && url.searchParams.get("controls") === "buttons" ? "examples" : "");
+  const oldInline = id === "button" && (url.hash.split("?")[0] === "#inline-submission" ||
+    /\/(?:preview|embedded)\/inline-submission\/?$/.test(url.pathname));
+  const oldPaper = id === "ruler" && url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample") === "focus";
+  const requestedState = get("state") ?? (oldInline ? "draft" : oldPaper ? "paper" :
+    id === "page-states" && url.searchParams.get("fixture") === "states" ||
+    id === "controls" && url.searchParams.get("controls") === "buttons" ? "examples" : "");
   const width = get("width");
   const background = get("background");
   const canvasTheme = get("canvas-theme");

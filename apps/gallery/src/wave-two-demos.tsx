@@ -1,82 +1,14 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
-  Button, DatePicker, Editable, Field, FieldLabel, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
-  NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput, Toggle,
-  ToggleGroup, ToggleGroupItem, VirtualList,
-  type ResizablePanelHandle, type VirtualListHandle, type VirtualListScrollSnapshot,
+  Button, DatePicker, Field, FieldLabel, Input, NumberField, NumberFieldDecrement, NumberFieldGroup,
+  NumberFieldIncrement, NumberFieldInput, ResizableHandle, ResizablePanel, ResizablePanelGroup, TagsInput,
+  ToggleGroup, ToggleGroupItem,
+  type ResizablePanelHandle,
 } from "@ole/ui";
 import { DemoSection } from "./demo-section";
 import { SandboxControls } from "./gallery-sandbox";
 import "./b-stage-preview.css";
 import "./resizable-specimen.css";
-
-const initialRows = Array.from({ length: 500 }, (_, index) => index + 1);
-const rowKey = (id: number) => id;
-
-export function VirtualListDemo() {
-  return <DemoSection id="virtual-list" title="Virtual list"><VirtualListStage /></DemoSection>;
-}
-
-function VirtualListStage() {
-  const [rows, setRows] = useState(initialRows);
-  const [query, setQuery] = useState("");
-  const [atBottom, setAtBottom] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [version, setVersion] = useState(0);
-  const savedScroll = useRef<VirtualListScrollSnapshot>(undefined);
-  const list = useRef<VirtualListHandle>(null);
-  const visible = useMemo(() => query ? rows.filter((row) => `Row ${row}`.toLowerCase().includes(query.toLowerCase())) : rows, [query, rows]);
-
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" onClick={() => list.current?.scrollToBottom()}>Go to bottom</Button>
-        <Button size="sm" onClick={() => setRows((current) => [...current, current.length + 1])}>Append row</Button>
-        <span className="text-ui-hint text-muted-foreground">{atBottom ? "At bottom" : "Reading above bottom"}</span>
-      </div>
-      <SandboxControls>
-        <Toggle size="sm" pressed={expanded} onPressedChange={setExpanded}>Expand last row</Toggle>
-        <Button size="sm" variant="ghost" onClick={() => {
-          savedScroll.current = list.current?.getScrollSnapshot();
-          setVersion((current) => current + 1);
-        }}>Remount and restore</Button>
-      </SandboxControls>
-      <VirtualList
-        key={version}
-        ref={list}
-        role="region"
-        aria-label="Virtual rows"
-        className="h-64 rounded-lg border bg-card text-card-foreground [scrollbar-color:var(--ole-border-control)_transparent] [scrollbar-width:thin]"
-        items={visible}
-        estimateSize={42}
-        overscan={5}
-        followBottom
-        getItemKey={rowKey}
-        initialScrollSnapshot={savedScroll.current}
-        onBottomAnchorChange={setAtBottom}
-        stickyHeader={(
-          <div className="border-b p-2">
-            <Input
-              type="search" size="sm" variant="subtle" aria-label="Search rows" placeholder="Search rows" value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                list.current?.restoreScrollOffset(0);
-              }}
-            />
-          </div>
-        )}
-        renderItem={(row) => (
-          <div className="border-b px-3 py-2.5 text-ui-body">
-            <span className="font-medium tabular-nums">Row {row}</span>
-            {row % 7 === 0 && <p className="text-muted-foreground">This row has an additional line.</p>}
-            {expanded && row === rows.at(-1) && <p className="py-6 text-muted-foreground">This row grew after it was rendered.</p>}
-          </div>
-        )}
-      />
-      {!visible.length && <p className="text-ui-hint text-muted-foreground">No matching rows.</p>}
-    </>
-  );
-}
 
 const minPanelSize = 24;
 const initialPanelSize = 45;
@@ -166,12 +98,6 @@ export function DatePickerDemo() {
       <DatePicker label="Single date" />
       <DatePicker mode="range" label="Date range" />
     </div>
-  </DemoSection>;
-}
-
-export function EditableDemo() {
-  return <DemoSection id="editable" title="Editable">
-    <Editable label="Display text" defaultValue="Sample text" className="max-w-sm" />
   </DemoSection>;
 }
 

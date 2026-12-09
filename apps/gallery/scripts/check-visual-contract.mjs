@@ -1467,8 +1467,8 @@ try {
     await save("agent-1-pilot/m5-report.json", await recordTeachingScenario());
   } else {
     if (!cli["golden-only"]) {
-      // Preserve the existing report paths for consumers of earlier M5 receipts.
-      await save("m5-77-distribution.json", await recordAudit(), ["m5-97-distribution.json", "m5-65-distribution.json"]);
+      // Record the current inventory separately; historical M5 receipts remain unchanged.
+      await save("m5-78-distribution.json", await recordAudit());
     }
     if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
   }

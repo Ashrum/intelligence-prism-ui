@@ -1,0 +1,49 @@
+.ole-logo-specimen { display: grid; gap: var(--ole-spacing-24); width: min(100%, 1040px); margin-inline: auto; padding: clamp(var(--ole-spacing-16), 3vw, var(--ole-spacing-32)); color: var(--ole-text-primary); background: var(--ole-surface-layer-1); }
+.ole-logo-intro, .ole-logo-section { display: grid; gap: var(--ole-spacing-12); min-width: 0; }
+.ole-logo-intro h2, .ole-logo-section h3, .ole-logo-intro p, .ole-logo-section p { margin: 0; }
+.ole-logo-intro h2 { font-size: var(--ole-typography-scale-page-title-font-size); line-height: var(--ole-typography-scale-page-title-line-height); }
+.ole-logo-section h3 { font-size: var(--ole-typography-scale-section-title-font-size); line-height: var(--ole-typography-scale-section-title-line-height); }
+.ole-logo-intro p, .ole-logo-section p { color: var(--ole-text-secondary); line-height: 1.6; }
+.ole-logo-eyebrow { font-size: var(--ole-typography-scale-metadata-font-size); font-weight: 600; }
+.ole-logo-section { border-top: var(--ole-border-width) solid var(--ole-border-subtle); padding-top: var(--ole-spacing-24); }
+.ole-logo-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--ole-spacing-12); }
+.ole-logo-surface { display: grid; align-content: start; justify-items: center; gap: var(--ole-spacing-16); margin: 0; padding: var(--ole-spacing-16); background: var(--ole-surface-layer-0); color: var(--ole-text-primary); border: var(--ole-border-width) solid var(--ole-border-subtle); border-radius: var(--ole-radius-md); }
+.ole-logo-surface figcaption { justify-self: start; color: var(--ole-text-secondary); font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-horizontal { width: min(194px, 100%); height: 64px; }
+.ole-logo-vertical { width: min(200px, 100%); height: 200px; }
+.ole-logo-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ole-spacing-24); }
+.ole-logo-marks div { display: grid; justify-items: center; gap: var(--ole-spacing-8); font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-marks img { width: 96px; height: 96px; }
+.ole-logo-mono-dark { filter: invert(1); }
+.ole-logo-note { font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-sizes { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ole-spacing-16); }
+.ole-logo-sizes figure { display: grid; justify-items: center; align-content: end; gap: var(--ole-spacing-8); margin: 0; }
+.ole-logo-sizes figcaption { color: var(--ole-text-secondary); font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-colors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: var(--ole-spacing-12); }
+.ole-logo-color { overflow: hidden; border: var(--ole-border-width) solid var(--ole-border-subtle); border-radius: var(--ole-radius-md); }
+.ole-logo-color img { display: block; width: 100%; height: 48px; object-fit: cover; }
+.ole-logo-color span { display: grid; gap: var(--ole-spacing-4); padding: var(--ole-spacing-8); font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-color code { color: var(--ole-text-secondary); }
+.ole-logo-resources { display: flex; flex-wrap: wrap; gap: var(--ole-spacing-8) var(--ole-spacing-16); list-style: none; margin: 0; padding: 0; }
+.ole-logo-resources a { color: var(--ole-accent-blue-text); text-decoration: underline; text-underline-offset: 0.2em; }
+.ole-logo-resources a:focus-visible { outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring); outline-offset: 3px; }
+
+[data-slot="field"].ole-logo-grid-toggle { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: var(--ole-spacing-8); }
+.ole-logo-grid-example { position: relative; width: 144px; height: 144px; }
+.ole-logo-grid-example img { display: block; width: 100%; height: 100%; }
+.ole-logo-grid-example .ole-logo-grid-overlay { position: absolute; inset: 0; pointer-events: none; }
+.ole-logo-ladder { display: grid; gap: var(--ole-spacing-12); margin: 0; padding: var(--ole-spacing-16); background: var(--ole-surface-layer-0); color: var(--ole-text-primary); border: var(--ole-border-width) solid var(--ole-border-subtle); border-radius: var(--ole-radius-md); }
+.ole-logo-ladder > figcaption { color: var(--ole-text-secondary); font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-scrubber { max-width: 480px; }
+.ole-logo-slider-label { display: flex; justify-content: space-between; gap: var(--ole-spacing-12); padding-block-end: var(--ole-spacing-8); }
+.ole-logo-scrub-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--ole-spacing-12); }
+.ole-logo-scrub-previews .ole-logo-surface { min-height: 250px; }
+.ole-logo-product { margin: 0; padding: var(--ole-spacing-16); background: var(--ole-surface-layer-0); color: var(--ole-text-primary); border: var(--ole-border-width) solid var(--ole-border-subtle); border-radius: var(--ole-radius-md); }
+.ole-logo-product figcaption { margin-bottom: var(--ole-spacing-12); color: var(--ole-text-secondary); font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-product-tab, .ole-logo-product-nav { display: flex; align-items: center; gap: var(--ole-spacing-8); padding: var(--ole-spacing-8); border: var(--ole-border-width) solid var(--ole-border-subtle); background: var(--ole-surface-layer-1); font-size: var(--ole-typography-scale-metadata-font-size); }
+.ole-logo-product-nav { justify-content: space-between; }
+.ole-logo-product-nav img { width: 96px; height: 32px; }
+.ole-logo-app-example { display: flex; align-items: center; gap: var(--ole-spacing-12); }
+.ole-logo-resources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.ole-logo-resources li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ole-spacing-8) var(--ole-spacing-12); padding: var(--ole-spacing-8); border: var(--ole-border-width) solid var(--ole-border-subtle); border-radius: var(--ole-radius-md); }
+.ole-logo-resources strong { flex-basis: 100%; }

@@ -58,7 +58,7 @@ test("the Agent catalog opens number 53 directly and keeps Pack E deep links wor
   const rows = page.locator("[data-specimen-index] tbody tr");
   const row = page.locator(`[data-specimen-index] tr[data-specimen-id="${id}"]`);
   await row.waitFor();
-  assert.equal(await rows.count(), 77);
+  assert.equal(await rows.count(), 78);
   assert.equal(await row.count(), 1);
   assert.equal((await row.getByRole("cell").first().textContent())?.trim(), "53");
   await row.getByRole("link").click();

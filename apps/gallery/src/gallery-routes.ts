@@ -35,6 +35,7 @@ const manifest = __GALLERY_MANIFEST__;
 const addedAssets: LockedAsset[] = [
   { id: "command", group: "navigation-and-selection" },
   { id: "card", group: "foundations" },
+  { id: "ole-logo", group: "foundations" },
   { id: "button", group: "foundations" },
   { id: "menu", group: "feedback-and-overlays" },
   { id: "navigation", group: "navigation-and-selection" },
@@ -120,10 +121,7 @@ export const layoutFixtureLabels = {
   list: "清单",
   split: "分屏审阅",
   form: "表单",
-  focus: "纸面标尺",
   grading: "AI 批阅",
-  overlays: "浮层",
-  states: "页面状态",
 } as const;
 
 export type LayoutFixtureId = keyof typeof layoutFixtureLabels;
@@ -325,19 +323,20 @@ function decodeId(value: string) {
 export function galleryAnchor(hash: string) {
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const sample = path === "browse" ? new URLSearchParams(query).get("sample") : null;
-  const anchor = decodeId(sample && sample !== agentEvidenceSpecimenId && isStageId(sample) ? sample : path ?? "");
-  return anchor === "top-bar" ? "teacher-topbar" : anchor;
+  const currentSample = sample === "ai-composer" ? teachingInputSpecimenId : sample === "focus" ? "ruler" : sample;
+  const anchor = decodeId(currentSample && currentSample !== agentEvidenceSpecimenId && isStageId(currentSample) ? currentSample : path ?? "");
+  return anchor === "top-bar" ? "teacher-topbar" : anchor === "ai-composer" ? teachingInputSpecimenId : anchor;
 }
 
-export type LegacyGalleryView = "components" | "agent" | "review";
-export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit";
-export type GalleryView = LegacyGalleryView | DocumentationGalleryView;
+export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit" | "agent" | "review";
+export type GalleryView = DocumentationGalleryView;
 export type GalleryRoute =
   | { kind: "gallery"; view: Exclude<GalleryView, "specimen"> }
   | { kind: "gallery"; view: "specimen"; entry: GalleryEntry }
   | { kind: "fixture"; fixtureId: LayoutFixtureId; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-example"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "agent-contract" }
+  | { kind: "scoring-form" }
   | { kind: "stage"; entry: GalleryEntry; preview: boolean; embedded: boolean }
   | { kind: "preview"; entry: GalleryEntry }
   | { kind: "missing"; id: string };
@@ -356,7 +355,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   const standalone = /^(preview|embedded)\/([^/]+)\/?$/.exec(path);
   if (standalone) {
     const rawId = standalone[2]!;
-    const id = decodeId(rawId);
+    const decoded = decodeId(rawId);
+    const id = decoded === "inline-submission" ? "button" : decoded;
     const entry = entryForCanonicalId(id) ?? workbenchDemoFor(id);
     const embedded = standalone[1] === "embedded";
     // Historical layout previews and their embedded hosts share a canonical ID
@@ -382,6 +382,13 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
+  // The controls specimen still links to the scoring-rules workflow. Keep its
+  // working host until that workflow is migrated to a current specimen.
+  if (fixture === "form") return { kind: "scoring-form" };
+  if (fixture === "states") {
+    const current = entryForCanonicalId("page-states");
+    if (current) return { kind: "stage", entry: current, preview: false, embedded: false };
+  }
   if (!fixture && component === "ai-question-basket") {
     return standaloneRoute(entryForCanonicalId(component)!, false, false);
   }
@@ -397,10 +404,22 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     return standaloneRoute(entry, false, false);
   }
 
+  if (fixture || component) return { kind: "missing", id: fixture ?? component ?? "" };
+
+  if (url.hash.split("?")[0] === "#inline-submission") {
+    const current = entryForCanonicalId("button");
+    if (current) return { kind: "stage", entry: current, preview: false, embedded: false };
+  }
+
+  const retiredBrowse = url.hash.startsWith("#browse?") && new URLSearchParams(url.hash.split("?")[1]).get("sample");
+  if (retiredBrowse === "fixture-overlays" || retiredBrowse === "data-textures" || retiredBrowse === "virtual-list" || retiredBrowse === "indicators") return { kind: "missing", id: retiredBrowse };
+
   const view = url.searchParams.get("view");
   if (!view && url.hash === "#browse") return { kind: "gallery", view: "library" };
   if (!view && url.hash === "#index") return { kind: "gallery", view: "overview" };
   const stageId = galleryAnchor(url.hash);
+  // Retired samples do not fall through to an unrelated audit stream.
+  if (stageId === "fixture-overlays" || stageId === "indicators" || stageId === "virtual-list" || stageId === "reui-data-table" || stageId === "filter-list-bulk" || stageId === "data" || stageId === "data-textures" || stageId === "navigation-buttons" || stageId === "editable" || stageId === "file-upload" || stageId === "paper-sortable" || stageId === "grading-timeline") return { kind: "missing", id: stageId };
   const workbenchDemo = workbenchDemoFor(stageId);
   if (workbenchDemo && (!view || view === "components")) return standaloneRoute(workbenchDemo, true, false);
   if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId)) return { kind: "gallery", view: "library" };
@@ -410,17 +429,19 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     const stageEntry = entryForCanonicalId(stageId);
     return stageEntry ? { kind: "gallery", view: "specimen", entry: stageEntry } : { kind: "missing", id: stageId };
   }
-  if (view === "library" || view === "overview" || view === "audit" || view === "components" || view === "agent" || view === "review") {
+  // Old component-stream links keep their anchors and filters, but use the current audit view.
+  if (view === "components") return { kind: "gallery", view: "audit" };
+  if (view === "library" || view === "overview" || view === "audit" || view === "agent" || view === "review") {
     return { kind: "gallery", view };
   }
   if (view !== "specimen") {
     const legacyLink = path || url.hash || [...url.searchParams.keys()].some((key) => legacyParameters.has(key));
-    return { kind: "gallery", view: legacyLink ? "components" : "library" };
+    return { kind: "gallery", view: legacyLink ? "audit" : "library" };
   }
 
   const rawId = url.hash.slice(1);
   const decoded = decodeId(rawId);
-  const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : decoded;
+  const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : decoded === "ai-composer" ? teachingInputSpecimenId : decoded;
   const selected = entryForCanonicalId(id) ?? entryForFlowAnchor(stageId) ?? workbenchDemo;
   return selected ? { kind: "gallery", view: "specimen", entry: selected } : { kind: "missing", id: id || rawId };
 }

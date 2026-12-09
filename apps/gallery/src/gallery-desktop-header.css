@@ -38,11 +38,10 @@
   outline-offset: var(--ole-border-focus-ring-offset);
 }
 
-.gallery-desktop-header-brand > svg {
+.gallery-desktop-header-brand > .gallery-brand-lockup {
   flex: none;
-  inline-size: 22px;
-  block-size: 22px;
-  color: var(--ole-accent-blue-ui);
+  inline-size: auto;
+  block-size: 28px;
 }
 
 .gallery-desktop-header-title {
@@ -131,6 +130,7 @@
 @media (width < 520px) {
   .gallery-desktop-header { gap: var(--ole-spacing-4); padding-inline: var(--ole-spacing-8); }
   .gallery-desktop-header-brand { gap: var(--ole-spacing-4); margin-inline-start: 0; }
+  .gallery-desktop-header-divider, .gallery-desktop-header-subtitle { display: none; }
   .gallery-desktop-header-icon { min-inline-size: 40px; min-block-size: 40px; }
 }
 

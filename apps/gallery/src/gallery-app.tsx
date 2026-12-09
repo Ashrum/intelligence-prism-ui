@@ -10,7 +10,7 @@ import { GalleryLibrary } from "./gallery-library";
 import { GalleryLoading } from "./gallery-loading";
 import { GalleryOverview } from "./gallery-overview";
 import { GalleryDocumentationShell } from "./gallery-documentation-shell";
-import { GalleryPreview, GallerySurface, LegacyGalleryShell } from "./gallery-shell";
+import { GalleryPreview, GallerySurface } from "./gallery-shell";
 import { GalleryStream } from "./gallery-stream";
 import { SpecimenShell } from "./specimen-shell";
 import {
@@ -125,6 +125,15 @@ export function App() {
       : <GalleryPreview theme={theme} density={density} preferences={preferences} title={catalogSpecimenExample(entry.example).label}
           detailHref={specimenHref(entry.canonicalId)}>{scene}</GalleryPreview>;
   }
+  if (route.kind === "scoring-form") {
+    const routeLink = <Button type="button" size="sm" variant="ghost"
+      render={<a href={specimenHref("controls", "?state=examples")} />}>返回控件样例</Button>;
+    return <Suspense fallback={<GalleryLoading />}>
+      <LayoutFixtures initialFixture="form" theme={theme} density={density}
+        themeSelector={<GallerySelect label="主题" options={themes} value={theme} onValueChange={changeTheme} />}
+        routeLink={routeLink} />
+    </Suspense>;
+  }
   if (route.kind === "agent-contract") {
     return <GalleryPreview theme={theme} density={density} preferences={preferences} title="Agent UI 0.7.0 候选">
       <Suspense fallback={<GalleryLoading label="正在加载演示…" />}>
@@ -177,21 +186,15 @@ export function App() {
     case "library":
       content = <GalleryLibrary />;
       break;
-    case "components":
     case "audit":
       content = <Suspense fallback={<GalleryLoading />}>
-        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit={route.view === "audit"} />
+        <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit />
       </Suspense>;
       break;
     default:
       content = <GalleryReview teacherOnly={route.view === "agent"} />;
   }
 
-  if (route.view === "components" || route.view === "agent" || route.view === "review") {
-    return <LegacyGalleryShell view={route.view} theme={theme} density={density} preferences={preferences}>
-      {content}
-    </LegacyGalleryShell>;
-  }
   return <GalleryDocumentationShell view={route.view} theme={theme} density={density} onThemeChange={changeTheme}>
     {content}
   </GalleryDocumentationShell>;

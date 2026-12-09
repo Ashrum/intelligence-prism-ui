@@ -37,7 +37,7 @@ function matchingQueryIds(query: string, view: GalleryView) {
 function hashTarget(url: URL, view: GalleryView) {
   const anchor = galleryAnchor(url.hash);
   if (view === "specimen" && !anchor) return { anchor: undefined, canonicalId: goldenSpecimenId };
-  const flow = view === "components" || view === "audit";
+  const flow = view === "audit";
   if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view !== "agent" && view !== "review")) return { anchor };
   if (view === "library" && anchor) {
     const selection = librarySelectionForAnchor(anchor);
@@ -118,8 +118,8 @@ export function linkToGalleryView(current: URL, view: GalleryView, hash = "") {
     return next;
   }
   const next = new URL(current);
-  next.pathname = galleryHref(view === "components" ? "components" : "");
-  setSearchParameter(next, "view", view === "components" ? "" : view);
+  next.pathname = galleryHref();
+  setSearchParameter(next, "view", view);
   next.hash = hash || (view === "specimen" ? goldenSpecimenId : "");
   return next;
 }

@@ -1,5 +1,5 @@
 import { Button, Sheet, SheetHeader, SheetPopup, SheetTitle, SheetTrigger } from "@ole/ui";
-import { BarChart3, CalendarDays, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Grid2X2, List, ListOrdered, MessageCircle, PanelLeftOpen, Workflow } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { readBadgeEvidence } from "./b-stage-routes";
 import { GalleryCommand } from "./gallery-command";
@@ -205,7 +205,8 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
       return true;
     };
     const frame = requestAnimationFrame(() => {
-      if (focusTarget() || view !== "specimen") return;
+      // The audit stream, like a specimen, may mount its anchor after Suspense resolves.
+      if (focusTarget() || (view !== "specimen" && view !== "audit")) return;
       observer = new MutationObserver(focusTarget);
       observer.observe(root, { childList: true, subtree: true });
     });
@@ -265,7 +266,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
     if (localAnchor) return;
     const route = readGalleryRoute(target);
     if (route.kind === "gallery" &&
-      (route.view === "library" || route.view === "overview" || route.view === "specimen" || route.view === "audit")) {
+      (route.view === "library" || route.view === "overview" || route.view === "specimen" || route.view === "audit" || route.view === "agent" || route.view === "review")) {
       event.preventDefault();
       if ((view === "library" || view === "overview") && route.view === "specimen") {
         const galleryReturnLink: GalleryReturnLink = { page: window.location.href, href: link.href, scrollY: window.scrollY };
@@ -289,6 +290,8 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const topLinks = [
     { label: "组件画廊", view: "library", count: featuredSpecimens.length, target: library, icon: Grid2X2 },
     { label: "样例索引", view: "overview", count: galleryEntries.length, target: indexUrl, icon: List },
+    { label: "Agent 操作样例", view: "agent", count: undefined, target: new URL(galleryHref("?view=agent"), navigation.url), icon: Workflow },
+    { label: "验收清单", view: "review", count: undefined, target: new URL(galleryHref("?view=review"), navigation.url), icon: ClipboardList },
   ] as const;
   const sidebar = <div className="gallery-sidebar gal-rail" data-gallery-sidebar="" data-visual-scope="chrome">
     <div ref={sidebarScroll} className="gal-rail-scroll">
@@ -298,7 +301,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           return <Button key={targetView} variant={current ? "secondary" : "ghost"} focusMode="inset" className="gal-rail-link"
             aria-current={current ? "page" : undefined}
             render={<a href={galleryLinkHref(target)} onClick={(event) => followLink(event, target, targetView)} />}>
-            <Icon aria-hidden="true" /><span>{label}</span><span className="gal-rail-count">{count}</span>
+            <Icon aria-hidden="true" /><span>{label}</span>{count !== undefined && <span className="gal-rail-count">{count}</span>}
           </Button>;
         })}
       </nav>
@@ -310,7 +313,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           return <Button key={id} variant={current ? "secondary" : "ghost"} focusMode="inset" className="gal-rail-link"
             aria-current={current ? "location" : undefined}
             render={<a href={galleryLinkHref(target)} onClick={(event) => followLink(event, target, "overview")} />}>
-            <span>{label}</span><span className="gal-rail-count">{count}</span>
+            <span>{label}</span>{count !== undefined && <span className="gal-rail-count">{count}</span>}
           </Button>;
         })}
       </nav> : <nav className="gal-rail-nav" aria-label="精选分类">
@@ -345,6 +348,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
           {desktop && <aside className="gallery-document-rail" aria-label="组件目录">{sidebar}</aside>}
           <main ref={main} id="gallery-main" className="gallery-main" data-gallery-view={view} tabIndex={-1} onClick={navigateInCanvas}>
             <div className="gallery-canvas">
+              {(view === "agent" || view === "review") && <h1 className="gallery-page-title">{view === "agent" ? "Agent 操作样例" : "验收清单"}</h1>}
               {view === "audit" && <>
                 <h1 className="gallery-page-title">验收</h1>
                 <GalleryScenarioFilters announceCount onClear={() => main.current?.focus({ preventScroll: true })} />

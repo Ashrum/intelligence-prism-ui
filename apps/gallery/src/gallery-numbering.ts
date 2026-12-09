@@ -1,4 +1,4 @@
-// Gallery and Overview share these reference numbers (77 curated specimens, strictly 1..77).
+// Gallery and Overview share these reference numbers (78 curated specimens, strictly 1..78).
 export const galleryNumbers = {
   "ai-teaching-input": 1,
   "date-picker": 2,
@@ -77,6 +77,7 @@ export const galleryNumbers = {
   "chart-funnel": 75,
   "chart-combo": 76,
   "chart-bullet": 77,
+  "ole-logo": 78,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

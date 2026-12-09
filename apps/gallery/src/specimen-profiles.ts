@@ -18,6 +18,7 @@ const scanComponents = [
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  "ole-logo": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Field", "FieldLabel", "Slider", "SliderValue", "Switch"] },
   "ai-stage-artifact-shell": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["StageArtifactShell", "AiStateChip", "Button", "Badge", "Tabs", "TabsList", "TabsTab", "TabsPanel"],
@@ -139,13 +140,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: ["Card", "CardFrame", "Frame", "Tabs", "Field", "Input", "Select", "Table", "Checkbox", "Pagination", "Empty"],
   },
-  "ai-conversation-directory": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "DrawerChannelHost", "Message", "PageStatePanel", "Select", "SelectItem",
-      "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
   "ai-teaching-input": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
@@ -153,51 +147,11 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "SelectValue", "ToggleGroup", "ToggleGroupItem",
     ],
   },
-  "ai-streamed-answer": {
-    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Message", "MessageScroller",
-    ],
-  },
-  "ai-external-link": {
-    layout: "reading", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Button", "Dialog", "DialogClose", "DialogDescription", "DialogFooter", "DialogHeader", "DialogPopup",
-      "DialogTitle", "DialogTrigger", "Field", "FieldLabel", "Input", "Message",
-    ],
-  },
-  "ai-generation-approval": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Tool", "Trace",
-    ],
-  },
-  "ai-original-attachment": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AiStateChip", "Attachment", "Button", "Message", "PageStatePanel", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "SplitReviewPane",
-    ],
-  },
   "ai-question-basket": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
     components: [
       "AiStateChip", "Button", "Badge", "Card", "Checkbox", "Empty", "DrawerChannelHost", "InlineCitation",
       "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "SplitReviewPane",
-    ],
-  },
-  "ai-paper-versions": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "Button", "Confirmation", "InlineCitation", "Message", "SplitReviewPane",
-    ],
-  },
-  "ai-work-surface": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "Button", "Field", "FieldLabel", "InlineCitation", "Input", "LeaveConfirmDialog", "Message",
-      "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
     ],
   },
   "foundations": {
@@ -234,12 +188,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Sheet", "SheetHeader", "SheetPanel", "SheetPopup", "SheetTitle", "SheetTrigger", "StatusDotBadge", "TopBar",
       "WorkbenchNavRail", "WorkbenchNavRailItem", "WorkbenchNavTabs", "WorkbenchNotificationMenu",
       "WorkbenchSearchDialog", "WorkbenchSearchTrigger", "WorkbenchUserMenu",
-    ],
-  },
-  "navigation-buttons": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
-    components: [
-      "Button",
     ],
   },
   "workbench-search": {
@@ -318,19 +266,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "EmptyHeader", "EmptyMedia", "EmptyTitle", "EmptyDescription",
     ],
   },
-  "editable": {
-    layout: "reading", stageMode: "centered-atom", inlineDebug: false,
-    components: [
-      "Editable",
-    ],
-  },
-  "file-upload": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Alert", "AlertDescription", "Button", "Dialog", "DialogClose", "DialogDescription", "DialogFooter",
-      "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "FileUpload",
-    ],
-  },
   "reminders": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
@@ -373,12 +308,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Toggle", "Tooltip", "TooltipPopup", "TooltipProvider", "TooltipTrigger",
     ],
   },
-  "inline-submission": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Button", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
-    ],
-  },
   "loading-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
@@ -399,47 +328,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Alert", "AlertDescription", "AlertTitle", "Button", "PageStatePanel",
     ],
   },
-  "data-textures": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Button", "Field", "FieldLabel", "Meter", "MeterIndicator", "MeterLabel", "MeterTrack", "MeterValue",
-      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Skeleton", "Switch",
-    ],
-  },
-  "indicators": {
-    layout: "reading", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Badge", "Button", "Meter", "MeterIndicator", "MeterLabel", "MeterTrack", "MeterValue", "Progress",
-      "ProgressIndicator", "ProgressLabel", "ProgressTrack", "ProgressValue", "Toggle",
-    ],
-  },
-  "data": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Button", "DataTable", "FilterBar", "FilterBarActions", "FilterBarBody", "FilterBarChips", "FilterBarHeader",
-      "FilterChipOptions", "FilterChipShell", "Pagination", "PaginationContent", "PaginationItem", "PaginationLink",
-      "PaginationNext", "PaginationPrevious", "ToggleGroup", "ToggleGroupItem",
-    ],
-  },
-  "reui-data-table": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "Button", "DataTable", "Input", "Separator",
-    ],
-  },
-  "filter-list-bulk": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "BulkActionBar", "Button", "Checkbox", "DataTable", "Field", "FieldLabel", "QueryFilters", "Select",
-      "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
-  "paper-sortable": {
-    layout: "wide", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Button", "Sortable", "Toggle",
-    ],
-  },
   "classroom-question": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
@@ -452,38 +340,12 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Tabs", "TabsList", "TabsPanel", "TabsTab", "Toolbar", "ToolbarButton", "ToolbarGroup",
     ],
   },
-  "grading-timeline": {
-    layout: "wide", stageMode: "auto", inlineDebug: true,
-    components: [
-      "Badge", "Button", "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "Field", "FieldLabel", "Input",
-      "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Timeline",
-    ],
-  },
-  "virtual-list": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
-    components: [
-      "Button", "Input", "Toggle", "VirtualList",
-    ],
-  },
   "resizable-panels": {
     layout: "wide", stageMode: "fixed-stage", inlineDebug: true,
     components: [
       "Button", "Field", "FieldLabel", "NumberField", "NumberFieldDecrement", "NumberFieldGroup",
       "NumberFieldIncrement", "NumberFieldInput", "ResizableHandle", "ResizablePanel", "ResizablePanelGroup",
       "ToggleGroup", "ToggleGroupItem", "ToggleGroupSeparator",
-    ],
-  },
-  "ai-attachment": {
-    layout: "wide", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AiStateChip", "Attachment", "Button", "Message", "PageStatePanel", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "SplitReviewPane",
-    ],
-  },
-  "ai-composer": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AgentComposer", "AiStateChip", "AiTaskStateChip", "Button", "Composer", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
   "ai-message-scroller": {
@@ -520,22 +382,10 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Textarea",
     ],
   },
-  "ai-state-chip": {
-    layout: "reading", stageMode: "auto", inlineDebug: true,
-    components: [
-      "AiStateChip", "Badge", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
   "ai-inline-citation": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
       "Button", "InlineCitation", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
-  "ai-code-block": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock",
     ],
   },
   "split-review-pane": {
@@ -569,15 +419,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "LayoutForm", "LeaveConfirmDialog", "ProcessHost",
     ],
   },
-  "focus": {
-    layout: "full-stage", stageMode: "paper", inlineDebug: false,
-    components: [
-      "AppShell", "Button", "DrawerChannelHost", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
-      "InspectorSlot", "PaperStage", "Popover", "PopoverClose", "PopoverDescription", "PopoverPopup",
-      "PopoverTitle", "PopoverTrigger", "PortalScope", "PrismRulerShell", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Textarea", "ToggleGroup", "ToggleGroupItem", "ToggleGroupSeparator",
-    ],
-  },
   "grading": {
     layout: "full-stage", stageMode: "paper", inlineDebug: false,
     components: [
@@ -585,41 +426,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "DrawerChannelHost", "Field", "FieldDescription",
       "CodeId", "FieldError", "FieldLabel", "GradingProcessStepsTable", "Input", "LayoutSplit", "LeaveConfirmDialog", "LeaveGuardProvider",
       "NumericText", "RubricPointItem", "RubricScoreSummary", "Textarea", "useLeaveGuard",
-    ],
-  },
-  "fixture-overlays": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AppShell", "Button", "Checkbox", "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutList",
-      "LeaveConfirmDialog", "Popover", "PopoverPopup", "PopoverTrigger", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "ToastProvider", "WorkbenchDialog",
-    ],
-  },
-  "states": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AppShell", "DrawerChannelHost", "LayoutList", "PageStatePanel",
-    ],
-  },
-  "ai-input-recovery": {
-    layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
-    components: [
-      "Button", "Composer", "Input", "Message", "MessageScroller", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue",
-    ],
-  },
-  "ai-tool-approval": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AiStateChip", "Button", "CodeBlock", "Confirmation", "Message", "Select", "SelectItem", "SelectPopup",
-      "SelectTrigger", "SelectValue", "Tool", "Trace",
-    ],
-  },
-  "ai-document-basket": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "BasketTrigger", "Button", "DrawerChannelHost", "Field", "FieldLabel", "InlineCitation", "Input",
-      "LeaveConfirmDialog", "Message", "SplitReviewPane", "ToggleGroup", "ToggleGroupItem",
     ],
   },
   "chart-kpi-strip": {

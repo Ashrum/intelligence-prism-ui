@@ -10,7 +10,7 @@ import { GalleryTooltip } from "./gallery-tooltip";
 import { galleryLocationChange, galleryLocationHref, previewHref, subscribeToGalleryLocation } from "./gallery-routes";
 import { clearScanSpecimenHandoff, scanSpecimenHistoryForOptions } from "./scan-specimen-navigation";
 import {
-  agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, composerSpecimenId, defaultStageOptions, readBadgeEvidence,
+  agentEvidenceSpecimenId, badgeEvidenceBackSteps, badgeEvidenceHistoryKey, badgeEvidenceParameter, defaultStageOptions, readBadgeEvidence,
   isAgentReadingStage, stageOptions, stageOptionsUrl, stageStates, teachingInputSpecimenId,
   type StageBackground, type StageCanvasTheme, type StageId, type StageOptions,
 } from "./b-stage-routes";
@@ -20,6 +20,7 @@ import "./b-stage-ruler.css";
 const TeachingStage = lazy(() => import("./b-stage-teaching"));
 
 const scenes = {
+  "ole-logo": lazy(() => import("./ole-logo-specimen")),
   "date-picker": lazy(() => import("./b-stage-date")),
   "exam-stepper": lazy(() => import("./b-stage-exam")),
   "classroom-question": lazy(() => import("./classroom-question-specimen")),
@@ -30,7 +31,6 @@ const scenes = {
   split: lazy(async () => ({ default: (await import("./answer-review-stages")).AnswerComparisonStage })),
   grading: lazy(async () => ({ default: (await import("./answer-review-stages")).RubricReviewStage })),
   [teachingInputSpecimenId]: TeachingStage,
-  [composerSpecimenId]: TeachingStage,
   "agent-loading": lazy(() => import("./agent-motion-specimen")),
   "ai-message-scroller": lazy(() => import("./agent-scroller-specimen")),
   "ai-message": lazy(() => import("./agent-message-specimen")),
@@ -62,8 +62,6 @@ const scenes = {
   "page-states": lazy(() => import("./export-retry-specimen")),
   "resizable-panels": lazy(() => import("./handout-split-specimen")),
   foundations: lazy(() => import("./typography-specimen")),
-  focus: lazy(async () => ({ default: (await import("./layout-fixtures")).FocusPaperSpecimen })),
-  "data-textures": lazy(async () => ({ default: (await import("./data-texture-demo")).DataTextureStage })),
   "tags-input": lazy(() => import("./resource-tags-specimen")),
   tooltip: lazy(() => import("./tooltip-specimen")),
   field: lazy(() => import("./field-specimen")),
@@ -121,6 +119,8 @@ type StageDetail = {
   inspectorOpen: boolean;
 };
 
+const FocusPaper = lazy(async () => ({ default: (await import("./layout-fixtures")).FocusPaperSpecimen }));
+
 export default function StagePreview({ id, standaloneLink = false, documentTheme, detail, readingPreview }: {
   id: StageId;
   standaloneLink?: boolean;
@@ -141,7 +141,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
       return viewport.current?.querySelector<HTMLElement>("[data-stage-specimen]") ?? null;
     },
   }), []);
-  const Scene = scenes[id];
+  const Scene = id === "ruler" && state === "paper" ? FocusPaper : scenes[id];
   const OriginalExample = state === "examples" ? originalExamples[id] : undefined;
   const fullCanvas = !!detail || documentTheme !== undefined;
   const readingCanvas = isAgentReadingStage(id);
@@ -168,7 +168,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   }
   function reset() {
     if (isScanSpecimen) clearScanSpecimenHandoff();
-    if (id === teachingInputSpecimenId || id === composerSpecimenId) clearTeachingStageDraftStorage();
+    if (id === teachingInputSpecimenId) clearTeachingStageDraftStorage();
     navigate(defaultStageOptions(id), true);
     setGeneration((value) => value + 1);
   }
@@ -227,10 +227,10 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
         </Button>
         {standaloneLink && (detail ? <GalleryTooltip description="在新窗口打开独立预览"
           trigger={<Button size="sm" variant="ghost" className="text-xs" aria-label="独立预览"
-            render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />} />}>
+            render={<a href={previewHref(id, id === "ruler" && state === "paper" ? "?state=paper" : undefined)} target="_blank" rel="noreferrer" />} />}>
           <ExternalLink aria-hidden="true" /><span className="b-stage-action-label">独立预览</span>
         </GalleryTooltip> : <Button size="sm" variant="ghost" className="text-xs"
-          render={<a href={previewHref(id)} target="_blank" rel="noreferrer" />}>
+          render={<a href={previewHref(id, id === "ruler" && state === "paper" ? "?state=paper" : undefined)} target="_blank" rel="noreferrer" />}>
           独立预览
         </Button>)}
         {detail?.actions}

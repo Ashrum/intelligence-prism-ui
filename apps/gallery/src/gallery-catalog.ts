@@ -1,8 +1,9 @@
 import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
-import { legacyPackEExamples, packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
+import { packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
 import { directoryShortLabels } from "./gallery-directory-labels.ts";
 import { specimenProfiles } from "./specimen-profiles.ts";
+import { galleryNumbers } from "./gallery-numbering.ts";
 
 type Reference = { label: string; href: string };
 
@@ -126,10 +127,15 @@ export function catalogSpecimenExample(example: GalleryExample) {
 
 export const componentGroups: GalleryGroup[] = [
   { label: "视觉基础", examples: [
+    { id: "ole-logo", label: "OLE 品牌标识", sample: demo("ole-logo-specimen"), exports: ["Button", "Field", "FieldLabel", "Slider", "SliderValue", "Switch"],
+      action: "查看横竖版、独立标、单色标及图标在不同背景和尺寸下的效果，下载 SVG 资源。",
+      states: "浅色与深色背景、16–128 px 尺寸、彩色及单色。",
+      extension: "来源为 OLE 品牌标识画板；标本展示 Gallery 资源，未声明为 @ole/ui 导出。竖版副标题使用字体回退，导出使用时请检查字体。",
+      implementation: ["apps/gallery/src/ole-logo-specimen.css", "apps/gallery/public/ole-mark.svg", "apps/gallery/public/ole-mark-grid.svg", "apps/gallery/public/ole-mark-mono.svg", "apps/gallery/public/ole-lockup-light.svg", "apps/gallery/public/ole-lockup-dark.svg", "apps/gallery/public/ole-lockup-vertical-light.svg", "apps/gallery/public/ole-lockup-vertical-dark.svg", "apps/gallery/public/ole-favicon.svg"] },
     { id: "prism-colors", label: "颜色", sample: demo("prism-colors-specimen"), exports: ["Button", "Badge"],
       action: "在讲评单上对照品牌强调、表面与文字、操作和反馈。", states: "浅色、深色、暗色工作区内的浅色纸面。",
       recipes: [{ label: "COSS Styling", href: "https://coss.com/ui/docs/styling" }],
-      related: [{ label: "色彩、材质与纸面", href: "?view=components#foundations" }],
+      related: [{ label: "色彩、材质与纸面", href: "?view=audit#foundations" }],
       implementation: ["packages/ui/styles/tokens.css", "packages/ui/styles/theme-workbench.css", demo("pack-a-demos")] },
     { id: "avatar", label: "头像", sample: demo("avatar-specimen"),
       exports: ["Avatar", "AvatarImage", "AvatarFallback", "Tooltip", "TooltipProvider", "TooltipTrigger", "TooltipPopup", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Button"],
@@ -183,7 +189,7 @@ export const componentGroups: GalleryGroup[] = [
         controlOptions("Badge", { variant: ["destructive", "secondary"], size: ["sm"] }),
       ],
       recipes: [...coss("badge#with-icon", "badge#with-count", "badge#with-link"), { label: "COSS Badge Particles", href: "https://coss.com/ui/particles?tags=badge" }], implementation: [shared("coss/badge"), demo("feedback-demos")],
-      related: [{ label: "状态标签完整变体与尺寸", href: "?view=components#status-labels" }], extension: "OLE 定义批阅事实和异常等级。" },
+      related: [{ label: "状态标签完整变体与尺寸", href: "?view=audit#status-labels" }], extension: "OLE 定义批阅事实和异常等级。" },
   ] },
   { label: "基础控件", examples: [
     { id: "field", label: "表单字段", sample: demo("field-specimen"),
@@ -286,12 +292,7 @@ export const componentGroups: GalleryGroup[] = [
       recipes: coss("tabs", "sidebar", "sheet", "popover", "command", "menu", "avatar"),
       implementation: [shared("layout/app-shell"), shared("layout/workbench-topbar-controls"), shared("layout/workbench-sidebar-nav"), shared("layout/workbench-data-primitives")],
       extension: "模块路由、批阅试卷、计数、提醒和教师账户为 Gallery 合成数据。" },
-    { id: "navigation-buttons", label: "导航按钮", sample: demo("navigation-demos"), exports: ["Button"],
-      action: "前往页面、返回组件目录搜索", states: "真实链接、当前页、选中与常规、提醒图标", recipes: coss("button"),
-      options: [
-        controlOptions("Button", { variant: ["secondary", "ghost", "outline"], size: ["sm"] }),
-        controlOptions("Button", { variant: ["outline"], size: ["icon-sm"] }),
-      ] },
+
     { id: "workbench-search", label: "工作台搜索", sample: demo("teacher-topbar-demo"), exports: ["WorkbenchSearchTrigger", "WorkbenchSearchDialog", "Command"],
       action: "用 Ctrl+K 或 ⌘K 搜索功能并跳转", states: "键盘打开、过滤、空结果、选择、关闭回焦",
       implementation: [shared("layout/workbench-topbar-controls")],
@@ -334,7 +335,7 @@ export const componentGroups: GalleryGroup[] = [
       action: "打开教学档案不同分区，或从工作台导航进入教学资源与批阅页面。", states: "当前分区、普通链接、键盘焦点、标准／紧凑／大号尺寸。",
       recipes: [...coss("button"), { label: "COSS Navigation Particles · 上游参照", href: "https://coss.com/ui/particles?tags=navigation" }],
       implementation: [shared("coss/button"), shared("coss/scroll-area"), demo("navigation-demos"), "apps/gallery/src/navigation-specimen.css"],
-      related: [{ label: "工作台导航按钮", href: "?view=specimen#navigation-buttons" }] },
+      related: [{ label: "导航组件", href: "?view=specimen#navigation" }] },
     { id: "pagination", label: "分页", sample: demo("pagination-specimen"), exports: ["Pagination", "PaginationLink", "PaginationPrevious", "PaginationNext", "Select", "Button", "Alert", "Table"],
       action: "按页码翻看试卷，用上下页连续浏览，或直接跳到一段记录。", states: "当前页、首尾边界、省略页码、范围跳转。在「翻页与重试」中可调整每页条数，模拟失败并重试。",
       recipes: [...coss("pagination"), { label: "COSS Pagination Particles", href: "https://coss.com/ui/particles?tags=pagination" }],
@@ -375,15 +376,8 @@ export const componentGroups: GalleryGroup[] = [
       action: "按回车或逗号添加关键词，同时按多个标签筛选教学资料，移除关键词恢复结果。", states: "全部资料、交集筛选、无结果、清空恢复、中文 IME、去重、粘贴、上限、退格、删除后回焦",
       implementation: [shared("particles/tags-input"), demo("wave-two-demos")], recipes: coss("combobox#multiple-selection", "input-group", "badge"), history: dice("tags-input"),
       extension: "COSS 多选标签承担有候选名单的选择。OLE 以 InputGroup 和 Badge 组合自由录入与分隔逻辑。" },
-    { id: "editable", label: "行内编辑", sample: demo("wave-two-demos"), exports: ["Editable", "Input", "Button", "Field", "FieldLabel"],
-      action: "就地改名、保存或按 Escape 取消", states: "进入编辑、中文输入、确认、取消和回焦",
-      implementation: [shared("particles/editable")], recipes: coss("input", "button", "field"), history: dice("editable"),
-      extension: "OLE 维护单行草稿及确认、取消和回焦。" },
-    { id: "file-upload", label: "文件选择、拖入与预览", sample: demo("file-upload-demo"), exports: ["FileUpload", "Input", "Button", "Field", "FieldDescription", "FieldError", "Alert", "Dialog"],
-      action: "选择或拖入多个文件、预览、移除和重试", states: "格式与大小校验、部分拒收、重选同文件、预览关闭回焦、失败保留和重试",
-      implementation: [shared("particles/file-upload"), "packages/ui/src/particles/SOURCE.md"],
-      recipes: [...coss("input#file", "field"), ...shadcn("attachment", "Attachment"), { label: "ReUI Base File Upload · 交互参考", href: "https://reui.io/docs/components/base/file-upload" }], history: dice("file-upload"),
-      extension: "COSS Input 与 Button 调用系统选择器。队列行采用 Base Attachment 的媒体、名称、元数据和操作结构。OLE 保留累计选择、校验和回焦，宿主提供处理与重试。" },
+
+
   ] },
   { label: "提示与浮层", examples: [
     { id: "dialog", label: "对话框", sample: demo("dialog-specimen"),
@@ -457,11 +451,7 @@ export const componentGroups: GalleryGroup[] = [
       action: "在安排讲评的对话框内勾选班级、应用范围和确认安排，或逐层关闭原有浮层示例。", states: "主题草稿、待应用班级、已确认安排、逐层取消与回焦、局部主题和密度",
       implementation: [demo("pack-b-demos"), shared("coss/popover"), shared("coss/checkbox-group")],
       recipes: coss("dialog", "popover", "checkbox-group", "menu", "sheet", "drawer", "toast"), extension: "PortalScope 提供 OLE 主题、密度和挂载宿主。" },
-    { id: "inline-submission", label: "保存与提交 · 按钮忙碌", sample: demo("inline-submission-demo"), exports: ["Button", "Field", "FieldLabel", "Input"],
-      action: "编辑作业标题、原位保存草稿", states: "待保存、按钮忙碌、保存回执、保存期间继续编辑",
-      options: [controlOptions("Button", { variant: ["default"], size: ["default"] })],
-      implementation: [shared("coss/button"), shared("coss/spinner")], recipes: coss("button", "field", "input"),
-      related: [{ label: "长任务取消与恢复", href: "?view=specimen&state=queue#loading-states" }] },
+
     { id: "loading-states", label: "骨架屏", sample: demo("skeleton-specimen"), exports: ["Skeleton", "Badge", "Button", "Card", "CardHeader", "CardPanel", "ToggleGroup", "ToggleGroupItem", "Popover", "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Progress", "ProgressLabel", "ProgressDotTrack"],
       aiExports: ["AgentMessage", "AiMotionMatrix"],
       action: "对照资源列表、Agent 对话、制品卡片和课堂题卡加载前后的布局，或读取批阅清单、查看逐份进度、取消后继续、只重试失败项。",
@@ -484,9 +474,9 @@ export const componentGroups: GalleryGroup[] = [
   ] },
   { label: "数据与布局", examples: [
     { id: "ruler", label: "内容区标尺", sample: demo("ruler-specimen"), exports: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"],
-      action: "从批阅任务列表进入详情，观察标尺如何贴合各页正文的顶边和左边。", states: "工作台、任务列表、任务详情；展开或收起二级导航。",
-      related: [{ label: "原卷纸面与检查器", href: "?fixture=focus" }],
-      implementation: [shared("ruler-shell"), "packages/ui/styles/ruler.css"],
+      action: "从批阅任务列表进入详情，观察标尺如何贴合各页正文的顶边和左边。", states: "工作台、任务列表、任务详情、原卷纸面；展开或收起二级导航，打开评分检查器和 Agent 草稿。",
+      related: [{ label: "批阅与卷面", href: "?view=specimen#grading" }],
+      implementation: [shared("ruler-shell"), "packages/ui/styles/ruler.css", demo("layout-fixtures")],
       extension: "沿用智能批阅列表 GR-01 的正文纸面。顶尺沿纸框上方，左尺沿纸框左方，页头和导航在纸外。进入任务详情后，批阅摘要使用同一装配。" },
     { id: "table", label: "表格", sample: demo("table-specimen"),
       exports: ["Table", "TableCaption", "TableHeader", "TableHead", "TableBody", "TableRow", "TableCell", "TableFooter", "CardFrame", "Checkbox", "Badge", "useDataTable"],
@@ -583,51 +573,7 @@ export const componentGroups: GalleryGroup[] = [
       states: "单项展开、多项展开、受控定位；跳转后焦点落在目标题目上。",
       recipes: [...coss("accordion"), { label: "COSS Accordion Particles", href: "https://coss.com/ui/particles?tags=accordion" }],
       implementation: [shared("coss/accordion")] },
-    { id: "data-textures", label: "图表加载与刷新 · 再考结果", sample: demo("chart-loading-demo"), exports: ["Button", "Skeleton", "Meter", "Switch"],
-      action: "读取再考结果、刷新已显示的柱图、重试或查看空结果", states: "首次加载、刷新时保留旧数据、失败恢复、零值与空结果、斜纹",
-      options: [controlOptions("Button", { variant: ["outline", "ghost"], size: ["sm"] })],
-      implementation: [demo("data-texture-demo"), demo("pack-a-demos"), shared("coss/skeleton"), shared("coss/button")],
-      recipes: coss("skeleton", "button", "meter"), related: [{ label: "批阅队列进度", href: "?view=specimen&state=queue#loading-states" }],
-      extension: "沿用 OLE 再考结果柱图的类别、纹理和直接计数。读数单位为项次。" },
-    { id: "indicators", label: "进度与仪表", sample: demo("pack-b-demos"), exports: ["Badge", "Progress", "Meter", "MeterTrack", "Toggle", "Button"],
-      action: "查看任务进度和额度", states: "确定／不定进度、容量读数、选中状态", recipes: coss("progress", "meter"), extension: "读数含义来自 OLE。",
-      options: [
-        controlOptions("Badge", { variant: ["secondary", "info", "success", "outline"], size: ["default"] }),
-        controlOptions("MeterTrack", { pattern: ["solid"] }, "Meter"),
-        controlOptions("Toggle", { variant: ["default"], size: ["default"] }),
-        controlOptions("Button", { variant: ["outline"], size: ["default"] }),
-      ] },
-    { id: "data", label: "表格与筛选", sample: demo("app"), exports: ["DataTable", "useDataTable", "FilterBar", "FilterChipShell", "FilterChipOptions", "ToggleGroup", "Pagination"],
-      action: "筛选、改值、清除条件和翻页", states: "零计数、无结果、横向滚动、当前页",
-      implementation: [shared("data-table"), shared("particles/filter-bar"), "packages/ui/src/particles/SOURCE.md"],
-      recipes: [...coss("table#data-table-with-tanstack", "pagination"), { label: "COSS Cal.com 筛选示例", href: "https://github.com/cosscom/ui/tree/11f4620946e5fb0e2c12a815388ccdf5b3120dd0/apps/examples/calcom/components/app" }],
-      drivers: [reactTable], extension: "DataTable 组合 COSS Table 和 TanStack 行模型。FilterBar 来自 COSS 应用示例，含 OLE 受控筛选和计数。" },
-    { id: "reui-data-table", label: "虚拟表格、固定列与编辑", sample: demo("reui-data-table-demo"), exports: ["DataTable", "useDataTable", "Input", "Button", "Separator"],
-      action: "滚动千行记录、固定列、调整列宽或编写备注", states: "固定列、虚拟行、键盘调宽、编辑与取消",
-      implementation: [shared("data-table")], recipes: [{ label: "ReUI Base Data Grid · 交互参考", href: "https://reui.io/docs/components/base/data-grid" }], drivers: [reactTable] },
-    { id: "filter-list-bulk", label: "筛选作业与批量复核", sample: demo("query-filters-demo"), exports: ["QueryFilters", "FilterBar", "BulkActionBar", "DataTable", "Checkbox", "Button"],
-      action: "组合条件、保存筛选、本页全选、批量复核、仅重试失败项", states: "全部满足／任一满足、无匹配、处理中、逐项回执与查询待确认项",
-      implementation: [shared("particles/query-filters"), shared("particles/bulk-action-bar"), demo("batch-assignment-list")],
-      recipes: [{ label: "ReUI Base Filters · 交互参考", href: "https://reui.io/docs/components/base/filters" }] },
-    { id: "paper-sortable", label: "试卷调序", sample: demo("paper-sortable-demo"), exports: ["Sortable"],
-      action: "在列表或网格中拖动题目，用键盘拿起和放下，或按按钮逐题调整", states: "视图切换保留题序、首尾边界、锁题、只读、Esc 取消、草稿换版",
-      implementation: [shared("particles/sortable"), "packages/ui/src/particles/SOURCE.md", "packages/ui/src/particles/LICENSE"],
-      recipes: [{ label: "ReUI Base Sortable · 交互参考", href: reuiBase("sortable") }],
-      hosts: [workbenchReference("试卷编排", "src/features/teacher/papers/ComposePaperFace.tsx"),
-        workbenchReference("题组位置换算", "src/features/teacher/papers/compose-reorder.ts")],
-      drivers: [{ label: "dnd-kit Sortable", href: "https://docs.dndkit.com/presets/sortable" }],
-      extension: "宿主按稳定题目 ID 接收新顺序并保存试卷版本。" },
-    { id: "grading-timeline", label: "AI 批阅流转与教师复核记录", sample: demo("grading-timeline-demo"), exports: ["Timeline", "Badge", "Button", "Collapsible", "Field", "Input", "Select"],
-      action: "生成模型建议、运行规则校验、由教师采纳或改判，再查看撤销记录", states: "待核验、正式评分、分值前后对照、依据、版本、来源过滤、横向与纵向",
-      implementation: [shared("particles/timeline"), "packages/ui/src/particles/SOURCE.md"],
-      recipes: [{ label: "ReUI Base Timeline · 布局参考", href: reuiBase("timeline") }],
-      hosts: [workbenchReference("教师复核记录", "src/features/teacher/grading/workflow/ReviewDecision.tsx"),
-        workbenchReference("复核事件与历史快照", "src/features/teacher/grading/workflow/domain-reducer.ts")],
-      extension: "同一份合成答卷的模型建议、规则检查和人工操作按事件保存。筛选和切换方向保留记录顺序。" },
-    { id: "virtual-list", label: "虚拟列表", sample: demo("wave-two-demos"), exports: ["VirtualList", "Input", "Button", "Toggle"],
-      action: "搜索长列表、追加记录、到底部并恢复滚动", states: "可变行高、底部锚定、重新挂载、空结果",
-      implementation: [shared("virtual-list")], drivers: [{ label: "TanStack Virtual", href: "https://tanstack.com/virtual/latest" }],
-      extension: "OLE 包装行高测量、底部跟随和滚动快照。操作栏由基础控件组合。" },
+
     { id: "resizable-panels", label: "可调整分栏", sample: demo("handout-split-specimen"), exports: ["ResizablePanelGroup", "ResizablePanel", "ResizableHandle", "NumberField", "ToggleGroup", "ToggleGroupItem", "Button"],
       action: "选取讲义，在目录与正文之间拖动或用方向键调宽，双击还原比例。原有示例支持折叠和比例预设。", states: "讲义选择、35%／65% 初始比例、拖动、精细步进、输入、复位、单选、自由比例无选中",
       options: [
@@ -666,14 +612,6 @@ export const fixtureExamples: GalleryExample[] = [
   { id: "form", label: "表单", sample: demo("layout-fixtures"), exports: ["ProcessHost", "LayoutForm", "Field", "FieldDescription", "FieldError", "LeaveGuardProvider", "useLeaveGuard", "LeaveConfirmDialog"],
     action: "保存评分规则、提交、继续编辑、放弃修改或保存后离开", states: "必填失败和回焦、未保存切换保护、确认、取消及继续编辑",
     implementation: [shared("layout/process-host"), shared("layout/leave-guard-context"), shared("layout/overlays")], recipes: coss("field", "alert-dialog"), extension: "ProcessHost 收拢动作，LeaveGuard 管理编辑和切换意图。Gallery 保存为本地示例状态。" },
-  { id: "focus", label: "纸面标尺", sample: demo("layout-fixtures"), exports: ["AppShell", "PaperStage", "PrismRulerShell", "InspectorSlot", "ToggleGroup", "Field", "FieldError", "Input", "Button"],
-    action: "读原卷标尺、打开检查器，在检查器和 Agent 间切换", states: "浅色纸面与细刻线、横纵同距 160px（顶部 00–20、左侧 A–Z）、随可用宽高显示、窄屏预览返回", implementation: ["packages/ui/styles/ruler.css", shared("ruler-shell"), shared("layout/app-shell")],
-    options: [
-      controlOptions("PrismRulerShell", { appearance: ["paper"] }),
-      controlOptions("ToggleGroup", { variant: ["outline"], size: ["sm"] }),
-      controlOptions("Input", { variant: ["default"], size: ["default"] }),
-    ],
-    recipes: coss("toggle-group", "button"), extension: "OLE 纸面、标尺和复核辅助通道。" },
   { id: "grading", label: "AI 批阅", sample: demo("rubric-review-specimen"), exports: specimenProfiles.grading!.components,
     action: "对照匿名作答按评分点给分，查看总分变化、写下改判理由、保存或撤回。",
     states: "数学与化学评分点、分题草稿、改判回执和撤回；整题改判保留失败重试、离开守卫和人工核验。",
@@ -681,15 +619,8 @@ export const fixtureExamples: GalleryExample[] = [
       "apps/gallery/src/rubric-review-specimen.css", demo("layout-fixtures")],
     hosts: [{ label: "工作台批阅 · 按评分点核分", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading/AiGradingReviewEditor.tsx" }],
     recipes: coss("accordion", "badge", "field"), extension: "草稿与回执按题保存在当前画布内，原卷和评分均为画廊示例。" },
-  { id: "overlays", label: "浮层组合", sample: demo("layout-fixtures"), exports: ["WorkbenchDialog", "DrawerChannelHost", "LeaveConfirmDialog", "Popover", "Select", "ToastProvider", "Button"],
-    action: "打开复核设置、在抽屉中切换、处理未保存的编辑", states: "SM／MD／LG、全屏、嵌套浮层、继续／放弃／保存、失败重试和回焦",
-    options: [controlOptions("WorkbenchDialog", { size: ["sm", "md", "lg"] })],
-    implementation: [shared("layout/overlays"), shared("layout/drawer-channel"), shared("coss/dialog"), shared("coss/alert-dialog")], recipes: coss("dialog", "alert-dialog", "drawer"),
-    extension: "公开弹层槽位提供材质和焦点。OLE 管理安全区、全屏、抽屉层级和离开意图。" },
-  { id: "states", label: "页面状态", sample: demo("layout-fixtures"), exports: ["LayoutList", "PageStatePanel", "Button", "Spinner"],
-    action: "重试、重置筛选、重试失败项", states: "加载、失败、无权限、空、无结果、部分成功",
-    implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "页面反馈与组件页使用同一 OLE 面板。" },
-  ...legacyPackEExamples,
+
+
 ];
 
 const classroomQuestionExample: GalleryExample = {
@@ -802,7 +733,9 @@ export function exampleHref(example: Pick<GalleryExample, "id" | "standalone" | 
   return example.href ?? (fixture ? `?fixture=${example.id}` : example.standalone ? `?component=${example.id}` : `./#${example.id}`);
 }
 export const catalogSourcePaths = [...new Set([
-  ...galleryGroups.flatMap(({ examples }) => examples.flatMap((example) => [example, catalogSpecimenExample(example)])),
+  // Publish source only for numbered specimens and the two supported workbench composition demos.
+  ...galleryGroups.flatMap(({ examples }) => examples.filter(({ id }) => Object.hasOwn(galleryNumbers, id) || id === "top-bar" || id === "workbench-search")
+    .flatMap((example) => [example, catalogSpecimenExample(example)])),
 ].flatMap(({ sample, implementation = [] }) => [sample, ...implementation]))].sort();
 
 const searchText = (value: string) => value.normalize("NFKC").toLowerCase();
