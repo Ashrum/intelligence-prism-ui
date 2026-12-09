@@ -675,9 +675,7 @@ export const fixtureExamples: GalleryExample[] = [
     options: [controlOptions("WorkbenchDialog", { size: ["sm", "md", "lg"] })],
     implementation: [shared("layout/overlays"), shared("layout/drawer-channel"), shared("coss/dialog"), shared("coss/alert-dialog")], recipes: coss("dialog", "alert-dialog", "drawer"),
     extension: "公开弹层槽位提供材质和焦点。OLE 管理安全区、全屏、抽屉层级和离开意图。" },
-  { id: "states", label: "页面状态", sample: demo("layout-fixtures"), exports: ["LayoutList", "PageStatePanel", "Button", "Spinner"],
-    action: "重试、重置筛选、重试失败项", states: "加载、失败、无权限、空、无结果、部分成功",
-    implementation: [shared("layout/page-states")], recipes: coss("button", "spinner"), extension: "页面反馈与组件页使用同一 OLE 面板。" },
+
 ];
 
 const classroomQuestionExample: GalleryExample = {

@@ -1,6 +1,6 @@
 # Gallery 旧壳退役说明
 
-现行组件画廊使用 Library、Overview、Specimen 和 Audit 文档壳。历史 `?view=components` 与 `/components` 进入 Audit；需要的 Agent 操作样例及验收清单由文档壳承载。`/preview/top-bar`、`#teacher-topbar`、`#list` 和 `#grading` 保留；当前 77 个编号标本和对外组件包未因旧壳退役而删除。旧 fixture / component 参数若不再属于现行清单，显示“找不到预览”，不再误落到 Audit。现行样例的相关链接指向可用标本。
+现行组件画廊使用 Library、Overview、Specimen 和 Audit 文档壳。历史 `?view=components` 与 `/components` 进入 Audit；需要的 Agent 操作样例及验收清单由文档壳承载。`/preview/top-bar`、`#teacher-topbar`、`#list` 和 `#grading` 保留；当前 77 个编号标本和对外组件包未因旧壳退役而删除。旧 `?fixture=states` 映射到现行六态页面；其他未保留映射的旧 fixture / component 参数显示“找不到预览”，不再误落到 Audit。现行样例的相关链接指向可用标本。
 
 `gallery-retirement-browser.mjs` 验证旧入口迁移、Agent／验收、筛选、窄屏、缺失页面以及黄金旧链接。`gallery-index-browser.mjs` 验证当前索引、来源链接及结果搜索；`pack-e-browser.test.mjs` 只验证仍在现役清单的 fixture 和组件。已删除 fixture 的浏览器断言可从退役前组件仓 `dcc35a6a213e2aa738497c073e1f40a366bafaba` 回看，不代表当前入口仍可运行。
 
@@ -30,6 +30,6 @@
 | 布局／form | 旧 fixture 参数显示缺失；现役切换器已移除该选项，共享 `layout-fixtures.tsx` 实现仍待专项迁移。 |
 | 布局／focus | 旧 fixture 参数显示缺失；现役切换器已移除该选项，共享 `layout-fixtures.tsx` 实现仍待专项迁移。 |
 | 布局／overlays | 旧 fixture 参数显示缺失；现役切换器已移除该选项，与上方同名组件分开；共享实现待专项迁移。 |
-| 布局／states | 旧 fixture 参数显示缺失；现役切换器已移除该选项，共享 `layout-fixtures.tsx` 实现仍待专项迁移。 |
+| 布局／states | 旧 fixture 参数已映射到现役 page-states；六态与三个恢复动作均由现行舞台承载，旧布局实现与元数据已移除。 |
 
 `apps/gallery/test/file-upload-browser.mjs` 专测已退役的旧 `#file-upload` 画廊示例。已核验 Phase 2 独立复验候选 `4e2516aa964a6da545d0f0a7f727aaa980959c7c` 的 Git 对象内仍有该源码、测试、历史 harness 和锁表；历史回放须使用该提交及对应构建环境，不能用当前候选。此次未实跑历史全量回放。公共包的 FileUpload 组件不受影响。

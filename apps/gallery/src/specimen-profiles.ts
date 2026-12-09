@@ -504,12 +504,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "SelectTrigger", "SelectValue", "ToastProvider", "WorkbenchDialog",
     ],
   },
-  "states": {
-    layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AppShell", "DrawerChannelHost", "LayoutList", "PageStatePanel",
-    ],
-  },
   "chart-kpi-strip": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: ["PrismSparkStat", "PrismSparkStatGrid"],

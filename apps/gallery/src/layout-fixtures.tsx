@@ -1098,27 +1098,10 @@ function OverlaysFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: 
   );
 }
 
-function StatesFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: FixtureSandbox }) {
-  const [action, setAction] = useState("");
-  return (
-    <FixtureShell switcher={switcher} sandbox={sandbox}>
-      <LayoutList header={sandbox.embedded ? undefined : { title: "页面状态" }} bottomBar={<output aria-live="polite">{action}</output>}>
-        <div className="grid gap-3 py-3">
-          <PageStatePanel state="loading" description="正在读取当前资源。" />
-          <PageStatePanel state="error" description="读取资源时连接中断。" onRetry={() => setAction("正在重试加载")} />
-          <PageStatePanel state="forbidden" description="当前账号无法查看此资源。" />
-          <PageStatePanel state="empty" description="当前还没有资源。" />
-          <PageStatePanel state="no-results" description="没有资源符合当前筛选条件。" onReset={() => setAction("筛选条件已重置")} />
-          <PageStatePanel state="partial-success" description="已处理 8 项，另有 2 项失败。" onRetryFailed={() => setAction("正在重试 2 个失败项")} />
-        </div>
-      </LayoutList>
-    </FixtureShell>
-  );
-}
 
 const components = {
   list: ListFixture, split: SplitFixture, focus: FocusFixture,
-  overlays: OverlaysFixture, states: StatesFixture,
+  overlays: OverlaysFixture,
 };
 
 function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }: {

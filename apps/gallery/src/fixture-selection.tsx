@@ -22,10 +22,7 @@ const choices = {
     ["教师接管并改判", 'Button variant="magenta"'],
   ],
   overlays: [["打开复核设置，按内容选择弹窗宽度", 'WorkbenchDialog size="sm" / "md" / "lg"']],
-  states: [
-    ["区分尚无资源和筛选无结果", 'PageStatePanel state="empty" / "no-results"'],
-    ["部分处理成功，为失败项提供重试入口", 'PageStatePanel state="partial-success" + onRetryFailed（演示回调）'],
-  ],
+
 } as const;
 
 const governance = "https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance";
