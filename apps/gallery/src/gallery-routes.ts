@@ -78,6 +78,7 @@ const addedAssets: LockedAsset[] = [
   { id: "chart-funnel", group: "data-and-layout" },
   { id: "chart-combo", group: "data-and-layout" },
   { id: "chart-bullet", group: "data-and-layout" },
+  { id: "chart-treemap", group: "data-and-layout" },
 ].map(({ id, group }) => ({
   canonicalId: id, bareId: id, kind: "home", group, legacyUrl: `./#${id}`,
   host: "GalleryShell", aliases: [], scenario: [],

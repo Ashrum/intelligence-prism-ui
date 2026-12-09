@@ -68,10 +68,10 @@ test("Logo retains number 78 in the current overview and review directory", asyn
     const row = page.locator('[data-specimen-index] tr[data-specimen-id="ole-logo"]');
     await row.waitFor();
     assert.equal((await row.locator("td").first().innerText()).trim(), "78");
-    assert.equal(await page.locator("[data-specimen-index] tbody tr").count(), 78);
+    assert.equal(await page.locator("[data-specimen-index] tbody tr").count(), 79);
     await page.goto(new URL("?view=review", base).href);
     await page.locator(".review-example").first().waitFor();
-    assert.equal(await page.locator(".review-example").count(), 78);
+    assert.equal(await page.locator(".review-example").count(), 79);
     await page.getByRole("button", { name: "搜索组件、API 或场景" }).click();
     const search = page.getByRole("dialog", { name: "搜索组件", exact: true });
     await search.getByRole("combobox", { name: "搜索名称、ID、分类或关联组件" }).fill("OLE 品牌标识");

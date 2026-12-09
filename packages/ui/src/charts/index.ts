@@ -13,20 +13,24 @@ export {
 export {
   ChartShell,
   type ChartDataTableColumn,
+  type ChartDataTableRowAction,
   type ChartLegendItem,
   type ChartShellProps,
   type ChartShellStatus,
+  type ChartShellVariant,
 } from "./chart-shell.js";
 
 export {
   PrismSparkStat,
   PrismSparkStatGrid,
+  type PrismSparkStatGridProps,
   type PrismSparkStatProps,
   type SparkStatDatum,
 } from "./prism-spark-stat.js";
 
 export {
   PrismAreaLineChart,
+  type AreaLineCategory,
   type AreaLineSeries,
   type ChartReferenceLine,
   type PrismAreaLineChartProps,
@@ -98,3 +102,9 @@ export {
   type BulletItem,
   type PrismBulletChartProps,
 } from "./prism-bullet-chart.js";
+
+export {
+  PrismTreemapChart,
+  type PrismTreemapChartProps,
+  type TreemapNode,
+} from "./prism-treemap-chart.js";

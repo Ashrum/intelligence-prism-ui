@@ -414,6 +414,10 @@ export const featuredSpecimens = ([
     id: "analytics", canonicalId: "chart-bullet", title: "目标达成基准排行",
     description: "极简圆角进度胶囊对齐贯穿全表的目标虚线标尺，清爽呈现各班达标情况与差值。", api: "@ole/ui/charts · ChartShell + PrismBulletChart",
   },
+  {
+    id: "analytics", canonicalId: "chart-treemap", title: "分层占比矩形树图",
+    description: "按色块面积查看学生分层占比，悬浮查看人数，点击突出对应分组或子项。", api: "@ole/ui/charts · ChartShell + PrismTreemapChart",
+  },
 ] as const satisfies readonly {
   id: keyof typeof categoryLabels;
   canonicalId: StageId & keyof typeof galleryNumbers;

@@ -3,12 +3,14 @@
 import { AlertCircle, BarChart3, ChevronDown, ChevronUp, RotateCcw, Table2 } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "../cn.js";
+import { NumericText } from "../typography.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Card } from "../coss/card.js";
 import { Skeleton } from "../coss/skeleton.js";
 
 export type ChartShellStatus = "ready" | "loading" | "empty" | "error";
+export type ChartShellVariant = "card" | "plain";
 
 export interface ChartLegendItem {
   id: string;
@@ -25,9 +27,18 @@ export interface ChartDataTableColumn {
   align?: "start" | "end";
 }
 
+export interface ChartDataTableRowAction {
+  id?: string;
+  label: string;
+  accessibleLabel?: string;
+  selected?: boolean;
+  onAction: () => void;
+}
+
 export interface ChartShellProps {
   title: string;
   subtitle?: string;
+  variant?: ChartShellVariant;
   kpiValue?: string;
   kpiUnit?: string;
   kpiDelta?: { label: string; tone?: "positive" | "negative" | "neutral" };
@@ -43,6 +54,7 @@ export interface ChartShellProps {
   footnote?: string;
   tableColumns?: readonly ChartDataTableColumn[];
   tableRows?: readonly Record<string, string | number>[];
+  getTableRowAction?: (row: Record<string, string | number>, index: number) => ChartDataTableRowAction | null | undefined;
   className?: string;
   children: ReactNode;
 }
@@ -50,6 +62,7 @@ export interface ChartShellProps {
 export function ChartShell({
   title,
   subtitle,
+  variant = "card",
   kpiValue,
   kpiUnit,
   kpiDelta,
@@ -65,6 +78,7 @@ export function ChartShell({
   footnote,
   tableColumns,
   tableRows,
+  getTableRowAction,
   className,
   children,
 }: ChartShellProps) {
@@ -75,18 +89,13 @@ export function ChartShell({
   const deltaVariant =
     kpiDelta?.tone === "positive" ? "success" : kpiDelta?.tone === "negative" ? "error" : "secondary";
 
-  return (
-    <Card
-      render={<section />}
-      aria-labelledby={headingId}
-      data-slot="chart-shell"
-      data-chart-status={status}
-      className={cn(
-        "min-w-0 overflow-hidden rounded-(--ole-radius-floating) border-border bg-card text-card-foreground shadow-(--ole-shadow-tooltip)",
-        className,
-      )}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 px-5 pt-4 pb-3">
+  const isPlain = variant === "plain";
+  const content = (
+    <>
+      <header className={cn(
+        "flex flex-wrap items-start justify-between gap-x-4 gap-y-3",
+        isPlain ? "pb-3" : "px-5 pt-4 pb-3",
+      )}>
         <div className="grid min-w-0 gap-1">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <h3 id={headingId} className="text-ui-title font-semibold tracking-tight text-foreground">
@@ -94,13 +103,15 @@ export function ChartShell({
             </h3>
             {kpiValue && status === "ready" && (
               <span className="inline-flex items-baseline gap-1 font-semibold text-foreground tabular-nums">
-                <span className="text-xl leading-none tracking-tight">{kpiValue}</span>
+                {isPlain
+                  ? <NumericText className="text-xl leading-none tracking-tight">{kpiValue}</NumericText>
+                  : <span className="text-xl leading-none tracking-tight">{kpiValue}</span>}
                 {kpiUnit && <span className="text-ui-meta font-normal text-muted-foreground">{kpiUnit}</span>}
               </span>
             )}
             {kpiDelta && status === "ready" && (
               <Badge variant={deltaVariant} size="sm" className="tabular-nums">
-                {kpiDelta.label}
+                {isPlain ? <NumericText className="text-inherit">{kpiDelta.label}</NumericText> : kpiDelta.label}
               </Badge>
             )}
           </div>
@@ -111,7 +122,7 @@ export function ChartShell({
 
       {legend && legend.length > 0 && status === "ready" && (
         <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 pb-2"
+          className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", isPlain ? "pb-3" : "px-5 pb-2")}
           role="group"
           aria-label="图例与序列筛选"
         >
@@ -157,7 +168,7 @@ export function ChartShell({
         </div>
       )}
 
-      <div className="relative min-w-0 px-5 pt-1 pb-4" aria-busy={status === "loading" || undefined}>
+      <div className={cn("relative min-w-0", !isPlain && "px-5 pt-1 pb-4")} aria-busy={status === "loading" || undefined}>
         {status === "loading" ? (
           <div className="grid gap-3 py-3" aria-label="图表加载中">
             <div className="flex items-end gap-3 h-48 pt-6">
@@ -201,7 +212,7 @@ export function ChartShell({
       </div>
 
       {(footnote || (tableColumns && tableRows && status === "ready")) && (
-        <footer className="border-t border-border bg-muted/25 px-5 py-2.5">
+        <footer className={cn("border-t border-border py-2.5", !isPlain && "bg-muted/25 px-5")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-ui-meta text-muted-foreground">{footnote ?? ""}</p>
             {tableColumns && tableRows && status === "ready" && (
@@ -234,31 +245,70 @@ export function ChartShell({
                         {col.label}
                       </th>
                     ))}
+                    {getTableRowAction && <th scope="col" className="px-3 py-1.5 text-right font-medium">操作</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {tableRows.map((row, idx) => (
-                    <tr key={idx} className="transition-colors hover:bg-muted/30">
-                      {tableColumns.map((col, colIdx) => (
-                        <td
-                          key={col.key}
-                          className={cn(
-                            "px-3 py-1.5",
-                            col.align === "end" ? "text-right" : "text-left",
-                            colIdx === 0 ? "font-medium text-foreground" : "text-muted-foreground",
-                          )}
-                        >
-                          {row[col.key]}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
+                  {tableRows.map((row, index) => {
+                    const action = getTableRowAction?.(row, index);
+                    return (
+                      <tr key={action?.id ?? index} className="transition-colors hover:bg-muted/30">
+                        {tableColumns.map((col, colIdx) => (
+                          <td
+                            key={col.key}
+                            className={cn(
+                              "px-3 py-1.5",
+                              col.align === "end" ? "text-right" : "text-left",
+                              colIdx === 0 ? "font-medium text-foreground" : "text-muted-foreground",
+                            )}
+                          >
+                            {row[col.key]}
+                          </td>
+                        ))}
+                        {getTableRowAction && (
+                          <td className="px-3 py-1.5 text-right">
+                            {action && (
+                              <Button type="button" size="sm" variant="ghost" aria-label={action.accessibleLabel}
+                                aria-pressed={action.selected} onClick={action.onAction}>
+                                {action.label}
+                              </Button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
         </footer>
       )}
+    </>
+  );
+
+  if (isPlain) {
+    return (
+      <section aria-labelledby={headingId} data-slot="chart-shell" data-chart-variant="plain" data-chart-status={status}
+        className={cn("min-w-0 text-foreground", className)}>
+        {content}
+      </section>
+    );
+  }
+
+  return (
+    <Card
+      render={<section />}
+      aria-labelledby={headingId}
+      data-slot="chart-shell"
+      data-chart-variant="card"
+      data-chart-status={status}
+      className={cn(
+        "min-w-0 overflow-hidden rounded-(--ole-radius-floating) border-border bg-card text-card-foreground shadow-(--ole-shadow-tooltip)",
+        className,
+      )}
+    >
+      {content}
     </Card>
   );
 }

@@ -36,7 +36,7 @@ test("the EvidencePopover pilot shares number 53 with its Pack E compatibility f
   const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
   const legacy = packEComponentExamples.find((item) => item.id === id);
   assert.equal(galleryNumbers[id], 53);
-  assert.equal(Object.keys(galleryNumbers).length, 78);
+  assert.equal(Object.keys(galleryNumbers).length, 79);
   assert.match(agentEvidenceExample.extension, /第 62 号样例/);
   assert.match(agentEvidenceExample.related.find(({ href }) => href === "?view=specimen#ai-stage-artifact-shell").label, /第 62 号样例/);
   assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
@@ -55,7 +55,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 62);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 63);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
@@ -80,11 +80,11 @@ test("Gallery examples name real package exports and checked-in source paths", (
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });
 
-test("all twelve numbered chart specimens document the public charts entry point", () => {
+test("all thirteen numbered chart specimens document the public charts entry point", () => {
   const chartIds = Object.keys(galleryNumbers).filter((id) => id.startsWith("chart-"));
   const chartExamples = componentGroups.flatMap(({ examples }) => examples)
     .filter(({ id }) => id.startsWith("chart-"));
-  assert.equal(chartIds.length, 12);
+  assert.equal(chartIds.length, 13);
   assert.deepEqual(chartExamples.map(({ id }) => id).sort(), chartIds.sort());
   for (const example of chartExamples) {
     assert.equal(example.exportModule, "@ole/ui/charts", example.id);
@@ -143,6 +143,17 @@ test("retired hashes show a missing page and active hashes still resolve", async
   for (const id of ["navigation-buttons", "editable", "file-upload", "paper-sortable", "grading-timeline", "reui-data-table", "filter-list-bulk", "data", "virtual-list", "indicators", "fixture-overlays"]) {
     assert.deepEqual(readGalleryRoute(new URL(`/#${id}`, "https://gallery.test")), { kind: "missing", id });
   }
+  for (const path of ["/#chart-treemap", "/?view=specimen#chart-treemap"]) {
+    const treemap = readGalleryRoute(new URL(path, "https://gallery.test"));
+    assert.equal(treemap.kind, "gallery", path);
+    assert.equal(treemap.view, "specimen", path);
+    assert.equal(treemap.entry.canonicalId, "chart-treemap", path);
+  }
+  const treemapPreviewUrl = new URL("/preview/chart-treemap?state=loading", "https://gallery.test");
+  const treemapPreview = readGalleryRoute(treemapPreviewUrl);
+  assert.equal(treemapPreview.kind, "stage");
+  assert.equal(treemapPreview.entry.canonicalId, "chart-treemap");
+  assert.equal(stageOptions("chart-treemap", treemapPreviewUrl).state, "loading");
   const composerAlias = readGalleryRoute(new URL("/?view=specimen#ai-composer", "https://gallery.test"));
   assert.equal(composerAlias.kind, "gallery");
   assert.equal(composerAlias.entry.canonicalId, "ai-teaching-input");
