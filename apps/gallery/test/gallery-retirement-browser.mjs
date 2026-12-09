@@ -120,3 +120,18 @@ test("the layout fixture switcher offers only current reachable examples", async
     assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
   } finally { await page.close(); }
 });
+
+
+test("the current overlays example opens a current assignment table", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("?view=specimen&state=examples#home-overlays", base).href, { waitUntil: "domcontentloaded" });
+    const link = page.getByRole("link", { name: "Preview assignments" });
+    await link.waitFor();
+    const target = new URL(await link.getAttribute("href"), base);
+    assert.equal(target.hash, "#table");
+    assert.equal(target.searchParams.get("state"), "selectable");
+    await link.click();
+    await page.locator('[data-table-specimen="selectable"]').waitFor();
+  } finally { await page.close(); }
+});
