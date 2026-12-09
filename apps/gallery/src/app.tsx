@@ -260,7 +260,7 @@ function OverlaysContent() {
           </PopoverPopup>
         </Popover>
         <PreviewCard>
-          <PreviewCardTrigger href={specimenHref("data", "")} className="inline-flex min-h-(--ole-interaction-min-hit-target) items-center text-ui-action underline underline-offset-4">
+          <PreviewCardTrigger href={specimenHref("table", "?state=selectable")} className="inline-flex min-h-(--ole-interaction-min-hit-target) items-center text-ui-action underline underline-offset-4">
             Preview assignments
           </PreviewCardTrigger>
           <PreviewCardPopup>View assignment titles, subjects and review statuses.</PreviewCardPopup>

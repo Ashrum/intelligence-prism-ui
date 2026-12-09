@@ -20,7 +20,7 @@
 | 浮层／inline-submission | 未登记，旧 hash 回落 Audit；提交表单实现被现行按钮标本和布局夹具导入，待拆分。 |
 | 数据／data-textures | 未登记，旧 hash 已显示缺失；b-stage 仍持映射，待核。 |
 | 数据／indicators | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
-| 数据／data | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
+| 数据／data | 未登记，旧 hash 回落 Audit；现役浮层的作业预览链接已迁至现行表格，旧 DataDisplay 源码待核历史依赖。 |
 | 数据／reui-data-table | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／filter-list-bulk | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
 | 数据／paper-sortable | 未登记，旧 hash 回落 Audit；待核代码与样本依赖。 |
