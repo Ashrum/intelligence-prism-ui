@@ -23,11 +23,11 @@ for (const width of [390, 1440]) {
       const unavailable = chart.getByRole("button", { name: /易错压轴附加问.*无可定位题目/ }).last();
       assert.equal(await unavailable.getAttribute("aria-disabled"), "true");
       await unavailable.focus(); await page.keyboard.press("Enter");
-      assert.match(await sample.getByRole("status").innerText(), /已选择 解答题/);
+      assert.match(await sample.getByRole("status").filter({ hasText: "已选择" }).innerText(), /已选择 解答题/);
       await sample.getByRole("button", { name: "现代环" }).click();
       const circle = chart.locator('svg [role="button"]').filter({ hasText: "" }).first();
       await circle.focus(); await page.keyboard.press("Space");
-      assert.match(await sample.getByRole("status").innerText(), /已选择 解答题/);
+      assert.match(await sample.getByRole("status").filter({ hasText: "已选择" }).innerText(), /已选择 解答题/);
       assert.equal(await chart.locator('svg [role="button"]').count(), 3);
     } finally { await page.close(); }
   });
