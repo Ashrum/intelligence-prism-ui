@@ -125,6 +125,15 @@ export function App() {
       : <GalleryPreview theme={theme} density={density} preferences={preferences} title={catalogSpecimenExample(entry.example).label}
           detailHref={specimenHref(entry.canonicalId)}>{scene}</GalleryPreview>;
   }
+  if (route.kind === "scoring-form") {
+    const routeLink = <Button type="button" size="sm" variant="ghost"
+      render={<a href={specimenHref("controls", "?state=examples")} />}>返回控件样例</Button>;
+    return <Suspense fallback={<GalleryLoading />}>
+      <LayoutFixtures initialFixture="form" theme={theme} density={density}
+        themeSelector={<GallerySelect label="主题" options={themes} value={theme} onValueChange={changeTheme} />}
+        routeLink={routeLink} />
+    </Suspense>;
+  }
   if (route.kind === "agent-contract") {
     return <GalleryPreview theme={theme} density={density} preferences={preferences} title="Agent UI 0.7.0 候选">
       <Suspense fallback={<GalleryLoading label="正在加载演示…" />}>

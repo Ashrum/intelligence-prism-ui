@@ -26,7 +26,7 @@ import {
   ReviewScoreField as GradingScoreField, sampleReviewer, type GradingChange, type GradingDraft, type GradingEvent,
 } from "./grading-review-shared";
 
-const currentFixtures = { list: fixtures.list, split: fixtures.split, grading: fixtures.grading } as const;
+const currentFixtures = { list: fixtures.list, split: fixtures.split, form: fixtures.form, grading: fixtures.grading } as const;
 type CurrentFixture = keyof typeof currentFixtures;
 
 function Action({ children, onClick, primary, disabled, label }: {

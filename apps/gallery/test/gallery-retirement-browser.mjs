@@ -112,10 +112,13 @@ test("the layout fixture switcher offers only current reachable examples", async
     await page.goto(new URL("?fixture=list", base).href, { waitUntil: "domcontentloaded" });
     await page.getByRole("combobox", { name: "布局夹具" }).click();
     await page.getByRole("option", { name: "清单", exact: true }).waitFor();
-    assert.deepEqual(await page.getByRole("option").allTextContents(), ["清单", "分屏审阅", "AI 批阅"]);
+    assert.deepEqual(await page.getByRole("option").allTextContents(), ["清单", "分屏审阅", "表单", "AI 批阅"]);
     await page.getByRole("option", { name: "分屏审阅" }).click();
     await page.locator('[data-fixture="split"]').waitFor();
     assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
+    await page.getByRole("combobox", { name: "布局夹具" }).click();
+    await page.getByRole("option", { name: "表单" }).click();
+    await page.locator('[data-fixture="form"]').waitFor();
     await page.getByRole("combobox", { name: "布局夹具" }).click();
     await page.getByRole("option", { name: "AI 批阅" }).click();
     await page.locator('[data-fixture="grading"]').waitFor();
@@ -174,5 +177,28 @@ test("the old inline-save links use the current draft form and preserve validati
       await stage.getByRole("status").filter({ hasText: "草稿已保存。" }).waitFor();
       assert.equal(await stage.locator('[data-submission-receipts]').getAttribute("data-submission-receipts"), "1");
     }
+  } finally { await page.close(); }
+});
+
+
+test("the controls specimen opens the working scoring-rules form", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    await page.goto(new URL("?view=specimen&state=examples#controls", base).href, { waitUntil: "domcontentloaded" });
+    await page.getByRole("link", { name: "评分规则表单" }).click();
+    await page.locator('[data-fixture="form"]').waitFor();
+    const title = page.getByRole("textbox", { name: "规则名称" });
+    await page.getByRole("button", { name: "校验并提交" }).click();
+    await page.getByText("请输入规则名称。", { exact: true }).waitFor();
+    assert.equal(await title.evaluate((element) => document.activeElement === element), true);
+    await title.fill("期末评分规则");
+    await page.getByRole("button", { name: "校验并提交" }).click();
+    await page.getByText("已提交", { exact: true }).waitFor();
+    await title.fill("变更后的规则");
+    await page.getByRole("link", { name: "返回控件样例" }).click();
+    await page.getByRole("alertdialog", { name: "离开编辑？" }).waitFor();
+    assert.ok((await page.getByRole("alertdialog").innerText()).includes("当前评分规则"));
+    await page.getByRole("button", { name: "继续编辑" }).click();
+    assert.equal(await title.inputValue(), "变更后的规则");
   } finally { await page.close(); }
 });
