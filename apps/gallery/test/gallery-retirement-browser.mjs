@@ -87,3 +87,18 @@ test("Audit breadcrumb opens the current workbench navigation specimen", async (
     assert.equal(new URL(page.url()).searchParams.get("nav-section"), "papers");
   } finally { await page.close(); }
 });
+
+test("the former Composer stage aliases render the current teaching stage", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  try {
+    for (const href of ["?view=specimen#ai-composer", "#browse?sample=ai-composer"]) {
+      await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
+      const stage = page.locator('[data-stage-id="ai-teaching-input"]');
+      await stage.waitFor();
+      const editor = stage.locator('[contenteditable="true"][role="textbox"]');
+      await editor.fill("保留教学草稿");
+      assert.equal(await editor.innerText(), "保留教学草稿");
+      assert.equal(await page.locator('[data-stage-id="ai-composer"]').count(), 0);
+    }
+  } finally { await page.close(); }
+});

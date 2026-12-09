@@ -407,12 +407,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "ToggleGroup", "ToggleGroupItem", "ToggleGroupSeparator",
     ],
   },
-  "ai-composer": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: [
-      "AgentComposer", "AiStateChip", "AiTaskStateChip", "Button", "Composer", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-    ],
-  },
   "ai-message-scroller": {
     layout: "reading", stageMode: "fixed-stage", inlineDebug: true,
     components: [

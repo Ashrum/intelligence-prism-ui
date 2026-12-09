@@ -325,8 +325,9 @@ function decodeId(value: string) {
 export function galleryAnchor(hash: string) {
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const sample = path === "browse" ? new URLSearchParams(query).get("sample") : null;
-  const anchor = decodeId(sample && sample !== agentEvidenceSpecimenId && isStageId(sample) ? sample : path ?? "");
-  return anchor === "top-bar" ? "teacher-topbar" : anchor;
+  const currentSample = sample === "ai-composer" ? teachingInputSpecimenId : sample;
+  const anchor = decodeId(currentSample && currentSample !== agentEvidenceSpecimenId && isStageId(currentSample) ? currentSample : path ?? "");
+  return anchor === "top-bar" ? "teacher-topbar" : anchor === "ai-composer" ? teachingInputSpecimenId : anchor;
 }
 
 export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit" | "agent" | "review";
@@ -425,7 +426,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
 
   const rawId = url.hash.slice(1);
   const decoded = decodeId(rawId);
-  const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : decoded;
+  const id = !rawId || decoded === componentDirectorySearchId ? goldenSpecimenId : decoded === "ai-composer" ? teachingInputSpecimenId : decoded;
   const selected = entryForCanonicalId(id) ?? entryForFlowAnchor(stageId) ?? workbenchDemo;
   return selected ? { kind: "gallery", view: "specimen", entry: selected } : { kind: "missing", id: id || rawId };
 }
