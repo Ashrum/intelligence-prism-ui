@@ -11,6 +11,7 @@ import { messagePill, messagePillNeutral } from "./message-chrome.js";
 import { actionKey, AgentActionButton } from "./agent-actions.js";
 import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentToolCall } from "./agent-contract.js";
 
+import { TraceScrollport } from "./primitives/trace-scrollport.js";
 import { ToolDisclosure, type ToolPhase } from "./primitives/tool-disclosure.js";
 import { ToolPayload, type ToolPayloadField } from "./primitives/tool-payload.js";
 import { AiMotionMatrix } from "./primitives/ai-motion-matrix.js";
@@ -152,15 +153,19 @@ export interface TraceProps {
 export function Trace({ title, icon, status, summary, actions, children, variant = "subtle",
   detailAppearance = "divider", containDetails, streaming, open, defaultOpen, onOpenChange, className }: TraceProps) {
   const card = variant === "card";
+  const rail = detailAppearance === "rail" && !card;
   const heading = <>
-    {icon && <span aria-hidden="true" className="flex shrink-0 items-center [&_svg]:size-4">{icon}</span>}
-    <span className={cn("flex min-w-0 flex-1 items-baseline gap-x-2 gap-y-0.5", !containDetails && "flex-wrap")}>
-      <span className={cn("min-w-0", containDetails ? "truncate" : "wrap-anywhere")}>{title}</span>
-      {summary != null && <span className={cn("min-w-0 text-ui-hint font-normal text-muted-foreground", containDetails ? "truncate" : "wrap-anywhere")}>{summary}</span>}
+    {icon && <span aria-hidden="true" data-slot="ai-trace-icon"
+      className="grid size-4 shrink-0 place-items-center [&_svg]:size-4">{icon}</span>}
+    <span className={cn("flex min-w-0 flex-1 items-baseline gap-x-2 gap-y-0.5", !containDetails && !rail && "flex-wrap")}>
+      <span className={cn("min-w-0", rail && "font-medium text-foreground", containDetails || rail ? "truncate" : "wrap-anywhere")}>{title}</span>
+      {summary != null && <span className={cn("min-w-0 text-ui-hint font-normal text-muted-foreground", containDetails || rail ? "truncate" : "wrap-anywhere")}>{summary}</span>}
       {status}
     </span>
   </>;
-  const row = cn("flex min-h-8 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-start text-ui-hint", card ? "text-card-foreground" : "text-muted-foreground");
+  const row = cn("flex min-h-8 min-w-0 flex-1 items-center gap-2 text-start", rail
+    ? "rounded-md bg-transparent py-1 ps-2 pe-1 text-[13px] text-foreground hover:bg-[var(--ole-surface-hover)]"
+    : cn("px-2 py-1 text-ui-hint", card ? "text-card-foreground" : "text-muted-foreground"));
   return (
     <Collapsible data-slot="ai-trace" data-variant={variant}
       className={cn("w-full min-w-0", card && "rounded-[14px] border border-border bg-card", className)}
@@ -168,7 +173,7 @@ export function Trace({ title, icon, status, summary, actions, children, variant
       <div className={cn("flex min-w-0 items-center gap-1.5", card && "px-2 py-1.5")}>
         {children == null
           ? <div className={row}>{heading}</div>
-          : <CollapsibleTrigger render={<Button variant="ghost" size="sm" />} data-slot="ai-trace-trigger"
+          : <CollapsibleTrigger render={rail ? <button type="button" /> : <Button variant="ghost" size="sm" />} data-slot="ai-trace-trigger"
               className={cn("group/trace h-auto shrink justify-start whitespace-normal", row, disclosureFocus)}>
               {heading}
               <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded/trace:rotate-180 motion-reduce:transition-none" />
@@ -177,12 +182,15 @@ export function Trace({ title, icon, status, summary, actions, children, variant
       </div>
       {children != null && <CollapsiblePanel className={cn("motion-reduce:transition-none",
         containDetails && "duration-150", streaming && "not-data-starting-style:not-data-ending-style:transition-none")}>
-        <div className={cn(
+        <div data-slot="ai-trace-details" className={cn(
           "min-w-0 text-ui-body text-muted-foreground",
-          containDetails && "max-h-[17.5rem] overflow-y-auto overscroll-y-contain",
           card && "border-t border-border px-4 py-3",
-          !card && (detailAppearance === "rail" ? "ml-2 border-l border-border/70 py-1.5 pl-3.5" : "mx-2 border-t border-border py-2"),
-        )}>{children}</div>
+          !card && (rail
+            ? "ms-[calc(var(--ole-spacing-16)-0.5px)] border-l border-border/70 ps-3.5"
+            : "mx-2 border-t border-border py-2"),
+          rail && !containDetails && "py-1.5",
+          containDetails && "has-[[data-slot=ai-trace-scrollport]:focus-visible]:outline-2 has-[[data-slot=ai-trace-scrollport]:focus-visible]:-outline-offset-2 has-[[data-slot=ai-trace-scrollport]:focus-visible]:outline-ring",
+        )}>{containDetails ? <TraceScrollport streaming={!!streaming}>{children}</TraceScrollport> : children}</div>
       </CollapsiblePanel>}
     </Collapsible>
   );
