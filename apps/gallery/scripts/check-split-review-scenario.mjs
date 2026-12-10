@@ -10,15 +10,67 @@ let samples = 0;
 const screenshotDir = process.env.SPLIT_SCREEN_DIR; // Optional existing local directory, only synthetic specimen content.
 const shot = async (node, name) => { if (screenshotDir) await node.screenshot({ path: join(screenshotDir, name + ".png") }); };
 function handlePaint(el) {
-  const grip = el.querySelector('[data-slot="split-review-grip"]');
-  const rail = getComputedStyle(el, "::after"), hit = getComputedStyle(el, "::before"), knob = getComputedStyle(grip);
+  const grip = el.querySelector('[data-slot="resizable-handle-grip"]');
+  const rail = getComputedStyle(el, "::after"), handle = getComputedStyle(el), knob = getComputedStyle(grip);
+  const dots = [...grip.children].map(dot => {
+    const css = getComputedStyle(dot);
+    return [css.width, css.height, css.backgroundColor, css.borderRadius];
+  });
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   function rgb(color) {
     ctx.clearRect(0,0,1,1); ctx.fillStyle = color; ctx.fillRect(0,0,1,1);
     return [...ctx.getImageData(0,0,1,1).data].slice(0,3).join(",");
   }
-  return { rail:rgb(rail.backgroundColor), grip:rgb(knob.backgroundColor), thickness:rail.width, hit:hit.width,
-    gripWidth:knob.width, gripHeight:knob.height, cursor:getComputedStyle(el).cursor, state:el.dataset.separator };
+  const h = el.getBoundingClientRect(), g = grip.getBoundingClientRect();
+  return { rail:rgb(rail.backgroundColor), grip:rgb(knob.backgroundColor), border:rgb(knob.borderColor),
+    thickness:rail.width, hit:handle.width, gripWidth:knob.width, gripHeight:knob.height, dots,
+    offset:[g.x + g.width / 2 - h.x - h.width / 2, g.y + g.height / 2 - h.y - h.height / 2],
+    focus:[handle.outlineStyle, handle.outlineWidth, rgb(handle.outlineColor)], cursor:handle.cursor, state:el.dataset.separator };
+}
+async function sampleHandle(handle, state, theme, name) {
+  const page = handle.page();
+  if (state === "hover" || state === "active") {
+    const expected = theme === "dark" ? "51,159,242" : "20,132,220";
+    await page.waitForFunction(({node, state}) => node.dataset.separator === state,
+      {node:await handle.elementHandle(), state}, {timeout:2000});
+    let ready = false;
+    for (let i = 0; i < 25; i++) {
+      if ((await handle.evaluate(handlePaint)).rail === expected) { ready = true; break; }
+      await page.waitForTimeout(20);
+    }
+    assert.ok(ready, name + " interactive rail must use the registered control blue");
+  }
+  const result = await handle.evaluate(handlePaint);
+  assert.equal(result.thickness, "1px"); assert.equal(result.dots.length, 3);
+  assert.match(result.cursor, /^(col|ew)-resize$/); assert.equal(result.gripWidth, "10px"); assert.equal(result.gripHeight, "28px");
+  assert.ok(result.offset.every(n => Math.abs(n) <= 0.5), name + " grip must stay centered");
+  if (screenshotDir) {
+    const grip = await handle.locator('[data-slot="resizable-handle-grip"]').boundingBox();
+    await page.screenshot({ path:join(screenshotDir, [name,theme,state].join("-")+".png"),
+      clip:{x:Math.round(grip.x+grip.width/2)-80,y:Math.round(grip.y+grip.height/2)-90,width:160,height:180} });
+  }
+  delete result.offset; // Different surrounding text can round the center by half a device pixel.
+  return result;
+}
+async function standardHandleStates(page, theme) {
+  const url = new URL(base);
+  url.search = new URLSearchParams({ view:"specimen", state:"reading", "canvas-theme":theme });
+  url.hash = "resizable-panels";
+  assert.equal((await page.goto(url.href)).status(),200);
+  const handle = page.locator('[data-handout-split-specimen]').getByRole("separator");
+  await handle.waitFor(); await handle.scrollIntoViewIfNeeded(); await page.mouse.move(0,0);
+  const quiet = await sampleHandle(handle,"quiet",theme,"47");
+  const h = await handle.boundingBox(), x=h.x+h.width/2, y=h.y+h.height/2;
+  await page.mouse.move(x+4,y);
+  const hover = await sampleHandle(handle,"hover",theme,"47");
+  await page.mouse.down(); await page.mouse.move(x+50,y,{steps:8});
+  const active = await sampleHandle(handle,"active",theme,"47");
+  await page.mouse.up(); await page.mouse.move(0,0);
+  await handle.focus(); await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowLeft");
+  assert.ok(await handle.evaluate(el => document.activeElement === el && el.matches(":focus-visible")));
+  const keyboard = await sampleHandle(handle,"keyboard",theme,"47");
+  return { quiet, hover, active, keyboard };
 }
 function appearance(el) {
   const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -44,6 +96,7 @@ try {
     const ui = stage.getByRole("group", { name: "审阅布局" });
     const surface = stage.getByRole("region", { name: "证据工作面" });
     const draft = stage.getByRole("textbox", { name: "后续跟进草稿" });
+    const standardHandle = width === 1440 ? await standardHandleStates(page, theme) : null;
     let normalButton;
     for (const preset of ["split", "primary", "secondary", "revoked"]) {
       const url = new URL(base);
@@ -79,40 +132,33 @@ try {
         const handle = pane.getByRole("separator");
         const bounds = await pane.boundingBox(), pos = await handle.boundingBox();
         const readout = stage.locator("[data-evidence-proportion]");
-        const quiet = await handle.evaluate(handlePaint);
-        assert.equal(quiet.thickness,"1px"); assert.equal(quiet.hit,"12px");
-        assert.equal(quiet.gripWidth,"4px"); assert.equal(quiet.gripHeight,"24px"); assert.equal(quiet.cursor,"col-resize");
-        assert.notEqual(quiet.rail,quiet.grip);
+        const quiet = await sampleHandle(handle,"quiet",theme,"54");
+        assert.deepEqual(quiet, standardHandle.quiet, "Quiet separator must match the real #47 specimen");
         const mid = { x:pos.x+pos.width/2, y:pos.y+pos.height/2 };
-        async function brand(state) {
-          let paint;
-          for (let i=0;i<25;i++) {
-            paint = await handle.evaluate(handlePaint);
-            // Interactive blue has a contrast-correct light variant; the dark value is brand blue.
-            if (paint.rail === (theme === "dark" ? "51,159,242" : "20,132,220") && paint.grip === paint.rail) return paint;
-            await page.waitForTimeout(20);
-          }
-          assert.fail(state + " not brand blue: " + JSON.stringify(paint));
-        }
-        await page.mouse.move(mid.x+4,mid.y); // Outside the 1px rail, inside the 12px hit strip.
-        const hover = await brand("hover");
+        await page.mouse.move(mid.x+4,mid.y); // Outside the 1px rail, inside the standard hit target.
+        const hover = await sampleHandle(handle,"hover",theme,"54");
+        assert.deepEqual(hover, standardHandle.hover);
         await shot(stage,[width,theme,"hover"].join("-"));
         await page.mouse.down();
         await page.mouse.move(mid.x+50,mid.y,{steps:8});
-        const active = await brand("drag"); assert.equal(active.state,"active");
+        const active = await sampleHandle(handle,"active",theme,"54"); assert.deepEqual(active, standardHandle.active);
         assert.equal(await reset.count(),1);
         await shot(stage,[width,theme,"drag"].join("-"));
         await page.mouse.up();
         const moved = await handle.boundingBox();
         await page.mouse.dblclick(moved.x + moved.width/2 + 4, moved.y+moved.height/2);
         await proportion.filter({hasText:/50%/}).waitFor(); await reset.waitFor({state:"detached"});
+        assert.equal(Number(await handle.getAttribute("aria-valuenow")),50);
+        const primaryWidth = (await pane.locator('[data-slot="split-review-primary"]').boundingBox()).width;
+        const secondaryWidth = (await pane.locator('[data-slot="split-review-secondary"]').boundingBox()).width;
+        assert.ok(Math.abs(primaryWidth - secondaryWidth) <= 1,"Double-click must physically restore equal panes");
         await page.mouse.move(0,0);
         await draft.focus(); await page.keyboard.press("Tab");
         assert.ok(await handle.evaluate(el => document.activeElement === el), "Tab from the primary editor reaches the separator");
         await page.keyboard.press("ArrowLeft");
         await reset.waitFor();
         assert.ok(await handle.evaluate(el => el.matches(":focus-visible")));
-        const keyboard = await brand("keyboard");
+        const keyboard = await sampleHandle(handle,"keyboard",theme,"54"); assert.deepEqual(keyboard, standardHandle.keyboard);
         await shot(stage,[width,theme,"keyboard-focus"].join("-"));
         await reset.press("Enter");
         await reset.waitFor({state:"detached"});
@@ -150,6 +196,16 @@ try {
           return { actual: getComputedStyle(el).backgroundColor, target, height: el.getBoundingClientRect().height, baseline: getComputedStyle(el.closest('[role="tablist"]')).borderBottomWidth };
         });
         assert.equal(rules.actual, rules.target); assert.equal(rules.height, 2); assert.equal(rules.baseline, "0px");
+        // A 24px standard hit area consumes layout space: 624px fits 300+24+300 exactly.
+        for (const [containerWidth,mode] of [[623,"secondary-only"],[624,"split"]]) {
+          await pane.evaluate((el,w) => { el.style.width = w+"px"; },containerWidth);
+          await page.waitForFunction(({el,mode}) => el.dataset.effectiveMode === mode,
+            {el:await pane.elementHandle(),mode});
+        }
+        for (const side of ["primary","secondary"]) {
+          assert.equal((await pane.locator(`[data-slot="split-review-${side}"]`).boundingBox()).width,300);
+        }
+        await pane.evaluate(el => el.style.removeProperty("width"));
         metrics = { quiet, hover: hover.rail, active:active.rail, keyboard:keyboard.rail, clamp: minimums, reset: await readout.innerText(), citationAA: [idle.contrast, selected.contrast].map(n => +n.toFixed(2)), underline: rules.height };
       }
       if (preset === "primary") {

@@ -55,7 +55,8 @@ export function SplitReviewPane({
   defaultSecondarySize, resizeLabel = "调整分栏宽度", className,
 }: SplitReviewPaneProps) {
   const id = useId(), primaryId = id + "-primary", secondaryId = id + "-secondary";
-  const host = useRef<HTMLDivElement>(null), group = useRef<GroupImperativeHandle>(null);
+  const groupNode = useRef<HTMLDivElement>(null), separator = useRef<HTMLDivElement>(null);
+  const group = useRef<GroupImperativeHandle>(null);
   const [localMode, setLocalMode] = useState<SplitReviewMode>(defaultMode);
   const [narrow, setNarrow] = useState(false);
   const [compactChoice, setCompactChoice] = useState<SingleMode | null>(null);
@@ -68,33 +69,39 @@ export function SplitReviewPane({
   const effectiveMode = mode === "split" && narrow ? (toolbar ? narrowMode : compactChoice ?? narrowMode) : mode;
   const split = effectiveMode === "split";
   const primaryVisible = effectiveMode !== "secondary-only", secondaryVisible = effectiveMode !== "primary-only";
+  const availableWidth = useCallback(() => {
+    const element = separator.current;
+    // The standard separator has a full hit area in layout, not just its 1px painted rail.
+    // Computed width is available even in single mode, when the handle is hidden.
+    return (groupNode.current?.clientWidth ?? 0) - (element ? parseFloat(getComputedStyle(element).width) || 0 : 0);
+  }, []);
   useLayoutEffect(() => {
-    const node = host.current;
+    const node = groupNode.current;
     if (!node) return;
     // Container rather than viewport: an embedded workspace can be narrow even on a desktop.
-    const measure = () => { if (node.clientWidth > 0) setNarrow(node.clientWidth < minA + minB + 1); };
+    const measure = () => { if (node.clientWidth > 0) setNarrow(availableWidth() < minA + minB); };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [minA, minB]);
+  }, [availableWidth, minA, minB]);
   useLayoutEffect(() => { onEffectiveModeChange?.(effectiveMode); }, [effectiveMode, onEffectiveModeChange]);
 
   const apply = useCallback((percent: number) => {
-    const available = (host.current?.clientWidth ?? 0) - 1;
+    const available = availableWidth();
     if (!group.current || available < minA + minB || available <= 0) return;
     const target = Math.min(100 - minB * 100 / available, Math.max(minA * 100 / available, percent));
     group.current.setLayout({ [primaryId]: target, [secondaryId]: 100 - target });
-  }, [minA, minB, primaryId, secondaryId]);
+  }, [availableWidth, minA, minB, primaryId, secondaryId]);
   useLayoutEffect(() => {
     if (!split) {
       group.current?.setLayout({ [primaryId]: primaryVisible ? 100 : 0, [secondaryId]: secondaryVisible ? 100 : 0 });
       return;
     }
-    const w = (host.current?.clientWidth ?? 0) - 1;
+    const w = availableWidth();
     const initial = defaultSecondarySize != null && w > 0 ? 100 - 100 * defaultSecondarySize / w : fallback;
     apply(secondaryPercentage != null ? 100 - asPercent(secondaryPercentage, 100 - fallback) : preference.current ?? initial);
-  }, [apply, defaultSecondarySize, fallback, primaryId, primaryVisible, secondaryId, secondaryPercentage, secondaryVisible, split]);
+  }, [apply, availableWidth, defaultSecondarySize, fallback, primaryId, primaryVisible, secondaryId, secondaryPercentage, secondaryVisible, split]);
 
   function setMode(next: SplitReviewMode) {
     if (next === mode) return;
@@ -120,7 +127,7 @@ export function SplitReviewPane({
     else { liveRatio.current = fallback; setRatio(fallback); onRatioChange?.(fallback); onSecondaryPercentageChange?.(100 - fallback); }
   }
 
-  return <div ref={host} className={cn("flex h-full min-h-0 w-full min-w-0 flex-col", className)}>
+  return <div className={cn("flex h-full min-h-0 w-full min-w-0 flex-col", className)}>
     {toolbar ? toolbar({ mode, effectiveMode, ratio, setMode, resetRatio })
       : narrow && mode === "split" &&
       <div role="group" aria-label="分栏视图" className="flex flex-wrap gap-1">
@@ -130,26 +137,19 @@ export function SplitReviewPane({
       </div>}
     <ResizablePanelGroup data-slot="split-review-pane" data-mode={effectiveMode.replace("-only", "")}
       data-effective-mode={effectiveMode} className="min-h-0 w-full flex-1" orientation="horizontal"
-      disabled={!split} groupRef={group} resizeTargetMinimumSize={{ fine: 24, coarse: 44 }}
+      disabled={!split} elementRef={groupNode} groupRef={group} resizeTargetMinimumSize={{ fine: 24, coarse: 44 }}
       onLayoutChange={layout => report(layout, false)}
       onLayoutChanged={(layout, meta) => { if (meta.isUserInteraction) report(layout, true); }}>
       <ResizablePanel id={primaryId} data-slot="split-review-primary" minSize={split ? minA + "px" : "0px"}
         maxSize={primaryVisible ? "100%" : "0%"} aria-hidden={!primaryVisible || undefined} inert={!primaryVisible}
         className="min-h-0 min-w-0">{primary}</ResizablePanel>
-      <ResizableHandle aria-label={resizeLabel} disabled={!split} disableDoubleClick
-        className={cn(
-          "group/split shrink-0 text-(--ole-accent-blue-ui) aria-[orientation=vertical]:w-(--ole-interaction-resizable-visual-width)",
-          "before:absolute before:inset-y-0 before:left-1/2 before:w-(--ole-interaction-resizable-hit-width) before:-translate-x-1/2",
-          "hover:after:bg-current data-[separator=hover]:after:bg-current data-[separator=active]:after:bg-current focus-visible:after:bg-current focus-visible:outline-none",
-          !split && "hidden",
-        )}
+      <ResizableHandle withHandle elementRef={separator} aria-label={resizeLabel} disabled={!split}
+        hidden={!split} disableDoubleClick
         onDoubleClick={resetRatio} onKeyDownCapture={event => {
           if (event.key === "Enter") { event.preventDefault(); resetRatio(); }
           else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
             requestAnimationFrame(() => report(group.current?.getLayout(), true));
-        }}>
-        <span aria-hidden="true" data-slot="split-review-grip" className="pointer-events-none absolute top-1/2 left-1/2 z-10 h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--ole-border-control) group-hover/split:bg-current group-data-[separator=hover]/split:bg-current group-data-[separator=active]/split:bg-current group-focus-visible/split:bg-current group-focus-visible/split:outline-2 group-focus-visible/split:outline-solid group-focus-visible/split:outline-offset-2 group-focus-visible/split:outline-ring forced-colors:bg-[ButtonText]" />
-      </ResizableHandle>
+        }} />
       <ResizablePanel id={secondaryId} data-slot="split-review-secondary" minSize={split ? minB + "px" : "0px"}
         maxSize={secondaryVisible ? "100%" : "0%"} defaultSize={(100 - fallback) + "%"}
         groupResizeBehavior="preserve-pixel-size" aria-hidden={!secondaryVisible || undefined} inert={!secondaryVisible}
