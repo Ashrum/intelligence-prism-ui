@@ -2,16 +2,22 @@ import type { AgentComposerPreset, AgentComposerUsage, ComposerDraft } from "@ol
 import { composerScenes, composerTools, resolveTeachingReference } from "./b-stage-composer-catalog";
 import type { Conversation, Dispatch, InputOptions } from "./b-stage-teaching-flow";
 
+const reasoningEfforts = [
+  { id: "auto", label: "自适应", description: "根据当前请求自动选择推理深度。" },
+  { id: "balanced", label: "均衡", description: "平衡响应速度与推理深度，适合日常分析。" },
+  { id: "deep", label: "深度", description: "更充分地推理，适合多步问题或证据核对。" },
+];
+
 export const teachingModels = {
   basic: {
     label: "基础演示", tier: "日常", description: "适合简答、改写和备课提纲。",
     capacityTokens: 8_192,
-    efforts: [{ id: "auto", label: "自适应" }, { id: "quick", label: "快速" }, { id: "balanced", label: "均衡" }],
+    efforts: reasoningEfforts,
   },
   analysis: {
     label: "分析演示", tier: "进阶", description: "适合比对多份材料和逐步核查证据。",
     capacityTokens: 32_768,
-    efforts: [{ id: "auto", label: "自适应" }, { id: "balanced", label: "均衡" }, { id: "deep", label: "深入" }],
+    efforts: reasoningEfforts,
   },
 };
 
@@ -121,7 +127,7 @@ export function teachingUsage(
     const consumed = accountUsage.reduce((sum, item) =>
       item.model === model && item.acceptedAt >= startsAt && item.acceptedAt < resetsAt ? sum + item.input + item.output : sum, 0);
     return {
-      id, label, modelGroup: teachingModels[model].label,
+      id, label, modelId: model, modelGroup: teachingModels[model].label,
       remainingPercent: Math.max(0, (budget - consumed) / budget * 100),
       resetAt: new Date(resetsAt).toISOString(),
     };
@@ -139,7 +145,7 @@ export function teachingUsage(
       limits,
       cost: {
         amount: estimateOnlineCny(input, output),
-        currency: "CNY", label: "本会话参考费用", status: "estimated",
+        currency: "CNY", label: "参考费用", status: "estimated",
         sourceLabel: onlinePrice.model + " 北京区参考价",
         detail: "按 OLE 工作台的 " + onlinePrice.model + " 北京区参考价折算（人民币／百万 Token）。" +
           "输入 " + onlinePrice.input + "、输出 " + onlinePrice.output + "、缓存命中 " + onlinePrice.cached +

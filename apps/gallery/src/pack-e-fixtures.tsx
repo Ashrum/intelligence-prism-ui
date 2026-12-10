@@ -8,7 +8,8 @@ import { ExampleDetails } from "./gallery-index";
 import { galleryHref, goldenSpecimenId } from "./gallery-routes";
 import type { GalleryExample } from "./gallery-catalog";
 import { ToolsApproval } from "./pack-e-approval";
-import { InlineCitationExample, MessageExample, MessageScrollerExample, SplitReviewPaneExample, ToolExample, TraceExample } from "./pack-e-component-demos";
+import { InlineCitationExample, MessageScrollerExample, SplitReviewPaneExample, ToolExample, TraceExample } from "./pack-e-component-demos";
+import AgentMessageSpecimen from "./agent-message-specimen";
 import { QuestionBasketExample } from "./pack-e-paper";
 import { TeachingInputExample, clearTeachingInputStorage } from "./pack-e-teaching-input";
 import { FixtureDrawerViewport } from "./fixture-viewport";
@@ -21,7 +22,7 @@ const examples: Record<string, (portalReady: boolean, externalPresets: boolean) 
   "ai-teaching-input": (portalReady, externalPresets) => <TeachingInputExample portalReady={portalReady} externalPresets={externalPresets} />,
   "ai-question-basket": () => <QuestionBasketExample />,
   "ai-message-scroller": () => <MessageScrollerExample />,
-  "ai-message": () => <MessageExample />,
+  "ai-message": () => <AgentMessageSpecimen state="conversation" />,
   "ai-trace": () => <TraceExample />,
   "ai-tool": () => <ToolExample />,
   "ai-confirmation": () => <ToolsApproval />,
@@ -63,7 +64,6 @@ export function PackEFixtures({ page, theme, density, themeSelector, embedded = 
       {!embedded && <header className="agent-fixture-header">
         <Button size="sm" variant="ghost" render={<a href={galleryHref()} />}>OLE UI 画廊</Button>
         <nav className="agent-controls" aria-label="样例目录">
-          <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=agent")} />}>Agent 操作样例</Button>
           <Button size="sm" variant="ghost" render={<a href={galleryHref("?view=review&query=Agent+组件")} />}>Agent 组件</Button>
         </nav>
         {themeSelector}

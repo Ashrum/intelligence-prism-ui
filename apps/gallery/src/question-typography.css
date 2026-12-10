@@ -21,7 +21,7 @@
 }
 
 .question-answer-value {
-  color: var(--ole-feedback-success-subtle-fg);
+  color: var(--ole-text-primary);
 }
 
 [data-classroom-question-specimen] :is(.question-answer-value, .question-explanation) {
@@ -50,6 +50,6 @@
 
 @container question-bank-detail (min-width: 34rem) {
   .question-solution-layout[data-with-figure] {
-    grid-template-columns: minmax(0, 1fr) minmax(12rem, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 34%);
   }
 }

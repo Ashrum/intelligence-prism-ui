@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render, renderToString } from "react-dom/server";
 import {
-  CodeId, GradingProcessStepsTable, GradingQueueList, NumericText, RubricPointItem, RubricScoreSummary,
+  CodeId, GradingQueueList, NumericText,
   type GradingQueueRowItem,
 } from "@ole/ui";
 
@@ -83,30 +83,6 @@ test("GradingQueueList uses the controlled or default expansion and supports a c
   assert.equal(controlledShut.match(/data-grading-queue-row=/g)?.length, 1);
 });
 
-test("manual rubric scores omit missing suggestions and keep numeric and string zero suggestions", () => {
-  for (const suggestedScore of [undefined, null, 0, "0"]) {
-    const summary = render(h(RubricScoreSummary, {
-      title: "Manual rubric", totalScore: 0, maxScore: 10, suggestedScore, defaultValue: ["p1"],
-      suggestedLabel: "Suggested total", suggestionBadge: { label: "AI" },
-      children: h(RubricPointItem, {
-        value: "p1", label: "Manual point", score: 0, maxScore: 2, suggestedScore,
-        suggestedLabel: "Suggested point", basis: "Show the result",
-        scoreEditor: h("input", { "aria-label": "Edit manual score" }),
-      }),
-    }));
-    assert.match(summary, /Show the result/);
-    assert.match(summary, /aria-label="Edit manual score"/);
-    if (suggestedScore == null) {
-      assert.doesNotMatch(summary, /Suggested total|Suggested point|data-slot="badge"/);
-      assert.equal(summary.match(/<dt/g)?.length, 1);
-    } else {
-      assert.match(summary, /Suggested total/);
-      assert.match(summary, /Suggested point <span[^>]*data-slashed-zero="true"[^>]*><span>0 \/ 2 分<\/span>/);
-      assert.equal(summary.match(/<dt/g)?.length, 2);
-    }
-  }
-});
-
 test("GradingQueueList renders tab counts, the active tab and distinct PageStatePanel states", () => {
   const tabs = [
     { value: "all", label: "All", items: rows },
@@ -123,62 +99,4 @@ test("GradingQueueList renders tab counts, the active tab and distinct PageState
   assert.doesNotMatch(filtered, /data-grading-queue-row=/);
   assert.match(render(h(GradingQueueList, { title: "Queue" })), /data-state="empty"/);
   assert.match(render(h(GradingQueueList, { title: "Queue", tabs, defaultTabValue: "all" })), /data-grading-queue-row="0"/);
-});
-
-test("RubricScoreSummary and RubricPointItem render slashed scores, a badge and an open basis with an editor", () => {
-  const point = h(RubricPointItem, {
-    value: "p1", label: "Explanation", score: 0, suggestedScore: 2, maxScore: 10,
-    basis: h("em", null, "Cite the result"), scoreEditor: h("input", { "aria-label": "Edit score" }),
-  });
-  const markup = render(h(RubricScoreSummary, {
-    title: "Rubric", suggestedScore: 2, totalScore: 0, maxScore: 10, defaultValue: ["p1"],
-    suggestionBadge: { label: "Suggested", variant: "info" },
-    changes: [{ id: "p1", label: "Explanation", before: 2, after: 0 }],
-    children: point,
-  }));
-  assert.match(markup, /<h2[^>]*>Rubric<\/h2>/);
-  assert.match(markup, /data-slot="badge"[^>]*>Suggested/);
-  assert.match(markup, /aria-live="polite" aria-atomic="true"/);
-  for (const value of ["0", "/ 10 分", "0 / 10 分", "2 / 10 分", "2 → 0 分"]) {
-    assert.ok(new RegExp(`data-slashed-zero="true"[^>]*><span>${value}</span>`).test(markup), value);
-  }
-  assert.match(markup, /aria-expanded="true"/);
-  assert.match(markup, /<em>Cite the result<\/em>/);
-  assert.match(markup, /aria-label="Edit score"/);
-});
-
-test("GradingProcessStepsTable renders time, stage, facts, version and an optional disclosure", () => {
-  const steps = [{
-    id: "1", time: { label: "09:00", dateTime: "09:00:00" }, stage: "Reviewed", version: "V01",
-    facts: [{ label: "Points", kind: "number" as const, value: 0 }, { label: "Author", value: "Reviewer" }],
-    detail: h("p", null, "Evidence"), detailLabel: "Show evidence",
-  }];
-  const markup = render(h(GradingProcessStepsTable, { label: "Activity", steps }));
-  assert.match(markup, /<caption[^>]*>Activity<\/caption>/);
-  assert.equal(markup.match(/scope="col"/g)?.length, 3);
-  assert.match(markup, /<th scope="row"[^>]*>Reviewed/);
-  assert.match(markup, /<time datetime="09:00:00"><span[^>]*data-slashed-zero="true"[^>]*><span>09:00/i);
-  assert.match(markup, /<code[^>]*ole-slashed-zero[^>]*>V01<\/code>/);
-  assert.match(markup, /<dt[^>]*>Points<\/dt><dd[^>]*><span[^>]*data-slashed-zero="true"[^>]*><span>0<\/span>/);
-  assert.match(markup, /<dd[^>]*>Reviewer<\/dd>/);
-  assert.match(markup, /aria-expanded="false"[^>]*>Show evidence/);
-  assert.doesNotMatch(markup, />Evidence<\/p>/);
-  assert.match(render(h(GradingProcessStepsTable, { label: "Activity", steps: [] })), /colSpan="3"[^>]*>暂无记录/i);
-});
-
-test("process steps show semantic scan counts, visible AI supplements, and a completed version", () => {
-  const time = { label: "10:00" };
-  const markup = render(h(GradingProcessStepsTable, { label: "Pipeline", steps: [
-    { id: "scan", stage: "Scan", time, facts: [
-      { label: "Exceptions", kind: "number", value: 10, tone: "danger" },
-      { label: "To verify", kind: "number", value: 0, tone: "warning" },
-    ] },
-    { id: "ai", stage: "AI", time, supplement: h("p", null, "OCR could not read one answer."), detail: "Hidden log" },
-    { id: "done", stage: "Completed", time, version: "V02" },
-  ] }));
-  assert.match(markup, /Exceptions<\/dt><dd[^>]*><span[^>]*data-slashed-zero="true"[^>]*--ole-feedback-danger-text[^>]*><span>10<\/span>/);
-  assert.match(markup, /To verify<\/dt><dd[^>]*><span[^>]*data-slashed-zero="true"[^>]*--ole-feedback-warning-text[^>]*><span>0<\/span>/);
-  assert.match(markup, /data-slot="grading-process-supplement"[^>]*><p>OCR could not read one answer\.<\/p>/);
-  assert.doesNotMatch(markup, /Hidden log/);
-  assert.match(markup, /Completed<\/th>.*<code[^>]*ole-slashed-zero[^>]*>V02<\/code>/);
 });

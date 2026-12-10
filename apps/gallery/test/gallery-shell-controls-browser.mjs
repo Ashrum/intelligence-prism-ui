@@ -58,7 +58,7 @@ test("the Agent catalog opens number 53 directly and keeps Pack E deep links wor
   const rows = page.locator("[data-specimen-index] tbody tr");
   const row = page.locator(`[data-specimen-index] tr[data-specimen-id="${id}"]`);
   await row.waitFor();
-  assert.equal(await rows.count(), 79);
+  assert.equal(await rows.count(), 74);
   assert.equal(await row.count(), 1);
   assert.equal((await row.getByRole("cell").first().textContent())?.trim(), "53");
   await row.getByRole("link").click();
@@ -153,6 +153,9 @@ test("the split review specimen resizes, returns focus to its source, and clears
   await work.waitFor({ state: "detached" });
 
   await draft.fill("请核对附件恢复");
+  const sourcesToggle = stage.getByRole("button", { name: "引用 1 个来源" });
+  assert.equal(await sourcesToggle.getAttribute("aria-expanded"), "false");
+  await sourcesToggle.click();
   const origin = stage.getByRole("region", { name: "来源" }).getByRole("button", { name: "第 4 页", exact: true });
   const precedingSource = stage.getByRole("region", { name: "来源" }).getByRole("button", { name: "第 3 页", exact: true });
   await precedingSource.focus();
@@ -163,7 +166,7 @@ test("the split review specimen resizes, returns focus to its source, and clears
   await origin.click();
   assert.equal(await origin.evaluate((element) => element.matches(":focus-visible")), false);
   const popup = page.locator('[data-slot="ai-evidence-popover"]');
-  await popup.getByRole("button", { name: "查看原文" }).click();
+  assert.equal(await popup.count(), 0); // A citation navigates in one click, without a blocking preview.
   await original(4).waitFor();
   assert.equal(await origin.getAttribute("aria-current"), "true");
   await page.keyboard.press("Escape");
@@ -176,7 +179,7 @@ test("the split review specimen resizes, returns focus to its source, and clears
   await layout.getByRole("button", { name: "并排", exact: true }).and(page.locator(":focus")).waitFor();
 
   await origin.press("Enter");
-  await popup.getByRole("button", { name: "查看原文" }).press("Enter");
+  await original(4).waitFor();
   await work.getByRole("tab", { name: "项目核对清单" }).click();
   await work.getByRole("tab", { name: /^V1 草稿/ }).click();
   await page.locator('[data-preset="revoked"]').click();

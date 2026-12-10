@@ -229,6 +229,7 @@ function ComposerSuggestions({
     if (
       !open ||
       event.defaultPrevented ||
+      (event.target instanceof Element && event.target.closest("[data-composer-token]") !== null) ||
       isComposing() ||
       event.nativeEvent.isComposing ||
       event.nativeEvent.keyCode === 229
@@ -392,9 +393,6 @@ function focusComposerInput(
     '[data-slot="composer-input"]',
   );
   if (!input || input.matches(":disabled, [aria-disabled='true']")) return;
-  if (event.currentTarget.dataset.composerAppearance === "conversation" && (preventDefault || event.detail > 0)) {
-    input.setAttribute("data-pointer-focus", "");
-  }
   if (preventDefault) event.preventDefault();
   input.focus();
 }

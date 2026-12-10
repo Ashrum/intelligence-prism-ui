@@ -19,10 +19,6 @@ const scanComponents = [
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ole-logo": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Field", "FieldLabel", "Slider", "SliderValue", "Switch"] },
-  "ai-stage-artifact-shell": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["StageArtifactShell", "AiStateChip", "Button", "Badge", "Tabs", "TabsList", "TabsTab", "TabsPanel"],
-  },
   "student-scan": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [...scanComponents, "Card", "DrawerFooter", "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "PaperStage", "Toggle", "ToggleGroup", "ToggleGroupItem"],
@@ -88,10 +84,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: ["ContextMenu", "ContextMenuTrigger", "ContextMenuPopup", "ContextMenuGroup", "ContextMenuGroupLabel", "ContextMenuItem",
       "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubPopup", "ContextMenuSeparator", "Badge", "Button", "Kbd"],
   },
-  "tag-mentions": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Composer", "Avatar", "AvatarImage", "AvatarFallback", "Badge", "Button", "Kbd"],
-  },
   progress: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Progress", "ProgressTrack", "ProgressIndicator", "ProgressLabel", "ProgressValue", "Button", "Card"],
@@ -115,10 +107,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   select: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription", "Button"],
-  },
-  navigation: {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Button", "ScrollArea"],
   },
   "alert-dialog": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
@@ -310,11 +298,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "loading-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Skeleton", "Badge", "Button", "Card", "CardHeader", "CardPanel", "ToggleGroup", "ToggleGroupItem", "Popover",
-      "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Progress", "ProgressDotTrack", "ProgressLabel",
-      "AgentMessage", "AiMotionMatrix", "StageArtifactShell",
-    ],
+    components: ["Skeleton", "ToggleGroup", "ToggleGroupItem"],
   },
   "agent-loading": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
@@ -358,8 +342,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-message": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AgentMessage", "AiTaskStateChip", "Avatar", "AvatarFallback", "Button", "ConfidenceBadge", "InlineCitation",
-      "LocalAttachmentPreview", "Message", "MessageActions", "MessageFrame", "PromptSuggestions", "Textarea", "Tooltip",
+      "AgentMessage", "AiMotionMatrix", "Button", "ConfidenceBadge", "InlineCitation", "LocalAttachmentPreview",
+      "MessageActions", "Popover", "PromptSuggestions", "Tooltip",
     ],
   },
   "ai-trace": {
@@ -372,7 +356,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-tool": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AgentMessage", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tool", "ToolCallCard",
+      "AgentMessage", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Switch", "Tool", "ToolCallCard", "ToolChain",
     ],
   },
   "ai-confirmation": {
@@ -403,29 +387,11 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "GradingQueueList", "NumericText", "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab",
     ],
   },
-  "split": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AppShell", "Button", "Card", "CardDescription", "CardHeader", "CardPanel", "CardTitle",
-      "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger",
-      "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutSplit", "ToggleGroup",
-      "ToggleGroupItem", "ToggleGroupSeparator",
-    ],
-  },
   "form": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
       "AppShell", "Button", "DrawerChannelHost", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
       "LayoutForm", "LeaveConfirmDialog", "ProcessHost",
-    ],
-  },
-  "grading": {
-    layout: "full-stage", stageMode: "paper", inlineDebug: false,
-    components: [
-      "Accordion", "AccordionItem", "AccordionPanel", "AccordionTrigger", "AppShell", "Badge", "Button", "Checkbox",
-      "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "DrawerChannelHost", "Field", "FieldDescription",
-      "CodeId", "FieldError", "FieldLabel", "GradingProcessStepsTable", "Input", "LayoutSplit", "LeaveConfirmDialog", "LeaveGuardProvider",
-      "NumericText", "RubricPointItem", "RubricScoreSummary", "Textarea", "useLeaveGuard",
     ],
   },
   "chart-kpi-strip": {

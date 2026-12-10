@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, Badge, Button, SplitReviewPane, ToggleGroup, ToggleGroupItem, type SplitReviewPaneMode } from "@ole/ui";
+import { Badge, Button, SplitReviewPane, ToggleGroup, ToggleGroupItem, type SplitReviewPaneMode } from "@ole/ui";
 import { AiStateChip, InlineCitation, Message, MessageScroller, Tool, Trace, type AiStateTone, type MessageScrollerHandle } from "@ole/ui/ai";
 import { BookOpen } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -86,32 +86,6 @@ export function MessageScrollerExample() {
         initialPosition={start === "anchor" ? { rowId: `${session}-8`, offset: 0 } : start}
         renderRow={(row) => <Message author={row.author} align={row.author === "教师" ? "end" : "start"}><p className="whitespace-pre-wrap">{row.content}</p></Message>} />
     </div>
-  </div>;
-}
-
-const messageOptions = { agent: "Agent · 左侧", teacher: "教师 · 右侧", body: "仅正文", long: "长中英文与页脚" };
-
-export function MessageExample() {
-  const [variant, setVariant] = useState<keyof typeof messageOptions>("agent");
-  const [opened, setOpened] = useState("");
-  const human = variant === "teacher";
-  return <div className="agent-fixture-stack">
-    <SandboxControls>
-      <GallerySelect label="消息变体" options={messageOptions} value={variant} onValueChange={(next) => { setVariant(next); setOpened(""); }} />
-    </SandboxControls>
-    <div className="agent-fixture-section">
-      <Message align={human ? "end" : "start"} author={variant === "body" ? undefined : human ? "教师" : "Agent"}
-        avatar={variant === "body" ? undefined : <Avatar aria-hidden="true"><AvatarFallback>{human ? "师" : "A"}</AvatarFallback></Avatar>}
-        footer={variant === "body" ? undefined : <>
-          <InlineCitation label="课堂讲义.pdf" onOpen={() => setOpened("课堂讲义.pdf")} />
-          <InlineCitation label="练习固定版 · V1" onOpen={() => setOpened("练习固定版 · V1")} />
-        </>}>
-        <p>{human ? "请用两道题检查学生能否从图像读出截距。" : variant === "long"
-          ? "一起检查课堂叙述的可读性。A longer English passage remains readable when it wraps across a narrow working surface. 可以使用页脚中的材料和固定版引用。"
-          : "从横坐标变化和纵坐标变化入手，让学生先描述观察，再解释原因。"}</p>
-      </Message>
-    </div>
-    {opened && <p role="status">合成端口已打开 {opened}。</p>}
   </div>;
 }
 

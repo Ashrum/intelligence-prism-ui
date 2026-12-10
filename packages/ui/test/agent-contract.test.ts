@@ -72,7 +72,7 @@ test("a structured tool keeps partial and complete fields and supplemental child
     },
   }, "Supplement"));
 
-  for (const text of ["工具执行失败", "输入（完整）", "&lt;input&gt;", "输出（部分）", "&lt;script&gt;", "可读详情", "Supplement"]) {
+  for (const text of ["工具执行失败", "输入", "&lt;input&gt;", "输出 · 接收中", "&lt;script&gt;", "可读详情", "Supplement"]) {
     assert.ok(html.includes(text), text);
   }
   assert.doesNotMatch(html, /Legacy tool state|<script|role="status"/);

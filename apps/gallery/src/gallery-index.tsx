@@ -15,8 +15,8 @@ function DirectorySearch({ id }: { id?: string }) {
   return (
     <form className="directory-search" onSubmit={(event) => { event.preventDefault(); finishQuery(); }}>
       <Search size={14} aria-hidden="true" />
-      <Input id={id} type="search" variant="subtle" size="sm" aria-label="查找组件、动作或场景"
-        placeholder="查找组件、动作或场景" value={query}
+      <Input id={id} type="search" variant="subtle" size="sm" aria-label="搜索验收清单"
+        placeholder="搜索验收清单" value={query}
         onBlur={finishQuery} onChange={(event) => changeQuery(event.target.value)} />
     </form>
   );
@@ -128,7 +128,7 @@ export function ExampleDetails({ example, fixture, specimen }: { example: Galler
   </dl>;
 }
 
-export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }) {
+export function GalleryReview() {
   const { query, scenario, groups, matchedCanonicalIds, activeCanonicalId } = useGalleryNavigation();
   const search = useId();
   return (
@@ -137,7 +137,7 @@ export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }
         <div className="review-filter-search">
           <DirectorySearch id={search} />
           <p className="directory-count" role="status">{matchedCanonicalIds.size} 个样例</p>
-          {!teacherOnly && <p className="review-filter-help">支持按变体或尺寸查找，如 <code>Button ghost</code>、<code>Button icon-xs</code>。</p>}
+          <p className="review-filter-help">支持按变体或尺寸查找，如 <code>Button ghost</code>、<code>Button icon-xs</code>。</p>
         </div>
         <GalleryScenarioFilters onClear={() => document.getElementById(search)?.focus()} />
         <nav className="review-category-links" aria-label="跳转到类别">
@@ -162,12 +162,7 @@ export function GalleryReview({ teacherOnly = false }: { teacherOnly?: boolean }
             </a>
             <p className="text-ui-body">{example.action}</p>
             {example.practice && <a className="review-practice text-sm" href={example.practice.href}>{example.practice.label}</a>}
-            {teacherOnly ? (
-              <details className="guide-sources">
-                <summary>组件与来源</summary>
-                <ExampleDetails example={example} fixture={kind === "fixture"} />
-              </details>
-            ) : <ExampleDetails example={example} fixture={kind === "fixture"} />}
+            <ExampleDetails example={example} fixture={kind === "fixture"} />
           </li>)}
         </ul>
       </section>)}

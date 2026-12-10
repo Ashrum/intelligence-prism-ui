@@ -7,20 +7,17 @@ import {
 } from "@ole/ui";
 import { AiMotionMatrix, motionMatrixStates } from "@ole/ui/ai";
 import {
-  AppWindow, AtSign, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
+  AppWindow, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
   CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, FileSpreadsheet, FormInput, Inbox, ListChecks, ListCollapse, ListMinus,
-  ListFilter, ListOrdered, MessageSquare, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, Paperclip,
+  ListFilter, ListOrdered, MessageSquare, MousePointerClick, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
 } from "lucide-react";
 import { Activity, BarChart3, Bell, ChartScatter, Circle, CircleDot, FileImage, Grip, Grid3X3, Info, Link2, ListTree, LocateFixed, Minus, PanelLeft, Palette, PencilLine, PieChart, Plus, Radar, Ruler, Scan, ShieldCheck, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, TrendingUp, Wrench } from "lucide-react";
-import { projectChecklistName, projectChecklistVersions } from "./agent-artifact-data";
 import { ColorMiniature, RulerMiniature, StepperMiniature } from "./foundation-miniatures";
 import { EmptyMiniature, FieldMiniature } from "./form-miniatures";
 import { DeferredLibraryPreview, type DeferredMiniature } from "./gallery-deferred-miniature";
 import { SkeletonMiniature } from "./skeleton-miniature";
 import coordinateImage from "./fixtures/coordinate-example.png";
-import wrongArea from "./fixtures/answer-review/math-wrong-detail.webp";
-import fullArea from "./fixtures/answer-review/math-full-detail.webp";
 import type { ComponentType } from "react";
 import firstMemberPortrait from "./avatar-specimen-portrait-01.jpg";
 import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
@@ -47,20 +44,6 @@ function EvidenceMiniature() {
   </Card>;
 }
 
-function StageArtifactMiniature() {
-  const { draft, reviewed } = projectChecklistVersions;
-  return <Card className="w-full min-w-0 max-w-xs gap-2 p-2 text-ui-meta">
-    <div className="flex flex-wrap items-center justify-between gap-1">
-      <strong>{projectChecklistName}</strong><Badge size="sm" variant="success">{reviewed.statusLabel}</Badge>
-    </div>
-    <div className="flex flex-wrap items-center gap-2 border-b border-border pb-1">
-      <span className="text-muted-foreground">{draft.label} · {draft.items.length} 项</span>
-      <strong>{reviewed.label} · {reviewed.items.length} 项</strong>
-    </div>
-    <p className="text-muted-foreground">{reviewed.items[0]?.text}</p>
-    <span className="flex items-center justify-end gap-1"><Download size={13} />导出 {reviewed.number} 文本</span>
-  </Card>;
-}
 
 function ComposerMiniature() {
   return <div className="library-mini-composer">
@@ -186,13 +169,6 @@ function PaginationMiniature() {
   </div>;
 }
 
-function NavigationMiniature() {
-  return <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted p-1 text-xs">
-    <span className="rounded-md bg-card px-2 py-1 font-medium text-foreground">概览</span>
-    <span className="px-2 py-1 text-muted-foreground">批阅记录</span>
-    <span className="px-2 py-1 text-muted-foreground">教学资料</span>
-  </div>;
-}
 
 function AlertDialogMiniature() {
   return <div className="grid w-full max-w-52 gap-3 rounded-lg border border-border bg-popover p-3 text-left text-popover-foreground">
@@ -269,13 +245,6 @@ function BreadcrumbMiniature() {
   </Breadcrumb>;
 }
 
-function MentionsMiniature() {
-  return <div className="flex max-w-64 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-left text-xs text-card-foreground">
-    <Badge size="sm" variant="secondary">@李明远</Badge>
-    <Badge size="sm" variant="secondary">@何予安</Badge>
-    <span>请一起复核一次函数的例题。</span>
-  </div>;
-}
 
 function ProgressMiniature() {
   const totalPapers = 24;
@@ -509,25 +478,7 @@ function GradingQueueMiniature() {
   </Card>;
 }
 
-function AnswerComparisonMiniature() {
-  return <div className="grid w-full max-w-80 grid-cols-2 gap-2 text-left text-ui-meta">
-    {[[wrongArea, "典型错答"], [fullArea, "满分作答"]].map(([image, label]) =>
-      <div key={label} className="min-w-0 space-y-2">
-        <p className="font-medium">{label}</p>
-        <img alt="" src={image} className="w-full rounded-sm border border-border" />
-      </div>)}
-  </div>;
-}
 
-function RubricReviewMiniature() {
-  return <div className="grid w-full max-w-72 gap-2 text-left">
-    <p className="text-ui-hint font-medium">第 12 题 · 三角形的面积</p>
-    <img alt="" src={wrongArea} className="w-full rounded-sm border border-border" />
-    <p className="flex items-center justify-between text-ui-meta">
-      <span>末步计算</span><span className="text-muted-foreground">待核对</span>
-    </p>
-  </div>;
-}
 
 function MessageScrollerMiniature() {
   return <div className="grid w-full max-w-68 gap-2 text-left">
@@ -808,7 +759,6 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "ole-logo": { Icon: Palette, Miniature: () => <img src={`${import.meta.env.BASE_URL}ole-mark.svg`} alt="" width="96" height="96" /> },
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "agent-loading": { Icon: Grip, Miniature: MotionMatrixMiniature },
-  "ai-stage-artifact-shell": { Icon: FileSpreadsheet, Miniature: StageArtifactMiniature },
   [agentEvidenceSpecimenId]: { Icon: Link2, Miniature: EvidenceMiniature },
   "ai-message-scroller": { Icon: MessageSquare, Miniature: MessageScrollerMiniature },
   "ai-message": { Icon: Sparkles, Miniature: MessageMiniature },
@@ -836,8 +786,6 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "chart-bullet": { Icon: ListChecks, Miniature: ChartBulletMiniature },
   "chart-treemap": { Icon: PanelsTopLeft, Miniature: ChartTreemapMiniature },
   list: { Icon: ListChecks, Miniature: GradingQueueMiniature },
-  split: { Icon: PanelsTopLeft, Miniature: AnswerComparisonMiniature },
-  grading: { Icon: ClipboardList, Miniature: RubricReviewMiniature },
   command: { Icon: CommandIcon, Miniature: CommandMiniature },
   card: { Icon: PanelsTopLeft, Miniature: CardMiniature },
   button: { Icon: MousePointerClick, Miniature: ButtonMiniature },
@@ -845,7 +793,6 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "ai-question-basket": { Icon: ShoppingBasket, Miniature: BasketMiniature },
   tabs: { Icon: PanelTop, Miniature: TabsMiniature },
   menu: { Icon: Ellipsis, Miniature: MenuMiniature },
-  navigation: { Icon: Navigation, Miniature: NavigationMiniature },
   pagination: { Icon: ListOrdered, Miniature: PaginationMiniature },
   "alert-dialog": { Icon: CircleAlert, Miniature: AlertDialogMiniature },
   input: { Icon: TextCursorInput, Miniature: InputMiniature },
@@ -871,7 +818,6 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   avatar: { Icon: Users, Miniature: AvatarMiniature },
   accordion: { Icon: ListCollapse, Miniature: AccordionMiniature },
   breadcrumbs: { Icon: Route, Miniature: BreadcrumbMiniature },
-  "tag-mentions": { Icon: AtSign, Miniature: MentionsMiniature },
   progress: { Icon: ListChecks, Miniature: ProgressMiniature },
   "checkbox-group": { Icon: SquareCheck, Miniature: CheckboxGroupMiniature },
   group: { Icon: GroupIcon, Miniature: GroupMiniature },
@@ -982,7 +928,7 @@ export function GalleryLibrary() {
       <div>
         <Breadcrumb aria-label="画廊所在位置">
           <BreadcrumbList className="gap-y-1 text-ui-meta">
-            {inCategory && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件画廊</BreadcrumbLink></BreadcrumbItem>}
+            {inCategory && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件总览</BreadcrumbLink></BreadcrumbItem>}
             {parentGroup && <>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
@@ -991,7 +937,7 @@ export function GalleryLibrary() {
             </>}
             <BreadcrumbItem className="basis-full">
               <h1 id="gallery-library-heading" tabIndex={-1}>
-                <BreadcrumbPage className="font-[weight:inherit]">{inCategory ? collectionLabel : "组件画廊"}</BreadcrumbPage>
+                <BreadcrumbPage className="font-[weight:inherit]">{inCategory ? collectionLabel : "组件总览"}</BreadcrumbPage>
               </h1>
             </BreadcrumbItem>
           </BreadcrumbList>

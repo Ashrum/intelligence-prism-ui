@@ -1,24 +1,27 @@
-import { createElement, Fragment, useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Plus } from "lucide-react";
 import {
   Button, Checkbox, Combobox, ComboboxInput, ComboboxItem, ComboboxList, ComboboxPopup,
   Field, FieldDescription, FieldError, FieldItem, FieldLabel, Input, PaperStage, Popover, PopoverClose, PopoverDescription,
   PopoverPopup, PopoverTitle, PopoverTrigger,
   PortalScope, PrismRulerShell, Radio, RadioGroup, Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
-  Switch, Textarea, Toggle, ToastPrimitive,
+  Switch, Tabs, TabsList, TabsTab, TabsPanel, Textarea, Toggle, ToastPrimitive,
 } from "@ole/ui";
 import { DraftConfirmation } from "./draft-confirmation";
 import { GallerySelect } from "./gallery-select";
 import { galleryHref, specimenHref } from "./gallery-routes";
 import { ShowcaseFrame } from "./showcase-frame";
+import { FoundationsMath } from "./foundations-math";
+import { BrandValue, InkScale } from "./foundations-ink";
 import "./forms-paper-pilots.css";
+import "./typography-specimen.css";
 
 const subjects = ["Mathematics", "Science", "Language arts"];
 const subjectOptions = subjects.map((subject) => ({ label: subject, value: subject }));
 const accents = [
-  { role: "blue", label: "Blue", brandLabel: "曜蓝", swatch: "bg-prism-sky", token: "accent.blue.brandRaw", solid: "Run AI" },
-  { role: "magenta", label: "Magenta", brandLabel: "曜紫红", swatch: "bg-prism-pink", token: "accent.magenta.brandRaw", solid: "Take over" },
-  { role: "lime", label: "Lime", brandLabel: "青柠绿", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "3 topics" },
+  { role: "blue", label: "主蓝", brandLabel: "曜蓝", swatch: "bg-prism-sky", token: "accent.blue.brandRaw", solid: "主操作 · 运行 AI" },
+  { role: "magenta", label: "曜紫红", brandLabel: "曜紫红", swatch: "bg-prism-pink", token: "accent.magenta.brandRaw", solid: "异常接管" },
+  { role: "lime", label: "青柠绿", brandLabel: "青柠绿", swatch: "bg-prism-lime", token: "accent.lime.brandRaw", solid: "轻徽标 · 3 个知识点" },
 ] as const;
 
 function SubjectSelect({ defaultValue = subjects[0], label }: { defaultValue?: string | null; label?: string }) {
@@ -86,32 +89,7 @@ export function PaperReadingHelp({ label, title, description, triggerRef, preven
 }
 
 function PaperStageDemo({ dark }: { dark: boolean }) {
-  const inlineFormula = createElement("math", null,
-    createElement("mfrac", null, createElement("mi", null, "a"), createElement("mi", null, "b")),
-  );
-  const blockFormula = createElement("math", { display: "block" },
-    createElement("munderover", null,
-      createElement("mo", null, "∑"),
-      createElement("mrow", null, createElement("mi", null, "k"), createElement("mo", null, "="), createElement("mn", null, "1")),
-      createElement("mi", null, "n"),
-    ),
-    createElement("mfrac", null,
-      createElement("msup", null, createElement("mi", null, "x"), createElement("mi", null, "k")),
-      createElement("msqrt", null, createElement("mi", null, "k")),
-    ),
-    createElement("mo", null, "="),
-    createElement("mi", null, "x"),
-    createElement("mo", null, "+"),
-    ...[2, 3, 4, 5, 6].map((power) => createElement("mrow", { key: power },
-      createElement("mfrac", null,
-        createElement("msup", null, createElement("mi", null, "x"), createElement("mn", null, power)),
-        createElement("msqrt", null, createElement("mn", null, power)),
-      ),
-      createElement("mo", null, "+"),
-    )),
-    createElement("mo", null, "⋯"),
-  );
-
+  const [subject, setSubject] = useState<"math"|"seminar">("math");
   return (
     <PaperPilotFrame kind="foundations" dark={dark}>{(paperPortal) => (
       <>
@@ -123,17 +101,23 @@ function PaperStageDemo({ dark }: { dark: boolean }) {
         <PortalScope container={paperPortal} oleContext="paperForcedLight">
           <PaperStage edgeToEdge>
             <article className="foundation-paper-content" data-ole-context="paperForcedLight" data-paper-body="">
-              <h3 className="text-ui-title">PaperStage · Forced-light paper</h3>
-              <p className="text-read-body">
-                A ratio <span className="foundation-math foundation-math-inline">{inlineFormula}</span> can appear in running text.
-              </p>
-              <div className="foundation-math foundation-math-block" role="group" aria-label="Series formula" tabIndex={0}>
-                {blockFormula}
+              <h3>强制浅色纸面 · PaperStage</h3>
+              <Tabs defaultValue="example" className="fd-paper-tabs">
+                <TabsList variant="underline" size="sm" aria-label="纸面讲评内容">
+                  <TabsTab value="example">例题讲评</TabsTab><TabsTab value="rubric">评分标准</TabsTab>
+                </TabsList>
+                <div className="fd-paper-panels">
+                  <TabsPanel keepMounted value="example">从第一步保留整段的 <FoundationsMath name="half" /> 开始，依次对半取长。请说明前几段之和为什么逐渐接近一。</TabsPanel>
+                  <TabsPanel keepMounted value="rubric">先说明每段是前一段的 <FoundationsMath name="half" />，再写出有限项之和。区分「趋近于一」与「等于一」。</TabsPanel>
+                </div>
+              </Tabs>
+              <div className="foundation-math foundation-math-block" role="group" aria-label="有限等比级数公式">
+                <FoundationsMath name="series" />
               </div>
               <div className="foundation-paper-actions">
-                <SubjectSelect label="Paper subject" />
-                <PaperReadingHelp label="Paper formula guide" title="Formula guide" preventInitialFocusScroll
-                  description="Scroll the series formula horizontally to read the remaining terms." />
+                <GallerySelect label="讲评学科" options={{math:"数学",seminar:"数学教研"}} value={subject} onValueChange={setSubject} />
+                <PaperReadingHelp label="纸面公式规范" title="纸面公式规范" preventInitialFocusScroll
+                  description="分数线、上下标与求和符号采用独立数学字体；固定浅色只作用于卷面。" />
               </div>
             </article>
           </PaperStage>
@@ -143,10 +127,10 @@ function PaperStageDemo({ dark }: { dark: boolean }) {
   );
 }
 
-const rulerSections = ["Stem", "Rubric"] as const;
+const rulerSections = ["题干", "评分标准"] as const;
 const rulerQuestions = [
-  { label: "Q1", Stem: "Solve 2x + 3 = 11.", Rubric: "Award one point for isolating x and one for x = 4." },
-  { label: "Q2", Stem: "Find the area of a 3 by 5 rectangle.", Rubric: "Award one point for 15 square units." },
+  { label: "第 1 题", 题干: "说明相邻两段长度的关系。", 评分标准: "说清公比与取值依据。" },
+  { label: "第 2 题", 题干: "求前四段长度之和。", 评分标准: "列式与化简各计一分。" },
 ] as const;
 const rulerRows = rulerQuestions.map(({ label }) => label);
 
@@ -170,18 +154,18 @@ function StructuralRulerDemo() {
     }))}
   </div>;
   return (
-    <section aria-labelledby="foundation-ruler-title">
+    <section className="fd-section fd-ruler" aria-labelledby="foundation-ruler-title">
       <div className="foundation-density structural-ruler-heading">
-        <h3 id="foundation-ruler-title" className="text-ui-title">Structural ruler</h3>
+        <h3 id="foundation-ruler-title" className="text-ui-title">结构标尺 · RulerSheet</h3>
         <Field><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
           <Switch checked={shown} onCheckedChange={setShown} /> 显示结构标尺
         </FieldLabel></Field>
       </div>
       {shown ? (
         <PrismRulerShell appearance="paper" columns={rulerSections} rows={rulerRows}
-          activeRow={active.row} activeColumn={active.column}>{cells}</PrismRulerShell>
+          activeRow={active.row} activeColumn={active.column} formatReadout={(row,col)=>[row,col].filter(Boolean).join(" · ")}>{cells}</PrismRulerShell>
       ) : <div className="structural-ruler-unframed">{cells}</div>}
-      <p className="text-ui-meta" data-structural-reading="">Row {active.row}, Column {active.column}</p>
+      <p className="text-ui-meta" data-structural-reading="">当前焦点：{active.row} · {active.column}</p>
     </section>
   );
 }
@@ -205,21 +189,21 @@ export function Foundations({ brandOnly = false, inCanvas = false }: { brandOnly
 
   const colorSamples = <>
     <h3 id={brandOnly ? brandTitleId : "prism-colors"} className={brandOnly ? "text-ui-action font-semibold" : "text-ui-title"}>
-      {brandOnly ? "品牌原色" : "Smart Prism accents"}
+      {brandOnly ? "品牌原色" : "智能曜彩语义色阶"}
     </h3>
     <ul className="foundation-accents" aria-labelledby="prism-colors" {...(brandOnly ? { "aria-labelledby": brandTitleId } : {})}>
       {accents.map(({ role, label, brandLabel, swatch, token, solid }) => (
         <li key={role} data-accent={role} className="foundation-accent">
-          <h4 className={brandOnly ? "text-ui-meta font-semibold" : "text-ui-action"}>{brandOnly ? brandLabel : label}</h4>
+          <h4 className={brandOnly ? "text-ui-meta font-semibold" : "text-ui-action"}>{brandOnly ? brandLabel : <>{label} <BrandValue /></>}</h4>
           <span className={brandOnly ? "prism-brand-sample" : "flex items-center gap-2"}>
             <i aria-hidden="true" className={`${brandOnly ? "prism-brand-swatch" : "size-4 shrink-0 rounded-xs"} ${swatch}`} />
             <code className={brandOnly ? "prism-brand-token" : "wrap-anywhere"}>{token}</code>
           </span>
           {!brandOnly && <>
-            <span className="foundation-accent-text">Text</span>
-            <span><span className="foundation-accent-ui" aria-hidden="true" /> UI</span>
-            <span className="foundation-accent-subtle">Subtle</span>
-            <span className="foundation-accent-solid">{role === "lime" ? "Badge" : "Solid"} · {solid}</span>
+            <span className="foundation-accent-text">文字 · 标记要点</span>
+            <span><span className="foundation-accent-ui" aria-hidden="true" /> 界面 · 定位提示</span>
+            <span className="foundation-accent-subtle">弱底 · 提醒</span>
+            <span className="foundation-accent-solid">{solid}</span>
           </>}
         </li>
       ))}
@@ -231,30 +215,25 @@ export function Foundations({ brandOnly = false, inCanvas = false }: { brandOnly
   const backdropControl = <Field data-role="sandbox-control" lang="zh"><FieldLabel className="min-h-(--ole-interaction-min-hit-target)">
     <Switch ref={backdropSwitch} checked={darkPaper} onCheckedChange={setDarkPaper} /> 暗色纸面背板
   </FieldLabel></Field>;
-  const content = <>
-    <Fragment key={generation}>
-      <PaperStageDemo dark={darkPaper} />
-      <StructuralRulerDemo />
-    </Fragment>
-    <h3 className="text-ui-title">Surfaces</h3>
-    <div className="pilot-surfaces">
-      <div data-surface-layer="0"><code>surface.layer0</code> <span>Application shell</span>
-        <div data-surface-layer="1"><code>surface.layer1</code> <span>Primary content</span>
-          <div data-surface-layer="2"><code>surface.layer2</code> <span>Headers and summaries</span></div>
-        </div>
-      </div>
-    </div>
-    {colorSamples}
-    <Button variant="link" size="sm" className="justify-self-start"
-      render={<a href={specimenHref("chart-distribution", "")} />}>分布与柱状图</Button>
-  </>;
+  const content = <div className="fd-specimen fd-paper" data-typography-specimen="examples" lang="zh-CN">
+    <Fragment key={generation}><PaperStageDemo dark={darkPaper} /><StructuralRulerDemo /></Fragment>
+    <section className="fd-section"><header><h3>纸面层级 · Surfaces</h3><p>画布承托讲评纸面，页眉与摘要再低一层。</p></header>
+      <div className="pilot-surfaces"><div data-surface-layer="0"><code>layer0</code> 应用画布
+        <div data-surface-layer="1"><code>layer1</code> 主内容纸面
+          <div data-surface-layer="2"><code>layer2</code> 页眉与摘要托盘</div>
+        </div></div></div>
+    </section>
+    <InkScale />
+    <section className="fd-section fd-palette">{colorSamples}</section>
+    <footer className="fd-controls fd-debug"><span>画廊调试</span>{backdropControl}</footer>
+  </div>;
 
-  if (inCanvas) return <>{backdropControl}{content}</>;
-  return <ShowcaseFrame id="foundations" title="Foundations" lang="en" token="surface.layer0 / paperForcedLight"
+  if (inCanvas) return content;
+  return <ShowcaseFrame id="foundations" title="字体与数字排版" lang="zh-CN" token="surface.layer0 / paperForcedLight"
     onReset={() => {
       setDarkPaper(false);
       setGeneration((value) => value + 1);
-    }} sandboxControls={backdropControl}>{content}</ShowcaseFrame>;
+    }}>{content}</ShowcaseFrame>;
 }
 
 const controlStates = ["Default", "Disabled", "Invalid"] as const;

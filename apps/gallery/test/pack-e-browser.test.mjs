@@ -77,15 +77,8 @@ async function scenario(name, run, width = 1440) {
 }
 
 test("search and all action/component deep links render their own operation and provenance", () => scenario("index", async (page) => {
-  await at(page, "/components");
-  await page.getByRole("link", { name: "Agent 操作样例", exact: true }).click();
-  await shown(heading(page, "Agent 操作样例"));
-  for (const [name, count] of [["会话与输入", 1], ["题目与工作面", 5]]) {
-    assert.equal(await page.getByRole("region", { name, exact: true }).locator("li > a.review-example").count(), count);
-  }
-  assert.equal(await page.locator("main a.review-example").count(), 6);
   await at(page, "?view=review&query=教师动作");
-  await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("只选一题");
+  await page.getByRole("searchbox", { name: "搜索验收清单" }).fill("只选一题");
   await page.getByRole("link", { name: "题目引用、逐题选择与全局题篮" }).click();
   await shown(heading(page, "题目引用、逐题选择与全局题篮"));
   for (const [kind, examples] of [["fixture", teacherActionExamples], ["component", packEComponentExamples]]) {
@@ -367,15 +360,14 @@ test("current component controls compare anchored, aligned, disclosure and trust
   await click(page, "查看当前锚点");
   await seen(page, "当前跟随最新消息");
   await at(page, "?component=ai-message");
-  const messageBody = page.locator('[data-slot="ai-message-body"]');
-  assert.deepEqual(await messageBody.evaluate((element) => {
-    const { fontSize, lineHeight } = getComputedStyle(element);
-    return [fontSize, lineHeight];
-  }), ["16px", "28px"]);
-  await choose(page, "消息变体", "教师 · 右侧");
-  await shown(page.locator('[data-slot="ai-message"][data-align="end"]'));
-  await click(page, "练习固定版 · V1");
-  await seen(page, "合成端口已打开 练习固定版 · V1。");
+  const messageBody = page.locator('[data-slot="ai-message"][data-align="end"] [data-slot="ai-message-body"]').first();
+  assert.deepEqual(await messageBody.evaluate(element => {
+    const { fontSize, lineHeight, borderTopWidth } = getComputedStyle(element);
+    return [fontSize, lineHeight, borderTopWidth];
+  }), ["14px", "22px", "0px"]);
+  await click(page, "随堂记录 · v1");
+  await shown(page.getByText("八年级（2）班 · 随堂记录", { exact: true }));
+  await page.keyboard.press("Escape");
   await at(page, "?component=ai-trace");
   const traceRow = page.locator('[data-slot="ai-trace"]');
   const trace = page.getByRole("button", { name: /^读取习题与教学素材的处理过程/ });

@@ -63,16 +63,9 @@ async function chartSnapshot({ frame, sandbox, stage, status }) {
   };
 }
 
-async function queueSnapshot({ stage, status }) {
-  const list = stage.getByRole("region", { name: "答卷清单" });
-  return {
-    rows: await list.getByRole("listitem").allTextContents(),
-    progress: await stage.getByRole("progressbar").evaluateAll((elements) => elements.map((element) =>
-      [element.getAttribute("aria-valuenow"), element.getAttribute("aria-valuemax")])),
-    busy: await list.getAttribute("aria-busy"),
-    status: await status.textContent(),
-    actions: await actions(stage),
-  };
+async function listSnapshot({stage}) {
+  const list = stage.getByRole("list", {name:"资料列表"});
+  return {busy:await list.getAttribute("aria-busy"), rows:await list.locator("li").allTextContents()};
 }
 
 function actions(stage) {
@@ -151,14 +144,8 @@ async function replayLate(page, demo, index) {
   }), []);
 }
 
-async function readQueue(page, queue) {
-  await queue.action("读取批阅队列").press("Enter");
-  await page.clock.runFor(2500);
-  await queue.action("开始批阅").waitFor();
-}
-
 for (const width of [1440, 390]) {
-  test(`G3 chart and queue isolate resets, late receipts and a neighboring draft at ${width}px`, async () => {
+  test(`G3 chart receipts and list toggles isolate resets from a neighboring draft at ${width}px`, async () => {
     const browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
     try {
       const page = await open(browser, width, "/components#data-textures");
@@ -184,11 +171,12 @@ for (const width of [1440, 390]) {
       await verifySlots(standaloneChart, 5);
       await verifySlots(standaloneQueue, 0);
       const initialChart = await chartSnapshot(standaloneChart);
-      const initialQueue = await queueSnapshot(standaloneQueue);
+      const initialQueue = await listSnapshot(standaloneQueue);
       await freshChart.clock.runFor(1600);
       assert.deepEqual((await chartSnapshot(standaloneChart)).readings, ["已补回 24", "未补回 6"]);
-      await readQueue(freshQueue, standaloneQueue);
-      assert.equal((await queueSnapshot(standaloneQueue)).rows.length, 4);
+      await standaloneQueue.action("加载完成").press("Enter");
+      assert.equal((await listSnapshot(standaloneQueue)).busy,"false");
+      assert.equal((await listSnapshot(standaloneQueue)).rows.length,3);
       await freshChart.close();
       await freshQueue.close();
 
@@ -225,34 +213,13 @@ for (const width of [1440, 390]) {
         assert.equal(await title.inputValue(), "邻卡草稿应在试点复位后保留");
       }
 
-      await queue.action("读取批阅队列").press("Enter");
-      let old = await latestReceipt(page, 2400);
-      await page.clock.runFor(500);
-      for (const oldDeadline of [2400, 600]) {
-        await queue.reset();
-        assert.deepEqual(await queueSnapshot(queue), initialQueue);
-        assert.ok(await focused(queue.action("读取批阅队列")));
-        await page.clock.runFor(oldDeadline + 100);
-        await assertCancelled(page, old);
-        assert.deepEqual(await queueSnapshot(queue), initialQueue);
-        assert.ok(await focused(queue.action("读取批阅队列")));
-        await readQueue(page, queue);
-        await queue.action("开始批阅").press("Enter");
-        await page.clock.runFor(1850);
-        const updated = await queueSnapshot(queue);
-        assert.deepEqual(updated.progress, [["1", "4"]]);
-        assert.equal(updated.rows.filter((row) => row.includes("已完成")).length, 1);
-        await title.focus();
-        await replayLate(page, queue, old);
-        assert.deepEqual(await queueSnapshot(queue), updated);
-        assert.ok(await focused(title));
-        assert.equal(await title.inputValue(), "邻卡草稿应在试点复位后保留");
-        if (oldDeadline === 2400) {
-          await queue.action("取消批阅").press("Enter");
-          assert.match(await queue.status.textContent(), /等待取消回执/);
-          old = await latestReceipt(page, 600);
-        }
-      }
+      const priorChart = await chartSnapshot(chart);
+      await queue.action("加载完成").press("Enter");
+      assert.equal((await listSnapshot(queue)).busy,"false");
+      await queue.reset();
+      assert.deepEqual(await listSnapshot(queue),initialQueue);
+      assert.deepEqual(await chartSnapshot(chart),priorChart);
+      assert.equal(await title.inputValue(),"邻卡草稿应在试点复位后保留");
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

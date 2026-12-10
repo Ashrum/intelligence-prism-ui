@@ -65,13 +65,6 @@ export const featuredSpecimens = ([
   },
   {
     id: "component",
-    canonicalId: "navigation",
-    title: "导航",
-    description: "在教学档案的概览、批阅记录和教学资料之间跳转，比较三种链接尺寸。",
-    api: "@ole/ui · Button",
-  },
-  {
-    id: "component",
     canonicalId: "pagination",
     title: "分页",
     description: "用页码、上下页或记录范围浏览试卷，查看首页和末页的操作状态。",
@@ -153,13 +146,6 @@ export const featuredSpecimens = ([
     title: "面包屑",
     description: "沿试卷路径返回上级，展开折叠的目录，或切换到同级资源。",
     api: "@ole/ui · Breadcrumb",
-  },
-  {
-    id: "agent",
-    canonicalId: "tag-mentions",
-    title: "协作教师提及",
-    description: "在同一条备课留言中连续 @ 多位教师，编辑正文并核对接收人。",
-    api: "@ole/ui/ai · Composer",
   },
   {
     id: "component",
@@ -285,7 +271,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "component", canonicalId: "loading-states", title: "骨架屏",
-    description: "对照教学资料读取前后的行布局，或查看批阅队列的加载与恢复。", api: "@ole/ui · Skeleton",
+    description: "比较扫光与静态占位，检视列表从加载到完成的排版。", api: "@ole/ui · Skeleton",
   },
   {
     id: "component", canonicalId: "empty", title: "空状态",
@@ -299,19 +285,6 @@ export const featuredSpecimens = ([
     id: "education", canonicalId: "list", title: "清单",
     description: "查看批阅待办和处理进度，也可切换到试卷资源，筛选试卷并入篮。",
     api: "@ole/ui · Collapsible + FilterSummaryList",
-  },
-  {
-    id: "education", canonicalId: "split", title: "分屏审阅",
-    description: "并排比较同题的典型错答与满分作答，放大关键笔迹，或切换到识别文字。", api: "@ole/ui · ToggleGroup + Dialog",
-  },
-  {
-    id: "education", canonicalId: "grading", title: "AI 批阅",
-    description: "对照手写作答按评分点复核，核算总分，保存或撤回改判。", api: "@ole/ui · Field + Input",
-  },
-  {
-    id: "agent", canonicalId: "ai-stage-artifact-shell", title: "制品工作面",
-    description: "对照项目核对清单的草稿与已确认版本，导出当前版本的文本。",
-    api: "@ole/ui/ai · StageArtifactShell",
   },
   {
     id: "agent", canonicalId: agentEvidenceSpecimenId, title: agentEvidenceExample.label,
@@ -331,7 +304,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "agent", canonicalId: "ai-message", title: "对话消息",
-    description: "展示教师无描边气泡、Agent 回复、信心标说明、悬停操作反馈与后续提问建议。",
+    description: "展示教师无描边气泡、Agent 回复、事实／建议／需核对标签、悬停操作反馈与后续提问建议。",
     api: "@ole/ui/ai · AgentMessage / ConfidenceBadge",
   },
   {

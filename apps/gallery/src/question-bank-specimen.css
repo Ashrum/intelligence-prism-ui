@@ -1,11 +1,20 @@
 .question-bank-specimen {
   container: question-bank / inline-size;
   max-inline-size: 54rem;
+  --question-selected-edge: color-mix(in srgb, var(--ole-accent-blue-ui) 28%, var(--ole-border-subtle));
 }
 
 .question-bank-specimen__card {
   container: question-bank-card / inline-size;
-  padding: clamp(.875rem, 2.75cqi, 1.375rem);
+  padding: clamp(var(--ole-spacing-20), 3cqi, var(--ole-spacing-24));
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: calc(2 * var(--ole-radius-lg));
+  background: var(--ole-surface-layer-1);
+  box-shadow: var(--ole-shadow-tooltip);
+}
+
+.question-bank-specimen__card[data-in-basket] {
+  border-color: var(--question-selected-edge);
 }
 
 .question-bank-specimen__header {
@@ -15,17 +24,8 @@
   gap: .5rem 1rem;
 }
 
-.question-bank-specimen__index {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  background: var(--ole-accent-blue-subtle-bg);
-  color: var(--ole-accent-blue-subtle-fg);
-}
-
 .question-bank-specimen__kind {
-  color: var(--ole-accent-blue-subtle-fg);
+  color: var(--ole-text-secondary);
 }
 
 .question-bank-specimen__metadata {
@@ -67,20 +67,17 @@
 }
 
 .question-bank-specimen__option[data-correct-option] {
-  background: var(--ole-feedback-success-subtle-bg);
-  color: var(--ole-feedback-success-subtle-fg);
+  background: var(--ole-surface-layer-2);
+  color: var(--ole-text-primary);
 }
 
 .question-bank-specimen__option[data-correct-option] .question-bank-specimen__option-key {
-  background: var(--ole-surface-layer-1);
-  color: inherit;
+  color: var(--ole-text-secondary);
 }
 
 .question-bank-specimen__actions {
   gap: .375rem .75rem;
-  margin-block-start: .875rem;
-  border-top: 1px solid var(--ole-border-subtle);
-  padding-block-start: .625rem;
+  margin-block-start: var(--ole-spacing-24);
 }
 
 .question-bank-specimen__action-group {
@@ -88,16 +85,143 @@
   gap: .125rem;
 }
 
-.question-bank-specimen__actions button {
-  padding-inline: .5rem;
+.question-bank-specimen__actions button,
+.question-bank-specimen__practice-head button,
+.question-bank-specimen__practice-answer {
+  border-radius: var(--ole-radius-pill);
+  padding-inline: var(--ole-spacing-8);
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  font-weight: var(--ole-typography-scale-metadata-font-weight);
 }
 
-.question-bank-specimen__actions button:not([aria-pressed="true"]) {
+.question-bank-specimen__actions button svg,
+.question-bank-specimen__practice button svg {
+  width: var(--ole-typography-scale-ui-control-font-size);
+  height: var(--ole-typography-scale-ui-control-font-size);
+  stroke-width: 1.5;
+}
+
+.question-bank-specimen :is(.question-bank-specimen__actions, .question-bank-specimen__practice-head) button:enabled:hover,
+.question-bank-specimen__practice-answer:hover {
+  color: var(--ole-text-primary);
+}
+
+.question-bank-specimen__actions button[aria-expanded="true"] {
+  background: var(--ole-surface-hover);
+  color: var(--ole-text-primary);
+}
+
+.question-bank-specimen__actions .question-bank-specimen__favorite[aria-pressed="true"] svg {
+  color: var(--ole-feedback-warning-text);
+}
+
+.question-bank-specimen .question-bank-specimen__basket-action {
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-surface-layer-1);
+  box-shadow: var(--ole-shadow-tooltip);
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+  font-weight: var(--font-weight-medium);
+}
+
+.question-bank-specimen .question-bank-specimen__basket-action:not([aria-pressed="true"]):enabled:hover {
+  border-color: var(--question-selected-edge);
+  color: var(--ole-accent-blue-text);
+}
+
+.question-bank-specimen .question-bank-specimen__basket-action[aria-pressed="true"],
+.question-bank-specimen .question-bank-specimen__basket-action[aria-pressed="true"]:hover {
+  border-color: var(--question-selected-edge);
+  background: var(--ole-accent-blue-subtle-bg);
+  box-shadow: none;
+  color: var(--ole-accent-blue-subtle-fg);
+}
+
+.question-bank-specimen :is(.question-bank-specimen__basket-action, .question-bank-specimen__actions button, .question-bank-specimen__practice-head button, .question-bank-specimen__practice-answer):focus-visible {
+  outline: var(--ole-border-focus-ring-width) solid var(--ole-focus-ring);
+  outline-offset: var(--ole-border-focus-ring-offset);
+  box-shadow: none;
+}
+
+.question-bank-specimen__practice-item .question-bank-specimen__basket-action {
+  box-shadow: none;
+}
+
+.question-bank-specimen [data-has-items] [data-slot="workbench-basket-count"] {
+  min-inline-size: 1.5rem;
+  background: var(--ole-accent-blue-text);
+  color: var(--ole-surface-layer-0);
+  border-radius: var(--ole-radius-pill);
+  padding-inline: .375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.question-bank-specimen__tabs {
+  inline-size: 100%;
+  border-block-end: 0;
+}
+
+.question-bank-specimen__tabs [data-slot="tab-indicator"] {
+  background-color: var(--ole-accent-blue-ui);
+}
+
+.question-bank-specimen__inset {
+  margin-block-start: var(--ole-spacing-12);
+  border-radius: var(--ole-radius-floating);
+  background: var(--ole-surface-layer-2);
+  padding: var(--ole-spacing-12);
+}
+
+.question-bank-specimen__inset .question-answer-value,
+.question-bank-specimen__answer-line dt {
+  color: var(--ole-text-primary);
+}
+
+.question-bank-specimen__practice {
+  /* Both pending and resolved rows reserve the same space as the card narrows. */
+  --practice-row-min: clamp(8rem, calc(20rem - 33cqi), 11.25rem);
+}
+
+.question-bank-specimen__practice-item {
+  position: relative;
+  padding-inline-start: calc(var(--ole-spacing-20) + var(--ole-spacing-8));
+}
+
+.question-bank-specimen__practice-item .question-prompt {
+  font-weight: var(--ole-typography-scale-ui-control-font-weight);
+}
+
+.question-bank-specimen__practice-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--ole-spacing-20) / 2);
+  inset-block-start: var(--ole-spacing-20);
+  block-size: 100%;
+  border-inline-start: var(--ole-border-width) solid var(--ole-border-subtle);
+}
+
+.question-bank-specimen__node {
+  position: absolute;
+  inset: var(--ole-spacing-12) auto auto 0;
+  display: grid;
+  place-items: center;
+  width: var(--ole-spacing-20);
+  height: var(--ole-spacing-20);
+  border: var(--ole-border-width) solid var(--ole-border-subtle);
+  border-radius: var(--ole-radius-pill);
+  background: var(--ole-surface-layer-1);
   color: var(--ole-text-secondary);
 }
 
-.question-bank-specimen__actions button[aria-pressed="true"] {
-  color: var(--ole-accent-blue-subtle-fg);
+.question-bank-specimen__placeholder [data-slot="skeleton"] {
+  background-color: color-mix(in srgb, var(--ole-border-control) 18%, var(--ole-border-subtle));
+}
+
+.question-bank-specimen__placeholder,
+.question-bank-specimen__practice [data-related-question-id] {
+  min-block-size: var(--practice-row-min);
 }
 
 .question-bank-specimen__save-group {
@@ -122,21 +246,17 @@
   line-height: var(--ole-typography-scale-ui-control-line-height);
 }
 
+.question-bank-specimen__tab[aria-selected="true"] {
+  font-weight: var(--font-weight-medium);
+  color: var(--ole-text-primary);
+}
+
 .question-bank-specimen__details {
   container: question-bank-detail / inline-size;
 }
 
 .question-bank-specimen__solution {
   max-inline-size: 42rem;
-}
-
-.question-bank-specimen__answer {
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-}
-
-.question-bank-specimen__answer dt {
-  font-weight: var(--ole-typography-scale-metadata-font-weight);
 }
 
 .question-bank-specimen__facts {
@@ -203,8 +323,12 @@
     line-height: var(--ole-typography-scale-metadata-line-height);
   }
 
-  .question-bank-specimen__facts > div,
-  .question-bank-specimen__answer {
+  .question-bank-specimen__facts > div {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Growth of one exercise must never recenter the subject filter or the mother question. */
+.b-stage[data-inspector-open] [data-stage-scene="classroom-question"] [data-slot="ruler-sheet-canvas"] {
+  align-items: start;
 }

@@ -1,9 +1,9 @@
-import { Avatar, AvatarFallback, Button, Textarea, TooltipProvider } from "@ole/ui";
+import { Button, TooltipProvider } from "@ole/ui";
 import {
-  AgentMessage, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview, Message, PromptSuggestions,
+  AgentMessage, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
   type AgentActionView, type AgentMessageAction, type PromptSuggestion,
 } from "@ole/ui/ai";
-import { Paperclip, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GalleryTooltip } from "./gallery-tooltip";
 
@@ -26,21 +26,6 @@ const material = { ...reply, messageId: "review-request", fileId: "class-notes",
 const materialName = "八年级 2 班 · 随堂记录.txt";
 const materialText = "一次函数随堂练习\n\n8 份作答把纵轴截距当作变化率。\n来源：八年级（2）班，本次已提交的随堂练习。";
 
-function Comparison() {
-  return <>
-    <section className="grid min-w-0 gap-4">
-      <h2 className="text-ui-title">经典消息</h2>
-      <Message align="end" author="教师" avatar={<Avatar><AvatarFallback>师</AvatarFallback></Avatar>}>{question}</Message>
-      <Message author="教学 Agent" avatar={<Avatar><AvatarFallback>助</AvatarFallback></Avatar>}>{advice}</Message>
-    </section>
-    <section className="grid min-w-0 gap-4 border-t border-border pt-5">
-      <h2 className="text-ui-title">精简对话</h2>
-      <AgentMessage align="end" aria-label="教师消息">{question}</AgentMessage>
-      <AgentMessage aria-label="Agent 回复">{advice}</AgentMessage>
-    </section>
-  </>;
-}
-
 function MessageTurn({ state }: { state: string }) {
   const [original, setOriginal] = useState(question);
   const [edit, setEdit] = useState<string>();
@@ -50,7 +35,8 @@ function MessageTurn({ state }: { state: string }) {
   const [followUps, setFollowUps] = useState<PromptSuggestion[]>([]);
   const [file] = useState(() => new File([materialText], materialName, { type: "text/plain" }));
   const editButton = useRef<HTMLButtonElement>(null);
-  const editField = useRef<HTMLTextAreaElement>(null);
+  const [pendingFollowUp, setPendingFollowUp] = useState(false);
+  const tailRef = useRef<HTMLHeadingElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const replyHeading = revision === 1 ? "五分钟讲评建议" : "调整后的讲评建议";
   const recommendation = revision === 1 ? advice : "先用一分钟定位错误，再给出一组平行直线。让学生独立标出截距，并用相同的横向增量比较变化率。";
@@ -72,13 +58,17 @@ function MessageTurn({ state }: { state: string }) {
   }, [copy, copyReceipt]);
 
   useEffect(() => {
-    if (editing) editField.current?.focus();
-  }, [editing]);
+    if (!pendingFollowUp) return;
+    tailRef.current?.focus({ preventScroll: true });
+    const timer = window.setTimeout(() => setPendingFollowUp(false), 650);
+    return () => window.clearTimeout(timer);
+  }, [pendingFollowUp]);
 
   function regenerate() {
     setCopyReceipt(undefined);
     setRevision((value) => value + 1);
     setFollowUps([]);
+    setPendingFollowUp(false);
     setParagraphs(1);
   }
 
@@ -106,34 +96,35 @@ function MessageTurn({ state }: { state: string }) {
     },
   ];
 
+  const rootId = "reply-" + revision;
+  const lastId = followUps.length ? rootId + "-" + followUps.length : rootId;
+  function suggestions(id: string, completed: boolean) {
+    const remaining = prompts.filter(item => !followUps.some(used => used.id === item.id));
+    return <AgentMessage.Suggestions messageId={id} latestMessageId={lastId} completed={completed}
+      items={remaining} ariaLabel="后续提问建议" onSelect={item => {
+        setFollowUps(current => [...current, item]);
+        setPendingFollowUp(true);
+      }} />;
+  }
+  function closeEditor() {
+    setEdit(undefined);
+    editButton.current?.focus({ preventScroll: true });
+  }
+
   return <>
     <AgentMessage align="end" aria-label="教师消息"
-      attachments={<span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-border bg-card px-2">
-        <Paperclip aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-        <LocalAttachmentPreview identity={material} name={materialName} file={file} />
-      </span>}>
-      {edit === undefined ? original : <form className="grid gap-2" onSubmit={(event) => {
-        event.preventDefault();
-        const next = edit.trim();
-        if (!next) return;
-        setOriginal(next);
-        setEdit(undefined);
-        editButton.current?.focus();
-        if (!readOnly && next !== original) regenerate();
-      }}>
-        <Textarea ref={editField} aria-label="原消息" rows={3} value={edit} onChange={(event) => setEdit(event.target.value)} />
-        <div className="flex flex-wrap justify-end gap-1">
-          <Button size="sm" variant="ghost" onClick={() => { setEdit(undefined); editButton.current?.focus(); }}>取消</Button>
-          <Button size="sm" type="submit" disabled={!edit.trim()}>保存</Button>
-        </div>
-      </form>}
+      attachments={<LocalAttachmentPreview identity={material} name={materialName} file={file} />}
+      editor={editing ? <AgentMessage.Editor value={edit!} onChange={setEdit} onCancel={closeEditor}
+        onResend={next => { if (readOnly) return; setOriginal(next); closeEditor(); regenerate(); }} /> : undefined}>
+      {original}
     </AgentMessage>
     <AgentMessage aria-label="Agent 回复" aria-busy={streaming}
       messageActions={<AgentMessage.Actions actions={actions} copied={copy === "copied"} onAction={handleAction}
-        domainActions={<GalleryTooltip description="编辑原消息"
+        domainActions={<GalleryTooltip description={readOnly ? "当前为共享会话，你没有编辑权限。" : "编辑原消息"}
           trigger={<Button ref={editButton} size="icon-sm" variant="ghost" aria-label="编辑原消息"
-            className="text-muted-foreground focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"
-            onClick={() => setEdit(original)} />}>
+            aria-disabled={readOnly || undefined}
+            className="border-transparent bg-transparent text-[color:var(--ole-text-secondary)] not-aria-disabled:hover:bg-accent aria-disabled:not-data-loading:border-transparent aria-disabled:not-data-loading:bg-transparent aria-disabled:not-data-loading:text-disabled-foreground"
+            onClick={() => { if (!readOnly) setEdit(original); }} />}>
           <Pencil aria-hidden="true" />
         </GalleryTooltip>} />}>
       <div className="grid min-w-0 gap-3">
@@ -153,11 +144,14 @@ function MessageTurn({ state }: { state: string }) {
     <span role="status" className={copy === "failed" ? "text-sm text-muted-foreground" : "sr-only"}>
       {copy === "failed" ? "无法写入剪贴板，可以选中回复正文后手动复制。" : copy === "copied" ? "回复已复制。" : ""}
     </span>
-    {!streaming && <PromptSuggestions items={prompts} selectedId={followUps.at(-1)?.id}
-      onSelect={(item) => setFollowUps((current) => [...current, item])} />}
-    {followUps.map((item, index) => <section key={index} aria-label="追问回合" className="mt-4 grid min-w-0 gap-3">
+    {suggestions(rootId, !streaming && !editing)}
+    {followUps.map((item, index) => <section key={item.id} aria-label="追问回合" className="mt-4 grid min-w-0 gap-3">
       <AgentMessage align="end" aria-label="教师消息">{item.label}</AgentMessage>
-      <AgentMessage aria-label="Agent 回复">{followUpReplies[item.id]}</AgentMessage>
+      <AgentMessage aria-label="Agent 回复" aria-busy={index === followUps.length - 1 && pendingFollowUp}>
+        <h3 ref={index === followUps.length - 1 ? tailRef : undefined} tabIndex={-1} className="sr-only">追问回复：{item.label}</h3>
+        {index === followUps.length - 1 && pendingFollowUp ? <span role="status">正在生成</span> : followUpReplies[item.id]}
+      </AgentMessage>
+      {suggestions(rootId + "-" + (index + 1), !pendingFollowUp && !editing)}
     </section>)}
   </>;
 }
@@ -165,7 +159,7 @@ function MessageTurn({ state }: { state: string }) {
 export default function AgentMessageSpecimen({ state }: { state: string }) {
   return <TooltipProvider>
     <div data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] min-w-0 gap-3 px-3 py-5">
-      {state === "variants" ? <Comparison /> : <MessageTurn state={state} />}
+      <MessageTurn key={state} state={state} />
     </div>
   </TooltipProvider>;
 }

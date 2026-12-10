@@ -1,3 +1,4 @@
+export { AgentComposerInfoPopup } from "./composer-info-popup.js";
 export { Attachment, LocalAttachmentPreview, type AttachmentProps, type AttachmentIdentity, type LocalAttachmentPreviewProps } from "./attachment.js";
 export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerContextItem, type ComposerProps, type ComposerQueuedMessage } from "./composer.js";
 export {
@@ -20,7 +21,7 @@ export {
 export {
   MessageScroller, MessageScrollerEndButton, MessageScrollerWithSlots,
   type MessageScrollerEndButtonProps, type MessageScrollerHandle, type MessageScrollerPosition,
-  type MessageScrollerProps, type MessageScrollerRow, type MessageScrollerSlots,
+  type MessageScrollerProps, type MessageScrollerReadingState, type MessageScrollerRow, type MessageScrollerSlots,
 } from "./message-scroller.js";
 export {
   AiStateChip, CodeBlock, Confirmation, ConfirmationFrame, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,
@@ -55,15 +56,13 @@ export {
   PromptSuggestions, type PromptSuggestion, type PromptSuggestionsItemProps, type PromptSuggestionsProps,
 } from "./primitives/prompt-suggestions.js";
 export {
-  StageArtifactShell, type StageArtifactShellProps, type StageArtifactStatus, type StageArtifactHeaderProps,
-  type StageArtifactSlotProps, type StageArtifactFooterProps,
-} from "./primitives/stage-artifact-shell.js";
-export {
   EvidencePopover, type EvidencePopoverProps, type EvidencePopoverTriggerProps, type EvidencePopoverContentProps,
 } from "./primitives/evidence-popover.js";
 export {
   ExecutionTrace, type ExecutionTraceProps, type ExecutionTraceSectionProps, type ExecutionTraceState,
 } from "./primitives/execution-trace.js";
+export type { ToolPayloadField } from "./primitives/tool-payload.js";
+export { ToolChain, type ToolChainProps } from "./primitives/tool-chain.js";
 export {
   ToolCallCard, type ToolCallCardProps, type ToolCallCardSectionProps, type ToolCallState,
 } from "./primitives/tool-call-card.js";
@@ -72,4 +71,4 @@ export {
   type ApprovalGateIntent, type ApprovalGateProps, type ApprovalGateState, type BlastRadiusItem,
 } from "./primitives/approval-gate.js";
 
-export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps } from "./primitives/sources-bar.js";
+export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps, type CitationSource, type SourceSelection } from "./primitives/sources-bar.js";

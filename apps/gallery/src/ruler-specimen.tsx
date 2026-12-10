@@ -109,7 +109,7 @@ export default function RulerSpecimen({ state }: { state: string }) {
       <div className="ruler-workbench" data-ruler-workbench="" data-l2-expanded={l2Expanded}>
         <nav aria-label="一级导航" data-ruler-l1="">
           <Button size="icon-sm" variant="ghost" aria-label="教学资源" title="教学资源"
-            render={<a href={specimenHref("navigation", "?state=workbench")} />}>
+            render={<a href={specimenHref("list", "?state=resources")} />}>
             <BookOpen aria-hidden="true" />
           </Button>
           <Button size="icon-sm" variant="secondary" aria-current="location" aria-label="智能批阅" title="智能批阅"

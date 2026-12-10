@@ -1,7 +1,11 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
+import { Paperclip } from "lucide-react";
+import { cn } from "../cn.js";
+import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
+import { messagePill, messagePillNeutral } from "./message-chrome.js";
 import { Button } from "../coss/button.js";
 import {
-  attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
+  AttachmentPreviewContent, attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
   AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
 
@@ -50,6 +54,8 @@ export interface LocalAttachmentPreviewProps extends ReadableAttachment {
 
 export function LocalAttachmentPreview({ file, name, identity, versionLabel, appearance }: LocalAttachmentPreviewProps) {
   const versionId = useId();
+  const close = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const version = versionLabel ?? identity.version;
   if (appearance === "tile") {
     const mediaKind = attachmentMediaKind(name, file);
@@ -70,12 +76,17 @@ export function LocalAttachmentPreview({ file, name, identity, versionLabel, app
       </ComposerAttachmentPreview>
     </span>;
   }
-  return <AttachmentFrame versionId={versionId} version={version}>
-    <ComposerAttachmentPreview file={file} name={name} label={name} describedBy={versionId}
-      renderTrigger={<Button type="button" variant="link" size="sm" className={attachmentNameClass} />}>
-      {name}
-    </ComposerAttachmentPreview>
-  </AttachmentFrame>;
+  return <Popover>
+    <PopoverTrigger ref={trigger} aria-label={name} aria-describedby={versionId} data-slot="ai-attachment"
+      render={<Button type="button" variant="ghost" size="xs" className={cn(messagePill, messagePillNeutral)} />}>
+      <Paperclip aria-hidden="true" className="size-3.5" />
+      <span className="min-w-0 truncate">{name}</span><span id={versionId} className="text-muted-foreground">{version}</span>
+    </PopoverTrigger>
+    <PopoverPopup side="bottom" align="end" initialFocus={close} finalFocus={trigger}
+      data-slot="ai-message-attachment-preview" className="w-80 max-w-(--available-width)" viewportClassName="p-3">
+      <AttachmentPreviewContent file={file} name={name} close={close} anchored />
+    </PopoverPopup>
+  </Popover>;
 }
 
 export function Attachment(props: AttachmentProps) {

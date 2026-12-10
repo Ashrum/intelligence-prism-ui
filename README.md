@@ -20,7 +20,7 @@ Daily: check the affected workspace, tests and specimen. Release or major cross-
 | Paper and ruler | [#31 · paper preset](http://127.0.0.1:5188/?view=specimen&state=paper#ruler) |
 | Grading queue | [#44 · queue preset](http://127.0.0.1:5188/?view=specimen&state=queue#loading-states) |
 | Trend or distribution | [#67 · trend](http://127.0.0.1:5188/?view=specimen#chart-trend) or [#68 · distribution](http://127.0.0.1:5188/?view=specimen#chart-distribution), selected by chart type; neither reproduces the retired texture demo. |
-| Workbench layouts | [List](http://127.0.0.1:5188/?fixture=list) · [Split review](http://127.0.0.1:5188/?fixture=split) · [Form](http://127.0.0.1:5188/?fixture=form) · [Grading](http://127.0.0.1:5188/?fixture=grading) |
+| Workbench layouts | [List](http://127.0.0.1:5188/?fixture=list) · [Form](http://127.0.0.1:5188/?fixture=form) |
 
 See the [page and component selection guide](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/02-components/selection-guide.md) for production hosts, and [Pack E](apps/gallery/PACK-E.md) for current Agent routes and their limits.
 

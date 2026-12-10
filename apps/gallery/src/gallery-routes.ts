@@ -38,7 +38,6 @@ const addedAssets: LockedAsset[] = [
   { id: "ole-logo", group: "foundations" },
   { id: "button", group: "foundations" },
   { id: "menu", group: "feedback-and-overlays" },
-  { id: "navigation", group: "navigation-and-selection" },
   { id: "alert-dialog", group: "feedback-and-overlays" },
   { id: "input", group: "foundations" },
   { id: "textarea", group: "foundations" },
@@ -51,8 +50,6 @@ const addedAssets: LockedAsset[] = [
   { id: "autocomplete", group: "navigation-and-selection" },
   { id: "avatar", group: "foundations" },
   { id: "accordion", group: "data-and-layout" },
-  { id: "tag-mentions", group: "agent-components" },
-  { id: "ai-stage-artifact-shell", group: "agent-components" },
   { id: "progress", group: "feedback-and-overlays" },
   { id: "checkbox-group", group: "navigation-and-selection" },
   { id: "group", group: "foundations" },
@@ -120,9 +117,7 @@ export function galleryReferenceHref(href: string) {
 
 export const layoutFixtureLabels = {
   list: "清单",
-  split: "分屏审阅",
   form: "表单",
-  grading: "AI 批阅",
 } as const;
 
 export type LayoutFixtureId = keyof typeof layoutFixtureLabels;
@@ -227,9 +222,6 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
     params.set("ruler-task", current.get("ruler-task")!);
   }
   if (canonicalId === "ruler" && current.get("ruler-nav") === "collapsed") params.set("ruler-nav", "collapsed");
-  if (canonicalId === "navigation" && current.has("nav-section")) {
-    params.set("nav-section", current.get("nav-section")!);
-  }
   if (canonicalId === "breadcrumbs" && current.has("breadcrumb-resource")) {
     params.set("breadcrumb-resource", current.get("breadcrumb-resource")!);
   }
@@ -252,11 +244,11 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
 }
 
 const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "chapter-tree", "sliders",
-  "home-overlays", "scoped-overlays", "loading-states", "agent-loading", "page-states", "resizable-panels", "foundations", "tags-input", "list", "split", "grading"]);
+  "home-overlays", "scoped-overlays", "loading-states", "agent-loading", "page-states", "resizable-panels", "foundations", "tags-input", "list"]);
 const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
 
-function isTeachingLayout(id: string): id is "list" | "split" | "grading" {
-  return id === "list" || id === "split" || id === "grading";
+function isTeachingLayout(id: string): id is "list" {
+  return id === "list";
 }
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
@@ -329,7 +321,25 @@ export function galleryAnchor(hash: string) {
   return anchor === "top-bar" ? "teacher-topbar" : anchor === "ai-composer" ? teachingInputSpecimenId : anchor;
 }
 
-export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit" | "agent" | "review";
+const documentationViews = ["library", "overview", "specimen", "audit", "review"] as const;
+export type DocumentationGalleryView = typeof documentationViews[number];
+const withdrawnSpecimens = new Set(["navigation", "tag-mentions", "ai-stage-artifact-shell", "grading", "split"]);
+
+export function hasWithdrawnSpecimen(url: URL) {
+  const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
+  const direct = /^(?:preview|embedded)\/([^/]+)\/?$/.exec(path);
+  if (direct) return withdrawnSpecimens.has(decodeId(direct[1]!));
+  if (path && path !== "components" && path !== "components/") return false;
+  const [anchor, query] = url.hash.replace(/^#\/?/, "").split("?");
+  const sample = anchor === "browse" ? new URLSearchParams(query).get("sample") : decodeId(anchor ?? "");
+  return [url.searchParams.get("fixture"), url.searchParams.get("component"), sample]
+    .some(id => id != null && withdrawnSpecimens.has(id));
+}
+
+export function hasUnknownGalleryView(url: URL) {
+  const view = url.searchParams.get("view");
+  return view !== null && view !== "components" && !documentationViews.some((name) => name === view);
+}
 export type GalleryView = DocumentationGalleryView;
 export type GalleryRoute =
   | { kind: "gallery"; view: Exclude<GalleryView, "specimen"> }
@@ -351,6 +361,7 @@ function standaloneRoute(entry: GalleryEntry, preview: boolean, embedded: boolea
 }
 
 export function readGalleryRoute(url: URL): GalleryRoute {
+  if (hasWithdrawnSpecimen(url)) return { kind: "gallery", view: "library" };
   const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
   if (path === agentContractPath || path === agentContractPath + "/") return { kind: "agent-contract" };
   const standalone = /^(preview|embedded)\/([^/]+)\/?$/.exec(path);
@@ -380,6 +391,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     return { kind: "missing", id: id || rawId };
   }
   if (path && path !== "components" && path !== "components/") return { kind: "missing", id: path };
+
+  if (!path && hasUnknownGalleryView(url)) return { kind: "gallery", view: "library" };
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
@@ -432,7 +445,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   }
   // Old component-stream links keep their anchors and filters, but use the current audit view.
   if (view === "components") return { kind: "gallery", view: "audit" };
-  if (view === "library" || view === "overview" || view === "audit" || view === "agent" || view === "review") {
+  if (view === "library" || view === "overview" || view === "audit" || view === "review") {
     return { kind: "gallery", view };
   }
   if (view !== "specimen") {

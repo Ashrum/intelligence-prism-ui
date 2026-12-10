@@ -1,7 +1,7 @@
 import {
   Button, Kbd, WorkbenchCommandPalette, WorkbenchSearchDialog,
 } from "@ole/ui";
-import { AppWindow, AtSign, BadgeCheck, BarChart3, CalendarDays, ChartScatter, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Grid3X3, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, Navigation, PanelsTopLeft, PanelTop, PieChart, Radar, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { AppWindow, BadgeCheck, BarChart3, CalendarDays, ChartScatter, ChevronsUpDown, ClipboardList, Command as CommandIcon, Ellipsis, Grid3X3, Group as GroupIcon, LayoutList, ListChecks, ListCollapse, ListFilter, ListOrdered, MessageSquare, Moon, MousePointer2, MousePointerClick, PanelsTopLeft, PanelTop, PieChart, Radar, Route, Search, CircleAlert, SquareCheck, Table2, TextCursorInput, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import { Activity, Bell, Bookmark, CircleDot, Grip, FileImage, FormInput, Inbox, Info, Link2, ListMinus, ListTree, PanelLeft, Palette, Ruler, Scan, ShieldCheck, ShoppingBasket, SlidersHorizontal, Sparkles, TextAlignStart, ToggleRight, Wrench } from "lucide-react";
 import { useMemo, useRef, useState, type Ref } from "react";
 import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from "./b-stage-routes";
@@ -39,7 +39,6 @@ const featuredIcons = {
   controls: GroupIcon, "ai-question-basket": ShoppingBasket, reminders: Bell, toolbar: PanelLeft,
   "ai-teaching-input": MessageSquare, "date-picker": CalendarDays, "exam-stepper": ClipboardList, "classroom-question": ClipboardList,
   "agent-loading": Grip,
-  "ai-stage-artifact-shell": ClipboardList,
   "ai-inline-citation": Link2,
   "ai-message-scroller": MessageSquare,
   "ai-message": Sparkles,
@@ -48,10 +47,9 @@ const featuredIcons = {
   "ai-confirmation": ShieldCheck,
   "split-review-pane": PanelsTopLeft,
   list: ListChecks,
-  split: PanelsTopLeft, grading: ClipboardList,
   "student-scan": Scan, "grading-monitor": Activity, "teaching-image": FileImage,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
-  navigation: Navigation, pagination: ListOrdered, "alert-dialog": CircleAlert,
+  pagination: ListOrdered, "alert-dialog": CircleAlert,
   input: TextCursorInput, select: ChevronsUpDown, "searchable-picker": ListFilter,
   textarea: TextAlignStart, "radio-group": CircleDot, switch: ToggleRight,
   "inline-alerts": CircleAlert, "chapter-tree": ListTree, sliders: SlidersHorizontal, tooltip: Info,
@@ -59,7 +57,7 @@ const featuredIcons = {
   foundations: TextAlignStart, "tags-input": ListFilter, "resizable-panels": PanelLeft,
   field: FormInput, "loading-states": ListMinus, empty: Inbox,
   autocomplete: Search, avatar: Users, accordion: ListCollapse,
-  breadcrumbs: Route, "tag-mentions": AtSign, progress: ListChecks,
+  breadcrumbs: Route, progress: ListChecks,
   "checkbox-group": SquareCheck, group: GroupIcon, "context-menu": MousePointer2,
   table: Table2, "status-labels": BadgeCheck, dialog: AppWindow,
   "prism-colors": Palette, ruler: Ruler, stepper: ListOrdered,

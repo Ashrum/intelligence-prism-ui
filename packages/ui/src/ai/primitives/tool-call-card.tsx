@@ -1,13 +1,9 @@
 "use client";
 
-import { useRef, type ComponentProps, type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../cn.js";
-import { Button } from "../../coss/button.js";
 import type { AgentToolCall } from "../agent-contract.js";
 import { ToolDetailBlock, ToolPresentation, type AiStateTone, type ToolProps } from "../presentation.js";
-import { AiMotionMatrix } from "./ai-motion-matrix.js";
-import type { AiMotionMatrixState } from "./ai-motion-matrix-frame.js";
-
 export type ToolCallState = AgentToolCall["status"] | "approval-required" | "error";
 
 export interface ToolCallCardProps extends Omit<ToolProps, "state"> {
@@ -18,8 +14,6 @@ export interface ToolCallCardProps extends Omit<ToolProps, "state"> {
   input?: ReactNode;
   output?: ReactNode;
   error?: ReactNode;
-  onRetry?: () => void;
-  retryLabel?: ReactNode;
 }
 
 export type ToolCallCardSectionProps = ComponentProps<typeof ToolDetailBlock>;
@@ -43,48 +37,20 @@ function Output({ label = "输出", ...props }: ToolCallCardSectionProps) {
   return <ToolDetailBlock data-slot="ai-tool-call-output" label={label} {...props} />;
 }
 
-function ErrorDetails({ label = "错误", ...props }: ToolCallCardSectionProps) {
-  return <ToolDetailBlock data-slot="ai-tool-call-error" label={label} {...props} />;
+function ErrorDetails({ label = "错误", children, ...props }: ToolCallCardSectionProps) {
+  return <div data-slot="ai-tool-call-error" {...props}><span className="font-medium">{label}：</span>{children}</div>;
 }
 
-const toolMatrixStates: Partial<Record<ToolCallState, AiMotionMatrixState>> = {
-  "input-streaming": "retrieving",
-  running: "retrieving",
-  "approval-required": "awaiting_human",
-  "output-available": "completed",
-};
-
 function ToolCallCardView({
-  state, toolCall, stateLabel, tone, input, output, error, children, className, actions, onRetry, retryLabel = "重试",
-  statusAppearance = "plain", icon, ...props
+  state, toolCall, stateLabel, tone, input, output, error, children, className, statusAppearance = "plain", ...props
 }: ToolCallCardProps) {
-  const root = useRef<HTMLDivElement>(null);
-  const currentState = state ?? toolCall?.status;
-  const status = currentState ? toolStates[currentState] : undefined;
-  const matrixState = currentState ? toolMatrixStates[currentState] : undefined;
-  const matrixIcon = matrixState ? <AiMotionMatrix state={matrixState} size="sm" shape="rounded" /> : undefined;
-  const resolvedIcon = icon ?? matrixIcon;
-  const inlineMatrix = icon && matrixIcon ? matrixIcon : undefined;
-  const canRetry = (currentState === "failed" || currentState === "error") && onRetry;
-  const details = [input, output, error, children].some((part) => part != null && typeof part !== "boolean");
-
-  return <div ref={root} tabIndex={-1} data-slot="ai-tool-call-card" data-state={currentState}
-    className={cn("w-full min-w-0", className)}>
-    <ToolPresentation detailAppearance="rail" {...props} icon={resolvedIcon} toolCall={toolCall} statusAppearance={statusAppearance}
-      statusOverride={status && {
-        label: inlineMatrix
-          ? <span className="inline-flex items-center gap-1.5">{inlineMatrix}<span aria-live="polite">{stateLabel ?? status.label}</span></span>
-          : <span aria-live="polite">{stateLabel ?? status.label}</span>,
-        tone: tone ?? status.tone,
-      }}
-      actions={canRetry ? <>{actions}<Button type="button" size="xs" variant="ghost"
-        className="active:border-transparent focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"
-        onClick={() => {
-          const trigger = root.current?.querySelector<HTMLButtonElement>('[data-slot="ai-trace-trigger"]');
-          (trigger ?? root.current)?.focus({ preventScroll: true });
-          onRetry();
-        }}>{retryLabel}</Button></> : actions}>
-      {details ? <div className="grid min-w-0 gap-2">{input}{output}{error}{children}</div> : null}
+  const current = state ?? toolCall?.status;
+  const status = current ? toolStates[current] : undefined;
+  const details = [input, output, children].some(value => value != null && typeof value !== "boolean");
+  return <div data-slot="ai-tool-call-card" data-state={current} className={cn("w-full min-w-0", className)}>
+    <ToolPresentation {...props} toolCall={toolCall} currentState={current} error={error} statusAppearance={statusAppearance}
+      statusOverride={status && { label: <span aria-live="polite">{stateLabel ?? status.label}</span>, tone: tone ?? status.tone }}>
+      {details ? <>{input}{output}{children}</> : null}
     </ToolPresentation>
   </div>;
 }

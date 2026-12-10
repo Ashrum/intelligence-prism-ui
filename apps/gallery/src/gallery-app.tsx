@@ -191,8 +191,9 @@ export function App() {
         <GalleryStream theme={theme} density={density} renderSample={renderHomeSample} audit />
       </Suspense>;
       break;
-    default:
-      content = <GalleryReview teacherOnly={route.view === "agent"} />;
+    case "review":
+      content = <GalleryReview />;
+      break;
   }
 
   return <GalleryDocumentationShell view={route.view} theme={theme} density={density} onThemeChange={changeTheme}>

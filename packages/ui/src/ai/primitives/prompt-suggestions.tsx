@@ -32,7 +32,7 @@ function SuggestionItem({ item, onSelect, current, disabled }: PromptSuggestions
       aria-current={current ? "true" : undefined}
       className={cn(
         "h-auto min-h-8 max-w-full rounded-full before:rounded-full py-1.5 text-start whitespace-normal wrap-anywhere focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring",
-        current && "border-[color:var(--ole-accent-blue-ui)]",
+        current && "text-foreground",
       )}
       onClick={() => onSelect(item)}>{item.label}</Button>
   </li>;

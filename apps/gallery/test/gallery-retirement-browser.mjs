@@ -8,13 +8,13 @@ let browser;
 before(async () => { browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN }); });
 after(async () => { await browser?.close(); });
 
-test("old stream URL and current Agent/review entries use the documentation shell", async () => {
+test("old stream URL and current review entries use the documentation shell", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
-    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=agent", "agent", 6], ["?view=review", "review", 79]]) {
+    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=review", "review", 74]]) {
       await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
       assert.equal(await page.locator("#gallery-main").getAttribute("data-gallery-view"), view);
       assert.equal(await page.locator(".gallery-view-navigation, .gallery-directory-rail").count(), 0);
@@ -24,17 +24,18 @@ test("old stream URL and current Agent/review entries use the documentation shel
   } finally { await page.close(); }
 });
 
-test("review search and Agent navigation work on the narrow documentation shell", async () => {
+test("review search and overview navigation work on the narrow documentation shell", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
   try {
     await page.goto(new URL("?view=review", base).href, { waitUntil: "domcontentloaded" });
-    await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("Button icon-xs");
+    await page.getByRole("searchbox", { name: "搜索验收清单" }).fill("Button icon-xs");
     await page.waitForFunction(() => document.querySelector(".directory-count")?.textContent?.includes("2 个样例"));
     assert.ok((await page.locator(".review-example").allTextContents()).some((label) => label.includes("按钮")));
     await page.getByRole("button", { name: "组件目录" }).click();
-    await page.getByRole("link", { name: "Agent 操作样例" }).click();
-    await page.locator('[data-gallery-view="agent"]').waitFor();
-    assert.equal(await page.locator(".review-example").count(), 6);
+    const nav = page.getByRole("navigation", { name: "主导航" });
+    assert.deepEqual(await nav.locator("a > span:first-of-type").allTextContents(), ["组件总览", "样例索引", "验收清单"]);
+    await nav.getByRole("link", { name: /^组件总览/ }).click();
+    await page.locator('[data-gallery-view="library"]').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally { await page.close(); }
 });
@@ -42,14 +43,14 @@ test("review search and Agent navigation work on the narrow documentation shell"
 test("the signed top-bar and teaching layout links still reach their intended hosts", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
-    for (const href of ["/preview/top-bar", "/#teacher-topbar", "/#list", "/#grading"]) {
+    for (const href of ["/preview/top-bar", "/#teacher-topbar", "/#list"]) {
       const errors = [];
       const onError = (error) => errors.push(error.message);
       page.on("pageerror", onError);
       await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
       await page.locator("#gallery-main").waitFor();
       assert.ok((await page.locator("#gallery-main").innerText()).trim().length > 15, href);
-      if (href === "/#list" || href === "/#grading") {
+      if (href === "/#list") {
         const id = href.slice(2);
         await page.waitForFunction((id) => document.activeElement?.id === id, id);
         const specimen = page.locator(`[id="${id}"]`);
@@ -77,16 +78,16 @@ test("retired fixture URLs show an explicit missing state", async () => {
 });
 
 
-test("Audit breadcrumb opens the current workbench navigation specimen", async () => {
+test("Audit breadcrumb opens the current resource list specimen", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
     await page.goto(new URL("?view=audit#breadcrumbs", base).href, { waitUntil: "domcontentloaded" });
     const breadcrumb = page.locator("#breadcrumbs");
     await breadcrumb.waitFor();
     await breadcrumb.getByRole("link", { name: "教学资源", exact: true }).click();
-    await page.locator('[data-navigation-specimen="workbench"]').waitFor();
-    assert.equal(new URL(page.url()).hash, "#navigation");
-    assert.equal(new URL(page.url()).searchParams.get("nav-section"), "papers");
+    await page.locator('[data-stage-id="list"]').waitFor();
+    assert.equal(new URL(page.url()).hash, "#list");
+    assert.equal(new URL(page.url()).searchParams.get("state"), "resources");
   } finally { await page.close(); }
 });
 
@@ -112,16 +113,12 @@ test("the layout fixture switcher offers only current reachable examples", async
     await page.goto(new URL("?fixture=list", base).href, { waitUntil: "domcontentloaded" });
     await page.getByRole("combobox", { name: "布局夹具" }).click();
     await page.getByRole("option", { name: "清单", exact: true }).waitFor();
-    assert.deepEqual(await page.getByRole("option").allTextContents(), ["清单", "分屏审阅", "表单", "AI 批阅"]);
-    await page.getByRole("option", { name: "分屏审阅" }).click();
-    await page.locator('[data-fixture="split"]').waitFor();
-    assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
-    await page.getByRole("combobox", { name: "布局夹具" }).click();
+    assert.deepEqual(await page.getByRole("option").allTextContents(), ["清单", "表单"]);
     await page.getByRole("option", { name: "表单" }).click();
     await page.locator('[data-fixture="form"]').waitFor();
     await page.getByRole("combobox", { name: "布局夹具" }).click();
-    await page.getByRole("option", { name: "AI 批阅" }).click();
-    await page.locator('[data-fixture="grading"]').waitFor();
+    await page.getByRole("option", { name: "清单" }).click();
+    await page.locator('[data-fixture="list"]').waitFor();
     assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
   } finally { await page.close(); }
 });

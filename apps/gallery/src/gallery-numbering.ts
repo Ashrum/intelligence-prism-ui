@@ -1,4 +1,4 @@
-// Gallery and Overview share these reference numbers (78 curated specimens, strictly 1..78).
+// Stable specimen numbers are never reassigned after retirement.
 export const galleryNumbers = {
   "ai-teaching-input": 1,
   "date-picker": 2,
@@ -8,7 +8,6 @@ export const galleryNumbers = {
   "button": 6,
   "tabs": 7,
   "menu": 8,
-  "navigation": 9,
   "pagination": 10,
   "alert-dialog": 11,
   "input": 12,
@@ -21,7 +20,6 @@ export const galleryNumbers = {
   "avatar": 19,
   "accordion": 20,
   "breadcrumbs": 21,
-  "tag-mentions": 22,
   "progress": 23,
   "checkbox-group": 24,
   "group": 25,
@@ -55,13 +53,10 @@ export const galleryNumbers = {
   "ai-inline-citation": 53,
   "split-review-pane": 54,
   "list": 55,
-  "split": 56,
-  "grading": 57,
   "tooltip": 58,
   "field": 59,
   "empty": 60,
   "classroom-question": 61,
-  "ai-stage-artifact-shell": 62,
   "student-scan": 63,
   "grading-monitor": 64,
   "teaching-image": 65,

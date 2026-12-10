@@ -1,14 +1,20 @@
 "use client";
 
-import { ChevronDown, Wrench } from "lucide-react";
-import { useId, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
+import { Check, ChevronDown, CircleAlert, RotateCw } from "lucide-react";
+import { useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
+import { sourcePill, type SourceSelection } from "./primitives/source-selection.js";
 import { actionKey, AgentActionButton } from "./agent-actions.js";
 import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentToolCall } from "./agent-contract.js";
+
+import { TraceScrollport } from "./primitives/trace-scrollport.js";
+import { ToolDisclosure, type ToolPhase } from "./primitives/tool-disclosure.js";
+import { ToolPayload, type ToolPayloadField } from "./primitives/tool-payload.js";
+import { AiMotionMatrix } from "./primitives/ai-motion-matrix.js";
 
 export type AiStateTone = "neutral" | "ai" | "info" | "success" | "warning" | "error";
 
@@ -74,41 +80,54 @@ export function Message(props: MessageProps) {
   return <MessageFrame {...props} />;
 }
 
+/** Compact conversation surface shared by AgentMessage and the generic Message adapter. */
+export interface ConversationFrameProps extends Omit<MessageProps, "author" | "avatar" | "variant" | "showHeader"> {
+  /** Controlled editor replaces the bubble entirely; surrounding message metadata stays in place. */
+  editor?: ReactNode;
+}
+
+export function ConversationFrame({
+  align = "start", userBubbleTone = "magenta", status, attachments, footer, messageActions, editor,
+  children, className, ...props
+}: ConversationFrameProps) {
+  return <article data-slot="ai-message" data-align={align} data-variant="conversation"
+    data-user-bubble-tone={align === "end" && editor == null ? userBubbleTone : undefined} className={cn(
+      "group/message flex w-full min-w-0 items-end gap-2.5 tabular-nums data-[align=end]:flex-row-reverse", className,
+    )} {...props}>
+    <div className="flex min-w-0 flex-1 flex-col gap-2 group-data-[align=end]/message:items-end">
+      {status}
+      {attachments}
+      {editor ?? ((attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className={cn(
+        "min-w-0 wrap-anywhere",
+        align === "end" ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
+          : "max-w-full text-[14px] leading-[22px] text-foreground",
+      )}>{children}</div>)}
+      {(footer || messageActions) && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>}
+    </div>
+  </article>;
+}
+
+// The independent low-level Message API retains its existing header slots; AgentMessage never enters this path.
 export function MessageFrame({
   align = "start", author, avatar, status, attachments, footer, messageActions, children, className,
-  variant = "default", userBubbleTone = "magenta", showHeader = variant === "default", ...props
+  variant = "default", userBubbleTone, showHeader = variant === "default", ...props
 }: MessageFrameProps) {
-  const conversation = variant === "conversation";
-  const hasActions = messageActions != null && typeof messageActions !== "boolean";
-  return (
-    <article data-slot="ai-message" data-align={align} data-variant={conversation ? variant : undefined}
-      data-user-bubble-tone={conversation && align === "end" ? userBubbleTone : undefined} className={cn(
-      "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
-      conversation && "w-full",
-      className,
-    )} {...props}>
-      {showHeader && avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
-      <div className={cn("flex min-w-0 flex-1 flex-col group-data-[align=end]/message:items-end", conversation ? "gap-2" : "gap-1.5")}>
-        {showHeader && (author || status != null && typeof status !== "boolean") &&
-          <header className={cn("min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground",
-            status != null && "flex flex-wrap items-center gap-2")}>{author}{status}</header>}
-        {attachments}
-        {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className={cn(
-          "min-w-0 wrap-anywhere",
-          conversation
-            ? align === "end"
-              ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
-              : "max-w-full text-[14px] leading-[22px] text-foreground"
-            : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
-        )}>
-          {children}
-        </div>}
-        {footer || hasActions
-          ? <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>
-          : footer}
-      </div>
-    </article>
-  );
+  if (variant === "conversation") return <ConversationFrame {...props} align={align} userBubbleTone={userBubbleTone}
+    className={className} attachments={attachments} footer={footer} messageActions={messageActions}
+    status={showHeader ? <header>{avatar}{author}{status}</header> : undefined}>{children}</ConversationFrame>;
+  return <article data-slot="ai-message" data-align={align} className={cn(
+    "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse", className,
+  )} {...props}>
+    {showHeader && avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end">
+      {showHeader && (author || status != null && typeof status !== "boolean") &&
+        <header className={cn("min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground", status != null && "flex flex-wrap items-center gap-2")}>{author}{status}</header>}
+      {attachments}
+      {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body"
+        className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">{children}</div>}
+      {(footer || messageActions) && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>}
+    </div>
+  </article>;
 }
 
 export interface TraceProps {
@@ -134,15 +153,19 @@ export interface TraceProps {
 export function Trace({ title, icon, status, summary, actions, children, variant = "subtle",
   detailAppearance = "divider", containDetails, streaming, open, defaultOpen, onOpenChange, className }: TraceProps) {
   const card = variant === "card";
+  const rail = detailAppearance === "rail" && !card;
   const heading = <>
-    {icon && <span aria-hidden="true" className="flex shrink-0 items-center [&_svg]:size-4">{icon}</span>}
-    <span className={cn("flex min-w-0 flex-1 items-baseline gap-x-2 gap-y-0.5", !containDetails && "flex-wrap")}>
-      <span className={cn("min-w-0", containDetails ? "truncate" : "wrap-anywhere")}>{title}</span>
-      {summary != null && <span className={cn("min-w-0 text-ui-hint font-normal text-muted-foreground", containDetails ? "truncate" : "wrap-anywhere")}>{summary}</span>}
+    {icon && <span aria-hidden="true" data-slot="ai-trace-icon"
+      className="grid size-4 shrink-0 place-items-center [&_svg]:size-4">{icon}</span>}
+    <span className={cn("flex min-w-0 flex-1 items-baseline gap-x-2 gap-y-0.5", !containDetails && !rail && "flex-wrap")}>
+      <span className={cn("min-w-0", rail && "font-medium text-foreground", containDetails || rail ? "truncate" : "wrap-anywhere")}>{title}</span>
+      {summary != null && <span className={cn("min-w-0 text-ui-hint font-normal text-muted-foreground", containDetails || rail ? "truncate" : "wrap-anywhere")}>{summary}</span>}
       {status}
     </span>
   </>;
-  const row = cn("flex min-h-8 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-start text-ui-hint", card ? "text-card-foreground" : "text-muted-foreground");
+  const row = cn("flex min-h-8 min-w-0 flex-1 items-center gap-2 text-start", rail
+    ? "rounded-md bg-transparent py-1 ps-2 pe-1 text-[13px] text-foreground hover:bg-[var(--ole-surface-hover)]"
+    : cn("px-2 py-1 text-ui-hint", card ? "text-card-foreground" : "text-muted-foreground"));
   return (
     <Collapsible data-slot="ai-trace" data-variant={variant}
       className={cn("w-full min-w-0", card && "rounded-[14px] border border-border bg-card", className)}
@@ -150,7 +173,7 @@ export function Trace({ title, icon, status, summary, actions, children, variant
       <div className={cn("flex min-w-0 items-center gap-1.5", card && "px-2 py-1.5")}>
         {children == null
           ? <div className={row}>{heading}</div>
-          : <CollapsibleTrigger render={<Button variant="ghost" size="sm" />} data-slot="ai-trace-trigger"
+          : <CollapsibleTrigger render={rail ? <button type="button" /> : <Button variant="ghost" size="sm" />} data-slot="ai-trace-trigger"
               className={cn("group/trace h-auto shrink justify-start whitespace-normal", row, disclosureFocus)}>
               {heading}
               <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded/trace:rotate-180 motion-reduce:transition-none" />
@@ -159,12 +182,15 @@ export function Trace({ title, icon, status, summary, actions, children, variant
       </div>
       {children != null && <CollapsiblePanel className={cn("motion-reduce:transition-none",
         containDetails && "duration-150", streaming && "not-data-starting-style:not-data-ending-style:transition-none")}>
-        <div className={cn(
+        <div data-slot="ai-trace-details" className={cn(
           "min-w-0 text-ui-body text-muted-foreground",
-          containDetails && "max-h-[17.5rem] overflow-y-auto overscroll-y-contain",
           card && "border-t border-border px-4 py-3",
-          !card && (detailAppearance === "rail" ? "ml-2 border-l border-border/70 py-1.5 pl-3.5" : "mx-2 border-t border-border py-2"),
-        )}>{children}</div>
+          !card && (rail
+            ? "ms-[calc(var(--ole-spacing-16)-0.5px)] border-l border-border/70 ps-3.5"
+            : "mx-2 border-t border-border py-2"),
+          rail && !containDetails && "py-1.5",
+          containDetails && "has-[[data-slot=ai-trace-scrollport]:focus-visible]:outline-2 has-[[data-slot=ai-trace-scrollport]:focus-visible]:-outline-offset-2 has-[[data-slot=ai-trace-scrollport]:focus-visible]:outline-ring",
+        )}>{containDetails ? <TraceScrollport streaming={!!streaming}>{children}</TraceScrollport> : children}</div>
       </CollapsiblePanel>}
     </Collapsible>
   );
@@ -196,6 +222,11 @@ export interface ToolProps extends Omit<TraceProps, "status"> {
   statusAppearance?: AiStatusAppearance;
   /** Structured status and readable content replace the legacy state. Children can add details. */
   toolCall?: AgentToolCall;
+  /** Readable, host-approved names and units for the corresponding wire payload. */
+  inputFields?: readonly ToolPayloadField[];
+  outputFields?: readonly ToolPayloadField[];
+  onRetry?: () => void;
+  retryLabel?: ReactNode;
 }
 
 const toolStatus: Record<AgentToolCall["status"], { label: string; tone: AiStateTone }> = {
@@ -209,17 +240,9 @@ const toolStatus: Record<AgentToolCall["status"], { label: string; tone: AiState
 
 export function ToolDetailBlock({ label, children, className, ...props }: ComponentProps<"div"> & { label?: ReactNode }) {
   return <div className={cn("grid min-w-0 gap-1", className)} {...props}>
-    {label != null && <span className="text-ui-hint font-medium text-foreground">{label}</span>}
-    <div className="min-w-0 rounded-[10px] bg-muted/60 px-3 py-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
-      {children}
-    </div>
+    {label != null && <span className="text-ui-hint font-medium text-muted-foreground">{label}</span>}
+    <div className="min-w-0 rounded-md bg-muted px-3 py-2 text-ui-hint whitespace-pre-wrap wrap-anywhere">{children}</div>
   </div>;
-}
-
-function ToolCallContent({ label, value }: { label: string; value: NonNullable<AgentToolCall["input"]> }) {
-  return <ToolDetailBlock label={`${label}（${value.state === "partial" ? "部分" : "完整"}）`}>
-    <pre className="m-0 whitespace-pre-wrap wrap-anywhere">{value.text}</pre>
-  </ToolDetailBlock>;
 }
 
 export function Tool(props: ToolProps) {
@@ -227,23 +250,39 @@ export function Tool(props: ToolProps) {
 }
 
 export function ToolPresentation({
-  icon = <Wrench />, state, toolCall, children, title, statusAppearance = "badge", statusOverride, ...props
-}: ToolProps & { statusOverride?: ToolProps["state"] }) {
+  state, toolCall, children, statusAppearance = "badge", statusOverride,
+  currentState = toolCall?.status, error, inputFields, outputFields, actions, onRetry, retryLabel = "重试", ...props
+}: ToolProps & { statusOverride?: ToolProps["state"]; currentState?: AgentToolCall["status"] | "error" | "approval-required"; error?: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
   const status = statusOverride ?? (toolCall ? toolStatus[toolCall.status] : state);
-  const details = toolCall && (toolCall.input || toolCall.output || toolCall.detail != null)
-    ? <div className="grid min-w-0 gap-2">
-        {toolCall.input && <ToolCallContent label="输入" value={toolCall.input} />}
-        {toolCall.output && <ToolCallContent label="输出" value={toolCall.output} />}
-        {toolCall.detail != null && <ToolDetailBlock label={toolCall.status === "failed" ? "错误" : undefined}>
-          {toolCall.detail}
-        </ToolDetailBlock>}
+  const phase: ToolPhase = currentState === "output-available" ? "complete"
+    : currentState === "failed" || currentState === "error" ? "failed"
+    : currentState === "input-streaming" || currentState === "running" ? "active" : "other";
+  const marker = phase === "active" ? <AiMotionMatrix state="retrieving" size="sm" shape="rounded" />
+    : phase === "complete" ? <Check aria-hidden="true" className="size-3.5" />
+    : phase === "failed" ? <CircleAlert aria-hidden="true" className="size-3.5" /> : null;
+  const retry = phase === "failed" && onRetry ? <Button type="button" size="xs" variant="outline"
+    onClick={() => {
+      (root.current?.querySelector<HTMLButtonElement>('[data-slot="ai-trace-trigger"]') ?? root.current)?.focus({ preventScroll: true });
+      onRetry();
+    }}><RotateCw aria-hidden="true" className="size-3" />{retryLabel}</Button> : null;
+  const failure = error || (phase === "failed" ? toolCall?.detail : null);
+  const details = toolCall?.input || toolCall?.output || toolCall?.detail || failure || (children != null && typeof children !== "boolean");
+  return <div ref={root} tabIndex={-1} data-slot="ai-tool" className="w-full min-w-0">
+    <ToolDisclosure {...props} phase={phase}
+      status={status && <span className={cn("inline-flex items-center gap-1", plainStatusTones[status.tone ?? "neutral"])}>{marker}
+        <PresentationStatus appearance={statusAppearance} tone={status.tone}>{status.label}</PresentationStatus></span>}
+      actions={actions || retry ? <>{actions}{retry}</> : undefined}>
+      {details ? <div className="grid min-w-0 gap-2">
+        {failure && <div data-slot="ai-tool-failure" className="flex flex-wrap items-center justify-between gap-2 rounded-md border-s-2 border-error-border bg-error-surface px-3 py-2 text-ui-hint text-error-foreground">
+          <div className="min-w-0 flex-1 wrap-anywhere">{failure}</div>{retry}
+        </div>}
+        {toolCall?.input && <ToolPayload label="输入" value={toolCall.input} fields={inputFields} />}
+        {toolCall?.output && <ToolPayload label="输出" value={toolCall.output} fields={outputFields} />}
+        {toolCall?.detail != null && phase !== "failed" && <ToolDetailBlock>{toolCall.detail}</ToolDetailBlock>}
         {children}
-      </div>
-    : children;
-  return <div data-slot="ai-tool" className="w-full min-w-0">
-    <Trace icon={icon} title={<span className="font-medium text-foreground">{title}</span>}
-      status={status && <PresentationStatus appearance={statusAppearance} tone={status.tone}>{status.label}</PresentationStatus>}
-      {...props}>{details}</Trace>
+      </div> : null}
+    </ToolDisclosure>
   </div>;
 }
 
@@ -333,6 +372,9 @@ export function Confirmation({ title, children, state, statusLabel, statusAppear
 export interface InlineCitationProps {
   ref?: Ref<HTMLButtonElement>;
   label: ReactNode;
+  active?: boolean;
+  selection?: SourceSelection;
+  onSelect?: (selection: SourceSelection) => void;
   preview?: ReactNode;
   onOpen?: () => void;
   disabled?: boolean;
@@ -341,21 +383,22 @@ export interface InlineCitationProps {
   className?: string;
 }
 
-export function InlineCitation({ ref, label, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
+export function InlineCitation({ ref, label, active, selection, onSelect, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
   const [open, setOpen] = useState(false);
-  const classes = cn("inline-flex h-auto min-h-6 max-w-full min-w-0 align-baseline wrap-anywhere whitespace-normal", className);
+  const classes = cn(sourcePill, className);
+  const select = selection && onSelect ? () => onSelect(selection) : onOpen;
   if (preview == null || !portalReady || disabled) {
     return <Button ref={ref} data-slot="ai-inline-citation" type="button" variant="outline" size="xs" className={classes}
-      disabled={disabled || !onOpen} onClick={onOpen}>{label}</Button>;
+      aria-current={active || undefined} disabled={disabled || !select} onClick={select}>{label}</Button>;
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" render={<Button type="button" variant="outline" size="xs" className={classes} />}>
+      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" aria-current={active || undefined} render={<Button type="button" variant="outline" size="xs" className={classes} />}>
         {label}
       </PopoverTrigger>
       <PopoverPopup align="start" className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">
         <div className="text-sm">{preview}</div>
-        {onOpen && <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); onOpen(); }}>{openLabel}</Button>}
+        {select && <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); select(); }}>{openLabel}</Button>}
       </PopoverPopup>
     </Popover>
   );

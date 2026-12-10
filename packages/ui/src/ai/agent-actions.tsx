@@ -2,6 +2,7 @@
 
 import { Check, Copy, RotateCcw } from "lucide-react";
 import { useId, type ReactElement, type ReactNode } from "react";
+import { messageIconAction } from "./message-chrome.js";
 import { cn } from "../cn.js";
 import { Button, type ButtonProps } from "../coss/button.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
@@ -63,7 +64,7 @@ export function AgentActionButton<Intent>({ action, onAction, variant = "outline
   const button = (
     <Button type="button" variant={variant} size={icon ? "icon-sm" : "sm"}
       className={icon
-        ? "text-muted-foreground focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"
+        ? messageIconAction
         : "h-auto max-w-full text-start whitespace-normal wrap-anywhere"}
       aria-label={icon ? label : undefined}
       aria-disabled={disabled || busy || undefined}

@@ -2,6 +2,7 @@
 
 import { useId, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../cn.js";
+import { messagePill } from "../message-chrome.js";
 import { Badge, type BadgeProps } from "../../coss/badge.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../coss/tooltip.js";
 
@@ -9,8 +10,8 @@ export type ConfidenceLevel = "fact" | "hypothesis" | "warning";
 
 const confidence: Record<ConfidenceLevel, { label: string; variant: BadgeProps["variant"] }> = {
   fact: { label: "事实", variant: "success" },
-  hypothesis: { label: "假设", variant: "secondary" },
-  warning: { label: "警告", variant: "warning" },
+  hypothesis: { label: "建议", variant: "secondary" },
+  warning: { label: "需核对", variant: "warning" },
 };
 
 export interface ConfidenceBadgeProps {
@@ -26,12 +27,12 @@ export function ConfidenceBadge({ level, label, detail, className, portalProps }
   const state = confidence[level];
   const text = label ?? state.label;
   const badge = { variant: state.variant, "data-slot": "ai-confidence-badge", "data-level": level };
-  if (detail == null || typeof detail === "boolean") return <Badge {...badge} className={className}>{text}</Badge>;
+  if (detail == null || typeof detail === "boolean") return <Badge {...badge} className={cn(messagePill, className)}>{text}</Badge>;
 
   return <Tooltip>
     <TooltipTrigger aria-describedby={descriptionId} closeOnClick={false}
       render={<Badge {...badge} render={<button type="button" />} className={cn(
-        "h-auto min-h-6 min-w-6 align-baseline focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring", className,
+        messagePill, "focus-visible:ring-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring", className,
       )} />}>
       {text}
     </TooltipTrigger>

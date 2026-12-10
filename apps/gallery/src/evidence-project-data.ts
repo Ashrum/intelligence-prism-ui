@@ -13,20 +13,17 @@ interface ChecklistItem {
 }
 
 interface ChecklistVersion {
-  number: "V1" | "V2";
   label: string;
-  state: "unsynced" | "synced";
   statusLabel: string;
-  filename: string;
   items: readonly ChecklistItem[];
 }
 
 export const projectChecklistVersions = {
-  draft: { number: "V1", label: "V1 草稿", state: "unsynced", statusLabel: "待同步", filename: "项目核对清单-V1.txt", items: [
+  draft: { label: "V1 草稿", statusLabel: "待同步", items: [
     { text: "请确认首期是否只覆盖桌面端核心链路。", pending: true },
     { text: projectRecoveryRule.draft, pending: true },
   ] },
-  reviewed: { number: "V2", label: "V2 已确认", state: "synced", statusLabel: "已同步", filename: "项目核对清单-V2.txt", items: [
+  reviewed: { label: "V2 已确认", statusLabel: "已同步", items: [
     { text: "首期交付聚焦桌面端核心链路。" },
     { text: projectRecoveryRule.reviewed },
     { text: "默认发送快捷键暂保留手动发送。", pending: true },

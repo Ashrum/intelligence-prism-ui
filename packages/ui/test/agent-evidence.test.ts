@@ -71,3 +71,31 @@ test("InlineCitation retains its direct, disabled, and portal-preview entry poin
   const preview = renderToStaticMarkup(h(InlineCitation, { label: "Page 3", preview: "Excerpt", portalReady: true }));
   assert.match(preview, /<button(?=[^>]*data-slot="ai-inline-citation")(?=[^>]*aria-expanded="false")[^>]*>Page 3/);
 });
+
+test("a standalone source selection identifies the document and anchor without a layout provider", () => {
+  const selected = { sourceId: "course", anchorId: "p3" };
+  const sources = [{ id: "course", label: "Course", anchors: [{ id: "p3", label: "Page 3" }, { id: "p4", label: "Page 4" }] }];
+  const closed = renderToStaticMarkup(h(SourcesBar, { sources, selected, onSelect() {} }));
+  assert.match(closed, /aria-expanded="false"/);
+  assert.match(closed, /引用 1 个来源/);
+  const html = renderToStaticMarkup(h(SourcesBar, { sources, selected, open: true, onSelect() {} }));
+  assert.match(html, /<button(?=[^>]*data-anchor-id="p3")(?=[^>]*aria-current="true")[^>]*>Page 3/);
+  assert.match(html, /<button(?=[^>]*data-anchor-id="p4")(?![^>]*aria-current)[^>]*>Page 4/);
+  const inline = renderToStaticMarkup(h(InlineCitation, { label: "Page 3", selection: selected, active: true, onSelect() {} }));
+  assert.match(inline, /<button(?=[^>]*aria-current="true")(?![^>]* disabled=)[^>]*>Page 3/);
+});
+
+test("root layout accepts generic slots, canonical modes, an uncontrolled default and legacy mode names", async () => {
+  const { SplitReviewPane } = await import("@ole/ui");
+  for (const [given, expected] of [["primary", "primary-only"], ["secondary", "secondary-only"], ["split", "split"]] as const) {
+    const markup = renderToStaticMarkup(h(SplitReviewPane, { mode: given, primary: "Alpha", secondary: "Beta",
+      toolbar: controls => h("output", null, controls.mode + ":" + controls.ratio) }));
+    assert.match(markup, new RegExp(expected + ":50"));
+    assert.ok(markup.includes(`data-effective-mode="${expected}"`));
+    assert.match(markup, /Alpha/); assert.match(markup, /Beta/);
+    assert.doesNotMatch(markup, /ai-sources|草稿|撤权/);
+  }
+  const markup = renderToStaticMarkup(h(SplitReviewPane, { primary: "Alpha", secondary: "Beta",
+    defaultMode: "secondary-only", defaultRatio: 61, toolbar: controls => h("output", null, controls.mode + ":" + controls.ratio) }));
+  assert.match(markup, /secondary-only:61/);
+});

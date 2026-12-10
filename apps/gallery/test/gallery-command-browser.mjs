@@ -402,6 +402,6 @@ test("the workbench-search specimen handles its own shortcut and a legacy search
     await page.keyboard.press("Escape");
     await visiblyReturned(page, trigger);
     await page.goto(new URL("components#component-directory-search", base).href);
-    await page.getByRole("searchbox", { name: "查找组件、动作或场景", exact: true }).and(page.locator(":focus")).waitFor();
+    await page.getByRole("searchbox", { name: "搜索验收清单", exact: true }).and(page.locator(":focus")).waitFor();
     assert.equal(await dialogFor(page).count(), 0);
   }));

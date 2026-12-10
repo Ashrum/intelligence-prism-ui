@@ -158,7 +158,7 @@ const actions = {
   "home-overlays": pressButton("Open focus demo", seeRole("dialog", /.*/)),
   "scoped-overlays": pressButton("Open review dialog", seeRole("dialog", /.*/)),
   "inline-submission": enterText((a) => role(a, "textbox", "作业标题"), "函数单元复习"),
-  "loading-states": pressButton("读取批阅队列", seeRole("button", "取消批阅")),
+  "loading-states": pressButton("加载完成", seeText("一次函数的课堂笔记")),
   "agent-loading": pressButton("运行 Agent 示例", seeText(/Agent 正在输出|等待 Agent 响应/)),
   "page-states": retryList,
   "data-textures": async (_page, area) => {
@@ -195,7 +195,7 @@ const actions = {
   "ai-attachment": receivePaper,
   "ai-composer": message,
   "ai-message-scroller": pressButton("查看当前锚点", seeText("当前跟随最新消息")),
-  "ai-message": pressButton("练习固定版 · V1", seeText("合成端口已打开 练习固定版 · V1。")),
+  "ai-message": pressButton("随堂记录 · v1", seeText("八年级（2）班 · 随堂记录")),
   "ai-trace": pressButton(/^读取习题与教学素材的处理过程/, seeText("已读取两份教学材料，当前保留原件版本。")),
   "ai-tool": pressButton(/^读取课堂练习记录/, seeSelector('[data-slot="ai-tool"] [aria-expanded="true"]')),
   "ai-confirmation": approve,

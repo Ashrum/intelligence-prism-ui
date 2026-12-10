@@ -56,7 +56,7 @@ const layout = host("工作台分栏、活动对象和返回", `${workSurface}/u
 const interactive = (id: string) => `?fixture=${id}`;
 const inputDemo = related("教学输入与草稿恢复", "?view=specimen#ai-teaching-input");
 const toolDemo = related("工具操作样例", "?view=specimen#ai-tool");
-const documentDemo = related("材料与工作面", "?view=specimen#ai-stage-artifact-shell");
+const documentDemo = related("并排查看引用原文", "?view=specimen#split-review-pane");
 
 const selectExports = ["Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"];
 const draftExports = ["Button", "Field", "FieldLabel", "PortalScope", ...selectExports];
@@ -120,9 +120,9 @@ export const packEComponentExamples = [
     related: [inputDemo, related("消息样例", "?view=specimen#ai-message")],
   },
   {
-    id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", "Textarea", "Tooltip", ...selectExports], aiExports: ["Message", "MessageFrame", "AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiTaskStateChip"],
-    action: "阅读带附件、引用和可信度标记的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态、经典与精简对照",
-    options: [controlOptions("Message", { align: ["start", "end"], variant: ["default", "conversation"] })],
+    id: "ai-message", label: "AgentMessage", sample: demo("agent-message-specimen"), exports: ["Button", "Popover", "PortalScope", "Tooltip"], aiExports: ["AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiMotionMatrix"],
+    action: "按事实、建议、需核对阅读带附件与引用的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态",
+    options: [controlOptions("AgentMessage", { align: ["start", "end"] })],
     implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],
     related: [related("消息样例", "?view=specimen#ai-message"), documentDemo],
   },
@@ -138,7 +138,7 @@ export const packEComponentExamples = [
     implementation: aiSource, recipes: [trace, coss("collapsible"), aiSourcePin], hosts: [generation], related: [toolDemo],
   },
   {
-    id: "ai-tool", label: "Tool", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Tool", "ToolCallCard", "Trace", "AgentMessage", "AiStateChip"],
+    id: "ai-tool", label: "Tool", sample: demo("pack-e-component-demos"), exports: ["Button", "Switch", ...selectExports], aiExports: ["Tool", "ToolCallCard", "ToolChain", "Trace", "AgentMessage", "AiStateChip"],
     action: "核对工具输入与流式输出，读取失败后重试", states: "运行中、已完成、失败与重试、多步工具链",
     options: [controlOptions("Tool", { variant: ["subtle", "card"] })],
     implementation: aiSource, recipes: [tool, coss("badge")], hosts: [entry, generation], related: [toolDemo],
@@ -164,6 +164,6 @@ export const packEComponentExamples = [
       controlOptions("Button", { variant: ["outline"], size: ["sm", "xs"] }),
     ],
     implementation: splitSource, recipes: [coss("toggle-group")], hosts: [layout], drivers: [panels],
-    related: [related("可调整分栏", "./#resizable-panels"), related("材料与工作面", "?view=specimen#ai-stage-artifact-shell")],
+    related: [related("可调整分栏", "./#resizable-panels")],
   },
 ].map((item) => ({ ...item, fidelity: simulated, standalone: true })) satisfies PackEExample[];

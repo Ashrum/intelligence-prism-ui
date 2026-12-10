@@ -173,6 +173,12 @@
   background: var(--ole-surface-layer-0);
 }
 
+/* The centered rail owns 24px of layout. Extend the paper beneath its right
+   half without moving content, consuming hit area, or styling the shared grip. */
+[data-agent-experience="split-review"][data-evidence-mode="split"] :has(> .agent-evidence-surface) {
+  box-shadow: calc(var(--ole-interaction-min-hit-target) / -2) 0 var(--ole-surface-layer-0);
+}
+
 .agent-evidence-specimen[data-evidence-mode="secondary"] .agent-evidence-surface {
   max-inline-size: 52rem;
   margin-inline: auto;
@@ -246,3 +252,22 @@
   padding: var(--ole-spacing-8) var(--agent-evidence-gutter);
   border-block-end: var(--ole-border-width) solid var(--ole-border-subtle);
 }
+
+/* Review paper: the separator is the one structural rule; controls aren't another card. */
+[data-agent-experience="split-review"] .agent-evidence-review-controls,
+[data-agent-experience="split-review"] .agent-evidence-surface-header,
+[data-agent-experience="split-review"] .agent-evidence-page,
+[data-agent-experience="split-review"] .agent-evidence-page blockquote {
+  border: 0;
+  box-shadow: none;
+}
+[data-agent-experience="split-review"] .agent-evidence-document-icon {
+  color: var(--ole-text-secondary);
+  background: var(--ole-surface-layer-2);
+}
+.agent-evidence-inspector {
+  margin: var(--ole-spacing-12) var(--agent-evidence-gutter);
+  color: var(--ole-text-secondary);
+  font-size: var(--ole-typography-scale-metadata-font-size);
+}
+.agent-evidence-inspector summary { cursor: pointer; }
