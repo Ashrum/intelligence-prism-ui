@@ -389,7 +389,7 @@ test("a failed next practice group keeps the old three items, retries once and r
     const focused = page.locator(":focus");
 
     await derivedTrigger.press("Enter");
-    await statuses(derived, "正在生成第 1 组衍生题").waitFor();
+    await statuses(derived, "正在生成第 1 组…").waitFor();
     await derived.getByRole("button", { name: "关闭衍生题", exact: true }).click();
     await derived.waitFor({ state: "hidden" });
     await derivedTrigger.and(focused).waitFor();
@@ -421,9 +421,10 @@ test("a failed next practice group keeps the old three items, retries once and r
     });
 
     await next.click({ clickCount: 2 });
-    await statuses(variant, "正在生成第 2 组变式题").waitFor();
+    await statuses(variant, "正在生成第 2 组…").waitFor();
     assert.equal(await next.isDisabled(), true);
-    assert.deepEqual(await readCandidates(), groupOne);
+    assert.equal(await variant.locator(".question-bank-specimen__placeholder").count(), 3);
+    assert.equal(await candidates.count(), 0);
     await statuses(variant, "第 2 组生成失败，请重试。").waitFor();
     assert.equal(requestedUrls.length, 1);
     assert.deepEqual(await readCandidates(), groupOne);
@@ -446,6 +447,90 @@ test("a failed next practice group keeps the old three items, retries once and r
     await variantTrigger.and(focused).waitFor();
   } finally {
     await page.close();
+  }
+});
+
+test("new practice groups paint three aligned timeline skeletons; cached groups never flash them", async () => {
+  for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 811 : 900 }, colorScheme: theme,
+      reducedMotion: width === 390 ? "reduce" : "no-preference" });
+    try {
+      await page.goto(new URL("preview/classroom-question", base).href);
+      const card = page.locator('[data-question-id="q-nine-001"]');
+      await card.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      for (const label of ["衍生题", "变式题"]) {
+        const open = card.getByRole("button", { name: new RegExp("^" + label + "：") });
+        const region = card.getByRole("region", { name: label, exact: true });
+        const first = region.getByRole("button", { name: "上一组" });
+        const next = region.getByRole("button", { name: "换下一组" });
+        const close = region.getByRole("button", { name: "关闭" + label });
+        async function switchAndMeasure(button, group, cached = false) {
+          // Start at actual click (after browser auto-scroll) and sample every paint, including replacement.
+          await button.evaluate((el, group) => {
+            const card = el.closest("[data-question-id]"), bank = card.closest("[data-question-bank-specimen]");
+            const y = node => node.getBoundingClientRect().top;
+            const anchors = () => [y(card.querySelector(".question-bank-specimen__stem")), y(bank.querySelector("[role=combobox]"))];
+            document.addEventListener("click", () => {
+              const start = performance.now(), origin = anchors();
+              window.__practiceSamples = new Promise((resolve, reject) => {
+                const log = { group, frames: 0, pending: 0, drift: 0 };
+                const tick = () => {
+                  if (performance.now() - start > 3500) return reject(Error("No replacement: " + JSON.stringify(log)));
+                  const panel = card.querySelector("[data-question-related-practice]");
+                  const timeline = panel?.querySelector("ol.question-bank-specimen__timeline");
+                  const rows = [...(timeline?.children || [])];
+                  log.frames++;
+                  log.drift = Math.max(log.drift, ...anchors().map((v, i) => Math.abs(v - origin[i])));
+                  if (rows.some(row => row.querySelector('[data-slot="skeleton"]'))) {
+                    if (!log.pending++) {
+                      const skeleton = rows[0].querySelector('[data-slot="skeleton"]');
+                      const buttons = [...panel.querySelectorAll("header button")];
+                      log.controls = buttons.map(b => [b.textContent, b.disabled]);
+                      log.status = panel.querySelector('[role="status"]')?.textContent;
+                      log.hidden = timeline.getAttribute("aria-hidden");
+                      log.counts = rows.map(r => [...r.querySelectorAll('[data-slot="skeleton"]')].filter(s => !!s.getBoundingClientRect().height).length);
+                      log.rail = rows.map(row => getComputedStyle(row, "::before").borderInlineStartWidth);
+                      log.visibleFill = getComputedStyle(skeleton).backgroundColor !== getComputedStyle(panel).backgroundColor;
+                      log.motion = getComputedStyle(skeleton).animationName;
+                      log.height = panel.getBoundingClientRect().height;
+                    }
+                  } else if (timeline?.getAttribute("aria-label") === `第 ${group} 组候选练习` && rows.length === 3 && rows.every(r => r.hasAttribute("data-related-question-id"))) {
+                    log.delta = panel.getBoundingClientRect().height - (log.height ?? panel.getBoundingClientRect().height);
+                    log.resultText = panel.querySelector("header")?.textContent;
+                    return resolve(log);
+                  }
+                  requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+              });
+            }, { capture: true, once: true });
+          }, group);
+          await button.click();
+          const log = await page.evaluate(() => window.__practiceSamples);
+          assert.equal(log.drift, 0, JSON.stringify(log));
+          assert.doesNotMatch(log.resultText, /正在生成|已就绪/);
+          if (cached) { assert.equal(log.frames, 1); assert.equal(log.pending, 0); return; }
+          assert.ok(log.pending >= 2, JSON.stringify(log));
+          assert.deepEqual(log.counts, [4, 4, 4]); // Meta, action capsule and two stem lines per row.
+          assert.deepEqual(log.controls, [["上一组", true], ["换下一组", true], ["收起", false]]);
+          assert.equal(log.status, `正在生成第 ${group} 组…`);
+          assert.equal(log.hidden, "true");
+          assert.equal(log.visibleFill, true);
+          assert.deepEqual(log.rail, ["1px", "1px", "0px"]);
+          assert.equal(log.motion === "none", width === 390);
+          console.log("practice loading", width, theme, label, group, "painted frames", log.pending, "height change", log.delta, "anchor drift", log.drift);
+          assert.ok(Math.abs(log.delta) <= 32, JSON.stringify(log));
+        }
+        await switchAndMeasure(open, 1);
+        await switchAndMeasure(next, 2);
+        await switchAndMeasure(first, 1, true);
+        await switchAndMeasure(next, 2, true);
+        await close.click();
+        await switchAndMeasure(open, 2, true);
+        await close.click();
+      }
+    } finally { await page.close(); }
   }
 });
 

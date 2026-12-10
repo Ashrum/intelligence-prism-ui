@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   Button, Collapsible, CollapsiblePanel, CollapsibleTrigger, Skeleton,
 } from "@ole/ui";
-import { AiTaskStateChip } from "@ole/ui/ai";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { bankReadingParts, hasCompactNumericOptions, type BankQuestion } from "./question-bank-examples";
 import { bankTextRenderer } from "./question-bank-text";
@@ -68,6 +67,20 @@ function PracticeItem({ candidate, number, added, onToggleBasket }: {
   );
 }
 
+// Match a collapsed candidate's row, rail and responsive height without exposing fake questions to AT.
+function PracticeSkeleton() {
+  return <ol aria-hidden="true" className="question-bank-specimen__timeline">
+    {[1, 2, 3].map(number => <li key={number}
+      className="question-bank-specimen__practice-item question-bank-specimen__placeholder grid content-start gap-2 py-2">
+      <span className="question-bank-specimen__node text-ui-meta tabular-nums">{number}</span>
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-3 w-16" /><Skeleton className="h-6 w-12 rounded-full" />
+      </div>
+      <Skeleton className="mt-1 h-3 w-4/5" /><Skeleton className="h-3 w-2/5" />
+    </li>)}
+  </ol>;
+}
+
 function PracticeGroups({ question, mode, onClose, history, basket, onToggleBasket }: BasketProps & {
   question: BankQuestion; mode: RelatedPracticeMode; onClose: () => void; history: PracticeHistory;
 }) {
@@ -93,7 +106,7 @@ function PracticeGroups({ question, mode, onClose, history, basket, onToggleBask
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
-    }, 950);
+    }, 500);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [question, mode, history, requested, attempt]);
 
@@ -121,7 +134,7 @@ function PracticeGroups({ question, mode, onClose, history, basket, onToggleBask
         <h4 className="text-ui-action font-medium">{titles[mode]}</h4>
         <span ref={groupHeading} tabIndex={-1} className="text-ui-meta text-muted-foreground tabular-nums">
           {failed || busy ? <span role="status" aria-atomic="true">{failed ? <span className="text-error-foreground">第 {requested} 组生成失败，请重试。</span> :
-            <AiTaskStateChip state="generating" label={`正在生成第 ${requested} 组${titles[mode]}…`} announcement="off" />}</span> : <>第 {requested} 组 / 共 2 组</>}
+            `正在生成第 ${requested} 组…`}</span> : <>第 {requested} 组 / 共 2 组</>}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-1">
@@ -132,12 +145,8 @@ function PracticeGroups({ question, mode, onClose, history, basket, onToggleBask
         <Button size="sm" variant="ghost" aria-label={`关闭${titles[mode]}`} onClick={onClose}>收起</Button>
       </div>
     </header>
-    {!ready && busy && <div aria-hidden="true" className="question-bank-specimen__timeline">
-      {[1, 2, 3].map((i) => <div key={i} className="question-bank-specimen__placeholder grid content-center gap-2 py-2">
-        <Skeleton className="h-3 w-16" /><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-1/3" />
-      </div>)}
-    </div>}
-    {ready && <ol aria-label={`第 ${ready.number} 组候选练习`} aria-busy={busy} className="question-bank-specimen__timeline">
+    {busy && <PracticeSkeleton />}
+    {!busy && ready && <ol aria-label={`第 ${ready.number} 组候选练习`} className="question-bank-specimen__timeline">
       {ready.items.map((candidate, index) => <PracticeItem key={candidate.question.id} candidate={candidate} number={index + 1}
         added={basket.some(({ id, version }) => id === candidate.question.id && version === candidate.question.version)} onToggleBasket={onToggleBasket} />)}
     </ol>}

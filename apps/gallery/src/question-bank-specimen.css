@@ -214,6 +214,10 @@
   color: var(--ole-text-secondary);
 }
 
+.question-bank-specimen__placeholder [data-slot="skeleton"] {
+  background-color: color-mix(in srgb, var(--ole-border-control) 18%, var(--ole-border-subtle));
+}
+
 .question-bank-specimen__placeholder,
 .question-bank-specimen__practice [data-related-question-id] {
   min-block-size: var(--practice-row-min);
