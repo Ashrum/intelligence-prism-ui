@@ -50,9 +50,11 @@ export function TabsList({
       </TabsListContext.Provider>
       <TabsPrimitive.Indicator
         className={cn(
-          "absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) -translate-y-(--active-tab-bottom) transition-[width,translate] duration-[var(--ole-motion-duration-normal)]",
           tabsIndicatorClassNames[variant],
-          variant === "underline" && "data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:-translate-x-px data-[orientation=horizontal]:translate-y-px",
+          "pointer-events-none absolute z-0 left-(--active-tab-left) w-(--active-tab-width) transition-[left,width] duration-[var(--ole-motion-duration-normal)] motion-reduce:transition-none",
+          variant === "default"
+            ? "top-(--active-tab-top) h-(--active-tab-height)"
+            : "data-[orientation=horizontal]:bottom-(--active-tab-bottom) data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:left-0 data-[orientation=vertical]:top-(--active-tab-top) data-[orientation=vertical]:h-(--active-tab-height) data-[orientation=vertical]:w-0.5",
         )}
         data-slot="tab-indicator"
       />
@@ -72,7 +74,7 @@ export function TabsTab({
 
   return (
     <TabsPrimitive.Tab
-      className={tabsTabClassName(resolvedSize, className)}
+      className={tabsTabClassName(resolvedSize, cn("z-10", className))}
       data-size={resolvedSize}
       data-slot="tabs-tab"
       {...props}
