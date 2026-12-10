@@ -40,7 +40,7 @@ async function scene(path, label, run) {
       version: node.dataset.galleryUiVersion, revision: node.dataset.galleryRevision, kind: node.dataset.galleryRevisionKind,
       packages: JSON.parse(node.dataset.galleryPackageProvenance),
     }));
-    assert.equal(binding.version, "0.9.10");
+    assert.equal(binding.version, "0.10.0");
     if (process.env.GALLERY_EXPECTED_COMMIT) {
       assert.equal(binding.revision, process.env.GALLERY_EXPECTED_COMMIT);
       assert.equal(binding.kind, "source");

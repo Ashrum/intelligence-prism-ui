@@ -77,7 +77,7 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         if (process.env.GALLERY_EXPECTED_COMMIT) {
           assert.equal(bind.sha, process.env.GALLERY_EXPECTED_COMMIT); assert.equal(bind.kind, "source");
         }
-        assert.equal(bind.version, "0.9.10");
+        assert.equal(bind.version, "0.10.0");
         const key = `${width}-${theme}-${preset}`;
         const capture = async suffix => {
           if (evidence) await stage.screenshot({ path: resolve(evidence, key + suffix + ".png"), animations: "disabled" });
