@@ -159,7 +159,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
             </ol>
           )}
         </div>
-        <Toolbar aria-label={`${accessibleTitle}操作`} className="question-bank-specimen__actions flex-wrap items-center rounded-none border-0 bg-transparent p-0">
+        <Toolbar variant="subtle" aria-label={`${accessibleTitle}操作`} className="question-bank-specimen__actions flex-wrap items-center rounded-none border-0 bg-transparent p-0">
           <ToolbarGroup className="question-bank-specimen__action-group">
             <ToolbarButton render={<Button variant="ghost" size="sm" />} aria-label={`${accessibleTitle}详情`}
               aria-controls={slotId} aria-expanded={open === "details"} onClick={(e) => toggle("details", e.currentTarget)}>

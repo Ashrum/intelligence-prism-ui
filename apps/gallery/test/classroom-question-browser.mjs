@@ -840,6 +840,8 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         const addMother = card.getByRole("button", { name: /^加入试题篮：/ });
         const beforePaint = await addMother.evaluate(renderedPaint);
         const paper = await card.evaluate(renderedPaint);
+        const ruling = await card.getByRole("toolbar").evaluate(el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).boxShadow]);
+        assert.deepEqual(ruling, ["1px", "none"]);
         assert.deepEqual(beforePaint.surface, beforePaint.paper);
         assert.deepEqual(beforePaint.text, beforePaint.secondary);
         assert.ok(paper.padding >= 20 && paper.padding <= 24 && paper.radius >= 16 && paper.radius <= 20);
