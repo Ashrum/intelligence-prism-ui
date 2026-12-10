@@ -3,6 +3,7 @@ import { RotateCcw } from "@ole/ui/icons";
 import { AgentEvidenceReview } from "./agent-evidence-specimen";
 
 export default function AgentSplitReviewSpecimen({ state }: { state: string }) {
+  const modeStyle = "text-xs sm:text-xs font-medium text-muted-foreground aria-pressed:bg-(--ole-accent-blue-subtle-bg) aria-pressed:text-(--ole-accent-blue-text)";
   const preset = state === "primary" || state === "secondary" || state === "revoked" ? state : "split";
 
   return <AgentEvidenceReview preset={preset} renderControls={({
@@ -12,10 +13,10 @@ export default function AgentSplitReviewSpecimen({ state }: { state: string }) {
       onValueChange={([value]) => {
         if (value === "primary" || value === "split" || value === "secondary") changeMode(value);
       }}>
-      <ToggleGroupItem value="primary">仅对话</ToggleGroupItem>
-      <ToggleGroupItem value="split" disabled={!readable}
+      <ToggleGroupItem className={modeStyle} value="primary">仅对话</ToggleGroupItem>
+      <ToggleGroupItem className={modeStyle} value="split" disabled={!readable}
         ref={(element) => setModeTrigger("split", element)}>并排</ToggleGroupItem>
-      <ToggleGroupItem value="secondary" disabled={!readable}
+      <ToggleGroupItem className={modeStyle} value="secondary" disabled={!readable}
         ref={(element) => setModeTrigger("secondary", element)}>独占工作面</ToggleGroupItem>
     </ToggleGroup>
     {readable && <div className="agent-evidence-review-size">
@@ -24,7 +25,7 @@ export default function AgentSplitReviewSpecimen({ state }: { state: string }) {
       <span className="text-ui-meta text-muted-foreground tabular-nums" data-evidence-proportion="">
         {mode === "split" ? "工作面占比" : "并排比例偏好"} {secondaryPercentage}%
       </span>
-      <Button size="xs" variant="outline" onClick={resetPercentage}>
+      <Button size="xs" variant="ghost" className="text-xs font-medium text-muted-foreground" onClick={resetPercentage}>
         <RotateCcw aria-hidden="true" className="size-3.5" />恢复 50% 比例
       </Button>
     </div>}

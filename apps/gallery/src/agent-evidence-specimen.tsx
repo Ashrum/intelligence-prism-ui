@@ -1,8 +1,8 @@
 import {
   Button, Field, FieldDescription, FieldLabel, PopoverClose, SplitReviewPane, Tabs, TabsList,
-  TabsPanel, TabsTab, Textarea, type SplitReviewPaneMode,
+  TabsPanel, TabsTab, Textarea, type SplitReviewMode,
 } from "@ole/ui";
-import { AgentMessage, ConfidenceBadge, EvidencePopover, SourcesBar } from "@ole/ui/ai";
+import { AgentMessage, ConfidenceBadge, EvidencePopover, InlineCitation, MessageScroller, SourcesBar, type CitationSource, type SourceSelection } from "@ole/ui/ai";
 import { ArrowRight, FileText, X } from "@ole/ui/icons";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { projectChecklistName, projectChecklistVersions, projectMaterialName } from "./agent-artifact-data";
@@ -38,7 +38,28 @@ type EvidenceOrigin = CitationOrigin | "document" | "split" | "secondary";
 type View = "original" | "checklist";
 type ChecklistVersion = keyof typeof projectChecklistVersions;
 type FocusDestination = EvidenceOrigin | "surface" | "original";
-type Preset = SplitReviewPaneMode | "revoked";
+type LocalMode = "primary" | "split" | "secondary";
+type Preset = LocalMode | "revoked";
+const compactMode = (mode: SplitReviewMode): LocalMode => mode === "primary-only" ? "primary" : mode === "secondary-only" ? "secondary" : "split";
+const canonicalMode = (mode: LocalMode): SplitReviewMode => mode === "primary" ? "primary-only" : mode === "secondary" ? "secondary-only" : "split";
+const selectionFor = (page: Page): SourceSelection => ({ sourceId: projectMaterial.id, anchorId: String(page) });
+const materialSources: readonly CitationSource[] = [{ id: projectMaterial.id, label: projectMaterial.name, anchors: pages.map(page => ({ id: String(page), label: pageLabel(page) })) }];
+const inspectorRows = [{ id: "assistant-reply" }];
+
+function SingleColumnSourceInspector() {
+  const [selected, setSelected] = useState<SourceSelection>();
+  return <details className="agent-evidence-inspector" data-source-inspector="">
+    <summary>单独检视来源组件</summary>
+    <MessageScroller conversationKey="provenance-only" ariaLabel="独立单栏消息" rows={inspectorRows}
+      className="max-h-72" renderRow={() => <div className="grid min-w-0 gap-2 p-1">
+        <p>首期交付范围见 <InlineCitation label={pageLabel(3)} selection={selectionFor(3)}
+          active={selected?.anchorId === "3"} onSelect={selection => setSelected(selection)} />。</p>
+        <SourcesBar sources={materialSources} selected={selected} onSelect={selection => setSelected(selection)} />
+        <output aria-live="polite" className="text-ui-meta text-muted-foreground">{selected
+          ? selected.anchorId ? `已选第 ${selected.anchorId} 页` : "已选材料" : "尚未选择来源"}</output>
+      </div>} />
+  </details>;
+}
 
 interface EvidenceSurface {
   origin: EvidenceOrigin | null;
@@ -110,10 +131,10 @@ function CitationPreview({ page, inline, current, open, onOpenChange, onOpenSurf
 
 interface ReviewControls {
   readable: boolean;
-  requestedMode: SplitReviewPaneMode;
-  mode: SplitReviewPaneMode;
+  requestedMode: LocalMode;
+  mode: LocalMode;
   secondaryPercentage: number;
-  changeMode: (mode: SplitReviewPaneMode) => void;
+  changeMode: (mode: LocalMode) => void;
   resetPercentage: () => void;
   setModeTrigger: (mode: "split" | "secondary", element: HTMLButtonElement | null) => void;
 }
@@ -131,53 +152,19 @@ export function AgentEvidenceReview({ preset, renderControls }: {
   const [surface, setSurface] = useState(initialSurface);
   const [requestedMode, setRequestedMode] = useState(() => modeForPreset(preset));
   const [versionId, setVersionId] = useState<ChecklistVersion>("reviewed");
-  const [sourcesOpen, setSourcesOpen] = useState(true);
+  const [sourcesOpen, setSourcesOpen] = useState(!hasControls);
   const [draft, setDraft] = useState("");
-  const [wide, setWide] = useState(false);
-  const [preferredPercentage, setPreferredPercentage] = useState<number | undefined>(50);
-  const [measuredPercentage, setMeasuredPercentage] = useState(50);
-  const host = useRef<HTMLElement>(null);
+  const [effectiveMode, setEffectiveMode] = useState<SplitReviewMode>(canonicalMode(modeForPreset(preset)));
+  const canRead = useRef(readable);
+  useLayoutEffect(() => { canRead.current = readable; }, [readable]);
   const evidenceTriggers = useRef<Partial<Record<EvidenceOrigin, HTMLButtonElement | null>>>({});
   const surfaceHeading = useRef<HTMLHeadingElement>(null);
   const originalTab = useRef<HTMLButtonElement>(null);
   const revokedStatus = useRef<HTMLParagraphElement>(null);
   const previousPreset = useRef(preset);
   const nextFocus = useRef<FocusDestination | null>(null);
-  const mode = !readable ? "primary" : requestedMode === "split" && !wide ? "secondary" : requestedMode;
-  const surfaceOpen = mode !== "primary";
-
-  useLayoutEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    // Allow true side-by-side split inside desktop Gallery canvases (~920px+) while collapsing on narrow viewports.
-    setWide(element.clientWidth >= 760);
-    const observer = new ResizeObserver(() => {
-      setWide((wasWide) => element.clientWidth >= (wasWide ? 760 : 800));
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [surfaceOpen]);
-
-  useLayoutEffect(() => {
-    if (!hasControls || mode !== "split") return;
-    const primary = host.current?.querySelector<HTMLElement>('[data-slot="split-review-primary"]');
-    const secondary = host.current?.querySelector<HTMLElement>('[data-slot="split-review-secondary"]');
-    if (!primary || !secondary) return;
-    const observer = new ResizeObserver(() => {
-      const available = primary.offsetWidth + secondary.offsetWidth;
-      if (available > 0) setMeasuredPercentage(Math.round(100 * secondary.offsetWidth / available));
-    });
-    observer.observe(primary);
-    observer.observe(secondary);
-    return () => observer.disconnect();
-  }, [hasControls, mode]);
-
-  useLayoutEffect(() => {
-    // Host resizing can change the measured ratio while the 50% preference is still set.
-    // Reapply that preference before paint when a reset has cleared it.
-    if (preferredPercentage === undefined) setPreferredPercentage(50);
-  }, [preferredPercentage]);
-
+  const mode = readable ? compactMode(effectiveMode) : "primary";
+  const surfaceOpen = readable && mode !== "primary";
   useLayoutEffect(() => {
     if (previousPreset.current !== preset) {
       previousPreset.current = preset;
@@ -188,20 +175,20 @@ export function AgentEvidenceReview({ preset, renderControls }: {
       if (!readable) {
         setSurface(initialSurface);
         setVersionId("reviewed");
-        setSourcesOpen(true);
+        setSourcesOpen(!hasControls);
         revokedStatus.current?.focus();
       }
     }
 
     const target = nextFocus.current;
     if (!readable || !target) return;
-    nextFocus.current = null;
     const element = target === "surface" ? surfaceHeading.current
       : target === "original" ? originalTab.current : evidenceTriggers.current[target];
-    element?.focus();
-  }, [mode, preset, readable, surface]);
+    if (element && !element.closest("[inert]")) { nextFocus.current = null; element.focus(); }
+  }, [hasControls, mode, preset, readable, surface]);
 
   function openOriginal(origin: EvidenceOrigin, page: Page) {
+    if (!canRead.current) return;
     setPreview(null);
     nextFocus.current = "surface";
     setRequestedMode("split");
@@ -215,7 +202,7 @@ export function AgentEvidenceReview({ preset, renderControls }: {
     setRequestedMode("primary");
   }
 
-  function changeMode(next: SplitReviewPaneMode) {
+  function changeMode(next: LocalMode) {
     setPreview(null);
     if (next === "primary" && surfaceOpen) {
       closeSurface();
@@ -243,6 +230,12 @@ export function AgentEvidenceReview({ preset, renderControls }: {
 
   function citation(page: Page, origin: "answer" | "sources") {
     const id: CitationOrigin = `${origin}-${page}`;
+    if (hasControls) {
+      const selected = selectionFor(page);
+      return <InlineCitation key={id} label={pageLabel(page)} ref={element => { evidenceTriggers.current[id] = element; }}
+        selection={selected} active={surfaceOpen && surface.page === page}
+        onSelect={() => openOriginal(id, page)} />;
+    }
     return <CitationPreview key={id} page={page} inline={origin === "answer"}
       current={surfaceOpen && surface.page === page} open={preview === id}
       triggerRef={(element) => { evidenceTriggers.current[id] = element; }}
@@ -250,30 +243,27 @@ export function AgentEvidenceReview({ preset, renderControls }: {
       onOpenSurface={() => openOriginal(id, page)} />;
   }
 
-  return <section ref={host} data-stage-specimen="" data-agent-experience={hasControls ? "split-review" : "evidence"}
+  return <section data-stage-specimen="" data-agent-experience={hasControls ? "split-review" : "evidence"}
     data-evidence-mode={mode} className="agent-evidence-specimen" aria-label="材料证据" onKeyDown={onEscape}>
-    {renderControls?.({
-      readable, requestedMode, mode,
-      secondaryPercentage: mode === "split" ? measuredPercentage : Math.round(preferredPercentage ?? 50),
-      changeMode,
-      resetPercentage: () => setPreferredPercentage(
-        mode === "split" && preferredPercentage === 50 && measuredPercentage !== 50 ? undefined : 50,
-      ),
-      setModeTrigger: (mode, element) => { evidenceTriggers.current[mode] = element; },
-    })}
-    <SplitReviewPane mode={mode} secondaryPercentage={preferredPercentage}
-      onSecondaryPercentageChange={setPreferredPercentage}
-      primaryMinSize={300} secondaryMinSize={300}
-      resizeLabel="调整对话与原文宽度" className="h-auto"
+    <SplitReviewPane mode={canonicalMode(readable ? requestedMode : "primary")} defaultRatio={50}
+      onModeChange={value => changeMode(compactMode(value))} onEffectiveModeChange={setEffectiveMode} narrowMode="secondary-only"
+      minPrimarySize={300} minSecondarySize={300} resizeLabel="调整对话与原文宽度" className="h-auto"
+      toolbar={controls => renderControls?.({
+        readable, requestedMode, mode: compactMode(controls.effectiveMode),
+        secondaryPercentage: Math.round(100 - controls.ratio), changeMode: value => controls.setMode(canonicalMode(value)),
+        resetPercentage: controls.resetRatio,
+        setModeTrigger: (key, element) => { evidenceTriggers.current[key] = element; },
+      })}
       primary={<div hidden={mode === "secondary"} className="agent-evidence-conversation">
         <div className="agent-evidence-thread">
-          <AgentMessage variant="conversation" align="end" aria-label="你的提问" className="agent-evidence-user-message">
+          <AgentMessage variant="conversation" align="end" userBubbleTone={hasControls ? "neutral" : undefined} aria-label="你的提问" className="agent-evidence-user-message">
             <p className="agent-evidence-question text-read-body">梳理这份项目材料的重点，列出待确认事项。</p>
           </AgentMessage>
           <div className="agent-evidence-reply">
             <AgentMessage variant="conversation" aria-label="OLE Agent 的回复">
               {readable && <div className="agent-evidence-answer">
-                <ConfidenceBadge level="fact" label="依据材料" className="justify-self-start" />
+                {hasControls ? <span className="text-ui-meta text-muted-foreground">依据材料</span>
+                  : <ConfidenceBadge level="fact" label="依据材料" className="justify-self-start" />}
                 <p>
                   <strong>首期聚焦桌面端核心流程</strong>，先统一通用交互，再接入各业务场景。{" "}{citation(3, "answer")}
                 </p>
@@ -287,7 +277,14 @@ export function AgentEvidenceReview({ preset, renderControls }: {
                 {readable ? "" : "来源访问已撤回"}
               </p>
             </AgentMessage>
-            {readable && <SourcesBar count={1} open={sourcesOpen} onOpenChange={(open) => {
+            {readable && hasControls && <SourcesBar sources={materialSources} open={sourcesOpen} onOpenChange={setSourcesOpen}
+              selected={surfaceOpen ? selectionFor(surface.page) : undefined} onSelect={(selection, trigger) => {
+                const page = pages.find(p => String(p) === selection.anchorId) ?? pages[0];
+                const key = selection.anchorId ? `sources-${page}` as const : "document";
+                evidenceTriggers.current[key] = trigger;
+                openOriginal(key, page);
+              }} />}
+            {readable && !hasControls && <SourcesBar count={1} open={sourcesOpen} onOpenChange={(open) => {
               setSourcesOpen(open);
               if (!open) setPreview((current) => current?.startsWith("sources-") ? null : current);
             }}>
@@ -325,7 +322,7 @@ export function AgentEvidenceReview({ preset, renderControls }: {
         <Tabs value={surface.view} onValueChange={(view) => {
           if (view === "original" || view === "checklist") setSurface({ ...surface, view });
         }}>
-          <TabsList aria-label="工作面视图" size="sm" variant="underline" className="max-w-full flex-wrap justify-start">
+          <TabsList aria-label="工作面视图" size="sm" variant="underline" className={hasControls ? "max-w-full flex-wrap justify-start data-[orientation=horizontal]:border-b-0 [--ole-action-primary-bg:var(--ole-accent-blue-ui)]" : "max-w-full flex-wrap justify-start"}>
             <TabsTab ref={originalTab} value="original">原文</TabsTab>
             <TabsTab value="checklist">{projectChecklistName}</TabsTab>
           </TabsList>
@@ -350,6 +347,7 @@ export function AgentEvidenceReview({ preset, renderControls }: {
           </TabsPanel>
         </Tabs>
       </section>} />
+    {hasControls && readable && preset === "primary" && mode === "primary" && <SingleColumnSourceInspector />}
   </section>;
 }
 

@@ -7,7 +7,7 @@ import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
-import { messagePill, messagePillNeutral } from "./message-chrome.js";
+import { sourcePill, type SourceSelection } from "./primitives/source-selection.js";
 import { actionKey, AgentActionButton } from "./agent-actions.js";
 import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentToolCall } from "./agent-contract.js";
 
@@ -372,6 +372,9 @@ export function Confirmation({ title, children, state, statusLabel, statusAppear
 export interface InlineCitationProps {
   ref?: Ref<HTMLButtonElement>;
   label: ReactNode;
+  active?: boolean;
+  selection?: SourceSelection;
+  onSelect?: (selection: SourceSelection) => void;
   preview?: ReactNode;
   onOpen?: () => void;
   disabled?: boolean;
@@ -380,21 +383,22 @@ export interface InlineCitationProps {
   className?: string;
 }
 
-export function InlineCitation({ ref, label, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
+export function InlineCitation({ ref, label, active, selection, onSelect, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
   const [open, setOpen] = useState(false);
-  const classes = cn(messagePill, messagePillNeutral, "h-auto min-h-6 whitespace-normal wrap-anywhere sm:h-auto", className);
+  const classes = cn(sourcePill, className);
+  const select = selection && onSelect ? () => onSelect(selection) : onOpen;
   if (preview == null || !portalReady || disabled) {
     return <Button ref={ref} data-slot="ai-inline-citation" type="button" variant="outline" size="xs" className={classes}
-      disabled={disabled || !onOpen} onClick={onOpen}>{label}</Button>;
+      aria-current={active || undefined} disabled={disabled || !select} onClick={select}>{label}</Button>;
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" render={<Button type="button" variant="outline" size="xs" className={classes} />}>
+      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" aria-current={active || undefined} render={<Button type="button" variant="outline" size="xs" className={classes} />}>
         {label}
       </PopoverTrigger>
       <PopoverPopup align="start" className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">
         <div className="text-sm">{preview}</div>
-        {onOpen && <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); onOpen(); }}>{openLabel}</Button>}
+        {select && <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); select(); }}>{openLabel}</Button>}
       </PopoverPopup>
     </Popover>
   );

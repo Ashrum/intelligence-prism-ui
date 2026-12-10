@@ -105,9 +105,9 @@ export function catalogSpecimenExample(example: GalleryExample) {
   if (example.id === "split-review-pane") return {
     ...example,
     sample: demo("agent-split-review-specimen"),
-    aiExports: agentEvidenceExample.aiExports,
+    aiExports: [...(agentEvidenceExample.aiExports ?? []), "InlineCitation", "MessageScroller"],
     action: "并排核对对话和固定版本原文，拖动或用方向键调整比例，也可独占工作面或回到原引用。",
-    states: "并排阅读、仅对话、工作面独占、撤权清屏。撤权后保留跟进草稿。",
+    states: "并排阅读、仅对话、工作面独占、撤权清屏。仅对话可独立检视消息内来源选择；撤权后保留跟进草稿。",
     implementation: [...new Set([...(example.implementation ?? []), demo("agent-evidence-specimen"),
       ...(agentEvidenceExample.implementation ?? [])])],
     related: [...(example.related ?? []),

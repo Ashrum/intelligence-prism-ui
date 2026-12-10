@@ -75,4 +75,4 @@ export {
   type ApprovalGateIntent, type ApprovalGateProps, type ApprovalGateState, type BlastRadiusItem,
 } from "./primitives/approval-gate.js";
 
-export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps } from "./primitives/sources-bar.js";
+export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps, type CitationSource, type SourceSelection } from "./primitives/sources-bar.js";
