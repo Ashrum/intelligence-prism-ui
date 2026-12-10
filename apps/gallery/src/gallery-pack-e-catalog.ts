@@ -138,7 +138,7 @@ export const packEComponentExamples = [
     implementation: aiSource, recipes: [trace, coss("collapsible"), aiSourcePin], hosts: [generation], related: [toolDemo],
   },
   {
-    id: "ai-tool", label: "Tool", sample: demo("pack-e-component-demos"), exports: ["Button", ...selectExports], aiExports: ["Tool", "ToolCallCard", "Trace", "AgentMessage", "AiStateChip"],
+    id: "ai-tool", label: "Tool", sample: demo("pack-e-component-demos"), exports: ["Button", "Switch", ...selectExports], aiExports: ["Tool", "ToolCallCard", "ToolChain", "Trace", "AgentMessage", "AiStateChip"],
     action: "核对工具输入与流式输出，读取失败后重试", states: "运行中、已完成、失败与重试、多步工具链",
     options: [controlOptions("Tool", { variant: ["subtle", "card"] })],
     implementation: aiSource, recipes: [tool, coss("badge")], hosts: [entry, generation], related: [toolDemo],

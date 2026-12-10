@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown, Wrench } from "lucide-react";
-import { useId, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
+import { Check, ChevronDown, CircleAlert, RotateCw } from "lucide-react";
+import { useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
@@ -9,6 +9,10 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/colla
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
 import { actionKey, AgentActionButton } from "./agent-actions.js";
 import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentToolCall } from "./agent-contract.js";
+
+import { ToolDisclosure, type ToolPhase } from "./primitives/tool-disclosure.js";
+import { ToolPayload, type ToolPayloadField } from "./primitives/tool-payload.js";
+import { AiMotionMatrix } from "./primitives/ai-motion-matrix.js";
 
 export type AiStateTone = "neutral" | "ai" | "info" | "success" | "warning" | "error";
 
@@ -196,6 +200,11 @@ export interface ToolProps extends Omit<TraceProps, "status"> {
   statusAppearance?: AiStatusAppearance;
   /** Structured status and readable content replace the legacy state. Children can add details. */
   toolCall?: AgentToolCall;
+  /** Readable, host-approved names and units for the corresponding wire payload. */
+  inputFields?: readonly ToolPayloadField[];
+  outputFields?: readonly ToolPayloadField[];
+  onRetry?: () => void;
+  retryLabel?: ReactNode;
 }
 
 const toolStatus: Record<AgentToolCall["status"], { label: string; tone: AiStateTone }> = {
@@ -209,17 +218,9 @@ const toolStatus: Record<AgentToolCall["status"], { label: string; tone: AiState
 
 export function ToolDetailBlock({ label, children, className, ...props }: ComponentProps<"div"> & { label?: ReactNode }) {
   return <div className={cn("grid min-w-0 gap-1", className)} {...props}>
-    {label != null && <span className="text-ui-hint font-medium text-foreground">{label}</span>}
-    <div className="min-w-0 rounded-[10px] bg-muted/60 px-3 py-2 font-mono text-xs whitespace-pre-wrap wrap-anywhere">
-      {children}
-    </div>
+    {label != null && <span className="text-ui-hint font-medium text-muted-foreground">{label}</span>}
+    <div className="min-w-0 rounded-md bg-muted px-3 py-2 text-ui-hint whitespace-pre-wrap wrap-anywhere">{children}</div>
   </div>;
-}
-
-function ToolCallContent({ label, value }: { label: string; value: NonNullable<AgentToolCall["input"]> }) {
-  return <ToolDetailBlock label={`${label}（${value.state === "partial" ? "部分" : "完整"}）`}>
-    <pre className="m-0 whitespace-pre-wrap wrap-anywhere">{value.text}</pre>
-  </ToolDetailBlock>;
 }
 
 export function Tool(props: ToolProps) {
@@ -227,23 +228,39 @@ export function Tool(props: ToolProps) {
 }
 
 export function ToolPresentation({
-  icon = <Wrench />, state, toolCall, children, title, statusAppearance = "badge", statusOverride, ...props
-}: ToolProps & { statusOverride?: ToolProps["state"] }) {
+  state, toolCall, children, statusAppearance = "badge", statusOverride,
+  currentState = toolCall?.status, error, inputFields, outputFields, actions, onRetry, retryLabel = "重试", ...props
+}: ToolProps & { statusOverride?: ToolProps["state"]; currentState?: AgentToolCall["status"] | "error" | "approval-required"; error?: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
   const status = statusOverride ?? (toolCall ? toolStatus[toolCall.status] : state);
-  const details = toolCall && (toolCall.input || toolCall.output || toolCall.detail != null)
-    ? <div className="grid min-w-0 gap-2">
-        {toolCall.input && <ToolCallContent label="输入" value={toolCall.input} />}
-        {toolCall.output && <ToolCallContent label="输出" value={toolCall.output} />}
-        {toolCall.detail != null && <ToolDetailBlock label={toolCall.status === "failed" ? "错误" : undefined}>
-          {toolCall.detail}
-        </ToolDetailBlock>}
+  const phase: ToolPhase = currentState === "output-available" ? "complete"
+    : currentState === "failed" || currentState === "error" ? "failed"
+    : currentState === "input-streaming" || currentState === "running" ? "active" : "other";
+  const marker = phase === "active" ? <AiMotionMatrix state="retrieving" size="sm" shape="rounded" />
+    : phase === "complete" ? <Check aria-hidden="true" className="size-3.5" />
+    : phase === "failed" ? <CircleAlert aria-hidden="true" className="size-3.5" /> : null;
+  const retry = phase === "failed" && onRetry ? <Button type="button" size="xs" variant="outline"
+    onClick={() => {
+      (root.current?.querySelector<HTMLButtonElement>('[data-slot="ai-trace-trigger"]') ?? root.current)?.focus({ preventScroll: true });
+      onRetry();
+    }}><RotateCw aria-hidden="true" className="size-3" />{retryLabel}</Button> : null;
+  const failure = error || (phase === "failed" ? toolCall?.detail : null);
+  const details = toolCall?.input || toolCall?.output || toolCall?.detail || failure || (children != null && typeof children !== "boolean");
+  return <div ref={root} tabIndex={-1} data-slot="ai-tool" className="w-full min-w-0">
+    <ToolDisclosure {...props} phase={phase}
+      status={status && <span className={cn("inline-flex items-center gap-1", plainStatusTones[status.tone ?? "neutral"])}>{marker}
+        <PresentationStatus appearance={statusAppearance} tone={status.tone}>{status.label}</PresentationStatus></span>}
+      actions={actions || retry ? <>{actions}{retry}</> : undefined}>
+      {details ? <div className="grid min-w-0 gap-2">
+        {failure && <div data-slot="ai-tool-failure" className="flex flex-wrap items-center justify-between gap-2 rounded-md border-s-2 border-error-border bg-error-surface px-3 py-2 text-ui-hint text-error-foreground">
+          <div className="min-w-0 flex-1 wrap-anywhere">{failure}</div>{retry}
+        </div>}
+        {toolCall?.input && <ToolPayload label="输入" value={toolCall.input} fields={inputFields} />}
+        {toolCall?.output && <ToolPayload label="输出" value={toolCall.output} fields={outputFields} />}
+        {toolCall?.detail != null && phase !== "failed" && <ToolDetailBlock>{toolCall.detail}</ToolDetailBlock>}
         {children}
-      </div>
-    : children;
-  return <div data-slot="ai-tool" className="w-full min-w-0">
-    <Trace icon={icon} title={<span className="font-medium text-foreground">{title}</span>}
-      status={status && <PresentationStatus appearance={statusAppearance} tone={status.tone}>{status.label}</PresentationStatus>}
-      {...props}>{details}</Trace>
+      </div> : null}
+    </ToolDisclosure>
   </div>;
 }
 

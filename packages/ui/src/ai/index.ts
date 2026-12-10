@@ -64,6 +64,8 @@ export {
 export {
   ExecutionTrace, type ExecutionTraceProps, type ExecutionTraceSectionProps, type ExecutionTraceState,
 } from "./primitives/execution-trace.js";
+export type { ToolPayloadField } from "./primitives/tool-payload.js";
+export { ToolChain, type ToolChainProps } from "./primitives/tool-chain.js";
 export {
   ToolCallCard, type ToolCallCardProps, type ToolCallCardSectionProps, type ToolCallState,
 } from "./primitives/tool-call-card.js";

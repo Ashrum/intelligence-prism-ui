@@ -372,7 +372,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-tool": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AgentMessage", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tool", "ToolCallCard",
+      "AgentMessage", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Switch", "Tool", "ToolCallCard", "ToolChain",
     ],
   },
   "ai-confirmation": {

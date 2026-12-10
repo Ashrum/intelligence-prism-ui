@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  ApprovalGate, ExecutionTrace, ToolCallCard,
+  ApprovalGate, ExecutionTrace, ToolCallCard, ToolChain,
   type AgentToolCall, type ApprovalDecision, type ApprovalGateState, type BlastRadiusItem,
 } from "../dist/ai/index.js";
 import { nextApprovalDecisionStep } from "../dist/ai/primitives/approval-gate.js";
@@ -52,8 +52,8 @@ test("ToolCallCard displays input, output and error slots with retry only for co
   assert.match(html, /data-slot="ai-tool-call-input"[^>]*>.*query/);
   assert.match(html, /data-slot="ai-tool-call-output"[^>]*>.*partial result/);
   assert.match(html, /data-slot="ai-tool-call-error"[^>]*>.*timed out/);
-  assert.match(html, /rounded-\[10px\] bg-muted\/60/);
-  assert.match(html, /<button[^>]*>重试<\/button>/);
+  assert.match(html, /rounded-md bg-muted/);
+  assert.match(html, /<button[^>]*>[^]*?lucide-rotate-cw[^]*?重试<\/button>/);
   for (const [state, label] of [["running", "运行中"], ["output-available", "已完成"], ["unknown", "结果待核对"]] as const) {
     const markup = renderToStaticMarkup(h(ToolCallCard, { ...props, state }));
     assert.match(markup, new RegExp(`aria-live="polite">${label}`));
@@ -72,8 +72,8 @@ test("ToolCallCard renders structured partial and complete tool content", () => 
   };
   const html = renderToStaticMarkup(h(ToolCallCard, { title: "Read", toolCall, defaultOpen: true }));
   assert.match(html, /data-state="running"/);
-  assert.match(html, /输入（完整）.*request/);
-  assert.match(html, /输出（部分）.*stream/);
+  assert.match(html, /输入.*request/);
+  assert.match(html, /输出 · 接收中.*stream/);
 });
 
 const approve: ApprovalDecision = { id: "approve", label: "Approve", intent: "primary" };
@@ -138,4 +138,37 @@ test("ApprovalGate offers only actions allowed by the receipt state and hides al
   const revoked = render("unavailable");
   assert.match(revoked, /权限已撤回.*Receipt summary/);
   assert.doesNotMatch(revoked, /<button|<textarea|ai-approval-actions/);
+});
+
+
+test("tool payloads show approved summaries, expose raw controls, and omit engineering suffixes", () => {
+  const toolCall: AgentToolCall = { identity: { attempt: { run: { conversationId: "c", branchId: "b", runId: "r" }, attemptId: "a" }, toolCallId: "t" },
+    status: "running", input: { state: "complete", text: '{"classId":"DEMO"}' } };
+  const html = renderToStaticMarkup(h(ToolCallCard, { title: "Read", toolCall, inputFields: [{ label: "班级", value: "二班" }] }));
+  assert.match(html, /<dt[^>]*>班级<.*<dd[^>]*>二班</);
+  assert.match(html, /aria-label="输入原始数据" aria-pressed="false"/);
+  assert.match(html, /aria-label="复制输入原始数据"/);
+  assert.doesNotMatch(html, /classId|DEMO|（完整）/);
+  assert.match(html, /data-slot="ai-motion-matrix"/);
+  for (const [state, marker] of [["failed", "circle-alert"], ["output-available", "check"]] as const) {
+    const terminal = renderToStaticMarkup(h(ToolCallCard, { title: "Read", state }, "Details"));
+    assert.doesNotMatch(terminal, /ai-motion-matrix/);
+    assert.match(terminal, new RegExp("lucide-" + marker));
+    assert.match(terminal, new RegExp('aria-expanded="' + (state === "failed") + '"'));
+  }
+});
+
+test("ToolChain never hides unfinished steps and only rolls up a non-empty all-success chain", () => {
+  const first = { id: "read", title: "读取作答", state: "output-available" as const, children: "已读" };
+  const second = { id: "score", title: "归类", state: "running" as const, children: "计算中" };
+  assert.equal(renderToStaticMarkup(h(ToolChain, { steps: [] })), "");
+  for (const state of ["running", "failed", "cancelled", "unknown", "approval-required"] as const) {
+    const html = renderToStaticMarkup(h(ToolChain, { steps: [first, { ...second, state }], open: false }));
+    assert.match(html, /data-slot="ai-tool-chain-timeline"/); assert.doesNotMatch(html, /已完成 2 步/);
+  }
+  const steps = [first, { ...second, state: "output-available" as const }];
+  const html = renderToStaticMarkup(h(ToolChain, { steps }));
+  assert.match(html, /已完成 2 步/); assert.match(html, /读取作答、归类/); assert.match(html, /aria-expanded="false"/);
+  assert.doesNotMatch(html, /data-slot="ai-tool-chain-timeline"/);
+  assert.match(renderToStaticMarkup(h(ToolChain, { steps, open: true })), /data-slot="ai-tool-chain-timeline"/);
 });
