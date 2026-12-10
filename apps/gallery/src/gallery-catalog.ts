@@ -170,9 +170,9 @@ export const componentGroups: GalleryGroup[] = [
       states: "从顶部切换教学、教学资料、学务排考、Agent 或作业清单。组内可比较 14 种卡片结构及其操作。",
       recipes: [...coss("card"), { label: "COSS Card Particles", href: "https://coss.com/ui/particles?tags=card" }],
       implementation: [shared("coss/card"), demo("classwork-records-table")] },
-    { id: "foundations", label: "字体与数字排版", sample: demo("typography-specimen"), exports: ["CodeId", "NumericText", "Input", "ToggleGroup", "ToggleGroupItem", "PrismRulerShell", "PaperStage", "Meter", "MeterTrack", "Switch", "Button"],
+    { id: "foundations", label: "字体与数字排版", sample: demo("typography-specimen"), exports: ["CodeId", "NumericText", "Input", "Tabs", "TabsList", "TabsTab", "TabsPanel", "PrismRulerShell", "PaperStage", "Meter", "MeterTrack", "Switch", "Button"],
       action: "对照 Geist Mono 带斜杠 0 防混淆编码、等宽数字对齐、中英混排字阶与数学公式排版。", states: "防混淆与数字、中英混排与公式、纸面与层级",
-      recipes: [...coss("toggle-group", "input", "meter", "switch"), { label: "Geist 字体", href: "https://github.com/vercel/geist-font" }],
+      recipes: [...coss("tabs", "input", "meter", "switch"), { label: "Geist 字体", href: "https://github.com/vercel/geist-font" }],
       options: [
         controlOptions("PrismRulerShell", { appearance: ["paper"] }),
         controlOptions("MeterTrack", { pattern: ["solid", "hatch"] }, "Meter"),
