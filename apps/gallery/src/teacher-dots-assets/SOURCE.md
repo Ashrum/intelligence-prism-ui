@@ -21,7 +21,7 @@
 3. 在 Chromium 中使官方 `drawCanvas` 依次绘制 `progress = frame / track.frames`。按出血宽度裁回每帧名义矩形，拼接至单行。保留 Alpha、统一 RGB 后导出 PNG。
 4. 用 Pillow 12.3.0 把每像素的 Alpha 原值作为 8 位 PNG 调色板索引。`PLTE` 的 256 个条目全白，`tRNS` 的第 `i` 项为 `i`。压制后解码为 RGBA，逐帧校验所有 Alpha 字节一致。
 
-此次一次性采样脚本在工作区 `work/gal02-batches/teacher-dots-source`。在该目录执行 `node render-sheets.mjs <chromium-headless-shell 可执行文件路径>`，再执行 `python compress-sheets.py`。渲染脚本使用当前画廊已安装的 Rolldown 1.2.1 和本机已有的 Playwright Core 1.61.1，空白页生成三幅图后退出。
+此次一次性采样脚本在工作区 `work/gal02-batches/teacher-dots-source`，不随仓库分发，干净检出不能直接运行该脚本重采。历史复现是在该目录执行 `node render-sheets.mjs <chromium-headless-shell 可执行文件路径>`，再执行 `python compress-sheets.py`。渲染脚本使用当前画廊已安装的 Rolldown 1.2.1 和本机已有的 Playwright Core 1.61.1，空白页生成三幅图后退出。
 
 ## 来源校验
 
