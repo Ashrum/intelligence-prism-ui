@@ -69,7 +69,7 @@ function pushText(parts: ComposerPart[], text: string): void {
   else parts.push({ type: "text", text });
 }
 
-function readToken(node: HTMLElement, type: ComposerTokenPart["type"]): ComposerTokenPart {
+export function readToken(node: HTMLElement, type: ComposerTokenPart["type"]): ComposerTokenPart {
   const { id = "", label = "", trigger = "@", kind, data, text } = node.dataset;
   return { type, id, label, trigger, kind: kind || undefined, data, text };
 }

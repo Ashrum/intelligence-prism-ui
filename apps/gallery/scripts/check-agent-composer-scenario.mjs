@@ -325,8 +325,17 @@ async function verifyUsageAndEditor(page, stage, input, method) {
       const explanation = cost.locator('[data-slot="agent-composer-billing"]');
       assert.equal(await explanation.isVisible(), false);
       await activate(billing, method);
-      await visible(explanation.getByText(/Qwen3\.8-Flash 北京区参考价/u, { exact: false }).first());
-      await visible(explanation.getByText(/费用 = .* ÷ 1,000,000/u));
+      assert.deepEqual(await explanation.locator("p").allTextContents(), [
+        "计价基准：Qwen3.8-Flash (北京区)",
+        "单价 / 百万 Token：输入 ¥0.8 · 输出 ¥2.7 · 缓存命中 ¥0.1",
+        "演示环境按文本及附件名估算，仅供参考",
+      ]);
+      assert.equal(await usage.getByText("已用部分构成", { exact: true }).count(), 0);
+      const capacityMarker = await context.locator('[data-slot="meter-track"]').evaluate((node) => {
+        const width = node.querySelector('[data-slot="meter-indicator"]').getBoundingClientRect().width;
+        return { width, track: node.getBoundingClientRect().width };
+      });
+      assert.ok(capacityMarker.width >= 3 && capacityMarker.width <= 4 && capacityMarker.width < capacityMarker.track);
       await activate(billing, method);
       await explanation.waitFor({ state: "hidden" });
 
@@ -370,7 +379,10 @@ async function verifyUsageAndEditor(page, stage, input, method) {
   await activate(collapse, method);
   const edited = await readUsage();
   const { trigger: usageTrigger, panel: usagePanel } = await openComposerPanel(page, stage, usageTitle, method);
-  await visible(usagePanel.locator('[data-slot="agent-composer-context-segment"][data-segment="draft"]'));
+  await activate(button(usagePanel, "用量明细"), method);
+  const draftUsage = usagePanel.locator('[data-slot="agent-composer-usage-details"] dl > div').filter({ has: label(page, "草稿") });
+  await visible(draftUsage);
+  assert.ok(Number((await draftUsage.locator("dd").innerText()).replaceAll(",", "").replace(" Tokens", "")) > 0);
   await closeComposerPanel(page, usageTrigger, usagePanel, method);
   assert.ok(edited.contextValue > empty.contextValue, "Typing did not update context accounting");
   await input.fill("");
@@ -918,6 +930,7 @@ async function verifyTeachingSurface(page, stage, input, method) {
     assert.equal(focus.outlineWidth, focus.focusWidth);
     assert.equal(focus.outlineOffset, focus.focusOffset);
     assert.equal(focus.outlineColor, focus.focusColor);
+    assert.equal(focus.border, resting.controlBorder, "The focus outline must not stack over a second blue border");
   }
   return { subtleBorder: true, elevatedFocus: true, noEditorLeadingBorder: true, keyboardRing: method === "keyboard" };
 }
@@ -970,7 +983,155 @@ async function verifyTeachingPrimaryAction(page, stage, method) {
   }
 }
 
+export async function verifyTeachingDockRecovery(page, base, hasTouch) {
+  const url = new URL("/preview/" + teachingScenarioId + "?state=dock", base);
+  const theme = await page.evaluate(() => document.querySelector("[data-ole-context]")?.getAttribute("data-ole-context") ?? "light");
+  url.searchParams.set("canvas-theme", theme);
+  const stage = page.getByRole("region", { name: "公共输入坞", exact: true });
+  const form = stage.locator('form[data-composer-appearance="dock"]');
+  const input = stage.getByRole("textbox", { name: "消息", exact: true });
+  const send = button(stage, "发送");
+  const stale = stage.locator('[data-slot="composer-token"]').filter({ hasText: "引用不可用" });
+  const method = hasTouch ? "touch" : "pointer";
+  const enabled = () => visible(send.and(page.locator(":enabled")));
+
+  async function reset() {
+    assert.ok((await page.goto(url.href))?.ok());
+    await visible(input);
+    assert.equal(await input.getAttribute("contenteditable"), "true");
+    assert.equal(await input.getAttribute("aria-readonly"), null);
+  }
+
+  async function makeStale() {
+    await activate(button(stage, "模拟引用失效"), method);
+    await visible(stale);
+    await visible(send.and(page.locator(":disabled")));
+    await visible(label(stage, "评分依据的固定版本无法读取，请恢复引用或移除后重新选择。"));
+  }
+
+  async function writeAndMoveCaret() {
+    // Input and key commands go through the browser, not a direct value replacement that would erase tokens.
+    await input.evaluate((node) => {
+      node.focus();
+      const selection = node.ownerDocument.getSelection();
+      selection.selectAllChildren(node);
+      selection.collapseToEnd();
+    });
+    await page.keyboard.insertText("修订A");
+    await page.keyboard.press("Enter");
+    await page.keyboard.insertText("稿BC");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Backspace");
+    assert.match(await input.innerText(), /整理本次讲评范围[\s\S]*修订A\n稿C$/u);
+  }
+
+  // Stale tokens block sending, but ordinary editing and native atomic Backspace still work.
+  await reset();
+  await makeStale();
+  await writeAndMoveCaret();
+  await visible(send.and(page.locator(":disabled")));
+  await stale.evaluate((label) => {
+    const host = label.closest("[data-composer-token]");
+    const range = host.ownerDocument.createRange();
+    range.setStartAfter(host);
+    range.collapse(true);
+    const selection = host.ownerDocument.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.keyboard.press("Backspace");
+  await stale.waitFor({ state: "detached" });
+  await enabled();
+  assert.equal(await input.innerText(), "整理本次讲评范围修订A\n稿C");
+
+  // Both recovery controls preserve draft text, return focus to editing and never submit implicitly.
+  for (const name of ["移除此失效引用", "移除无效引用"]) {
+    await reset();
+    await makeStale();
+    await writeAndMoveCaret();
+    const remove = button(stage, name);
+    await activate(remove, name === "移除此失效引用" && !hasTouch ? "keyboard" : method);
+    await stale.waitFor({ state: "detached" });
+    await enabled();
+    await visible(input.and(page.locator(":focus")));
+    assert.equal(await input.innerText(), "整理本次讲评范围修订A\n稿C");
+    assert.equal(await stage.getByText(/已接收第/u).count(), 0);
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.insertText("续");
+    assert.match(await input.innerText(), /稿续C$/u);
+  }
+
+  // Host restoration is still supported; only a valid explicit submission reaches the host.
+  await reset();
+  await makeStale();
+  await activate(button(stage, "恢复引用"), method);
+  await enabled();
+  await visible(stage.locator('[data-slot="composer-token"]').filter({ hasText: "评分依据" }));
+
+  await reset();
+  await activate(button(stage, "模拟教师提交守卫"), method);
+  await activate(send, method);
+  await visible(label(stage, "提交受阻，请核对评分依据"));
+  await writeAndMoveCaret();
+  await activate(send, method);
+  await visible(label(stage, "提交受阻，请核对评分依据"));
+  assert.equal(await stage.getByText(/已接收第/u).count(), 0);
+  assert.equal(await input.innerText(), "整理本次讲评范围修订A\n稿C");
+
+  const focusStyle = () => form.evaluate(async (node) => {
+    await Promise.allSettled(node.getAnimations().map((animation) => animation.finished));
+    const styles = getComputedStyle(node);
+    const input = node.querySelector('[data-slot="composer-input"]');
+    const viewport = node.querySelector('[data-slot="scroll-area-viewport"]');
+    const sample = document.createElement("span");
+    node.append(sample);
+    sample.style.color = "var(--ole-border-control)";
+    const control = getComputedStyle(sample).color;
+    sample.style.color = "var(--ole-focus-ring)";
+    const ring = getComputedStyle(sample).color;
+    sample.remove();
+    return { border: styles.borderTopColor, control, ring, outline: styles.outlineStyle,
+      outlineColor: styles.outlineColor, outlineWidth: styles.outlineWidth, outlineOffset: styles.outlineOffset,
+      editorOutline: getComputedStyle(input).outlineStyle, viewportShadow: getComputedStyle(viewport).boxShadow };
+  });
+  const focusByState = {};
+  for (const state of ["normal", "guarded", "invalid"]) {
+    await reset();
+    if (state === "invalid") await makeStale();
+    if (state === "guarded") {
+      await activate(button(stage, "模拟教师提交守卫"), method);
+      await activate(send, method);
+      await visible(label(stage, "提交受阻，请核对评分依据"));
+    }
+
+    // Hit the draft text deliberately, rather than whatever control lies at the editor's center on narrow screens.
+    await input[hasTouch ? "tap" : "click"]({ position: { x: 8, y: 12 } });
+    const pointer = await focusStyle();
+    assert.equal(pointer.outline, "none");
+    assert.equal(pointer.border, pointer.control);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await visible(input.and(page.locator(":focus")));
+    const keyboard = await focusStyle();
+    assert.equal(keyboard.outline, "solid");
+    assert.equal(keyboard.outlineColor, keyboard.ring);
+    assert.equal(keyboard.outlineWidth, "2px");
+    assert.equal(keyboard.outlineOffset, "2px");
+    assert.equal(keyboard.border, keyboard.control);
+    assert.equal(keyboard.editorOutline, "none");
+    assert.equal(keyboard.viewportShadow, "none");
+    focusByState[state] = { keyboard, pointer };
+  }
+  const noteGap = await form.evaluate((node) => node.querySelector('[data-slot="composer-actions"]').getBoundingClientRect().top -
+    node.querySelector('[data-slot="composer-reference-warning"]').getBoundingClientRect().bottom);
+  assert.ok(noteGap >= 0 && noteGap <= 4, "Warning/submit gap must be compact: " + noteGap);
+  return { typing: true, newline: true, caret: true, backspace: true, inlineRemoval: true, noticeRemoval: true,
+    restored: true, guard: true, focusByState, noteGap };
+}
+
 export async function verifyTeachingStandalone(page, base, hasTouch) {
+  const dockRecovery = await verifyTeachingDockRecovery(page, base, hasTouch);
   const url = new URL("/preview/" + teachingScenarioId, base).href;
   const response = await page.goto(url, { waitUntil: "domcontentloaded" });
   assert.ok(response?.ok(), "Standalone preview returned an error");
@@ -1011,5 +1172,5 @@ export async function verifyTeachingStandalone(page, base, hasTouch) {
 
   await page.goto(returnedTo, { waitUntil: "domcontentloaded" });
   await visible(page.locator('[data-specimen-id="' + teachingScenarioId + '"] [data-stage-state="draft"]'));
-  return { route: url, returnedTo, sentRoute, modelAndUsagePanelsOnBothRoutes: true, settingsReturnedFocus: true };
+  return { dockRecovery, route: url, returnedTo, sentRoute, modelAndUsagePanelsOnBothRoutes: true, settingsReturnedFocus: true };
 }

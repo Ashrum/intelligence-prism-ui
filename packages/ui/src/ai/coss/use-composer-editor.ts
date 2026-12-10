@@ -43,6 +43,7 @@ import {
   pastedTextToken,
   readSelectionValue,
   readSelection,
+  readToken,
   readValue,
   restoreSelection,
   writeValue,
@@ -89,6 +90,7 @@ type ComposerEditorController = {
   submit: () => void;
   insertTrigger: (character: string) => void;
   reset: (value?: ComposerValue) => void;
+  removeTokens: (match: (token: ComposerTokenPart, host: HTMLSpanElement) => boolean) => void;
   status: "ready" | "loading" | "error";
   tokenHosts: readonly HTMLSpanElement[];
   activeTrigger: string | undefined;
@@ -405,6 +407,7 @@ export function useComposerEditor({
     const input = inputRef.current;
     if (!input || composing.current || disabled || readOnly) return;
     const next = readValue(input);
+    lastSelection.current = readSelection(input);
     if (!(input instanceof HTMLTextAreaElement)) {
       const previous = history.current;
       if (!equalValue(previous.current.value, next)) {
@@ -426,7 +429,7 @@ export function useComposerEditor({
           });
         if (previous.past.length > 100) previous.past.shift();
         previous.future = [];
-        previous.current = { value: next, selection: readSelection(input) };
+        previous.current = { value: next, selection: lastSelection.current };
         previous.inputType = before.type;
         previous.timestamp = now;
       }
@@ -438,6 +441,27 @@ export function useComposerEditor({
     dismissedQuery.current = null;
     updateQuery();
   };
+
+  function removeTokens(match: (token: ComposerTokenPart, host: HTMLSpanElement) => boolean) {
+    const input = inputRef.current;
+    if (!input || input instanceof HTMLTextAreaElement || disabled || readOnly || composing.current) return;
+    const tokens = Array.from(input.querySelectorAll<HTMLSpanElement>("[data-composer-token]")).filter((host) => {
+      const type = host.dataset.composerToken;
+      return (type === "mention" || type === "action") && match(readToken(host, type), host);
+    });
+    if (!tokens.length) return;
+
+    const selection = input.ownerDocument.activeElement === input
+      ? readSelection(input) ?? lastSelection.current
+      : lastSelection.current;
+    input.focus({ preventScroll: true });
+    if (selection) restoreSelection(input, selection);
+    else input.ownerDocument.getSelection()?.collapse(input, input.childNodes.length);
+    pendingInput.current = { type: "deleteComposerToken", selection: readSelection(input) };
+    // The live range follows removed nodes. Publish through the editor so undo and controlled drafts behave like Backspace.
+    for (const host of tokens) host.remove();
+    publish();
+  }
 
   function removeQueryText(query: ActiveQuery) {
     const range = query.node.ownerDocument.createRange();
@@ -589,6 +613,7 @@ export function useComposerEditor({
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (
       event.defaultPrevented ||
+      (event.target instanceof Element && event.target.closest("[data-composer-token]") !== null) ||
       composing.current ||
       event.nativeEvent.isComposing ||
       event.nativeEvent.keyCode === 229
@@ -609,6 +634,7 @@ export function useComposerEditor({
     }
     if (
       event.key === "Enter" &&
+      canSubmit &&
       !event.shiftKey &&
       (submitOnEnter === "always" ||
         (submitOnEnter === "mod-enter" && (event.metaKey || event.ctrlKey)) ||
@@ -635,6 +661,7 @@ export function useComposerEditor({
     tokenHosts,
     submit,
     insertTrigger,
+    removeTokens,
     rootRef,
     reset: (next = []) => {
       lastSelection.current = null;

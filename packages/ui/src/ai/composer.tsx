@@ -186,7 +186,7 @@ export function ComposerSurface({
   const pending = useRef(new Set<string>());
   const [submitting, setSubmitting] = useState<ReadonlySet<string>>(new Set());
   const [failedRevisions, setFailedRevisions] = useState<ReadonlyMap<string, number>>(() => new Map());
-  const [guardNotice, setGuardNotice] = useState<{ key: string; text: string }>();
+  const [guardNotice, setGuardNotice] = useState<{ key: string; address: string; text: string }>();
   const [pasteView, setPasteView] = useState<PasteView>();
   const [overflowingAddress, setOverflowingAddress] = useState<string>();
   const [expandedEditor, setExpandedEditor] = useState<{ address: string; compactHeight: number }>();
@@ -321,7 +321,7 @@ export function ComposerSurface({
       if (!options && !hasAvailableComposerReferences(intent.parts, resolveReference)) return;
       const approval = guardSubmission?.(intent);
       if (approval && !approval.allowed) {
-        setGuardNotice({ key: revisionKey, text: approval.notice ?? copy.submitFailed });
+        setGuardNotice({ key: revisionKey, address: addressKey, text: approval.notice ?? copy.submitFailed });
         return;
       }
       setGuardNotice(undefined);
@@ -536,7 +536,7 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[color:var(--ole-accent-blue-ui)]/50 focus-within:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
+        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out not-data-[dragging-files]:has-[[data-slot=composer-input]:hover]:border-[color:var(--ole-border-control)] not-data-[dragging-files]:has-[[data-slot=composer-input]:focus]:border-[color:var(--ole-border-control)] has-[[data-slot=composer-input]:focus]:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
         dock && "max-h-[min(24rem,55dvh)] px-(--ole-spacing-12) pt-(--ole-spacing-12) pb-(--ole-spacing-12) [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] [&>[data-slot=composer-scroll-area]]:[--composer-scroll-padding:var(--ole-spacing-0)] duration-150",
         !dock && expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
@@ -570,7 +570,9 @@ export function ComposerSurface({
       disabled={disabled}
       readOnly={readOnly}
       submitDisabled={Boolean(blocked || missingReference || hasUnreadyAttachments)}
-      submitOnEnter={submitOnEnter}
+      // After a guard denial, leave plain Enter to editing in this draft; explicit submit still rechecks the guard.
+      submitOnEnter={guardNotice?.address === addressKey && (submitOnEnter === "always" || submitOnEnter === "desktop")
+        ? "never" : submitOnEnter}
       pasteAsFileThreshold={pasteAsFileThreshold}
       onEscape={onEscape}
       allowEmpty={draft.attachments.length > 0}
@@ -621,6 +623,7 @@ export function ComposerSurface({
         id={expandableEditor ? editorId : undefined}
         className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-(--ole-spacing-24) py-(--ole-spacing-2) leading-5 md:min-h-(--ole-spacing-24)")}
         onPointerDown={tileAttachments ? markEditorPointerFocus : undefined}
+        onMouseDown={tileAttachments ? markEditorPointerFocus : undefined}
         onPointerUp={tileAttachments ? clearUnfocusedEditorPointer : undefined}
         onPointerCancel={tileAttachments ? clearUnfocusedEditorPointer : undefined}
         onClick={tileAttachments ? (event) => {
@@ -643,13 +646,20 @@ export function ComposerSurface({
           const key = tokenReferenceKey(token);
           if (!key) return <ComposerToken variant="chip" token={token} />;
           const reference = resolveFixedReference(key, resolveReference);
-          const chipToken = { ...token, label: reference?.label ?? copy.unavailableReference };
+          if (!reference) {
+            return <ComposerToken variant="chip" token={{ ...token, label: copy.unavailableReference }}
+              className="inline-flex max-w-full data-[variant=chip]:bg-warning data-[variant=chip]:pe-0 data-[variant=chip]:py-0 data-[variant=chip]:text-warning-foreground">
+              <span className="inline-flex max-w-full items-center gap-1 text-ui-hint">
+                <CircleAlert aria-hidden="true" className="size-3 shrink-0" />
+                <span className="min-w-0 wrap-anywhere">{copy.unavailableReference}</span>
+                {canChange && <RemoveInvalidReference resolve={resolveReference} inline />}
+              </span>
+            </ComposerToken>;
+          }
+          const chipToken = { ...token, label: reference.label };
           const suffix = " · " + key.version;
-          const hasVersion = reference && chipToken.label.length > suffix.length && chipToken.label.endsWith(suffix);
-          return <ComposerToken variant="chip" token={chipToken}
-            className={cn("text-ui-hint tabular-nums", !reference &&
-              "data-[variant=chip]:bg-warning data-[variant=chip]:text-warning-foreground [&_[data-slot=composer-token-icon]]:text-inherit [&_[data-slot=composer-token-icon]>svg]:size-3")}
-            icon={!reference ? <CircleAlert /> : undefined}>
+          const hasVersion = chipToken.label.length > suffix.length && chipToken.label.endsWith(suffix);
+          return <ComposerToken variant="chip" token={chipToken} className="text-ui-hint tabular-nums">
             {hasVersion ? <>{chipToken.label.slice(0, -suffix.length)}<span data-slot="composer-reference-version"
               className="text-muted-foreground">{suffix}</span></> : undefined}
           </ComposerToken>;
@@ -710,9 +720,12 @@ export function ComposerSurface({
             onReplaceAttachment(id, accepted[0]);
           }
         }} />}
-      {missingReference && <div className={warningNoticeStyle}>
-        <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
-        <p id={statusId} role={validationNoticeRole} className="min-w-0 wrap-anywhere">{copy.unavailableReferenceHint || copy.unavailableReference}</p>
+      {missingReference && <div data-slot="composer-reference-warning" className={cn(warningNoticeStyle, "flex-wrap items-center justify-between")}>
+        <div className="flex min-w-0 flex-[1_1_12rem] items-start gap-(--ole-spacing-4)">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
+          <p id={statusId} role={validationNoticeRole} className="min-w-0 wrap-anywhere">{copy.unavailableReferenceHint || copy.unavailableReference}</p>
+        </div>
+        {canChange && <RemoveInvalidReference resolve={resolveReference} />}
       </div>}
       {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
       {guardNotice?.key === revisionKey && (dock ? <div className={warningNoticeStyle}>
@@ -722,6 +735,7 @@ export function ComposerSurface({
       {!tileAttachments && retainAttachmentsNote}
       {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)", dock && "shrink-0",
+        missingReference && "-mt-(--ole-spacing-4)",
         tileAttachments && "justify-start",
         (generationControls != null || renderTools != null || hasTrailingActions
           || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
@@ -750,6 +764,27 @@ export function ComposerSurface({
     </CossComposer>
   </>;
   return dock || contextItems != null ? <div className="min-w-0 @container/composer-context">{surface}</div> : surface;
+}
+
+function RemoveInvalidReference({ resolve, inline = false }: { resolve: ComposerReferenceResolver; inline?: boolean }) {
+  const editor = useComposerEditorContext();
+  return <Button type="button" variant="ghost" focusMode="inset" size={inline ? "icon-xs" : "xs"}
+    aria-label={inline ? "移除此失效引用" : undefined}
+    className={cn("min-h-(--ole-spacing-24) min-w-(--ole-spacing-24) text-warning-foreground hover:bg-warning hover:text-warning-foreground",
+      !inline && "ms-auto text-ui-hint font-medium underline underline-offset-2")}
+    disabled={editor?.isComposing}
+    onMouseDown={(event) => event.preventDefault()}
+    onClick={(event) => {
+      const host = inline ? event.currentTarget.closest("[data-composer-token]") : null;
+      if (inline && !host) return;
+      editor?.removeTokens((token, node) => {
+        if (host && host !== node) return false;
+        const key = tokenReferenceKey(token);
+        return key !== null && resolveFixedReference(key, resolve) === null;
+      });
+    }}>
+    {inline ? <X aria-hidden="true" className="size-3" /> : "移除无效引用"}
+  </Button>;
 }
 
 function ComposerContext({ items, label, overflowLabel }: {
@@ -850,7 +885,7 @@ function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, foc
 
 function markEditorPointerFocus({ currentTarget, target }: MouseEvent<HTMLDivElement>) {
   if (!(target instanceof Element) || !currentTarget.contains(target)) return;
-  const control = target.closest('button, a, input, select, textarea, [contenteditable="false"]');
+  const control = target.closest("button, a, input, select, textarea");
   if (control && control !== currentTarget && currentTarget.contains(control)) return;
   // Editable fields can match :focus-visible on pointer focus in native browsers.
   currentTarget.setAttribute("data-pointer-focus", "");
