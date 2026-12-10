@@ -1,8 +1,8 @@
 import {
-  Badge, Button, Card, CardHeader, CardPanel, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Badge, Button, Card, CardFooter, CardHeader, CardPanel, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
   Skeleton, ToggleGroup, ToggleGroupItem,
 } from "@ole/ui";
-import { AgentMessage, AiMotionMatrix, StageArtifactShell } from "@ole/ui/ai";
+import { AgentMessage, AiMotionMatrix } from "@ole/ui/ai";
 import { ClipboardCheck, FileText } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import coordinateImage from "./fixtures/coordinate-example.png";
@@ -138,24 +138,23 @@ function ConversationPreview({ loading }: { loading: boolean }) {
 }
 
 function ArtifactPreview({ loading }: { loading: boolean }) {
-  return <StageArtifactShell ariaLabel="备课清单" status={loading ? "unsynced" : "synced"}
-    statusLabel={loading ? "读取中" : "已同步"}
-    header={<StageArtifactShell.Header icon={loading ? <Skeleton className="size-4" /> : <ClipboardCheck className="size-4" />}>
+  return <Card aria-label="备课清单">
+    <CardHeader>
+      {loading ? <Skeleton className="size-4" /> : <ClipboardCheck aria-hidden="true" className="size-4" />}
       <PreviewText loading={loading} className="text-sm font-semibold leading-snug"><h3>一次函数备课清单</h3></PreviewText>
       <PreviewText loading={loading} className="w-fit text-xs text-muted-foreground">共 2 项</PreviewText>
-    </StageArtifactShell.Header>}
-    footer={<StageArtifactShell.Footer>
-      <PreviewText loading={loading} className="text-ui-meta text-muted-foreground">讲评课 · 版本 1</PreviewText>
-    </StageArtifactShell.Footer>}>
-    <StageArtifactShell.Body>
+      <Badge size="sm" variant="secondary">{loading ? "读取中" : "已同步"}</Badge>
+    </CardHeader>
+    <CardPanel>
       <ol className="grid list-decimal gap-2.5 ps-5 text-ui-body">
         {["回顾斜率与截距", "比较两条直线的变化趋势"].map((item) =>
           <li key={item} className={`rounded-xl bg-muted/35 px-3 py-2 ${loading ? "marker:text-transparent" : ""}`}>
             <PreviewText loading={loading} className="w-fit">{item}</PreviewText>
           </li>)}
       </ol>
-    </StageArtifactShell.Body>
-  </StageArtifactShell>;
+    </CardPanel>
+    <CardFooter><PreviewText loading={loading} className="text-ui-meta text-muted-foreground">讲评课 · 版本 1</PreviewText></CardFooter>
+  </Card>;
 }
 
 const questionOptions = ["−3", "−2", "2", "3"];

@@ -5,74 +5,22 @@ import {
   Select, SelectItem, SelectPopup, SelectTrigger, SelectValue,
   Toggle,
 } from "@ole/ui";
-import { BookOpen, CircleAlert, ClipboardCheck } from "lucide-react";
-import { lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
+import { lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { DemoSection } from "./demo-section";
 import { GallerySelect } from "./gallery-select";
 import { SandboxControls } from "./gallery-sandbox";
 import { specimenHref } from "./gallery-routes";
 import { GradingRecordsTabs, ReviewPeriodTabs } from "./tabs-specimen";
-import { GradingReminderDot } from "./teacher-topbar-demo";
 
 const ToolbarSpecimen = lazy(() => import("./toolbar-specimen"));
-
-type WorkbenchDestination = "question-bank" | "papers" | "review";
-
-export function workbenchNavigationDestination(value: string | null): WorkbenchDestination {
-  return value === "question-bank" || value === "review" ? value : "papers";
-}
-
-function navigationHref(destination: WorkbenchDestination) {
-  return specimenHref("navigation", `?state=workbench&nav-section=${destination}`);
-}
-
-export function WorkbenchNavigationLinks({ current, linkProps = (destination) => ({ href: navigationHref(destination) }) }: {
-  current: WorkbenchDestination;
-  linkProps?: (destination: WorkbenchDestination) => Pick<ComponentProps<"a">, "href" | "onClick">;
-}) {
-  const resourcesActive = current !== "review";
-  return (
-    <div className="grid gap-(--ole-inline-gap)">
-      <nav aria-label="一级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
-        <Button size="sm" variant={resourcesActive ? "secondary" : "ghost"}
-          aria-current={resourcesActive ? "location" : undefined}
-          render={<a {...linkProps("papers")} />}>
-          <BookOpen aria-hidden="true" fill={resourcesActive ? "currentColor" : "none"} data-teacher-area-icon="resources" />
-          教学资源
-        </Button>
-        <Button size="sm" variant={resourcesActive ? "ghost" : "secondary"}
-          aria-current={resourcesActive ? undefined : "location"}
-          render={<a {...linkProps("review")} />}>
-          <ClipboardCheck aria-hidden="true" fill={resourcesActive ? "none" : "currentColor"} data-teacher-area-icon="grading" />
-          智能批阅
-          <GradingReminderDot />
-        </Button>
-      </nav>
-      <nav aria-label="二级导航示例" className="flex flex-wrap gap-(--ole-inline-gap)">
-        {resourcesActive ? (
-          <>
-            <Button size="sm" variant={current === "question-bank" ? "secondary" : "ghost"}
-              aria-current={current === "question-bank" ? "page" : undefined}
-              render={<a {...linkProps("question-bank")} />}>题库</Button>
-            <Button size="sm" variant={current === "papers" ? "secondary" : "ghost"}
-              aria-current={current === "papers" ? "page" : undefined}
-              render={<a {...linkProps("papers")} />}>试卷库</Button>
-          </>
-        ) : (
-          <Button size="sm" variant="secondary" aria-current="page"
-            render={<a {...linkProps("review")} />}>待复核</Button>
-        )}
-      </nav>
-    </div>
-  );
-}
 
 export function BreadcrumbDemo() {
   return (
     <DemoSection id="breadcrumbs" title="面包屑 · Breadcrumb" lang="zh">
       <Breadcrumb aria-label="试卷所在位置">
         <BreadcrumbList>
-          <BreadcrumbItem><BreadcrumbLink href={navigationHref("papers")}>教学资源</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href={specimenHref("list", "?state=resources")}>教学资源</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem><BreadcrumbLink href={specimenHref("list", "?state=resources")}>试卷库</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />

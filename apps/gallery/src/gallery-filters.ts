@@ -4,7 +4,7 @@ import { findGalleryExamples } from "./gallery-catalog";
 import { librarySelectionForAnchor } from "./gallery-library-categories";
 import {
   componentDirectorySearchId, entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange, goldenSpecimenId,
-  galleryRouteGroups, galleryScenarios, hasUnknownGalleryView, subscribeToGalleryLocation, type GalleryView,
+  galleryRouteGroups, galleryScenarios, hasUnknownGalleryView, hasWithdrawnSpecimen, subscribeToGalleryLocation, type GalleryView,
 } from "./gallery-routes";
 
 export { componentDirectorySearchId } from "./gallery-routes";
@@ -128,7 +128,7 @@ export function useGalleryFilters(view: GalleryView) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, locationHref);
   const url = useMemo(() => {
     const next = new URL(href);
-    if (view === "library" && hasUnknownGalleryView(next)) return linkToGalleryView(next, "library");
+    if (view === "library" && (hasUnknownGalleryView(next) || hasWithdrawnSpecimen(next))) return linkToGalleryView(next, "library");
     return view === "specimen" ? next : withHashPriority(next, view);
   }, [href, view]);
   const { query, scenario } = filterSelection(url);

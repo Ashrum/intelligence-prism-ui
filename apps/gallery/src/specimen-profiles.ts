@@ -19,10 +19,6 @@ const scanComponents = [
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ole-logo": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Field", "FieldLabel", "Slider", "SliderValue", "Switch"] },
-  "ai-stage-artifact-shell": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["StageArtifactShell", "AiStateChip", "Button", "Badge", "Tabs", "TabsList", "TabsTab", "TabsPanel"],
-  },
   "student-scan": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [...scanComponents, "Card", "DrawerFooter", "Empty", "EmptyDescription", "EmptyHeader", "EmptyTitle", "PaperStage", "Toggle", "ToggleGroup", "ToggleGroupItem"],
@@ -88,10 +84,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: ["ContextMenu", "ContextMenuTrigger", "ContextMenuPopup", "ContextMenuGroup", "ContextMenuGroupLabel", "ContextMenuItem",
       "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubPopup", "ContextMenuSeparator", "Badge", "Button", "Kbd"],
   },
-  "tag-mentions": {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Composer", "Avatar", "AvatarImage", "AvatarFallback", "Badge", "Button", "Kbd"],
-  },
   progress: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Progress", "ProgressTrack", "ProgressIndicator", "ProgressLabel", "ProgressValue", "Button", "Card"],
@@ -115,10 +107,6 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   select: {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: ["Select", "SelectTrigger", "SelectValue", "SelectPopup", "SelectItem", "SelectGroup", "SelectGroupLabel", "SelectSeparator", "Field", "FieldLabel", "FieldDescription", "Button"],
-  },
-  navigation: {
-    layout: "reading", stageMode: "auto", inlineDebug: false,
-    components: ["Button", "ScrollArea"],
   },
   "alert-dialog": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
@@ -313,7 +301,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     components: [
       "Skeleton", "Badge", "Button", "Card", "CardHeader", "CardPanel", "ToggleGroup", "ToggleGroupItem", "Popover",
       "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Progress", "ProgressDotTrack", "ProgressLabel",
-      "AgentMessage", "AiMotionMatrix", "StageArtifactShell",
+      "AgentMessage", "AiMotionMatrix",
     ],
   },
   "agent-loading": {

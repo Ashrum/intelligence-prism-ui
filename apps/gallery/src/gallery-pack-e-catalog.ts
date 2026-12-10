@@ -56,7 +56,7 @@ const layout = host("工作台分栏、活动对象和返回", `${workSurface}/u
 const interactive = (id: string) => `?fixture=${id}`;
 const inputDemo = related("教学输入与草稿恢复", "?view=specimen#ai-teaching-input");
 const toolDemo = related("工具操作样例", "?view=specimen#ai-tool");
-const documentDemo = related("材料与工作面", "?view=specimen#ai-stage-artifact-shell");
+const documentDemo = related("并排查看引用原文", "?view=specimen#split-review-pane");
 
 const selectExports = ["Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue"];
 const draftExports = ["Button", "Field", "FieldLabel", "PortalScope", ...selectExports];
@@ -164,6 +164,6 @@ export const packEComponentExamples = [
       controlOptions("Button", { variant: ["outline"], size: ["sm", "xs"] }),
     ],
     implementation: splitSource, recipes: [coss("toggle-group")], hosts: [layout], drivers: [panels],
-    related: [related("可调整分栏", "./#resizable-panels"), related("材料与工作面", "?view=specimen#ai-stage-artifact-shell")],
+    related: [related("可调整分栏", "./#resizable-panels")],
   },
 ].map((item) => ({ ...item, fidelity: simulated, standalone: true })) satisfies PackEExample[];

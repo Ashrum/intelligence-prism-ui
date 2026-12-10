@@ -17,18 +17,10 @@ test("the index and gallery cards share unique numbers and keep the original key
   for (const { canonicalId, galleryNumber } of featuredSpecimens) {
     assert.equal(galleryNumber, galleryNumbers[canonicalId]);
   }
-  assert.deepEqual(shortcutSpecimens.map(({ galleryNumber }) => galleryNumber), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(shortcutSpecimens.map(({ galleryNumber }) => galleryNumber), [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(shortcutSpecimens.map(({ canonicalId }) => canonicalId), [
-    "ai-teaching-input", "date-picker", "exam-stepper", "command", "card", "button", "tabs", "menu", "navigation",
+    "ai-teaching-input", "date-picker", "exam-stepper", "command", "card", "button", "tabs", "menu",
   ]);
-});
-
-test("the artifact work surface owns number 62 and appears in the Agent directory", () => {
-  const id = "ai-stage-artifact-shell";
-  assert.equal(galleryNumbers[id], 62);
-  assert.deepEqual(ids("StageArtifactShell"), [id]);
-  assert.ok(galleryGroups.find(({ label }) => label === "Agent 组件").examples.some((entry) => entry.id === id));
-  assert.ok(specimenProfiles[id].components.includes("StageArtifactShell"));
 });
 
 test("the EvidencePopover pilot shares number 53 with its Pack E compatibility fixture", () => {
@@ -36,17 +28,16 @@ test("the EvidencePopover pilot shares number 53 with its Pack E compatibility f
   const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
   const legacy = packEComponentExamples.find((item) => item.id === id);
   assert.equal(galleryNumbers[id], 53);
-  assert.equal(Object.keys(galleryNumbers).length, 79);
-  assert.match(agentEvidenceExample.extension, /第 62 号样例/);
-  assert.match(agentEvidenceExample.related.find(({ href }) => href === "?view=specimen#ai-stage-artifact-shell").label, /第 62 号样例/);
+  assert.equal(Object.keys(galleryNumbers).length, 76);
+  assert.match(agentEvidenceExample.extension, /撤权隐藏预览、原文与清单，保留后续跟进草稿/);
+  assert.ok(agentEvidenceExample.related.some(({ href }) => href === "./?component=ai-inline-citation"));
   assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
   assert.ok(legacy.aiExports.includes("InlineCitation"));
   assert.ok(!legacy.aiExports.includes("EvidencePopover"));
   assert.deepEqual(ids("EvidencePopover"), []);
   assert.deepEqual(matches("EvidencePopover"), [id]);
   assert.deepEqual(matches("证据引用与回看"), [id]);
-  assert.deepEqual(matches("StageArtifactShell"), ["ai-stage-artifact-shell"]);
-  assert.equal(featuredSpecimens.filter(({ id }) => id === "agent").at(3)?.canonicalId, id);
+  assert.equal(featuredSpecimens.filter(({ id }) => id === "agent").at(1)?.canonicalId, id);
   for (const name of agentEvidenceExample.exports) assert.ok(Object.hasOwn(ui, name), name);
   for (const name of agentEvidenceExample.aiExports) assert.ok(Object.hasOwn(ai, name), name);
 });
@@ -55,7 +46,7 @@ test("Gallery examples name real package exports and checked-in source paths", (
   const examples = galleryGroups.flatMap(({ examples }) => examples);
   const routes = galleryGroups.flatMap(({ examples, fixture }) => examples.map((example) => exampleHref(example, fixture)));
   assert.equal(new Set(routes).size, routes.length);
-  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 63);
+  assert.equal(componentGroups.flatMap(({ examples }) => examples).length, 62);
   for (const example of examples) {
     const api = example.exportModule === "@ole/ui/charts" ? charts : ui;
     for (const name of example.exports) assert.ok(Object.hasOwn(api, name), `${example.id} lists unknown API ${name}`);
@@ -107,6 +98,11 @@ test("retired hashes show a missing page and active hashes still resolve", async
     delete globalThis.__GALLERY_MANIFEST__;
   });
   assert.deepEqual(galleryEntries.map(({ canonicalId }) => canonicalId).sort(), Object.keys(galleryNumbers).sort());
+  for (const id of ["navigation", "tag-mentions", "ai-stage-artifact-shell"]) {
+    for (const href of [`/#${id}`, `/?view=specimen#${id}`, `/?view=components#${id}`, `/preview/${id}`, `/embedded/${id}`, `/?component=${id}`, `/?fixture=${id}`, `/#browse?sample=${id}`]) {
+      assert.deepEqual(readGalleryRoute(new URL(href, "https://gallery.test")), { kind: "gallery", view: "library" }, href);
+    }
+  }
   for (const path of ["/#data-textures", "/?view=components&state=results#data-textures", "/?view=specimen#data-textures", "/preview/data-textures", "/#browse?sample=data-textures", "/?view=library#browse?sample=data-textures"]) {
     assert.deepEqual(readGalleryRoute(new URL(path, "https://gallery.test")), { kind: "missing", id: "data-textures" });
   }

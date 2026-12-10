@@ -8,9 +8,9 @@ const { assets } = JSON.parse(readFileSync(new URL("../docs/legacy-anchors.lock.
 const inventory = createInventory(galleryNumbers, assets);
 const observations = () => inventory.map(({ canonicalId: id, number }) => ({ id, number: String(number) }));
 
-test("M5 uses all 79 registry numbers and retains each active legacy route", () => {
-  assert.deepEqual(inventory.map(({ number }) => number), Array.from({ length: 79 }, (_, index) => index + 1));
-  assert.equal(inventory[61].canonicalId, "ai-stage-artifact-shell");
+test("M5 uses all 76 active registry numbers and retains each active legacy route", () => {
+  assert.deepEqual(inventory.map(({ number }) => number), Array.from({ length: 79 }, (_, index) => index + 1).filter(n => ![9, 22, 62].includes(n)));
+  assert.equal(inventory.find(({ number }) => number === 54).canonicalId, "split-review-pane");
   assert.equal(inventory.filter(({ kind }) => kind !== "home").length, 12);
   assert.equal(inventory.filter(({ legacyUrl }) => legacyUrl !== null).length, 33);
   const byId = new Map(inventory.map((asset) => [asset.canonicalId, asset]));
@@ -34,7 +34,7 @@ test("M5 flags a duplicate, unregistered ID and swapped numbers even at the expe
   observed[2] = { ...observed[2], id: "unregistered" };
   [observed[3].number, observed[4].number] = [observed[4].number, observed[3].number];
   const result = inspectInventory(inventory, observed);
-  assert.equal(result.observed, 79);
+  assert.equal(result.observed, 76);
   assert.equal(result.valid, false);
   assert.deepEqual(result.missing, ["ai-teaching-input", "exam-stepper"]);
   assert.deepEqual(result.duplicates, [{ id: "date-picker", count: 2 }]);

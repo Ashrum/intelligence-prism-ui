@@ -65,13 +65,6 @@ export const featuredSpecimens = ([
   },
   {
     id: "component",
-    canonicalId: "navigation",
-    title: "导航",
-    description: "在教学档案的概览、批阅记录和教学资料之间跳转，比较三种链接尺寸。",
-    api: "@ole/ui · Button",
-  },
-  {
-    id: "component",
     canonicalId: "pagination",
     title: "分页",
     description: "用页码、上下页或记录范围浏览试卷，查看首页和末页的操作状态。",
@@ -153,13 +146,6 @@ export const featuredSpecimens = ([
     title: "面包屑",
     description: "沿试卷路径返回上级，展开折叠的目录，或切换到同级资源。",
     api: "@ole/ui · Breadcrumb",
-  },
-  {
-    id: "agent",
-    canonicalId: "tag-mentions",
-    title: "协作教师提及",
-    description: "在同一条备课留言中连续 @ 多位教师，编辑正文并核对接收人。",
-    api: "@ole/ui/ai · Composer",
   },
   {
     id: "component",
@@ -307,11 +293,6 @@ export const featuredSpecimens = ([
   {
     id: "education", canonicalId: "grading", title: "AI 批阅",
     description: "对照手写作答按评分点复核，核算总分，保存或撤回改判。", api: "@ole/ui · Field + Input",
-  },
-  {
-    id: "agent", canonicalId: "ai-stage-artifact-shell", title: "制品工作面",
-    description: "对照项目核对清单的草稿与已确认版本，导出当前版本的文本。",
-    api: "@ole/ui/ai · StageArtifactShell",
   },
   {
     id: "agent", canonicalId: agentEvidenceSpecimenId, title: agentEvidenceExample.label,

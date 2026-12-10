@@ -14,7 +14,7 @@ test("old stream URL and current review entries use the documentation shell", as
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
-    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=review", "review", 79]]) {
+    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=review", "review", 76]]) {
       await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
       assert.equal(await page.locator("#gallery-main").getAttribute("data-gallery-view"), view);
       assert.equal(await page.locator(".gallery-view-navigation, .gallery-directory-rail").count(), 0);
@@ -78,16 +78,16 @@ test("retired fixture URLs show an explicit missing state", async () => {
 });
 
 
-test("Audit breadcrumb opens the current workbench navigation specimen", async () => {
+test("Audit breadcrumb opens the current resource list specimen", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
     await page.goto(new URL("?view=audit#breadcrumbs", base).href, { waitUntil: "domcontentloaded" });
     const breadcrumb = page.locator("#breadcrumbs");
     await breadcrumb.waitFor();
     await breadcrumb.getByRole("link", { name: "教学资源", exact: true }).click();
-    await page.locator('[data-navigation-specimen="workbench"]').waitFor();
-    assert.equal(new URL(page.url()).hash, "#navigation");
-    assert.equal(new URL(page.url()).searchParams.get("nav-section"), "papers");
+    await page.locator('[data-stage-id="list"]').waitFor();
+    assert.equal(new URL(page.url()).hash, "#list");
+    assert.equal(new URL(page.url()).searchParams.get("state"), "resources");
   } finally { await page.close(); }
 });
 

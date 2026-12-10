@@ -1,9 +1,10 @@
 export function createInventory(registry, manifestAssets) {
   const numbered = Object.entries(registry).sort(([, left], [, right]) => left - right);
-  if (numbered.length !== 79 || numbered.some(([, number], index) => number !== index + 1)) {
-    throw new Error("Gallery registry must number its 79 specimens uniquely from 1 through 79");
+  const expected = Array.from({ length: 79 }, (_, i) => i + 1).filter(n => ![9, 22, 62].includes(n));
+  if (numbered.length !== expected.length || numbered.some(([, n], i) => n !== expected[i])) {
+    throw new Error("Gallery registry must retain its 76 stable specimen numbers uniquely");
   }
-  if (registry["ai-stage-artifact-shell"] !== 62) throw new Error("Gallery number 62 must identify ai-stage-artifact-shell");
+  if (registry["ai-inline-citation"] !== 53 || registry["split-review-pane"] !== 54) throw new Error("Gallery citation and split-pane numbers must stay stable");
 
   const legacyAssets = manifestAssets.filter(({ kind, canonicalId }) => kind !== "group" && Object.hasOwn(registry, canonicalId));
   const legacyById = new Map(legacyAssets.map((asset) => [asset.canonicalId, asset]));

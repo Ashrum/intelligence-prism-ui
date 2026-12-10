@@ -110,7 +110,7 @@ for (const [width, colorScheme, reducedMotion] of [[1440, "light", "no-preferenc
       const scenarios = {
         resources: { slots: "li", showLoading: "演示读取", showReady: "显示结果" },
         conversation: { slots: '[data-slot="ai-message-body"]', showLoading: "加载占位", showReady: "加载完成" },
-        artifact: { slots: '[data-slot="ai-stage-artifact-header"], [data-slot="ai-stage-artifact-body"], [data-slot="ai-stage-artifact-footer"]',
+        artifact: { slots: '[data-slot="card-header"], [data-slot="card-panel"], [data-slot="card-footer"]',
           showLoading: "加载占位", showReady: "加载完成" },
         question: { slots: '[data-slot="card-header"], [data-slot="card-panel"], li', showLoading: "加载占位", showReady: "加载完成" },
       };

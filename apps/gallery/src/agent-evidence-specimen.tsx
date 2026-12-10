@@ -5,8 +5,8 @@ import {
 import { AgentMessage, ConfidenceBadge, EvidencePopover, InlineCitation, MessageScroller, SourcesBar, type CitationSource, type SourceSelection } from "@ole/ui/ai";
 import { ArrowRight, FileText, X } from "@ole/ui/icons";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { projectChecklistName, projectChecklistVersions, projectMaterialName } from "./agent-artifact-data";
-import { ChecklistArtifact } from "./agent-artifact-specimen";
+import { projectChecklistName, projectChecklistVersions, projectMaterialName } from "./evidence-project-data";
+import { EvidenceProjectChecklist } from "./evidence-project-checklist";
 import "./agent-evidence-specimen.css";
 
 const projectMaterial = {
@@ -343,7 +343,7 @@ export function AgentEvidenceReview({ preset, renderControls }: {
             </Tabs>
           </TabsPanel>
           <TabsPanel value="checklist" className="agent-evidence-focus">
-            <ChecklistArtifact versionId={versionId} onVersionChange={setVersionId} allowExport={false} />
+            <EvidenceProjectChecklist versionId={versionId} onVersionChange={setVersionId} />
           </TabsPanel>
         </Tabs>
       </section>} />

@@ -37,7 +37,6 @@ const scenes = {
   "ai-trace": lazy(() => import("./agent-trace-specimen")),
   "ai-tool": lazy(() => import("./agent-tool-specimen")),
   "ai-confirmation": lazy(() => import("./agent-confirmation-specimen")),
-  "ai-stage-artifact-shell": lazy(() => import("./agent-artifact-specimen")),
   [agentEvidenceSpecimenId]: lazy(() => import("./agent-evidence-specimen")),
   "split-review-pane": lazy(() => import("./agent-split-review-specimen")),
   command: lazy(async () => ({ default: (await import("./command-specimen")).CommandSpecimen })),
@@ -47,7 +46,6 @@ const scenes = {
   "ai-question-basket": lazy(() => import("./agent-question-basket-specimen")),
   tabs: lazy(() => import("./tabs-specimen")),
   menu: lazy(() => import("./menu-specimen")),
-  navigation: lazy(() => import("./navigation-specimen")),
   pagination: lazy(() => import("./pagination-specimen")),
   "alert-dialog": lazy(() => import("./alert-dialog-specimen")),
   input: lazy(() => import("./input-specimen")),
@@ -73,7 +71,6 @@ const scenes = {
   avatar: lazy(() => import("./avatar-specimen")),
   accordion: lazy(() => import("./accordion-specimen")),
   breadcrumbs: lazy(() => import("./breadcrumb-specimen")),
-  "tag-mentions": lazy(() => import("./tag-mentions-specimen")),
   progress: lazy(() => import("./progress-specimen")),
   "checkbox-group": lazy(() => import("./checkbox-group-specimen")),
   group: lazy(() => import("./group-specimen")),
@@ -150,7 +147,6 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
   const isScanSpecimen = id === "student-scan" || id === "grading-monitor";
   function navigate(nextOptions: StageOptions, resetSection = false) {
     const next = stageOptionsUrl(url, id, nextOptions);
-    if (resetSection && id === "navigation") next.searchParams.delete("nav-section");
     if (resetSection && id === "ruler") {
       next.searchParams.delete("ruler-task");
       next.searchParams.delete("ruler-nav");

@@ -185,7 +185,7 @@ function versionTab(work, version) {
 }
 
 async function verifyVersion(work, version) {
-  const shell = work.locator('[data-slot="ai-stage-artifact"]');
+  const shell = work.locator('[data-evidence-checklist]');
   await visible(shell);
   const panel = await selectedPanel(shell, versionTab(shell, version));
   await visible(text(panel, "项目材料.pdf · 第 3–4 页"));
@@ -265,7 +265,7 @@ async function verifyRevoked(page, { stage, presetGroup, work, sources, draft, m
   await visible(notice);
   await focused(page, notice);
   await work.waitFor({ state: "detached" });
-  await stage.locator('[data-slot="ai-stage-artifact"]').waitFor({ state: "detached" });
+  await stage.locator('[data-evidence-checklist]').waitFor({ state: "detached" });
   const portal = page.locator('[data-slot="ai-evidence-popover"]');
   await portal.waitFor({ state: "detached" });
   const material = page.locator("[data-evidence-source], [data-evidence-version], [data-evidence-page]");

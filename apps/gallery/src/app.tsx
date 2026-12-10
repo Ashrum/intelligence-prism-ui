@@ -68,7 +68,6 @@ import { CommandSpecimen } from "./command-specimen";
 import ButtonSpecimen from "./button-specimen";
 import MenuSpecimen from "./menu-specimen";
 import AlertDialogSpecimen from "./alert-dialog-specimen";
-import NavigationSpecimen from "./navigation-specimen";
 import InputSpecimen from "./input-specimen";
 import TextareaSpecimen from "./textarea-specimen";
 import RadioGroupSpecimen from "./radio-group-specimen";
@@ -80,7 +79,6 @@ import SelectSpecimen from "./select-specimen";
 import AutocompleteSpecimen from "./autocomplete-specimen";
 import AvatarSpecimen from "./avatar-specimen";
 import AccordionSpecimen from "./accordion-specimen";
-import TagMentionsSpecimen from "./tag-mentions-specimen";
 import ProgressSpecimen from "./progress-specimen";
 import CheckboxGroupSpecimen from "./checkbox-group-specimen";
 import GroupSpecimen from "./group-specimen";
@@ -288,7 +286,6 @@ const ChartBulletSpecimen = lazy(() => import("./chart-bullet-specimen"));
 const ChartTreemapSpecimen = lazy(() => import("./chart-treemap-specimen"));
 const OleLogoSpecimen = lazy(() => import("./ole-logo-specimen"));
 
-const StageArtifactSpecimen = lazy(() => import("./agent-artifact-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "ole-logo": () => <ShowcaseFrame id="ole-logo" title="OLE 品牌标识"><OleLogoSpecimen /></ShowcaseFrame>,
   textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
@@ -307,7 +304,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   autocomplete: () => <ShowcaseFrame id="autocomplete" title="自动补全" resettable><AutocompleteSpecimen state="grouped" /></ShowcaseFrame>,
   avatar: () => <ShowcaseFrame id="avatar" title="头像" resettable><AvatarSpecimen state="members" /></ShowcaseFrame>,
   accordion: () => <ShowcaseFrame id="accordion" title="折叠面板" resettable><AccordionSpecimen state="single" /></ShowcaseFrame>,
-  "tag-mentions": () => <ShowcaseFrame id="tag-mentions" title="协作教师提及" resettable><TagMentionsSpecimen state="compose" /></ShowcaseFrame>,
   progress: () => <ShowcaseFrame id="progress" title="进度条" resettable><ProgressSpecimen state="basic" /></ShowcaseFrame>,
   "checkbox-group": () => <ShowcaseFrame id="checkbox-group" title="复选框组" resettable><CheckboxGroupSpecimen state="basic" /></ShowcaseFrame>,
   group: () => <ShowcaseFrame id="group" title="控件组" resettable><GroupSpecimen state="horizontal" /></ShowcaseFrame>,
@@ -315,7 +311,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   button: () => <ShowcaseFrame id="button" title="按钮" resettable><ButtonSpecimen state="overview" /></ShowcaseFrame>,
   menu: () => <ShowcaseFrame id="menu" title="操作菜单" resettable><MenuSpecimen state="actions" /></ShowcaseFrame>,
   "alert-dialog": () => <ShowcaseFrame id="alert-dialog" title="确认弹窗" resettable><AlertDialogSpecimen state="delete" /></ShowcaseFrame>,
-  navigation: () => <ShowcaseFrame id="navigation" title="导航" resettable><NavigationSpecimen state="regular" /></ShowcaseFrame>,
   card: () => <ShowcaseFrame id="card" title="卡片" resettable><CardSpecimen /></ShowcaseFrame>,
   command: () => <ShowcaseFrame id="command" title="命令面板" resettable><CommandSpecimen /></ShowcaseFrame>,
   foundations: () => <Foundations />,
@@ -341,7 +336,6 @@ const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   "agent-loading": () => <DemoSection id="agent-loading" title="Agent 等待、输出与审批" lang="zh"><AgentLoadingDemo /></DemoSection>,
   "page-states": () => <PageStatesDemo />,
   "classroom-question": () => <ShowcaseFrame id="classroom-question" title="题目卡片" resettable><ClassroomQuestionSpecimen /></ShowcaseFrame>,
-  "ai-stage-artifact-shell": () => <ShowcaseFrame id="ai-stage-artifact-shell" title="制品工作面" resettable><StageArtifactSpecimen /></ShowcaseFrame>,
   "student-scan": () => <ShowcaseFrame id="student-scan" title="学生答卷扫描卡" resettable><TeacherScanSpecimen state="scanning" /></ShowcaseFrame>,
   "grading-monitor": () => <ShowcaseFrame id="grading-monitor" title="批阅任务监控器" resettable><TeacherMonitorSpecimen state="concurrent" /></ShowcaseFrame>,
   "teaching-image": () => <ShowcaseFrame id="teaching-image" title="教学配图生成" resettable><TeacherImageSpecimen /></ShowcaseFrame>,
