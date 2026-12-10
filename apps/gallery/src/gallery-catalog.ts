@@ -689,7 +689,7 @@ const teacherMediaExamples: GalleryExample[] = [
       { label: "批阅进度", href: `${gradingWorkbench}/next/GradingWorkOverview.tsx` }],
     history: [{ label: "Dots Engine · Radar Circle", href: "https://dotsengine.dev/r/radar-circle.json" }],
     related: [{ label: "查看学生答卷扫描卡", href: "?view=specimen&group=education#student-scan" }],
-    recipes: coss("progress", "badge", "popover", "drawer"), extension: "光学点阵对照 ole_task_monitor.html，分别呈现收卷扫光、解析闪点和批阅色波。轨道显示批次占比，读数给出准确份数。95 号复用同一监控器并提供双面原卷核对。" },
+    recipes: coss("progress", "badge", "popover", "drawer"), extension: "收卷、解析与批阅统一按应收总数显示。最多 12 格点阵按份数聚合；可检视每格范围与实际异常数，单份异常也不会淡出。学生答卷扫描卡复用同一监控器，提供双面原卷核对。" },
   { id: "teaching-image", label: "教学配图生成", sample: demo("teacher-image-specimen"), href: "./#teaching-image",
     exports: specimenProfiles["teaching-image"]!.components, aiExports: ["AiTaskStateChip", "AiStateChip"],
     action: "观察折射光路逐步成形，后台精绘时查看原图，放大比较并采用课堂配图。", states: "待生成、光学合成、基础版、后台精绘、双版本、物理校验异常和失败重试。",

@@ -104,3 +104,25 @@ test("handoff can infer paused intake capacity without changing the totals", () 
   assert.equal(hasActiveScanBatchWork(batch), false);
   assert.deepEqual(toggleScanBatchFlow(batch).stages, batch.stages);
 });
+
+test("monitor slices follow each simulated paper through all three stages without double-counting upstream exceptions", async () => {
+  const { withMonitorPaperOrder } = await import("../src/scan-batch-monitor-model.ts");
+  for (const total of [12, 48, 320]) for (const preset of ["concurrent", "scanning", "exception", "complete"]) {
+    let batch = createScanBatchSnapshot(preset, total);
+    for (let tick = 0; tick < 18; tick++) {
+      const { stages: { receipt, parse, grading } } = withMonitorPaperOrder(batch);
+      for (const stage of [receipt, parse, grading]) {
+        assert.equal(stage.paperStates.length, total);
+        for (const key of ["complete", "active", "queued", "issues", "blocked", "waiting"])
+          assert.equal(stage.paperStates.filter(s => s === key).length, stage[key]);
+      }
+      for (let i = 0; i < total; i++) {
+        if (receipt.paperStates[i] === "issues") assert.equal(parse.paperStates[i], "blocked");
+        if (["issues", "blocked"].includes(parse.paperStates[i])) assert.equal(grading.paperStates[i], "blocked");
+      }
+      if (preset === "exception" && total === 320) assert.equal(receipt.issues + parse.issues + grading.issues, 1);
+      if (!hasActiveScanBatchWork(batch)) break;
+      batch = stages.reduce(advanceScanBatch, batch);
+    }
+  }
+});

@@ -9,7 +9,7 @@ import {
   type OpticalBatchTrackProps, type ScanBatchSnapshot, type ScanTaskDeckProps,
 } from "@ole/ui";
 import { observeOleContext } from "../dist/layout/observe-ole-context.js";
-import { proportionSlots } from "../dist/layout/scan-batch-optical-track.js";
+import { proportionSlots, sliceBatch } from "../dist/layout/scan-batch-optical-track.js";
 
 const snapshot: ScanBatchSnapshot = {
   batch: 1, state: "flowing", scanMode: "running",
@@ -40,7 +40,7 @@ test("ScanTaskDeck renders three optical tracks, the percentage axis, and access
     ["0", "25", "50", "75", "100"]);
   assert.deepEqual(Array.from(markup.matchAll(/data-monitor-stage="([^"]+)"/g), match => match[1]), ["receipt", "parse", "grading"]);
   assert.deepEqual(Array.from(
-    markup.matchAll(/class="scan-task-deck-track" data-monitor-flow="([^"]+)"[^>]*aria-hidden="true"><canvas>/g),
+    markup.matchAll(/class="scan-task-deck-track" data-monitor-flow="([^"]+)"[^>]*><canvas aria-hidden="true">/g),
     match => match[1],
   ), ["receipt", "parse", "grading"]);
 
@@ -50,8 +50,8 @@ test("ScanTaskDeck renders three optical tracks, the percentage axis, and access
   assert.match(bars[0]!, /aria-label="答卷扫描进度"/);
   assert.match(bars[0]!, /aria-valuenow="8"/);
   assert.match(bars[0]!, /aria-valuemax="12"/);
-  assert.match(bars[1]!, /aria-valuemax="7"/);
-  assert.match(bars[2]!, /aria-valuemax="4"/);
+  assert.match(bars[1]!, /aria-valuemax="12"/);
+  assert.match(bars[2]!, /aria-valuemax="12"/);
   assert.match(markup.replace(/<[^>]+>/g, ""), /预计约 2 秒/);
 });
 
@@ -117,11 +117,14 @@ test("accessible progress reports a waiting state when there are no eligible pap
     },
   } });
   const [, parse, grading] = progressBars(markup);
-  for (const [bar, text] of [[parse!, "等待完整答卷"], [grading!, "等待可批答卷"]]) {
-    assert.match(bar!, /data-indeterminate/);
-    assert.doesNotMatch(bar!, /aria-valuenow=|aria-valuemax=/);
+  for (const [bar, text] of [[parse!, "已解析 0/12 份"], [grading!, "已批 0/12 份"]]) {
+    assert.doesNotMatch(bar!, /data-indeterminate/);
+    assert.match(bar!, /aria-valuenow="0"/);
+    assert.match(bar!, /aria-valuemax="12"/);
     assert.ok(bar!.includes(`aria-valuetext="${text}"`));
   }
+  assert.match(markup, /等待完整答卷/);
+  assert.match(markup, /等待可批答卷/);
   assert.doesNotMatch(markup, /0\/0 份/);
 });
 
@@ -140,11 +143,11 @@ test("accessible progress and its visible readout use the same finite, clamped r
   assert.match(receipt!, /aria-valuetext="已收 12\/12 份"/);
   assert.match(markup, /<strong>已收 <span data-slot="numeric-text"[^>]*data-slashed-zero="true"[^>]*><span>12\/12<\/span><\/span> 份<\/strong>/);
   assert.match(parse!, /aria-valuenow="0"/);
-  assert.match(parse!, /aria-valuemax="7"/);
-  assert.match(parse!, /aria-valuetext="已解析 0\/7 份"/);
+  assert.match(parse!, /aria-valuemax="12"/);
+  assert.match(parse!, /aria-valuetext="已解析 0\/12 份"/);
   assert.match(grading!, /aria-valuenow="0"/);
-  assert.match(grading!, /aria-valuemax="4"/);
-  assert.match(grading!, /aria-valuetext="已批 0\/4 份"/);
+  assert.match(grading!, /aria-valuemax="12"/);
+  assert.match(grading!, /aria-valuetext="已批 0\/12 份"/);
 
   const badTotal = renderDeck({ snapshot: {
     ...snapshot, stages: { ...snapshot.stages, receipt: { ...snapshot.stages.receipt, total: Infinity } },
@@ -258,11 +261,11 @@ test("slots and stage overrides render independently of measured progress", () =
   assert.match(parse, /aria-label="Parse progress"/);
   assert.match(parse, /aria-valuetext="Five of seven papers"/);
   assert.match(parse, /aria-valuenow="5"/);
-  assert.match(parse, /aria-valuemax="7"/);
+  assert.match(parse, /aria-valuemax="12"/);
   assert.match(parse, /class="scan-task-deck-actions"><button>Inspect parsing<\/button>/);
   assert.match(markup, /已收 8\/12 份/);
   const grading = markup.split('data-monitor-stage="grading"')[1]!;
-  assert.match(grading, /class="scan-task-deck-readout"><strong>已批 <span data-slot="numeric-text"[^>]*><span>2\/4<\/span><\/span> 份<\/strong><\/div>/);
+  assert.match(grading, /class="scan-task-deck-readout"><strong>已批 <span data-slot="numeric-text"[^>]*><span>2\/12<\/span><\/span> 份<\/strong><\/div>/);
 });
 
 test("empty stage overrides omit their wrappers while numeric zero is rendered", () => {
@@ -270,8 +273,8 @@ test("empty stage overrides omit their wrappers while numeric zero is rendered",
     parse: { detail: "", upstream: "" },
     grading: { detail: 0, upstream: 0 },
   } });
-  assert.match(markup, /class="scan-task-deck-readout"><strong>已解析 <span data-slot="numeric-text"[^>]*><span>5\/7<\/span><\/span> 份<\/strong><\/div>/);
-  assert.match(markup, /class="scan-task-deck-readout"><strong>已批 <span data-slot="numeric-text"[^>]*><span>2\/4<\/span><\/span> 份<\/strong><span>0<\/span><span[^>]+data-slot="badge"[^>]*>0<\/span><\/div>/);
+  assert.match(markup, /class="scan-task-deck-readout"><strong>已解析 <span data-slot="numeric-text"[^>]*><span>5\/12<\/span><\/span> 份<\/strong><\/div>/);
+  assert.match(markup, /class="scan-task-deck-readout"><strong>已批 <span data-slot="numeric-text"[^>]*><span>2\/12<\/span><\/span> 份<\/strong><span>0<\/span><span class="scan-task-deck-upstream">0<\/span><\/div>/);
 });
 
 test("BatchTrack aliases OpticalBatchTrack and forwards its optical state attributes", () => {
@@ -281,7 +284,7 @@ test("BatchTrack aliases OpticalBatchTrack and forwards its optical state attrib
   };
   const markup = renderToStaticMarkup(createElement(OpticalBatchTrack, props));
   assert.match(markup, /data-monitor-flow="receipt" data-flow-motion="paused" data-flow-complete="false" data-flow-compact="true" data-ole-context="light"/);
-  assert.match(markup, /aria-hidden="true"><canvas><\/canvas>/);
+  assert.match(markup, /aria-hidden="true"><canvas aria-hidden="true"><\/canvas>/);
 });
 
 test("the package exports the semantic monitor stylesheet and the workbench theme imports it once", () => {
@@ -314,7 +317,7 @@ test("NaN issue counts do not erase valid completed work in receipt or parse rea
   const markup = renderDeck({ snapshot: malformed });
   assert.match(markup, /已收 12\/12 份/);
   assert.match(markup, /已解析 8\/12 份/);
-  assert.match(markup, /已批 4\/8 份/);
+  assert.match(markup, /已批 4\/12 份/);
   const bars = markup.match(/<div[^>]*role="progressbar"[^>]*>/g) ?? [];
   assert.match(bars[0]!, /aria-valuenow="12"/);
   assert.match(bars[1]!, /aria-valuenow="8"/);
@@ -329,4 +332,30 @@ test("proportionSlots keeps unaccounted capacity idle instead of inflating parti
   assert.equal(slots.length, 12);
   assert.equal(slots.filter((s: string) => s === "complete").length, 1);
   assert.equal(slots.filter((s: string) => s === "idle").length, 11);
+});
+
+test("source-order slices preserve true counts, contiguous equal ranges and visible rare exceptions", () => {
+  for (const total of [1, 7, 12, 13, 37, 48, 144, 145, 320, 321, 2048]) {
+    const paperStates: ("complete" | "issues")[] = Array(total).fill("complete");
+    for (const ix of new Set([0, Math.floor(total * .74), total - 1])) paperStates[ix] = "issues";
+    const issues = paperStates.filter(s => s === "issues").length;
+    const buckets = sliceBatch({ ...snapshot.stages.receipt, total, complete: total - issues, active: 0, queued: 0, issues, paperStates });
+    assert.equal(buckets.length, Math.min(12, total));
+    assert.equal(buckets.at(-1)?.end, total);
+    assert.equal(buckets.reduce((sum, b) => sum + b.counts.issues, 0), issues);
+    for (const [index, b] of buckets.entries()) {
+      assert.equal(b.start, (buckets[index - 1]?.end ?? 0) + 1);
+      assert.ok(b.counts.total === Math.floor(total / buckets.length) || b.counts.total === Math.ceil(total / buckets.length));
+      assert.equal(b.counts.issues, paperStates.slice(b.start - 1, b.end).filter(s => s === "issues").length);
+      assert.equal(b.dots.length, 12);
+      assert.ok(b.counts.issues ? b.dots.filter(s => s === "issues").length >= 2 : !b.dots.includes("issues"));
+    }
+  }
+});
+
+test("one exception in the final paper of a 320-paper batch lights two dots without inflating the readout", () => {
+  const stage = { total: 320, complete: 319, active: 0, queued: 0, issues: 1, blocked: 0, waiting: 0 };
+  const buckets = sliceBatch(stage);
+  assert.deepEqual(buckets.filter(b => b.counts.issues).map(b => [b.start, b.end, b.counts.complete, b.counts.issues]), [[294, 320, 26, 1]]);
+  assert.equal(buckets[11]!.dots.filter(dot => dot === "issues").length, 2);
 });

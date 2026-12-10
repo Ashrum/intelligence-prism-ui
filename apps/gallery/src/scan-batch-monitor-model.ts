@@ -106,7 +106,7 @@ export function createScanBatchSnapshot(preset: ScanBatchPreset, total = scanBat
     case "exception": {
       const missing = Math.min(1, total);
       const parsed = total - missing;
-      const parseIssues = Math.min(1, parsed);
+      const parseIssues = total > 144 ? 0 : Math.min(1, parsed);
       return summarizeScanBatch({ ...counts, received: total, parsed, graded: parsed - parseIssues, missing, parseIssues });
     }
     case "complete":
@@ -153,4 +153,32 @@ export function toggleScanBatchReceipt(snapshot: GalleryScanBatchSnapshot): Gall
 export function startScanBatchGrading(snapshot: GalleryScanBatchSnapshot): GalleryScanBatchSnapshot {
   if (snapshot.gradingStarted || snapshot.stages.grading.queued === 0) return snapshot;
   return summarizeScanBatch({ ...readCounts(snapshot), gradingStarted: true });
+}
+
+// The monitor knows the synthetic feed order, but never needs to load student records or scans.
+// Only materialize the visible demo (12, 48 or 320); aggregate snapshots/hand-offs stay constant sized.
+export function withMonitorPaperOrder(batch: GalleryScanBatchSnapshot): GalleryScanBatchSnapshot {
+  const { receipt, parse, grading } = batch.stages;
+  const total = receipt.total;
+  const positions = Array.from({ length: total }, (_, i) => i);
+  // In the 12-paper replay the sixth receipt is the missing back, the seventh the OCR review.
+  const issueIndex = total === 12 ? 5 : Math.min(total - 1, Math.floor(total * .865));
+  const parseIssueIndex = total === 12 ? 6 : Math.min(total - 1, Math.floor(total * .62));
+  type State = NonNullable<typeof receipt.paperStates>[number];
+  function order(stage: typeof receipt, reserve: (index: number) => State | undefined): State[] {
+    let complete = stage.complete, active = stage.active, queued = stage.queued;
+    return positions.map(index => {
+      const fixed = reserve(index);
+      if (fixed) return fixed;
+      if (complete > 0) { complete--; return "complete"; }
+      if (active > 0) { active--; return "active"; }
+      if (queued > 0) { queued--; return "queued"; }
+      return "waiting";
+    });
+  }
+  const r = order(receipt, i => receipt.issues && i === issueIndex ? "issues" : undefined);
+  const p = order(parse, i => r[i] === "issues" ? "blocked" : r[i] !== "complete" ? "waiting"
+    : parse.issues && i === parseIssueIndex ? "issues" : undefined);
+  const g = order(grading, i => p[i] === "blocked" || p[i] === "issues" ? "blocked" : p[i] !== "complete" ? "waiting" : undefined);
+  return { ...batch, stages: { receipt: { ...receipt, paperStates: r }, parse: { ...parse, paperStates: p }, grading: { ...grading, paperStates: g } } };
 }
