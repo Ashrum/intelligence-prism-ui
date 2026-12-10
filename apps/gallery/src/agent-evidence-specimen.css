@@ -173,6 +173,12 @@
   background: var(--ole-surface-layer-0);
 }
 
+/* The centered rail owns 24px of layout. Extend the paper beneath its right
+   half without moving content, consuming hit area, or styling the shared grip. */
+[data-agent-experience="split-review"][data-evidence-mode="split"] :has(> .agent-evidence-surface) {
+  box-shadow: calc(var(--ole-interaction-min-hit-target) / -2) 0 var(--ole-surface-layer-0);
+}
+
 .agent-evidence-specimen[data-evidence-mode="secondary"] .agent-evidence-surface {
   max-inline-size: 52rem;
   margin-inline: auto;

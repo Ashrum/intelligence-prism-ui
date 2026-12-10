@@ -52,6 +52,30 @@ async function sampleHandle(handle, state, theme, name) {
   delete result.offset; // Different surrounding text can round the center by half a device pixel.
   return result;
 }
+// Inspect painted pixels, not just element bounds: the hit area is transparent.
+async function paperSeam(page, handle) {
+  const rect = await handle.boundingBox();
+  const x = Math.round(rect.x + rect.width / 2), y = Math.round(rect.y + rect.height / 4);
+  const strip = await page.screenshot({clip:{x:x-20, y, width:41, height:1}, scale:"css"});
+  const pixels = await page.evaluate(async data => {
+    const img = new Image(); img.src = "data:image/png;base64,"+data; await img.decode();
+    const canvas = document.createElement("canvas"); canvas.width=41; canvas.height=1;
+    const ctx = canvas.getContext("2d"); ctx.drawImage(img,0,0);
+    const bytes=ctx.getImageData(0,0,41,1).data;
+    return Array.from({length:41},(_,i)=>[...bytes.slice(i*4,i*4+3)].join(","));
+  },strip.toString("base64"));
+  assert.notEqual(pixels[0],pixels[40],"left and right papers must be distinguishable");
+  const first = pixels.findIndex(c=>c!==pixels[0]);
+  const last = pixels.findLastIndex(c=>c!==pixels[40]);
+  assert.ok(first>=19 && first<=21 && last>=first && last-first<=1,
+    "There must be just one rail, immediately followed by the secondary paper: "+JSON.stringify(pixels));
+  assert.notEqual(pixels[first],pixels[40],"the rail itself remains visible");
+  assert.ok(await handle.evaluate((n, y)=>[-10,0,10].every(dx=>{
+    const r=n.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2+dx,y);
+    return hit && n.contains(hit);
+  }),y),"both sides of the rail remain draggable");
+  return {gapPx:0, railPixels:last-first+1,left:pixels[0],rail:pixels[first],right:pixels[40]};
+}
 async function standardHandleStates(page, theme) {
   const url = new URL(base);
   url.search = new URLSearchParams({ view:"specimen", state:"reading", "canvas-theme":theme });
@@ -134,6 +158,7 @@ try {
         const readout = stage.locator("[data-evidence-proportion]");
         const quiet = await sampleHandle(handle,"quiet",theme,"54");
         assert.deepEqual(quiet, standardHandle.quiet, "Quiet separator must match the real #47 specimen");
+        const seam = await paperSeam(page,handle);
         const mid = { x:pos.x+pos.width/2, y:pos.y+pos.height/2 };
         await page.mouse.move(mid.x+4,mid.y); // Outside the 1px rail, inside the standard hit target.
         const hover = await sampleHandle(handle,"hover",theme,"54");
@@ -206,7 +231,7 @@ try {
           assert.equal((await pane.locator(`[data-slot="split-review-${side}"]`).boundingBox()).width,300);
         }
         await pane.evaluate(el => el.style.removeProperty("width"));
-        metrics = { quiet, hover: hover.rail, active:active.rail, keyboard:keyboard.rail, clamp: minimums, reset: await readout.innerText(), citationAA: [idle.contrast, selected.contrast].map(n => +n.toFixed(2)), underline: rules.height };
+        metrics = { seam, quiet, hover: hover.rail, active:active.rail, keyboard:keyboard.rail, clamp: minimums, reset: await readout.innerText(), citationAA: [idle.contrast, selected.contrast].map(n => +n.toFixed(2)), underline: rules.height };
       }
       if (preset === "primary") {
         const isolated = stage.locator("[data-source-inspector]");
