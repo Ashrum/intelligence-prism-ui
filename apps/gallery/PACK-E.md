@@ -20,6 +20,6 @@
 
 ## 定向复验
 
-按目标提交的 [编号表](src/gallery-numbering.ts) 核实入口。现役单件／已有场景的定向回归：生产构建后执行 `node --test apps/gallery/test/pack-e-browser.test.mjs`（既有 `playwright-core`、Chrome；可设 `NODE_PATH`、`GALLERY_CHROME_BIN`）。测试默认使用临时回环端口，也可显式指定候选 `GALLERY_URL`；不以通过结果认证已退役动作。全量触发条件见[根指令](../../AGENTS.md)。
+按[现役编号](src/gallery-numbering.ts)复核 #1、#33、#48。构建后开启具备前端路由回退的候选预览，指定其根地址：`GALLERY_URL=<候选预览URL> node --test apps/gallery/test/pack-e-browser.test.mjs`（既有 `playwright-core` 与 Chrome；可设 `NODE_PATH`、`GALLERY_CHROME_BIN`）。不要省略 `GALLERY_URL`：脚本内置静态服务不回退 `/components` 或 `/preview/*`。结果不认证退役动作；全量触发条件见[根指令](../../AGENTS.md)。
 
 题干、讲义与原附件样例均为合成教例；原示例 PNG 与无声 WebM 为本仓原创，不含外部素材许可。真实媒体解码、授权与学校设备由工作台验证。
