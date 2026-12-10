@@ -7,6 +7,7 @@ import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
+import { messagePill, messagePillNeutral } from "./message-chrome.js";
 import { actionKey, AgentActionButton } from "./agent-actions.js";
 import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentToolCall } from "./agent-contract.js";
 
@@ -78,41 +79,54 @@ export function Message(props: MessageProps) {
   return <MessageFrame {...props} />;
 }
 
+/** Compact conversation surface shared by AgentMessage and the generic Message adapter. */
+export interface ConversationFrameProps extends Omit<MessageProps, "author" | "avatar" | "variant" | "showHeader"> {
+  /** Controlled editor replaces the bubble entirely; surrounding message metadata stays in place. */
+  editor?: ReactNode;
+}
+
+export function ConversationFrame({
+  align = "start", userBubbleTone = "magenta", status, attachments, footer, messageActions, editor,
+  children, className, ...props
+}: ConversationFrameProps) {
+  return <article data-slot="ai-message" data-align={align} data-variant="conversation"
+    data-user-bubble-tone={align === "end" && editor == null ? userBubbleTone : undefined} className={cn(
+      "group/message flex w-full min-w-0 items-end gap-2.5 tabular-nums data-[align=end]:flex-row-reverse", className,
+    )} {...props}>
+    <div className="flex min-w-0 flex-1 flex-col gap-2 group-data-[align=end]/message:items-end">
+      {status}
+      {attachments}
+      {editor ?? ((attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className={cn(
+        "min-w-0 wrap-anywhere",
+        align === "end" ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
+          : "max-w-full text-[14px] leading-[22px] text-foreground",
+      )}>{children}</div>)}
+      {(footer || messageActions) && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>}
+    </div>
+  </article>;
+}
+
+// The independent low-level Message API retains its existing header slots; AgentMessage never enters this path.
 export function MessageFrame({
   align = "start", author, avatar, status, attachments, footer, messageActions, children, className,
-  variant = "default", userBubbleTone = "magenta", showHeader = variant === "default", ...props
+  variant = "default", userBubbleTone, showHeader = variant === "default", ...props
 }: MessageFrameProps) {
-  const conversation = variant === "conversation";
-  const hasActions = messageActions != null && typeof messageActions !== "boolean";
-  return (
-    <article data-slot="ai-message" data-align={align} data-variant={conversation ? variant : undefined}
-      data-user-bubble-tone={conversation && align === "end" ? userBubbleTone : undefined} className={cn(
-      "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse",
-      conversation && "w-full",
-      className,
-    )} {...props}>
-      {showHeader && avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
-      <div className={cn("flex min-w-0 flex-1 flex-col group-data-[align=end]/message:items-end", conversation ? "gap-2" : "gap-1.5")}>
-        {showHeader && (author || status != null && typeof status !== "boolean") &&
-          <header className={cn("min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground",
-            status != null && "flex flex-wrap items-center gap-2")}>{author}{status}</header>}
-        {attachments}
-        {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className={cn(
-          "min-w-0 wrap-anywhere",
-          conversation
-            ? align === "end"
-              ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
-              : "max-w-full text-[14px] leading-[22px] text-foreground"
-            : "max-w-full group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2",
-        )}>
-          {children}
-        </div>}
-        {footer || hasActions
-          ? <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>
-          : footer}
-      </div>
-    </article>
-  );
+  if (variant === "conversation") return <ConversationFrame {...props} align={align} userBubbleTone={userBubbleTone}
+    className={className} attachments={attachments} footer={footer} messageActions={messageActions}
+    status={showHeader ? <header>{avatar}{author}{status}</header> : undefined}>{children}</ConversationFrame>;
+  return <article data-slot="ai-message" data-align={align} className={cn(
+    "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse", className,
+  )} {...props}>
+    {showHeader && avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end">
+      {showHeader && (author || status != null && typeof status !== "boolean") &&
+        <header className={cn("min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground", status != null && "flex flex-wrap items-center gap-2")}>{author}{status}</header>}
+      {attachments}
+      {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body"
+        className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">{children}</div>}
+      {(footer || messageActions) && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>}
+    </div>
+  </article>;
 }
 
 export interface TraceProps {
@@ -360,7 +374,7 @@ export interface InlineCitationProps {
 
 export function InlineCitation({ ref, label, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
   const [open, setOpen] = useState(false);
-  const classes = cn("inline-flex h-auto min-h-6 max-w-full min-w-0 align-baseline wrap-anywhere whitespace-normal", className);
+  const classes = cn(messagePill, messagePillNeutral, "h-auto min-h-6 whitespace-normal wrap-anywhere sm:h-auto", className);
   if (preview == null || !portalReady || disabled) {
     return <Button ref={ref} data-slot="ai-inline-citation" type="button" variant="outline" size="xs" className={classes}
       disabled={disabled || !onOpen} onClick={onOpen}>{label}</Button>;

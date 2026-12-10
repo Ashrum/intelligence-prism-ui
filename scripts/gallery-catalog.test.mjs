@@ -208,7 +208,7 @@ test("teachers can look up each action and open its independent fixture", () => 
 test("each public Pack E component has an independent deep link and pinned selection evidence", () => {
   const focusedApis = {
     "ai-message-scroller": "MessageScroller",
-    "ai-message": "Message",
+    "ai-message": "AgentMessage",
     "ai-trace": "Trace",
     "ai-tool": "Tool",
     "ai-confirmation": "Confirmation",

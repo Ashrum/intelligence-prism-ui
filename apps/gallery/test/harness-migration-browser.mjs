@@ -195,7 +195,7 @@ const actions = {
   "ai-attachment": receivePaper,
   "ai-composer": message,
   "ai-message-scroller": pressButton("查看当前锚点", seeText("当前跟随最新消息")),
-  "ai-message": pressButton("练习固定版 · V1", seeText("合成端口已打开 练习固定版 · V1。")),
+  "ai-message": pressButton("随堂记录 · v1", seeText("八年级（2）班 · 随堂记录")),
   "ai-trace": pressButton(/^读取习题与教学素材的处理过程/, seeText("已读取两份教学材料，当前保留原件版本。")),
   "ai-tool": pressButton(/^读取课堂练习记录/, seeSelector('[data-slot="ai-tool"] [aria-expanded="true"]')),
   "ai-confirmation": approve,

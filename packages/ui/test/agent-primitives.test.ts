@@ -27,9 +27,16 @@ test("suggestions limit the list, mark the selected draft suggestion and honor d
   assert.equal(renderToStaticMarkup(createElement(PromptSuggestions, { ...props, maxItems: 0 })), "");
 });
 
+test("message-owned suggestions only appear on the latest completed reply", () => {
+  const props = { messageId: "r1", latestMessageId: "r1", completed: true, items: [{ id: "a", label: "Follow up" }], onSelect: noop };
+  assert.match(renderToStaticMarkup(createElement(AgentMessage.Suggestions, props)), /Follow up/);
+  assert.equal(renderToStaticMarkup(createElement(AgentMessage.Suggestions, { ...props, completed: false })), "");
+  assert.equal(renderToStaticMarkup(createElement(AgentMessage.Suggestions, { ...props, latestMessageId: "next-user" })), "");
+});
+
 test("confidence badges have distinct labels and make a supplied detail keyboard reachable", () => {
   for (const [level, label, tone] of [
-    ["fact", "事实", "success"], ["hypothesis", "假设", "secondary"], ["warning", "警告", "warning"],
+    ["fact", "事实", "success"], ["hypothesis", "建议", "secondary"], ["warning", "需核对", "warning"],
   ] satisfies [ConfidenceLevel, string, string][]) {
     const plain = renderToStaticMarkup(createElement(ConfidenceBadge, { level }));
     assert.match(plain, new RegExp(`<span(?=[^>]*data-level="${level}")(?=[^>]*bg-${tone})[^>]*>${label}</span>`));
@@ -38,17 +45,18 @@ test("confidence badges have distinct labels and make a supplied detail keyboard
   }
 });
 
-test("conversation messages retain attachments and opt into author chrome while classic Message retains defaults", () => {
+test("AgentMessage has only the compact frame, a replaceable bubble, and independent low-level Message compatibility", () => {
   const props = { align: "end" as const, author: "Teacher", avatar: "Avatar sample", attachments: "Attachment sample" };
-  const compact = renderToStaticMarkup(createElement(AgentMessage, props, "Question"));
+  const compact = renderToStaticMarkup(createElement(AgentMessage, { align: props.align, attachments: props.attachments }, "Question"));
   assert.match(compact, /data-variant="conversation"/);
   assert.match(compact, /Attachment sample<div[^>]*>Question/);
   assert.match(compact, /data-user-bubble-tone="magenta"/);
   assert.match(compact, /max-w-\[82%\].*text-\[14px\] leading-\[22px\].*--ole-accent-magenta-solid-bg.*--ole-accent-magenta-solid-fg/);
   assert.doesNotMatch(compact, /border-border\/60/);
   assert.doesNotMatch(compact, /Teacher|Avatar sample/);
-  const showingHeader = renderToStaticMarkup(createElement(AgentMessage, { ...props, showHeader: true, status: "Edited" }, "Question"));
-  assert.match(showingHeader, /Avatar sample.*Teacher.*Edited.*Attachment sample/);
+  const editing = renderToStaticMarkup(createElement(AgentMessage, { align: "end", editor: createElement("form", null, "Editing") }, "Question"));
+  assert.match(editing, /<form>Editing<\/form>/);
+  assert.doesNotMatch(editing, /data-user-bubble-tone|ai-message-body|Question/);
   const legacy = renderToStaticMarkup(createElement(Message, props, "Question"));
   assert.match(legacy, /Avatar sample.*Teacher.*Attachment sample/);
   assert.doesNotMatch(legacy, /data-variant/);

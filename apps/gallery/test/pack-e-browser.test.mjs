@@ -367,15 +367,14 @@ test("current component controls compare anchored, aligned, disclosure and trust
   await click(page, "查看当前锚点");
   await seen(page, "当前跟随最新消息");
   await at(page, "?component=ai-message");
-  const messageBody = page.locator('[data-slot="ai-message-body"]');
-  assert.deepEqual(await messageBody.evaluate((element) => {
-    const { fontSize, lineHeight } = getComputedStyle(element);
-    return [fontSize, lineHeight];
-  }), ["16px", "28px"]);
-  await choose(page, "消息变体", "教师 · 右侧");
-  await shown(page.locator('[data-slot="ai-message"][data-align="end"]'));
-  await click(page, "练习固定版 · V1");
-  await seen(page, "合成端口已打开 练习固定版 · V1。");
+  const messageBody = page.locator('[data-slot="ai-message"][data-align="end"] [data-slot="ai-message-body"]').first();
+  assert.deepEqual(await messageBody.evaluate(element => {
+    const { fontSize, lineHeight, borderTopWidth } = getComputedStyle(element);
+    return [fontSize, lineHeight, borderTopWidth];
+  }), ["14px", "22px", "0px"]);
+  await click(page, "随堂记录 · v1");
+  await shown(page.getByText("八年级（2）班 · 随堂记录", { exact: true }));
+  await page.keyboard.press("Escape");
   await at(page, "?component=ai-trace");
   const traceRow = page.locator('[data-slot="ai-trace"]');
   const trace = page.getByRole("button", { name: /^读取习题与教学素材的处理过程/ });

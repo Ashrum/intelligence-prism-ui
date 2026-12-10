@@ -1,11 +1,12 @@
 "use client";
 
-import { Eye, Image as ImageIcon, Pause, Play, Volume2 } from "lucide-react";
+import { Download, Eye, X, Image as ImageIcon, Pause, Play, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle, DialogTrigger } from "../coss/dialog.js";
+import { PopoverClose, PopoverTitle } from "../coss/popover.js";
 import { Spinner } from "../coss/spinner.js";
 
 const textPreviewLimit = 128 * 1024;
@@ -279,10 +280,11 @@ export function AudioAttachmentTile({ name, file, detail, label, disabled, descr
   </div>;
 }
 
-function AttachmentPreviewContent({ file, name, close }: {
+export function AttachmentPreviewContent({ file, name, close, anchored = false }: {
   file: File;
   name: string;
   close: Ref<HTMLButtonElement>;
+  anchored?: boolean;
 }) {
   const kind = previewKind(file);
   const [resource, setResource] = useState<Resource>();
@@ -317,9 +319,7 @@ function AttachmentPreviewContent({ file, name, close }: {
   const current = resource?.file === file ? resource : undefined;
   const failed = current?.failed || mediaFailure === file;
   const download = current?.url;
-  return <>
-    <DialogHeader><DialogTitle className="wrap-anywhere">{name}</DialogTitle></DialogHeader>
-    <DialogPanel>
+  const content = <>
       {!current && <p role="status" className="flex items-center gap-(--ole-spacing-8) text-sm text-muted-foreground">
         <Spinner aria-hidden="true" />正在读取附件…
       </p>}
@@ -333,7 +333,20 @@ function AttachmentPreviewContent({ file, name, close }: {
         {file.size > textPreviewLimit && <p className="mb-2 text-xs text-muted-foreground">预览前 128 KiB</p>}
         <pre className="whitespace-pre-wrap wrap-anywhere text-sm">{current.text || "空文件"}</pre>
       </>}
-    </DialogPanel>
+  </>;
+  if (anchored) return <div className="grid min-w-0 gap-2 tabular-nums">
+    <div className="flex items-start justify-between gap-2">
+      <PopoverTitle className="text-sm leading-normal font-medium wrap-anywhere">{name}</PopoverTitle>
+      <PopoverClose ref={close} render={<Button size="icon-xs" variant="ghost" aria-label="关闭预览" />}><X aria-hidden="true" /></PopoverClose>
+    </div>
+    <div className="max-h-52 min-w-0 overflow-auto overscroll-contain text-sm">{content}</div>
+    {download && <Button size="xs" variant="link" className="justify-self-start px-0" render={<a href={download} download={file.name} />}>
+      <Download aria-hidden="true" />下载原文件
+    </Button>}
+  </div>;
+  return <>
+    <DialogHeader><DialogTitle className="wrap-anywhere">{name}</DialogTitle></DialogHeader>
+    <DialogPanel>{content}</DialogPanel>
     <DialogFooter>
       {download && <Button variant="outline" render={<a href={download} download={file.name} />}>下载原文件</Button>}
       <DialogClose ref={close} render={<Button />}>关闭预览</DialogClose>

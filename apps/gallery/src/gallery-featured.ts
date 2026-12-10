@@ -331,7 +331,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "agent", canonicalId: "ai-message", title: "对话消息",
-    description: "展示教师无描边气泡、Agent 回复、信心标说明、悬停操作反馈与后续提问建议。",
+    description: "展示教师无描边气泡、Agent 回复、事实／建议／需核对标签、悬停操作反馈与后续提问建议。",
     api: "@ole/ui/ai · AgentMessage / ConfidenceBadge",
   },
   {

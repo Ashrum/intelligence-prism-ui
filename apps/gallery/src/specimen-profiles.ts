@@ -358,8 +358,8 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-message": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AgentMessage", "AiTaskStateChip", "Avatar", "AvatarFallback", "Button", "ConfidenceBadge", "InlineCitation",
-      "LocalAttachmentPreview", "Message", "MessageActions", "MessageFrame", "PromptSuggestions", "Textarea", "Tooltip",
+      "AgentMessage", "AiMotionMatrix", "Button", "ConfidenceBadge", "InlineCitation", "LocalAttachmentPreview",
+      "MessageActions", "Popover", "PromptSuggestions", "Tooltip",
     ],
   },
   "ai-trace": {

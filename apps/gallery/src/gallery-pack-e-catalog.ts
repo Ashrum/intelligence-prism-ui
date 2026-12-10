@@ -120,9 +120,9 @@ export const packEComponentExamples = [
     related: [inputDemo, related("消息样例", "?view=specimen#ai-message")],
   },
   {
-    id: "ai-message", label: "Message", sample: demo("pack-e-component-demos"), exports: ["Avatar", "AvatarFallback", "Button", "PortalScope", "Textarea", "Tooltip", ...selectExports], aiExports: ["Message", "MessageFrame", "AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiTaskStateChip"],
-    action: "阅读带附件、引用和可信度标记的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态、经典与精简对照",
-    options: [controlOptions("Message", { align: ["start", "end"], variant: ["default", "conversation"] })],
+    id: "ai-message", label: "AgentMessage", sample: demo("agent-message-specimen"), exports: ["Button", "Popover", "PortalScope", "Tooltip"], aiExports: ["AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiMotionMatrix"],
+    action: "按事实、建议、需核对阅读带附件与引用的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态",
+    options: [controlOptions("AgentMessage", { align: ["start", "end"] })],
     implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],
     related: [related("消息样例", "?view=specimen#ai-message"), documentDemo],
   },
