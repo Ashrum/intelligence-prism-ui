@@ -1,8 +1,8 @@
 # ole-ui-system
 
-- **Status**: Frozen
+- **Status**: Candidate
 
-本文件是已冻结[指令原件](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/c72e51a484e79d274554fbda66926458fef143f3/AGENTS.md)的修订版，PO 已于 2026-12-10 签收；不代表组件发包、Token 变更或工程准入。
+PO 于 2026-12-10 签收的[上一冻结版](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/cb56087d2c17f05bf3e7791be9876ca72436e953/AGENTS.md)及其[指令原件](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/c72e51a484e79d274554fbda66926458fef143f3/AGENTS.md)保留不变。本次修订待独立复核与 PO 签收，不代表组件发包、Token 变更或工程准入。
 
 受限接管仅交 GitLab `wip/*`；公共接口、Token 变更与发包依本次授权，不能由文档候选自行放行。
 
@@ -17,6 +17,12 @@
 
 ## 实施约束
 
+- **退役清单**：严禁生成、恢复或引用「Agent 操作样例」（旧 `?view=agent` 仅回落至组件总览）、`navigation #9`、`tag-mentions #22`、`StageArtifactShell #62`、`grading #57`（`RubricScoreSummary`、`RubricPointItem`、`GradingProcessStepsTable`）及 `split #56`（`LayoutSplit`、`LayoutSplitView`）。`grading-monitor`、`SplitReviewPane #54`、`SourcesBar` 与 `Resizable*` 仍在用，不得混淆或删除。
+- **分栏**：拖拽只用标准 `ResizableHandle withHandle`，禁止自绘手柄。右侧底色与导轨相距 0px，留白放在面板内。
+- **骨架与页面**：扫光由 `@ole/ui` 的 `<Skeleton/>` 提供；几何同构的伴生骨架由对应复杂组件维护；页面排布与加载边界归 `ole-workbench`。完整试卷、批阅页和业务工作台外壳留在工作台，不收入组件库。
+- **Gallery 验收**：桌面／窄屏 × 浅色／深色四象限均须通过；Specimen 调试开关置于底部独立的弱化脚栏，不与业务控件混排。
+- **M4**：禁止新增透明度字面量（如 `opacity-0`）或未登记的 CSS 断点（含自定义 `@container` 宽度断点）；禁用旧色 `#4EB1D9`。
+- **Gate A 排障**：定位器超时或预设数不一致，先核实真实 DOM、可访问名称及预设注册表，与现行路由逐项比对；禁止延长 timeout、放宽或删除断言。
 - 配方依 [M1 来源与分层](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/00-architecture/layer-boundaries.md)准入。Agent 首选 [Open Claude UI 的 MIT 示例](https://openclaudeui.com/docs)；移植登记上游文件与提交，随包保留 `SOURCE.md`、`LICENSE`，用 OLE 语义 Token 并保持业务权限与回执。
 - 只消费对应制品的公开 `exports`：`@ole/ui` 与其 AI、图表、图标、字体子入口，学科工具由 `@ole/subject-tools` 导出。ESM 配套 TypeScript 5.9 兼容声明；构建产物与缓存不入 Git。
 - 动效用 `@ole/ui/ai` 公共状态原语，禁止业务自绘加载态、内联动画或动态 `animationDelay`。禁依赖按 `scripts/check-no-radix.mjs` 核源码、直接／传递／动态依赖及产物，`@assistant-ui/*` 永久禁入。
