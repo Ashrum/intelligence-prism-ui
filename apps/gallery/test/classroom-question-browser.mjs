@@ -787,6 +787,35 @@ test("revealing, concealing and changing a question keep the projected layers in
   }
 });
 
+// All colours are taken from the rendered page; resolve transparent inline labels
+// against the first painted ancestor, not a fictitious black canvas background.
+function renderedPaint(element) {
+  const ctx = document.createElement("canvas").getContext("2d");
+  const rgba = color => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data];
+  };
+  const style = getComputedStyle(element);
+  const text = rgba(style.color);
+  let surface;
+  for (let node = element; node && !surface; node = node.parentElement) {
+    const color = rgba(getComputedStyle(node).backgroundColor);
+    if (color[3] === 255) surface = color;
+  }
+  if (!surface) throw new Error("No opaque surface for reading text contrast");
+  const luminance = color => color.slice(0, 3).map(v => v / 255)
+    .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+    .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+  const [low, high] = [luminance(text), luminance(surface)].sort((a, b) => a - b);
+  return { contrast: (high + .05) / (low + .05), text, surface, edge: rgba(style.borderTopColor),
+    accentText: rgba(style.getPropertyValue("--ole-accent-blue-subtle-fg")), tint: rgba(style.getPropertyValue("--ole-accent-blue-subtle-bg")),
+    paper: rgba(style.getPropertyValue("--ole-surface-layer-1")), secondary: rgba(style.getPropertyValue("--ole-text-secondary")),
+    radius: parseFloat(style.borderRadius), padding: parseFloat(style.paddingLeft), weight: style.fontWeight,
+    outline: parseFloat(style.outlineWidth) };
+}
+
 for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
   test("inline question panels, colour and projection: " + width + " " + theme, async () => {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 811 : 900 }, colorScheme: theme });
@@ -806,7 +835,24 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         const region = card.getByRole("region", { name: "变式题" });
         const drawerButton = bank.getByRole("button", { name: /^试题篮/ });
         await card.waitFor();
+        await page.locator(`html[data-ole-context="${theme}"]`).waitFor();
         await page.evaluate(() => document.fonts.ready);
+        const addMother = card.getByRole("button", { name: /^加入试题篮：/ });
+        const beforePaint = await addMother.evaluate(renderedPaint);
+        const paper = await card.evaluate(renderedPaint);
+        assert.deepEqual(beforePaint.surface, beforePaint.paper);
+        assert.deepEqual(beforePaint.text, beforePaint.secondary);
+        assert.ok(paper.padding >= 20 && paper.padding <= 24 && paper.radius >= 16 && paper.radius <= 20);
+        assert.equal(await card.locator(".question-prompt").evaluate(e => getComputedStyle(e).fontWeight), "500");
+        assert.equal(await card.locator(".question-bank-specimen__option").first().evaluate(e => getComputedStyle(e).fontWeight), "400");
+        await addMother.press("Enter");
+        const joined = card.getByRole("button", { name: /^移出试题篮：/, pressed: true });
+        const motherPaint = await joined.evaluate(renderedPaint);
+        assert.deepEqual(motherPaint.text, motherPaint.accentText);
+        assert.deepEqual(motherPaint.surface, motherPaint.tint);
+        assert.ok(motherPaint.contrast >= 4.5 && beforePaint.contrast >= 4.5 && motherPaint.outline >= 2);
+        assert.notDeepEqual((await card.evaluate(renderedPaint)).edge, paper.edge);
+        await joined.press("Enter");
         await variant.scrollIntoViewIfNeeded();
         const headerTop = await select.evaluate(el => el.getBoundingClientRect().top);
         const stemTop = await card.locator(".question-prompt").evaluate(el => el.getBoundingClientRect().top);
@@ -828,7 +874,7 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
           return out;
         });
         assert.ok(frames.every(f => f.gap >= 0 && f.position === "static"), JSON.stringify(frames));
-        assert.ok(frames.every(f => Math.abs(f.stem - stemTop) <= 1 && Math.abs(f.filter - headerTop) <= 1), JSON.stringify({ stemTop, headerTop, frames }));
+        assert.ok(frames.every(f => f.stem === stemTop && f.filter === headerTop), JSON.stringify({ stemTop, headerTop, frames }));
         await region.locator("[data-slot=skeleton]").first().waitFor();
         const before = await region.evaluate(el => el.getBoundingClientRect().height);
         await region.getByRole("list", { name: "第 1 组候选练习" }).waitFor();
@@ -840,7 +886,16 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         assert.equal(await card.getByRole("tabpanel").count(), 0);
         await region.getByRole("button", { name: "加入试题篮：候选 2" }).click();
         await drawerButton.and(bank.locator("[data-has-items]")).waitFor();
-        await region.getByRole("button", { name: "移出试题篮：候选 2" }).waitFor();
+        const selected = region.getByRole("button", { name: "移出试题篮：候选 2", pressed: true });
+        await selected.waitFor();
+        const candidatePaint = await selected.evaluate(renderedPaint);
+        const countPaint = await drawerButton.locator("[data-slot=workbench-basket-count]").evaluate(renderedPaint);
+        assert.deepEqual(candidatePaint.text, motherPaint.text);
+        assert.deepEqual(candidatePaint.surface, motherPaint.surface);
+        assert.ok(countPaint.contrast >= 4.5 && candidatePaint.contrast >= 4.5);
+        assert.equal(await region.getByText(/已就绪/).count(), 0);
+        assert.equal(await region.locator(".question-bank-specimen__node").count(), 3);
+        console.log("selected contrast", theme, width, path, "main / variant / count", motherPaint.contrast.toFixed(2), candidatePaint.contrast.toFixed(2), countPaint.contrast.toFixed(2));
         await drawerButton.click();
         const drawer = page.getByRole("dialog", { name: "试题篮" });
         assert.equal(await drawer.getByRole("listitem").count(), 1);
@@ -851,17 +906,18 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         assert.equal(await card.locator("[data-question-related-practice]").count(), 0);
         const checks = await card.evaluate(el => {
           const list = el.querySelector("[role=tablist]"), indicator = el.querySelector("[data-slot=tab-indicator]");
-          const badge = el.querySelector("dt"), label = el.querySelector(".question-answer-figure__label");
+          const labels = Array.from(el.querySelectorAll(".question-answer-figure__label"));
           const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
           const rgb = c => {ctx.fillStyle=c;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)};
-          const lum = c => rgb(c).map(v=>v / 255).map(v=>v <= .04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
-          const badgeStyles = getComputedStyle(badge), fg=lum(badgeStyles.color), bg=lum(badgeStyles.backgroundColor);
           const color = getComputedStyle(indicator);
-          return { contrast:(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05), marker:rgb(color.backgroundColor), token:rgb(color.getPropertyValue("--ole-accent-blue-ui")), line:getComputedStyle(list).borderBottomWidth,
+          return { thickness: parseFloat(color.height), marker:rgb(color.backgroundColor), token:rgb(color.getPropertyValue("--ole-accent-blue-ui")), line:getComputedStyle(list).borderBottomWidth,
             wide:list.clientWidth >= el.querySelector("[data-slot=tabs]").clientWidth-2,
-            label:parseFloat(getComputedStyle(label).fontSize), overflow:el.scrollWidth-el.clientWidth };
+            label: Math.min(...labels.map(l => parseFloat(getComputedStyle(l).fontSize))),
+            labelGap: Math.min(...labels.slice(1).map((l,i) => l.getBoundingClientRect().left-labels[i].getBoundingClientRect().right)),
+            overflow:el.scrollWidth-el.clientWidth };
         });
-        assert.ok(checks.contrast >= 4.5 && checks.wide && checks.line === "1px" && checks.label >= 12 && checks.overflow <= 0, JSON.stringify(checks));
+        assert.ok((await card.locator(".question-bank-specimen__answer-line dt").evaluate(renderedPaint)).contrast >= 4.5);
+        assert.ok(checks.wide && checks.thickness === 2 && checks.line === "1px" && checks.label >= 12 && checks.labelGap >= 6 && checks.overflow <= 0, JSON.stringify(checks));
         assert.deepEqual(checks.marker,checks.token);
         const tab = card.getByRole("tab", { name: "答案与解析" });
         await tab.press("ArrowRight");
@@ -873,7 +929,12 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         assert.equal(await region.count(), 0);
         assert.equal(await card.getByRole("button", { expanded: true }).count(), 0);
       }
-      await page.goto(new URL("?view=specimen&state=review#classroom-question",base).href);
+      await page.goto(new URL("?view=specimen#classroom-question",base).href);
+      const bankMother = page.locator('[data-question-bank-specimen] [data-question-id="q-nine-001"]');
+      await bankMother.getByRole("button", { name: /详情$/ }).click();
+      await bankMother.locator("[data-correct-option]").waitFor();
+      await bankMother.locator(".question-explanation").waitFor();
+      await page.getByRole("group", { name: "预览画布工具栏" }).locator('[data-preset="review"]').click();
       const projection = page.locator("[data-classroom-question-specimen]");
       await projection.waitFor();
       assert.equal(await projection.locator("[data-answer],.question-explanation,.question-answer-figure__coefficients").count(), 0);

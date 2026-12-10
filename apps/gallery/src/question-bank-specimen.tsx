@@ -3,7 +3,7 @@ import {
   Button, Card,
   Tabs, TabsList, TabsPanel, TabsTab, Toolbar, ToolbarButton, ToolbarGroup,
 } from "@ole/ui";
-import { Check, ChevronDown, GitBranch, MessageSquare, Plus, Repeat2, Star } from "lucide-react";
+import { Check, CircleCheck, ChevronDown, GitBranch, MessageSquare, Plus, Repeat2, Star } from "lucide-react";
 import { GallerySelect } from "./gallery-select";
 import { bankQuestions, bankReadingParts, hasCompactNumericOptions, questionSubjects, type BankQuestion } from "./question-bank-examples";
 import { bankTextRenderer } from "./question-bank-text";
@@ -40,12 +40,12 @@ function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderT
         <div className="question-solution-layout" data-with-figure={question.answerFigure ? true : undefined}>
           {question.parts ? <QuestionParts parts={question.parts} display="solution" format={renderText} /> :
           <dl className="question-bank-specimen__solution grid min-w-0 content-start gap-3">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-              <dt className="w-fit rounded-full bg-success px-2 py-0.5 text-ui-meta font-medium text-success-foreground">参考答案</dt>
+            <div className="question-bank-specimen__answer-line flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <dt className="inline-flex items-center gap-1.5 text-ui-meta font-medium"><CircleCheck aria-hidden="true" className="size-3.5" />参考答案</dt>
               <dd className="question-answer-value min-w-0 whitespace-pre-wrap wrap-anywhere">
                 {answerOption ? (
-                  <span className="flex min-w-0 items-baseline gap-3">
-                    <span className="shrink-0 font-mono">{answerOption.id}</span>
+                  <span className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="shrink-0 font-mono">{answerOption.id}</span><span aria-hidden="true" className="text-muted-foreground">·</span>
                     <span className="min-w-0" lang={question.subject === "英语" ? "en" : undefined}>{renderText(answerOption.content)}</span>
                   </span>
                 ) : renderText(question.answer)}
@@ -69,7 +69,7 @@ function QuestionBankDetails({ question, answerOption, tab, onTabChange, renderT
         <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-ui-meta">
           <span className="wrap-anywhere font-mono tabular-nums">{question.id}</span>
           <span className="font-mono text-muted-foreground">{question.version}</span>
-          <span className="text-success-text">可用</span>
+          <span className="text-muted-foreground">可用</span>
         </div>
         <dl className="question-bank-specimen__facts">
           <div><dt>题型与结构</dt><dd>{question.kind}{question.parts && `，共 ${question.parts.length} 小问，整题计分`}{question.options && `，${question.options.length} 个选项`}</dd></div>
@@ -119,20 +119,20 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
   const compactOptions = hasCompactNumericOptions(question);
 
   return (
-      <Card render={<article />} aria-labelledby={headingId} data-question-id={question.id}
-        className="question-bank-specimen__card min-w-0 border-border">
+      <Card render={<article />} aria-labelledby={headingId} data-question-id={question.id} data-in-basket={inBasket || undefined}
+        className="question-bank-specimen__card min-w-0">
         <header className="question-bank-specimen__header min-w-0 text-ui-meta text-muted-foreground">
           <h3 id={headingId} className="sr-only">{accessibleTitle}</h3>
           <div className="flex min-w-0 items-center gap-2.5">
             <span aria-hidden="true" className="question-bank-specimen__index font-mono font-medium tabular-nums">
               {String(index + 1).padStart(2, "0")}
             </span>
-            <span className="question-bank-specimen__kind font-semibold whitespace-nowrap">{question.kind}</span>
+            <span className="question-bank-specimen__kind font-medium whitespace-nowrap">{question.kind}</span>
             {question.parts && <span className="whitespace-nowrap">{question.parts.length} 小问</span>}
           </div>
-          <div className="question-bank-specimen__metadata flex shrink-0 items-center gap-2.5 whitespace-nowrap sm:gap-4">
-            <span>{question.difficulty}</span>
-            <span><span className="font-mono font-semibold text-foreground tabular-nums">{question.points}</span> 分</span>
+          <div className="question-bank-specimen__metadata flex shrink-0 items-center gap-1.5 whitespace-nowrap tabular-nums">
+            <span>{question.difficulty}</span><span aria-hidden="true">·</span>
+            <span><span className="font-mono tabular-nums">{question.points}</span> 分</span>
           </div>
           <span className="question-bank-specimen__topic min-w-0 wrap-anywhere">{question.knowledge}</span>
         </header>
@@ -183,14 +183,14 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
               aria-haspopup="dialog" onClick={(event) => onAction("report", event.currentTarget)}>
               <MessageSquare aria-hidden="true" />{feedbackCount ? "已反馈" : "反馈"}
             </ToolbarButton>
-            <ToolbarButton render={<Button variant={inBasket ? "secondary" : "outline"} size="sm" />}
+            <ToolbarButton render={<Button variant="outline" size="sm" />}
               className="question-bank-specimen__basket-action" aria-label={`${inBasket ? "移出试题篮" : "加入试题篮"}：${accessibleTitle}`} aria-pressed={inBasket} onClick={onBasket}>
               {inBasket ? <><Check aria-hidden="true" />已加入</> : <><Plus aria-hidden="true" />加入试题篮</>}
             </ToolbarButton>
           </ToolbarGroup>
         </Toolbar>
         <div id={slotId} hidden={!open}>
-          {open === "details" && <div className="question-bank-specimen__details mt-3 min-w-0 rounded-xl bg-background px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
+          {open === "details" && <div className="question-bank-specimen__details question-bank-specimen__inset min-w-0">
             <QuestionBankDetails question={question} answerOption={answerOption} tab={tab} onTabChange={setTab}
               renderText={renderText} feedbackCount={feedbackCount} onAction={onAction} />
           </div>}

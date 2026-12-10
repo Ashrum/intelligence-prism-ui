@@ -19,7 +19,7 @@ export function QuestionParts({ parts, display, format }: {
         <li key={index} className="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-2">
           <span className="text-muted-foreground tabular-nums">({index + 1})</span>
           <div className="grid min-w-0 gap-0.5 whitespace-pre-wrap wrap-anywhere">
-            {display === "stem" && <p className="font-medium">{format(part.stem)}</p>}
+            {display === "stem" && <p className="font-normal">{format(part.stem)}</p>}
             {(display === "solution" || display === "answer") && <p className="question-answer-value">
               {display === "solution" && <span className="sr-only">参考答案：</span>}{format(part.answer)}
             </p>}

@@ -28,13 +28,13 @@ function PracticeItem({ candidate, number, added, onToggleBasket }: {
   const option = question.options?.find(({ id }) => id === question.answer);
   const label = `候选 ${number}`;
   return (
-    <li data-related-question-id={question.id} className="@container grid min-w-0 content-start gap-1 py-2">
+    <li data-related-question-id={question.id} className="question-bank-specimen__practice-item @container grid min-w-0 content-start gap-1 py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h5 className="font-medium text-ui-meta tabular-nums">{label}</h5>
+        <h5 className="question-bank-specimen__node text-ui-meta tabular-nums"><span className="sr-only">候选 </span>{number}</h5>
         <span className="text-ui-meta text-muted-foreground">{question.kind} · {question.points} 分</span>
-        <Button className="question-bank-specimen__basket-action ms-auto" variant={added ? "secondary" : "outline"} size="sm"
+        <Button className="question-bank-specimen__basket-action ms-auto" variant="outline" size="xs" aria-pressed={added}
           aria-label={`${added ? "移出试题篮" : "加入试题篮"}：${label}`} onClick={() => onToggleBasket(question)}>
-          {added ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}{added ? "已加入" : "加入试题篮"}
+          {added ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}{added ? "已加入" : "加入"}
         </Button>
       </div>
       <p lang={lang} className="question-prompt whitespace-pre-wrap wrap-anywhere">{format(prompt)}</p>
@@ -49,7 +49,7 @@ function PracticeItem({ candidate, number, added, onToggleBasket }: {
         </li>)}
       </ol>}
       <Collapsible open={expanded} onOpenChange={setExpanded}>
-        <CollapsibleTrigger render={<Button size="sm" variant="ghost" className="-ms-2" />}
+        <CollapsibleTrigger render={<Button size="sm" variant="ghost" className="question-bank-specimen__practice-answer -ms-2" />}
           aria-label={`${label}答案与解析`}><ChevronDown aria-hidden="true" className={expanded ? "rotate-180" : undefined} />
           {expanded ? "收起解析" : "答案与解析"}
         </CollapsibleTrigger>
@@ -114,26 +114,30 @@ function PracticeGroups({ question, mode, onClose, history, basket, onToggleBask
   }
 
   return <section data-question-related-practice={mode} aria-label={titles[mode]}
-    className="question-bank-specimen__practice mt-3 grid min-w-0 gap-2 border-t border-border pt-3"
+    className="question-bank-specimen__practice question-bank-specimen__inset grid min-w-0 gap-2"
     onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented) { event.stopPropagation(); onClose(); } }}>
-    <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <h4 className="text-ui-action font-semibold">{titles[mode]}</h4>
-      <span ref={groupHeading} tabIndex={-1} className="me-auto text-ui-meta text-muted-foreground tabular-nums">第 {requested} 组 / 共 2 组</span>
-      <Button variant="ghost" size="sm" disabled={busy || !ready || ready.number === 1} onClick={() => selectGroup(1)}>上一组</Button>
-      {failed ? <Button size="sm" variant="outline" onClick={() => {
-        pendingFocus.current = true; setFailed(false); setAttempt((n) => n + 1);
-      }}>重新生成</Button> : <Button size="sm" variant="outline" disabled={busy || ready?.number === 2} onClick={() => selectGroup(2)}>换下一组</Button>}
-      <Button size="sm" variant="ghost" aria-label={`关闭${titles[mode]}`} onClick={onClose}>收起</Button>
+    <header className="question-bank-specimen__practice-head flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+        <h4 className="text-ui-action font-medium">{titles[mode]}</h4>
+        <span ref={groupHeading} tabIndex={-1} className="text-ui-meta text-muted-foreground tabular-nums">
+          {failed || busy ? <span role="status" aria-atomic="true">{failed ? <span className="text-error-foreground">第 {requested} 组生成失败，请重试。</span> :
+            <AiTaskStateChip state="generating" label={`正在生成第 ${requested} 组${titles[mode]}…`} announcement="off" />}</span> : <>第 {requested} 组 / 共 2 组</>}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
+        <Button variant="ghost" size="sm" disabled={busy || !ready || ready.number === 1} onClick={() => selectGroup(1)}>上一组</Button>
+        {failed ? <Button size="sm" variant="outline" onClick={() => {
+          pendingFocus.current = true; setFailed(false); setAttempt((n) => n + 1);
+        }}>重新生成</Button> : <Button size="sm" variant="ghost" disabled={busy || ready?.number === 2} onClick={() => selectGroup(2)}>换下一组</Button>}
+        <Button size="sm" variant="ghost" aria-label={`关闭${titles[mode]}`} onClick={onClose}>收起</Button>
+      </div>
     </header>
-    <div role="status" aria-atomic="true" className="flex min-h-7 items-center text-ui-meta text-muted-foreground">
-      {failed ? <span className="text-error-foreground">第 {requested} 组生成失败，请重试。</span> : busy ? <AiTaskStateChip state="generating" label={`正在生成第 ${requested} 组${titles[mode]}…`} announcement="off" /> : `第 ${requested} 组已就绪，共 3 题。`}
-    </div>
-    {!ready && busy && <div aria-hidden="true" className="divide-y divide-border">
+    {!ready && busy && <div aria-hidden="true" className="question-bank-specimen__timeline">
       {[1, 2, 3].map((i) => <div key={i} className="question-bank-specimen__placeholder grid content-center gap-2 py-2">
         <Skeleton className="h-3 w-16" /><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-1/3" />
       </div>)}
     </div>}
-    {ready && <ol aria-label={`第 ${ready.number} 组候选练习`} aria-busy={busy} className="divide-y divide-border">
+    {ready && <ol aria-label={`第 ${ready.number} 组候选练习`} aria-busy={busy} className="question-bank-specimen__timeline">
       {ready.items.map((candidate, index) => <PracticeItem key={candidate.question.id} candidate={candidate} number={index + 1}
         added={basket.some(({ id, version }) => id === candidate.question.id && version === candidate.question.version)} onToggleBasket={onToggleBasket} />)}
     </ol>}

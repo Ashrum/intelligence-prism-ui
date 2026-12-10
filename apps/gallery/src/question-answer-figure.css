@@ -27,6 +27,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(max-content, 1fr)) auto;
   align-items: start;
+  column-gap: var(--ole-spacing-8);
   padding: .75rem .5rem;
   color: var(--ole-text-primary);
   font-variant-numeric: tabular-nums;
@@ -58,6 +59,7 @@
 .question-answer-figure__label {
   font-size: max(.75rem, var(--ole-typography-scale-metadata-font-size));
   line-height: 1.4;
+  white-space: nowrap;
   color: var(--ole-text-secondary);
 }
 

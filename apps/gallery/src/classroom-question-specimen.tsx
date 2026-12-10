@@ -83,7 +83,7 @@ function ClassroomReview() {
             setQuestionIndex(0);
             setReveal("prompt");
           }} />
-          <span className="font-medium text-[var(--ole-accent-blue-subtle-fg)]">{question.kind}</span>
+          <span className="font-medium text-muted-foreground">{question.kind}</span>
           <span className="tabular-nums">第 {questionIndex + 1} / {questions.length} 题</span>
           <span className="ms-auto tabular-nums">{question.points} 分</span>
         </div>
@@ -92,7 +92,7 @@ function ClassroomReview() {
           <span className="sr-only">第 {questionIndex + 1} 题：</span><span lang={subject === "英语" ? "en" : undefined}>{formatText(prompt)}</span>
         </CardTitle>
         {passage && <p lang={subject === "英语" ? "en" : undefined}
-          className="max-w-prose border-s-2 border-[var(--ole-accent-blue-ui)] ps-4 text-read-body">{formatText(passage)}</p>}
+          className="max-w-prose border-s-2 border-border ps-4 text-read-body">{formatText(passage)}</p>}
         {question.diagram && <QuestionStructureFigure diagram={question.diagram} />}
         {question.parts && <div className="text-read-body"><QuestionParts parts={question.parts} display="stem" format={formatText} /></div>}
       </CardHeader>
@@ -100,15 +100,15 @@ function ClassroomReview() {
         {question.options && <ul role="list" aria-label="选项" className="grid grid-cols-2 gap-x-6 gap-y-2 text-read-body tabular-nums">
           {question.options.map((option) => (
             <li key={option.id} data-answer={answerVisible && option.id === question.answer || undefined}
-              className="flex items-center gap-3 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:bg-muted/40 data-[answer]:border-[color:var(--ole-feedback-success-ui)]/40 data-[answer]:bg-success data-[answer]:text-success-foreground">
-              <span className="grid size-6 place-items-center rounded-md bg-muted font-mono text-ui-meta">{option.id}</span>
+              className="flex items-center gap-3 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:bg-muted data-[answer]:border-border data-[answer]:bg-muted data-[answer]:text-foreground">
+              <span className="grid size-6 place-items-center rounded-md font-mono text-ui-meta text-muted-foreground">{option.id}</span>
               <span lang={subject === "英语" ? "en" : undefined}>{formatText(option.content)}</span>
               {answerVisible && option.id === question.answer && <Check aria-hidden="true" className="ms-auto size-4" />}
             </li>
           ))}
         </ul>}
         <div id={answerId} aria-live="polite"
-          className={answerVisible ? "question-solution-container mt-4 rounded-xl border border-border bg-muted/35 px-4 py-3.5" : undefined}>
+          className={answerVisible ? "question-solution-container mt-4 rounded-xl border border-border bg-muted px-4 py-3.5" : undefined}>
           <div className="question-solution-layout" data-with-figure={answerVisible && question.answerFigure ? true : undefined}>
             <div className="grid min-w-0 gap-2">
               {answerVisible && (

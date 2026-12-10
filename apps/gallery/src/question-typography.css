@@ -21,7 +21,7 @@
 }
 
 .question-answer-value {
-  color: var(--ole-feedback-success-subtle-fg);
+  color: var(--ole-text-primary);
 }
 
 [data-classroom-question-specimen] :is(.question-answer-value, .question-explanation) {
