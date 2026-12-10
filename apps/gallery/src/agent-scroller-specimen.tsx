@@ -87,7 +87,7 @@ function StreamingTail({ active }: { active: boolean }) {
   }, [active, retained]);
   if (!active && !retained) return null;
   return <div data-stream-tail={active ? "active" : "leaving"} aria-hidden={!active}
-    className={active ? "grid grid-rows-[1fr] opacity-100" : "grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-150 motion-reduce:transition-none"}>
+    className={active ? "grid grid-rows-[1fr]" : "grid grid-rows-[0fr] transition-[grid-template-rows] duration-150 motion-reduce:transition-none"}>
     <div className="overflow-hidden"><span className="inline-flex items-center gap-1.5 pt-1 text-ui-hint text-muted-foreground">
       <AiMotionMatrix state="generating" size="sm" shape="rounded" />正在生成
     </span></div>

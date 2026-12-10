@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isStageSpecimen } from "../src/b-stage-routes.ts";
+import { isStageSpecimen, stageOptions, stageStates } from "../src/b-stage-routes.ts";
 import { galleryNumbers } from "../src/gallery-numbering.ts";
 import { createInventory, inspectInventory } from "./visual-contract-inventory.mjs";
 import { execFileSync } from "node:child_process";
@@ -761,12 +761,21 @@ async function goldenOne(viewport, theme) {
     const presetHit = await viewportHits(presetBar, goldenId);
     const presetButtons = presetBar.getByRole("button");
     const quickScenes = await presetButtons.evaluateAll((nodes) => ({
+      ids: nodes.map((node) => node.dataset.preset),
       labels: nodes.map((node) => node.textContent.trim()),
       rows: new Set(nodes.map((node) => node.getBoundingClientRect().top)).size,
       icons: nodes.some((node) => node.querySelector("svg")),
     }));
-    if (quickScenes.labels.join("/") !== "草稿/附件失败/生成中/已发送" || quickScenes.rows !== 1 || quickScenes.icons) {
-      throw new Error("Teaching presets must offer all four text-only choices in one row");
+    const requiredIds = ["draft", "attachment-error", "streaming", "sent", "dock"];
+    if (quickScenes.ids.join("/") !== requiredIds.join("/") ||
+        quickScenes.labels.join("/") !== requiredIds.map(id => stageStates[goldenId][id]).join("/") ||
+        quickScenes.rows !== 1 || quickScenes.icons) {
+      throw new Error("Teaching presets must expose the five registered text-only choices in one row: " + JSON.stringify(quickScenes));
+    }
+    for (const id of [...requiredIds.slice(1), "draft"]) {
+      await presetBar.locator('[data-preset="' + id + '"]').click();
+      await target.and(stageLocator.locator('[data-stage-state="' + id + '"]')).waitFor({ state: "visible" });
+      if (stageOptions(goldenId, new URL(page.url())).state !== id) throw new Error("Wrong teaching preset route: " + id);
     }
     const seamProbe = viewport.width === balance.standardViewport.width && theme === "light"
       ? await probeNestedFrame(target, initial.seam.maxClosedDepth) : null;
@@ -836,6 +845,7 @@ async function goldenOne(viewport, theme) {
     const removeAttachment = button(materials, "移除 " + attachmentName);
     await attachTeachingFiles(page, target, [{ name: attachmentName, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") }]);
     await waitForReadyMaterial(materials, attachmentName);
+    if (await page.evaluate(() => matchMedia("(hover: hover)").matches)) await button(materials, "预览 " + attachmentName).hover();
     await removeAttachment.click();
     await removeAttachment.waitFor({ state: "hidden" });
     business.initialAttachmentRemoved = true;

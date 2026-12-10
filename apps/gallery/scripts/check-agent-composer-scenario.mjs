@@ -706,7 +706,7 @@ async function verifyTeachingCapabilities(page, stage, { finalBody, input, send,
   await input.press("Enter");
   const cancellable = queue.getByRole("listitem").filter({ has: label(page, cancelledText) });
   await visible(cancellable);
-  await button(cancellable, "移除待发消息").press("Enter");
+  await button(cancellable, "删除待发消息").press("Enter");
   await cancellable.waitFor({ state: "hidden" });
   await button(stage, "恢复已取消稿").press("Enter");
   assert.equal(await input.innerText(), cancelledText);

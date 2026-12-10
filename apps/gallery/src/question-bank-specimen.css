@@ -180,7 +180,8 @@
 }
 
 .question-bank-specimen__practice {
-  --practice-row-min: 8rem;
+  /* Both pending and resolved rows reserve the same space as the card narrows. */
+  --practice-row-min: clamp(8rem, calc(20rem - 33cqi), 11.25rem);
 }
 
 .question-bank-specimen__practice-item {
@@ -221,12 +222,6 @@
 .question-bank-specimen__placeholder,
 .question-bank-specimen__practice [data-related-question-id] {
   min-block-size: var(--practice-row-min);
-}
-
-@container question-bank-card (max-width: 24rem) {
-  .question-bank-specimen__practice {
-    --practice-row-min: 11.25rem;
-  }
 }
 
 .question-bank-specimen__save-group {
