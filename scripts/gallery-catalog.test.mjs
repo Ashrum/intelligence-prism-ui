@@ -248,7 +248,8 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
   assert.ok(ids("工作台场景").includes("list"));
   assert.ok(!ids("ｔａｎｓｔａｃｋ virtual").includes("virtual-list"));
   assert.deepEqual(ids("Dice UI"), ["tags-input"]);
-  assert.ok(ids("加载 只重试失败项").includes("loading-states"));
+  assert.ok(ids("加载 静态降级").includes("loading-states"));
+  assert.ok(!ids("只重试失败项").includes("loading-states"));
   assert.ok(!ids("图表 刷新 零值").includes("data-textures"));
   assert.deepEqual(ids("xq89--no-match"), []);
 });

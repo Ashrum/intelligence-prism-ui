@@ -1,6 +1,7 @@
 import type React from "react";
 import { cn } from "../cn.js";
 
+/** A decorative shape. Its consumer owns size, layout and the accessible loading status. */
 export function Skeleton({
   animated = true,
   className,
@@ -9,13 +10,12 @@ export function Skeleton({
   return (
     <div
       className={cn(
-        "rounded-md",
-        animated
-          ? "animate-skeleton motion-reduce:animate-none [background:linear-gradient(120deg,transparent_40%,var(--ole-surface-hover),transparent_60%)_var(--ole-surface-layer-2)_0_0/200%_100%_fixed]"
-          : "bg-muted",
+        "rounded-md bg-(--ole-border-subtle)",
+        animated && "animate-[prism-shimmer_calc(var(--ole-motion-duration-slow)*8)_linear_infinite] bg-[linear-gradient(110deg,transparent,var(--ole-surface-hover),transparent)] bg-size-[min(100%,12rem)_100%] bg-no-repeat motion-reduce:animate-none motion-reduce:bg-none",
         className,
       )}
       data-slot="skeleton"
+      data-motion={animated ? "shimmer" : "static"}
       {...props}
     />
   );
