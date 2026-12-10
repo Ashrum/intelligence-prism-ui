@@ -61,6 +61,7 @@
   display: grid;
   gap: var(--ole-spacing-6);
   padding-block-start: var(--ole-spacing-8);
+  border-block-start: var(--ole-border-width) solid var(--ole-border-subtle);
 }
 
 .teacher-scan-other-heading {
@@ -142,18 +143,3 @@
   inline-size: calc(100% * 1240 / 1026);
   transform: translate(-8.47%, -59.24%);
 }
-
-.teacher-monitor-lab {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ole-spacing-8);
-  padding: var(--ole-spacing-8) var(--ole-spacing-12);
-  color: var(--ole-text-muted);
-  font-size: var(--ole-typography-scale-metadata-font-size);
-  font-variant-numeric: tabular-nums;
-}
-.teacher-monitor-lab [role="group"] { display: flex; flex-wrap: wrap; gap: var(--ole-spacing-2); }
-.teacher-monitor-lab button { font-size: inherit; color: var(--ole-text-secondary); }
-.teacher-monitor-lab button[aria-pressed="true"] { background: var(--ole-surface-layer-2); color: var(--ole-text-primary); }
-.teacher-monitor-lab > button { margin-inline-start: auto; }

@@ -54,7 +54,6 @@ function MonitorScene({ preset }: { preset: ScanBatchPreset }) {
     data-scan-view="monitor" data-scan-preset={preset} data-scan-mode={snapshot.scanMode}
     data-scan-batch-state={snapshot.state} data-monitor-round={concurrent ? snapshot.round : undefined}>
     <ScanBatchMonitor preset={preset} snapshot={snapshot} location="monitor"
-      onSizeChange={size => setSnapshot(createScanBatchSnapshot(preset, size))}
       onToggle={() => setSnapshot(concurrent ? toggleScanBatchFlow : toggleScanBatchReceipt)}
       onViewReceipts={() => openBatchReceipts(preset, snapshot)}
       onReview={(_, issue) => openBatchReceipts(preset, snapshot, issue)}

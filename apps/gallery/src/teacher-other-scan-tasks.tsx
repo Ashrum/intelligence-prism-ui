@@ -76,7 +76,7 @@ export function OtherScanTasks() {
       </PopoverTrigger>
       <PopoverPopup align="end" finalFocus={more} data-visual-scope="component"
         className="w-[min(22rem,calc(100vw-2rem))] motion-reduce:transition-none">
-        <PopoverTitle className="text-sm font-medium">其他扫描任务</PopoverTitle>
+        <PopoverTitle className="text-ui-title">其他扫描任务</PopoverTitle>
         <ul className="teacher-scan-other-list">
           {tasks.map((task) => (
             <li key={task.id} data-scan-other-task={task.id} data-scan-state={task.state}>
@@ -91,9 +91,9 @@ export function OtherScanTasks() {
                 <ProgressTrack><ProgressIndicator className="motion-reduce:transition-none" /></ProgressTrack>
               </Progress>
               <div className="flex justify-end">
-                {task.state === "attention" && <Button className="text-xs text-muted-foreground" variant="ghost" size="sm" aria-haspopup="dialog"
+                {task.state === "attention" && <Button variant="link" size="sm" aria-haspopup="dialog"
                   onClick={() => showModal("materials")}>核对材料</Button>}
-                {canCancel(task) && <Button className="text-xs text-muted-foreground" variant="ghost" size="sm" aria-haspopup="dialog"
+                {canCancel(task) && <Button variant="link" size="sm" aria-haspopup="dialog"
                   onClick={() => showModal("cancel")}>取消</Button>}
               </div>
             </li>

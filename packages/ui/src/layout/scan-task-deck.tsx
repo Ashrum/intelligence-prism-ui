@@ -3,10 +3,9 @@
 import { Fragment, useId, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
-import { Popover, PopoverTrigger, PopoverPopup, PopoverTitle } from "../coss/popover.js";
 import { Progress, ProgressTrack } from "../coss/progress.js";
 import { NumericText } from "../typography.js";
-import { OpticalBatchTrack, sliceBatch, type ScanBatchStageId, type ScanBatchStageSnapshot } from "./scan-batch-optical-track.js";
+import { OpticalBatchTrack, type ScanBatchStageId, type ScanBatchStageSnapshot } from "./scan-batch-optical-track.js";
 
 export type ScanBatchScanMode = "idle" | "running" | "paused" | "finished";
 export type ScanBatchFlowState = "idle" | "flowing" | "paused" | "exception" | "complete";
@@ -50,11 +49,11 @@ const phaseLabels = {
     complete: "收卷完成", waiting: "等待接收", issue: "缺页待核对",
   },
   parse: {
-    name: "试卷解析", progress: "全批答卷的解析进度", count: "已解析", active: "正在解析", paused: "解析已暂停",
+    name: "试卷解析", progress: "完整答卷的试卷解析进度", count: "已解析", active: "正在解析", paused: "解析已暂停",
     complete: "解析完成", waiting: "等待完整答卷", issue: "识别待核对",
   },
   grading: {
-    name: "AI 批阅", progress: "全批答卷的批阅进度", count: "已批", active: "正在批阅", paused: "批阅已暂停",
+    name: "AI 批阅", progress: "可批答卷的批阅进度", count: "已批", active: "正在批阅", paused: "批阅已暂停",
     complete: "批阅完成", waiting: "等待可批答卷", issue: "批阅待核对",
   },
 } as const;
@@ -121,7 +120,7 @@ function stageReadout(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, rece
   if (phase === "parse") {
     return {
       value: complete + issues,
-      eligible: total,
+      eligible: Math.max(0, total - blocked - waiting),
       details: [
         active > 0 && <>{snapshot.flowPaused ? "暂停" : "解析中"} <NumericText tone="muted">{active}</NumericText> 份</>,
         queued > 0 && <>待解析 <NumericText tone="muted">{queued}</NumericText> 份</>,
@@ -134,7 +133,7 @@ function stageReadout(snapshot: ScanBatchSnapshot, phase: ScanBatchStageId, rece
 
   return {
     value: complete,
-    eligible: total,
+    eligible: Math.max(0, total - blocked - waiting),
     details: [
       active > 0 && <>{snapshot.flowPaused ? "暂停" : "批阅中"} <NumericText tone="muted">{active}</NumericText> 份</>,
       queued > 0 && <>待批 <NumericText tone="muted">{queued}</NumericText> 份</>,
@@ -165,10 +164,11 @@ export function ScanTaskDeck({
         {scanAction}
       </header>
       <div className="scan-task-deck-axis" aria-hidden="true">
+        <span>处理阶段</span>
         <div className="scan-task-deck-scale">
           {[0, 25, 50, 75, 100].map(value => <NumericText key={value} tone="muted">{value}%</NumericText>)}
         </div>
-        {snapshot.stages.receipt.total > 12 && <span className="scan-task-deck-unit">每格 {snapshot.stages.receipt.total % 12 ? "≈ " : ""}{Math.round(snapshot.stages.receipt.total / 12)} 份</span>}
+        <span>批次占比（约）</span>
       </div>
       {phases.map(phase => {
         const labels = phaseLabels[phase];
@@ -198,36 +198,23 @@ export function ScanTaskDeck({
         } = stageOverrides?.[phase] ?? {};
 
         return <div className="scan-task-deck-row" key={phase} role="group" aria-label={labels.name} data-monitor-stage={phase}>
-          <div className="scan-task-deck-summary">
-            <div className="scan-task-deck-stage">
-              <strong>{labels.name}</strong>
-              {counts.issues > 0 && !stageOverrides?.[phase]?.statusLabel ? <Popover>
-                <PopoverTrigger className="scan-task-deck-issue" aria-label={`${labels.name} · 异常 ${counts.issues} 份，查看分布`}>
-                  <span data-stage-status="action-required">{statusLabel} · {counts.issues}</span>
-                </PopoverTrigger>
-                <PopoverPopup tooltipStyle align="start" className="scan-bucket-popup">
-                  <PopoverTitle className="text-xs font-medium">异常 {counts.issues} 份</PopoverTitle>
-                  {sliceBatch(counts).filter(bucket => bucket.counts.issues).map(bucket => <p key={bucket.start}>
-                    第 {bucket.start}{bucket.end !== bucket.start && `–${bucket.end}`} 份 · 异常 {bucket.counts.issues}
-                  </p>)}
-                  {!counts.paperStates && <small>按阶段状态分布，不代表座号顺序</small>}
-                </PopoverPopup>
-              </Popover> : <Badge variant={statusVariant} data-stage-status={statusVariant}>
-                <i aria-hidden="true" />{statusLabel}
-              </Badge>}
-            </div>
-            <div className="scan-task-deck-readout">
-              <strong>{count}</strong>
-              {detail != null && detail !== false && detail !== "" && <span>{detail}</span>}
-              {upstream != null && upstream !== false && upstream !== "" && <span className="scan-task-deck-upstream">{upstream}</span>}
-            </div>
-            {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
+          <div className="scan-task-deck-stage">
+            <strong>{labels.name}</strong>
+            <Badge variant={statusVariant} data-stage-status={statusVariant}>
+              <i aria-hidden="true" />{statusLabel}
+            </Badge>
+          </div>
+          <div className="scan-task-deck-readout">
+            <strong>{count}</strong>
+            {detail != null && detail !== false && detail !== "" && <span>{detail}</span>}
+            {upstream != null && upstream !== false && upstream !== "" && <Badge variant="outline" size="sm">{upstream}</Badge>}
           </div>
           <Progress className="sr-only w-px" value={value} max={max} aria-valuemax={max}
             aria-label={progressLabel} aria-valuetext={progressValueText}>
             <ProgressTrack />
           </Progress>
           <OpticalBatchTrack phase={phase} counts={counts} motion={motion} settled={snapshot.state === "complete"} />
+          {stageActions?.[phase] && <div className="scan-task-deck-actions">{stageActions[phase]}</div>}
         </div>;
       })}
     </div>

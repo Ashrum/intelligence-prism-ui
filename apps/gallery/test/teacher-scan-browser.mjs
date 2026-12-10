@@ -7,8 +7,8 @@ const base = process.env.GALLERY_URL ?? "http://127.0.0.1:5285/";
 const seats = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, "0"));
 const stages = [
   { phase: "receipt", name: "收卷", progressName: "答卷扫描进度" },
-  { phase: "parse", name: "试卷解析", progressName: "全批答卷的解析进度" },
-  { phase: "grading", name: "AI 批阅", progressName: "全批答卷的批阅进度" },
+  { phase: "parse", name: "试卷解析", progressName: "完整答卷的试卷解析进度" },
+  { phase: "grading", name: "AI 批阅", progressName: "可批答卷的批阅进度" },
 ];
 let browser;
 
@@ -121,7 +121,7 @@ async function deckSnapshot(deck) {
     const bar = progress(group, progressName);
     const flow = group.locator(`[data-monitor-flow="${phase}"]`);
     await flow.waitFor();
-    assert.equal(await flow.locator("button[data-scan-bucket]").count(), 12);
+    assert.equal(await flow.locator("button, a[href], [tabindex]").count(), 0);
     assert.equal(await flow.locator(":scope > canvas").count(), 1);
     const readout = await bar.getAttribute("aria-valuetext");
     assert.ok(readout);
@@ -165,7 +165,7 @@ test("#95 and #96 show the same whole-batch progress, with the optical workspace
   await withSpecimen("grading-monitor", "exception", async (page) => {
     const monitorOnly = await expectOwnership(page, "grading-monitor");
     const snapshot = await deckSnapshot(monitorOnly);
-    assert.deepEqual(snapshot.map(({ value, max }) => [value, max]), [[12, 12], [11, 12], [10, 12]]);
+    assert.deepEqual(snapshot.map(({ value, max }) => [value, max]), [[12, 12], [11, 11], [10, 10]]);
     await row(monitorOnly, "收卷").getByText(/23 页/).waitFor();
     await row(monitorOnly, "收卷").getByText(/1 份缺背面/).waitFor();
     await row(monitorOnly, "试卷解析").getByText(/1 份识别待核对/).waitFor();
@@ -261,8 +261,8 @@ test("#96 opens during high-speed flow and preserves paused batch progress acros
     const firstFrame = await pixels();
     await page.waitForFunction(initial => Array.from(document.querySelectorAll(".scan-task-deck [data-monitor-flow] > canvas"))
       .every((canvas, index) => canvas.toDataURL() !== initial[index]), firstFrame);
-    await button(content.locator("footer"), "暂停模拟流水线").press("Enter");
-    await button(content.locator("footer"), "继续模拟流水线").waitFor();
+    await button(deck, "暂停模拟流水线").press("Enter");
+    await button(deck, "继续模拟流水线").waitFor();
     const paused = await deckSnapshot(deck);
     const pausedFrame = await pixels();
     assert.ok(paused[0].value >= 6 && paused[0].value < 12);
@@ -290,7 +290,7 @@ test("#96 opens during high-speed flow and preserves paused batch progress acros
     assert.deepEqual(await deckSnapshot(workingDeck), paused);
     await page.goBack();
     const returned = await expectOwnership(page, "grading-monitor");
-    await button(content.locator("footer"), "继续模拟流水线").waitFor();
+    await button(returned, "继续模拟流水线").waitFor();
     assert.deepEqual(await deckSnapshot(returned), paused);
 
     const gradingAction = button(row(returned, "AI 批阅"), "查看进度");
@@ -305,7 +305,7 @@ test("#96 opens during high-speed flow and preserves paused batch progress acros
     await details.waitFor({ state: "hidden" });
     await gradingAction.and(focus(page)).waitFor();
 
-    await button(content.locator("footer"), "继续模拟流水线").press("Enter");
+    await button(returned, "继续模拟流水线").press("Enter");
     await received(returned).locator(`xpath=self::*[number(@aria-valuenow) > ${paused[0].value}]`).waitFor({ state: "attached" });
   });
 });
@@ -322,7 +322,7 @@ test("#96 routes both review actions to the matching selected paper in #95", asy
     assert.equal(await preview(board).getAttribute("data-scan-preview-seat"), "05");
     assert.equal(await student(board, "05").getAttribute("data-receipt"), "missing-back");
     await expectProgress(received(workingDeck), 12, 12);
-    await expectProgress(grading(workingDeck), 10, 12);
+    await expectProgress(grading(workingDeck), 10, 10);
     assert.equal(await button(first, "背面").isDisabled(), true);
     await scanImage(first.locator("[data-evidence-ready]").getByRole("img", { name: "陈向宁的答卷正面", exact: true }), "student-05-front", true);
     await button(first, "模拟补扫背面").press("Enter");

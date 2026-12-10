@@ -13,12 +13,12 @@ export function BatchGradingProgress({ snapshot, onOpenChange }: {
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
-  const { grading } = snapshot.stages;
+  const { parse, grading } = snapshot.stages;
   const finished = snapshot.state === "complete";
-  const gradingReadout = `已批 ${grading.complete}/${grading.total} 份`;
+  const gradingReadout = `已批 ${grading.complete}/${parse.complete} 份`;
 
   return <Drawer position="right" onOpenChange={onOpenChange}>
-    <DrawerTrigger ref={trigger} render={<Button size="sm" variant="ghost" />}>
+    <DrawerTrigger ref={trigger} render={<Button size="sm" variant={finished ? "default" : "link"} />}>
       {finished ? "查看批阅汇总" : "查看进度"}
     </DrawerTrigger>
     <DrawerPopup initialFocus={close} finalFocus={trigger}
@@ -32,7 +32,7 @@ export function BatchGradingProgress({ snapshot, onOpenChange }: {
       <DrawerPanel scrollFade={false} className="teacher-scan-drawer-panel">
         <div className="teacher-scan-grading-detail w-full">
           <p className="teacher-scan-monitor-readout"><strong>{gradingReadout}</strong> · 全批 {grading.total} 份</p>
-          {grading.total > 0 && <Progress value={grading.complete} max={grading.total} aria-label="全批答卷的批阅进度" aria-valuetext={gradingReadout}>
+          {parse.complete > 0 && <Progress value={grading.complete} max={parse.complete} aria-label="可批答卷的批阅进度" aria-valuetext={gradingReadout}>
             <ProgressTrack className="rounded-full border-0 bg-muted"><ProgressIndicator className="motion-reduce:transition-none" /></ProgressTrack>
           </Progress>}
           <dl className="teacher-scan-meta grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
