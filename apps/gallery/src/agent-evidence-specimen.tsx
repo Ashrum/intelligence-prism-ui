@@ -250,7 +250,7 @@ export function AgentEvidenceReview({ preset, renderControls }: {
       minPrimarySize={300} minSecondarySize={300} resizeLabel="调整对话与原文宽度" className="h-auto"
       toolbar={controls => renderControls?.({
         readable, requestedMode, mode: compactMode(controls.effectiveMode),
-        secondaryPercentage: Math.round(100 - controls.ratio), changeMode: value => controls.setMode(canonicalMode(value)),
+        secondaryPercentage: 100 - controls.ratio, changeMode: value => controls.setMode(canonicalMode(value)),
         resetPercentage: controls.resetRatio,
         setModeTrigger: (key, element) => { evidenceTriggers.current[key] = element; },
       })}
@@ -273,7 +273,7 @@ export function AgentEvidenceReview({ preset, renderControls }: {
                 </p>
               </div>}
               <p ref={revokedStatus} role="status" aria-atomic="true" tabIndex={readable ? undefined : -1}
-                className={readable ? "sr-only" : "agent-evidence-focus text-read-body text-muted-foreground"}>
+                className={readable ? "sr-only" : hasControls ? "agent-evidence-focus mb-2 text-read-body text-muted-foreground" : "agent-evidence-focus text-read-body text-muted-foreground"}>
                 {readable ? "" : "来源访问已撤回"}
               </p>
             </AgentMessage>

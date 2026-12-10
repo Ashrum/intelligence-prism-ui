@@ -1,11 +1,25 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright-core");
 const base = process.env.GALLERY_URL;
 assert.ok(base, "Set GALLERY_URL to the candidate specimen");
 const browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN });
 const errors = [];
 let samples = 0;
+const screenshotDir = process.env.SPLIT_SCREEN_DIR; // Optional existing local directory, only synthetic specimen content.
+const shot = async (node, name) => { if (screenshotDir) await node.screenshot({ path: join(screenshotDir, name + ".png") }); };
+function handlePaint(el) {
+  const grip = el.querySelector('[data-slot="split-review-grip"]');
+  const rail = getComputedStyle(el, "::after"), hit = getComputedStyle(el, "::before"), knob = getComputedStyle(grip);
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  function rgb(color) {
+    ctx.clearRect(0,0,1,1); ctx.fillStyle = color; ctx.fillRect(0,0,1,1);
+    return [...ctx.getImageData(0,0,1,1).data].slice(0,3).join(",");
+  }
+  return { rail:rgb(rail.backgroundColor), grip:rgb(knob.backgroundColor), thickness:rail.width, hit:hit.width,
+    gripWidth:knob.width, gripHeight:knob.height, cursor:getComputedStyle(el).cursor, state:el.dataset.separator };
+}
 function appearance(el) {
   const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const luminance = color => {
@@ -30,6 +44,7 @@ try {
     const ui = stage.getByRole("group", { name: "审阅布局" });
     const surface = stage.getByRole("region", { name: "证据工作面" });
     const draft = stage.getByRole("textbox", { name: "后续跟进草稿" });
+    let normalButton;
     for (const preset of ["split", "primary", "secondary", "revoked"]) {
       const url = new URL(base);
       url.search = new URLSearchParams({ view: "specimen", state: preset, "canvas-theme": theme });
@@ -40,11 +55,68 @@ try {
       const expected = preset === "split" ? (width === 390 ? "secondary-only" : "split") : preset === "secondary" ? "secondary-only" : "primary-only";
       await stage.locator(`[data-effective-mode="${expected}"]`).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      const reset = stage.getByRole("button", { name:"恢复 50% 比例" });
+      const proportion = stage.locator("[data-evidence-proportion]");
+      assert.equal(await proportion.count(), expected === "split" ? 1 : 0);
+      assert.equal(await reset.count(), 0);
+      if (expected !== "split") assert.equal(await stage.getByRole("separator", { name:"调整对话与原文宽度" }).count(), 0);
+      const modeButton = ui.getByRole("button", { name:"并排", exact:true });
+      const boxStyle = await modeButton.evaluate(el => {
+        const s = getComputedStyle(el);return { height:el.offsetHeight, width:el.offsetWidth, border:s.borderTopWidth, borderColor:s.borderTopColor, bg:s.backgroundColor };
+      });
+      if (preset === "primary") normalButton = boxStyle;
+      if (preset === "revoked") {
+        assert.deepEqual(boxStyle, normalButton, "Disabling an inactive mode must not add a border or shift its size");
+        assert.equal(boxStyle.bg,"rgba(0, 0, 0, 0)"); assert.equal(boxStyle.borderColor, "rgba(0, 0, 0, 0)");
+        const status = stage.getByRole("status").filter({ hasText:"来源访问已撤回" });
+        assert.equal(await status.evaluate(el => getComputedStyle(el).marginBottom),"8px");
+        await draft.focus();
+      }
+      await page.mouse.move(0,0);
+      await shot(stage, [width, theme, preset].join("-"));
       let metrics = {};
       if (preset === "split" && width === 1440) {
         const handle = pane.getByRole("separator");
         const bounds = await pane.boundingBox(), pos = await handle.boundingBox();
         const readout = stage.locator("[data-evidence-proportion]");
+        const quiet = await handle.evaluate(handlePaint);
+        assert.equal(quiet.thickness,"1px"); assert.equal(quiet.hit,"12px");
+        assert.equal(quiet.gripWidth,"4px"); assert.equal(quiet.gripHeight,"24px"); assert.equal(quiet.cursor,"col-resize");
+        assert.notEqual(quiet.rail,quiet.grip);
+        const mid = { x:pos.x+pos.width/2, y:pos.y+pos.height/2 };
+        async function brand(state) {
+          let paint;
+          for (let i=0;i<25;i++) {
+            paint = await handle.evaluate(handlePaint);
+            // Interactive blue has a contrast-correct light variant; the dark value is brand blue.
+            if (paint.rail === (theme === "dark" ? "51,159,242" : "20,132,220") && paint.grip === paint.rail) return paint;
+            await page.waitForTimeout(20);
+          }
+          assert.fail(state + " not brand blue: " + JSON.stringify(paint));
+        }
+        await page.mouse.move(mid.x+4,mid.y); // Outside the 1px rail, inside the 12px hit strip.
+        const hover = await brand("hover");
+        await shot(stage,[width,theme,"hover"].join("-"));
+        await page.mouse.down();
+        await page.mouse.move(mid.x+50,mid.y,{steps:8});
+        const active = await brand("drag"); assert.equal(active.state,"active");
+        assert.equal(await reset.count(),1);
+        await shot(stage,[width,theme,"drag"].join("-"));
+        await page.mouse.up();
+        const moved = await handle.boundingBox();
+        await page.mouse.dblclick(moved.x + moved.width/2 + 4, moved.y+moved.height/2);
+        await proportion.filter({hasText:/50%/}).waitFor(); await reset.waitFor({state:"detached"});
+        await page.mouse.move(0,0);
+        await draft.focus(); await page.keyboard.press("Tab");
+        assert.ok(await handle.evaluate(el => document.activeElement === el), "Tab from the primary editor reaches the separator");
+        await page.keyboard.press("ArrowLeft");
+        await reset.waitFor();
+        assert.ok(await handle.evaluate(el => el.matches(":focus-visible")));
+        const keyboard = await brand("keyboard");
+        await shot(stage,[width,theme,"keyboard-focus"].join("-"));
+        await reset.press("Enter");
+        await reset.waitFor({state:"detached"});
+        assert.ok(await handle.evaluate(el=>document.activeElement===el));
         const minimums = [];
         for (const side of ["primary", "secondary"]) {
           const grip = await handle.boundingBox();
@@ -78,7 +150,7 @@ try {
           return { actual: getComputedStyle(el).backgroundColor, target, height: el.getBoundingClientRect().height, baseline: getComputedStyle(el.closest('[role="tablist"]')).borderBottomWidth };
         });
         assert.equal(rules.actual, rules.target); assert.equal(rules.height, 2); assert.equal(rules.baseline, "0px");
-        metrics = { clamp: minimums, reset: await readout.innerText(), citationAA: [idle.contrast, selected.contrast].map(n => +n.toFixed(2)), underline: rules.height };
+        metrics = { quiet, hover: hover.rail, active:active.rail, keyboard:keyboard.rail, clamp: minimums, reset: await readout.innerText(), citationAA: [idle.contrast, selected.contrast].map(n => +n.toFixed(2)), underline: rules.height };
       }
       if (preset === "primary") {
         const isolated = stage.locator("[data-source-inspector]");

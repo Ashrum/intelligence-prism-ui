@@ -137,12 +137,19 @@ export function SplitReviewPane({
         maxSize={primaryVisible ? "100%" : "0%"} aria-hidden={!primaryVisible || undefined} inert={!primaryVisible}
         className="min-h-0 min-w-0">{primary}</ResizablePanel>
       <ResizableHandle aria-label={resizeLabel} disabled={!split} disableDoubleClick
-        className={cn("shrink-0 aria-[orientation=vertical]:w-(--ole-interaction-resizable-visual-width) data-[separator=hover]:after:bg-border", !split && "hidden")}
+        className={cn(
+          "group/split shrink-0 text-(--ole-accent-blue-ui) aria-[orientation=vertical]:w-(--ole-interaction-resizable-visual-width)",
+          "before:absolute before:inset-y-0 before:left-1/2 before:w-(--ole-interaction-resizable-hit-width) before:-translate-x-1/2",
+          "hover:after:bg-current data-[separator=hover]:after:bg-current data-[separator=active]:after:bg-current focus-visible:after:bg-current focus-visible:outline-none",
+          !split && "hidden",
+        )}
         onDoubleClick={resetRatio} onKeyDownCapture={event => {
           if (event.key === "Enter") { event.preventDefault(); resetRatio(); }
           else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
             requestAnimationFrame(() => report(group.current?.getLayout(), true));
-        }} />
+        }}>
+        <span aria-hidden="true" data-slot="split-review-grip" className="pointer-events-none absolute top-1/2 left-1/2 z-10 h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--ole-border-control) group-hover/split:bg-current group-data-[separator=hover]/split:bg-current group-data-[separator=active]/split:bg-current group-focus-visible/split:bg-current group-focus-visible/split:outline-2 group-focus-visible/split:outline-solid group-focus-visible/split:outline-offset-2 group-focus-visible/split:outline-ring forced-colors:bg-[ButtonText]" />
+      </ResizableHandle>
       <ResizablePanel id={secondaryId} data-slot="split-review-secondary" minSize={split ? minB + "px" : "0px"}
         maxSize={secondaryVisible ? "100%" : "0%"} defaultSize={(100 - fallback) + "%"}
         groupResizeBehavior="preserve-pixel-size" aria-hidden={!secondaryVisible || undefined} inert={!secondaryVisible}
