@@ -47,7 +47,6 @@ const featuredIcons = {
   "ai-confirmation": ShieldCheck,
   "split-review-pane": PanelsTopLeft,
   list: ListChecks,
-  split: PanelsTopLeft, grading: ClipboardList,
   "student-scan": Scan, "grading-monitor": Activity, "teaching-image": FileImage,
   command: CommandIcon, card: PanelsTopLeft, button: MousePointerClick, tabs: PanelTop, menu: Ellipsis,
   pagination: ListOrdered, "alert-dialog": CircleAlert,

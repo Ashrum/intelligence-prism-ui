@@ -22,8 +22,6 @@ export const stageStates = {
   "grading-monitor": { concurrent: "高速流转", exception: "异常核对", scanning: "连续收卷", complete: "批阅完成" },
   "teaching-image": { synthesizing: "光学合成", create: "待生成", regenerate: "基础版", upgrading: "后台精绘", versions: "双版本", anomaly: "校验异常", retry: "失败重试" },
   list: { queue: "批阅待办", resources: "试卷资源" },
-  split: { math: "数学作答", chemistry: "化学作答", layout: "分屏布局" },
-  grading: { math: "数学评分点", chemistry: "化学评分点", legacy: "整题改判" },
   command: { inline: "行内", empty: "无结果" },
   card: cardSceneLabels,
   button: { overview: "按钮变体", states: "交互状态", download: "下载文件", "download-failed": "下载重试", share: "分享作业", draft: "保存草稿", export: "导出结果" },

@@ -53,8 +53,6 @@ export const galleryNumbers = {
   "ai-inline-citation": 53,
   "split-review-pane": 54,
   "list": 55,
-  "split": 56,
-  "grading": 57,
   "tooltip": 58,
   "field": 59,
   "empty": 60,

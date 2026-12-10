@@ -1,32 +1,28 @@
-import { Check, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode, type Ref, type RefObject } from "react";
+import { Check } from "lucide-react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, type ComponentProps, type FormEvent, type MouseEvent, type ReactNode, type Ref, type RefObject } from "react";
 import {
-  AppShell, Badge, BasketTrigger, Button, Checkbox, DrawerChannelHost, DrawerChannelProvider, Field, FieldError, FieldLabel,
+  AppShell, BasketTrigger, Button, DrawerChannelHost, DrawerChannelProvider, Field, FieldLabel,
   FilterChipShell, FilterSummaryList, Input, InspectorSlot,
-  LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
+  LayoutForm, LeaveConfirmDialog, LeaveGuardProvider, PageStatePanel, PaperStage,
   PortalScope, PrismRulerShell, ProcessHost,
   Tabs, TabsList, TabsTab, Textarea, ToggleGroup, ToggleGroupItem, ToggleGroupSeparator,
   useBasketDrawer, useDrawerChannel, useLeaveGuard,
   type AppShellProps, type DrawerChannelView, type OleContext, type OleDensity, type ProcessAction,
 } from "@ole/ui";
 import { GallerySelect } from "./gallery-select";
-import { componentDirectorySearchId } from "./gallery-index";
-import { galleryHref, galleryLocationChange, layoutFixtureHref, layoutFixtureLabels as fixtures, type LayoutFixtureId as Fixture } from "./gallery-routes";
+import { galleryLocationChange, layoutFixtureHref, layoutFixtureLabels as fixtures, type LayoutFixtureId as Fixture } from "./gallery-routes";
 import { FixtureSelection } from "./fixture-selection";
 import { FixtureDrawerViewport } from "./fixture-viewport";
 import { EmbeddedPresets } from "./gallery-presets";
-import { GallerySandbox, SandboxControls, useSessionStorageEnabled } from "./gallery-sandbox";
+import { GallerySandbox, SandboxControls } from "./gallery-sandbox";
 import { SubmissionForm, SubmissionTitleField, useTitleSubmission } from "./inline-submission-demo";
 import { PaperPilotFrame, PaperReadingHelp } from "./pack-a-demos";
 import "./embedded-fixtures.css";
 import { specimenProfiles } from "./specimen-profiles";
 import { hasEmbeddedSpecimenToolbar } from "./gallery-embedded";
-import {
-  appendGradingChange, checkScore as checkGradingScore, gradingTime, gradingWithdrawal, newGradingDraft,
-  ReviewScoreField as GradingScoreField, sampleReviewer, type GradingChange, type GradingDraft, type GradingEvent,
-} from "./grading-review-shared";
+import { checkScore as checkGradingScore, ReviewScoreField as GradingScoreField } from "./focus-score-field";
 
-const currentFixtures = { list: fixtures.list, split: fixtures.split, form: fixtures.form, grading: fixtures.grading } as const;
+const currentFixtures = { list: fixtures.list, form: fixtures.form } as const;
 type CurrentFixture = keyof typeof currentFixtures;
 
 function Action({ children, onClick, primary, disabled, label }: {
@@ -257,65 +253,6 @@ function ListFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: Fixt
   );
 }
 
-const reviewWidths = [760, 761, 762] as const;
-
-function SplitFixture({ switcher, sandbox }: { switcher: ReactNode; sandbox: FixtureSandbox }) {
-  const [requestedWidth, setRequestedWidth] = useState<number>();
-  const [actualWidth, setActualWidth] = useState(0);
-  const [selected, setSelected] = useState(1);
-  const [view, setView] = useState<"selection" | "detail">("detail");
-  const frame = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!frame.current) return;
-    const observer = new ResizeObserver(([entry]) => { if (entry) setActualWidth(entry.contentRect.width); });
-    observer.observe(frame.current);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <FixtureShell switcher={switcher} sandbox={sandbox}>
-      <div className="flex h-full min-h-0 min-w-0 flex-col">
-        <div className="flex shrink-0 flex-wrap items-center gap-2 p-2">
-          <SandboxControls>
-            <Field className="flex-row flex-wrap items-center">
-              <FieldLabel>正文净宽</FieldLabel>
-              <Input className="w-24" size="sm" type="number" min={1} placeholder="自动" value={requestedWidth ?? ""}
-                onChange={(event) => setRequestedWidth(event.target.valueAsNumber > 0 ? event.target.valueAsNumber : undefined)} />
-            </Field>
-            <ToggleGroup aria-label="正文宽度预设" variant="outline" size="sm" multiple={false}
-              value={requestedWidth === undefined ? ["auto"] : reviewWidths.some((width) => width === requestedWidth) ? [String(requestedWidth)] : []}
-              onValueChange={([next]) => { if (next) setRequestedWidth(next === "auto" ? undefined : Number(next)); }}>
-              {reviewWidths.map((width) => <Fragment key={width}>
-                <ToggleGroupItem value={String(width)}>{width}</ToggleGroupItem>
-                <ToggleGroupSeparator />
-              </Fragment>)}
-              <ToggleGroupItem value="auto">自动</ToggleGroupItem>
-            </ToggleGroup>
-          </SandboxControls>
-          <output>{Math.round(actualWidth)} px</output>
-        </div>
-        <div className="min-h-0 max-w-full flex-1" ref={frame} style={{ width: requestedWidth }}>
-          <LayoutSplit singleView={view} onSingleViewChange={setView}
-            header={{ title: "对象核对" }}
-            list={<ToggleGroup aria-label="核对对象" orientation="vertical" multiple={false}
-              className="w-full gap-1 p-3" value={[String(selected)]} onValueChange={([next]) => {
-                if (next) setSelected(Number(next));
-                setView("detail");
-              }}>
-              {papers.slice(0, 50).map(({ id }) => <ToggleGroupItem key={id} value={String(id)} className="justify-start">
-                {selected === id && <Check aria-hidden="true" />}对象 {id}
-              </ToggleGroupItem>)}
-            </ToggleGroup>}>
-            <article className="space-y-4 p-4">
-              <h2 className="text-ui-title">对象 {selected} · 详情</h2>
-              {Array.from({ length: 25 }, (_, index) => <p key={index}>证据条目 {index + 1} · 此栏独立滚动。</p>)}
-            </article>
-          </LayoutSplit>
-        </div>
-      </div>
-    </FixtureShell>
-  );
-}
-
 const maximumScore = 10;
 
 function checkScore(rawScore: string) {
@@ -531,269 +468,6 @@ function PaperSample({ readOnly = false, heading: Heading = "h1" }: { readOnly?:
   );
 }
 
-const gradingObject = { id: "answer-01", version: "v1", label: `第 ${paperQuestionNumber} 题 · 答案 01` };
-const suggestedScore = 8;
-const gradingHistoryKey = `ole-gallery-grading:${gradingObject.id}:${gradingObject.version}`;
-
-type GradingState = { draft?: GradingDraft; history: GradingEvent[] };
-
-function dirtyGradingDraft(draft: GradingDraft | undefined) {
-  return !!draft && (draft.score !== String(draft.originalScore) || draft.reason !== "");
-}
-
-function isGradingEvent(value: unknown): value is GradingEvent {
-  if (typeof value !== "object" || value === null) return false;
-  const entry = value as Partial<GradingEvent>;
-  if (entry.object?.id !== gradingObject.id || entry.object.version !== gradingObject.version ||
-    entry.object.label !== gradingObject.label || entry.actor !== sampleReviewer || typeof entry.recordedAt !== "string" ||
-    !Number.isFinite(Date.parse(entry.recordedAt)) || typeof entry.score !== "number" ||
-    !Number.isFinite(entry.score) || entry.score < 0 || entry.score > maximumScore) return false;
-  if (entry.kind === "saved") return typeof entry.reason === "string" && !!entry.reason.trim();
-  return entry.kind === "withdrawn";
-}
-
-function readGradingState(): GradingState {
-  try {
-    const history: unknown = JSON.parse(sessionStorage.getItem(gradingHistoryKey) ?? "[]");
-    if (Array.isArray(history) && history.every(isGradingEvent) && history.every((entry, index) => {
-      if (entry.id !== index + 1) return false;
-      const previous = history[index - 1];
-      if (entry.kind === "saved") return previous?.kind !== "saved" && entry.originalScore === (previous?.score ?? suggestedScore);
-      return previous?.kind === "saved" && entry.previousId === previous.id && entry.score === previous.originalScore;
-    })) return { history };
-  } catch {
-    // The scene can still be used when tab storage is unavailable.
-  }
-  return { history: [] };
-}
-
-function GradingFixture({ onFixtureChange, sandbox, embedded, routeLink }: {
-  onFixtureChange: (fixture: Fixture) => void; sandbox: FixtureSandbox; embedded: boolean; routeLink?: ReactNode;
-}) {
-  const guard = useLeaveGuard();
-  const channel = useDrawerChannel();
-  const persist = useSessionStorageEnabled();
-  const [view, setView] = useState<"selection" | "detail">("detail");
-  const [grading, setGrading] = useState<GradingState>(() => persist ? readGradingState() : { history: [] });
-  const live = useRef(grading);
-  const [simulateFailure, setSimulateFailure] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [scoreError, setScoreError] = useState<string>();
-  const [reasonError, setReasonError] = useState(false);
-  const scoreRef = useRef<HTMLInputElement>(null);
-  const reasonRef = useRef<HTMLInputElement>(null);
-  const receiptRef = useRef<HTMLDivElement>(null);
-  const switcherRef = useRef<HTMLButtonElement>(null);
-  const leaveTrigger = useRef<HTMLElement | null>(null);
-  const draftSequence = useRef(0);
-  const leaveSequence = useRef(0);
-  const { draft, history } = grading;
-  const draftSession = draft?.session;
-  const lastEvent = history.at(-1);
-  const previousEvent = useRef(lastEvent);
-  const activeReceipt = lastEvent?.kind === "saved" ? lastEvent : undefined;
-  const currentScore = lastEvent?.score ?? suggestedScore;
-  const dirty = dirtyGradingDraft(draft);
-  const navigationOpen = channel.state.views.at(-1)?.kind === "navigation";
-
-  useLayoutEffect(() => {
-    if (draftSession !== undefined && view === "detail") scoreRef.current?.focus();
-  }, [draftSession, view]);
-  useLayoutEffect(() => {
-    if (lastEvent && lastEvent !== previousEvent.current) receiptRef.current?.focus();
-    previousEvent.current = lastEvent;
-  }, [lastEvent]);
-  useEffect(() => {
-    if (!persist || !dirty) return;
-    function warnBeforeUnload(event: BeforeUnloadEvent) {
-      if (!dirtyGradingDraft(live.current.draft)) return;
-      event.preventDefault();
-      event.returnValue = "";
-    }
-    window.addEventListener("beforeunload", warnBeforeUnload);
-    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
-  }, [dirty, persist]);
-  useEffect(() => {
-    if (!persist) return;
-    function restorePage(event: PageTransitionEvent) {
-      if (!event.persisted) return;
-      const restored = readGradingState();
-      live.current = restored;
-      previousEvent.current = restored.history.at(-1);
-      guard.invalidate();
-      setGrading(restored);
-    }
-    window.addEventListener("pageshow", restorePage);
-    return () => window.removeEventListener("pageshow", restorePage);
-  }, [guard, persist]);
-
-  function update(next: GradingState) {
-    live.current = next;
-    setGrading(next);
-  }
-  function updateDraft(changes: Partial<Pick<GradingDraft, "score" | "reason">>) {
-    const current = live.current;
-    if (current.draft) update({ ...current, draft: { ...current.draft, ...changes } });
-  }
-  function takeOver() {
-    if (live.current.draft) return;
-    setView("detail");
-    setSimulateFailure(false);
-    setFailed(false);
-    setScoreError(undefined);
-    setReasonError(false);
-    update({ ...live.current, draft: newGradingDraft(++draftSequence.current, currentScore, String(currentScore)) });
-  }
-  function record(event: GradingChange) {
-    const history = appendGradingChange(live.current.history, gradingObject, event);
-    update({ history });
-    if (!persist) return;
-    try {
-      sessionStorage.setItem(gradingHistoryKey, JSON.stringify(history));
-    } catch {
-      // The confirmed history is still available while this scene is open.
-    }
-  }
-  function withdraw(receiptId: number) {
-    const withdrawal = gradingWithdrawal(live.current.history, gradingObject, receiptId);
-    if (withdrawal) record(withdrawal);
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const current = live.current.draft;
-    if (!current) return;
-    const result = checkScore(current.score);
-    const reason = current.reason.trim();
-    setReasonError(!reason);
-    setScoreError("error" in result ? result.error : undefined);
-    setFailed(false);
-    if ("error" in result || !reason) {
-      ("error" in result ? scoreRef : reasonRef).current?.focus();
-      return;
-    }
-    if (simulateFailure) {
-      setFailed(true);
-      return;
-    }
-    record({ kind: "saved", score: result.score, originalScore: current.originalScore, reason });
-  }
-
-  function requestLeave(target: string, navigate: () => void, trigger: HTMLElement | null) {
-    const id = `grading-fixture:${++leaveSequence.current}`;
-    const from = window.location.href;
-    guard.request({ id, target, navigate, read: () => {
-      const current = live.current.draft;
-      return { intentId: id, target, valid: window.location.href === from, hosts: current ? [{
-        id: "grading-draft", objectId: gradingObject.id, revision: `${gradingObject.version}:${current.session}`,
-        dirty: dirtyGradingDraft(current),
-        discard: () => update({ history: live.current.history }),
-        returnToEdit: () => { setView("detail"); scoreRef.current?.focus(); },
-      }] : [] };
-    } });
-    const state = guard.getState();
-    if (state.status === "confirming" && state.pending.intent.id === id) leaveTrigger.current = trigger;
-  }
-  function leaveFromLink(event: MouseEvent) {
-    const link = navigationLink(event);
-    if (!link || !dirtyGradingDraft(live.current.draft)) return;
-    const { href } = link;
-    event.preventDefault();
-    requestLeave(href, () => {
-      if (embedded) window.open(href, "_blank", "noopener");
-      else window.location.assign(href);
-    }, link);
-  }
-
-  const listHref = layoutFixtureHref("list", false, "", embedded ? undefined : window.location.pathname);
-  const linkTarget = embedded ? "_blank" : undefined;
-  const linkRel = embedded ? "noopener" : undefined;
-  const navigation = <nav aria-label="工作台布局" className="grid justify-items-start gap-1 p-3">
-    <Button variant="ghost" size="sm" render={<a href={listHref} target={linkTarget} rel={linkRel} onClick={leaveFromLink} />}>清单</Button>
-    <Button variant="ghost" size="sm" render={<a href={galleryHref(`#${componentDirectorySearchId}`)} target={linkTarget} rel={linkRel} onClick={leaveFromLink} />}>组件目录</Button>
-  </nav>;
-  const leaveDialog = <LeaveConfirmDialog hostLabel={() => `第 ${paperQuestionNumber} 题改判草稿`} finalFocus={() => {
-    const target = leaveTrigger.current;
-    leaveTrigger.current = null;
-    return target?.isConnected ? target : true;
-  }} />;
-  const takeOverButton = <Button variant="magenta" className="justify-self-start" onClick={takeOver}>接管并改判</Button>;
-  const switcher = <FixtureSwitcher fixture="grading" showSelection={!embedded} triggerRef={switcherRef} onChange={(next) => {
-    if (next !== "grading") requestLeave(next, () => onFixtureChange(next), switcherRef.current);
-  }} />;
-
-  return (
-    <FixtureShell sandbox={sandbox} switcher={embedded ? <SandboxControls>{switcher}</SandboxControls>
-      : <FixtureIdentity routeLink={routeLink} onRouteClick={leaveFromLink} switcher={switcher} />}
-      navigation={navigation} overlays={<>
-      <DrawerChannelHost closeLabel="关闭" backLabel="返回" renderView={() => navigation} overlay={navigationOpen ? leaveDialog : undefined} />
-      {!navigationOpen && leaveDialog}
-    </>}>
-      <LayoutSplit header={embedded ? undefined : { title: "AI 批阅" }} singleView={view} onSingleViewChange={setView}
-        list={<ul className="p-3"><li><Button variant="outline" onClick={() => setView("detail")}>第 {paperQuestionNumber} 题</Button></li></ul>}>
-        <div className="grid min-w-0 gap-4 p-3">
-          <PaperSample readOnly heading="h2" />
-          <section className="grid justify-items-start gap-3 p-2" aria-label="批阅依据">
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="ai-suggested"><Sparkles aria-hidden="true" /> AI 建议通过</Badge>
-              <Badge variant="rule-verified"><ShieldCheck aria-hidden="true" /> 规则校验通过</Badge>
-              {activeReceipt && <Badge variant="human-verified"><UserCheck aria-hidden="true" /> 人工已核验</Badge>}
-            </div>
-            <p className="tabular-nums">AI 建议 {suggestedScore} 分。规则校验范围为得分区间。</p>
-            <p className="tabular-nums">当前得分 {currentScore} / {maximumScore} 分。</p>
-            {draft ? (
-              <form className="grid w-full max-w-sm gap-3" onSubmit={submit} noValidate>
-                <ReviewScoreField label="改判得分" inputRef={scoreRef} value={draft.score} error={scoreError} onChange={(score) => {
-                  setScoreError(undefined);
-                  updateDraft({ score });
-                }} />
-                <Field invalid={reasonError}><FieldLabel>改判理由</FieldLabel>
-                  <Input ref={reasonRef} required value={draft.reason} onChange={(event) => {
-                    setReasonError(false);
-                    updateDraft({ reason: event.target.value });
-                  }} />
-                  {reasonError && <FieldError match role="alert">请输入改判理由。</FieldError>}
-                </Field>
-                <SandboxControls><Field><FieldLabel>
-                  <Checkbox checked={simulateFailure} onCheckedChange={setSimulateFailure} />
-                  演示保存失败
-                </FieldLabel></Field></SandboxControls>
-                {failed && <p role="alert">本次改判未保存，已保留草稿。</p>}
-                <Button type="submit" className="justify-self-start">保存改判</Button>
-              </form>
-            ) : !lastEvent && takeOverButton}
-            {lastEvent && <div className="grid w-full gap-2" ref={receiptRef} tabIndex={-1} role="group" aria-label="人工核验回执">
-              <p role="status">{lastEvent.kind === "saved" ? "已保存改判。" : "已撤回改判，原记录仍可查阅。"}</p>
-              {!draft && (activeReceipt
-                ? <Button variant="destructive-outline" className="justify-self-start" onClick={() => withdraw(activeReceipt.id)}>撤回改判</Button>
-                : takeOverButton)}
-              <ol reversed className="grid gap-3" aria-label="改判历史">
-                {[...history].reverse().map((entry) => <li key={entry.id} className="grid min-w-0 gap-1 border-t border-border pt-2">
-                  <h3 className="tabular-nums font-medium">{entry.kind === "saved" ? "改判记录" : "撤回记录"} {entry.id}</h3>
-                  <p className="tabular-nums">{entry.object.label} · {entry.object.version}</p>
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 wrap-anywhere">
-                    <dt>{entry.kind === "saved" ? "核验人" : "撤回人"}</dt><dd>{entry.actor}</dd>
-                    <dt>{entry.kind === "saved" ? "核验时间" : "撤回时间"}</dt>
-                    <dd><time className="tabular-nums" dateTime={entry.recordedAt}>{gradingTime.format(new Date(entry.recordedAt))}</time></dd>
-                    {entry.kind === "saved" ? <>
-                      <dt>原得分</dt><dd className="tabular-nums">{entry.originalScore} 分</dd>
-                      <dt>改判得分</dt><dd className="tabular-nums">{entry.score} 分</dd>
-                      <dt>改判理由</dt><dd>{entry.reason}</dd>
-                    </> : <>
-                      <dt>恢复得分</dt><dd className="tabular-nums">{entry.score} 分</dd>
-                      <dt>原记录</dt><dd className="tabular-nums">改判记录 {entry.previousId}</dd>
-                    </>}
-                  </dl>
-                </li>)}
-              </ol>
-            </div>}
-          </section>
-        </div>
-      </LayoutSplit>
-    </FixtureShell>
-  );
-}
-
 const initialFormDraft = { title: "", parameters: Array.from({ length: 12 }, (_, index) => String(index + 1)) };
 const formReceipts = { next: "已进入下一步", save: "已保存", submit: "已提交" } satisfies Record<ProcessAction, string>;
 
@@ -898,10 +572,6 @@ function FormFixture({ onFixtureChange, embedded, routeLink }: {
 
 
 
-const components = {
-  list: ListFixture, split: SplitFixture,
-};
-
 function FixtureSwitcher({ fixture, onChange, triggerRef, showSelection = true }: {
   fixture: Fixture; onChange: (next: Fixture) => void; triggerRef?: Ref<HTMLButtonElement>; showSelection?: boolean;
 }) {
@@ -928,7 +598,6 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
   const controlsHost = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const standaloneLink = embedded ? undefined : routeLink;
-  const Component = fixture === "form" || fixture === "grading" ? null : components[fixture];
   const stageMode = specimenProfiles[fixture]?.stageMode ?? "auto";
 
   useLayoutEffect(() => setFixture(initialFixture), [initialFixture]);
@@ -938,10 +607,6 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
   }, [generation]);
 
   const sandbox: FixtureSandbox = { controlsHost, stage, embedded, onReset: () => {
-    if (fixture === "grading" && !embedded) {
-      try { sessionStorage.removeItem(gradingHistoryKey); }
-      catch { /* Reset is still available when tab storage is disabled. */ }
-    }
     setGeneration((value) => value + 1);
   } };
 
@@ -955,11 +620,10 @@ export function LayoutFixtures({ initialFixture, preview = false, embedded = fal
     window.dispatchEvent(new Event(galleryLocationChange));
   }
 
-  const content = Component
-    ? <Component switcher={embedded ? null : <FixtureIdentity switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />}
+  const content = fixture === "list"
+    ? <ListFixture switcher={embedded ? null : <FixtureIdentity switcher={<FixtureSwitcher fixture={fixture} onChange={changeFixture} />}
         routeLink={standaloneLink} />} sandbox={sandbox} />
-    : fixture === "grading" ? <GradingFixture onFixtureChange={changeFixture} sandbox={sandbox} embedded={embedded} routeLink={standaloneLink} />
-      : <FormFixture onFixtureChange={changeFixture} embedded={embedded} routeLink={standaloneLink} />;
+    : <FormFixture onFixtureChange={changeFixture} embedded={embedded} routeLink={standaloneLink} />;
 
   return (
     <div data-prism-theme={theme} data-ole-context={theme} data-ole-density={density} data-fixture={fixture}

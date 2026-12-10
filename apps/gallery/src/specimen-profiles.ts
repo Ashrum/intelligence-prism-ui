@@ -391,29 +391,11 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
       "GradingQueueList", "NumericText", "PageStatePanel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab",
     ],
   },
-  "split": {
-    layout: "full-stage", stageMode: "fixed-stage", inlineDebug: false,
-    components: [
-      "AppShell", "Button", "Card", "CardDescription", "CardHeader", "CardPanel", "CardTitle",
-      "Dialog", "DialogDescription", "DialogHeader", "DialogPanel", "DialogPopup", "DialogTitle", "DialogTrigger",
-      "DrawerChannelHost", "Field", "FieldLabel", "Input", "LayoutSplit", "ToggleGroup",
-      "ToggleGroupItem", "ToggleGroupSeparator",
-    ],
-  },
   "form": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
     components: [
       "AppShell", "Button", "DrawerChannelHost", "Field", "FieldDescription", "FieldError", "FieldLabel", "Input",
       "LayoutForm", "LeaveConfirmDialog", "ProcessHost",
-    ],
-  },
-  "grading": {
-    layout: "full-stage", stageMode: "paper", inlineDebug: false,
-    components: [
-      "Accordion", "AccordionItem", "AccordionPanel", "AccordionTrigger", "AppShell", "Badge", "Button", "Checkbox",
-      "Collapsible", "CollapsiblePanel", "CollapsibleTrigger", "DrawerChannelHost", "Field", "FieldDescription",
-      "CodeId", "FieldError", "FieldLabel", "GradingProcessStepsTable", "Input", "LayoutSplit", "LeaveConfirmDialog", "LeaveGuardProvider",
-      "NumericText", "RubricPointItem", "RubricScoreSummary", "Textarea", "useLeaveGuard",
     ],
   },
   "chart-kpi-strip": {
