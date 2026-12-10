@@ -393,10 +393,6 @@ function focusComposerInput(
     '[data-slot="composer-input"]',
   );
   if (!input || input.matches(":disabled, [aria-disabled='true']")) return;
-  const appearance = event.currentTarget.dataset.composerAppearance;
-  if ((appearance === "dock" || appearance === "conversation") && (preventDefault || event.detail > 0)) {
-    input.setAttribute("data-pointer-focus", "");
-  }
   if (preventDefault) event.preventDefault();
   input.focus();
 }

@@ -361,7 +361,9 @@ export function useComposerEditor({
       };
     }
     if (!equalValue(readValue(input), expected)) {
-      const selection = readSelection(input);
+      // A retained DOM selection can still be inside the editor after the user focuses an external control.
+      // Restoring that selection would focus the editor again during an ordinary host update.
+      const selection = input.ownerDocument.activeElement === input ? readSelection(input) : null;
       writeValue(input, expected);
       restoreSelection(input, selection);
       setQuery(null);

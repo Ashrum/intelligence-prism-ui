@@ -122,12 +122,9 @@ function DockSpecimen() {
   return <section data-stage-specimen="" aria-label="公共输入坞" className="mx-auto grid w-full max-w-[48rem] gap-4 px-2 py-3">
     <Input {...(guarded ? {
       domainContext: { id: "rubric", version: "1", permission: "allowed" as const, source: { kind: "composer" as const, address: draft.address } },
-      domainSlots: { guardSubmission: () => {
-        setNotice("提交受阻，请核对评分依据");
-        return { state: "denied" as const, notice: "请核对评分依据" };
-      } },
-    } : {})} appearance="dock" submissionFeedback="host" draft={draft} portalReady
-      labels={{ unavailableReferenceHint: "评分依据的固定版本无法读取，请恢复引用或移除后重新选择。" }}
+      domainSlots: { guardSubmission: () => ({ state: "denied" as const, notice: "提交受阻，请核对评分依据" }) },
+    } : {})} appearance="dock" draft={draft} portalReady
+      labels={{ unavailableReferenceHint: "评分依据版本无法读取，移除后可发送" }}
       submitContent={<ArrowUp aria-hidden="true" />}
       renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
       contextItems={["七年级二班", "本周讲评", "方程与不等式", "随堂诊断与授课范围说明"].map(label => ({ id: label, label }))}
@@ -137,14 +134,13 @@ function DockSpecimen() {
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" size="sm" variant="outline" className="text-ui-hint font-medium" onClick={() => {
         setMissing(!missing);
-        setDraft(prev => ({ ...prev, revision: prev.revision + 1,
-          parts: [...prev.parts.filter(part => part.type !== "reference"), { type: "reference", id: "rubric", version: "1" }] }));
-        setNotice(missing ? "已恢复评分依据" : "评分依据失效，尚未发送。");
+        if (!missing) setDraft(prev => prev.parts.some(part => part.type === "reference" && part.id === "rubric" && part.version === "1")
+          ? prev : { ...prev, revision: prev.revision + 1, parts: [...prev.parts, { type: "reference", id: "rubric", version: "1" }] });
       }}>{missing ? "恢复引用" : "模拟引用失效"}</Button>
       <Button type="button" size="sm" variant="outline" className="text-ui-hint font-medium"
         onClick={() => { setGuarded(!guarded); setNotice(""); }}>{guarded ? "返回公共输入坞" : "模拟教师提交守卫"}</Button>
     </div>
-    <p role="status" className={notice === "评分依据失效，尚未发送。" ? "sr-only" : "text-ui-hint text-muted-foreground"}>{notice}</p>
+    {notice && <p role="status" className="text-ui-hint text-muted-foreground">{notice}</p>}
   </section>;
 }
 

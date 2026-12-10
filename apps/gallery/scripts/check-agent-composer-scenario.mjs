@@ -920,7 +920,8 @@ async function verifyTeachingSurface(page, stage, input, method) {
   assert.equal(await leadingBorderWidth(), 0);
   const pointer = await readSurface();
   assert.equal(pointer.outline, "none");
-  assert.equal(pointer.border, resting.controlBorder);
+  assert.equal(pointer.border, resting.focusColor);
+  assert.equal(pointer.outlineOffset, 0);
   assert.notEqual(pointer.shadow, resting.shadow);
 
   if (method === "keyboard") {
@@ -929,14 +930,12 @@ async function verifyTeachingSurface(page, stage, input, method) {
     await visible(input.and(page.locator(":focus")));
     assert.equal(await leadingBorderWidth(), 0);
     const focus = await readSurface();
-    assert.notEqual(focus.outline, "none", "Keyboard focus needs a visible Composer outline");
-    assert.equal(focus.focusWidth, 2);
-    assert.equal(focus.outlineWidth, focus.focusWidth);
-    assert.equal(focus.outlineOffset, focus.focusOffset);
-    assert.equal(focus.outlineColor, focus.focusColor);
-    assert.equal(focus.border, resting.controlBorder, "The focus outline must not stack over a second blue border");
+    assert.equal(focus.outline, "none", "No external outline may stack above the frame");
+    assert.equal(focus.outlineOffset, 0);
+    assert.equal(focus.border, focus.focusColor, "Keyboard focus must remain visible on the frame itself");
+    assert.equal(focus.borderWidth, resting.borderWidth);
   }
-  return { subtleBorder: true, elevatedFocus: true, noEditorLeadingBorder: true, keyboardRing: method === "keyboard" };
+  return { subtleBorder: true, elevatedFocus: true, noEditorLeadingBorder: true, keyboardBorder: method === "keyboard" };
 }
 
 async function verifyTeachingPrimaryAction(page, stage, method) {
@@ -995,35 +994,45 @@ function readComposerFocus(form) {
     const viewport = node.querySelector('[data-slot="scroll-area-viewport"]');
     const sample = document.createElement("span");
     node.append(sample);
-    sample.style.color = "var(--ole-border-control)";
-    const control = getComputedStyle(sample).color;
     sample.style.color = "var(--ole-focus-ring)";
     const ring = getComputedStyle(sample).color;
     sample.remove();
-    return { border: styles.borderTopColor, control, ring, outline: styles.outlineStyle,
-      outlineColor: styles.outlineColor, outlineWidth: styles.outlineWidth, outlineOffset: styles.outlineOffset,
-      editorOutline: getComputedStyle(input).outlineStyle, viewportShadow: getComputedStyle(viewport).boxShadow };
+    const context = document.createElement("canvas").getContext("2d");
+    const luminance = (value) => {
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+      const linear = (c) => c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4;
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    };
+    const [fg, bg] = [luminance(styles.borderTopColor), luminance(styles.backgroundColor)].sort((x, y) => y - x);
+    return { border: styles.borderTopColor, ring, borderWidth: styles.borderTopWidth, outline: styles.outlineStyle,
+      outlineOffset: styles.outlineOffset, editorOutline: getComputedStyle(input).outlineStyle,
+      editorShadow: getComputedStyle(input).boxShadow, viewportShadow: getComputedStyle(viewport).boxShadow,
+      contrast: (fg + 0.05) / (bg + 0.05) };
   });
 }
 
 async function verifyComposerFocusModes(page, form, input, hasTouch) {
-  // Hit the draft text deliberately, rather than whatever control lies at the editor's center on narrow screens.
   await input[hasTouch ? "tap" : "click"]({ position: { x: 8, y: 12 } });
   const pointer = await readComposerFocus(form);
-  assert.equal(pointer.outline, "none");
-  assert.equal(pointer.border, pointer.control);
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
   await visible(input.and(page.locator(":focus")));
   const keyboard = await readComposerFocus(form);
-  assert.equal(keyboard.outline, "solid");
-  assert.equal(keyboard.outlineColor, keyboard.ring);
-  assert.equal(keyboard.outlineWidth, "2px");
-  assert.equal(keyboard.outlineOffset, "2px");
-  assert.equal(keyboard.border, keyboard.control);
-  assert.equal(keyboard.editorOutline, "none");
-  assert.equal(keyboard.viewportShadow, "none");
-  return { keyboard, pointer };
+  await input.evaluate((node) => { node.blur(); node.focus(); });
+  const programmatic = await readComposerFocus(form);
+  for (const style of [pointer, keyboard, programmatic]) {
+    assert.equal(style.outline, "none");
+    assert.equal(style.outlineOffset, "0px");
+    assert.equal(style.border, style.ring);
+    assert.equal(style.borderWidth, "1px");
+    assert.equal(style.editorOutline, "none");
+    assert.equal(style.editorShadow, "none");
+    assert.equal(style.viewportShadow, "none");
+    assert.ok(style.contrast >= 3, "The single semantic focus border must contrast with the card: " + style.contrast);
+  }
+  return { keyboard, pointer, programmatic };
 }
 
 export async function verifyTeachingDockRecovery(page, base, hasTouch) {
@@ -1036,6 +1045,9 @@ export async function verifyTeachingDockRecovery(page, base, hasTouch) {
   const send = button(stage, "发送");
   const stale = stage.locator('[data-slot="composer-token"]').filter({ hasText: "引用不可用" });
   const method = hasTouch ? "touch" : "pointer";
+  const footer = stage.locator('[data-slot="composer-footer-status"]');
+  const invalidText = "评分依据版本无法读取，移除后可发送";
+  const guardText = "提交受阻，请核对评分依据";
   const enabled = () => visible(send.and(page.locator(":enabled")));
 
   async function reset() {
@@ -1045,11 +1057,36 @@ export async function verifyTeachingDockRecovery(page, base, hasTouch) {
     assert.equal(await input.getAttribute("aria-readonly"), null);
   }
 
+  async function assertFooter(text, hasRemove) {
+    await visible(footer);
+    assert.equal(await footer.count(), 1);
+    assert.equal(await footer.getByRole("status").count(), 1);
+    assert.equal(await footer.getByRole("status").innerText(), text);
+    assert.equal(await footer.getByRole("button", { name: "移除无效引用", exact: true }).count(), Number(hasRemove));
+    if (hasRemove) assert.equal(await button(footer, "移除无效引用").innerText(), "移除");
+    const geometry = await footer.evaluate((node) => {
+      const line = node.querySelector("p");
+      const send = node.parentElement.querySelector('[data-slot="composer-submit"]');
+      const [labelBox, sendBox] = [line, send].map((item) => item.getBoundingClientRect());
+      return { centered: Math.abs((labelBox.y + labelBox.height / 2) - (sendBox.y + sendBox.height / 2)) <= 1,
+        nonoverlap: node.getBoundingClientRect().right <= sendBox.left, nowrap: getComputedStyle(line).whiteSpace,
+        font: getComputedStyle(line).fontSize, background: getComputedStyle(node).backgroundColor,
+        keepsFullText: line.title === line.textContent };
+    });
+    assert.deepEqual(geometry, { centered: true, nonoverlap: true, nowrap: "nowrap", font: "12px",
+      background: "rgba(0, 0, 0, 0)", keepsFullText: true });
+    return geometry;
+  }
+
   async function makeStale() {
+    // A previously focused draft retains a DOM selection. Toggling reference status may not return focus to that selection.
+    await input.focus();
+    await page.keyboard.press("End");
     await activate(button(stage, "模拟引用失效"), method);
+    await visible(button(stage, "恢复引用").and(page.locator(":focus")));
     await visible(stale);
     await visible(send.and(page.locator(":disabled")));
-    await visible(label(stage, "评分依据的固定版本无法读取，请恢复引用或移除后重新选择。"));
+    await assertFooter(invalidText, true);
   }
 
   async function writeAndMoveCaret() {
@@ -1109,18 +1146,39 @@ export async function verifyTeachingDockRecovery(page, base, hasTouch) {
   await reset();
   await makeStale();
   await activate(button(stage, "恢复引用"), method);
+  await visible(button(stage, "模拟引用失效").and(page.locator(":focus")));
   await enabled();
   await visible(stage.locator('[data-slot="composer-token"]').filter({ hasText: "评分依据" }));
 
   await reset();
   await activate(button(stage, "模拟教师提交守卫"), method);
   await activate(send, method);
-  await visible(label(stage, "提交受阻，请核对评分依据"));
+  await assertFooter(guardText, false);
+  await visible(send.and(page.locator(":focus")));
   await writeAndMoveCaret();
   await activate(send, method);
-  await visible(label(stage, "提交受阻，请核对评分依据"));
+  await assertFooter(guardText, false);
   assert.equal(await stage.getByText(/已接收第/u).count(), 0);
   assert.equal(await input.innerText(), "整理本次讲评范围修订A\n稿C");
+
+  // With no draft edit, a guard notice may coexist with reference invalidation; the invalid reason wins.
+  await reset();
+  await makeStale();
+  await activate(button(stage, "恢复引用"), method);
+  await activate(button(stage, "模拟教师提交守卫"), method);
+  await activate(send, method);
+  await assertFooter(guardText, false);
+  await makeStale();
+  assert.equal(await label(stage, guardText).count(), 0);
+  await activate(button(stage, "恢复引用"), method);
+  await assertFooter(guardText, false);
+  await makeStale();
+  await activate(button(footer, "移除无效引用"), method);
+  await footer.waitFor({ state: "hidden" });
+  await enabled();
+  await activate(send, method);
+  await assertFooter(guardText, false);
+  assert.equal(await stage.getByText(/已接收第/u).count(), 0);
 
   const focusByState = {};
   for (const state of ["normal", "guarded", "invalid"]) {
@@ -1129,16 +1187,14 @@ export async function verifyTeachingDockRecovery(page, base, hasTouch) {
     if (state === "guarded") {
       await activate(button(stage, "模拟教师提交守卫"), method);
       await activate(send, method);
-      await visible(label(stage, "提交受阻，请核对评分依据"));
+      await assertFooter(guardText, false);
     }
 
     focusByState[state] = await verifyComposerFocusModes(page, form, input, hasTouch);
   }
-  const noteGap = await form.evaluate((node) => node.querySelector('[data-slot="composer-actions"]').getBoundingClientRect().top -
-    node.querySelector('[data-slot="composer-reference-warning"]').getBoundingClientRect().bottom);
-  assert.ok(noteGap >= 0 && noteGap <= 4, "Warning/submit gap must be compact: " + noteGap);
+  const statusFooter = await assertFooter(invalidText, true);
   return { typing: true, newline: true, caret: true, backspace: true, inlineRemoval: true, noticeRemoval: true,
-    restored: true, guard: true, focusByState, noteGap };
+    restored: true, guard: true, priority: true, focusByState, statusFooter };
 }
 
 export async function verifyTeachingComposerParity(page, base, hasTouch, dockFocus) {

@@ -48,7 +48,6 @@ export interface ComposerQueuedMessage {
 }
 
 const recoveryButtonStyle = "text-ui-hint font-medium pointer-coarse:min-h-11";
-const warningNoticeStyle = "flex min-w-0 shrink-0 items-start gap-(--ole-spacing-4) rounded-sm bg-warning px-(--ole-spacing-8) py-(--ole-spacing-4) text-ui-hint text-warning-foreground";
 const defaultLabels = {
   input: "消息",
   placeholder: "输入消息，使用 @ 引用或 / 选择命令",
@@ -350,6 +349,8 @@ export function ComposerSurface({
   const canChange = !disabled && !readOnly;
   const dock = appearance === "dock";
   const validationNoticeRole = dock && submissionFeedback === "host" ? undefined : "status";
+  const footerMessage = missingReference ? copy.unavailableReferenceHint || copy.unavailableReference
+    : guardNotice?.key === revisionKey ? guardNotice.text : undefined;
   const tileAttachments = dock || appearance === "conversation";
   const inputHeight = maxInputHeight ?? (tileAttachments ? 384 : undefined);
   const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
@@ -371,6 +372,15 @@ export function ComposerSurface({
       <span className={cn(slotLayer, activeGeneration ? "scale-100 opacity-100" : "scale-75 opacity-0")}>{stopIcon}</span>
     </span> : activeGeneration ? stopIcon : primaryContent}
   </ComposerSubmit>;
+  const submitArea = <div data-slot={footerMessage ? "composer-status-submit-row" : undefined}
+    className={footerMessage ? "flex w-full min-w-0 basis-full items-center gap-(--ole-spacing-8)" : "contents"}>
+    {footerMessage && <div data-slot="composer-footer-status" className="flex min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
+      <p id={missingReference ? statusId : undefined} role={validationNoticeRole} title={footerMessage}
+        className="min-w-0 truncate text-ui-hint text-warning-text">{footerMessage}</p>
+      {missingReference && canChange && <RemoveInvalidReference resolve={resolveReference} />}
+    </div>}
+    {send}
+  </div>;
   const queueAction = activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
     (hasText || hasReferences || draft.attachments.length > 0) && <ComposerSubmit data-slot="composer-queue"
       aria-label={activeGeneration.queueLabel} title={activeGeneration.queueLabel}
@@ -537,7 +547,7 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out not-data-[dragging-files]:has-[[data-slot=composer-input]:hover]:border-[color:var(--ole-border-control)] not-data-[dragging-files]:has-[[data-slot=composer-input]:focus]:border-[color:var(--ole-border-control)] has-[[data-slot=composer-input]:focus]:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
+        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out not-focus-within:not-data-[dragging-files]:has-[[data-slot=composer-input]:hover]:border-[color:var(--ole-border-control)] has-[[data-slot=composer-input]:focus]:border-ring has-[[data-slot=scroll-area-viewport]:focus]:border-ring forced-colors:has-[[data-slot=composer-input]:focus]:border-[Highlight] forced-colors:has-[[data-slot=scroll-area-viewport]:focus]:border-[Highlight] has-[[data-slot=composer-input]:focus]:shadow-(--ole-shadow-sticky-bar) [&>[data-slot=composer-scroll-area]_[data-slot=scroll-area-viewport]:focus-visible]:[box-shadow:none] data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
         dock && "max-h-[min(24rem,55dvh)] px-(--ole-spacing-12) pt-(--ole-spacing-12) pb-(--ole-spacing-12) [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] [&>[data-slot=composer-scroll-area]]:[--composer-scroll-padding:var(--ole-spacing-0)] duration-150",
         !dock && expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
@@ -623,14 +633,6 @@ export function ComposerSurface({
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
         className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-(--ole-spacing-24) py-(--ole-spacing-2) leading-5 md:min-h-(--ole-spacing-24)")}
-        onPointerDown={tileAttachments ? markEditorPointerFocus : undefined}
-        onMouseDown={tileAttachments ? markEditorPointerFocus : undefined}
-        onPointerUp={tileAttachments ? clearUnfocusedEditorPointer : undefined}
-        onPointerCancel={tileAttachments ? clearUnfocusedEditorPointer : undefined}
-        onClick={tileAttachments ? (event) => {
-          if (event.detail > 0) markEditorPointerFocus(event);
-        } : undefined}
-        onBlur={tileAttachments ? ({ currentTarget }) => currentTarget.removeAttribute("data-pointer-focus") : undefined}
         onMeasureScroll={expandableEditor ? measureDraftScroll : undefined}
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
@@ -721,22 +723,12 @@ export function ComposerSurface({
             onReplaceAttachment(id, accepted[0]);
           }
         }} />}
-      {missingReference && <div data-slot="composer-reference-warning" className={cn(warningNoticeStyle, "flex-wrap items-center justify-between")}>
-        <div className="flex min-w-0 flex-[1_1_12rem] items-start gap-(--ole-spacing-4)">
-          <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
-          <p id={statusId} role={validationNoticeRole} className="min-w-0 wrap-anywhere">{copy.unavailableReferenceHint || copy.unavailableReference}</p>
-        </div>
-        {canChange && <RemoveInvalidReference resolve={resolveReference} />}
-      </div>}
-      {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
-      {guardNotice?.key === revisionKey && (dock ? <div className={warningNoticeStyle}>
-        <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />
-        <p role={validationNoticeRole} className="min-w-0 wrap-anywhere">{guardNotice.text}</p>
-      </div> : <p role={validationNoticeRole} className="text-sm text-destructive-foreground">{guardNotice.text}</p>)}
+      {!footerMessage && showInternalFeedback && failedRevisions.get(addressKey) === draft.revision &&
+        <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
       {!tileAttachments && retainAttachmentsNote}
       {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)", dock && "shrink-0",
-        missingReference && "-mt-(--ole-spacing-4)",
+        footerMessage && "min-w-0 flex-wrap",
         tileAttachments && "justify-start",
         (generationControls != null || renderTools != null || hasTrailingActions
           || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
@@ -752,15 +744,17 @@ export function ComposerSurface({
         {!tileAttachments && retryFailed}
         {hasTrailingActions || tileAttachments ? <>
           {!tileAttachments && textOnlySend}
-          <div className={cn("ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)",
-            "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-12) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-12)")}>
+          <div className={cn("ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8) empty:hidden",
+            "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-12) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-12)",
+            footerMessage && "contents")}>
             {renderTrailingTools}{generationControls}
             {renderSubmissionTools ? <div className={cn("ms-auto flex shrink-0 items-center gap-(--ole-spacing-8)",
-              "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-16) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-16)")}>
-              {renderSubmissionTools}{!tileAttachments && queueAction}{send}
-            </div> : <>{!tileAttachments && queueAction}{send}</>}
+              "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-16) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-16)",
+              footerMessage && "contents")}>
+              {renderSubmissionTools}{!tileAttachments && queueAction}{submitArea}
+            </div> : <>{!tileAttachments && queueAction}{submitArea}</>}
           </div>
-        </> : <>{generationControls}{textOnlySend}{queueAction}{send}</>}
+        </> : <>{generationControls}{textOnlySend}{queueAction}{submitArea}</>}
       </ComposerActions>
     </CossComposer>
   </>;
@@ -770,9 +764,9 @@ export function ComposerSurface({
 function RemoveInvalidReference({ resolve, inline = false }: { resolve: ComposerReferenceResolver; inline?: boolean }) {
   const editor = useComposerEditorContext();
   return <Button type="button" variant="ghost" focusMode="inset" size={inline ? "icon-xs" : "xs"}
-    aria-label={inline ? "移除此失效引用" : undefined}
+    aria-label={inline ? "移除此失效引用" : "移除无效引用"}
     className={cn("min-h-(--ole-spacing-24) min-w-(--ole-spacing-24) text-warning-foreground hover:bg-warning hover:text-warning-foreground",
-      !inline && "ms-auto text-ui-hint font-medium underline underline-offset-2")}
+      !inline && "shrink-0 px-1 text-ui-hint font-medium text-warning-text underline underline-offset-2 hover:bg-transparent")}
     disabled={editor?.isComposing}
     onMouseDown={(event) => event.preventDefault()}
     onClick={(event) => {
@@ -784,7 +778,7 @@ function RemoveInvalidReference({ resolve, inline = false }: { resolve: Composer
         return key !== null && resolveFixedReference(key, resolve) === null;
       });
     }}>
-    {inline ? <X aria-hidden="true" className="size-3" /> : "移除无效引用"}
+    {inline ? <X aria-hidden="true" className="size-3" /> : "移除"}
   </Button>;
 }
 
@@ -881,18 +875,6 @@ function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, foc
       </ul>
     </CollapsiblePanel>}
   </Collapsible>;
-}
-
-function markEditorPointerFocus({ currentTarget, target }: MouseEvent<HTMLDivElement>) {
-  if (!(target instanceof Element) || !currentTarget.contains(target)) return;
-  const control = target.closest("button, a, input, select, textarea");
-  if (control && control !== currentTarget && currentTarget.contains(control)) return;
-  // Editable fields can match :focus-visible on pointer focus in native browsers.
-  currentTarget.setAttribute("data-pointer-focus", "");
-}
-
-function clearUnfocusedEditorPointer({ currentTarget }: MouseEvent<HTMLDivElement>) {
-  if (currentTarget.ownerDocument.activeElement !== currentTarget) currentTarget.removeAttribute("data-pointer-focus");
 }
 
 function focusAfterAttachmentAction(trigger: HTMLButtonElement | null) {
