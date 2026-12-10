@@ -25,7 +25,7 @@ function BasketContents({ items, onRemove }: BasketProps) {
   }, [items]);
 
   return <>
-    <BasketTrigger ref={trigger} count={items.length} label="试题篮" aria-expanded={drawer.open}
+    <BasketTrigger ref={trigger} data-has-items={items.length > 0 || undefined} count={items.length} label="试题篮" aria-expanded={drawer.open}
       onClick={() => drawer.onOpenChange(true)} />
     <DrawerChannelHost closeLabel="关闭试题篮" returnFocus={() => trigger.current} renderView={() =>
       <div className="grid gap-3 px-4 py-3">

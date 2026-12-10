@@ -21,3 +21,53 @@
   max-block-size: min(68vh, 34rem);
   max-block-size: min(68dvh, 34rem);
 }
+
+/* Labels stay CSS-sized rather than shrinking inside the raster thumbnail. */
+.question-answer-figure__coefficients {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr)) auto;
+  align-items: start;
+  padding: .75rem .5rem;
+  color: var(--ole-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.question-answer-figure__term {
+  display: grid;
+  justify-items: center;
+  row-gap: .375rem;
+}
+
+.question-answer-figure__leader {
+  position: relative;
+  block-size: .875rem;
+  border-inline-start: 1px solid var(--ole-border-strong);
+}
+
+.question-answer-figure__leader::after {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 -.1875rem;
+  inline-size: .3125rem;
+  block-size: .3125rem;
+  border: solid var(--ole-border-strong);
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+
+.question-answer-figure__label {
+  font-size: max(.75rem, var(--ole-typography-scale-metadata-font-size));
+  line-height: 1.4;
+  color: var(--ole-text-secondary);
+}
+
+.question-answer-figure__term > :first-child,
+.question-answer-figure__equals {
+  font-size: 1rem;
+}
+
+[data-slot="dialog-panel"] .question-answer-figure__coefficients {
+  inline-size: min(30rem, 100%);
+  padding: 1.25rem;
+  column-gap: .5rem;
+}

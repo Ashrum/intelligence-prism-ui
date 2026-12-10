@@ -24,7 +24,7 @@ test("the gallery, education category and index open the same numbered classroom
     const card = page.locator(`[data-library-card="${specimenId}"]`);
     const rail = page.getByRole("complementary", { name: "组件目录" });
     await card.waitFor();
-    assert.equal(await card.locator("kbd").innerText(), "93");
+    assert.equal(await card.locator("kbd").innerText(), "61");
     assert.equal(await card.locator("button,input,iframe").count(), 0);
     await card.click();
     await page.locator("[data-question-bank-specimen]").waitFor();
@@ -32,14 +32,14 @@ test("the gallery, education category and index open the same numbered classroom
     await page.goBack();
     await rail.getByRole("link", { name: /教育场景/ }).click();
     await card.waitFor();
-    assert.equal(await card.locator("kbd").innerText(), "93");
+    assert.equal(await card.locator("kbd").innerText(), "61");
     await card.click();
     await page.getByRole("heading", { name: "题目卡片", exact: true }).waitFor();
     assert.equal(new URL(page.url()).hash, "#" + specimenId);
     await rail.getByRole("link", { name: /样例索引/ }).click();
     await rail.getByRole("link", { name: /题目与工作面/ }).click();
     const row = page.locator(`[data-specimen-index] tr[data-specimen-id="${specimenId}"]`);
-    assert.equal(await row.getByRole("cell").first().innerText(), "93");
+    assert.equal(await row.getByRole("cell").first().innerText(), "61");
     await row.getByRole("link", { name: /题目卡片/ }).click();
     await page.getByRole("group", { name: "预览画布工具栏" }).waitFor();
     await page.locator("[data-question-bank-specimen]").waitFor();
@@ -160,8 +160,8 @@ test("the two-part probability question keeps its answers paired and counts once
     await parts(card).nth(1).getByText("不放回。", { exact: true }).waitFor();
     assert.equal(await answers(card).count(), 0);
     await card.getByRole("button", { name: /详情$/ }).click();
-    assert.match(await answers(card).nth(0).innerText(), /4\/9/);
-    assert.match(await answers(card).nth(1).innerText(), /1\/3/);
+    await answers(card).nth(0).locator('.question-answer-value math[data-renderer="temml"][aria-label="4/9"]').waitFor();
+    await answers(card).nth(1).locator('.question-answer-value math[data-renderer="temml"][aria-label="1/3"]').waitFor();
     await card.getByRole("tab", { name: "题目档案" }).click();
     await card.getByText("解答题，共 2 小问，整题计分").waitFor();
     await card.getByRole("button", { name: /^加入试题篮：/ }).click();
@@ -172,12 +172,12 @@ test("the two-part probability question keeps its answers paired and counts once
     assert.equal(await answers(basket).count(), 0);
     await basket.getByRole("button", { name: "关闭试题篮" }).click();
     await card.getByRole("button", { name: /^变式题：/ }).click();
-    const dialog = page.getByRole("dialog", { name: "变式题", exact: true });
+    const dialog = page.getByRole("region", { name: "变式题", exact: true });
     const candidate = dialog.locator("[data-related-question-id]").first();
     await parts(candidate).nth(1).waitFor();
     await candidate.getByRole("button", { name: "候选 1答案与解析" }).click();
-    assert.match(await answers(candidate).nth(0).innerText(), /9\/16/);
-    assert.match(await answers(candidate).nth(1).innerText(), /1\/2/);
+    await answers(candidate).nth(0).locator('.question-answer-value math[data-renderer="temml"][aria-label="9/16"]').waitFor();
+    await answers(candidate).nth(1).locator('.question-answer-value math[data-renderer="temml"][aria-label="1/2"]').waitFor();
   } finally {
     await page.close();
   }
@@ -280,9 +280,9 @@ test("variant and derived candidates use the original question basket across sub
     const add = (question) => question.getByRole("button", { name: /^加入试题篮：/, pressed: false });
     const remove = (question) => question.getByRole("button", { name: /^移出试题篮：/, pressed: true });
     const variantTrigger = original.getByRole("button", { name: /^变式题：/ });
-    const variant = page.getByRole("dialog", { name: "变式题", exact: true });
+    const variant = page.getByRole("region", { name: "变式题", exact: true });
     const derivedTrigger = original.getByRole("button", { name: /^衍生题：/ });
-    const derived = page.getByRole("dialog", { name: "衍生题", exact: true });
+    const derived = page.getByRole("region", { name: "衍生题", exact: true });
     const addRelated = (dialog) => dialog.getByRole("button", { name: "加入试题篮：候选 1", exact: true });
     const removeRelated = (dialog) => dialog.getByRole("button", { name: "移出试题篮：候选 1", exact: true });
     const basketTrigger = bank.getByRole("button", { name: /^试题篮/ });
@@ -375,8 +375,8 @@ test("a failed next practice group keeps the old three items, retries once and r
     const original = bank.locator('[data-question-id="q-nine-001"]');
     const variantTrigger = original.getByRole("button", { name: /^变式题：/ });
     const derivedTrigger = original.getByRole("button", { name: /^衍生题：/ });
-    const variant = page.getByRole("dialog", { name: "变式题", exact: true });
-    const derived = page.getByRole("dialog", { name: "衍生题", exact: true });
+    const variant = page.getByRole("region", { name: "变式题", exact: true });
+    const derived = page.getByRole("region", { name: "衍生题", exact: true });
     const statuses = (dialog, label) => dialog.getByRole("status").filter({ hasText: label });
     const candidates = variant.locator("li[data-related-question-id]");
     const readCandidates = () => candidates.evaluateAll((items) => items.map((item) => ({
@@ -483,7 +483,7 @@ test("chemistry structures and notation work across cards, the basket and the cl
     await organicSolution.getByText(/甲含羧基，乙含酯基/).waitFor();
     await organic.getByRole("button", { name: /^加入试题篮：/, pressed: false }).click();
     await ethene.getByRole("button", { name: /^变式题：/ }).click();
-    const variant = page.getByRole("dialog", { name: "变式题", exact: true });
+    const variant = page.getByRole("region", { name: "变式题", exact: true });
     const first = variant.locator('[data-related-question-id="hs-chemistry-12-q2-w142-5"]');
     await first.getByText(/链状单烯烃/).waitFor();
     assert.equal(await variant.locator("li[data-related-question-id]").count(), 3);
@@ -703,14 +703,14 @@ test("revealing, concealing and changing a question keep the projected layers in
     const toolbar = page.getByRole("group", { name: "预览画布工具栏" });
     const button = (name) => stage.getByRole("button", { name, exact: true });
     const solution = stage.getByText(/一般形式/);
-    const coefficientImage = stage.locator('img[alt*="二次项系数"]');
+    const coefficientImage = stage.getByRole("img", { name: /二次项系数/ });
 
     async function assertPromptOnly() {
       await button("揭示答案").waitFor();
       assert.equal(await stage.getAttribute("data-reveal"), "prompt");
       assert.equal(await stage.getByText("标准答案", { exact: true }).count(), 0);
       assert.equal(await stage.getByText("答案解析", { exact: true }).count(), 0);
-      assert.equal(await stage.locator("[data-answer], img").count(), 0);
+      assert.equal(await stage.locator('[data-answer], img, [role="img"]').count(), 0);
     }
 
     await stage.getByText(/二次项系数是多少/).waitFor();
@@ -786,3 +786,104 @@ test("revealing, concealing and changing a question keep the projected layers in
     await page.close();
   }
 });
+
+for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
+  test("inline question panels, colour and projection: " + width + " " + theme, async () => {
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 811 : 900 }, colorScheme: theme });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    try {
+      for (const path of ["?view=specimen#classroom-question", "preview/classroom-question"]) {
+        await page.goto(new URL(path, base).href);
+        const bank = page.locator("[data-question-bank-specimen]");
+        const card = bank.locator('[data-question-id="q-nine-001"]');
+        const select = bank.getByRole("combobox", { name: "学科" });
+        const details = card.getByRole("button", { name: /详情$/ });
+        const derived = card.getByRole("button", { name: /^衍生题：/ });
+        const variant = card.getByRole("button", { name: /^变式题：/ });
+        const region = card.getByRole("region", { name: "变式题" });
+        const drawerButton = bank.getByRole("button", { name: /^试题篮/ });
+        await card.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await variant.scrollIntoViewIfNeeded();
+        const headerTop = await select.evaluate(el => el.getBoundingClientRect().top);
+        const stemTop = await card.locator(".question-prompt").evaluate(el => el.getBoundingClientRect().top);
+        await variant.click();
+        await region.waitFor();
+        const frames = await card.evaluate(async (owner) => {
+          const box = el => el.getBoundingClientRect();
+          const out = [];
+          for (let i = 0; i < 10; i++) {
+            await new Promise(requestAnimationFrame);
+            const panel = owner.querySelector("[data-question-related-practice]");
+            out.push({
+              stem: box(owner.querySelector(".question-prompt")).top,
+              filter: box(owner.closest("[data-question-bank-specimen]").querySelector("[role=combobox]")).top,
+              gap: box(panel).top - box(owner.querySelector("[role=toolbar]")).bottom,
+              position: getComputedStyle(panel).position,
+            });
+          }
+          return out;
+        });
+        assert.ok(frames.every(f => f.gap >= 0 && f.position === "static"), JSON.stringify(frames));
+        assert.ok(frames.every(f => Math.abs(f.stem - stemTop) <= 1 && Math.abs(f.filter - headerTop) <= 1), JSON.stringify({ stemTop, headerTop, frames }));
+        await region.locator("[data-slot=skeleton]").first().waitFor();
+        const before = await region.evaluate(el => el.getBoundingClientRect().height);
+        await region.getByRole("list", { name: "第 1 组候选练习" }).waitFor();
+        const after = await region.evaluate(el => el.getBoundingClientRect().height);
+        console.log("question panel", path, width, theme, "placeholder/ready", before, after, "toolbar/stem drift", Math.max(...frames.map(f=>Math.abs(f.filter-headerTop))), Math.max(...frames.map(f=>Math.abs(f.stem-stemTop))));
+        assert.ok(Math.abs(after-before) <= 32, "loading/ready discontinuity: " + before + " -> " + after);
+        assert.equal(await region.locator("[data-related-question-id]").count(), 3);
+        assert.equal(await region.locator(".question-prompt math[data-renderer=temml]").count(), 3);
+        assert.equal(await card.getByRole("tabpanel").count(), 0);
+        await region.getByRole("button", { name: "加入试题篮：候选 2" }).click();
+        await drawerButton.and(bank.locator("[data-has-items]")).waitFor();
+        await region.getByRole("button", { name: "移出试题篮：候选 2" }).waitFor();
+        await drawerButton.click();
+        const drawer = page.getByRole("dialog", { name: "试题篮" });
+        assert.equal(await drawer.getByRole("listitem").count(), 1);
+        await drawer.getByRole("button", { name: "关闭试题篮" }).click();
+        await derived.click();
+        await details.click(); // A pending exercise must not reopen after being superseded.
+        await card.getByRole("tab", { name: "答案与解析", selected: true }).waitFor();
+        assert.equal(await card.locator("[data-question-related-practice]").count(), 0);
+        const checks = await card.evaluate(el => {
+          const list = el.querySelector("[role=tablist]"), indicator = el.querySelector("[data-slot=tab-indicator]");
+          const badge = el.querySelector("dt"), label = el.querySelector(".question-answer-figure__label");
+          const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+          const rgb = c => {ctx.fillStyle=c;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3)};
+          const lum = c => rgb(c).map(v=>v / 255).map(v=>v <= .04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+          const badgeStyles = getComputedStyle(badge), fg=lum(badgeStyles.color), bg=lum(badgeStyles.backgroundColor);
+          const color = getComputedStyle(indicator);
+          return { contrast:(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05), marker:rgb(color.backgroundColor), token:rgb(color.getPropertyValue("--ole-accent-blue-ui")), line:getComputedStyle(list).borderBottomWidth,
+            wide:list.clientWidth >= el.querySelector("[data-slot=tabs]").clientWidth-2,
+            label:parseFloat(getComputedStyle(label).fontSize), overflow:el.scrollWidth-el.clientWidth };
+        });
+        assert.ok(checks.contrast >= 4.5 && checks.wide && checks.line === "1px" && checks.label >= 12 && checks.overflow <= 0, JSON.stringify(checks));
+        assert.deepEqual(checks.marker,checks.token);
+        const tab = card.getByRole("tab", { name: "答案与解析" });
+        await tab.press("ArrowRight");
+        await card.getByRole("tab", { name: "教学定位", selected: true }).waitFor();
+        await details.click();
+        assert.equal(await details.getAttribute("aria-expanded"), "false");
+        await variant.click();
+        await variant.click();
+        assert.equal(await region.count(), 0);
+        assert.equal(await card.getByRole("button", { expanded: true }).count(), 0);
+      }
+      await page.goto(new URL("?view=specimen&state=review#classroom-question",base).href);
+      const projection = page.locator("[data-classroom-question-specimen]");
+      await projection.waitFor();
+      assert.equal(await projection.locator("[data-answer],.question-explanation,.question-answer-figure__coefficients").count(), 0);
+      await projection.getByRole("button",{name:"揭示答案"}).click();
+      assert.equal(await projection.locator("[data-answer]").count(),1);
+      await projection.getByRole("button",{name:"展开解析"}).click();
+      await projection.locator(".question-explanation").waitFor();
+      await projection.getByRole("button",{name:"收起答案"}).click();
+      assert.equal(await projection.locator("[data-answer],.question-explanation,.question-answer-figure__coefficients").count(),0);
+      assert.deepEqual(errors,[]);
+    } finally { await page.close(); }
+  });
+}

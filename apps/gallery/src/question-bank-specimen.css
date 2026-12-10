@@ -16,15 +16,13 @@
 }
 
 .question-bank-specimen__index {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  background: var(--ole-accent-blue-subtle-bg);
-  color: var(--ole-accent-blue-subtle-fg);
+  color: var(--ole-text-secondary);
 }
 
 .question-bank-specimen__kind {
+  border-radius: var(--ole-radius-pill);
+  padding: .125rem .5rem;
+  background: var(--ole-accent-blue-subtle-bg);
   color: var(--ole-accent-blue-subtle-fg);
 }
 
@@ -92,12 +90,53 @@
   padding-inline: .5rem;
 }
 
-.question-bank-specimen__actions button:not([aria-pressed="true"]) {
+.question-bank-specimen__actions button {
   color: var(--ole-text-secondary);
 }
 
-.question-bank-specimen__actions button[aria-pressed="true"] {
+.question-bank-specimen__actions button[aria-expanded="true"] {
+  background: var(--ole-surface-hover);
+  color: var(--ole-text-primary);
+}
+
+.question-bank-specimen__actions .question-bank-specimen__favorite[aria-pressed="true"] svg {
+  color: var(--ole-feedback-warning-text);
+}
+
+.question-bank-specimen .question-bank-specimen__basket-action {
+  background: var(--ole-accent-blue-subtle-bg);
   color: var(--ole-accent-blue-subtle-fg);
+}
+
+.question-bank-specimen [data-has-items] [data-slot="workbench-basket-count"] {
+  min-inline-size: 1.5rem;
+  background: var(--ole-accent-blue-text);
+  color: var(--ole-surface-layer-0);
+  border-radius: var(--ole-radius-pill);
+  padding-inline: .375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.question-bank-specimen__tabs {
+  inline-size: 100%;
+}
+
+.question-bank-specimen__tabs [data-slot="tab-indicator"] {
+  background-color: var(--ole-accent-blue-ui);
+}
+
+.question-bank-specimen__practice {
+  --practice-row-min: 8rem;
+}
+.question-bank-specimen__placeholder,
+.question-bank-specimen__practice [data-related-question-id] {
+  min-block-size: var(--practice-row-min);
+}
+
+@container question-bank-card (max-width: 24rem) {
+  .question-bank-specimen__practice {
+    --practice-row-min: 11.25rem;
+  }
 }
 
 .question-bank-specimen__save-group {
@@ -128,15 +167,6 @@
 
 .question-bank-specimen__solution {
   max-inline-size: 42rem;
-}
-
-.question-bank-specimen__answer {
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-}
-
-.question-bank-specimen__answer dt {
-  font-weight: var(--ole-typography-scale-metadata-font-weight);
 }
 
 .question-bank-specimen__facts {
@@ -203,8 +233,12 @@
     line-height: var(--ole-typography-scale-metadata-line-height);
   }
 
-  .question-bank-specimen__facts > div,
-  .question-bank-specimen__answer {
+  .question-bank-specimen__facts > div {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Growth of one exercise must never recenter the subject filter or the mother question. */
+.b-stage[data-inspector-open] [data-stage-scene="classroom-question"] [data-slot="ruler-sheet-canvas"] {
+  align-items: start;
 }
