@@ -537,7 +537,7 @@ export function ComposerSurface({
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
         tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[color:var(--ole-accent-blue-ui)]/50 focus-within:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
-        dock && "max-h-[min(24rem,55dvh)] [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] duration-150",
+        dock && "max-h-[min(24rem,55dvh)] px-(--ole-spacing-12) pt-(--ole-spacing-12) pb-(--ole-spacing-12) [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] [&>[data-slot=composer-scroll-area]]:[--composer-scroll-padding:var(--ole-spacing-0)] duration-150",
         !dock && expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
@@ -619,7 +619,7 @@ export function ComposerSurface({
       <ComposerInput
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
-        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-7 md:min-h-7")}
+        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-(--ole-spacing-24) py-(--ole-spacing-2) leading-5 md:min-h-(--ole-spacing-24)")}
         onPointerDown={tileAttachments ? markEditorPointerFocus : undefined}
         onPointerUp={tileAttachments ? clearUnfocusedEditorPointer : undefined}
         onPointerCancel={tileAttachments ? clearUnfocusedEditorPointer : undefined}

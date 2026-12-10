@@ -135,14 +135,16 @@ function DockSpecimen() {
       resolveReference={() => missing ? null : { id: "rubric", version: "1", label: "评分依据" }}
       onPartsChange={parts => setDraft(prev => ({ ...prev, revision: prev.revision + 1, parts }))}
       onSubmit={() => setNotice(`已接收第 ${++submissions.current} 次提交`)} />
-    <Button type="button" size="sm" variant="outline" className="justify-self-start" onClick={() => {
-      setMissing(!missing);
-      setDraft(prev => ({ ...prev, revision: prev.revision + 1,
-        parts: [...prev.parts.filter(part => part.type !== "reference"), { type: "reference", id: "rubric", version: "1" }] }));
-      setNotice(missing ? "已恢复评分依据" : "评分依据失效，尚未发送。");
-    }}>{missing ? "恢复引用" : "模拟引用失效"}</Button>
-    <Button type="button" size="sm" variant="outline" className="justify-self-start"
-      onClick={() => { setGuarded(!guarded); setNotice(""); }}>{guarded ? "返回公共输入坞" : "模拟教师提交守卫"}</Button>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" size="sm" variant="outline" className="text-ui-hint font-medium" onClick={() => {
+        setMissing(!missing);
+        setDraft(prev => ({ ...prev, revision: prev.revision + 1,
+          parts: [...prev.parts.filter(part => part.type !== "reference"), { type: "reference", id: "rubric", version: "1" }] }));
+        setNotice(missing ? "已恢复评分依据" : "评分依据失效，尚未发送。");
+      }}>{missing ? "恢复引用" : "模拟引用失效"}</Button>
+      <Button type="button" size="sm" variant="outline" className="text-ui-hint font-medium"
+        onClick={() => { setGuarded(!guarded); setNotice(""); }}>{guarded ? "返回公共输入坞" : "模拟教师提交守卫"}</Button>
+    </div>
     <p role="status" className={notice === "评分依据失效，尚未发送。" ? "sr-only" : "text-ui-hint text-muted-foreground"}>{notice}</p>
   </section>;
 }
