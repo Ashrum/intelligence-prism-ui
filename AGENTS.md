@@ -1,8 +1,8 @@
 # ole-ui-system
 
-- **Status**: Candidate
+- **Status**: Frozen
 
-本文件是已冻结[指令原件](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/c72e51a484e79d274554fbda66926458fef143f3/AGENTS.md)的修订候选，待独立复核及 PO 签收；不代表组件发包、Token 变更或工程准入。
+本文件是已冻结[指令原件](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/c72e51a484e79d274554fbda66926458fef143f3/AGENTS.md)的修订版，PO 已于 2026-12-10 签收；不代表组件发包、Token 变更或工程准入。
 
 受限接管仅交 GitLab `wip/*`；公共接口、Token 变更与发包依本次授权，不能由文档候选自行放行。
 
