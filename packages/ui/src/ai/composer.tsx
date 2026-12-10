@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowUp, ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Pencil, Square, SquareTerminal, Trash2, X } from "lucide-react";
+import { ArrowUp, CircleAlert, ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Pencil, Square, SquareTerminal, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Kbd } from "../coss/kbd.js";
-import { Popover, PopoverClose, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
+import { Popover, PopoverClose, PopoverDescription, PopoverTrigger } from "../coss/popover.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
 import {
@@ -15,6 +15,7 @@ import {
   AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
 import { AiStateChip } from "./presentation.js";
+import { AgentComposerInfoPopup } from "./composer-info-popup.js";
 import {
   Composer as CossComposer, ComposerActions, ComposerInput, ComposerItem,
   ComposerList, ComposerPopup, ComposerStatus, ComposerSubmit, ComposerToken,
@@ -46,6 +47,7 @@ export interface ComposerQueuedMessage {
   text: string;
 }
 
+const recoveryButtonStyle = "text-ui-hint font-medium pointer-coarse:min-h-11";
 const defaultLabels = {
   input: "消息",
   placeholder: "输入消息，使用 @ 引用或 / 选择命令",
@@ -57,6 +59,7 @@ const defaultLabels = {
   ready: "已就绪",
   failed: "上传失败",
   unavailableReference: "引用不可用",
+  unavailableReferenceHint: "",
   submitFailed: "发送失败，草稿已保留",
   suggestions: "建议",
   context: "本次范围",
@@ -183,7 +186,7 @@ export function ComposerSurface({
   const pending = useRef(new Set<string>());
   const [submitting, setSubmitting] = useState<ReadonlySet<string>>(new Set());
   const [failedRevisions, setFailedRevisions] = useState<ReadonlyMap<string, number>>(() => new Map());
-  const [guardNotice, setGuardNotice] = useState<{ key: string; text: string }>();
+  const [guardNotice, setGuardNotice] = useState<{ key: string; address: string; text: string }>();
   const [pasteView, setPasteView] = useState<PasteView>();
   const [overflowingAddress, setOverflowingAddress] = useState<string>();
   const [expandedEditor, setExpandedEditor] = useState<{ address: string; compactHeight: number }>();
@@ -220,7 +223,8 @@ export function ComposerSurface({
   });
   const missingReference = !hasAvailableComposerReferences(draft.parts, resolveReference);
   const hasUnreadyAttachments = draft.attachments.some(({ status }) => status !== "ready");
-  const failedAttachments = draft.attachments.some(({ status }) => status === "failed");
+  const failedCount = draft.attachments.filter(({ status }) => status === "failed").length;
+  const failedAttachments = failedCount > 0;
   const hasText = draft.parts.some((part) => part.type === "text" && Boolean(part.text.trim()));
   const hasReferences = draft.parts.some((part) => part.type === "reference");
   const awaitingReceipt = isSubmissionPending?.(draft);
@@ -317,7 +321,7 @@ export function ComposerSurface({
       if (!options && !hasAvailableComposerReferences(intent.parts, resolveReference)) return;
       const approval = guardSubmission?.(intent);
       if (approval && !approval.allowed) {
-        setGuardNotice({ key: revisionKey, text: approval.notice ?? copy.submitFailed });
+        setGuardNotice({ key: revisionKey, address: addressKey, text: approval.notice ?? copy.submitFailed });
         return;
       }
       setGuardNotice(undefined);
@@ -345,6 +349,8 @@ export function ComposerSurface({
   const canChange = !disabled && !readOnly;
   const dock = appearance === "dock";
   const validationNoticeRole = dock && submissionFeedback === "host" ? undefined : "status";
+  const footerMessage = missingReference ? copy.unavailableReferenceHint || copy.unavailableReference
+    : guardNotice?.key === revisionKey ? guardNotice.text : undefined;
   const tileAttachments = dock || appearance === "conversation";
   const inputHeight = maxInputHeight ?? (tileAttachments ? 384 : undefined);
   const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
@@ -366,6 +372,15 @@ export function ComposerSurface({
       <span className={cn(slotLayer, activeGeneration ? "scale-100 opacity-100" : "scale-75 opacity-0")}>{stopIcon}</span>
     </span> : activeGeneration ? stopIcon : primaryContent}
   </ComposerSubmit>;
+  const submitArea = <div data-slot={footerMessage ? "composer-status-submit-row" : undefined}
+    className={footerMessage ? "flex w-full min-w-0 basis-full items-center gap-(--ole-spacing-8)" : "contents"}>
+    {footerMessage && <div data-slot="composer-footer-status" className="flex min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
+      <p id={missingReference ? statusId : undefined} role={validationNoticeRole} title={footerMessage}
+        className="min-w-0 truncate text-ui-hint text-warning-text">{footerMessage}</p>
+      {missingReference && canChange && <RemoveInvalidReference resolve={resolveReference} />}
+    </div>}
+    {send}
+  </div>;
   const queueAction = activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
     (hasText || hasReferences || draft.attachments.length > 0) && <ComposerSubmit data-slot="composer-queue"
       aria-label={activeGeneration.queueLabel} title={activeGeneration.queueLabel}
@@ -375,11 +390,12 @@ export function ComposerSurface({
     description={textOnlyDescription} label={copy.textOnly} compact={tileAttachments}
     onClick={() => void submit({ mode: "text-only" })} />;
   const retainAttachmentsNote = allowTextOnlySubmit && failedAttachments && <p id={textOnlyDescription} data-slot="composer-text-only-description"
-    className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
+    className={cn("min-w-0 wrap-anywhere text-xs text-muted-foreground", tileAttachments && "sr-only")}>
     {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
   </p>;
   const retryFailed = onRetryAttachment && retryableIds().length > 0 && <Button type="button" variant="outline"
-    size={tileAttachments ? "xs" : "sm"} data-slot="composer-retry-attachments" disabled={!canChange} onClick={() => {
+    size={tileAttachments ? "xs" : "sm"} data-slot="composer-retry-attachments"
+    className={tileAttachments ? recoveryButtonStyle : undefined} disabled={!canChange} onClick={() => {
       for (const id of retryableIds()) onRetryAttachment(id);
     }}>{copy.retryAttachments}</Button>;
 
@@ -419,50 +435,68 @@ export function ComposerSurface({
           <X aria-hidden="true" />
         </Button>;
         if (tileAttachments) {
+          const failureDetails = (compact = false) => <AttachmentFailureDetails
+            attachment={attachment} copy={copy} canChange={canChange} compact={compact}
+            onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />;
           const mediaKind = attachmentMediaKind(name, file, attachment.kind);
           if (mediaKind === "image") {
             const imageRemove = onRemoveAttachment && <Button type="button" variant="ghost" size="icon-xs"
-              className="pointer-coarse:min-h-11 pointer-coarse:min-w-11 absolute end-1 top-1 z-10 size-5 rounded-full bg-foreground/75 text-background hover:bg-foreground hover:text-background pointer-fine:scale-0 group-hover/attachment:scale-100 group-focus-within/attachment:scale-100 any-pointer-coarse:scale-100"
+              className="pointer-coarse:min-h-11 pointer-coarse:min-w-11 absolute end-0 top-0 z-10 size-5 rounded-full bg-foreground/75 text-background hover:bg-foreground hover:text-background pointer-coarse:static pointer-coarse:self-center pointer-fine:scale-0 group-hover/attachment:scale-100 group-focus-within/attachment:scale-100 any-pointer-coarse:scale-100"
               data-slot="composer-attachment-remove"
               aria-label={copy.removeAttachment(name)} disabled={!canChange}
               onClick={(event: MouseEvent<HTMLButtonElement>) => removeFile(id, event.currentTarget)}>
               <X aria-hidden="true" className="size-3" />
             </Button>;
             return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="image"
-              data-attachment-status={status} className={imageTileClassName}>
-              <ImageAttachmentTile name={name} file={file} previewUrl={attachment.previewUrl}
-                label={copy.previewAttachment(name)} disabled={disabled} status={status} />
+              data-attachment-status={status} className={cn(imageTileClassName, "size-14", onRemoveAttachment && "pointer-coarse:w-24")}>
+              <div className="relative min-w-0 flex-1">
+                <ImageAttachmentTile name={name} file={file} previewUrl={attachment.previewUrl}
+                  label={copy.previewAttachment(name)} disabled={disabled} status={status} />
+                {failed && <div className="absolute inset-x-0 bottom-0 z-10 flex h-6 items-center justify-center bg-error-surface/95 px-1">
+                  {failureDetails()}
+                </div>}
+              </div>
               {imageRemove}
-              {failed && <div className="absolute inset-x-0 bottom-0 z-10 flex h-6 items-center justify-center bg-error-surface/95 px-1">
-                <AttachmentFailureDetails attachment={attachment} copy={copy} canChange={canChange}
-                  onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />
-              </div>}
             </li>;
           }
           if (mediaKind === "audio") {
             return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="audio"
-              data-attachment-status={status} className={audioTileClassName}>
+              data-attachment-status={status} className={cn(audioTileClassName, "h-14",
+                onRemoveAttachment && "pointer-coarse:pe-11")}>
               <AudioAttachmentTile name={name} file={file} detail={file ? undefined : meta}
                 label={copy.previewAttachment(name)} disabled={disabled} />
               {remove}
-              {(failed || status !== "ready") && <div className={cn("flex h-6 shrink-0 items-center px-(--ole-spacing-8)", failed && "pointer-coarse:h-11")}>
-                {failed ? <AttachmentFailureDetails attachment={attachment} copy={copy} canChange={canChange}
-                  onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />
-                  : <AiStateChip size="sm" tone="neutral">{copy[status]}</AiStateChip>}
+              {status !== "ready" && <div className="flex h-5 shrink-0 items-center px-(--ole-spacing-8)">
+                {failed ? failureDetails() : <AiStateChip size="sm" tone="neutral">{copy[status]}</AiStateChip>}
               </div>}
             </li>;
           }
           const tile = <AttachmentTileContents name={name} file={file} detail={file ? undefined : meta} />;
+          if (failed) {
+            return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="file"
+              data-attachment-status={status} className={cn(attachmentTileClassName,
+                "h-14 w-52 flex-row items-center gap-(--ole-spacing-2) px-(--ole-spacing-4)",
+                onRemoveAttachment && "pe-7 pointer-coarse:pe-11")}>
+              <div className="min-w-0 flex-1">
+                {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
+                  renderTrigger={<Button type="button" variant="ghost" focusMode="inset" size="sm"
+                    className={cn(attachmentTileTriggerClassName, "w-full pe-1")} />}>
+                  {tile}
+                </ComposerAttachmentPreview> : <div className="flex min-w-0 px-(--ole-spacing-4)">{tile}</div>}
+                <span className="block px-(--ole-spacing-4) text-xs leading-tight text-error-foreground">{copy.failed}</span>
+              </div>
+              {failureDetails(true)}
+              {remove}
+            </li>;
+          }
           return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="file" data-attachment-status={status} className={attachmentTileClassName}>
             {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
               renderTrigger={<Button type="button" variant="ghost" focusMode="inset" size="sm" className={attachmentTileTriggerClassName} />}>
               {tile}
             </ComposerAttachmentPreview> : <div className="flex min-h-0 flex-1 px-(--ole-spacing-8) pe-5">{tile}</div>}
             {remove}
-            <div className={cn("flex h-7 shrink-0 items-center px-(--ole-spacing-8)", failed && "pointer-coarse:h-11")}>
-              {failed ? <AttachmentFailureDetails attachment={attachment} copy={copy} canChange={canChange}
-                onRetry={retry ? () => retry(id) : undefined} onReplace={replace ? chooseReplacement : undefined} />
-                : <AiStateChip size="sm" tone={status === "ready" ? "success" : "neutral"}>{copy[status]}</AiStateChip>}
+            <div className="flex h-7 shrink-0 items-center px-(--ole-spacing-8)">
+              <AiStateChip size="sm" tone={status === "ready" ? "success" : "neutral"}>{copy[status]}</AiStateChip>
             </div>
           </li>;
         }
@@ -513,8 +547,8 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-[color:var(--ole-accent-blue-ui)]/50 focus-within:shadow-(--ole-shadow-sticky-bar) data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
-        dock && "max-h-[min(24rem,55dvh)] [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] duration-150",
+        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out not-focus-within:not-data-[dragging-files]:has-[[data-slot=composer-input]:hover]:border-[color:var(--ole-border-control)] has-[[data-slot=composer-input]:focus]:border-ring has-[[data-slot=scroll-area-viewport]:focus]:border-ring forced-colors:has-[[data-slot=composer-input]:focus]:border-[Highlight] forced-colors:has-[[data-slot=scroll-area-viewport]:focus]:border-[Highlight] has-[[data-slot=composer-input]:focus]:shadow-(--ole-shadow-sticky-bar) [&>[data-slot=composer-scroll-area]_[data-slot=scroll-area-viewport]:focus-visible]:[box-shadow:none] data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
+        dock && "max-h-[min(24rem,55dvh)] px-(--ole-spacing-12) pt-(--ole-spacing-12) pb-(--ole-spacing-12) [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] [&>[data-slot=composer-scroll-area]]:[--composer-scroll-padding:var(--ole-spacing-0)] duration-150",
         !dock && expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
         expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
         className,
@@ -547,7 +581,9 @@ export function ComposerSurface({
       disabled={disabled}
       readOnly={readOnly}
       submitDisabled={Boolean(blocked || missingReference || hasUnreadyAttachments)}
-      submitOnEnter={submitOnEnter}
+      // After a guard denial, leave plain Enter to editing in this draft; explicit submit still rechecks the guard.
+      submitOnEnter={guardNotice?.address === addressKey && (submitOnEnter === "always" || submitOnEnter === "desktop")
+        ? "never" : submitOnEnter}
       pasteAsFileThreshold={pasteAsFileThreshold}
       onEscape={onEscape}
       allowEmpty={draft.attachments.length > 0}
@@ -587,19 +623,16 @@ export function ComposerSurface({
       {tileAttachments && attachments}
       {tileAttachments && (retryFailed || textOnlySend) && <div data-slot="composer-attachment-recovery"
         className="flex min-w-0 flex-wrap items-center gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) rounded-md bg-muted px-(--ole-spacing-8) py-(--ole-spacing-2)">
+        <span className="flex min-w-0 flex-[1_1_15rem] items-start gap-(--ole-spacing-4) text-ui-hint text-muted-foreground tabular-nums">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0 text-warning-text" />
+          <span className="min-w-0 wrap-anywhere">{failedCount} 个附件上传失败{retryFailed && textOnlySend ? "，请重试或选择仅发文本" : retryFailed ? "，请重试" : "，可选择仅发文本"}</span>
+        </span>
         {retryFailed}{textOnlySend}{retainAttachmentsNote}
       </div>}
       <ComposerInput
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
-        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-8 md:min-h-8")}
-        onPointerDown={tileAttachments ? markEditorPointerFocus : undefined}
-        onPointerUp={tileAttachments ? clearUnfocusedEditorPointer : undefined}
-        onPointerCancel={tileAttachments ? clearUnfocusedEditorPointer : undefined}
-        onClick={tileAttachments ? (event) => {
-          if (event.detail > 0) markEditorPointerFocus(event);
-        } : undefined}
-        onBlur={tileAttachments ? ({ currentTarget }) => currentTarget.removeAttribute("data-pointer-focus") : undefined}
+        className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-(--ole-spacing-24) py-(--ole-spacing-2) leading-5 md:min-h-(--ole-spacing-24)")}
         onMeasureScroll={expandableEditor ? measureDraftScroll : undefined}
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
@@ -614,7 +647,25 @@ export function ComposerSurface({
           }
           if (pasted !== undefined) return pasted;
           const key = tokenReferenceKey(token);
-          return <ComposerToken variant="chip" token={key ? referenceToken(key, clipboard) : token} />;
+          if (!key) return <ComposerToken variant="chip" token={token} />;
+          const reference = resolveFixedReference(key, resolveReference);
+          if (!reference) {
+            return <ComposerToken variant="chip" token={{ ...token, label: copy.unavailableReference }}
+              className="inline-flex max-w-full data-[variant=chip]:bg-warning data-[variant=chip]:pe-0 data-[variant=chip]:py-0 data-[variant=chip]:text-warning-foreground">
+              <span className="inline-flex max-w-full items-center gap-1 text-ui-hint">
+                <CircleAlert aria-hidden="true" className="size-3 shrink-0" />
+                <span className="min-w-0 wrap-anywhere">{copy.unavailableReference}</span>
+                {canChange && <RemoveInvalidReference resolve={resolveReference} inline />}
+              </span>
+            </ComposerToken>;
+          }
+          const chipToken = { ...token, label: reference.label };
+          const suffix = " · " + key.version;
+          const hasVersion = chipToken.label.length > suffix.length && chipToken.label.endsWith(suffix);
+          return <ComposerToken variant="chip" token={chipToken} className="text-ui-hint tabular-nums">
+            {hasVersion ? <>{chipToken.label.slice(0, -suffix.length)}<span data-slot="composer-reference-version"
+              className="text-muted-foreground">{suffix}</span></> : undefined}
+          </ComposerToken>;
         }}
         onPaste={(event) => {
           const files = Array.from(event.clipboardData.files);
@@ -649,7 +700,7 @@ export function ComposerSurface({
         {mentionStatus === "loading" && <ComposerStatus>{copy.mentionLoading}</ComposerStatus>}
         {mentionStatus === "error" && <ComposerStatus>{copy.mentionFailed}</ComposerStatus>}
         {mentionStatus === "ready" && !suggestedReferences.length && <ComposerStatus>{copy.mentionEmpty}</ComposerStatus>}
-        <ComposerList aria-label={copy.suggestions}>
+        <ComposerList aria-label={copy.suggestions} className={detailedSuggestions ? "not-empty:pb-3 not-empty:scroll-pb-3" : undefined}>
           {(item) => detailedSuggestions && item.type !== "retry"
             ? <ComposerSuggestion key={item.id} item={item} />
             : <ComposerItem key={item.id} value={item} className="wrap-anywhere">{item.label}</ComposerItem>}
@@ -672,12 +723,12 @@ export function ComposerSurface({
             onReplaceAttachment(id, accepted[0]);
           }
         }} />}
-      {missingReference && <p id={statusId} role={validationNoticeRole} className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
-      {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
-      {guardNotice?.key === revisionKey && <p role={validationNoticeRole} className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
+      {!footerMessage && showInternalFeedback && failedRevisions.get(addressKey) === draft.revision &&
+        <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
       {!tileAttachments && retainAttachmentsNote}
       {renderSelectedTools}
       <ComposerActions className={cn("mx-0 gap-(--ole-spacing-8)", dock && "shrink-0",
+        footerMessage && "min-w-0 flex-wrap",
         tileAttachments && "justify-start",
         (generationControls != null || renderTools != null || hasTrailingActions
           || renderContentSources != null || allowTextOnlySubmit) && "min-w-0 flex-wrap",
@@ -693,19 +744,42 @@ export function ComposerSurface({
         {!tileAttachments && retryFailed}
         {hasTrailingActions || tileAttachments ? <>
           {!tileAttachments && textOnlySend}
-          <div className={cn("ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8)",
-            "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-12) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-12)")}>
+          <div className={cn("ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-(--ole-spacing-8) empty:hidden",
+            "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-12) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-12)",
+            footerMessage && "contents")}>
             {renderTrailingTools}{generationControls}
             {renderSubmissionTools ? <div className={cn("ms-auto flex shrink-0 items-center gap-(--ole-spacing-8)",
-              "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-16) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-16)")}>
-              {renderSubmissionTools}{!tileAttachments && queueAction}{send}
-            </div> : <>{!tileAttachments && queueAction}{send}</>}
+              "@max-sm/agent-actions:gap-(--ole-spacing-4) pointer-coarse:gap-(--ole-spacing-16) @max-sm/agent-actions:pointer-coarse:gap-(--ole-spacing-16)",
+              footerMessage && "contents")}>
+              {renderSubmissionTools}{!tileAttachments && queueAction}{submitArea}
+            </div> : <>{!tileAttachments && queueAction}{submitArea}</>}
           </div>
-        </> : <>{generationControls}{textOnlySend}{queueAction}{send}</>}
+        </> : <>{generationControls}{textOnlySend}{queueAction}{submitArea}</>}
       </ComposerActions>
     </CossComposer>
   </>;
   return dock || contextItems != null ? <div className="min-w-0 @container/composer-context">{surface}</div> : surface;
+}
+
+function RemoveInvalidReference({ resolve, inline = false }: { resolve: ComposerReferenceResolver; inline?: boolean }) {
+  const editor = useComposerEditorContext();
+  return <Button type="button" variant="ghost" focusMode="inset" size={inline ? "icon-xs" : "xs"}
+    aria-label={inline ? "移除此失效引用" : "移除无效引用"}
+    className={cn("min-h-(--ole-spacing-24) min-w-(--ole-spacing-24) text-warning-foreground hover:bg-warning hover:text-warning-foreground",
+      !inline && "shrink-0 px-1 text-ui-hint font-medium text-warning-text underline underline-offset-2 hover:bg-transparent")}
+    disabled={editor?.isComposing}
+    onMouseDown={(event) => event.preventDefault()}
+    onClick={(event) => {
+      const host = inline ? event.currentTarget.closest("[data-composer-token]") : null;
+      if (inline && !host) return;
+      editor?.removeTokens((token, node) => {
+        if (host && host !== node) return false;
+        const key = tokenReferenceKey(token);
+        return key !== null && resolveFixedReference(key, resolve) === null;
+      });
+    }}>
+    {inline ? <X aria-hidden="true" className="size-3" /> : "移除"}
+  </Button>;
 }
 
 function ComposerContext({ items, label, overflowLabel }: {
@@ -713,7 +787,7 @@ function ComposerContext({ items, label, overflowLabel }: {
   label: string;
   overflowLabel: (count: number) => string;
 }) {
-  const chip = "min-h-6 min-w-0 max-w-full rounded-full before:rounded-full";
+  const chip = "min-h-6 min-w-0 max-w-full rounded-full border-border bg-muted text-ui-hint font-medium text-muted-foreground tabular-nums before:rounded-full";
   const visibleItems = items.length > 3 ? items.slice(0, 2) : items;
   const remaining = items.slice(visibleItems.length);
 
@@ -721,12 +795,11 @@ function ComposerContext({ items, label, overflowLabel }: {
     return <Popover>
       <PopoverTrigger aria-label={accessibleLabel} render={<Button size="xs" variant="outline" type="button"
         className={cn(chip, className)} />}><span className="truncate">{trigger}</span></PopoverTrigger>
-      <PopoverPopup align="start" side="top" className="w-64 max-w-(--available-width) wrap-anywhere">
-        <PopoverTitle className="text-ui-control">{label}</PopoverTitle>
-        <ul className="mt-2 grid min-w-0 gap-2">
-          {list.map(item => <li key={item.id} className="text-ui-control font-medium">{item.label}</li>)}
+      <AgentComposerInfoPopup title={label}>
+        <ul className="grid min-w-0 gap-(--ole-spacing-2)">
+          {list.map(item => <li key={item.id} className="wrap-anywhere">{item.label}</li>)}
         </ul>
-      </PopoverPopup>
+      </AgentComposerInfoPopup>
     </Popover>;
   }
 
@@ -804,18 +877,6 @@ function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, foc
   </Collapsible>;
 }
 
-function markEditorPointerFocus({ currentTarget, target }: MouseEvent<HTMLDivElement>) {
-  if (!(target instanceof Element) || !currentTarget.contains(target)) return;
-  const control = target.closest('button, a, input, select, textarea, [contenteditable="false"]');
-  if (control && control !== currentTarget && currentTarget.contains(control)) return;
-  // Editable fields can match :focus-visible on pointer focus in native browsers.
-  currentTarget.setAttribute("data-pointer-focus", "");
-}
-
-function clearUnfocusedEditorPointer({ currentTarget }: MouseEvent<HTMLDivElement>) {
-  if (currentTarget.ownerDocument.activeElement !== currentTarget) currentTarget.removeAttribute("data-pointer-focus");
-}
-
 function focusAfterAttachmentAction(trigger: HTMLButtonElement | null) {
   const tile = trigger?.closest('[data-slot="attachment"]');
   return tile?.querySelector<HTMLButtonElement>('[data-slot="composer-attachment-remove"]:not(:disabled)')
@@ -823,8 +884,9 @@ function focusAfterAttachmentAction(trigger: HTMLButtonElement | null) {
     ?? null;
 }
 
-function AttachmentFailureDetails({ attachment: { name, error }, copy, canChange, onRetry, onReplace }: {
+function AttachmentFailureDetails({ attachment: { name, error }, copy, canChange, onRetry, onReplace, compact }: {
   attachment: ComposerAttachment;
+  compact?: boolean;
   copy: typeof defaultLabels;
   canChange: boolean;
   onRetry?: () => void;
@@ -842,26 +904,25 @@ function AttachmentFailureDetails({ attachment: { name, error }, copy, canChange
     returnFocus.current = !open && (reason === "escape-key" || reason === "close-press");
   }}>
     <PopoverTrigger ref={trigger} aria-label={copy.attachmentFailureDetails(name)}
-      render={<Button type="button" variant="ghost" size="xs" focusMode="inset" className="px-0 pointer-coarse:min-h-11" />}>
-      <AiStateChip size="sm" tone="error">{copy.failed}</AiStateChip>
+      render={<Button type="button" variant="ghost" size={compact ? "icon-xs" : "xs"} focusMode="inset"
+        className={cn("shrink-0 px-0 pointer-coarse:min-h-11", compact && "pointer-coarse:min-w-11")} />}>
+      {!compact && <AiStateChip size="sm" tone="error">{copy.failed}</AiStateChip>}
       <ChevronUp className="size-3" aria-hidden="true" />
     </PopoverTrigger>
-    <PopoverPopup data-slot="composer-attachment-failure" side="top" align="start" collisionPadding={12}
-      positionerClassName="w-60 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))]"
-      className="w-full min-w-0" finalFocus={() => returnFocus.current ? trigger.current : false}>
-      <div className="flex items-start justify-between gap-(--ole-spacing-8)">
-        <PopoverTitle className="min-w-0 wrap-anywhere text-sm leading-normal">{name}</PopoverTitle>
-        <PopoverClose aria-label="关闭附件详情" render={<Button type="button" variant="ghost" size="icon-xs" />}>
-          <X aria-hidden="true" />
-        </PopoverClose>
-      </div>
-      <PopoverDescription className="mt-(--ole-spacing-4) wrap-anywhere">{error?.message || "附件未能成功上传。"}</PopoverDescription>
-      {(onRetry || onReplace) && <div className="mt-(--ole-spacing-8) flex flex-wrap justify-end gap-(--ole-spacing-8)">
+    <AgentComposerInfoPopup title={name} data-slot="composer-attachment-failure"
+      finalFocus={() => returnFocus.current ? trigger.current : false}
+      actions={<PopoverClose aria-label="关闭附件详情" render={<Button type="button" variant="ghost" size="icon-xs" />}>
+        <X aria-hidden="true" />
+      </PopoverClose>}>
+      <PopoverDescription className="wrap-anywhere text-ui-hint text-foreground">
+        {error?.message || "附件未能成功上传。"}
+      </PopoverDescription>
+      {(onRetry || onReplace) && <div className="flex flex-wrap justify-end gap-(--ole-spacing-4)">
         {onRetry && <Button variant="outline" size="sm" aria-label={copy.retryAttachment(name)} disabled={!canChange} onClick={retry}>重试</Button>}
         {onReplace && <Button variant="outline" size="sm" aria-label={copy.replaceAttachment(name)} disabled={!canChange}
           onClick={() => onReplace(trigger.current)}>替换</Button>}
       </div>}
-    </PopoverPopup>
+    </AgentComposerInfoPopup>
   </Popover>;
 }
 
@@ -907,11 +968,11 @@ function ComposerSuggestion({ item }: { item: ComposerItemValue }) {
     <Icon className="size-4 shrink-0" aria-hidden="true" />
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-(--ole-spacing-8)">
-        {slug && <span className="wrap-anywhere font-mono text-xs font-semibold">{slug}</span>}
         <span className="min-w-0 wrap-anywhere font-medium">{item.label}</span>
       </span>
       {item.description && <span className="wrap-anywhere text-xs text-muted-foreground">{item.description}</span>}
     </span>
+    {slug && <kbd aria-hidden="true" className="ms-auto shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{slug}</kbd>}
     {item.badge && <Badge size="sm" variant="secondary" className="ms-auto h-auto max-w-full wrap-anywhere whitespace-normal">{item.badge}</Badge>}
   </ComposerItem>;
 }
@@ -932,6 +993,7 @@ function TextOnlySubmit({ disabled, description, label, compact, onClick }: {
   const editor = useComposerEditorContext();
   return <Button type="button" variant="outline" size={compact ? "xs" : "sm"}
     aria-label={compact ? label : undefined} aria-describedby={description} data-slot="composer-text-only-submit"
+    className={compact ? recoveryButtonStyle : undefined}
     disabled={disabled || editor?.isComposing} onClick={() => {
       if (!editor?.suggestions.isComposing()) onClick();
     }}>{compact && label === defaultLabels.textOnly ? "仅发文本" : label}</Button>;

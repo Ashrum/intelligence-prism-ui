@@ -3,11 +3,11 @@ import {
   Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
-  AgentComposer, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
+  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import {
-  ArrowUp, BookOpen, Camera, CircleHelp, ClipboardPaste, ClipboardList, Eraser, FileCheck2, FileText,
+  ArrowUp, Camera, CircleHelp, ClipboardPaste, ClipboardList, Eraser, FileCheck2, FileText,
   Files, Image as ImageIcon, Layers2, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal, Volume2,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -60,9 +60,12 @@ function referenceActions(parts: readonly ComposerPart[]) {
   return teachingSources.flatMap<AgentComposerSource & { removeIndex?: number }>((source) => {
     const selected = parts.flatMap((part, index) =>
       part.type === "reference" && part.id === source.id && part.version === source.version ? [index] : []);
-    if (!selected.length) return [{ id: source.id, label: source.label, icon: <BookOpen />, description: source.typeLabel, removeIndex: undefined }];
+    const title = source.label.replace(` · ${source.version}`, "");
+    const reference = { title, version: source.version, typeLabel: source.typeLabel };
+    if (!selected.length) return [{ id: source.id, label: source.label, reference, removeIndex: undefined }];
     return selected.map((index, occurrence) => ({
       id: `remove-${source.id}-${index}`, group: "版本资料", removeIndex: index,
+      reference: { ...reference, title: `移除 ${title}${selected.length > 1 ? `（第 ${occurrence + 1} 处）` : ""}` },
       label: `移除 ${source.label}${selected.length > 1 ? `（第 ${occurrence + 1} 处）` : ""}`,
     }));
   });
@@ -85,18 +88,17 @@ function SubmissionDetails({ dispatch }: { dispatch: Exchange }) {
   const toolLabels = composerTools.filter(({ id }) => options.tools.includes(id)).map(({ label }) => label);
   return <Popover>
     <PopoverTrigger render={<Button type="button" size="xs" variant="ghost" className="text-muted-foreground" />}>发送详情</PopoverTrigger>
-    <PopoverPopup align="end" className="b-teaching-popup">
-      <PopoverTitle className="text-sm">发送详情</PopoverTitle>
-      <dl className="b-teaching-summary">
+    <AgentComposerInfoPopup title="发送详情" align="end">
+      <dl className="grid min-w-0 grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) [&>dt]:wrap-anywhere [&>dt]:text-muted-foreground [&>dd]:wrap-anywhere [&>dd]:font-medium [&>dd]:text-foreground [&>dd]:tabular-nums">
         <dt>场景</dt><dd>{composerScenes[preset]}</dd>
         <dt>演示模型</dt><dd>{model.label}</dd>
-        <dt>思考模式</dt><dd>{options.thinking ? "Thinking" : "普通"}</dd>
+        <dt>思考模式</dt><dd>{options.thinking ? "深度思考" : "普通"}</dd>
         {options.thinking && <><dt>推理档位</dt><dd>{model.efforts.find(({ id }) => id === options.effort)?.label ?? "默认"}</dd></>}
         <dt>工具</dt><dd>{toolLabels.join("、") || "未选择"}</dd>
         <dt>已附材料</dt><dd>{intent.attachmentIds.length} 份</dd>
         <dt>本次输入估算</dt><dd data-teaching-input-tokens={usage.inputTokens}>{usage.inputTokens.toLocaleString("zh-CN")} Token</dd>
       </dl>
-    </PopoverPopup>
+    </AgentComposerInfoPopup>
   </Popover>;
 }
 
@@ -120,24 +122,25 @@ function DockSpecimen() {
   return <section data-stage-specimen="" aria-label="公共输入坞" className="mx-auto grid w-full max-w-[48rem] gap-4 px-2 py-3">
     <Input {...(guarded ? {
       domainContext: { id: "rubric", version: "1", permission: "allowed" as const, source: { kind: "composer" as const, address: draft.address } },
-      domainSlots: { guardSubmission: () => {
-        setNotice("提交受阻，请核对评分依据");
-        return { state: "denied" as const, notice: "请核对评分依据" };
-      } },
-    } : {})} appearance="dock" submissionFeedback="host" draft={draft} portalReady
+      domainSlots: { guardSubmission: () => ({ state: "denied" as const, notice: "提交受阻，请核对评分依据" }) },
+    } : {})} appearance="dock" draft={draft} portalReady
+      labels={{ unavailableReferenceHint: "评分依据版本无法读取，移除后可发送" }}
+      submitContent={<ArrowUp aria-hidden="true" />}
+      renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
       contextItems={["七年级二班", "本周讲评", "方程与不等式", "随堂诊断与授课范围说明"].map(label => ({ id: label, label }))}
       resolveReference={() => missing ? null : { id: "rubric", version: "1", label: "评分依据" }}
       onPartsChange={parts => setDraft(prev => ({ ...prev, revision: prev.revision + 1, parts }))}
       onSubmit={() => setNotice(`已接收第 ${++submissions.current} 次提交`)} />
-    <Button type="button" size="sm" variant="outline" className="justify-self-start" onClick={() => {
-      setMissing(!missing);
-      setDraft(prev => ({ ...prev, revision: prev.revision + 1,
-        parts: [...prev.parts.filter(part => part.type !== "reference"), { type: "reference", id: "rubric", version: "1" }] }));
-      setNotice(missing ? "已恢复评分依据" : "引用不可用，未提交");
-    }}>{missing ? "恢复引用" : "模拟引用失效"}</Button>
-    <Button type="button" size="sm" variant="outline" className="justify-self-start"
-      onClick={() => { setGuarded(!guarded); setNotice(""); }}>{guarded ? "返回公共输入坞" : "模拟教师提交守卫"}</Button>
-    <p role="status" className="text-ui-hint text-muted-foreground">{notice}</p>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" size="sm" variant="outline" className="text-ui-hint font-medium" onClick={() => {
+        setMissing(!missing);
+        if (!missing) setDraft(prev => prev.parts.some(part => part.type === "reference" && part.id === "rubric" && part.version === "1")
+          ? prev : { ...prev, revision: prev.revision + 1, parts: [...prev.parts, { type: "reference", id: "rubric", version: "1" }] });
+      }}>{missing ? "恢复引用" : "模拟引用失效"}</Button>
+      <Button type="button" size="sm" variant="outline" className="text-ui-hint font-medium"
+        onClick={() => { setGuarded(!guarded); setNotice(""); }}>{guarded ? "返回公共输入坞" : "模拟教师提交守卫"}</Button>
+    </div>
+    {notice && <p role="status" className="text-ui-hint text-muted-foreground">{notice}</p>}
   </section>;
 }
 
@@ -550,11 +553,12 @@ function TeachingConversation({ state }: { state: string }) {
         {(parkedDraft || recoverableDrafts.length > 0 || requiresCheck || room.history.start > 0) && <div className="b-teaching-recovery">
           {historySummary && <Popover>
             <PopoverTrigger render={<Button type="button" size="xs" variant="outline" />}>查看上下文摘要</PopoverTrigger>
-            <PopoverPopup align="start" side="top" className="b-teaching-popup" data-teaching-context-summary="">
-              <PopoverTitle className="text-sm">上下文摘要</PopoverTitle>
-              <p className="b-teaching-demo-note">会话第 {historySummary.first} 至 {room.history.start} 轮的本地摘录。</p>
-              <p className="whitespace-pre-wrap break-words text-ui-body">{historySummary.text}</p>
-            </PopoverPopup>
+            <AgentComposerInfoPopup title="上下文摘要">
+              <div data-teaching-context-summary="" className="space-y-(--ole-spacing-4)">
+                <p className="text-muted-foreground tabular-nums">会话第 {historySummary.first} 至 {room.history.start} 轮的本地摘录。</p>
+                <p className="whitespace-pre-wrap wrap-anywhere">{historySummary.text}</p>
+              </div>
+            </AgentComposerInfoPopup>
           </Popover>}
           {room.history.start > 0 && !historySummary && <span data-teaching-context-boundary="" className="text-ui-meta text-muted-foreground">
             上下文从第 {room.history.start + 1} 轮开始
@@ -619,7 +623,7 @@ function TeachingConversation({ state }: { state: string }) {
               <SquareTerminal aria-hidden="true" />
             </MenuTrigger>
             <MenuPopup align="start" side="top" aria-label="命令"
-              className="w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))] [&>div]:max-h-[min(var(--available-height),24rem,52dvh)]">
+              className="w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))] [&>div]:max-h-(--available-height) [&>div]:scroll-pb-3 [&>div]:pb-3">
               {(["scene", "conversation"] as const).map(group => <MenuGroup key={group}
                 className={group === "conversation" ? "mt-2" : undefined}>
                 <MenuGroupLabel>{group === "scene" ? composerScenes[room.preset] : "对话命令"}</MenuGroupLabel>
@@ -632,6 +636,7 @@ function TeachingConversation({ state }: { state: string }) {
                       <span className="truncate text-sm font-medium leading-5">{command.label}</span>
                       {command.description && <span className="truncate text-xs text-muted-foreground">{command.description}</span>}
                     </span>
+                    <kbd aria-hidden="true" className="ms-auto shrink-0 font-mono text-xs text-muted-foreground tabular-nums">/{command.id}</kbd>
                   </MenuItem>;
                 })}
               </MenuGroup>)}

@@ -131,7 +131,7 @@ export function newConversation(session: TeachingSession, state: string, workspa
     attachments: state === "sent" ? [demoBoardAttachment, demoAudioAttachment] : [],
   };
   const intent = captureComposerSubmission(snapshot, "initial-submission", {
-    selection: { modelId: "basic", thinking: true, effortId: "quick", toolIds: [], responseStyleId: "concise" },
+    selection: { modelId: "basic", thinking: true, effortId: "balanced", toolIds: [], responseStyleId: "concise" },
   });
   const now = Date.now();
   const exchange = newExchange({ intent, snapshot, options: localInputOptions(intent.options), preset: "teaching", automatic: true }, conversation, now);
