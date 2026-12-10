@@ -124,7 +124,7 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
         <header className="question-bank-specimen__header min-w-0 text-ui-meta text-muted-foreground">
           <h3 id={headingId} className="sr-only">{accessibleTitle}</h3>
           <div className="flex min-w-0 items-center gap-2.5">
-            <span aria-hidden="true" className="question-bank-specimen__index font-mono font-medium tabular-nums">
+            <span aria-hidden="true" className="question-bank-specimen__index font-mono font-normal tabular-nums">
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className="question-bank-specimen__kind font-medium whitespace-nowrap">{question.kind}</span>
@@ -165,7 +165,6 @@ function BankQuestionCard({ question, index, open, favorite, inBasket, onOpenCha
               aria-controls={slotId} aria-expanded={open === "details"} onClick={(e) => toggle("details", e.currentTarget)}>
               <ChevronDown aria-hidden="true" className={open === "details" ? "rotate-180" : undefined} />{open === "details" ? "收起详情" : "查看详情"}
             </ToolbarButton>
-            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
             {(["derived", "variant"] as const).map((panel) => {
               const label = panel === "derived" ? "衍生题" : "变式题";
               const Icon = panel === "derived" ? GitBranch : Repeat2;

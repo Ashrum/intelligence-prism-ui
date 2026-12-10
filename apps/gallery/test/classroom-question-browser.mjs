@@ -312,6 +312,7 @@ test("variant and derived candidates use the original question basket across sub
     await derivedTrigger.press("Enter");
     const derivedItem = derived.locator('[data-related-question-id="gallery-q-nine-001-v1-derived"]');
     await derivedItem.getByText(/方程属于哪一类/).waitFor();
+    assert.equal(await derivedItem.locator(".question-prompt").evaluate(el => getComputedStyle(el).fontWeight), "400");
     assert.equal(await derived.locator("li[data-related-question-id]").count(), 3);
     assert.equal(await derived.locator(originalStem).count(), 0);
     await derivedItem.getByRole("button", { name: "候选 1答案与解析", exact: true }).click();
@@ -841,7 +842,19 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         const beforePaint = await addMother.evaluate(renderedPaint);
         const paper = await card.evaluate(renderedPaint);
         const ruling = await card.getByRole("toolbar").evaluate(el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).boxShadow]);
-        assert.deepEqual(ruling, ["1px", "none"]);
+        assert.deepEqual(ruling, ["0px", "none"]);
+        const subjects = await card.evaluate(el => {
+          const toolbar = el.querySelector("[role=toolbar]"), group = toolbar.querySelector("[data-slot=toolbar-group]");
+          const index = getComputedStyle(el.querySelector(".question-bank-specimen__index"));
+          return { frame: getComputedStyle(el).borderTopWidth, gap: toolbar.getBoundingClientRect().top - el.querySelector(".question-bank-specimen__copy").getBoundingClientRect().bottom,
+            leftChildren: [...group.children].map(node => node.tagName), indexWeight: index.fontWeight, indexColor: index.color,
+            scoreColor: getComputedStyle(el.querySelector(".question-bank-specimen__metadata")).color };
+        });
+        assert.deepEqual(subjects.leftChildren, ["BUTTON", "BUTTON", "BUTTON"]);
+        assert.equal(subjects.frame, "1px");
+        assert.ok(subjects.gap >= 20);
+        assert.equal(subjects.indexWeight, "400");
+        assert.equal(subjects.indexColor, subjects.scoreColor);
         assert.deepEqual(beforePaint.surface, beforePaint.paper);
         assert.deepEqual(beforePaint.text, beforePaint.secondary);
         assert.ok(paper.padding >= 20 && paper.padding <= 24 && paper.radius >= 16 && paper.radius <= 20);
@@ -897,6 +910,14 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
         assert.ok(countPaint.contrast >= 4.5 && candidatePaint.contrast >= 4.5);
         assert.equal(await region.getByText(/已就绪/).count(), 0);
         assert.equal(await region.locator(".question-bank-specimen__node").count(), 3);
+        const timeline = await region.locator("[data-related-question-id]").evaluateAll(items => items.map(item => ({
+          weight: getComputedStyle(item.querySelector(".question-prompt")).fontWeight,
+          rail: getComputedStyle(item, "::before").borderInlineStartWidth,
+          paint: getComputedStyle(item, "::before").content,
+        })));
+        assert.ok(timeline.every(item => item.weight === "400"));
+        assert.ok(timeline.slice(0, 2).every(item => item.rail === "1px" && item.paint !== "none"));
+        assert.equal(timeline[2].paint, "none");
         console.log("selected contrast", theme, width, path, "main / variant / count", motherPaint.contrast.toFixed(2), candidatePaint.contrast.toFixed(2), countPaint.contrast.toFixed(2));
         await drawerButton.click();
         const drawer = page.getByRole("dialog", { name: "试题篮" });
@@ -919,7 +940,29 @@ for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
             overflow:el.scrollWidth-el.clientWidth };
         });
         assert.ok((await card.locator(".question-bank-specimen__answer-line dt").evaluate(renderedPaint)).contrast >= 4.5);
-        assert.ok(checks.wide && checks.thickness === 2 && checks.line === "1px" && checks.label >= 12 && checks.labelGap >= 6 && checks.overflow <= 0, JSON.stringify(checks));
+        assert.ok(checks.wide && checks.thickness === 2 && checks.line === "0px" && checks.label >= 12 && checks.labelGap >= 20 && checks.overflow <= 0, JSON.stringify(checks));
+        const diagram = card.getByRole("button", { name: "放大方程系数标注" });
+        const diagramStyle = await diagram.evaluate(button => {
+          const frame = getComputedStyle(button), caption = getComputedStyle(button.querySelector(".question-answer-figure__caption"));
+          const math = button.querySelector(".question-answer-figure__coefficients"), mathHolder = getComputedStyle(math.parentElement);
+          const bounds = button.getBoundingClientRect();
+          const contentFits = [...math.querySelectorAll(".question-answer-figure__label, math")].every(node => {
+            const box = node.getBoundingClientRect();
+            return bounds.left <= box.left && box.right <= bounds.right;
+          });
+          return { contentFits, borders: [frame.borderTopWidth, frame.borderLeftWidth, frame.borderRightWidth, frame.borderBottomWidth, caption.borderTopWidth],
+            captionSize: caption.fontSize, captionWeight: caption.fontWeight, captionColor: caption.color, surface: frame.backgroundColor,
+            mathSurface: mathHolder.backgroundColor, tray: getComputedStyle(button.closest(".question-bank-specimen__inset")).backgroundColor,
+            ink: getComputedStyle(button.closest("[data-question-id]").querySelector(".question-bank-specimen__metadata")).color };
+        });
+        assert.equal(diagramStyle.contentFits, true);
+        assert.deepEqual(diagramStyle.borders, Array(5).fill("0px"));
+        assert.equal(diagramStyle.captionSize, "12px");
+        assert.equal(diagramStyle.captionWeight, "400");
+        assert.equal(diagramStyle.captionColor, diagramStyle.ink);
+        assert.equal(diagramStyle.mathSurface, diagramStyle.surface);
+        assert.notEqual(diagramStyle.surface, diagramStyle.tray);
+        console.log("question figure", path, width, theme, "label gap", checks.labelGap, "caption", diagramStyle.captionSize, diagramStyle.captionWeight);
         assert.deepEqual(checks.marker,checks.token);
         const tab = card.getByRole("tab", { name: "答案与解析" });
         await tab.press("ArrowRight");

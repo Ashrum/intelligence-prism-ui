@@ -24,10 +24,6 @@
   gap: .5rem 1rem;
 }
 
-.question-bank-specimen__index {
-  color: var(--ole-text-secondary);
-}
-
 .question-bank-specimen__kind {
   color: var(--ole-text-secondary);
 }
@@ -81,9 +77,7 @@
 
 .question-bank-specimen__actions {
   gap: .375rem .75rem;
-  margin-block-start: .875rem;
-  border-top: 1px solid var(--ole-border-subtle);
-  padding-block-start: .625rem;
+  margin-block-start: var(--ole-spacing-24);
 }
 
 .question-bank-specimen__action-group {
@@ -166,6 +160,7 @@
 
 .question-bank-specimen__tabs {
   inline-size: 100%;
+  border-block-end: 0;
 }
 
 .question-bank-specimen__tabs [data-slot="tab-indicator"] {
@@ -191,6 +186,10 @@
 .question-bank-specimen__practice-item {
   position: relative;
   padding-inline-start: calc(var(--ole-spacing-20) + var(--ole-spacing-8));
+}
+
+.question-bank-specimen__practice-item .question-prompt {
+  font-weight: var(--ole-typography-scale-ui-control-font-weight);
 }
 
 .question-bank-specimen__practice-item:not(:last-child)::before {
