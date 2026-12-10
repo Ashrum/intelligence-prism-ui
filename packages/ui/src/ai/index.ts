@@ -21,7 +21,7 @@ export {
 export {
   MessageScroller, MessageScrollerEndButton, MessageScrollerWithSlots,
   type MessageScrollerEndButtonProps, type MessageScrollerHandle, type MessageScrollerPosition,
-  type MessageScrollerProps, type MessageScrollerRow, type MessageScrollerSlots,
+  type MessageScrollerProps, type MessageScrollerReadingState, type MessageScrollerRow, type MessageScrollerSlots,
 } from "./message-scroller.js";
 export {
   AiStateChip, CodeBlock, Confirmation, ConfirmationFrame, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,

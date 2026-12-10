@@ -8,6 +8,14 @@ import { Button } from "../coss/button.js";
 export interface MessageScrollerRow {
   /** Keep the ID stable for the same logical row when its content is replaced. */
   id: string;
+  /** Change when new content arrives for this ID (e.g. a streamed text length). */
+  revision?: number | string;
+}
+
+export interface MessageScrollerReadingState {
+  following: boolean;
+  distanceToEnd: number;
+  unreadCount: number;
 }
 type VisibleRow = { rowId: string; offset: number };
 export type MessageScrollerPosition = "start" | "end" | VisibleRow;
@@ -35,6 +43,7 @@ export interface MessageScrollerProps<Row extends MessageScrollerRow> extends Me
   rows: readonly Row[];
   renderRow: (row: Row, index: number) => ReactNode;
   initialPosition?: MessageScrollerPosition;
+  /** Scrollable introduction; fixed controls belong above this viewport. */
   header?: ReactNode;
   busy?: boolean;
   /** Set to `off` when the host announces changes outside the message log. */
@@ -43,13 +52,15 @@ export interface MessageScrollerProps<Row extends MessageScrollerRow> extends Me
   endLabel?: string;
   layout?: "conversation" | "fill";
   thinScrollbar?: boolean;
-  /** Enables counting newly appended rows while the reader is away from the end. */
+  /** Count distinct appended/revised message IDs while the reader is away from the end. */
   showUnreadCount?: boolean;
+  /** Passive telemetry; updates do not decide whether to follow. */
+  onReadingStateChange?: (state: MessageScrollerReadingState) => void;
   className?: string;
   ref?: Ref<MessageScrollerHandle>;
 }
 
-const bottomThreshold = 8;
+const bottomThreshold = 48;
 const upwardKeys = new Set(["ArrowUp", "PageUp", "Home"]);
 const downwardKeys = new Set(["ArrowDown", "PageDown"]);
 
@@ -68,7 +79,7 @@ export function MessageScrollerEndButton({ label, onClick, unreadCount = 0, clas
     onClick={onClick}>
     <ArrowDown aria-hidden="true" /> {label}
     {unreadCount > 0 && <span aria-hidden="true" data-slot="message-scroller-unread-count"
-      className="min-w-5 rounded-full bg-muted px-1 text-center text-xs tabular-nums text-foreground">
+      className="min-w-5 rounded-full bg-[var(--ole-accent-blue-subtle-bg)] px-1 text-center text-xs tabular-nums text-[var(--ole-accent-blue-subtle-fg)]">
       {unreadCount > 99 ? "99+" : unreadCount}
     </span>}
   </Button>;
@@ -79,7 +90,7 @@ export function MessageScrollerEndButton({ label, onClick, unreadCount = 0, clas
 function MessageViewport<Row extends MessageScrollerRow>({
   rows, renderRow, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
   endLabel = "回到最新消息", className, ref, empty, renderScrollButton, layout = "fill",
-  thinScrollbar = false, showUnreadCount = false,
+  thinScrollbar = false, showUnreadCount = false, onReadingStateChange,
 }: MessageScrollerProps<Row>) {
   const viewport = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -90,14 +101,40 @@ function MessageViewport<Row extends MessageScrollerRow>({
   const following = useRef(initialPosition === "end");
   const [showEnd, setShowEnd] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const previousTail = useRef<string>(undefined);
+  const previousRows = useRef(rows);
+  const unseen = useRef(new Set<string>());
+  const streamTail = useRef<{ id: string; text: string } | undefined>(undefined);
+  const report = useRef(onReadingStateChange);
+  const lastReport = useRef<MessageScrollerReadingState | undefined>(undefined);
   const anchor = useRef<(VisibleRow & { scrollTop: number }) | undefined>(undefined);
-  const direction = useRef<"away" | "toward">(undefined);
   const lastTop = useRef(0);
+  const lastMax = useRef(0);
   const touch = useRef<number>(undefined);
+  const motion = useRef<number>(undefined);
+  const readerMoving = useRef(false);
 
   function distance(element: HTMLDivElement) {
-    return element.scrollHeight - element.clientHeight - element.scrollTop;
+    return Math.max(0, element.scrollHeight - element.clientHeight - Math.max(0, element.scrollTop));
+  }
+
+  function publish() {
+    const el = viewport.current;
+    if (!el) return;
+    const d = distance(el);
+    setShowEnd(motion.current !== undefined || (!following.current && d > bottomThreshold));
+    const count = unseen.current.size;
+    setUnreadCount(count);
+    const next = { following: following.current, distanceToEnd: Math.round(d), unreadCount: count };
+    const prev = lastReport.current;
+    if (prev?.following !== next.following || prev.distanceToEnd !== next.distanceToEnd || prev.unreadCount !== count) {
+      lastReport.current = next;
+      report.current?.(next);
+    }
+  }
+
+  function stopMotion() {
+    if (motion.current !== undefined) cancelAnimationFrame(motion.current);
+    motion.current = undefined;
   }
 
   function capture(): VisibleRow | undefined {
@@ -139,76 +176,105 @@ function MessageViewport<Row extends MessageScrollerRow>({
     return true;
   }
 
-  function scrollToEnd() {
+  function end(smooth = false) {
+    const el = viewport.current;
+    if (!el) return;
+    stopMotion();
     following.current = true;
-    direction.current = undefined;
     anchor.current = undefined;
-    const element = viewport.current;
-    if (element) {
-      element.scrollTo({ top: element.scrollHeight, behavior: "instant" });
-      lastTop.current = element.scrollTop;
+    readerMoving.current = false;
+    unseen.current.clear();
+    if (!smooth || window.matchMedia("(prefers-reduced-motion: reduce)").matches || distance(el) <= 1) {
+      move(el.scrollHeight);
+      publish();
+      return;
     }
-    setShowEnd(false);
-    setUnreadCount(0);
+    // Target the live end, not the height before the next token. A user gesture cancels immediately.
+    const start = performance.now(), from = el.scrollTop;
+    function tick(now: number) {
+      if (!el) return;
+      const t = Math.min(1, (now - start) / 220);
+      move(from + (el.scrollHeight - el.clientHeight - from) * (1 - (1 - t) ** 3));
+      motion.current = t < 1 ? requestAnimationFrame(tick) : undefined;
+      publish();
+    }
+    motion.current = requestAnimationFrame(tick);
+    publish();
   }
 
   function scrollToRow(rowId: string) {
+    stopMotion();
     if (!restore({ rowId, offset: 0 })) return false;
-    following.current = false;
-    direction.current = undefined;
+    following.current = distance(viewport.current!) <= bottomThreshold;
+    if (following.current) unseen.current.clear();
     rememberReadingPosition();
-    setShowEnd(distance(viewport.current!) > bottomThreshold);
+    publish();
     return true;
   }
 
   function reconcile() {
-    const element = viewport.current;
-    if (!element?.clientHeight || !list.current?.childElementCount) return;
-    if (!initialized.current) {
+    const el = viewport.current;
+    if (!el?.clientHeight) return;
+    if (!initialized.current && list.current?.childElementCount) {
       initialized.current = true;
-      if (initial.current === "end") scrollToEnd();
+      if (initial.current === "end") end();
       else {
-        if (typeof initial.current === "string") move(0);
-        else if (!restore(initial.current)) move(0);
+        if (typeof initial.current === "string" || !restore(initial.current)) move(0);
+        following.current = distance(el) <= bottomThreshold;
         rememberReadingPosition();
-        setShowEnd(distance(element) > bottomThreshold);
       }
-      return;
-    }
-    if (following.current) {
-      move(element.scrollHeight);
-    } else {
-      const previous = anchor.current;
-      if (previous) {
-        // A wheel, touch or keyboard scroll may have moved before its scroll event.
-        // Compensate only for layout changes and keep the reader's movement.
-        const readerDelta = element.scrollTop - previous.scrollTop;
-        restore({ rowId: previous.rowId, offset: previous.offset - readerDelta });
+    } else if (motion.current === undefined) {
+      // A native wheel/touch move can precede its scroll event and coincide with prepend/growth.
+      if (following.current && readerMoving.current && el.scrollTop < lastTop.current &&
+          lastMax.current - el.scrollTop > bottomThreshold) following.current = false;
+      if (following.current) move(el.scrollHeight);
+      else {
+        const previous = anchor.current;
+        if (previous) {
+          const readerDelta = el.scrollTop - previous.scrollTop;
+          restore({ rowId: previous.rowId, offset: previous.offset - readerDelta });
+        }
+        rememberReadingPosition();
       }
-      rememberReadingPosition();
-      setShowEnd(distance(element) > bottomThreshold);
     }
+    lastMax.current = el.scrollHeight - el.clientHeight;
+    publish();
   }
 
   useImperativeHandle(ref, () => ({
-    scrollToEnd,
+    scrollToEnd: () => end(),
     scrollToRow,
     getPosition: () => following.current ? "end" : capture() ?? "start",
   }));
 
-  useLayoutEffect(reconcile);
+  useLayoutEffect(() => { report.current = onReadingStateChange; }, [onReadingStateChange]);
   useLayoutEffect(() => {
-    const tail = previousTail.current;
-    previousTail.current = rows.at(-1)?.id;
-    if (!showUnreadCount || following.current || !rows.length) {
-      setUnreadCount(0);
-      return;
+    reconcile();
+    const prev = previousRows.current;
+    previousRows.current = rows;
+    if (!showUnreadCount || following.current) unseen.current.clear();
+    else if (prev !== rows && prev.length) {
+      const tail = rows.findIndex(row => row.id === prev.at(-1)!.id);
+      const known = new Map(prev.map(row => [row.id, row.revision]));
+      for (const [i, row] of rows.entries()) {
+        // A prepend is history, not unread. Count a changed stream just once per stable message.
+        if (known.has(row.id) ? row.revision !== undefined && known.get(row.id) !== row.revision : tail >= 0 && i > tail) {
+          unseen.current.add(row.id);
+        }
+      }
     }
-    if (tail === undefined || tail === previousTail.current) return;
-    const index = rows.findIndex((row) => row.id === tail);
-    // History before the old tail and growth of an existing row are already read.
-    if (index >= 0 && index < rows.length - 1) setUnreadCount((count) => count + rows.length - index - 1);
-  }, [rows, showUnreadCount]);
+    // Existing busy + rows consumers can stream text without supplying revision. Compare only
+    // the rendered tail, never the full log; rerenders, font/viewport resize and prepends are not arrivals.
+    const last = rows.at(-1);
+    const oldStream = streamTail.current;
+    if (showUnreadCount && last && last.revision === undefined && (busy || oldStream?.id === last.id)) {
+      const text = elements.current.get(last.id)?.textContent ?? "";
+      if (!following.current && oldStream?.id === last.id && text.length > oldStream.text.length) unseen.current.add(last.id);
+      streamTail.current = busy ? { id: last.id, text } : undefined;
+    } else streamTail.current = undefined;
+    publish();
+  }, [rows, busy, showUnreadCount]);
+
   useLayoutEffect(() => {
     const element = viewport.current;
     const body = content.current;
@@ -220,39 +286,37 @@ function MessageViewport<Row extends MessageScrollerRow>({
     const onSelectionChange = () => {
       const selection = owner.getSelection();
       if (selection && !selection.isCollapsed && element.contains(selection.anchorNode)) {
+        stopMotion();
         following.current = false;
         rememberReadingPosition();
-        setShowEnd(distance(element) > bottomThreshold);
+        publish();
       }
     };
     owner.addEventListener("selectionchange", onSelectionChange);
     return () => {
+      stopMotion();
       observer.disconnect();
       owner.removeEventListener("selectionchange", onSelectionChange);
     };
   }, []);
 
-  function readerIntent(next: "away" | "toward") {
-    direction.current = next;
-    if (next === "away") {
-      following.current = false;
-      rememberReadingPosition();
-    }
+  function readerIntent() {
+    stopMotion();
+    readerMoving.current = true;
+    rememberReadingPosition();
   }
 
   function onScroll() {
-    const element = viewport.current;
-    if (!element) return;
-    const top = element.scrollTop;
-    const delta = top - lastTop.current;
-    lastTop.current = top;
-    if (delta < -0.5) following.current = false;
-    if (delta > 0.5 && direction.current !== "away" && distance(element) <= bottomThreshold) {
-      following.current = true;
-      setUnreadCount(0);
+    const el = viewport.current;
+    if (!el) return;
+    const delta = el.scrollTop - lastTop.current;
+    lastTop.current = el.scrollTop;
+    if (motion.current === undefined && Math.abs(delta) > 0.5) {
+      following.current = distance(el) <= bottomThreshold;
+      if (following.current) unseen.current.clear();
     }
     if (!following.current) rememberReadingPosition();
-    setShowEnd(!following.current && distance(element) > bottomThreshold);
+    publish();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -261,18 +325,17 @@ function MessageViewport<Row extends MessageScrollerRow>({
     if (event.target === event.currentTarget && (event.key === "PageUp" || event.key === "PageDown")) {
       const up = event.key === "PageUp";
       event.preventDefault();
-      readerIntent(up ? "away" : "toward");
+      readerIntent();
       // Queue no native paging animation that could outlast an explicit End jump.
       const element = event.currentTarget;
       const page = Math.max(element.clientHeight * 0.875, element.clientHeight - 40);
       element.scrollBy({ top: up ? -page : page, behavior: "instant" });
       return;
     }
-    if (upwardKeys.has(event.key) || (event.key === " " && event.shiftKey)) readerIntent("away");
-    else if (downwardKeys.has(event.key) || event.key === " ") readerIntent("toward");
+    if (upwardKeys.has(event.key) || downwardKeys.has(event.key) || event.key === " ") readerIntent();
     else if (event.key === "End" && event.target === event.currentTarget) {
       event.preventDefault();
-      scrollToEnd();
+      end();
     }
   }
 
@@ -281,7 +344,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
     unreadCount: showUnreadCount ? unreadCount : undefined,
     onClick: (event) => {
       if (event.currentTarget === event.currentTarget.ownerDocument.activeElement) viewport.current?.focus({ preventScroll: true });
-      scrollToEnd();
+      end(true);
     },
   };
 
@@ -294,22 +357,23 @@ function MessageViewport<Row extends MessageScrollerRow>({
         aria-label={ariaLabel}
         tabIndex={0}
         className={cn("size-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-y-contain [overflow-anchor:none] [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          layout === "conversation" && "[mask-image:linear-gradient(to_bottom,transparent,currentColor_var(--ole-spacing-12))]",
           thinScrollbar && "[scrollbar-width:thin]")}
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         onWheel={(event) => {
-          if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) readerIntent(event.deltaY < 0 ? "away" : "toward");
+          if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) readerIntent();
         }}
         onTouchStart={(event) => { touch.current = event.touches[0]?.clientY; }}
         onTouchMove={(event) => {
           const next = event.touches[0]?.clientY;
           if (next !== undefined && touch.current !== undefined && Math.abs(next - touch.current) > 2) {
-            readerIntent(next > touch.current ? "away" : "toward");
+            readerIntent();
           }
           touch.current = next;
         }}
         onPointerDown={(event) => {
-          if (event.target === event.currentTarget) direction.current = undefined;
+          if (event.target === event.currentTarget) readerIntent();
         }}
       >
         <div ref={content} className={cn("min-h-full min-w-0", layout === "conversation" && "mx-auto w-full max-w-[48rem]")}>
