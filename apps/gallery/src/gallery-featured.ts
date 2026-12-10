@@ -271,7 +271,7 @@ export const featuredSpecimens = ([
   },
   {
     id: "component", canonicalId: "loading-states", title: "骨架屏",
-    description: "对照教学资料读取前后的行布局，或查看批阅队列的加载与恢复。", api: "@ole/ui · Skeleton",
+    description: "比较扫光与静态占位，检视列表从加载到完成的排版。", api: "@ole/ui · Skeleton",
   },
   {
     id: "component", canonicalId: "empty", title: "空状态",

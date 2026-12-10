@@ -298,11 +298,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "loading-states": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: [
-      "Skeleton", "Badge", "Button", "Card", "CardHeader", "CardPanel", "ToggleGroup", "ToggleGroupItem", "Popover",
-      "PopoverTrigger", "PopoverPopup", "PopoverTitle", "Progress", "ProgressDotTrack", "ProgressLabel",
-      "AgentMessage", "AiMotionMatrix",
-    ],
+    components: ["Skeleton", "ToggleGroup", "ToggleGroupItem"],
   },
   "agent-loading": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
