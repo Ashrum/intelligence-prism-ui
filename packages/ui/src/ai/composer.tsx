@@ -7,7 +7,7 @@ import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Kbd } from "../coss/kbd.js";
-import { Popover, PopoverClose, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
+import { Popover, PopoverClose, PopoverDescription, PopoverTrigger } from "../coss/popover.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
 import {
@@ -15,6 +15,7 @@ import {
   AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
 import { AiStateChip } from "./presentation.js";
+import { AgentComposerInfoPopup } from "./composer-info-popup.js";
 import {
   Composer as CossComposer, ComposerActions, ComposerInput, ComposerItem,
   ComposerList, ComposerPopup, ComposerStatus, ComposerSubmit, ComposerToken,
@@ -800,12 +801,11 @@ function ComposerContext({ items, label, overflowLabel }: {
     return <Popover>
       <PopoverTrigger aria-label={accessibleLabel} render={<Button size="xs" variant="outline" type="button"
         className={cn(chip, className)} />}><span className="truncate">{trigger}</span></PopoverTrigger>
-      <PopoverPopup align="start" side="top" className="w-64 max-w-(--available-width) wrap-anywhere">
-        <PopoverTitle className="text-ui-control">{label}</PopoverTitle>
-        <ul className="mt-2 grid min-w-0 gap-2">
-          {list.map(item => <li key={item.id} className="text-ui-control font-medium">{item.label}</li>)}
+      <AgentComposerInfoPopup title={label}>
+        <ul className="grid min-w-0 gap-(--ole-spacing-2)">
+          {list.map(item => <li key={item.id} className="wrap-anywhere">{item.label}</li>)}
         </ul>
-      </PopoverPopup>
+      </AgentComposerInfoPopup>
     </Popover>;
   }
 
@@ -927,22 +927,20 @@ function AttachmentFailureDetails({ attachment: { name, error }, copy, canChange
       {!compact && <AiStateChip size="sm" tone="error">{copy.failed}</AiStateChip>}
       <ChevronUp className="size-3" aria-hidden="true" />
     </PopoverTrigger>
-    <PopoverPopup data-slot="composer-attachment-failure" side="top" align="start" collisionPadding={12}
-      positionerClassName="w-60 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))]"
-      className="w-full min-w-0" finalFocus={() => returnFocus.current ? trigger.current : false}>
-      <div className="flex items-start justify-between gap-(--ole-spacing-8)">
-        <PopoverTitle className="min-w-0 wrap-anywhere text-sm leading-normal">{name}</PopoverTitle>
-        <PopoverClose aria-label="关闭附件详情" render={<Button type="button" variant="ghost" size="icon-xs" />}>
-          <X aria-hidden="true" />
-        </PopoverClose>
-      </div>
-      <PopoverDescription className="mt-(--ole-spacing-4) wrap-anywhere">{error?.message || "附件未能成功上传。"}</PopoverDescription>
-      {(onRetry || onReplace) && <div className="mt-(--ole-spacing-8) flex flex-wrap justify-end gap-(--ole-spacing-8)">
+    <AgentComposerInfoPopup title={name} data-slot="composer-attachment-failure"
+      finalFocus={() => returnFocus.current ? trigger.current : false}
+      actions={<PopoverClose aria-label="关闭附件详情" render={<Button type="button" variant="ghost" size="icon-xs" />}>
+        <X aria-hidden="true" />
+      </PopoverClose>}>
+      <PopoverDescription className="wrap-anywhere text-ui-hint text-foreground">
+        {error?.message || "附件未能成功上传。"}
+      </PopoverDescription>
+      {(onRetry || onReplace) && <div className="flex flex-wrap justify-end gap-(--ole-spacing-4)">
         {onRetry && <Button variant="outline" size="sm" aria-label={copy.retryAttachment(name)} disabled={!canChange} onClick={retry}>重试</Button>}
         {onReplace && <Button variant="outline" size="sm" aria-label={copy.replaceAttachment(name)} disabled={!canChange}
           onClick={() => onReplace(trigger.current)}>替换</Button>}
       </div>}
-    </PopoverPopup>
+    </AgentComposerInfoPopup>
   </Popover>;
 }
 

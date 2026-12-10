@@ -1,3 +1,4 @@
+export { AgentComposerInfoPopup } from "./composer-info-popup.js";
 export { Attachment, LocalAttachmentPreview, type AttachmentProps, type AttachmentIdentity, type LocalAttachmentPreviewProps } from "./attachment.js";
 export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerContextItem, type ComposerProps, type ComposerQueuedMessage } from "./composer.js";
 export {

@@ -317,14 +317,16 @@ function changeModel({ config, model, effort }: ModelSettings, modelId: string |
   config.onChange(effortId === undefined ? { modelId: next.id } : { modelId: next.id, effortId });
 }
 
-function ModelRow({ option, selected, radioRef }: {
+function ModelRow({ option, selected, radioRef, onSelect }: {
   option: AgentComposerModel;
   selected: boolean;
   radioRef?: Ref<HTMLSpanElement>;
+  onSelect: () => void;
 }) {
   const id = useId();
   const details = [option.tier ? `${id}-tier` : undefined, option.description ? `${id}-brief` : undefined].filter(Boolean).join(" ");
   return <RadioPrimitive.Root ref={radioRef} value={option.id} aria-labelledby={`${id}-name`} aria-describedby={details || undefined}
+    onClick={onSelect}
     className={cn(
       "grid min-w-0 grid-cols-[minmax(0,1fr)_var(--ole-spacing-16)] items-center gap-(--ole-spacing-8) rounded-lg px-2.5 py-2 outline-none pointer-coarse:min-h-10",
       "data-checked:bg-muted not-data-disabled:cursor-pointer not-data-disabled:hover:bg-accent data-disabled:text-disabled-foreground",
@@ -409,7 +411,7 @@ function ToolbarPanel({ label, description, icon, triggerText, effortText, initi
   effortText?: string;
   initialFocus?: () => HTMLElement | null;
   state?: AgentComposerControls["replySettings"];
-  children: ReactNode;
+  children: ReactNode | ((closeSelection: () => void) => ReactNode);
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -417,11 +419,14 @@ function ToolbarPanel({ label, description, icon, triggerText, effortText, initi
   const [open, setOpen] = useState(false);
   const active = state?.open ?? open;
 
-  return <Popover open={active} triggerId={state ? id : undefined} onOpenChange={(next, details) => {
-    returnFocus.current = !next && details.reason === "escape-key";
+  function updateOpen(next: boolean, restoreFocus: boolean) {
+    returnFocus.current = restoreFocus;
     if (state) state.onOpenChange(next);
     else setOpen(next);
-  }}>
+  }
+
+  return <Popover open={active} triggerId={state ? id : undefined}
+    onOpenChange={(next, details) => updateOpen(next, !next && details.reason === "escape-key")}>
     <Tooltip disabled={active}>
       <TooltipTrigger render={<PopoverTrigger id={id} ref={trigger} aria-label={label} aria-description={description}
         render={<Button type="button" variant="ghost" size={triggerText ? "sm" : "icon-sm"}
@@ -441,7 +446,7 @@ function ToolbarPanel({ label, description, icon, triggerText, effortText, initi
     <AgentComposerSettingsPopup initialFocus={initialFocus}
       finalFocus={() => returnFocus.current ? trigger.current : false}>
       <PopoverTitle className="sr-only">{label}</PopoverTitle>
-      <div className="space-y-(--ole-spacing-8)">{children}</div>
+      <div className="space-y-(--ole-spacing-8)">{typeof children === "function" ? children(() => updateOpen(false, true)) : children}</div>
     </AgentComposerSettingsPopup>
   </Popover>;
 }
@@ -465,27 +470,30 @@ function ModelThinkingPanel({ settings, thinking, thinkingControl, state, disabl
   const description = `${model.label} · ${effortText ?? "普通模式"}`;
   return <ToolbarPanel label="模型与思考" triggerText={model.label} effortText={effortText} description={description} state={state}
     initialFocus={() => disabled ? null : selectedModel.current}>
-    <div>
-      <p id={modelLabelId} className="px-2.5 pt-0.5 pb-1 text-xs font-medium text-muted-foreground">模型</p>
-      <RadioGroup aria-labelledby={modelLabelId} value={model.id} disabled={disabled}
-        className={cn("min-w-0 gap-0.5", config.options.length > 4 && "max-h-40 overflow-y-auto overscroll-y-contain")}
-        onValueChange={(modelId: string) => changeModel(settings, modelId)}>
-        {config.options.map((option) => {
-          const selected = option.id === model.id;
-          return <ModelRow key={option.id} option={option} selected={selected} radioRef={selected ? selectedModel : undefined} />;
-        })}
-      </RadioGroup>
-    </div>
-    {(thinkingToggle || showEffort) && <div className="border-t border-border pt-1">
-      {thinkingToggle && <Label htmlFor={thinkingId} className="flex w-full items-center justify-between px-2.5 py-1.5 text-sm">
-        <span id={`${thinkingId}-caption`}>深度思考</span>
-        <Switch id={thinkingId} aria-labelledby={`${thinkingId}-caption`} checked={thinking === true} disabled={disabled}
-          className="data-checked:not-data-disabled:bg-[color:var(--ole-accent-blue-ui)] data-checked:not-data-disabled:hover:bg-[color:var(--ole-accent-blue-ui)]"
-          onCheckedChange={thinkingToggle.onChange} />
-      </Label>}
-      {showEffort && <EffortChoices settings={settings} disabled={disabled} />}
-    </div>}
-    {children}
+    {(closeSelection) => <>
+      <div>
+        <p id={modelLabelId} className="px-2.5 pt-0.5 pb-1 text-xs font-medium text-muted-foreground">模型</p>
+        <RadioGroup aria-labelledby={modelLabelId} value={model.id} disabled={disabled}
+          className={cn("min-w-0 gap-0.5", config.options.length > 4 && "max-h-40 overflow-y-auto overscroll-y-contain")}
+          onValueChange={(modelId: string) => changeModel(settings, modelId)}>
+          {config.options.map((option) => {
+            const selected = option.id === model.id;
+            return <ModelRow key={option.id} option={option} selected={selected} radioRef={selected ? selectedModel : undefined}
+              onSelect={() => { if (!disabled) closeSelection(); }} />;
+          })}
+        </RadioGroup>
+      </div>
+      {(thinkingToggle || showEffort) && <div className="border-t border-border pt-1">
+        {thinkingToggle && <Label htmlFor={thinkingId} className="flex w-full items-center justify-between px-2.5 py-1.5 text-sm">
+          <span id={`${thinkingId}-caption`}>深度思考</span>
+          <Switch id={thinkingId} aria-labelledby={`${thinkingId}-caption`} checked={thinking === true} disabled={disabled}
+            className="data-checked:not-data-disabled:bg-[color:var(--ole-accent-blue-ui)] data-checked:not-data-disabled:hover:bg-[color:var(--ole-accent-blue-ui)]"
+            onCheckedChange={thinkingToggle.onChange} />
+        </Label>}
+        {showEffort && <EffortChoices settings={settings} disabled={disabled} />}
+      </div>}
+      {children}
+    </>}
   </ToolbarPanel>;
 }
 

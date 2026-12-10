@@ -3,7 +3,7 @@ import {
   Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
-  AgentComposer, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
+  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import {
@@ -88,9 +88,8 @@ function SubmissionDetails({ dispatch }: { dispatch: Exchange }) {
   const toolLabels = composerTools.filter(({ id }) => options.tools.includes(id)).map(({ label }) => label);
   return <Popover>
     <PopoverTrigger render={<Button type="button" size="xs" variant="ghost" className="text-muted-foreground" />}>发送详情</PopoverTrigger>
-    <PopoverPopup align="end" className="b-teaching-popup">
-      <PopoverTitle className="text-sm">发送详情</PopoverTitle>
-      <dl className="b-teaching-summary">
+    <AgentComposerInfoPopup title="发送详情" align="end">
+      <dl className="grid min-w-0 grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) [&>dt]:wrap-anywhere [&>dt]:text-muted-foreground [&>dd]:wrap-anywhere [&>dd]:font-medium [&>dd]:text-foreground [&>dd]:tabular-nums">
         <dt>场景</dt><dd>{composerScenes[preset]}</dd>
         <dt>演示模型</dt><dd>{model.label}</dd>
         <dt>思考模式</dt><dd>{options.thinking ? "深度思考" : "普通"}</dd>
@@ -99,7 +98,7 @@ function SubmissionDetails({ dispatch }: { dispatch: Exchange }) {
         <dt>已附材料</dt><dd>{intent.attachmentIds.length} 份</dd>
         <dt>本次输入估算</dt><dd data-teaching-input-tokens={usage.inputTokens}>{usage.inputTokens.toLocaleString("zh-CN")} Token</dd>
       </dl>
-    </PopoverPopup>
+    </AgentComposerInfoPopup>
   </Popover>;
 }
 
@@ -558,11 +557,12 @@ function TeachingConversation({ state }: { state: string }) {
         {(parkedDraft || recoverableDrafts.length > 0 || requiresCheck || room.history.start > 0) && <div className="b-teaching-recovery">
           {historySummary && <Popover>
             <PopoverTrigger render={<Button type="button" size="xs" variant="outline" />}>查看上下文摘要</PopoverTrigger>
-            <PopoverPopup align="start" side="top" className="b-teaching-popup" data-teaching-context-summary="">
-              <PopoverTitle className="text-sm">上下文摘要</PopoverTitle>
-              <p className="b-teaching-demo-note">会话第 {historySummary.first} 至 {room.history.start} 轮的本地摘录。</p>
-              <p className="whitespace-pre-wrap break-words text-ui-body">{historySummary.text}</p>
-            </PopoverPopup>
+            <AgentComposerInfoPopup title="上下文摘要">
+              <div data-teaching-context-summary="" className="space-y-(--ole-spacing-4)">
+                <p className="text-muted-foreground tabular-nums">会话第 {historySummary.first} 至 {room.history.start} 轮的本地摘录。</p>
+                <p className="whitespace-pre-wrap wrap-anywhere">{historySummary.text}</p>
+              </div>
+            </AgentComposerInfoPopup>
           </Popover>}
           {room.history.start > 0 && !historySummary && <span data-teaching-context-boundary="" className="text-ui-meta text-muted-foreground">
             上下文从第 {room.history.start + 1} 轮开始

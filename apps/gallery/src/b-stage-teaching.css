@@ -107,7 +107,6 @@
 }
 
 .b-teaching-notice,
-.b-teaching-summary,
 .b-teaching-demo-note {
   font-size: var(--ole-typography-scale-reading-body-font-size);
   color: var(--ole-text-secondary);
@@ -124,12 +123,3 @@
 .b-teaching-popup { inline-size: 100%; }
 
 .b-teaching-settings > button { justify-self: start; }
-
-.b-teaching-summary {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--ole-spacing-4) var(--ole-spacing-12);
-  margin-block-start: var(--ole-spacing-8);
-}
-
-.b-teaching-summary dd { overflow-wrap: anywhere; }

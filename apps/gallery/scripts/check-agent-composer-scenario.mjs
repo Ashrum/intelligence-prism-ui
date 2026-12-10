@@ -206,13 +206,17 @@ async function verifyTeachingToolbar(stage) {
   assert.ok(marker && marker.width <= 24 && marker.height <= 24, "The usage ring is too large for the icon");
 }
 
-async function chooseModelOption(page, panel, name, method) {
+async function chooseModelOption(page, trigger, panel, name, method) {
   const model = modelPicker(panel);
   assert.equal(await model.getByRole("radio").count(), 2);
   const option = model.getByRole("radio", { name, exact: true });
   await visible(option);
   if (method === "keyboard") await option.press("Space");
   else await activate(option, method);
+  await panel.waitFor({ state: "hidden" });
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  await visible(trigger.and(page.locator(":focus")));
+  await activate(trigger, method);
   await visible(option.and(page.locator('[aria-checked="true"]')));
   await visible(panel);
   assert.equal(await panel.locator(usageContent + "," + limitsContent).count(), 0);
@@ -584,7 +588,7 @@ async function configureTool(page, stage, name, checked) {
 
 async function chooseModel(page, stage, model, effort, { thinking = true, method = "pointer", inspect = false } = {}) {
   const { trigger, panel } = await openComposerPanel(page, stage, modelThinkingTitle, method);
-  await chooseModelOption(page, panel, model, method);
+  await chooseModelOption(page, trigger, panel, model, method);
   if (effort) {
     if (!await thinkingSwitch(panel).isChecked()) await activate(thinkingSwitch(panel), method);
     await expectPanelThinking(page, panel, true);
@@ -983,6 +987,45 @@ async function verifyTeachingPrimaryAction(page, stage, method) {
   }
 }
 
+function readComposerFocus(form) {
+  return form.evaluate(async (node) => {
+    await Promise.allSettled(node.getAnimations().map((animation) => animation.finished));
+    const styles = getComputedStyle(node);
+    const input = node.querySelector('[data-slot="composer-input"]');
+    const viewport = node.querySelector('[data-slot="scroll-area-viewport"]');
+    const sample = document.createElement("span");
+    node.append(sample);
+    sample.style.color = "var(--ole-border-control)";
+    const control = getComputedStyle(sample).color;
+    sample.style.color = "var(--ole-focus-ring)";
+    const ring = getComputedStyle(sample).color;
+    sample.remove();
+    return { border: styles.borderTopColor, control, ring, outline: styles.outlineStyle,
+      outlineColor: styles.outlineColor, outlineWidth: styles.outlineWidth, outlineOffset: styles.outlineOffset,
+      editorOutline: getComputedStyle(input).outlineStyle, viewportShadow: getComputedStyle(viewport).boxShadow };
+  });
+}
+
+async function verifyComposerFocusModes(page, form, input, hasTouch) {
+  // Hit the draft text deliberately, rather than whatever control lies at the editor's center on narrow screens.
+  await input[hasTouch ? "tap" : "click"]({ position: { x: 8, y: 12 } });
+  const pointer = await readComposerFocus(form);
+  assert.equal(pointer.outline, "none");
+  assert.equal(pointer.border, pointer.control);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await visible(input.and(page.locator(":focus")));
+  const keyboard = await readComposerFocus(form);
+  assert.equal(keyboard.outline, "solid");
+  assert.equal(keyboard.outlineColor, keyboard.ring);
+  assert.equal(keyboard.outlineWidth, "2px");
+  assert.equal(keyboard.outlineOffset, "2px");
+  assert.equal(keyboard.border, keyboard.control);
+  assert.equal(keyboard.editorOutline, "none");
+  assert.equal(keyboard.viewportShadow, "none");
+  return { keyboard, pointer };
+}
+
 export async function verifyTeachingDockRecovery(page, base, hasTouch) {
   const url = new URL("/preview/" + teachingScenarioId + "?state=dock", base);
   const theme = await page.evaluate(() => document.querySelector("[data-ole-context]")?.getAttribute("data-ole-context") ?? "light");
@@ -1079,22 +1122,6 @@ export async function verifyTeachingDockRecovery(page, base, hasTouch) {
   assert.equal(await stage.getByText(/已接收第/u).count(), 0);
   assert.equal(await input.innerText(), "整理本次讲评范围修订A\n稿C");
 
-  const focusStyle = () => form.evaluate(async (node) => {
-    await Promise.allSettled(node.getAnimations().map((animation) => animation.finished));
-    const styles = getComputedStyle(node);
-    const input = node.querySelector('[data-slot="composer-input"]');
-    const viewport = node.querySelector('[data-slot="scroll-area-viewport"]');
-    const sample = document.createElement("span");
-    node.append(sample);
-    sample.style.color = "var(--ole-border-control)";
-    const control = getComputedStyle(sample).color;
-    sample.style.color = "var(--ole-focus-ring)";
-    const ring = getComputedStyle(sample).color;
-    sample.remove();
-    return { border: styles.borderTopColor, control, ring, outline: styles.outlineStyle,
-      outlineColor: styles.outlineColor, outlineWidth: styles.outlineWidth, outlineOffset: styles.outlineOffset,
-      editorOutline: getComputedStyle(input).outlineStyle, viewportShadow: getComputedStyle(viewport).boxShadow };
-  });
   const focusByState = {};
   for (const state of ["normal", "guarded", "invalid"]) {
     await reset();
@@ -1105,23 +1132,7 @@ export async function verifyTeachingDockRecovery(page, base, hasTouch) {
       await visible(label(stage, "提交受阻，请核对评分依据"));
     }
 
-    // Hit the draft text deliberately, rather than whatever control lies at the editor's center on narrow screens.
-    await input[hasTouch ? "tap" : "click"]({ position: { x: 8, y: 12 } });
-    const pointer = await focusStyle();
-    assert.equal(pointer.outline, "none");
-    assert.equal(pointer.border, pointer.control);
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Shift+Tab");
-    await visible(input.and(page.locator(":focus")));
-    const keyboard = await focusStyle();
-    assert.equal(keyboard.outline, "solid");
-    assert.equal(keyboard.outlineColor, keyboard.ring);
-    assert.equal(keyboard.outlineWidth, "2px");
-    assert.equal(keyboard.outlineOffset, "2px");
-    assert.equal(keyboard.border, keyboard.control);
-    assert.equal(keyboard.editorOutline, "none");
-    assert.equal(keyboard.viewportShadow, "none");
-    focusByState[state] = { keyboard, pointer };
+    focusByState[state] = await verifyComposerFocusModes(page, form, input, hasTouch);
   }
   const noteGap = await form.evaluate((node) => node.querySelector('[data-slot="composer-actions"]').getBoundingClientRect().top -
     node.querySelector('[data-slot="composer-reference-warning"]').getBoundingClientRect().bottom);
@@ -1130,8 +1141,142 @@ export async function verifyTeachingDockRecovery(page, base, hasTouch) {
     restored: true, guard: true, focusByState, noteGap };
 }
 
+export async function verifyTeachingComposerParity(page, base, hasTouch, dockFocus) {
+  const theme = await page.evaluate(() => document.querySelector("[data-ole-context]")?.getAttribute("data-ole-context") ?? "light");
+  const navigate = async (state) => {
+    const url = new URL("/preview/" + teachingScenarioId, base);
+    url.searchParams.set("state", state);
+    url.searchParams.set("canvas-theme", theme);
+    assert.ok((await page.goto(url.href))?.ok());
+  };
+  const isWideScope = async (scope) => button(scope, "查看其余 2 项范围").isVisible();
+  const method = hasTouch ? "touch" : "pointer";
+  const panelAppearance = (panel) => panel.evaluate(async (node) => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await Promise.allSettled(node.getAnimations().map((animation) => animation.finished));
+    const styles = getComputedStyle(node);
+    const viewport = node.querySelector('[data-slot="popover-viewport"]');
+    const p = getComputedStyle(viewport);
+    // offsetWidth measures the finished layout contract, independent of the popover's entry scale.
+    return { radius: styles.borderTopLeftRadius, shadow: styles.boxShadow, width: node.offsetWidth,
+      padding: [p.paddingTop, p.paddingRight, p.paddingBottom, p.paddingLeft].map(parseFloat) };
+  });
+
+  await navigate("dock");
+  const scope = page.getByRole("group", { name: "本次范围", exact: true });
+  await visible(scope);
+  const wideScope = await isWideScope(scope);
+  const trigger = button(scope, wideScope ? "查看其余 2 项范围" : "本次范围");
+  await activate(trigger, method);
+  const scopePanel = page.getByRole("dialog", { name: "本次范围", exact: true });
+  await visible(scopePanel);
+  const scopeAppearance = await panelAppearance(scopePanel);
+  assert.ok(scopeAppearance.width >= 220 && scopeAppearance.width <= 240);
+  assert.ok(scopeAppearance.padding.every((padding) => padding === 12));
+  const title = await scopePanel.locator('[data-slot="popover-title"]').evaluate((n) => {
+    const s = getComputedStyle(n);
+    return { size: parseFloat(s.fontSize), weight: s.fontWeight, color: s.color };
+  });
+  assert.ok(title.size >= 11 && title.size <= 12);
+  assert.equal(title.weight, "500");
+  const items = await scopePanel.getByRole("listitem").evaluateAll((entries) => entries.map((n) => {
+    const s = getComputedStyle(n);
+    return { label: n.textContent, size: parseFloat(s.fontSize), weight: s.fontWeight,
+      color: s.color, wraps: s.overflowWrap === "anywhere", fits: n.scrollWidth <= n.clientWidth };
+  }));
+  const expected = ["方程与不等式", "随堂诊断与授课范围说明"];
+  assert.deepEqual(items.map(({ label }) => label),
+    wideScope ? expected : ["七年级二班", "本周讲评", ...expected]);
+  for (const item of items) {
+    assert.ok(item.size >= 12 && item.size <= 13);
+    assert.equal(item.weight, "400");
+    assert.notEqual(item.color, title.color);
+    assert.ok(item.wraps && item.fits);
+  }
+  await page.keyboard.press("Escape");
+  await scopePanel.waitFor({ state: "hidden" });
+  await visible(trigger.and(page.locator(":focus")));
+
+  const main = {};
+  const details = {};
+  async function inspectInfo(panel) {
+    await visible(panel);
+    const appearance = await panelAppearance(panel);
+    assert.ok(appearance.width >= 220 && appearance.width <= 240, JSON.stringify(appearance));
+    assert.deepEqual(appearance.padding, [12, 12, 12, 12]);
+    assert.equal(appearance.radius, scopeAppearance.radius);
+    assert.equal(appearance.shadow, scopeAppearance.shadow);
+    const title = await panel.locator('[data-slot="popover-title"]').evaluate((node) => {
+      const s = getComputedStyle(node);
+      return { size: parseFloat(s.fontSize), weight: s.fontWeight, color: s.color };
+    });
+    assert.equal(title.size, 12);
+    assert.equal(title.weight, "500");
+    const wraps = await panel.locator('[data-slot="popover-viewport"]').evaluate((node) => node.scrollWidth <= node.clientWidth);
+    assert.ok(wraps);
+    return { ...appearance, title };
+  }
+  for (const state of ["draft", "attachment-error", "streaming", "sent"]) {
+    await navigate(state);
+    const stage = page.locator('[data-stage-state="' + state + '"]');
+    const form = stage.locator('form[data-composer-appearance="conversation"]');
+    const input = stage.getByRole("textbox", { name: "消息", exact: true });
+    await visible(input);
+    const focus = await verifyComposerFocusModes(page, form, input, hasTouch);
+    for (const dockState of ["normal", "guarded", "invalid"]) {
+      assert.deepEqual(dockFocus[dockState], focus, "Shared Composer focus differs: " + dockState + " / " + state);
+    }
+    main[state] = focus;
+    if (state === "draft") {
+      await chooseModel(page, stage, "分析演示", "深度", { method });
+      // A repeated model click closes too; the controlled host remains on the latest selection.
+      await chooseModel(page, stage, "分析演示", "均衡", { method: hasTouch ? method : "keyboard", thinking: false });
+    }
+    if (state === "attachment-error") {
+      await activate(stage.getByRole("button", { name: /查看上传失败详情/u }), method);
+      const panel = page.getByRole("dialog", { name: "课堂练习.pdf", exact: true });
+      details[state] = await inspectInfo(panel);
+      const failure = label(panel, "上传超时");
+      await visible(failure);
+      assert.equal(await failure.evaluate((node) => getComputedStyle(node).fontSize), "12px");
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "hidden" });
+    }
+    if (state === "streaming" || state === "sent") {
+      await activate(button(stage, "发送详情"), method);
+      const panel = page.getByRole("dialog", { name: "发送详情", exact: true });
+      details[state] = await inspectInfo(panel);
+      const rows = await panel.locator("dl").evaluate((node) => {
+        const step = (el) => {
+          const s = getComputedStyle(el);
+          return { font: s.fontSize, weight: s.fontWeight, color: s.color, numbers: s.fontVariantNumeric };
+        };
+        return { keys: [...node.querySelectorAll("dt")].map(step), values: [...node.querySelectorAll("dd")].map(step),
+          gap: parseFloat(getComputedStyle(node).rowGap) };
+      });
+      assert.ok(rows.keys.length >= 6 && rows.keys.length === rows.values.length);
+      assert.ok(rows.gap <= 6);
+      assert.ok(rows.keys.every(({ font, color }) => font === "12px" && color === details[state].title.color));
+      assert.ok(rows.values.every(({ font, weight, numbers, color }) =>
+        font === "12px" && weight === "500" && numbers === "tabular-nums" && color !== details[state].title.color));
+      await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "hidden" });
+    }
+  }
+  const triggerUsage = button(page, "用量与额度");
+  await activate(triggerUsage, method);
+  const usage = page.getByRole("dialog", { name: "用量与额度", exact: true });
+  await visible(usage);
+  const usageAppearance = await panelAppearance(usage);
+  assert.ok(scopeAppearance.width < usageAppearance.width);
+  assert.equal(scopeAppearance.radius, usageAppearance.radius);
+  assert.equal(scopeAppearance.shadow, usageAppearance.shadow);
+  return { scopeAppearance, usageAppearance, title, items, main, details, modelCloses: true };
+}
+
 export async function verifyTeachingStandalone(page, base, hasTouch) {
   const dockRecovery = await verifyTeachingDockRecovery(page, base, hasTouch);
+  const composerParity = await verifyTeachingComposerParity(page, base, hasTouch, dockRecovery.focusByState);
   const url = new URL("/preview/" + teachingScenarioId, base).href;
   const response = await page.goto(url, { waitUntil: "domcontentloaded" });
   assert.ok(response?.ok(), "Standalone preview returned an error");
@@ -1172,5 +1317,5 @@ export async function verifyTeachingStandalone(page, base, hasTouch) {
 
   await page.goto(returnedTo, { waitUntil: "domcontentloaded" });
   await visible(page.locator('[data-specimen-id="' + teachingScenarioId + '"] [data-stage-state="draft"]'));
-  return { dockRecovery, route: url, returnedTo, sentRoute, modelAndUsagePanelsOnBothRoutes: true, settingsReturnedFocus: true };
+  return { dockRecovery, composerParity, route: url, returnedTo, sentRoute, modelAndUsagePanelsOnBothRoutes: true, settingsReturnedFocus: true };
 }
