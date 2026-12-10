@@ -329,7 +329,12 @@ export function galleryAnchor(hash: string) {
   return anchor === "top-bar" ? "teacher-topbar" : anchor === "ai-composer" ? teachingInputSpecimenId : anchor;
 }
 
-export type DocumentationGalleryView = "library" | "overview" | "specimen" | "audit" | "agent" | "review";
+const documentationViews = ["library", "overview", "specimen", "audit", "review"] as const;
+export type DocumentationGalleryView = typeof documentationViews[number];
+export function hasUnknownGalleryView(url: URL) {
+  const view = url.searchParams.get("view");
+  return view !== null && view !== "components" && !documentationViews.some((name) => name === view);
+}
 export type GalleryView = DocumentationGalleryView;
 export type GalleryRoute =
   | { kind: "gallery"; view: Exclude<GalleryView, "specimen"> }
@@ -380,6 +385,8 @@ export function readGalleryRoute(url: URL): GalleryRoute {
     return { kind: "missing", id: id || rawId };
   }
   if (path && path !== "components" && path !== "components/") return { kind: "missing", id: path };
+
+  if (!path && hasUnknownGalleryView(url)) return { kind: "gallery", view: "library" };
 
   const fixture = url.searchParams.get("fixture");
   const component = url.searchParams.get("component");
@@ -432,7 +439,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   }
   // Old component-stream links keep their anchors and filters, but use the current audit view.
   if (view === "components") return { kind: "gallery", view: "audit" };
-  if (view === "library" || view === "overview" || view === "audit" || view === "agent" || view === "review") {
+  if (view === "library" || view === "overview" || view === "audit" || view === "review") {
     return { kind: "gallery", view };
   }
   if (view !== "specimen") {

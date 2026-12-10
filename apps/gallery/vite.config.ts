@@ -10,7 +10,7 @@ const galleryManifest = {
     ({ id, order, label, anchor, collection, originalEnglishLabel, aliases })),
   assets: legacyLock.assets.map(({ canonicalId, bareId, kind, group, legacyUrl, host, aliases, scenario }) =>
     ({ canonicalId, bareId, kind, group, legacyUrl, host, aliases, scenario })),
-  compatibility: legacyLock.compatibility.flatMap(({ target, parameter }) => parameter ? [{ target, parameter }] : []),
+  compatibility: legacyLock.compatibility.flatMap(({ target, parameter }) => parameter && parameter !== "view" ? [{ target, parameter }] : []),
   scenarios: legacyLock.scenario.map(({ value, label, hits }) => ({ value, label, hits })),
 };
 

@@ -199,7 +199,6 @@ test("cold and live hash navigation keeps the target, clears only conflicting di
     { href: "/components?query=FileUpload&scenario=focus&client=kept#file-upload", active: "file-upload", query: "FileUpload" },
     { href: "/components?query=FileUpload&scenario=focus&client=kept#prism-colors", active: "prism-colors" },
     { href: "/?view=review&query=missing&scenario=overlays&client=kept#chapter-tree", active: "chapter-tree", view: "review" },
-    { href: "/?view=agent&query=missing&client=kept#review-category-2", active: "review-category-2", view: "agent" },
   ]) {
     await open(page, href);
     await expectFocus(page, active);

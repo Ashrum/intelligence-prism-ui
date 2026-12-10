@@ -4,7 +4,7 @@ import { findGalleryExamples } from "./gallery-catalog";
 import { librarySelectionForAnchor } from "./gallery-library-categories";
 import {
   componentDirectorySearchId, entryForCanonicalId, entryForFlowAnchor, galleryAnchor, galleryEntries, galleryHref, galleryLocationChange, goldenSpecimenId,
-  galleryRouteGroups, galleryScenarios, subscribeToGalleryLocation, type GalleryView,
+  galleryRouteGroups, galleryScenarios, hasUnknownGalleryView, subscribeToGalleryLocation, type GalleryView,
 } from "./gallery-routes";
 
 export { componentDirectorySearchId } from "./gallery-routes";
@@ -15,10 +15,6 @@ for (const { value, label, hits } of galleryScenarios) {
   option.labels.add(label);
   for (const id of hits) option.hits.add(id);
   scenarioOptions.set(value, option);
-}
-
-function groupsForView(view: GalleryView) {
-  return view === "agent" ? galleryRouteGroups.filter(({ collection }) => collection === "教师动作") : galleryRouteGroups;
 }
 
 function matchingQueryIds(query: string, view: GalleryView) {
@@ -38,12 +34,12 @@ function hashTarget(url: URL, view: GalleryView) {
   const anchor = galleryAnchor(url.hash);
   if (view === "specimen" && !anchor) return { anchor: undefined, canonicalId: goldenSpecimenId };
   const flow = view === "audit";
-  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view !== "agent" && view !== "review")) return { anchor };
+  if (anchor === "gallery-main" || (anchor === componentDirectorySearchId && view !== "review")) return { anchor };
   if (view === "library" && anchor) {
     const selection = librarySelectionForAnchor(anchor);
     if (selection.anchor) return { anchor, ids: selection.entries.map(({ canonicalId }) => canonicalId) };
   }
-  const groups = groupsForView(view);
+  const groups = galleryRouteGroups;
   const group = groups.find((candidate) => candidate.anchor === anchor);
   if (group) return { anchor, ids: group.entries.map(({ canonicalId }) => canonicalId) };
   const colorHeading = anchor === "prism-colors" && flow;
@@ -132,6 +128,7 @@ export function useGalleryFilters(view: GalleryView) {
   const href = useSyncExternalStore(subscribeToGalleryLocation, locationHref);
   const url = useMemo(() => {
     const next = new URL(href);
+    if (view === "library" && hasUnknownGalleryView(next)) return linkToGalleryView(next, "library");
     return view === "specimen" ? next : withHashPriority(next, view);
   }, [href, view]);
   const { query, scenario } = filterSelection(url);
@@ -179,7 +176,7 @@ export function useGalleryFilters(view: GalleryView) {
 
   const matches = useMemo(() => {
     const queryIds = matchingQueryIds(query, view);
-    const groups = groupsForView(view);
+    const groups = galleryRouteGroups;
     const visibleIds = new Set(groups.flatMap(({ entries }) => entries.map(({ canonicalId }) => canonicalId)
       .filter((id) => queryIds.has(id))));
     const scenarioIds = scenarioOptions.get(scenario)?.hits;

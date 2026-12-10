@@ -8,13 +8,13 @@ let browser;
 before(async () => { browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN }); });
 after(async () => { await browser?.close(); });
 
-test("old stream URL and current Agent/review entries use the documentation shell", async () => {
+test("old stream URL and current review entries use the documentation shell", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
-    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=agent", "agent", 6], ["?view=review", "review", 79]]) {
+    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=review", "review", 79]]) {
       await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
       assert.equal(await page.locator("#gallery-main").getAttribute("data-gallery-view"), view);
       assert.equal(await page.locator(".gallery-view-navigation, .gallery-directory-rail").count(), 0);
@@ -24,17 +24,18 @@ test("old stream URL and current Agent/review entries use the documentation shel
   } finally { await page.close(); }
 });
 
-test("review search and Agent navigation work on the narrow documentation shell", async () => {
+test("review search and overview navigation work on the narrow documentation shell", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "dark" });
   try {
     await page.goto(new URL("?view=review", base).href, { waitUntil: "domcontentloaded" });
-    await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("Button icon-xs");
+    await page.getByRole("searchbox", { name: "搜索验收清单" }).fill("Button icon-xs");
     await page.waitForFunction(() => document.querySelector(".directory-count")?.textContent?.includes("2 个样例"));
     assert.ok((await page.locator(".review-example").allTextContents()).some((label) => label.includes("按钮")));
     await page.getByRole("button", { name: "组件目录" }).click();
-    await page.getByRole("link", { name: "Agent 操作样例" }).click();
-    await page.locator('[data-gallery-view="agent"]').waitFor();
-    assert.equal(await page.locator(".review-example").count(), 6);
+    const nav = page.getByRole("navigation", { name: "主导航" });
+    assert.deepEqual(await nav.locator("a > span:first-of-type").allTextContents(), ["组件总览", "样例索引", "验收清单"]);
+    await nav.getByRole("link", { name: /^组件总览/ }).click();
+    await page.locator('[data-gallery-view="library"]').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   } finally { await page.close(); }
 });

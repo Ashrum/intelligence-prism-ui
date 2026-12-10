@@ -982,7 +982,7 @@ export function GalleryLibrary() {
       <div>
         <Breadcrumb aria-label="画廊所在位置">
           <BreadcrumbList className="gap-y-1 text-ui-meta">
-            {inCategory && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件画廊</BreadcrumbLink></BreadcrumbItem>}
+            {inCategory && <BreadcrumbItem><BreadcrumbLink href={galleryHref()}>组件总览</BreadcrumbLink></BreadcrumbItem>}
             {parentGroup && <>
               <BreadcrumbSeparator />
               <BreadcrumbItem>
@@ -991,7 +991,7 @@ export function GalleryLibrary() {
             </>}
             <BreadcrumbItem className="basis-full">
               <h1 id="gallery-library-heading" tabIndex={-1}>
-                <BreadcrumbPage className="font-[weight:inherit]">{inCategory ? collectionLabel : "组件画廊"}</BreadcrumbPage>
+                <BreadcrumbPage className="font-[weight:inherit]">{inCategory ? collectionLabel : "组件总览"}</BreadcrumbPage>
               </h1>
             </BreadcrumbItem>
           </BreadcrumbList>

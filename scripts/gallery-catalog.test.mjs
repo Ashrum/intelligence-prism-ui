@@ -125,9 +125,10 @@ test("retired hashes show a missing page and active hashes still resolve", async
     const route = readGalleryRoute(new URL(path, "https://gallery.test"));
     assert.deepEqual(route, { kind: "gallery", view: "audit" }, path);
   }
-  for (const view of ["agent", "review"]) {
-    const route = readGalleryRoute(new URL(`/?view=${view}`, "https://gallery.test"));
-    assert.deepEqual(route, { kind: "gallery", view }, view);
+  assert.deepEqual(readGalleryRoute(new URL("/?view=review", "https://gallery.test")), { kind: "gallery", view: "review" });
+  for (const suffix of ["", "&query=old#review-category-2", "&fixture=old#data-textures", "&group=agent"]) {
+    const route = readGalleryRoute(new URL("/?view=unknown-view" + suffix, "https://gallery.test"));
+    assert.deepEqual(route, { kind: "gallery", view: "library" }, suffix);
   }
   for (const path of ["/#inline-submission", "/preview/inline-submission"]) {
     const inlineAlias = readGalleryRoute(new URL(path, "https://gallery.test"));

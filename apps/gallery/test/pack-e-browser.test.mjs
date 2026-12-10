@@ -77,15 +77,8 @@ async function scenario(name, run, width = 1440) {
 }
 
 test("search and all action/component deep links render their own operation and provenance", () => scenario("index", async (page) => {
-  await at(page, "/components");
-  await page.getByRole("link", { name: "Agent 操作样例", exact: true }).click();
-  await shown(heading(page, "Agent 操作样例"));
-  for (const [name, count] of [["会话与输入", 1], ["题目与工作面", 5]]) {
-    assert.equal(await page.getByRole("region", { name, exact: true }).locator("li > a.review-example").count(), count);
-  }
-  assert.equal(await page.locator("main a.review-example").count(), 6);
   await at(page, "?view=review&query=教师动作");
-  await page.getByRole("searchbox", { name: "查找组件、动作或场景" }).fill("只选一题");
+  await page.getByRole("searchbox", { name: "搜索验收清单" }).fill("只选一题");
   await page.getByRole("link", { name: "题目引用、逐题选择与全局题篮" }).click();
   await shown(heading(page, "题目引用、逐题选择与全局题篮"));
   for (const [kind, examples] of [["fixture", teacherActionExamples], ["component", packEComponentExamples]]) {
