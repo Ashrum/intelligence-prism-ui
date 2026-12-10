@@ -87,13 +87,9 @@
   padding-block-end: var(--ole-spacing-8);
 }
 
-/* The list and split templates provide their own scroll regions. */
+/* The list template provides its own scroll region. */
 .layout-fixture[data-fixture="list"] .fixture-embedded-template {
   block-size: 32rem;
-}
-
-.layout-fixture[data-fixture="split"] .fixture-embedded-template {
-  block-size: 26rem;
 }
 
 /* Let the coordinate example's shell shrink within the Gallery viewport. */

@@ -1447,7 +1447,7 @@ try {
   } else {
     if (!cli["golden-only"]) {
       // Record the current inventory separately; historical M5 receipts remain unchanged.
-      await save("m5-76-distribution.json", await recordAudit());
+      await save("m5-74-distribution.json", await recordAudit());
     }
     if (!cli["audit-only"]) await save("teaching-input-pilot/m5-report.json", await recordGolden());
   }

@@ -28,7 +28,7 @@ test("the EvidencePopover pilot shares number 53 with its Pack E compatibility f
   const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
   const legacy = packEComponentExamples.find((item) => item.id === id);
   assert.equal(galleryNumbers[id], 53);
-  assert.equal(Object.keys(galleryNumbers).length, 76);
+  assert.equal(Object.keys(galleryNumbers).length, 74);
   assert.match(agentEvidenceExample.extension, /撤权隐藏预览、原文与清单，保留后续跟进草稿/);
   assert.ok(agentEvidenceExample.related.some(({ href }) => href === "./?component=ai-inline-citation"));
   assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
@@ -64,9 +64,8 @@ test("Gallery examples name real package exports and checked-in source paths", (
   }
   for (const path of catalogSourcePaths) assert.ok(existsSync(new URL(`../${path}`, import.meta.url)), path);
   assert.ok(fixtureExamples.find(({ id }) => id === "form").exports.includes("ProcessHost"));
-  assert.ok(!fixtureExamples.find(({ id }) => id === "grading").exports.includes("ProcessHost"));
   assert.deepEqual(fixtureExamples.map(({ id }) => id), [
-    "list", "split", "form", "grading",
+    "list", "form",
   ]);
   assert.equal(Object.hasOwn(ai, "SplitReviewPane"), false);
 });
@@ -98,7 +97,7 @@ test("retired hashes show a missing page and active hashes still resolve", async
     delete globalThis.__GALLERY_MANIFEST__;
   });
   assert.deepEqual(galleryEntries.map(({ canonicalId }) => canonicalId).sort(), Object.keys(galleryNumbers).sort());
-  for (const id of ["navigation", "tag-mentions", "ai-stage-artifact-shell"]) {
+  for (const id of ["navigation", "tag-mentions", "ai-stage-artifact-shell", "grading", "split"]) {
     for (const href of [`/#${id}`, `/?view=specimen#${id}`, `/?view=components#${id}`, `/preview/${id}`, `/embedded/${id}`, `/?component=${id}`, `/?fixture=${id}`, `/#browse?sample=${id}`]) {
       assert.deepEqual(readGalleryRoute(new URL(href, "https://gallery.test")), { kind: "gallery", view: "library" }, href);
     }
@@ -246,7 +245,7 @@ test("existing Gallery lookup includes upstream references and fixtures", () => 
     assert.equal(exampleHref({ id: target }), `./#${target}`);
   }
   assert.ok(ids("保存后离开").includes("form"));
-  assert.ok(ids("工作台场景 焦点").includes("split"));
+  assert.ok(ids("工作台场景").includes("list"));
   assert.ok(!ids("ｔａｎｓｔａｃｋ virtual").includes("virtual-list"));
   assert.deepEqual(ids("Dice UI"), ["tags-input"]);
   assert.ok(ids("加载 只重试失败项").includes("loading-states"));

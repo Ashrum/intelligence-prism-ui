@@ -467,7 +467,6 @@ export const componentGroups: GalleryGroup[] = [
   { label: "数据与布局", examples: [
     { id: "ruler", label: "内容区标尺", sample: demo("ruler-specimen"), exports: ["PrismRulerShell", "TopBar", "Breadcrumb", "BreadcrumbList", "BreadcrumbItem", "BreadcrumbLink", "BreadcrumbPage", "BreadcrumbSeparator", "Button", "Badge"],
       action: "从批阅任务列表进入详情，观察标尺如何贴合各页正文的顶边和左边。", states: "工作台、任务列表、任务详情、原卷纸面；展开或收起二级导航，打开评分检查器和 Agent 草稿。",
-      related: [{ label: "批阅与卷面", href: "?view=specimen#grading" }],
       implementation: [shared("ruler-shell"), "packages/ui/styles/ruler.css", demo("layout-fixtures")],
       extension: "沿用智能批阅列表 GR-01 的正文纸面。顶尺沿纸框上方，左尺沿纸框左方，页头和导航在纸外。进入任务详情后，批阅摘要使用同一装配。" },
     { id: "table", label: "表格", sample: demo("table-specimen"),
@@ -597,27 +596,9 @@ export const fixtureExamples: GalleryExample[] = [
       { label: "工作台队列排序与显示 · 1cd84686", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading/next/grading-home-model.ts" },
     ],
     extension: "教师批阅待办使用语义列表，任务和筛选由样例宿主持有。试卷资源共用 OLE 清单宿主和 DrawerChannel 试卷篮。" },
-  { id: "split", label: "分屏审阅", sample: demo("answer-comparison-specimen"), exports: specimenProfiles.split!.components,
-    action: "对照同题的典型错答和满分作答，切换识别文字或放大局部笔迹。",
-    states: "数学与化学匿名作答、局部放大与焦点恢复、卷面与识别文字。分屏布局保留对象选择和窄屏返回。",
-    implementation: [demo("answer-review-stages"), "apps/gallery/src/answer-review-samples.ts", "apps/gallery/src/answer-comparison-specimen.css",
-      demo("layout-fixtures"), shared("layout/templates")], recipes: coss("toggle-group", "dialog"),
-    hosts: [{ label: "工作台讲评 · 作答对照", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/post-exam/ReviewEvidence.tsx" }],
-    options: [
-      controlOptions("Input", { variant: ["default"], size: ["sm"] }),
-      controlOptions("ToggleGroup", { variant: ["outline"], size: ["sm"] }),
-    ],
-    extension: "匿名卷面和识别文字来自同一份画廊合成作答，局部放大使用原图的对应区域。" },
   { id: "form", label: "表单", sample: demo("layout-fixtures"), exports: ["ProcessHost", "LayoutForm", "Field", "FieldDescription", "FieldError", "LeaveGuardProvider", "useLeaveGuard", "LeaveConfirmDialog"],
     action: "保存评分规则、提交、继续编辑、放弃修改或保存后离开", states: "必填失败和回焦、未保存切换保护、确认、取消及继续编辑",
     implementation: [shared("layout/process-host"), shared("layout/leave-guard-context"), shared("layout/overlays")], recipes: coss("field", "alert-dialog"), extension: "ProcessHost 收拢动作，LeaveGuard 管理编辑和切换意图。Gallery 保存为本地示例状态。" },
-  { id: "grading", label: "AI 批阅", sample: demo("rubric-review-specimen"), exports: specimenProfiles.grading!.components,
-    action: "对照匿名作答按评分点给分，查看总分变化、写下改判理由、保存或撤回。",
-    states: "数学与化学评分点、分题草稿、改判回执和撤回；整题改判保留失败重试、离开守卫和人工核验。",
-    implementation: [shared("layout/grading-review-primitives"), demo("grading-review-shared"), demo("answer-review-stages"), "apps/gallery/src/answer-review-samples.ts",
-      "apps/gallery/src/rubric-review-specimen.css", demo("layout-fixtures")],
-    hosts: [{ label: "工作台批阅 · 按评分点核分", href: "https://gitlab.wj985.cc/ole/ole-workbench/-/blob/1cd846865d4fccc25fb86921dc6cd082aaaaaad0/src/features/teacher/grading/AiGradingReviewEditor.tsx" }],
-    recipes: coss("accordion", "badge", "field"), extension: "草稿与回执按题保存在当前画布内，原卷和评分均为画廊示例。" },
 
 
 ];

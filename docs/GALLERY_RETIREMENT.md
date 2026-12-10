@@ -1,6 +1,6 @@
 # Gallery 旧壳退役说明
 
-现行组件画廊使用 Library、Overview、Specimen 和 Audit 文档壳。历史 `?view=components` 与 `/components` 进入 Audit；验收清单由文档壳承载。未识别的主视图回到组件总览。`/preview/top-bar`、`#teacher-topbar`、`#list` 和 `#grading` 保留；退役时登记的 77 项标本及当时的对外组件包未因旧壳退役而删除；现役编号查[当前登记表](../apps/gallery/src/gallery-numbering.ts)。旧 `?fixture=states` 映射到现行六态页面；其他未保留映射的旧 fixture / component 参数显示“找不到预览”，不再误落到 Audit。现行样例的相关链接指向可用标本。
+现行组件画廊使用 Library、Overview、Specimen 和 Audit 文档壳。历史 `?view=components` 与 `/components` 进入 Audit；验收清单由文档壳承载。未识别的主视图回到组件总览。`/preview/top-bar`、`#teacher-topbar` 和 `#list` 保留；退役时登记的 77 项标本及当时的对外组件包未因旧壳退役而删除；现役编号查[当前登记表](../apps/gallery/src/gallery-numbering.ts)。旧 `?fixture=states` 映射到现行六态页面；其他未保留映射的旧 fixture / component 参数显示“找不到预览”，不再误落到 Audit。现行样例的相关链接指向可用标本。
 
 `gallery-retirement-browser.mjs` 验证旧入口迁移、验收清单、筛选、窄屏、缺失页面以及黄金旧链接。`gallery-index-browser.mjs` 验证当前索引、来源链接及结果搜索；`pack-e-browser.test.mjs` 只验证仍在现役清单的 fixture 和组件。已删除 fixture 的浏览器断言可从退役前组件仓 `dcc35a6a213e2aa738497c073e1f40a366bafaba` 回看，不代表当前入口仍可运行。
 

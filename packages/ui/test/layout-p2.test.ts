@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  LayoutFocus, LayoutForm, LayoutList, LayoutSplit, LeaveConfirmDialog, LeaveGuardProvider, PageHeader,
+  LayoutFocus, LayoutForm, LayoutList, LeaveConfirmDialog, LeaveGuardProvider, PageHeader,
   PageStatePanel, ProcessHost, WorkbenchDialog, computeDialogWidth, computeFormLayout,
   computeListShouldCollapse, computeSplitCanSideBySide, dialogWidths, useLeaveGuard, useProcessHost,
   type LeaveGuardHost, type PageStatePanelProps,
@@ -38,7 +38,7 @@ test("LayoutList collapses only above 320px of fixed chrome or below 360px of vi
   assert.equal(computeListShouldCollapse({ fixedChromeHeight: 321, visibleBodyHeight: 359 }), true);
 });
 
-test("LayoutSplit switches at the exact sum of list, divider and detail widths", () => {
+test("The shared shell width budget switches at the exact sum of list, divider and detail widths", () => {
   assert.deepEqual([760, 761, 762].map((width) => computeSplitCanSideBySide(width)), [false, true, true]);
   assert.equal(computeSplitCanSideBySide(741, { listWidth: 260 }), true);
   assert.equal(computeSplitCanSideBySide(820, { listWidth: 340 }), false);
@@ -48,7 +48,6 @@ test("ProcessHost title ownership omits PageHeader in all templates", () => {
   const header = { title: "Template heading" };
   const templates = [
     createElement(LayoutList, { header, children: "Results" }),
-    createElement(LayoutSplit, { header, list: "Objects", children: "Detail" }),
     createElement(LayoutFocus, { header, children: "Stage" }),
     createElement(LayoutForm, { header, children: "Fields" }),
   ];

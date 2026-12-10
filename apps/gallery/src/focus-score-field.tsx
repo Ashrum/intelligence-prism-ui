@@ -1,32 +1,6 @@
 import { Field, FieldDescription, FieldError, FieldLabel, Input } from "@ole/ui";
 import type { Ref } from "react";
 
-export type GradingObject = { id: string; version: string; label: string };
-export type GradingDraft<Score = string> = { session: number; originalScore: number; score: Score; reason: string };
-export type GradingChange<Points = never> =
-  | { kind: "saved"; score: number; originalScore: number; reason: string; points?: Points }
-  | { kind: "withdrawn"; score: number; previousId: number };
-export type GradingEvent<Points = never> = GradingChange<Points> & {
-  id: number; object: GradingObject; actor: string; recordedAt: string;
-};
-
-export const sampleReviewer = "演示教师";
-export const gradingTime = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "medium" });
-
-export function newGradingDraft<Score>(session: number, originalScore: number, score: Score): GradingDraft<Score> {
-  return { session, originalScore, score, reason: "" };
-}
-
-export function appendGradingChange<Points>(history: GradingEvent<Points>[], object: GradingObject, event: GradingChange<Points>): GradingEvent<Points>[] {
-  return [...history, { ...event, id: history.length + 1, object, actor: sampleReviewer, recordedAt: new Date().toISOString() }];
-}
-
-export function gradingWithdrawal<Points>(history: GradingEvent<Points>[], object: GradingObject, receiptId: number): GradingChange<Points> | undefined {
-  const receipt = history.at(-1);
-  if (receipt?.kind !== "saved" || receipt.id !== receiptId || receipt.object.id !== object.id || receipt.object.version !== object.version) return;
-  return { kind: "withdrawn", score: receipt.originalScore, previousId: receipt.id };
-}
-
 export function checkScore(rawScore: string, maximumScore: number, step?: number): { score: number } | { error: string } {
   const value = rawScore.trim().replace(/^−/, "-");
   if (!value) return { error: "请输入分数。" };

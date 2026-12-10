@@ -7,7 +7,7 @@ import {
 } from "react";
 import { Button } from "../coss/button.js";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../coss/menu.js";
-import { computeSplitCanSideBySide, workbenchLayout } from "./contracts.js";
+import { workbenchLayout } from "./contracts.js";
 import { useProcessHost } from "./process-host.js";
 
 function useLayoutWidth<T extends HTMLElement>(ref: RefObject<T | null>) {
@@ -242,89 +242,6 @@ export function LayoutList({
         <div data-slot="workbench-list-body">{children}</div>
       </div>
       {bottomBar != null && <footer data-slot="workbench-layout-bottom">{bottomBar}</footer>}
-    </section>
-  );
-}
-
-export type LayoutSplitView = "selection" | "detail";
-export interface LayoutSplitProps extends TemplateProps {
-  list: ReactNode;
-  listLabel?: string;
-  detailLabel?: string;
-  listWidth?: number;
-  detailMinWidth?: number;
-  contentMinWidth?: number;
-  /** Use when AppShell's layout budget has already moved Split to single view. */
-  forceSingleView?: boolean;
-  singleView?: LayoutSplitView;
-  onSingleViewChange?: (view: LayoutSplitView) => void;
-}
-
-export function LayoutSplit({
-  header, list, children, listLabel = "对象选择", detailLabel = "详情", listWidth = 280,
-  detailMinWidth = 480, contentMinWidth, forceSingleView = false, singleView, onSingleViewChange,
-}: LayoutSplitProps) {
-  const gridRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLElement>(null);
-  const detailRef = useRef<HTMLElement>(null);
-  const pendingFocus = useRef<LayoutSplitView>(undefined);
-  const lastPaneFocus = useRef<HTMLElement>(null);
-  const width = useLayoutWidth(gridRef);
-  const [localView, setLocalView] = useState<LayoutSplitView>("detail");
-  const view = singleView ?? localView;
-  const registeredListWidth = Math.min(340, Math.max(260, listWidth));
-  const registeredDetailMinWidth = Math.max(480, detailMinWidth);
-  const beside = !forceSingleView && width !== undefined && computeSplitCanSideBySide(width, {
-    listWidth: registeredListWidth, detailMinWidth: registeredDetailMinWidth, contentMinWidth,
-  });
-
-  useLayoutEffect(() => {
-    if (beside) return;
-    const activePane = (view === "selection" ? listRef : detailRef).current;
-    if (!activePane) return;
-    const doc = activePane.ownerDocument;
-    const previousFocus = lastPaneFocus.current;
-    const sourceHidden = previousFocus?.closest("[hidden]") &&
-      (doc.activeElement === previousFocus || doc.activeElement === doc.body);
-    if (pendingFocus.current === view || sourceHidden) {
-      pendingFocus.current = undefined;
-      activePane.focus();
-    }
-  }, [view, beside]);
-
-  function changeView(next: LayoutSplitView) {
-    pendingFocus.current = next;
-    if (singleView === undefined) setLocalView(next);
-    onSingleViewChange?.(next);
-  }
-
-  return (
-    <section data-slot="workbench-layout-split">
-      <TemplateHeader header={header} />
-      {!beside && (
-        <div data-slot="workbench-split-switch">
-          <Button variant="outline" data-slot="workbench-action" onClick={() => changeView(view === "detail" ? "selection" : "detail")}>
-            {view === "detail" ? listLabel : detailLabel}
-          </Button>
-        </div>
-      )}
-      <div ref={gridRef} data-slot="workbench-split-grid" data-split={beside ? "side-by-side" : "single-view"}
-        onFocusCapture={(event) => { lastPaneFocus.current = event.target; }}
-        data-content-net-width={width}
-        style={{
-          "--wb-split-list": `${registeredListWidth}px`,
-          "--wb-split-detail-min": `${registeredDetailMinWidth}px`,
-        } as CSSProperties}>
-        <section ref={listRef} tabIndex={-1} aria-label={listLabel} data-slot="workbench-split-list"
-          hidden={!beside && view !== "selection"} inert={!beside && view !== "selection"}>
-          {list}
-        </section>
-        {beside && <div data-slot="workbench-split-divider" aria-hidden="true" />}
-        <section ref={detailRef} tabIndex={-1} aria-label={detailLabel} data-slot="workbench-split-detail"
-          hidden={!beside && view !== "detail"} inert={!beside && view !== "detail"}>
-          {children}
-        </section>
-      </div>
     </section>
   );
 }

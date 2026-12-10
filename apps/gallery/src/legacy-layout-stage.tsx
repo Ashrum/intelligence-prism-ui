@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { EmbeddedSpecimenStage } from "./gallery-embedded";
 import { entryForCanonicalId } from "./gallery-routes";
 
-export function LegacyLayoutStage({ id, label }: { id: "list" | "split" | "grading"; label: string }) {
+export function LegacyLayoutStage({ id, label }: { id: "list"; label: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const { "data-ole-context": canvasTheme, "data-ole-density": canvasDensity } = useOlePortalAttributes();
   const entry = entryForCanonicalId(id);

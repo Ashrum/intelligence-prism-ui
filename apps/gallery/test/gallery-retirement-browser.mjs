@@ -14,7 +14,7 @@ test("old stream URL and current review entries use the documentation shell", as
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
-    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=review", "review", 76]]) {
+    for (const [href, view, count] of [["?view=components", "audit", null], ["?view=review", "review", 74]]) {
       await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
       assert.equal(await page.locator("#gallery-main").getAttribute("data-gallery-view"), view);
       assert.equal(await page.locator(".gallery-view-navigation, .gallery-directory-rail").count(), 0);
@@ -43,14 +43,14 @@ test("review search and overview navigation work on the narrow documentation she
 test("the signed top-bar and teaching layout links still reach their intended hosts", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
-    for (const href of ["/preview/top-bar", "/#teacher-topbar", "/#list", "/#grading"]) {
+    for (const href of ["/preview/top-bar", "/#teacher-topbar", "/#list"]) {
       const errors = [];
       const onError = (error) => errors.push(error.message);
       page.on("pageerror", onError);
       await page.goto(new URL(href, base).href, { waitUntil: "domcontentloaded" });
       await page.locator("#gallery-main").waitFor();
       assert.ok((await page.locator("#gallery-main").innerText()).trim().length > 15, href);
-      if (href === "/#list" || href === "/#grading") {
+      if (href === "/#list") {
         const id = href.slice(2);
         await page.waitForFunction((id) => document.activeElement?.id === id, id);
         const specimen = page.locator(`[id="${id}"]`);
@@ -113,16 +113,12 @@ test("the layout fixture switcher offers only current reachable examples", async
     await page.goto(new URL("?fixture=list", base).href, { waitUntil: "domcontentloaded" });
     await page.getByRole("combobox", { name: "布局夹具" }).click();
     await page.getByRole("option", { name: "清单", exact: true }).waitFor();
-    assert.deepEqual(await page.getByRole("option").allTextContents(), ["清单", "分屏审阅", "表单", "AI 批阅"]);
-    await page.getByRole("option", { name: "分屏审阅" }).click();
-    await page.locator('[data-fixture="split"]').waitFor();
-    assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
-    await page.getByRole("combobox", { name: "布局夹具" }).click();
+    assert.deepEqual(await page.getByRole("option").allTextContents(), ["清单", "表单"]);
     await page.getByRole("option", { name: "表单" }).click();
     await page.locator('[data-fixture="form"]').waitFor();
     await page.getByRole("combobox", { name: "布局夹具" }).click();
-    await page.getByRole("option", { name: "AI 批阅" }).click();
-    await page.locator('[data-fixture="grading"]').waitFor();
+    await page.getByRole("option", { name: "清单" }).click();
+    await page.locator('[data-fixture="list"]').waitFor();
     assert.equal(await page.getByRole("heading", { name: "找不到预览" }).count(), 0);
   } finally { await page.close(); }
 });

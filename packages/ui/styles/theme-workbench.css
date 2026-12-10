@@ -450,7 +450,6 @@
 :where(
   [data-slot="workbench-process-host"],
   [data-slot="workbench-layout-list"],
-  [data-slot="workbench-layout-split"],
   [data-slot="workbench-layout-focus"],
   [data-slot="workbench-layout-form"]
 ) {
@@ -585,29 +584,6 @@
 }
 
 [data-slot="workbench-filter-summary"] > summary { cursor: pointer; }
-
-[data-slot="workbench-split-switch"] {
-  flex: none;
-  padding: var(--ole-spacing-4) var(--ole-spacing-16);
-}
-
-[data-slot="workbench-split-grid"] {
-  display: grid;
-  flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-}
-
-[data-slot="workbench-split-grid"][data-split="side-by-side"] {
-  grid-template-columns: var(--wb-split-list) var(--ole-border-width) minmax(var(--wb-split-detail-min), 1fr);
-}
-
-[data-slot="workbench-split-divider"] { background: var(--ole-border-subtle); }
-
-:where([data-slot="workbench-split-list"], [data-slot="workbench-split-detail"]) {
-  overflow: auto;
-  overscroll-behavior: contain;
-}
 
 [data-slot="workbench-focus-frame"] {
   --wb-stage-padding: var(--ole-spacing-16);

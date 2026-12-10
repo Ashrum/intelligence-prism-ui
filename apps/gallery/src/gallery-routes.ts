@@ -117,9 +117,7 @@ export function galleryReferenceHref(href: string) {
 
 export const layoutFixtureLabels = {
   list: "清单",
-  split: "分屏审阅",
   form: "表单",
-  grading: "AI 批阅",
 } as const;
 
 export type LayoutFixtureId = keyof typeof layoutFixtureLabels;
@@ -246,11 +244,11 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
 }
 
 const originalFlowIds = new Set(["controls", "toolbar", "reminders", "inline-alerts", "chapter-tree", "sliders",
-  "home-overlays", "scoped-overlays", "loading-states", "agent-loading", "page-states", "resizable-panels", "foundations", "tags-input", "list", "split", "grading"]);
+  "home-overlays", "scoped-overlays", "loading-states", "agent-loading", "page-states", "resizable-panels", "foundations", "tags-input", "list"]);
 const originalPreviewIds = new Set([...originalFlowIds, "ai-question-basket"]);
 
-function isTeachingLayout(id: string): id is "list" | "split" | "grading" {
-  return id === "list" || id === "split" || id === "grading";
+function isTeachingLayout(id: string): id is "list" {
+  return id === "list";
 }
 
 export function previewHref(canonicalId: string, currentSearch = window.location.search) {
@@ -325,7 +323,7 @@ export function galleryAnchor(hash: string) {
 
 const documentationViews = ["library", "overview", "specimen", "audit", "review"] as const;
 export type DocumentationGalleryView = typeof documentationViews[number];
-const withdrawnSpecimens = new Set(["navigation", "tag-mentions", "ai-stage-artifact-shell"]);
+const withdrawnSpecimens = new Set(["navigation", "tag-mentions", "ai-stage-artifact-shell", "grading", "split"]);
 
 export function hasWithdrawnSpecimen(url: URL) {
   const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
