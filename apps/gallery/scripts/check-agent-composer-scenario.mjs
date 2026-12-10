@@ -19,7 +19,7 @@ function activate(control, method) {
 }
 
 function thinkingSwitch(panel) {
-  return panel.getByRole("switch", { name: "Thinking", exact: true });
+  return panel.getByRole("switch", { name: "深度思考", exact: true });
 }
 
 async function expectPanelThinking(page, panel, pressed) {
@@ -184,8 +184,8 @@ async function verifyTeachingToolbar(stage) {
   const model = button(stage, modelThinkingTitle);
   await visible(model);
   assert.equal(await model.count(), 1);
-  assert.match((await model.innerText()).trim(), /^(基础演示|分析演示)(\s*·\s*(自适应|快速|均衡|深入))?$/u);
-  await visible(model.locator("svg.lucide-lightbulb, svg.lucide-message-square-text"));
+  assert.match((await model.innerText()).trim(), /^(基础演示|分析演示)(\s*·\s*(自适应|均衡|深度))?$/u);
+  assert.equal(await model.locator("svg.lucide-lightbulb, svg.lucide-message-square-text").count(), 0);
   assert.equal(await modelPicker(stage).count(), 0, "Models must be selected from their shared popover");
   assert.equal(await thinkingSwitch(stage).count(), 0);
   for (const oldName of ["模型与用量", "模型与回复设置", "用量与费用", "额度", "Thinking", effortTitle, "回答风格", "工具", "添加附件"]) {
@@ -251,6 +251,7 @@ async function modelUsagePanelSize(panel, name, { expanded = false } = {}) {
       const observed = {
         x: rect.x, y: rect.y, width: rect.width, height: rect.height,
         windowWidth: innerWidth, windowHeight: innerHeight,
+        availableHeight: Number.parseFloat(getComputedStyle(positioner).getPropertyValue("--available-height")),
         clientWidth: viewport.clientWidth, scrollWidth: viewport.scrollWidth,
         clientHeight: viewport.clientHeight, scrollHeight: viewport.scrollHeight,
       };
@@ -269,7 +270,13 @@ async function modelUsagePanelSize(panel, name, { expanded = false } = {}) {
   const heightLimit = Math.min(windowHeight * 0.52 + 16, 356);
   const message = name + " panel exceeds its viewport or size limit: " + JSON.stringify(geometry);
   assert.ok(x >= -1 && y >= -1 && x + width <= windowWidth + 1 && y + height <= windowHeight + 1, message);
-  assert.ok(height <= heightLimit, message);
+  if (!expanded) assert.ok(height <= heightLimit, message);
+  else {
+    // Expanded detail uses the real collision budget. Never clip or introduce
+    // a nested scrollbar when the entire disclosure fits on the chosen side.
+    assert.ok(height <= Math.min(windowHeight, geometry.availableHeight + 2), message);
+    assert.ok(scrollHeight <= clientHeight + 1 || scrollHeight > geometry.availableHeight - 2, message);
+  }
   assert.ok(clientWidth > 0 && scrollWidth <= clientWidth + 1, message);
   if (!expanded) assert.ok(clientHeight > 0 && scrollHeight <= clientHeight + 1, message);
   return Math.round(height);
@@ -311,13 +318,17 @@ async function verifyUsageAndEditor(page, stage, input, method) {
       await visible(details.and(page.locator('[aria-expanded="true"]')));
       await visible(label(detailsContent, "草稿"));
       await visible(label(detailsContent, "材料与引用"));
-      await visible(label(detailsContent, "缓存读取"));
-      await visible(label(detailsContent, "缓存写入"));
-      assert.equal(await label(detailsContent, "未上报").count(), 2);
-      await visible(detailsContent.getByText(/Qwen3\.8-Flash/u));
-      await visible(detailsContent.getByText(/费用 = .* ÷ 1,000,000/u));
+      for (const missing of ["缓存读取", "缓存写入", "未上报"]) assert.equal(await label(detailsContent, missing).count(), 0);
       await modelUsagePanelSize(panel, "Expanded usage", { expanded: true });
       await collapseUsageDetails(page, usage, method);
+      const billing = cost.locator("summary");
+      const explanation = cost.locator('[data-slot="agent-composer-billing"]');
+      assert.equal(await explanation.isVisible(), false);
+      await activate(billing, method);
+      await visible(explanation.getByText(/Qwen3\.8-Flash 北京区参考价/u, { exact: false }).first());
+      await visible(explanation.getByText(/费用 = .* ÷ 1,000,000/u));
+      await activate(billing, method);
+      await explanation.waitFor({ state: "hidden" });
 
       const quotaTrigger = button(panel, quotaTitle);
       assert.equal(await quotaTrigger.getAttribute("aria-expanded"), "false");
@@ -367,7 +378,8 @@ async function verifyUsageAndEditor(page, stage, input, method) {
   assert.ok(await button(stage, "发送").isDisabled(), "Cleared draft can be sent");
   const { trigger: addTrigger, menu: addMenu } = await openTeachingAdd(page, stage, method);
   await visible(addMenu.getByRole("menuitem", { name: "从设备选择", exact: true }));
-  await visible(label(addMenu, "添加内容"));
+  await visible(label(addMenu, "添加附件"));
+  await visible(label(addMenu, "引用材料"));
   await visible(label(addMenu, "工具"));
   assert.equal(await addMenu.getByRole("menuitemcheckbox").count(), 4, "Teaching tools must match the four implemented demos");
   for (const name of ["材料核对", "课堂练习与评价", "双材料证据对照", "治理规则核查"]) {
@@ -427,7 +439,7 @@ export async function verifyTeachingScenario(page, stage, { hasTouch, verifyCapa
   const surface = await verifyTeachingSurface(page, stage, input, method);
   const usageAndEditor = await verifyUsageAndEditor(page, stage, input, method);
   if (verifyCapabilities) {
-    await chooseModel(page, stage, "分析演示", "深入");
+    await chooseModel(page, stage, "分析演示", "深度");
     await configureTool(page, stage, "材料核对", false);
   }
   if (hasTouch) await input.tap();
@@ -604,7 +616,7 @@ async function verifyRequestOptions(page, message, { model, thinking, effort, to
   for (const name of labels) await visible(label(visibleSnapshot, name));
   assert.equal(await label(visibleSnapshot, "回复风格").count(), 0);
   await visible(label(visibleSnapshot, "思考模式"));
-  await visible(label(visibleSnapshot, thinking === "on" ? "Thinking" : "普通"));
+  await visible(label(visibleSnapshot, thinking === "on" ? "深度思考" : "普通"));
   assert.equal(await label(visibleSnapshot, "推理档位").count(), thinking === "on" ? 1 : 0);
   await page.keyboard.press("Escape");
   await visibleSnapshot.waitFor({ state: "hidden" });
@@ -684,7 +696,7 @@ async function verifyTeachingCapabilities(page, stage, { finalBody, input, send,
   assert.equal(await input.innerText(), cancelledText);
   await button(stage, "返回下一稿").press("Enter");
 
-  await chooseModel(page, stage, "基础演示", "快速", { thinking: false });
+  await chooseModel(page, stage, "基础演示", "均衡", { thinking: false });
   await configureTool(page, stage, "材料核对", true);
   await configureTool(page, stage, "课堂练习与评价", false);
   await input.fill(queuedText);
@@ -711,7 +723,7 @@ async function verifyTeachingCapabilities(page, stage, { finalBody, input, send,
   assert.equal(await label(sent, cancelledText).count(), 0);
   const initial = await verifyRequestOptions(page, original, {
     model: "analysis", thinking: "on", effort: "deep", tools: "check-materials",
-    labels: ["分析演示", "深入", "材料核对", "1 份"],
+    labels: ["分析演示", "深度", "材料核对", "1 份"],
   });
   const queued = await verifyRequestOptions(page, sent.filter({ has: label(page, queuedText) }), {
     model: "basic", thinking: "off", effort: null, tools: "lesson",
@@ -766,7 +778,7 @@ export async function verifyTeachingPersistence(page) {
   await waitForReadyMaterial(materials, recovered);
   await addVersionedSource(page, stage, recoveredReference);
   await visible(label(input, recoveredReference));
-  await chooseModel(page, stage, "分析演示", "深入");
+  await chooseModel(page, stage, "分析演示", "深度");
   await configureTool(page, stage, "材料核对", false);
   await button(stage, "加入待发").press("Enter");
   const queue = stage.getByRole("list", { name: "待发消息", exact: true });
@@ -800,7 +812,7 @@ export async function verifyTeachingPersistence(page) {
   assert.ok(await restoredModel.isChecked());
   await expectPanelThinking(page, restoredPanel, true);
   assert.ok(await restoredPanel.getByRole("radiogroup", { name: effortTitle, exact: true })
-    .getByRole("radio", { name: "深入", exact: true }).isChecked());
+    .getByRole("radio", { name: "深度", exact: true }).isChecked());
   await closeComposerPanel(page, restoredTrigger, restoredPanel);
   const restoredAdd = await openTeachingAdd(page, stage);
   const verifyTool = restoredAdd.menu.getByRole("menuitemcheckbox", { name: "材料核对", exact: true });
@@ -813,7 +825,7 @@ export async function verifyTeachingPersistence(page) {
   assert.equal(await queue.count(), 0);
   return { materialRechecked: readyFile, recoveredQueueMaterial: recovered, recoveredReference,
     restoredQueueText: queuedDraft, restoredTeachingDraft: teachingDraft, nextDraft: unsentDraft,
-    model: "分析演示", effort: "深入", tool: "材料核对", automaticSends: 0 };
+    model: "分析演示", effort: "深度", tool: "材料核对", automaticSends: 0 };
 }
 
 export async function verifyTeachingCanvas(page, host, hasTouch) {
@@ -976,7 +988,7 @@ export async function verifyTeachingStandalone(page, base, hasTouch) {
 
   const standaloneStage = page.locator("[data-teaching-session]");
   await verifyTeachingToolbar(standaloneStage);
-  await chooseModel(page, standaloneStage, "分析演示", "深入", { method, inspect: true });
+  await chooseModel(page, standaloneStage, "分析演示", "深度", { method, inspect: true });
   await verifyTeachingPrimaryAction(page, standaloneStage, method);
 
   await activate(page.getByRole("link", { name: "返回样例详情", exact: true }), method);

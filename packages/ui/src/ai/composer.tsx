@@ -57,6 +57,7 @@ const defaultLabels = {
   ready: "已就绪",
   failed: "上传失败",
   unavailableReference: "引用不可用",
+  unavailableReferenceHint: "",
   submitFailed: "发送失败，草稿已保留",
   suggestions: "建议",
   context: "本次范围",
@@ -220,7 +221,8 @@ export function ComposerSurface({
   });
   const missingReference = !hasAvailableComposerReferences(draft.parts, resolveReference);
   const hasUnreadyAttachments = draft.attachments.some(({ status }) => status !== "ready");
-  const failedAttachments = draft.attachments.some(({ status }) => status === "failed");
+  const failedCount = draft.attachments.filter(({ status }) => status === "failed").length;
+  const failedAttachments = failedCount > 0;
   const hasText = draft.parts.some((part) => part.type === "text" && Boolean(part.text.trim()));
   const hasReferences = draft.parts.some((part) => part.type === "reference");
   const awaitingReceipt = isSubmissionPending?.(draft);
@@ -375,7 +377,7 @@ export function ComposerSurface({
     description={textOnlyDescription} label={copy.textOnly} compact={tileAttachments}
     onClick={() => void submit({ mode: "text-only" })} />;
   const retainAttachmentsNote = allowTextOnlySubmit && failedAttachments && <p id={textOnlyDescription} data-slot="composer-text-only-description"
-    className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
+    className={cn("min-w-0 wrap-anywhere text-xs text-muted-foreground", tileAttachments && "sr-only")}>
     {hasReferences ? copy.keepReferencesAndAttachments : copy.keepAttachments}
   </p>;
   const retryFailed = onRetryAttachment && retryableIds().length > 0 && <Button type="button" variant="outline"
@@ -453,7 +455,7 @@ export function ComposerSurface({
             </li>;
           }
           const tile = <AttachmentTileContents name={name} file={file} detail={file ? undefined : meta} />;
-          return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="file" data-attachment-status={status} className={attachmentTileClassName}>
+          return <li key={id} data-slot="attachment" data-attachment-appearance="tile" data-attachment-kind="file" data-attachment-status={status} className={cn(attachmentTileClassName, failed && "h-auto min-h-0 gap-0.5 py-1 tabular-nums")}>
             {file ? <ComposerAttachmentPreview file={file} name={name} label={copy.previewAttachment(name)} disabled={disabled}
               renderTrigger={<Button type="button" variant="ghost" focusMode="inset" size="sm" className={attachmentTileTriggerClassName} />}>
               {tile}
@@ -587,6 +589,7 @@ export function ComposerSurface({
       {tileAttachments && attachments}
       {tileAttachments && (retryFailed || textOnlySend) && <div data-slot="composer-attachment-recovery"
         className="flex min-w-0 flex-wrap items-center gap-x-(--ole-spacing-8) gap-y-(--ole-spacing-4) rounded-md bg-muted px-(--ole-spacing-8) py-(--ole-spacing-2)">
+        <span className="text-xs tabular-nums">{failedCount} 个附件上传失败{retryFailed && textOnlySend ? "，请重试或选择仅发文本" : retryFailed ? "，请重试" : "，可选择仅发文本"}</span>
         {retryFailed}{textOnlySend}{retainAttachmentsNote}
       </div>}
       <ComposerInput
@@ -649,7 +652,7 @@ export function ComposerSurface({
         {mentionStatus === "loading" && <ComposerStatus>{copy.mentionLoading}</ComposerStatus>}
         {mentionStatus === "error" && <ComposerStatus>{copy.mentionFailed}</ComposerStatus>}
         {mentionStatus === "ready" && !suggestedReferences.length && <ComposerStatus>{copy.mentionEmpty}</ComposerStatus>}
-        <ComposerList aria-label={copy.suggestions}>
+        <ComposerList aria-label={copy.suggestions} className={detailedSuggestions ? "not-empty:pb-3 not-empty:scroll-pb-3" : undefined}>
           {(item) => detailedSuggestions && item.type !== "retry"
             ? <ComposerSuggestion key={item.id} item={item} />
             : <ComposerItem key={item.id} value={item} className="wrap-anywhere">{item.label}</ComposerItem>}
@@ -672,7 +675,7 @@ export function ComposerSurface({
             onReplaceAttachment(id, accepted[0]);
           }
         }} />}
-      {missingReference && <p id={statusId} role={validationNoticeRole} className="text-sm text-warning-foreground">{copy.unavailableReference}</p>}
+      {missingReference && <p id={statusId} role={validationNoticeRole} className="text-sm text-warning-foreground">{copy.unavailableReferenceHint || copy.unavailableReference}</p>}
       {showInternalFeedback && failedRevisions.get(addressKey) === draft.revision && <p role="status" className="text-sm text-destructive-foreground">{copy.submitFailed}</p>}
       {guardNotice?.key === revisionKey && <p role={validationNoticeRole} className="text-sm text-destructive-foreground">{guardNotice.text}</p>}
       {!tileAttachments && retainAttachmentsNote}
@@ -907,11 +910,11 @@ function ComposerSuggestion({ item }: { item: ComposerItemValue }) {
     <Icon className="size-4 shrink-0" aria-hidden="true" />
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="flex min-w-0 flex-wrap items-baseline gap-x-(--ole-spacing-8)">
-        {slug && <span className="wrap-anywhere font-mono text-xs font-semibold">{slug}</span>}
         <span className="min-w-0 wrap-anywhere font-medium">{item.label}</span>
       </span>
       {item.description && <span className="wrap-anywhere text-xs text-muted-foreground">{item.description}</span>}
     </span>
+    {slug && <kbd aria-hidden="true" className="ms-auto shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{slug}</kbd>}
     {item.badge && <Badge size="sm" variant="secondary" className="ms-auto h-auto max-w-full wrap-anywhere whitespace-normal">{item.badge}</Badge>}
   </ComposerItem>;
 }

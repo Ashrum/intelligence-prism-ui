@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Lightbulb, MessageSquareText, Mic, Paperclip, Plus, Square, Upload, Wrench, X } from "lucide-react";
+import { Check, ChevronDown, FileText, MessageSquareText, Mic, Paperclip, Plus, Square, Upload, Wrench, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FileUploadPicker } from "../particles/file-upload.js";
 import { cn } from "../cn.js";
@@ -8,7 +8,7 @@ import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Field, FieldLabel } from "../coss/field.js";
 import { Label } from "../coss/label.js";
-import { Menu, MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from "../coss/menu.js";
+import { Menu, MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../coss/menu.js";
 import { Popover, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
 import { Progress } from "../coss/progress.js";
 import { RadioGroup, RadioPrimitive } from "../coss/radio-group.js";
@@ -45,6 +45,8 @@ export interface AgentComposerModelSelection {
 export interface AgentComposerSource extends AgentComposerOption {
   group?: string;
   description?: string;
+  /** Optional compact document row; label remains the full accessible action name. */
+  reference?: { title: string; version: string; typeLabel?: string };
   /** Decorative item icon. The action's label supplies its accessible name. */
   icon?: ReactNode;
   /** Keep the reason readable without offering the unavailable action. */
@@ -141,7 +143,10 @@ export function AgentComposerAddMenu({ sources, tools, activeTools, label, disab
   disabled: boolean;
   picker?: FileUploadPicker;
 }) {
-  const hasSources = Boolean(picker || sources?.options.length);
+  const attachments = sources?.options.filter(source => !source.reference) ?? [];
+  const references = sources?.options.filter(source => source.reference) ?? [];
+  const hasAttachmentGroup = Boolean(picker || attachments.length);
+  const hasSources = hasAttachmentGroup || references.length > 0;
   const name = hasSources ? (tools ? "添加" : label) : "工具";
   return <Menu>
     <MenuTrigger ref={picker?.triggerRef} disabled={disabled} aria-describedby={picker?.describedBy}
@@ -154,18 +159,30 @@ export function AgentComposerAddMenu({ sources, tools, activeTools, label, disab
       "w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))]",
       "[&>div]:max-h-[min(var(--available-height),24rem,52dvh)] [&>div]:overscroll-y-contain",
     )}>
-      {hasSources && <MenuGroup>
-        <MenuGroupLabel>添加内容</MenuGroupLabel>
+      {hasAttachmentGroup && <MenuGroup>
+        <MenuGroupLabel>添加附件</MenuGroupLabel>
         {picker && <MenuItem label="从设备选择" aria-label="从设备选择" onClick={picker.openFilePicker}>
           <ActionLabel label="从设备选择" description="上传本地文件" icon={<Upload />} />
         </MenuItem>}
-        {sources?.options.map(({ id, label, description, icon, unavailableReason }) => <MenuItem key={id}
+        {attachments.map(({ id, label, description, icon, unavailableReason }) => <MenuItem key={id}
           label={label} aria-label={label} aria-description={unavailableReason ?? description}
-          disabled={Boolean(unavailableReason)} onClick={() => { if (!unavailableReason) sources.onAction(id); }}>
+          disabled={Boolean(unavailableReason)} onClick={() => { if (!unavailableReason) sources?.onAction(id); }}>
           <ActionLabel label={label} description={unavailableReason ?? description} icon={icon ?? <Paperclip />} />
         </MenuItem>)}
       </MenuGroup>}
-      {tools && <MenuGroup className={hasSources ? "mt-2" : undefined}>
+      {hasAttachmentGroup && references.length > 0 && <MenuSeparator />}
+      {references.length > 0 && <MenuGroup>
+        <MenuGroupLabel>引用材料</MenuGroupLabel>
+        {references.map(({ id, label, reference, unavailableReason }) => reference && <MenuItem key={id}
+          label={label} aria-label={label} aria-description={unavailableReason ?? reference.typeLabel}
+          disabled={Boolean(unavailableReason)} onClick={() => { if (!unavailableReason) sources?.onAction(id); }}>
+          <FileText aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate" title={unavailableReason ?? label}>{reference.title}</span>
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{[reference.version, reference.typeLabel].filter(Boolean).join(" · ")}</span>
+        </MenuItem>)}
+      </MenuGroup>}
+      {hasSources && tools && <MenuSeparator />}
+      {tools && <MenuGroup>
         <MenuGroupLabel>工具</MenuGroupLabel>
         {tools.options.map(({ id, label, description, icon, unavailableReason }) => <MenuCheckboxItem key={id}
           label={label} aria-label={label} aria-description={unavailableReason ?? description}
@@ -317,13 +334,13 @@ function ModelRow({ option, selected, radioRef }: {
       <span className="flex flex-wrap items-center gap-(--ole-spacing-4)">
         <span id={`${id}-name`} className="text-sm font-medium wrap-anywhere">{option.label}</span>
         {option.tier && <Badge id={`${id}-tier`} size="sm" variant="secondary"
-          className="h-auto max-w-full whitespace-normal wrap-anywhere">{option.tier}</Badge>}
+          className={cn("h-auto max-w-full whitespace-normal wrap-anywhere", selected && "border-input bg-card text-foreground")}>{option.tier}</Badge>}
       </span>
       {option.description && <span id={`${id}-brief`} className="block text-xs font-normal wrap-anywhere text-muted-foreground">
         {option.description}
       </span>}
     </span>
-    {selected && <Check aria-hidden="true" className="size-4 text-[color:var(--ole-accent-blue-text)]" />}
+    {selected && <Check aria-hidden="true" className="size-4 text-[color:var(--ole-accent-blue-ui)]" />}
   </RadioPrimitive.Root>;
 }
 
@@ -387,7 +404,7 @@ function ContextRing({ percent }: { percent?: number }) {
 function ToolbarPanel({ label, description, icon, triggerText, effortText, initialFocus, state, children }: {
   label: string;
   description?: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   triggerText?: string;
   effortText?: string;
   initialFocus?: () => HTMLElement | null;
@@ -444,12 +461,10 @@ function ModelThinkingPanel({ settings, thinking, thinkingControl, state, disabl
   const thinkingToggle = model.supportsThinking ? thinkingControl : undefined;
   const showEffort = thinking !== false && effort !== undefined;
   const activeEffort = model.efforts?.find(({ id }) => id === effort)?.label;
-  const effortText = thinking === false ? undefined : activeEffort ?? (thinking ? "Thinking" : undefined);
+  const effortText = thinking === false ? undefined : activeEffort ?? (thinking ? "深度思考" : undefined);
   const description = `${model.label} · ${effortText ?? "普通模式"}`;
   return <ToolbarPanel label="模型与思考" triggerText={model.label} effortText={effortText} description={description} state={state}
-    initialFocus={() => disabled ? null : selectedModel.current}
-    icon={thinking ? <Lightbulb aria-hidden="true" className="size-4 text-[color:var(--ole-accent-blue-subtle-fg)]" />
-      : <MessageSquareText aria-hidden="true" className="size-4" />}>
+    initialFocus={() => disabled ? null : selectedModel.current}>
     <div>
       <p id={modelLabelId} className="px-2.5 pt-0.5 pb-1 text-xs font-medium text-muted-foreground">模型</p>
       <RadioGroup aria-labelledby={modelLabelId} value={model.id} disabled={disabled}
@@ -463,8 +478,9 @@ function ModelThinkingPanel({ settings, thinking, thinkingControl, state, disabl
     </div>
     {(thinkingToggle || showEffort) && <div className="border-t border-border pt-1">
       {thinkingToggle && <Label htmlFor={thinkingId} className="flex w-full items-center justify-between px-2.5 py-1.5 text-sm">
-        <span id={`${thinkingId}-caption`}>Thinking</span>
+        <span id={`${thinkingId}-caption`}>深度思考</span>
         <Switch id={thinkingId} aria-labelledby={`${thinkingId}-caption`} checked={thinking === true} disabled={disabled}
+          className="data-checked:not-data-disabled:bg-[color:var(--ole-accent-blue-ui)] data-checked:not-data-disabled:hover:bg-[color:var(--ole-accent-blue-ui)]"
           onCheckedChange={thinkingToggle.onChange} />
       </Label>}
       {showEffort && <EffortChoices settings={settings} disabled={disabled} />}
@@ -519,7 +535,7 @@ export function configureAgentComposerControls(
   const metrics = usage || legacyUsage ? <ToolbarPanel label={usage ? "用量与额度" : "用量与费用"}
     description={usageDescription} state={responseSettings ? undefined : fallbackSettings}
     icon={<ContextRing percent={percent} />}>
-    {usage ? <AgentComposerUsagePanel usage={usage} /> : legacyUsage && <Usage {...legacyUsage} />}
+    {usage ? <AgentComposerUsagePanel usage={usage} model={model} /> : legacyUsage && <Usage {...legacyUsage} />}
   </ToolbarPanel> : undefined;
   const settingsPanel = modelPanel ?? responseSettings;
 
