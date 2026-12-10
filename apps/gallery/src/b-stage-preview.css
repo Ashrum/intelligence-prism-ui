@@ -153,7 +153,8 @@
   min-inline-size: 0;
 }
 
-.b-stage[data-inspector-open] [data-stage-scene="date-picker"] [data-slot="ruler-sheet-canvas"] {
+.b-stage[data-inspector-open] [data-stage-scene="date-picker"] [data-slot="ruler-sheet-canvas"],
+.b-stage[data-inspector-open] [data-stage-scene="tabs"] [data-slot="ruler-sheet-canvas"] {
   align-items: start;
 }
 
