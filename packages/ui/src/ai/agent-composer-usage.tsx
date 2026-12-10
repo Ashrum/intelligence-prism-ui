@@ -64,14 +64,7 @@ const unknown = "暂无数据";
 const labelStyle = "min-w-0 wrap-anywhere text-muted-foreground";
 const rowStyle = "grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-baseline gap-(--ole-spacing-8)";
 const numberStyle = "max-w-full text-end wrap-anywhere tabular-nums";
-const accordionTriggerStyle = "items-center gap-2 px-1 py-1.5 hover:bg-accent focus-visible:ring-inset motion-reduce:transition-none";
-const contextColors: Readonly<Record<string, string>> = {
-  "instructions-tools": "bg-[color:var(--ole-chart-categorical-series-1)]",
-  conversation: "bg-[color:var(--ole-chart-categorical-series-2)]",
-  draft: "bg-[color:var(--ole-chart-categorical-series-3)]",
-  materials: "bg-[color:var(--ole-chart-categorical-series-4)]",
-};
-const unclassifiedColor = "bg-[color:var(--ole-chart-categorical-series-8)]";
+const accordionTriggerStyle = "items-center gap-2 px-1 py-1.5 text-ui-hint font-medium text-muted-foreground hover:bg-accent focus-visible:ring-inset motion-reduce:transition-none";
 
 function nonNegative(value: number | null | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -95,12 +88,11 @@ function summarizeContext(context: AgentComposerContextUsage) {
   const capacityLabel = capacityTokens === null ? "无上限" : count(capacity);
   const ratio = used !== undefined && capacity !== undefined && capacity > 0 ? used / capacity * 100 : undefined;
   const percent = nonNegative(ratio) ? ratio : undefined;
-  const legend = (context.segments ?? []).filter(({ tokens }) => nonNegative(tokens))
-    .map((segment) => ({ ...segment, color: Object.hasOwn(contextColors, segment.id) ? contextColors[segment.id] ?? unclassifiedColor : unclassifiedColor }));
+  const legend = (context.segments ?? []).filter(({ tokens }) => nonNegative(tokens));
   const classified = legend.reduce((sum, segment) => sum + segment.tokens, 0);
   const balanced = used !== undefined && classified <= used;
   if (legend.length && balanced && classified < used) {
-    legend.push({ id: "_other", label: "其他已用", tokens: used - classified, color: unclassifiedColor });
+    legend.push({ id: "_other", label: "其他已用", tokens: used - classified });
   }
   const remaining = used !== undefined && capacity !== undefined ? Math.max(capacity - used, 0) : undefined;
   return { label, used, capacity, capacityLabel, percent, legend, remaining, balanced };
@@ -109,7 +101,7 @@ function summarizeContext(context: AgentComposerContextUsage) {
 type ContextSummary = ReturnType<typeof summarizeContext>;
 
 function ContextMeter({ context }: { context: ContextSummary }) {
-  const { label, used, capacity, capacityLabel, percent, balanced, legend } = context;
+  const { label, used, capacity, capacityLabel, percent } = context;
   const amount = `${count(used)} / ${capacityLabel} Tokens`;
   return <section aria-label="上下文窗口" className="space-y-(--ole-spacing-4)">
     <div className={rowStyle}>
@@ -120,28 +112,46 @@ function ContextMeter({ context }: { context: ContextSummary }) {
     <p className={cn(labelStyle, "tabular-nums")}>{amount}</p>
     {percent !== undefined && <Meter value={Math.min(percent, 100)} max={100} aria-label="上下文已用"
       aria-valuetext={`${formatPercent(percent)} 已用，${amount}`}>
-      {balanced && legend.length > 0 && used ? <>
-        <span className="text-muted-foreground">已用部分构成</span>
-        <div aria-hidden="true" className="flex h-1.5 w-full overflow-hidden rounded-xs bg-muted">
-          {legend.filter(({ tokens }) => tokens > 0).map(({ id, color, tokens }) =>
-            <span key={id} data-slot="agent-composer-context-segment" data-segment={id}
-              className={cn("h-full min-w-px basis-0", color)} style={{ flexGrow: tokens }} />)}
-        </div>
-      </> : <MeterTrack className="h-1.5 rounded-xs bg-muted"><MeterIndicator className="h-full bg-muted-foreground" /></MeterTrack>}
+      <MeterTrack className="h-1.5 rounded-xs bg-muted">
+        <MeterIndicator className={cn("h-full bg-[color:var(--ole-accent-blue-ui)]",
+          percent > 0 && "min-w-(--ole-spacing-4)")} />
+      </MeterTrack>
     </Meter>}
   </section>;
 }
 
-export function formatCost(cost: NonNullable<AgentComposerUsage["cost"]>, precise = false) {
+export function formatCost(cost: NonNullable<AgentComposerUsage["cost"]>) {
   const currency = cost.currency.trim().toUpperCase();
   if (cost.status === "unavailable" || !nonNegative(cost.amount) || !/^[A-Z]{3}$/.test(currency)) return "暂无费用数据";
-  const minimum = 1e-10;
-  const format = new Intl.NumberFormat("zh-CN", {
+  const amount = new Intl.NumberFormat("zh-CN", {
     style: "currency", currency, currencyDisplay: currency === "CNY" ? "narrowSymbol" : "code",
-    ...(precise ? { maximumFractionDigits: 10 } : {}),
-  });
-  const amount = precise && cost.amount > 0 && cost.amount < minimum ? `< ${format.format(minimum)}` : format.format(cost.amount);
+  }).format(cost.amount);
   return `${amount} (${cost.status === "estimated" ? "估算" : "已记录"})`;
+}
+
+function billingLines(cost: NonNullable<AgentComposerUsage["cost"]>) {
+  const { detail, sourceLabel } = cost;
+  if (!sourceLabel && !detail) return [];
+  // Older providers send metadata and a worked formula together in plain text.
+  const basis = sourceLabel?.match(/^(.+?)\s+([^\s]+区)参考价$/u);
+  const rates = detail?.match(/输入\s+(\d+(?:\.\d+)?)[、，]\s*输出\s+(\d+(?:\.\d+)?)[、，]\s*缓存命中\s+(\d+(?:\.\d+)?)/u);
+  const demo = detail?.includes("演示用量按文字和附件名称估算。");
+  const currency = cost.currency.trim().toUpperCase();
+  if (basis && rates && demo && /^[A-Z]{3}$/.test(currency)
+    && /[／/]百万 Token/u.test(detail ?? "") && rates.slice(1).every((rate) => nonNegative(Number(rate)))) {
+    const unit = new Intl.NumberFormat("zh-CN", {
+      style: "currency", currency, currencyDisplay: currency === "CNY" ? "narrowSymbol" : "code",
+      minimumFractionDigits: 0, maximumFractionDigits: 10,
+    });
+    return [
+      `计价基准：${basis[1]} (${basis[2]})`,
+      `单价 / 百万 Token：输入 ${unit.format(Number(rates[1]))} · 输出 ${unit.format(Number(rates[2]))} · 缓存命中 ${unit.format(Number(rates[3]))}`,
+      "演示环境按文本及附件名估算，仅供参考",
+    ];
+  }
+  const notes = (detail ?? "").split(/(?<=[。；\n])/u).map((line) => line.trim())
+    .filter((line) => line && !/^(?:费用\s*[=＝]|未舍入参考值)/u.test(line));
+  return [...(sourceLabel ? [sourceLabel] : []), ...notes];
 }
 
 function UsageDetails({ context, tokens }: Pick<AgentComposerUsage, "tokens"> & { context?: ContextSummary }) {
@@ -151,16 +161,12 @@ function UsageDetails({ context, tokens }: Pick<AgentComposerUsage, "tokens"> & 
   ];
   return <>
     <dl className="space-y-(--ole-spacing-4)">
-      {context?.legend.map(({ id, label, color, tokens: value }) => <div key={id} className={rowStyle}>
-        <dt className={cn(labelStyle, "flex items-center gap-(--ole-spacing-4)")}>
-          {context.balanced && <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-xs", color)} />}{label}
-        </dt>
+      {context?.legend.map(({ id, label, tokens: value }) => <div key={id} className={rowStyle}>
+        <dt className={labelStyle}>{label}</dt>
         <dd className={numberStyle}>{count(value)} Tokens</dd>
       </div>)}
       {context?.remaining !== undefined && <div className={rowStyle}>
-        <dt className={cn(labelStyle, "flex items-center gap-(--ole-spacing-4)")}>
-          <span aria-hidden="true" className="size-2 shrink-0 rounded-xs bg-muted" />剩余
-        </dt>
+        <dt className={labelStyle}>剩余</dt>
         <dd className={numberStyle}>{count(context.remaining)} Tokens</dd>
       </div>}
       {cache.filter(({ value }) => nonNegative(value)).map(({ label, value }) => <div key={label} className={rowStyle}>
@@ -181,6 +187,7 @@ export function AgentComposerUsagePanel({ usage, model }: { usage: AgentComposer
   const current = limits.filter(isSelected);
   const ordered = model ? [...current, ...limits.filter(item => !isSelected(item))] : limits;
   const quotaSummary = summarizeLimits(model ? current : limits);
+  const billing = cost ? billingLines(cost) : [];
   const counts = [
     { label: "输入", value: tokens?.input },
     { label: "输出", value: tokens?.output },
@@ -193,25 +200,28 @@ export function AgentComposerUsagePanel({ usage, model }: { usage: AgentComposer
         <p className={labelStyle}>{tokens.label ?? "请求用量"} / Tokens</p>
         <dl className="grid grid-cols-3 gap-(--ole-spacing-8)">
           {counts.map(({ label, value }) => <div key={label} className="min-w-0">
-            <dt className={labelStyle}>{label}</dt><dd className="wrap-anywhere tabular-nums">{count(value)}</dd>
+            <dt className={cn(labelStyle, "text-[11px]")}>{label}</dt>
+            <dd className="wrap-anywhere text-sm font-semibold text-foreground tabular-nums">{count(value)}</dd>
           </div>)}
         </dl>
       </> : <p className={labelStyle}>暂无请求用量数据</p>}
     </section>
     <section data-slot="agent-composer-usage-cost" aria-label="费用" className="space-y-(--ole-spacing-4) border-t border-border pt-(--ole-spacing-8)">
-      {cost ? <details>
+      {cost && billing.length > 0 ? <details>
         <summary className="flex cursor-pointer list-none items-center gap-(--ole-spacing-8) rounded-sm focus-visible:ring-2 focus-visible:ring-ring">
           <span className={cn(labelStyle, "flex-1")}>{cost.label ?? "参考费用"}</span>
           <span className={cn(numberStyle, "font-semibold")}>{formatCost(cost)}</span>
-          <span className="inline-grid size-5 place-items-center rounded-full border border-input text-muted-foreground" aria-hidden="true">?</span>
+          <span className="inline-grid size-5 shrink-0 place-items-center rounded-full border border-input text-muted-foreground" aria-hidden="true">?</span>
           <span className="sr-only">计费说明</span>
         </summary>
-        <div data-slot="agent-composer-billing" className="space-y-1 pt-1 text-muted-foreground">
-          {cost.sourceLabel && <p>{cost.sourceLabel}</p>}
-          {cost.amount != null && <p>未舍入参考值：{formatCost(cost, true)}</p>}
-          {cost.detail && <p>{cost.detail}</p>}
+        <div data-slot="agent-composer-billing"
+          className="mt-(--ole-spacing-4) space-y-(--ole-spacing-2) rounded-sm bg-muted px-(--ole-spacing-8) py-(--ole-spacing-4) text-[11px] leading-relaxed wrap-anywhere text-muted-foreground">
+          {billing.map((line, index) => <p key={index}>{line}</p>)}
         </div>
-      </details> : <div className={rowStyle}><span className={labelStyle}>参考费用</span><span>暂无费用数据</span></div>}
+      </details> : <div className={rowStyle}>
+        <span className={labelStyle}>{cost?.label ?? "参考费用"}</span>
+        <span className={cn(numberStyle, "font-semibold")}>{cost ? formatCost(cost) : "暂无费用数据"}</span>
+      </div>}
     </section>
     <Accordion className="border-t border-border pt-1">
       <AccordionItem value="details" className="border-border">
