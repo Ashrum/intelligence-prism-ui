@@ -1,6 +1,7 @@
 "use client";
 
-import { useContext, useId, useRef, useState, type ComponentProps, type ReactElement } from "react";
+import { usePortalProps } from "./portal-scope.js";
+import { useContext, useId, useRef, useState, type ComponentProps, type CSSProperties, type ReactElement } from "react";
 import type { DateRange, DayPickerProps } from "react-day-picker";
 import { zhCN } from "react-day-picker/locale";
 import { cn } from "./cn.js";
@@ -16,6 +17,9 @@ export type { DateRange } from "react-day-picker";
 export type CalendarProps = Extract<DayPickerProps, { mode: "single" | "range" }>;
 
 const calendarFocus = "focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-ring forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]";
+// DayPicker passes the calendar-zone Date/DateLib here; do not parse a UTC date string.
+const chineseMonth: NonNullable<NonNullable<CalendarProps["formatters"]>["formatCaption"]> =
+  (month, _options, lib) => lib?.format(month, "yyyy 年 M 月") ?? `${month.getFullYear()} 年 ${month.getMonth() + 1} 月`;
 const presetButtonClassName = "max-w-full whitespace-normal wrap-anywhere";
 
 export function Calendar({ locale = zhCN, weekStartsOn = 1, className, classNames, labels, lang, ...props }: CalendarProps): ReactElement {
@@ -145,6 +149,7 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
   setSelection: (next: Date | DateRange | undefined) => void;
 }) {
   const { className, portalProps } = picker;
+  const scopedPortal = usePortalProps(portalProps)?.container;
   const range = picker.mode === "range";
   const label = picker.label ?? (range ? "日期范围" : "日期");
   const placeholder = picker.placeholder ?? (range ? "选择日期范围" : "选择日期");
@@ -158,6 +163,8 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
   const defaultMonth = selectedDay ?? picker.calendarProps?.defaultMonth;
   const rangePresets = range ? picker.presets : undefined;
   const singlePresets = range ? undefined : picker.presets;
+  const hasPresetRail = !!rangePresets?.length;
+  const chineseRange = range && /^zh(?:-|$)/i.test(picker.calendarProps?.locale?.code ?? zhCN.code);
   const showActions = !!(picker.clearable || singlePresets?.length || rangePresets?.length);
 
   function changeOpen(next: boolean) {
@@ -181,6 +188,60 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
     if (!next || next.to) changeOpen(false);
   }
 
+  const content = <>
+    {range ? (
+      <Calendar
+        {...picker.calendarProps}
+        defaultMonth={defaultMonth}
+        className={cn(hasPresetRail && "w-full min-w-0 @container @xs/ole-picker:col-start-2 @xs/ole-picker:row-start-1 [--cell-size:calc(100cqi/7)]", picker.calendarProps?.className)}
+        classNames={{
+          ...picker.calendarProps?.classNames,
+          ...(hasPresetRail && {
+            months: cn("grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]", picker.calendarProps?.classNames?.months),
+            month: cn("min-w-0 @container [--cell-size:calc(100cqi/7)]", picker.calendarProps?.classNames?.month),
+          }),
+          day_button: cn("in-[.range-middle]:in-data-selected:bg-(--ole-accent-blue-subtle-bg)", picker.calendarProps?.classNames?.day_button),
+        }}
+        formatters={{ ...(chineseRange && { formatCaption: chineseMonth }), ...picker.calendarProps?.formatters }}
+        labels={{ ...(chineseRange && { labelGrid: chineseMonth }), ...picker.calendarProps?.labels }}
+        min={min}
+        disabled={constraints.matchers}
+        excludeDisabled
+        mode="range"
+        selected={selection instanceof Date ? undefined : selection}
+        onSelect={changeRange}
+      />
+    ) : (
+      <Calendar
+        {...picker.calendarProps}
+        defaultMonth={defaultMonth}
+        disabled={constraints.matchers}
+        mode="single"
+        selected={selection instanceof Date ? selection : undefined}
+        onSelect={changeDate}
+      />
+    )}
+    {showActions && (
+      <div data-slot={hasPresetRail ? "date-range-presets" : undefined} className={hasPresetRail
+        ? "grid grid-cols-2 items-start gap-1 border-t border-border pt-2 @xs/ole-picker:col-start-1 @xs/ole-picker:row-start-1 @xs/ole-picker:flex @xs/ole-picker:flex-col @xs/ole-picker:items-stretch @xs/ole-picker:border-e @xs/ole-picker:border-t-0 @xs/ole-picker:py-1 @xs/ole-picker:pe-2"
+        : "mt-2 flex flex-wrap items-center gap-1 border-t border-border pt-2 [contain:inline-size]"}>
+        {singlePresets?.map((preset) => (
+          <Button key={preset.id} type="button" variant="ghost" size="sm" className={presetButtonClassName}
+            disabled={constraints.isDisabled(preset.value)} onClick={() => changeDate(preset.value)}>{preset.label}</Button>
+        ))}
+        {rangePresets?.map((preset) => (
+          <Button key={preset.id} type="button" variant="ghost" size="sm" className={cn(presetButtonClassName, "@xs/ole-picker:justify-start @xs/ole-picker:text-start")}
+            disabled={!constraints.allowsRange(preset.value, min, max)} onClick={() => changeRange(preset.value)}>{preset.label}</Button>
+        ))}
+        {picker.clearable && (
+          <Button type="button" variant="ghost" size="sm" disabled={!selection}
+            className={hasPresetRail ? "col-span-full justify-self-start @xs/ole-picker:mt-auto @xs/ole-picker:justify-start" : undefined}
+            onClick={() => range ? changeRange(undefined) : changeDate(undefined)}>清除</Button>
+        )}
+      </div>
+    )}
+  </>;
+
   return (
     <Popover open={!disabled && !readOnly && open} onOpenChange={changeOpen} triggerId={fieldProps.id}>
       <PopoverTrigger
@@ -200,6 +261,8 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
         }}
         render={<Button variant="outline" className={cn(
           "max-w-full justify-start text-left aria-invalid:border-field-invalid",
+          // The standard outline button owns the paper surface, border, keyboard focus and disabled states.
+          range && "sm:[[data-ole-density=default]_&]:min-h-[calc(var(--ole-density-default-control-height-md)+var(--ole-spacing-6))] sm:[[data-ole-density=compact]_&]:min-h-(--ole-control-height-md)",
           "data-readonly:aria-disabled:cursor-default data-readonly:aria-disabled:bg-card data-readonly:aria-disabled:text-foreground",
           className,
         )} />}
@@ -211,51 +274,22 @@ function DatePickerPopover({ fieldProps, disabled, invalid, readOnly, picker, fo
         ref={calendarRef}
         aria-label={label}
         align="start"
-        className="min-w-0"
+        // Positioner size is collision-dependent. Never animate a changing height while this panel closes.
+        className={cn("min-w-0", hasPresetRail && "@container/ole-picker transition-[scale,opacity] data-ending-style:transition-none w-[min(17.5rem,var(--available-width,100vi))] sm:w-[min(calc(7.5rem_+_var(--range-months)*15.25rem),var(--available-width,100vi))]")}
+        // A scoped host may reserve space from the popup's bounds. Shift within that host
+        // rather than flipping both ways as its available height responds to the popup.
+        collisionAvoidance={hasPresetRail && scopedPortal ? { side: "shift", align: "shift" } : undefined}
+        positionerClassName={hasPresetRail ? "w-max" : undefined}
+        style={hasPresetRail ? { "--range-months": picker.calendarProps?.numberOfMonths ?? 1 } as CSSProperties : undefined}
         sideOffset={6}
         portalProps={portalProps}
         initialFocus={(interaction) => interaction
           ? calendarRef.current?.querySelector<HTMLElement>('[data-slot="calendar"] [data-day] button[tabindex="0"]') ?? true
           : false}
       >
-        {range ? (
-          <Calendar
-            {...picker.calendarProps}
-            defaultMonth={defaultMonth}
-            min={min}
-            disabled={constraints.matchers}
-            excludeDisabled
-            mode="range"
-            selected={selection instanceof Date ? undefined : selection}
-            onSelect={changeRange}
-          />
-        ) : (
-          <Calendar
-            {...picker.calendarProps}
-            defaultMonth={defaultMonth}
-            disabled={constraints.matchers}
-            mode="single"
-            selected={selection instanceof Date ? selection : undefined}
-            onSelect={changeDate}
-          />
-        )}
-        {showActions && (
-          // The calendar sets the popup width. The actions can grow vertically as labels wrap.
-          <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-border pt-2 [contain:inline-size]">
-            {singlePresets?.map((preset) => (
-              <Button key={preset.id} type="button" variant="ghost" size="sm" className={presetButtonClassName}
-                disabled={constraints.isDisabled(preset.value)} onClick={() => changeDate(preset.value)}>{preset.label}</Button>
-            ))}
-            {rangePresets?.map((preset) => (
-              <Button key={preset.id} type="button" variant="ghost" size="sm" className={presetButtonClassName}
-                disabled={!constraints.allowsRange(preset.value, min, max)} onClick={() => changeRange(preset.value)}>{preset.label}</Button>
-            ))}
-            {picker.clearable && (
-              <Button type="button" variant="ghost" size="sm" disabled={!selection}
-                onClick={() => range ? changeRange(undefined) : changeDate(undefined)}>清除</Button>
-            )}
-          </div>
-        )}
+        {hasPresetRail
+          ? <div data-slot="date-range-layout" className="grid min-w-0 gap-2 @xs/ole-picker:grid-cols-[6.25rem_minmax(0,1fr)] @xs/ole-picker:gap-3">{content}</div>
+          : content}
       </PopoverPopup>
     </Popover>
   );
