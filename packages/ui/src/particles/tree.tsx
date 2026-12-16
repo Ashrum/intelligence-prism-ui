@@ -1,10 +1,11 @@
 // Navigation follows OLE's COSS Origin Tree adaptation (MIT, coss.com and Origin UI, e937becd).
 // The source notice and attribution accompany the OLE particle in SOURCE.md and LICENSE.
 
-import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { syncDataLoaderFeature } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
-import { ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight } from "../icons.js";
+import { Checkbox } from "../coss/checkbox.js";
+import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "../coss/button.js";
 
 export interface TreeNode {
@@ -17,6 +18,10 @@ export interface TreeProps {
   label: string;
   dataKey: string;
   nodes: readonly TreeNode[];
+  variant?: "default" | "course";
+  /** Non-interactive content; the label keeps the remaining row width. */
+  renderTrailing?: (node: TreeNode) => ReactNode;
+  multiple?: false;
   value: string | null;
   onValueChange: (id: string) => void;
   expandedIds: readonly string[];
@@ -24,19 +29,56 @@ export interface TreeProps {
   loadChildren?: (id: string, signal: AbortSignal) => Promise<readonly TreeNode[]>;
 }
 
+/** The host controls propagation, including descendants hidden by a filter. */
+export interface TreeMultipleProps extends Omit<TreeProps, "multiple" | "value" | "onValueChange"> {
+  multiple: true;
+  value: readonly string[];
+  onValueChange: (ids: string[], changedId: string) => void;
+  indeterminateIds?: readonly string[];
+  checkboxes?: boolean;
+}
+
+type DirectoryProps = TreeProps | TreeMultipleProps;
 type BranchResult = { status: "loading" | "failed" } | { status: "loaded"; nodes: readonly TreeNode[] };
 // The engine uses object keys and an invisible root. Namespace arbitrary host IDs at this boundary.
 const engineKey = (id: string) => `node:${id}`;
 const rootKey = "root";
 const hiddenRoot: TreeNode = { id: rootKey, label: "" };
-const features = [syncDataLoaderFeature, hotkeysCoreFeature];
+const features = [syncDataLoaderFeature];
 
 /** Changes in data identity discard requests and cached children together. */
-export function Tree(props: TreeProps) {
+export function Tree(props: DirectoryProps) {
   return <TreeDirectory key={props.dataKey} {...props} />;
 }
 
-function TreeDirectory({ label, nodes, value, onValueChange, expandedIds, onExpandedChange, loadChildren }: TreeProps) {
+// A full-height line continues only when the ancestor still has siblings.
+// The last segment is the current branch elbow, not another nested tree.
+function CourseGuides({ lines }: { lines: boolean[] }) {
+  return <span aria-hidden="true" data-slot="tree-guides" className="pointer-events-none flex max-w-2/5 self-stretch">
+    {lines.map((continues, i) => {
+      const last = i === lines.length - 1;
+      return <span key={i} className="relative w-(--ole-spacing-16)">
+        {(continues || last) && <span className={continues
+          ? "absolute start-3.5 inset-y-0 border-s border-(--ole-border-subtle)"
+          : "absolute start-3.5 top-0 h-1/2 border-s border-(--ole-border-subtle)"} />}
+        {last && <span className="absolute start-3.5 top-1/2 w-2 border-t border-(--ole-border-subtle)" />}
+      </span>;
+    })}
+  </span>;
+}
+
+function TreeDirectory(props: DirectoryProps) {
+  const { label, nodes, expandedIds, onExpandedChange, loadChildren, renderTrailing } = props;
+  const course = props.variant === "course";
+  const checkboxes = props.multiple && props.checkboxes !== false;
+  const selected = new Set(props.multiple ? props.value : props.value === null ? [] : [props.value]);
+  const mixed = new Set(props.multiple ? props.indeterminateIds : undefined);
+  function choose(id: string) {
+    if (!props.multiple) return props.onValueChange(id);
+    const next = new Set(selected);
+    if (!next.delete(id)) next.add(id);
+    props.onValueChange([...next], id);
+  }
   const [results, setResults] = useState<ReadonlyMap<string, BranchResult>>(() => new Map());
   const requests = useRef(new Map<string, AbortController>());
   const help = useId();
@@ -69,6 +111,7 @@ function TreeDirectory({ label, nodes, value, onValueChange, expandedIds, onExpa
     const records = new Map<string, TreeNode>();
     const children = new Map<string, string[]>();
     const parents = new Map<string, string>();
+    const guides = new Map<string, boolean[]>();
     function visit(parent: string, list: readonly TreeNode[]) {
       const keys: string[] = [];
       for (const node of list) {
@@ -84,8 +127,13 @@ function TreeDirectory({ label, nodes, value, onValueChange, expandedIds, onExpa
       children.set(parent, keys);
     }
     visit(rootKey, nodes);
-    return { records, children, parents };
-  }, [nodes, results]);
+    // Depth-first insertion order guarantees the parent has already been visited.
+    if (course) for (const [key, parent] of parents) {
+      if (parent === rootKey) guides.set(key, []);
+      else guides.set(key, [...guides.get(parent)!, children.get(parent)!.at(-1) !== key]);
+    }
+    return { records, children, parents, guides };
+  }, [nodes, results, course]);
   const expanded = useMemo(() => expandedIds.map(engineKey), [expandedIds]);
   const tree = useTree<TreeNode>({
     rootItemId: rootKey,
@@ -97,7 +145,7 @@ function TreeDirectory({ label, nodes, value, onValueChange, expandedIds, onExpa
     dataLoader: { getItem: (key) => key === rootKey ? hiddenRoot : index.records.get(key)!, getChildren: (key) => index.children.get(key) ?? [] },
     getItemName: (item) => item.getItemData().label,
     isItemFolder: (item) => item.getItemData().children !== undefined,
-    onPrimaryAction: (item) => onValueChange(item.getItemData().id),
+    onPrimaryAction: (item) => choose(item.getItemData().id),
     features,
   });
   useLayoutEffect(() => {
@@ -107,7 +155,10 @@ function TreeDirectory({ label, nodes, value, onValueChange, expandedIds, onExpa
     const oldParents = previousParents.current;
     previousParents.current = index.parents;
     const visibleKeys = new Set(visible.map((item) => item.getId()));
-    if (focused && !visibleKeys.has(focused)) {
+    if (course && !focused && !checkboxes) {
+      const initial = visible.find(item => selected.has(item.getItemData().id));
+      if (initial) initial.setFocused();
+    } else if (focused && !visibleKeys.has(focused)) {
       let ancestor: string | undefined = focused;
       while (ancestor && !visibleKeys.has(ancestor)) ancestor = index.parents.get(ancestor) ?? oldParents.get(ancestor);
       const target = ancestor ? tree.getItemInstance(ancestor) : visible[0];
@@ -163,9 +214,11 @@ function TreeDirectory({ label, nodes, value, onValueChange, expandedIds, onExpa
     return status ? [{ node, status, item }] : [];
   });
 
-  return <div className="grid min-w-0 gap-2">
+  return <div className={course ? "grid min-w-0" : "grid min-w-0 gap-2"}>
     <p id={help} className="sr-only">上下方向键浏览，左右方向键展开或返回，Home 和 End 定位首尾。Enter 或空格选择当前项。</p>
-    <div {...tree.getContainerProps(label)} aria-describedby={help} tabIndex={-1} data-slot="tree" className="grid min-w-0 gap-0.5"
+    <div {...tree.getContainerProps(label)} aria-describedby={help} tabIndex={-1} data-slot="tree"
+      data-variant={props.variant} aria-multiselectable={props.multiple || undefined}
+      className={course ? "grid min-w-0" : "grid min-w-0 gap-0.5"}
       onFocusCapture={() => { ownsFocus.current = true; }} onBlurCapture={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) ownsFocus.current = false;
       }}>
@@ -173,25 +226,65 @@ function TreeDirectory({ label, nodes, value, onValueChange, expandedIds, onExpa
         const node = item.getItemData();
         const open = item.isExpanded();
         const status = open && item.isFolder() ? branchStatus(node) : "";
-        return <div {...item.getProps()} key={item.getKey()} data-slot="tree-item" aria-selected={value === node.id}
+        const checked = selected.has(node.id);
+        const partial = !!checkboxes && mixed.has(node.id);
+        const activate = () => {
+          item.setFocused();
+          item.getElement()?.focus({ preventScroll: true });
+          item.primaryAction();
+          if (!checkboxes && item.isFolder() && !open) item.expand();
+        };
+        return <div {...item.getProps()} key={item.getKey()} data-slot="tree-item" data-node={node.id}
+          aria-selected={checkboxes ? undefined : checked} aria-checked={checkboxes ? (partial ? "mixed" : checked) : undefined}
+          aria-describedby={renderTrailing ? help + "-" + encodeURIComponent(node.id) : undefined}
           aria-busy={status === "正在加载" || undefined}
-          className="flex min-h-9 min-w-0 cursor-pointer items-center gap-1 rounded-md pe-2 text-ui-action hover:bg-accent aria-selected:bg-accent aria-selected:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-          style={{ paddingInlineStart: `min(${item.getItemMeta().level} * var(--ole-spacing-16), 40%)` }}
-          onClick={() => { item.setFocused(); item.getElement()?.focus(); item.primaryAction(); if (item.isFolder() && !open) item.expand(); }}
+          className={course
+            ? "flex min-h-9 min-w-0 cursor-pointer items-center rounded-md pe-2 text-ui-meta hover:bg-(--ole-surface-hover) aria-selected:bg-(--ole-accent-blue-subtle-bg) aria-checked:bg-(--ole-accent-blue-subtle-bg) aria-selected:font-semibold aria-checked:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            : "flex min-h-9 min-w-0 cursor-pointer items-center gap-1 rounded-md pe-2 text-ui-action hover:bg-accent aria-selected:bg-accent aria-selected:font-semibold aria-checked:bg-accent aria-checked:font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"}
+          style={course ? undefined : { paddingInlineStart: `min(${item.getItemMeta().level} * var(--ole-spacing-16), 40%)` }}
+          onFocus={event => {
+            if (event.target === event.currentTarget && !item.isFocused()) item.setFocused();
+          }}
+          onClick={activate}
           onKeyDown={(event) => {
-            if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+            if (event.target !== event.currentTarget || event.altKey || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing) return;
+            // In a dialog the next key may arrive before the engine's delayed
+            // focus callback. Move directly between the mounted visible rows.
+            let next: typeof item | undefined;
+            switch (event.key) {
+              case "Home": next = visible[0]; break;
+              case "End": next = visible.at(-1); break;
+              case "ArrowUp": next = item.getItemAbove(); break;
+              case "ArrowDown": next = item.getItemBelow(); break;
+              case "ArrowLeft":
+                if (open && item.isFolder()) item.collapse();
+                else if (item.getItemMeta().level > 0) next = item.getParent();
+                break;
+              case "ArrowRight":
+                if (!open && item.isFolder()) item.expand();
+                else if (!course || (open && item.getChildren().length)) next = item.getItemBelow();
+                break;
+              case "Enter":
+              case " ": if (!event.repeat) activate(); break;
+              default: return;
+            }
             event.preventDefault();
-            if (event.repeat) return;
-            item.primaryAction();
-            if (item.isFolder() && !open) item.expand();
+            event.stopPropagation();
+            next?.getElement()?.focus();
           }}>
-          {item.isFolder() ? <Button type="button" size="icon-sm" variant="ghost" tabIndex={-1} aria-expanded={open}
+          {checkboxes && <Checkbox tabIndex={-1} checked={checked} indeterminate={partial}
+            aria-label={`选择${node.label}`} className="ms-1" onClick={event => event.stopPropagation()} onCheckedChange={activate} />}
+          {course && <CourseGuides lines={index.guides.get(item.getId())!} />}
+          {item.isFolder() ? <Button type="button" size="icon-sm" variant="ghost" className={course ? "size-7" : undefined} tabIndex={-1} aria-expanded={open}
             aria-label={`${open ? "收起" : "展开"}${node.label}`} onClick={(event) => {
               event.stopPropagation(); item.setFocused(); item.getElement()?.focus();
               if (open) item.collapse(); else item.expand();
             }}><ChevronRight aria-hidden="true" className={open ? "rotate-90" : undefined} /></Button>
             : <span aria-hidden="true" className="size-7 shrink-0" />}
-          <span className="min-w-0 flex-1 wrap-anywhere">{node.label}</span>
+          <span data-slot="tree-label" title={course || renderTrailing ? node.label : undefined}
+            className={course || renderTrailing ? "min-w-0 flex-1 truncate leading-5" : "min-w-0 flex-1 wrap-anywhere"}>{node.label}</span>
+          {renderTrailing && <span data-slot="tree-trailing" id={help + "-" + encodeURIComponent(node.id)}
+            className="ms-1 inline-flex shrink-0 items-center gap-1 font-normal">{renderTrailing(node)}</span>}
         </div>;
       })}
     </div>
