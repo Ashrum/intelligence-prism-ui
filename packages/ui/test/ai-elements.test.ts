@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createElement as h } from "react";
+import { renderToStaticMarkup as render } from "react-dom/server";
+import { Artifact, Branch, Composer, ModelSelector, Plan, Questionnaire, Queue, Task,
+  type ComposerDraft, type QueueItem } from "@ole/ui/ai";
+
+const noop = () => {};
+const denied = () => { throw new Error("No host action during rendering"); };
+
+test("Queue separates live and held items and never renders revoked text, scope or reason", () => {
+  const item: QueueItem = { id: "active", status: "queued", text: "下一题", onSteer: denied, onEdit: denied, onWithdraw: denied };
+  const html = render(h(Queue, { items: [item, { ...item, id: "paused", status: "paused", onResume: denied },
+    { ...item, id: "expired", scopeUnavailable: true, scopeLabel: "秘密班级", text: "秘密文本", statusReason: "秘密原因" }] }));
+  assert.match(html, /发送队列/);
+  assert.match(html, /暂缓发送/);
+  assert.match(html, /原范围暂不可用/);
+  assert.doesNotMatch(html, /秘密/);
+  assert.equal(html.match(/调整本轮/g)?.length, 1);
+  assert.equal(html.match(/继续发送/g)?.length, 1);
+  assert.equal(html.match(/aria-label="编辑待发消息"/g)?.length, 2);
+  assert.equal(html.match(/aria-label="撤回待发消息"/g)?.length, 3);
+  assert.match(render(h(Queue, { items: [] })), /暂无待发消息/);
+});
+
+test("Composer never offers direct send while stopping, with a blank label, or with references", () => {
+  const draft: ComposerDraft = { schemaVersion: 1, revision: 0, parts: [{ type: "text", text: "继续" }], attachments: [],
+    address: { scopeKey: "test", sessionId: "s", branchId: "b", draftId: "d" } };
+  function show(stopping: boolean, queueLabel: string, value = draft) {
+    return render(h(Composer, { draft: value, activeGeneration: { queueAsSend: true, stopping, queueLabel, onStop: denied },
+      onPartsChange: denied, onSubmit: denied, resolveReference: () => null }));
+  }
+  assert.match(show(false, "发送入队"), /composer-queue/);
+  assert.doesNotMatch(show(true, "发送入队"), /composer-queue/);
+  assert.doesNotMatch(show(false, " "), /composer-queue/);
+  assert.doesNotMatch(show(false, "发送入队", { ...draft, parts: [...draft.parts, { type: "reference", id: "r", version: "1" }] }), /composer-queue/);
+});
+
+test("Questionnaire accepts only controlled draft values and never calls host callbacks on mount", () => {
+  const items = [{ name: "q", title: "选择", required: true, choices: [{ label: "甲", value: "a" }] },
+    { name: "many", title: "多选", multiple: true, choices: [{ label: "乙", value: "b" }], input: { label: "补充" } }];
+  const props = { items, onChange: denied, onConfirm: denied, onNewTopic: denied };
+  const html = render(h(Questionnaire, { ...props, value: { item: "q", answers: { q: { choices: ["removed"] } } } }));
+  assert.match(html, /role="radio"/);
+  assert.match(html, /<button[^>]*disabled[^>]*>下一题/);
+  assert.doesNotMatch(html, /跳过|<form|removed/);
+  const many = render(h(Questionnaire, { ...props, value: { item: "many", answers: { many: { choices: ["b"], text: "第二稿" } } } }));
+  assert.match(many, /role="checkbox"/);
+  assert.match(many, /aria-checked="true"/);
+  assert.match(many, /第二稿/);
+  assert.match(many, /另起话题/);
+  assert.match(many, /跳过/);
+  assert.equal(render(h(Questionnaire, { ...props, value: { item: "missing", answers: {} } })), "");
+});
+
+test("Artifact renders host actions only when provided and names its independent document slot", () => {
+  const html = render(h(Artifact, { title: "课件", version: "v3", status: "未保存", children: "正文内容",
+    onSave: denied, onClose: denied, onCopy: denied }));
+  for (const text of ["课件", "v3", "未保存", "正文内容", "保存", "关闭", "复制"]) assert.ok(html.includes(text));
+  assert.doesNotMatch(html, /导出|type="submit"/);
+  assert.match(html, /<aside[^>]*aria-labelledby/);
+});
+
+test("Branch follows ID across reordering, hides a lone selector and fails closed for missing IDs", () => {
+  const versions = [{ id: "b", label: "第二版", content: "旧正文" }, { id: "a", label: "第一版", content: "当前正文" }];
+  const props = { versions, value: "a", onValueChange: denied };
+  const html = render(h(Branch, props));
+  assert.match(html, /2 \/ 2/);
+  assert.match(html, /当前正文/);
+  assert.doesNotMatch(html, /旧正文|第二版/);
+  assert.doesNotMatch(render(h(Branch, { ...props, versions: versions.slice(1) })), /切换版本/);
+  assert.equal(render(h(Branch, { ...props, value: "gone" })), "");
+});
+
+test("Plan and Task expose stable step state, progress and failure", () => {
+  const steps = [{ id: "a", title: "整理", status: "done" }, { id: "b", title: "复核", status: "running" }] as const;
+  const html = render(h(Plan, { title: "准备讲评", steps }));
+  assert.match(html, /1 \/ 2/);
+  assert.match(html, /aria-current="step"/);
+  assert.match(render(h(Task, { title: "复核", steps: [{ id: "e", title: "导出", status: "error" }] })), /失败/);
+  assert.match(render(h(Plan, { title: "计划", steps: [] })), /暂无步骤/);
+});
+
+test("ModelSelector never silently substitutes a model and isolates effort and rule controls", () => {
+  const options = [{ id: "m", label: "演示模型" }];
+  const props = { groups: [{ id: "g", label: "可用", options }], value: "gone", onValueChange: denied };
+  assert.match(render(h(ModelSelector, props)), /模型，未选择/);
+  const setting = { value: "x", options: [{ id: "x", label: "标准" }], onValueChange: noop };
+  const html = render(h(ModelSelector, { ...props, value: "m", effort: setting, rules: setting }));
+  for (const text of ["模型，演示模型", "思考，标准", "规则，标准"]) assert.ok(html.includes(text));
+  assert.match(render(h(ModelSelector, { ...props, groups: [] })), /<button[^>]*disabled/);
+});

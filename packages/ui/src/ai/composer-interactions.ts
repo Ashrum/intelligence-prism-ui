@@ -1,4 +1,4 @@
-import type { ComposerQueuedMessage } from "./composer.js";
+import type { ComposerQueuedMessage } from "./primitives/queue.js";
 
 // The surface owns file paste. Leave text, references and IME to the editor.
 export function captureFilePaste(event: {

@@ -1,0 +1,297 @@
+import assert from "node:assert/strict";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { aiElementStates } from "../src/ai-elements-catalog.ts";
+import { galleryNumbers } from "../src/gallery-numbering.ts";
+import { measureSurface } from "../scripts/measure-visual-contract.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright-core");
+const base = new URL(process.env.GALLERY_URL ?? "http://127.0.0.1:5188/");
+assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname));
+const out = process.env.GALLERY_EVIDENCE_DIR;
+const sha = process.env.GALLERY_EXPECTED_COMMIT;
+const version = JSON.parse(await readFile(new URL("../../../packages/ui/package.json", import.meta.url))).version;
+const { rules } = JSON.parse(await readFile(new URL("../visual-contract.json", import.meta.url)));
+const limit = name => rules.find(rule => rule.id === "M5-" + name + "-01").threshold;
+const seam = limit("SEAM");
+const hit = limit("HIT");
+const typo = limit("TYPO");
+const typoTokens = [typo.metadataSizeToken, typo.sectionTitleSizeToken, typo.pageTitleSizeToken];
+const rows = [];
+const button = (root, name) => root.getByRole("button", { name, exact: true });
+const text = (root, name) => root.getByText(name, { exact: true });
+let browser;
+before(async () => {
+  if (out) await mkdir(out, { recursive: true });
+  browser = await chromium.launch({ executablePath: process.env.GALLERY_CHROME_BIN, args: ["--no-proxy-server"] });
+});
+after(async () => {
+  await browser?.close();
+  if (out) await writeFile(join(out, "measurements.json"), JSON.stringify(rows, null, 2) + "\n");
+});
+
+async function load(page, path) {
+  const response = await page.goto(new URL(path, base).href);
+  assert.equal(response.status(), 200);
+  const binding = page.locator("[data-gallery-ui-version]").first();
+  assert.equal(await binding.getAttribute("data-gallery-ui-version"), version);
+  if (sha) {
+    assert.equal(await binding.getAttribute("data-gallery-revision-kind"), "source");
+    assert.equal(await binding.getAttribute("data-gallery-revision"), sha);
+  }
+}
+
+const examples = Object.keys(aiElementStates);
+test("AI library cards reach all seven detail pages with usable stage presets", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(5000);
+  try {
+    await load(page, "?group=agent");
+    await page.locator(".gallery-desktop-header-version").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [375, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const [title, version, actions] = await page.locator(
+        ".gallery-desktop-header-title, .gallery-desktop-header-version, .gallery-desktop-header-actions",
+      ).evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
+      assert.ok(title.right <= version.left && version.right <= actions.left && actions.right <= width);
+    }
+    for (const id of examples) {
+      const card = page.locator(`[data-library-card="${id}"]`);
+      const href = await card.getAttribute("href");
+      assert.ok(href.endsWith("#" + id));
+      await card.click();
+      const detail = page.locator(`[data-specimen-id="${id}"]`);
+      await detail.locator("[data-stage-specimen]").waitFor();
+      assert.equal(await detail.locator("[data-preset]").count(), Object.keys(aiElementStates[id]).length);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await detail.locator("[data-preset]").nth(1).click();
+      await detail.locator(`[data-stage-state="${Object.keys(aiElementStates[id])[1]}"] [data-stage-specimen]`).waitFor();
+      await load(page, "?group=agent");
+    }
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
+  test(`AI specimens at ${width} px / ${theme}`, async () => {
+    const page = await browser.newPage({
+      viewport: { width, height: width === 390 ? 844 : 900 },
+      colorScheme: theme === "dark" ? "light" : "dark",
+      reducedMotion: width === 390 ? "reduce" : "no-preference",
+    });
+    const errors = [];
+    const businessReads = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    page.on("request", request => {
+      if (["fetch", "xhr", "eventsource", "websocket"].includes(request.resourceType())) businessReads.push(request.url());
+    });
+    page.setDefaultTimeout(5000);
+    async function inspect(id, state, probe) {
+      await load(page, `preview/${id}?state=${state}&canvas-theme=${theme}`);
+      const root = page.locator(`[data-stage-id="${id}"] [data-stage-state="${state}"] [data-stage-specimen]`).first();
+      await root.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const file = `${String(galleryNumbers[id]).padStart(2, "0")}-${id}-${state}-${width}-${theme}.png`;
+      if (out) await root.screenshot({ path: join(out, file), animations: "disabled" });
+      const metrics = await root.evaluate(measureSurface, { id, seam, hit, typoTokens, flagViewportClipping: true });
+      const contrast = await (probe ? root.locator(probe).first() : root).evaluate(measureSurface, { action: "text-contrast" });
+      rows.push({ id, state, width, theme, sha, version, file, contrast, metrics });
+      assert.ok(metrics.nonempty);
+      assert.equal(metrics.visibleTheme, theme);
+      assert.ok(contrast.ratio >= 4.5, file + " " + JSON.stringify(contrast));
+      assert.ok(metrics.scroll.x <= 1, file);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
+      assert.equal(metrics.hit.warningCount, 0, file + " " + JSON.stringify(metrics.hit.warnings));
+      assert.equal(metrics.hit.overlapPairs, 0, file);
+      assert.equal(metrics.hit.clippedAway, 0, file);
+      assert.equal(metrics.debug.length, 0);
+      return root;
+    }
+    try {
+      for (const id of examples) for (const state of Object.keys(aiElementStates[id])) {
+        const probe = { "ai-branch": '[data-slot="ai-branch-content"]', "ai-artifact": "article p",
+          "ai-questionnaire": "h3", "ai-model-selector": "h3" }[id];
+        const root = await inspect(id, state, probe);
+        if (id === "ai-queue") await queue(root, state);
+        if (id === "ai-questionnaire") {
+          await questionnaire(root, state);
+          assert.deepEqual(businessReads, []);
+        }
+        if (id === "ai-artifact" && state === "document") await artifact(page, root, width);
+        if (id === "ai-branch") await branch(root, state);
+        if (id === "ai-plan" || id === "ai-task") {
+          if (state === "error") await text(root, "第 2 题缺少配图，请补齐后再导出。").waitFor();
+          await collapse(root.getByRole("button"), root.getByRole("list"));
+        }
+        if (id === "ai-model-selector") await models(page, root, state, theme, width);
+      }
+      const composer = await inspect("ai-teaching-input", "queue", '[data-slot="composer-input"]');
+      await directQueue(composer);
+      await load(page, `preview/ai-teaching-input?state=streaming&canvas-theme=${theme}`);
+      const conversation = page.locator("[data-teaching-session]");
+      const editor = conversation.locator('[data-slot="composer-input"]');
+      await editor.fill("举一个生活中的例子");
+      await button(conversation, "停止生成").locator("svg.lucide-square").waitFor();
+      const arrow = button(conversation, "加入待发");
+      await arrow.locator("svg.lucide-arrow-up").waitFor();
+      await arrow.click();
+      await arrow.waitFor({ state: "hidden" });
+      await button(conversation, "其余 1 条待发消息").click();
+      await text(conversation, "举一个生活中的例子").waitFor();
+      assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+}
+
+async function collapse(trigger, panel) {
+  await trigger.press("Enter");
+  await panel.waitFor({ state: "hidden" });
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  await trigger.press("Space");
+  await panel.waitFor();
+  assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+}
+
+async function queue(root, state) {
+  if (state === "empty") return text(root, "暂无待发消息").waitFor();
+  if (state === "unavailable") {
+    await text(root, "原范围暂不可用").waitFor();
+    assert.equal(await root.getByRole("listitem").getByRole("button").count(), 1);
+    await button(root, "撤回待发消息").click();
+    return text(root, "暂无待发消息").waitFor();
+  }
+  const row = name => root.locator(`[data-queue-status="${name}"]`);
+  for (const name of ["sending", "locked"]) {
+    assert.ok(await button(row(name), "编辑待发消息").isDisabled());
+    assert.ok(await button(row(name), "撤回待发消息").isDisabled());
+  }
+  await collapse(root.getByRole("button", { name: /发送队列/ }), row("queued"));
+  await row("paused").waitFor();
+  await button(row("queued"), "编辑待发消息").click();
+  await root.getByRole("textbox").fill("补充一个反例。");
+  await button(root, "保存修改").click();
+  await text(root, "补充一个反例。").waitFor();
+  await button(root, "调整本轮").click();
+  assert.equal(await row("queued").count(), 0);
+  await button(root, "继续发送").click();
+  await row("queued").waitFor();
+  await button(row("queued"), "撤回待发消息").click();
+  assert.equal(await row("queued").count(), 0);
+}
+
+async function questionnaire(root, state) {
+  if (state === "multiple") {
+    await button(root, "跳过").click();
+    await button(root, "另起话题").click();
+    return text(root, "已另起话题").waitFor();
+  }
+  if (state === "text") {
+    await button(root, "跳过").click();
+    await button(root, "确认").click();
+    return text(root, "已确认讲评要求").waitFor();
+  }
+  const next = button(root, "下一题");
+  assert.ok(await next.isDisabled());
+  const radio = root.getByRole("radio").first();
+  await radio.click();
+  await radio.press("ArrowDown");
+  assert.ok(await root.getByRole("radio").nth(1).isChecked());
+  await root.getByRole("textbox").fill("联系生活");
+  assert.equal(await root.getByRole("radio", { checked: true }).count(), 0);
+  await next.click();
+  await root.getByRole("checkbox").first().press("Space");
+  await root.getByRole("checkbox").last().click();
+  await button(root, "上一题").click();
+  assert.equal(await root.getByRole("textbox").inputValue(), "联系生活");
+  await next.click();
+  assert.equal(await root.getByRole("checkbox", { checked: true }).count(), 2);
+  await next.click();
+  await root.getByRole("textbox").fill("十分钟");
+  await root.getByRole("textbox").press("Enter");
+  await button(root, "确认").click();
+  for (const value of ["联系生活", "纸带示意图、课后练习", "十分钟"]) await text(root, value).waitFor();
+}
+
+async function artifact(page, root, width) {
+  const doc = root.locator('[data-slot="ai-artifact"]');
+  if (width === 1440) assert.ok((await doc.boundingBox()).x > (await root.boundingBox()).x);
+  await button(root, "保存").click();
+  await text(root, "已保存").waitFor();
+  const downloaded = page.waitForEvent("download");
+  await button(root, "导出").click();
+  const download = await downloaded;
+  assert.match(await readFile(await download.path(), "utf8"), /纸带验证/);
+  // Exercise denied clipboard access without writing to the system clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await button(root, "复制").click();
+  const field = root.getByRole("textbox", { name: "手动复制正文" });
+  await field.waitFor();
+  assert.ok(await field.evaluate(el => el.selectionStart === 0 && el.selectionEnd === el.value.length));
+  await button(root, "关闭").click();
+  await doc.waitFor({ state: "detached" });
+  await button(root, "打开讲评稿").click();
+  await text(root, "已保存").waitFor();
+}
+
+async function branch(root, state) {
+  if (state === "single") return assert.equal(await root.getByRole("button").count(), 0);
+  await text(root, "2 / 3").waitFor();
+  await button(root, "下一版本").press("Enter");
+  await text(root, "追问版").waitFor();
+  await button(root, "下一版本").click();
+  await text(root, "初稿").waitFor();
+  await button(root, "上一版本").click();
+  await text(root, "3 / 3").waitFor();
+}
+
+async function models(page, root, state, theme, width) {
+  if (state === "disabled") return assert.equal(await root.locator("button:disabled").count(), 3);
+  for (const [label, option] of [["模型", "课堂讲解"], ["思考", "深入"], ["规则", "严格"]]) {
+    const trigger = root.getByRole("button", { name: new RegExp("^" + label) });
+    await trigger.press("Enter");
+    const menu = page.getByRole("menu");
+    await menu.waitFor();
+    assert.equal(await menu.evaluate(node => node.closest("[data-ole-context]").dataset.oleContext), theme);
+    const box = await menu.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width);
+    if (label === "模型") {
+      assert.ok(await menu.getByRole("menuitemradio", { name: "教研复核" }).isDisabled());
+      if (out) await menu.screenshot({ path: join(out, `86-menu-${width}-${theme}.png`), animations: "disabled" });
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "hidden" });
+      assert.ok(await trigger.evaluate(el => el === document.activeElement));
+      await trigger.press("Enter");
+    }
+    await menu.getByRole("menuitemradio", { name: option }).click();
+    await menu.waitFor({ state: "hidden" });
+    assert.ok((await trigger.innerText()).includes(option));
+  }
+}
+
+async function directQueue(root) {
+  const editor = root.locator('[data-slot="composer-input"]');
+  const arrow = button(root, "发送入队");
+  const stop = button(root, "停止生成");
+  await button(root, "其余 1 条待发消息").click();
+  await root.locator('[data-queue-status="locked"]').waitFor();
+  await arrow.click();
+  await arrow.waitFor({ state: "hidden" });
+  assert.equal((await editor.innerText()).trim(), "");
+  await stop.waitFor();
+  assert.equal(await root.locator('[data-queue-status="queued"]').count(), 1);
+  await editor.fill("继续讲解");
+  await arrow.waitFor();
+  await editor.press("Enter");
+  await arrow.waitFor({ state: "hidden" });
+  assert.equal(await root.locator('[data-queue-status="queued"]').count(), 2);
+  await editor.fill("保留这一稿");
+  await stop.click();
+  assert.equal((await editor.innerText()).trim(), "保留这一稿");
+  assert.equal(await root.locator('[data-queue-status="queued"]').count(), 2);
+}

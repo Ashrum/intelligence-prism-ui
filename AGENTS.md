@@ -29,3 +29,9 @@ PO 于 2026-12-10 签收的[上一冻结版](https://gitlab.wj985.cc/ole/ole-ui-
 - Gallery 复用公开控件与槽位。可见有限选项用公共 `Select`；隐藏表单桥接可用原生，其他原生例外须在 `scripts/check-gallery-select.mjs` 登记缺口、宿主、复现及键盘／回焦／语义／主题实测。
 - 明暗按 `packages/ui/styles/tokens.css`；`data-ole-context` 与 `PortalScope` 跟随宿主，`paperForcedLight` 仅局部卷面。浮层在主题内、裁切和变换容器外，保持键盘、回焦和减弱动效；Token 变更与发包另行授权。
 - 工具链以 `.nvmrc`、`packageManager` 为准；依 [README](README.md#workspace) 严格安装。开发及预览使用回环地址和严格端口；端口不能证明制品版本。
+
+## 通用交互组件永久规则
+
+1. **组件归属**。严禁在 `ole-workbench` 手拼通用交互容器或自造横条。组件先进入 `ole-ui-system` 并上架 5188 Gallery，经验收后工作台按锁版从公共入口消费。业务数据、授权和副作用由宿主持有。
+2. **源码取证**。新增或重构通用 UI 组件前，必须真实拉取适用的 [shadcn AI Elements Base](https://ui.shadcn.com/docs/ai-elements/base/queue.md)（`ui.shadcn.com/docs/ai-elements/base/*.md`）、[shadcn Base](https://ui.shadcn.com/docs/components/base/questionnaire.md)（`ui.shadcn.com/docs/components/base/*`）与 [COSS UI](https://coss.com/ui) 上游文档或源码。先输出取证表，登记 URL、版本或指纹、结构层级、Props / Slot 及留白比例。缺页须如实登记，补取官方原件与许可后再施工。
+3. **合规适配**。保留上游结构与留白比例，视觉与底座适配仅限 ① 使用 `@base-ui/react`，② 使用智能曜彩语义 Token，禁用 `#4EB1D9` 和硬编码色值，③ 仅用 CSS 过渡并尊重减弱动效，零 `framer-motion`。

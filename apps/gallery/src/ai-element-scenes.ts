@@ -1,0 +1,12 @@
+import { lazy, type ComponentType } from "react";
+import type { AiElementId } from "./ai-elements-catalog";
+
+export const aiElementScenes = {
+  "ai-queue": lazy(() => import("./ai-queue-specimen")),
+  "ai-questionnaire": lazy(() => import("./ai-questionnaire-specimen")),
+  "ai-artifact": lazy(() => import("./ai-artifact-specimen")),
+  "ai-branch": lazy(() => import("./ai-branch-specimen")),
+  "ai-plan": lazy(() => import("./ai-plan-specimen")),
+  "ai-task": lazy(() => import("./ai-task-specimen")),
+  "ai-model-selector": lazy(() => import("./ai-model-selector-specimen")),
+} satisfies Record<AiElementId, ComponentType<{ state: string }>>;

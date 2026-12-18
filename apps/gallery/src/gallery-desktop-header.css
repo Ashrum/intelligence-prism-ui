@@ -129,9 +129,13 @@
 
 @media (width < 520px) {
   .gallery-desktop-header { gap: var(--ole-spacing-4); padding-inline: var(--ole-spacing-8); }
-  .gallery-desktop-header-brand { gap: var(--ole-spacing-4); margin-inline-start: 0; }
+  .gallery-desktop-header-brand { flex: none; gap: var(--ole-spacing-4); margin-inline-start: 0; }
   .gallery-desktop-header-divider, .gallery-desktop-header-subtitle { display: none; }
+  /* A prerelease suffix may wrap at the hyphen. Keep all header controls on screen. */
+  .gallery-desktop-header-actions { flex: none; }
+  .gallery-desktop-header-version { flex-shrink: 1; padding-inline: var(--ole-spacing-4); white-space: normal; }
   .gallery-desktop-header-icon { min-inline-size: 40px; min-block-size: 40px; }
+  .gallery-desktop-header-brand > .gallery-brand-lockup { block-size: 22px; }
 }
 
 @media (width < 375px) {

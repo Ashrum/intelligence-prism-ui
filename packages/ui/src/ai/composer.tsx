@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowUp, CircleAlert, ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Pencil, Square, SquareTerminal, Trash2, X } from "lucide-react";
+import { ArrowUp, CircleAlert, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Square, SquareTerminal, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Kbd } from "../coss/kbd.js";
 import { Popover, PopoverClose, PopoverDescription, PopoverTrigger } from "../coss/popover.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
@@ -14,7 +13,8 @@ import {
   attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
   AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
-import { captureFilePaste, queueActions } from "./composer-interactions.js";
+import { captureFilePaste } from "./composer-interactions.js";
+import { QueueBand, type ComposerQueuedMessage } from "./primitives/queue.js";
 import { AiStateChip } from "./presentation.js";
 import { AgentComposerInfoPopup } from "./composer-info-popup.js";
 import {
@@ -43,20 +43,7 @@ export interface ComposerCommand {
 
 export type ComposerChangeReason = ComposerChangeDetails["reason"];
 
-export interface ComposerQueuedMessage {
-  id: string;
-  text: string;
-  status?: "queued" | "sending" | "paused" | "locked";
-  statusReason?: string;
-  scopeLabel?: string;
-  scopeUnavailable?: boolean;
-  disabled?: boolean;
-  onResume?: (id: string) => void;
-  onSteer?: (id: string) => void;
-  steerDisabled?: boolean;
-  onEdit?: (id: string) => void;
-  onWithdraw?: (id: string) => void;
-}
+export type { ComposerQueuedMessage } from "./primitives/queue.js";
 
 const recoveryButtonStyle = "text-ui-hint font-medium pointer-coarse:min-h-11";
 const defaultLabels = {
@@ -133,9 +120,10 @@ export interface ComposerProps {
   submitOnEnter?: ComposerSubmitKey;
   renderSubmit?: ComponentProps<typeof ComposerSubmit>["render"];
   submitContent?: ReactNode;
-  /** queueAsSend adds a plain-text submit arrow next to Stop. Click and Enter share the guarded onSubmit. */
+  /** Set queueAsSend and a non-blank queueLabel for plain-text queueing. Stop never submits.
+   * The arrow and Enter share onSubmit and its guards, including the stopping state. */
   activeGeneration?: { onStop: () => void; stopping?: boolean; queueLabel?: string; queueAsSend?: boolean };
-  /** Read-only queue for the active draft's conversation. The host owns delivery and removal. */
+  /** Controlled queue for the active draft's conversation. The host owns delivery and removal. */
   queuedMessages?: readonly ComposerQueuedMessage[];
   /** Non-submit actions for the next draft. Rendered outside the current submission form. */
   draftActions?: ReactNode;
@@ -242,7 +230,7 @@ export function ComposerSurface({
   const hasReferences = draft.parts.some((part) => part.type === "reference");
   const awaitingReceipt = isSubmissionPending?.(draft);
   const directQueue = activeGeneration?.queueAsSend;
-  const queueBlocked = directQueue && (!activeGeneration.queueLabel || !hasText || draft.attachments.length > 0 ||
+  const queueBlocked = directQueue && (activeGeneration.stopping || !activeGeneration.queueLabel?.trim() || !hasText || draft.attachments.length > 0 ||
     draft.parts.some(part => part.type !== "text"));
   const blocked = submitDisabled || queueBlocked || awaitingReceipt || submitting.has(revisionKey);
   const mentions = useComposerMentions(addressKey, portalReady && !disabled && !readOnly ? mentionSources : undefined);
@@ -827,95 +815,6 @@ function ComposerContext({ items, label, overflowLabel }: {
     </div>
     <div className="@min-[400px]/composer-context:hidden">{disclosure(items, label)}</div>
   </div>;
-}
-
-function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, focusEditor }: {
-  messages: readonly ComposerQueuedMessage[];
-  onSend?: (message: ComposerQueuedMessage) => void;
-  onEdit?: (message: ComposerQueuedMessage) => void;
-  onRemove?: (message: ComposerQueuedMessage) => void;
-  disabled: boolean;
-  stopping: boolean;
-  focusEditor: () => void;
-}) {
-  const [first, ...rest] = messages;
-  if (!first) return null;
-
-  function row(message: ComposerQueuedMessage, preview = false) {
-    const { id, status, scopeUnavailable, scopeLabel } = message;
-    const actions = queueActions(message, disabled, stopping);
-    const reason = scopeUnavailable ? "原范围暂不可用" : message.statusReason;
-    const text = scopeUnavailable ? "原范围暂不可用" : message.text;
-    const removeLabel = message.onWithdraw ? "撤回待发消息" : "删除待发消息";
-    return <li key={id} data-queue-status={status} className="flex min-h-7 min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
-      {status && <Badge size="sm" variant={status === "paused" || scopeUnavailable ? "warning" : "secondary"} title={reason}>
-        {{ queued: "待发送", sending: "发送中", paused: "已暂停", locked: "已锁定" }[status]}
-        {reason && <span className="sr-only">{reason}</span>}
-      </Badge>}
-      {scopeLabel && !scopeUnavailable && <Badge size="sm" variant="outline" className="max-w-1/4" title={scopeLabel}>
-        <span className="truncate">{scopeLabel}</span>
-      </Badge>}
-      <span className="min-w-0 flex-1 truncate text-sm" title={text}>{text}</span>
-      <div className="flex shrink-0 items-center gap-0.5">
-        {status === "paused" && message.onResume && !scopeUnavailable && <Button type="button" size="xs"
-          variant="outline" title={reason} disabled={!actions.resume} onClick={() => message.onResume?.(id)}>继续发送</Button>}
-        {status === "queued" && message.onSteer && !scopeUnavailable && <Button type="button" size="xs"
-          variant="outline" disabled={!actions.send || message.steerDisabled}
-          onClick={() => message.onSteer?.(id)}>调整本轮</Button>}
-        {onSend && !scopeUnavailable && (!status || status === "queued") && <Tooltip>
-          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="立即发送"
-            className="text-muted-foreground hover:text-foreground" disabled={!actions.send}
-            onClick={() => { focusEditor(); onSend(message); }} />}>
-            <ArrowUp aria-hidden="true" className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipPopup side="top">立即发送</TooltipPopup>
-        </Tooltip>}
-        {!scopeUnavailable && (message.onEdit || onEdit) && <Tooltip>
-          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="编辑待发消息"
-            className="text-muted-foreground hover:text-foreground" disabled={!actions.edit}
-            onClick={() => {
-              if (message.onEdit) message.onEdit(id);
-              else { onEdit?.(message); focusEditor(); }
-            }} />}>
-            <Pencil aria-hidden="true" className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipPopup side="top">编辑</TooltipPopup>
-        </Tooltip>}
-        {(message.onWithdraw || onRemove) && <Tooltip>
-          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label={removeLabel}
-            className="text-muted-foreground hover:text-destructive-foreground" disabled={!actions.withdraw}
-            onClick={() => {
-              focusEditor();
-              if (message.onWithdraw) message.onWithdraw(id);
-              else onRemove?.(message);
-            }} />}>
-            <Trash2 aria-hidden="true" className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipPopup side="top">{removeLabel}</TooltipPopup>
-        </Tooltip>}
-        {preview && rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
-          render={<Button type="button" size="icon-xs" variant="ghost" />}>
-          <ChevronDown aria-hidden="true" className="in-data-panel-open:rotate-180" />
-        </CollapsibleTrigger>}
-      </div>
-    </li>;
-  }
-
-  return <Collapsible data-slot="composer-queue-band" aria-label="待发队列" className="min-w-0">
-    <div className="flex min-w-0 items-start gap-(--ole-spacing-8)">
-      {!first.status && <span className="flex min-h-7 shrink-0 items-center text-xs font-medium text-muted-foreground tabular-nums" role="status">
-        排队中 ({messages.length})
-      </span>}
-      <ul role="list" aria-label="待发消息" className="min-w-0 flex-1">
-        {row(first, true)}
-      </ul>
-    </div>
-    {rest.length > 0 && <CollapsiblePanel className="motion-reduce:transition-none">
-      <ul role="list" aria-label="其余待发消息" className="max-h-40 overflow-y-auto overscroll-contain">
-        {rest.map((message) => row(message))}
-      </ul>
-    </CollapsiblePanel>}
-  </Collapsible>;
 }
 
 function focusAfterAttachmentAction(trigger: HTMLButtonElement | null) {

@@ -72,3 +72,15 @@ export {
 } from "./primitives/approval-gate.js";
 
 export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps, type CitationSource, type SourceSelection } from "./primitives/sources-bar.js";
+
+export { Queue, type QueueItem, type QueueProps } from "./primitives/queue.js";
+export {
+  Questionnaire, type QuestionnaireAnswer, type QuestionnaireAnswers, type QuestionnaireItem,
+  type QuestionnaireProps, type QuestionnaireValue,
+} from "./primitives/questionnaire.js";
+export { Artifact, type ArtifactProps } from "./primitives/artifact.js";
+export { Branch, type BranchProps, type BranchVersion } from "./primitives/branch.js";
+export { Plan, Task, type PlanProps, type PlanStep, type TaskProps } from "./primitives/plan.js";
+export {
+  ModelSelector, type ModelSelectorGroup, type ModelSelectorOption, type ModelSelectorProps, type ModelSelectorSetting,
+} from "./primitives/model-selector.js";

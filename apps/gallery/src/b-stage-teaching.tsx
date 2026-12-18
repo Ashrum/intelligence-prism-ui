@@ -29,6 +29,11 @@ import { teachingModels as models, teachingUsage } from "./b-stage-teaching-usag
 import { GallerySelect } from "./gallery-select";
 import "./b-stage-teaching.css";
 
+// Gallery-only IDs. HTTP LAN previews have getRandomValues but no randomUUID.
+function teachingDemoId() {
+  return crypto.randomUUID?.() ?? `gallery-${crypto.getRandomValues(new Uint32Array(4)).join("-")}`;
+}
+
 const sendKeys = { always: "Enter", "mod-enter": "⌘/Ctrl + Enter" };
 const receiptModes = { auto: "自动回执", manual: "手动核对" };
 const voiceModes = { dictate: "语音实时转文字", record: "录制语音材料" };
@@ -123,7 +128,7 @@ function DockSpecimen() {
     <Input {...(guarded ? {
       domainContext: { id: "rubric", version: "1", permission: "allowed" as const, source: { kind: "composer" as const, address: draft.address } },
       domainSlots: { guardSubmission: () => ({ state: "denied" as const, notice: "提交受阻，请核对评分依据" }) },
-    } : {})} appearance="dock" draft={draft} portalReady
+    } : {})} appearance="dock" draft={draft} portalReady createSubmissionId={teachingDemoId}
       labels={{ unavailableReferenceHint: "评分依据版本无法读取，移除后可发送" }}
       submitContent={<ArrowUp aria-hidden="true" />}
       renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
@@ -160,7 +165,7 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
     setDraft(prev => ({ ...prev, parts, revision: prev.revision + 1 }));
   }
   const text = draft.parts.map(part => part.type === "text" ? part.text : "").join("").trim();
-  return <section data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] gap-3 px-2 py-3">
+  return <section data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] gap-3 px-2 py-3 text-foreground">
     {clarify && <>
       <Message variant="conversation" author="OLE Agent">
         <p>要查询哪个班级？</p>
@@ -186,9 +191,12 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
         onWithdraw: id => setMessages(items => items.filter(item => item.id !== id)),
       }))}
       activeGeneration={running ? { onStop: () => setRunning(false), queueLabel: "发送入队", queueAsSend: true } : undefined}
-      onSubmit={() => {
+      createSubmissionId={teachingDemoId}
+      submitContent={<ArrowUp aria-hidden="true" />}
+      renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
+      onSubmit={({ identity }) => {
         if (running) {
-          const id = crypto.randomUUID();
+          const id = identity.submissionId;
           setMessages(items => [...items, { id, status: "queued", text }]);
         } else setNotice(clarify && reply ? "已补充原问题" : "已接收新消息");
         update([]);
@@ -411,7 +419,7 @@ function TeachingConversation({ state }: { state: string }) {
     const key = JSON.stringify([session, activeDraft, id]);
     const previous = uploads.current.get(key);
     if (previous) clearTimeout(previous);
-    const attemptId = crypto.randomUUID();
+    const attemptId = teachingDemoId();
     if (file) files.current.set(attemptId, { file, session, draftId: activeDraft, attachmentId: id });
     const nextFile = replacing && file ? descriptor(file) : undefined;
     if (nextFile) updateDraft((owner) => ({
@@ -433,7 +441,7 @@ function TeachingConversation({ state }: { state: string }) {
 
   function addFiles(selected: readonly File[]) {
     const queued = selected.map((file) => ({
-      file, attachment: { ...descriptor(file), id: crypto.randomUUID(), status: "uploading" as const },
+      file, attachment: { ...descriptor(file), id: teachingDemoId(), status: "uploading" as const },
     }));
     updateDraft((owner) => ({ ...owner, revision: owner.revision + 1,
       attachments: [...owner.attachments, ...queued.map(({ attachment }) => attachment)] }));
@@ -649,7 +657,11 @@ function TeachingConversation({ state }: { state: string }) {
           labels={{ send: enqueue ? "加入待发" : "发送", placeholder: "输入消息，使用 @ 引用或 / 选择命令" }}
           submitContent={<ArrowUp aria-hidden="true" />}
           renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
-          activeGeneration={generating || stopping ? { onStop: stop, stopping, queueLabel: "加入待发" } : undefined}
+          createSubmissionId={teachingDemoId}
+          activeGeneration={generating || stopping ? {
+            onStop: stop, stopping, queueLabel: "加入待发",
+            queueAsSend: !draft.attachments.length && draft.parts.every(part => part.type === "text"),
+          } : undefined}
           queuedMessages={queuedMessages}
           onSendQueuedMessage={waiting ? undefined : ({ id }) => {
             const now = Date.now();
