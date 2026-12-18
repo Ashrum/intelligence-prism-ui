@@ -21,6 +21,8 @@ export interface ComposerAttachment {
   name: string;
   status: "checking" | "uploading" | "ready" | "failed";
   error?: { message: string; retryable?: boolean };
+  /** Measured transfer percentage. Completion still requires a receipt. */
+  progress?: number;
   meta?: string;
   /** Optional media kind hint when a raw File object is not retained locally. */
   kind?: "image" | "audio" | "file";

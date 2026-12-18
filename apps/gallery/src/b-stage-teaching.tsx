@@ -151,6 +151,7 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
     schemaVersion: 1, revision: 0, address: { scopeKey: "gallery", sessionId: "demo", branchId: "main", draftId: "next" },
     parts: clarify ? [] : [{ type: "text", text: "再列出需要复习的知识点。" }], attachments: [],
   });
+  const [running, setRunning] = useState(!clarify);
   const [messages, setMessages] = useState<ComposerQueuedMessage[]>([
     { id: "1", status: "paused", statusReason: "上一轮已停止", text: "补充两道同类练习。", scopeLabel: "七年级二班 · 数学" },
     { id: "2", status: "locked", text: "整理本节课的板书。" },
@@ -176,18 +177,22 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
     <Composer appearance="conversation" draft={draft} portalReady resolveReference={() => null} onPartsChange={update}
       queuedMessages={clarify ? undefined : messages.map(message => ({
         ...message,
+        onSteer: running ? id => {
+          setNotice("已调整本轮");
+          setMessages(items => items.filter(item => item.id !== id));
+        } : undefined,
         onResume: id => setMessages(items => items.map(item => item.id === id
           ? { ...item, status: "queued", statusReason: undefined } : item)),
         onWithdraw: id => setMessages(items => items.filter(item => item.id !== id)),
       }))}
-      draftActions={!clarify && text && <>
-        <Button type="button" variant="ghost" size="xs" onClick={() => update([])}>撤回下一稿</Button>
-        <Button type="button" variant="outline" size="xs" onClick={() => {
-          setMessages(items => [...items, { id: crypto.randomUUID(), status: "queued", text }]);
-          update([]);
-        }}>加入待发队列</Button>
-      </>}
-      onSubmit={() => { setNotice(clarify && reply ? "已补充原问题" : "已接收新消息"); update([]); }} />
+      activeGeneration={running ? { onStop: () => setRunning(false), queueLabel: "发送入队", queueAsSend: true } : undefined}
+      onSubmit={() => {
+        if (running) {
+          const id = crypto.randomUUID();
+          setMessages(items => [...items, { id, status: "queued", text }]);
+        } else setNotice(clarify && reply ? "已补充原问题" : "已接收新消息");
+        update([]);
+      }} />
     {notice && <p role="status" className="text-ui-hint">{notice}</p>}
   </section>;
 }

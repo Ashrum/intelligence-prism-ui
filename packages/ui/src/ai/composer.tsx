@@ -52,6 +52,8 @@ export interface ComposerQueuedMessage {
   scopeUnavailable?: boolean;
   disabled?: boolean;
   onResume?: (id: string) => void;
+  onSteer?: (id: string) => void;
+  steerDisabled?: boolean;
   onEdit?: (id: string) => void;
   onWithdraw?: (id: string) => void;
 }
@@ -131,8 +133,8 @@ export interface ComposerProps {
   submitOnEnter?: ComposerSubmitKey;
   renderSubmit?: ComponentProps<typeof ComposerSubmit>["render"];
   submitContent?: ReactNode;
-  /** Reuse the primary action to stop a running generation while the editor can draft or queue the next message. */
-  activeGeneration?: { onStop: () => void; stopping?: boolean; queueLabel?: string };
+  /** queueAsSend adds a plain-text submit arrow next to Stop. Click and Enter share the guarded onSubmit. */
+  activeGeneration?: { onStop: () => void; stopping?: boolean; queueLabel?: string; queueAsSend?: boolean };
   /** Read-only queue for the active draft's conversation. The host owns delivery and removal. */
   queuedMessages?: readonly ComposerQueuedMessage[];
   /** Non-submit actions for the next draft. Rendered outside the current submission form. */
@@ -239,7 +241,10 @@ export function ComposerSurface({
   const hasText = draft.parts.some((part) => part.type === "text" && Boolean(part.text.trim()));
   const hasReferences = draft.parts.some((part) => part.type === "reference");
   const awaitingReceipt = isSubmissionPending?.(draft);
-  const blocked = submitDisabled || awaitingReceipt || submitting.has(revisionKey);
+  const directQueue = activeGeneration?.queueAsSend;
+  const queueBlocked = directQueue && (!activeGeneration.queueLabel || !hasText || draft.attachments.length > 0 ||
+    draft.parts.some(part => part.type !== "text"));
+  const blocked = submitDisabled || queueBlocked || awaitingReceipt || submitting.has(revisionKey);
   const mentions = useComposerMentions(addressKey, portalReady && !disabled && !readOnly ? mentionSources : undefined);
   const mentionStatus = mentions.query && mentionSources ? mentions.result?.status ?? "loading" : undefined;
   function referenceItems(keys: readonly ComposerReference[]) {
@@ -314,7 +319,7 @@ export function ComposerSurface({
   }
 
   async function submit(options?: ComposerSubmissionOptions) {
-    if (disabled || readOnly || submitDisabled || pending.current.has(revisionKey) || isSubmissionPending?.(draft)) return;
+    if (disabled || readOnly || submitDisabled || queueBlocked || pending.current.has(revisionKey) || isSubmissionPending?.(draft)) return;
     if (options ? !allowTextOnlySubmit || !failedAttachments || !hasText : hasUnreadyAttachments) return;
     if (!options && !hasAvailableComposerReferences(draft.parts, resolveReference)) return;
     pending.current.add(revisionKey);
@@ -391,8 +396,13 @@ export function ComposerSurface({
       {missingReference && canChange && <RemoveInvalidReference resolve={resolveReference} />}
     </div>}
     {send}
+    {directQueue && !blocked && canChange && <ComposerSubmit data-slot="composer-queue"
+      aria-label={activeGeneration.queueLabel} title={activeGeneration.queueLabel}
+      render={<Button type="button" variant="default" size="icon-sm" className="shrink-0" />}>
+      <ArrowUp aria-hidden="true" />
+    </ComposerSubmit>}
   </div>;
-  const queueAction = activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
+  const queueAction = !directQueue && activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
     (hasText || hasReferences || draft.attachments.length > 0) && <ComposerSubmit data-slot="composer-queue"
       aria-label={activeGeneration.queueLabel} title={activeGeneration.queueLabel}
       render={<Button type="button" variant="ghost" size="icon-sm" />}><ListPlus aria-hidden="true" /></ComposerSubmit>;
@@ -462,7 +472,7 @@ export function ComposerSurface({
               data-attachment-status={status} className={cn(imageTileClassName, "size-14", onRemoveAttachment && "pointer-coarse:w-24")}>
               <div className="relative min-w-0 flex-1">
                 <ImageAttachmentTile name={name} file={file} previewUrl={attachment.previewUrl}
-                  label={copy.previewAttachment(name)} disabled={disabled} status={status} />
+                  label={copy.previewAttachment(name)} disabled={disabled} status={status} progress={attachment.progress} />
                 {failed && <div className="absolute inset-x-0 bottom-0 z-10 flex h-6 items-center justify-center bg-error-surface/95 px-1">
                   {failureDetails()}
                 </div>}
@@ -849,6 +859,9 @@ function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, foc
       <div className="flex shrink-0 items-center gap-0.5">
         {status === "paused" && message.onResume && !scopeUnavailable && <Button type="button" size="xs"
           variant="outline" title={reason} disabled={!actions.resume} onClick={() => message.onResume?.(id)}>继续发送</Button>}
+        {status === "queued" && message.onSteer && !scopeUnavailable && <Button type="button" size="xs"
+          variant="outline" disabled={!actions.send || message.steerDisabled}
+          onClick={() => message.onSteer?.(id)}>调整本轮</Button>}
         {onSend && !scopeUnavailable && (!status || status === "queued") && <Tooltip>
           <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="立即发送"
             className="text-muted-foreground hover:text-foreground" disabled={!actions.send}

@@ -45,3 +45,27 @@ test("only readable paused items resume, locks disable mutations, and legacy que
   assert.match(legacy, /其余 1 条待发消息/);
   assert.match(legacy, /composer-draft-actions/);
 });
+
+test("direct queue offers a second submit only for plain text and steer only on available queued items", () => {
+  const toolbar = (value: ComposerDraft) => renderToStaticMarkup(createElement(Composer, {
+    draft: value, appearance: "conversation", resolveReference: () => null,
+    activeGeneration: { onStop() {}, queueLabel: "发送入队", queueAsSend: true },
+    onPartsChange() {}, onSubmit() {},
+  }));
+  const text: ComposerDraft = { ...draft, parts: [{ type: "text", text: "下一题" }] };
+  const html = toolbar(text);
+  assert.match(html, /aria-label="停止生成"/);
+  assert.match(html, /aria-label="发送入队"/);
+  for (const value of [draft, { ...text, attachments: [{ id: "a", name: "a.png", status: "ready" as const }] }]) {
+    assert.doesNotMatch(toolbar(value), /发送入队/);
+  }
+  const item: ComposerQueuedMessage = { id: "a", text: "继续", status: "queued", onSteer() {} };
+  assert.match(render(item), /调整本轮/);
+  for (const status of ["sending", "locked", "paused"] as const) assert.doesNotMatch(render({ ...item, status }), /调整本轮/);
+  assert.doesNotMatch(render({ ...item, scopeUnavailable: true }), /调整本轮/);
+  for (const [status, hint] of [["uploading", "34%"], ["failed", "重试"], ["ready", "已就绪"]] as const) {
+    assert.ok(toolbar({ ...text, attachments: [{ id: "a", name: "a.png", kind: "image",
+      status, progress: 34, error: status === "failed" ? { message: "请重试", retryable: true } : undefined }] }).includes(
+        status === "failed" ? "失败" : hint));
+  }
+});

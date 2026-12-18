@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, Eye, X, Image as ImageIcon, Pause, Play, Volume2 } from "lucide-react";
+import { Check, Download, Eye, X, Image as ImageIcon, Pause, Play, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
@@ -122,7 +122,7 @@ export function AttachmentTileContents({ name, file, detail, describedBy }: {
 }
 
 /** Dedicated full-bleed image thumbnail card with lightbox preview & status overlay. */
-export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, describedBy, status }: {
+export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, describedBy, status, progress }: {
   name: string;
   file?: File;
   previewUrl?: string;
@@ -130,6 +130,7 @@ export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, d
   disabled?: boolean;
   describedBy?: string;
   status?: "checking" | "uploading" | "ready" | "failed";
+  progress?: number;
 }) {
   const fileUrl = useObjectUrl(file);
   const src = fileUrl ?? previewUrl;
@@ -146,10 +147,18 @@ export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, d
       </span>;
 
   const busy = status === "checking" || status === "uploading";
+  const percent = status === "uploading" && progress !== undefined && Number.isFinite(progress)
+    ? Math.round(Math.min(100, Math.max(0, progress))) : undefined;
+  const phase = status === "checking" || percent === 100 ? "确认中"
+    : percent === undefined ? "上传中" : percent + "%";
   const content = <span className="relative block size-full">
     {visual}
-    {busy && <span className="absolute inset-0 grid place-items-center bg-background/65" aria-hidden="true">
-      <Spinner className="size-4" />
+    {busy && <span role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-background/80 text-ui-hint tabular-nums">
+      <Spinner className="size-4" aria-hidden="true" />
+      {phase}
+    </span>}
+    {status === "ready" && <span className="absolute bottom-0.5 start-0.5 rounded-full bg-background text-foreground">
+      <Check className="size-3.5" aria-hidden="true" /><span className="sr-only">已就绪</span>
     </span>}
   </span>;
 
