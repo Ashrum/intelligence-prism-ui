@@ -14,6 +14,7 @@ import {
   attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
   AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
+import { captureFilePaste, queueActions } from "./composer-interactions.js";
 import { AiStateChip } from "./presentation.js";
 import { AgentComposerInfoPopup } from "./composer-info-popup.js";
 import {
@@ -45,6 +46,14 @@ export type ComposerChangeReason = ComposerChangeDetails["reason"];
 export interface ComposerQueuedMessage {
   id: string;
   text: string;
+  status?: "queued" | "sending" | "paused" | "locked";
+  statusReason?: string;
+  scopeLabel?: string;
+  scopeUnavailable?: boolean;
+  disabled?: boolean;
+  onResume?: (id: string) => void;
+  onEdit?: (id: string) => void;
+  onWithdraw?: (id: string) => void;
 }
 
 const recoveryButtonStyle = "text-ui-hint font-medium pointer-coarse:min-h-11";
@@ -126,6 +135,8 @@ export interface ComposerProps {
   activeGeneration?: { onStop: () => void; stopping?: boolean; queueLabel?: string };
   /** Read-only queue for the active draft's conversation. The host owns delivery and removal. */
   queuedMessages?: readonly ComposerQueuedMessage[];
+  /** Non-submit actions for the next draft. Rendered outside the current submission form. */
+  draftActions?: ReactNode;
   onSendQueuedMessage?: (message: ComposerQueuedMessage) => void;
   onEditQueuedMessage?: (message: ComposerQueuedMessage) => void;
   onRemoveQueuedMessage?: (message: ComposerQueuedMessage) => void;
@@ -172,7 +183,7 @@ export function ComposerSurface({
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
   renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, appearance, contextItems, maxInputHeight, onEscape, renderSubmit, submitContent, activeGeneration,
-  queuedMessages, onSendQueuedMessage, onEditQueuedMessage, onRemoveQueuedMessage,
+  queuedMessages, draftActions, onSendQueuedMessage, onEditQueuedMessage, onRemoveQueuedMessage,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
   const showInternalFeedback = submissionFeedback === "internal";
@@ -412,7 +423,7 @@ export function ComposerSurface({
   const attachments = draft.attachments.length > 0 && (renderAttachments ? renderAttachments(draft.attachments) : (
     <ul data-slot="composer-attachments" aria-label={copy.attachments} className={cn(
       "min-h-0 min-w-0",
-      tileAttachments ? "flex max-w-full flex-nowrap items-start gap-(--ole-spacing-8) overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-1 px-1 py-1"
+      tileAttachments ? "flex min-h-16 max-w-full flex-nowrap items-start gap-(--ole-spacing-8) overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-1 px-1 py-1"
         : "grid max-h-[min(12rem,22dvh)] grid-cols-1 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain",
     )} role="list">
       {draft.attachments.map((attachment) => {
@@ -537,11 +548,18 @@ export function ComposerSurface({
   ));
 
   const surface = <>
-    {queuedMessages && queuedMessages.length > 0 && <QueueBand
-      key={`queue:${addressKey}`} messages={queuedMessages}
-      onSend={onSendQueuedMessage} onEdit={onEditQueuedMessage} onRemove={onRemoveQueuedMessage}
-      disabled={Boolean(disabled || readOnly)} stopping={Boolean(activeGeneration?.stopping)}
-      focusEditor={() => form.current?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus()} />}
+    {(!!queuedMessages?.length || !!draftActions) && <div data-slot="composer-tray"
+      className="mx-(--ole-spacing-4) grid min-w-0 gap-(--ole-spacing-4) rounded-(--ole-radius-lg) bg-muted px-(--ole-spacing-8) py-(--ole-spacing-4)">
+      {!!queuedMessages?.length && <QueueBand
+        key={`queue:${addressKey}`} messages={queuedMessages}
+        onSend={onSendQueuedMessage} onEdit={onEditQueuedMessage} onRemove={onRemoveQueuedMessage}
+        disabled={Boolean(disabled || readOnly)} stopping={Boolean(activeGeneration?.stopping)}
+        focusEditor={() => form.current?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus()} />}
+      {draftActions && <div role="group" aria-label="草稿操作" data-slot="composer-draft-actions"
+        className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-4) text-ui-hint text-muted-foreground">
+        {draftActions}
+      </div>}
+    </div>}
     <CossComposer
       ref={form}
       key={addressKey}
@@ -608,12 +626,7 @@ export function ComposerSurface({
         event.preventDefault();
         if (canChange) addFiles(files);
       }}
-      onPasteCapture={(event) => {
-        const files = Array.from(event.clipboardData?.files ?? []);
-        if (!onAddFiles || !canChange || !files.length) return;
-        event.preventDefault();
-        addFiles(files);
-      }}
+      onPasteCapture={(event) => captureFilePaste(event, onAddFiles && canChange ? addFiles : undefined)}
     >
       {isDraggingFiles && <div data-slot="composer-drag-hint" aria-live="polite"
         className="pointer-events-none absolute end-3 top-2.5 z-10 rounded-full border border-[color:var(--ole-accent-blue-ui)] bg-card px-2.5 py-0.5 text-xs font-medium text-[color:var(--ole-accent-blue-text)] shadow-(--ole-shadow-tooltip)">
@@ -666,12 +679,6 @@ export function ComposerSurface({
             {hasVersion ? <>{chipToken.label.slice(0, -suffix.length)}<span data-slot="composer-reference-version"
               className="text-muted-foreground">{suffix}</span></> : undefined}
           </ComposerToken>;
-        }}
-        onPaste={(event) => {
-          const files = Array.from(event.clipboardData.files);
-          if (!onAddFiles || !files.length) return;
-          event.preventDefault();
-          if (!disabled && !readOnly) addFiles(files);
         }}
       />
       {!dock && showDraftExpansion && <Button type="button" variant="ghost" size="xs" disabled={disabled}
@@ -825,32 +832,53 @@ function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, foc
   if (!first) return null;
 
   function row(message: ComposerQueuedMessage, preview = false) {
-    return <li key={message.id} className="flex min-h-9 min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
-      <span className="min-w-0 flex-1 truncate text-sm" title={message.text}>{message.text}</span>
+    const { id, status, scopeUnavailable, scopeLabel } = message;
+    const actions = queueActions(message, disabled, stopping);
+    const reason = scopeUnavailable ? "原范围暂不可用" : message.statusReason;
+    const text = scopeUnavailable ? "原范围暂不可用" : message.text;
+    const removeLabel = message.onWithdraw ? "撤回待发消息" : "删除待发消息";
+    return <li key={id} data-queue-status={status} className="flex min-h-7 min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
+      {status && <Badge size="sm" variant={status === "paused" || scopeUnavailable ? "warning" : "secondary"} title={reason}>
+        {{ queued: "待发送", sending: "发送中", paused: "已暂停", locked: "已锁定" }[status]}
+        {reason && <span className="sr-only">{reason}</span>}
+      </Badge>}
+      {scopeLabel && !scopeUnavailable && <Badge size="sm" variant="outline" className="max-w-1/4" title={scopeLabel}>
+        <span className="truncate">{scopeLabel}</span>
+      </Badge>}
+      <span className="min-w-0 flex-1 truncate text-sm" title={text}>{text}</span>
       <div className="flex shrink-0 items-center gap-0.5">
-        {onSend && <Tooltip>
+        {status === "paused" && message.onResume && !scopeUnavailable && <Button type="button" size="xs"
+          variant="outline" title={reason} disabled={!actions.resume} onClick={() => message.onResume?.(id)}>继续发送</Button>}
+        {onSend && !scopeUnavailable && (!status || status === "queued") && <Tooltip>
           <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="立即发送"
-            className="text-muted-foreground hover:text-foreground" disabled={disabled || stopping}
+            className="text-muted-foreground hover:text-foreground" disabled={!actions.send}
             onClick={() => { focusEditor(); onSend(message); }} />}>
             <ArrowUp aria-hidden="true" className="size-3.5" />
           </TooltipTrigger>
           <TooltipPopup side="top">立即发送</TooltipPopup>
         </Tooltip>}
-        {onEdit && <Tooltip>
+        {!scopeUnavailable && (message.onEdit || onEdit) && <Tooltip>
           <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="编辑待发消息"
-            className="text-muted-foreground hover:text-foreground" disabled={disabled}
-            onClick={() => { onEdit(message); focusEditor(); }} />}>
+            className="text-muted-foreground hover:text-foreground" disabled={!actions.edit}
+            onClick={() => {
+              if (message.onEdit) message.onEdit(id);
+              else { onEdit?.(message); focusEditor(); }
+            }} />}>
             <Pencil aria-hidden="true" className="size-3.5" />
           </TooltipTrigger>
           <TooltipPopup side="top">编辑</TooltipPopup>
         </Tooltip>}
-        {onRemove && <Tooltip>
-          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="删除待发消息"
-            className="text-muted-foreground hover:text-destructive-foreground" disabled={disabled}
-            onClick={() => { focusEditor(); onRemove(message); }} />}>
+        {(message.onWithdraw || onRemove) && <Tooltip>
+          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label={removeLabel}
+            className="text-muted-foreground hover:text-destructive-foreground" disabled={!actions.withdraw}
+            onClick={() => {
+              focusEditor();
+              if (message.onWithdraw) message.onWithdraw(id);
+              else onRemove?.(message);
+            }} />}>
             <Trash2 aria-hidden="true" className="size-3.5" />
           </TooltipTrigger>
-          <TooltipPopup side="top">删除</TooltipPopup>
+          <TooltipPopup side="top">{removeLabel}</TooltipPopup>
         </Tooltip>}
         {preview && rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
           render={<Button type="button" size="icon-xs" variant="ghost" />}>
@@ -860,17 +888,17 @@ function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, foc
     </li>;
   }
 
-  return <Collapsible data-slot="composer-queue-band" className="min-w-0 rounded-lg border border-border bg-muted px-(--ole-spacing-8)">
+  return <Collapsible data-slot="composer-queue-band" aria-label="待发队列" className="min-w-0">
     <div className="flex min-w-0 items-start gap-(--ole-spacing-8)">
-      <span className="flex min-h-9 shrink-0 items-center text-xs font-medium text-muted-foreground tabular-nums" role="status">
+      {!first.status && <span className="flex min-h-7 shrink-0 items-center text-xs font-medium text-muted-foreground tabular-nums" role="status">
         排队中 ({messages.length})
-      </span>
+      </span>}
       <ul role="list" aria-label="待发消息" className="min-w-0 flex-1">
         {row(first, true)}
       </ul>
     </div>
     {rest.length > 0 && <CollapsiblePanel className="motion-reduce:transition-none">
-      <ul role="list" aria-label="其余待发消息" className="border-t border-border">
+      <ul role="list" aria-label="其余待发消息" className="max-h-40 overflow-y-auto overscroll-contain">
         {rest.map((message) => row(message))}
       </ul>
     </CollapsiblePanel>}

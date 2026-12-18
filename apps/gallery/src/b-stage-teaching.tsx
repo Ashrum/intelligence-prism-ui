@@ -1,9 +1,9 @@
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
-  Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Button, ToggleGroup, ToggleGroupItem, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
-  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
+  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, PromptSuggestions, Trace, type ComposerQueuedMessage,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import {
@@ -144,7 +144,56 @@ function DockSpecimen() {
   </section>;
 }
 
+function TeachingFollowUp({ clarify }: { clarify: boolean }) {
+  const [reply, setReply] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [draft, setDraft] = useState<ComposerDraft>({
+    schemaVersion: 1, revision: 0, address: { scopeKey: "gallery", sessionId: "demo", branchId: "main", draftId: "next" },
+    parts: clarify ? [] : [{ type: "text", text: "再列出需要复习的知识点。" }], attachments: [],
+  });
+  const [messages, setMessages] = useState<ComposerQueuedMessage[]>([
+    { id: "1", status: "paused", statusReason: "上一轮已停止", text: "补充两道同类练习。", scopeLabel: "七年级二班 · 数学" },
+    { id: "2", status: "locked", text: "整理本节课的板书。" },
+  ]);
+  function update(parts: readonly ComposerPart[]) {
+    setDraft(prev => ({ ...prev, parts, revision: prev.revision + 1 }));
+  }
+  const text = draft.parts.map(part => part.type === "text" ? part.text : "").join("").trim();
+  return <section data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] gap-3 px-2 py-3">
+    {clarify && <>
+      <Message variant="conversation" author="OLE Agent">
+        <p>要查询哪个班级？</p>
+        {reply && <PromptSuggestions ariaLabel="选择班科" items={[
+          { id: "a", label: "七年级一班 · 数学" }, { id: "b", label: "七年级二班 · 数学" },
+        ]} onSelect={({ label }) => update([...draft.parts, { type: "text", text: label }])} />}
+      </Message>
+      <ToggleGroup aria-label="本条消息的发送方式" multiple={false} size="sm" value={[reply ? "reply" : "new-topic"]}
+        onValueChange={([value]) => { if (value) setReply(value === "reply"); }}>
+        <ToggleGroupItem value="reply">回复当前问题</ToggleGroupItem>
+        <ToggleGroupItem value="new-topic">另起话题</ToggleGroupItem>
+      </ToggleGroup>
+    </>}
+    <Composer appearance="conversation" draft={draft} portalReady resolveReference={() => null} onPartsChange={update}
+      queuedMessages={clarify ? undefined : messages.map(message => ({
+        ...message,
+        onResume: id => setMessages(items => items.map(item => item.id === id
+          ? { ...item, status: "queued", statusReason: undefined } : item)),
+        onWithdraw: id => setMessages(items => items.filter(item => item.id !== id)),
+      }))}
+      draftActions={!clarify && text && <>
+        <Button type="button" variant="ghost" size="xs" onClick={() => update([])}>撤回下一稿</Button>
+        <Button type="button" variant="outline" size="xs" onClick={() => {
+          setMessages(items => [...items, { id: crypto.randomUUID(), status: "queued", text }]);
+          update([]);
+        }}>加入待发队列</Button>
+      </>}
+      onSubmit={() => { setNotice(clarify && reply ? "已补充原问题" : "已接收新消息"); update([]); }} />
+    {notice && <p role="status" className="text-ui-hint">{notice}</p>}
+  </section>;
+}
+
 export default function TeachingStage({ state }: { state: string }) {
+  if (state === "queue" || state === "clarify") return <TeachingFollowUp key={state} clarify={state === "clarify"} />;
   return state === "dock" ? <DockSpecimen /> : <TeachingConversation state={state} />;
 }
 

@@ -2,7 +2,7 @@ import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, typ
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
 export const teachingInputSpecimenId = "ai-teaching-input";
-const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送", dock: "公共输入坞" };
+const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送", queue: "暂停与锁定", clarify: "澄清", dock: "公共输入坞" };
 
 export const stageStates = {
   "ole-logo": { overview: "标识与资源" },
