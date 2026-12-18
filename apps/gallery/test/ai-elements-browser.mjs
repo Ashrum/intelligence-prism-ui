@@ -12,7 +12,7 @@ const base = new URL(process.env.GALLERY_URL ?? "http://127.0.0.1:5188/");
 assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(base.hostname));
 const out = process.env.GALLERY_EVIDENCE_DIR;
 const sha = process.env.GALLERY_EXPECTED_COMMIT;
-const version = JSON.parse(await readFile(new URL("../../../packages/ui/package.json", import.meta.url))).version;
+const version = JSON.parse(await readFile(new URL("../package.json", import.meta.url))).dependencies["@ole/ui"];
 const { rules } = JSON.parse(await readFile(new URL("../visual-contract.json", import.meta.url)));
 const limit = name => rules.find(rule => rule.id === "M5-" + name + "-01").threshold;
 const seam = limit("SEAM");
