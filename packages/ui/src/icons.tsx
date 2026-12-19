@@ -25,6 +25,7 @@ import {
   RotateCcw as LucideRotateCcw,
   Ruler as LucideRuler,
   Search as LucideSearch,
+  SquarePaddingRight as LucideSquarePaddingRight,
   Trash2 as LucideTrash2,
   X as LucideX,
   type LucideIcon, type LucideProps,
@@ -65,5 +66,6 @@ export const Plus = decorative(LucidePlus);
 export const RotateCcw = decorative(LucideRotateCcw);
 export const Ruler = decorative(LucideRuler);
 export const Search = decorative(LucideSearch);
+export const SquarePaddingRight = decorative(LucideSquarePaddingRight);
 export const Trash2 = decorative(LucideTrash2);
 export const X = decorative(LucideX);

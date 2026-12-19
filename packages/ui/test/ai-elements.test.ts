@@ -5,6 +5,20 @@ import { renderToStaticMarkup as render } from "react-dom/server";
 import { AgentComposer, Artifact, Branch, Composer, ModelSelector, Plan, Questionnaire, Queue, Task,
   type ComposerDraft, type QueueItem } from "@ole/ui/ai";
 
+test("SquarePaddingRight uses the decorative Lucide icon from the public entry", async () => {
+  const { SquarePaddingRight } = await import("@ole/ui/icons");
+  const html = render(h(SquarePaddingRight, { className: "size-4" }));
+  assert.match(html, /lucide-square-padding-right/);
+  assert.match(html, /aria-hidden="true"/);
+  assert.match(html, /d="M17 16V8"/);
+});
+
+test("ThreadOutline only releases a requested row for scrolling keys", async () => {
+  const { isOutlineScrollKey } = await import("../dist/ai/primitives/thread-outline.js");
+  for (const key of ["Tab", "Escape", "Shift", "Enter", "x", "ArrowRight"]) assert.equal(isOutlineScrollKey(key), false, key);
+  for (const key of ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]) assert.equal(isOutlineScrollKey(key), true, key);
+});
+
 const noop = () => {};
 const denied = () => { throw new Error("No host action during rendering"); };
 
@@ -16,7 +30,7 @@ test("Queue separates live and held items and never renders revoked text, scope 
   assert.match(html, /暂缓发送/);
   assert.match(html, /原范围暂不可用/);
   assert.doesNotMatch(html, /秘密/);
-  assert.equal(html.match(/调整本轮/g)?.length, 1);
+  assert.equal(html.match(/立即发送/g)?.length, 1);
   assert.equal(html.match(/继续发送/g)?.length, 1);
   assert.equal(html.match(/aria-label="编辑待发消息"/g)?.length, 2);
   assert.equal(html.match(/aria-label="撤回待发消息"/g)?.length, 3);
@@ -132,12 +146,12 @@ test("Queue uses focusable status hints and named icon actions, including stoppi
     assert.ok(html.includes('<span class="sr-only">' + hint + '</span>'));
   }
   const stopped = render(h(Queue, { items, stopping: true }));
-  for (const label of ["调整本轮", "继续发送", "编辑待发消息", "撤回待发消息"]) {
+  for (const label of ["立即发送", "继续发送", "编辑待发消息", "撤回待发消息"]) {
     assert.match(html, new RegExp('<button[^>]*aria-label="' + label + '"[^>]*><svg[^>]*aria-hidden="true"'));
     assert.ok(!html.includes('>' + label + '<'));
     const action = stopped.match(new RegExp('<button[^>]*aria-label="' + label + '"[^>]*>'))?.[0];
     assert.ok(action);
-    assert.equal(action.includes('disabled=""'), ["调整本轮", "继续发送"].includes(label));
+    assert.equal(action.includes('disabled=""'), ["立即发送", "继续发送"].includes(label));
   }
   assert.doesNotMatch(render(h(Queue, { items: [{ ...paused, scopeUnavailable: true }] })), /核对后再发送|演示|继续发送|编辑待发消息/);
 });

@@ -20,7 +20,7 @@ const trace = primitive("trace-section");
 
 export const aiElementExamples = ([
   { id: "ai-queue", api: "Queue", label: "待发队列", exports: ["Button", "Input"],
-    action: "按发送状态展开消息，调整本轮、编辑、继续发送或撤回单条消息。",
+    action: "按发送状态展开消息，立即发送、编辑、继续发送或撤回单条消息。",
     implementation: [primitive("queue"), trace, "packages/ui/src/ai/composer-interactions.ts"], source: upstream + "queue.md" },
   { id: "ai-questionnaire", api: "Questionnaire", label: "澄清问卷", exports: ["Button"],
     action: "逐题选择或输入需求，确认前可以返回修改、跳过选答题或取消。",

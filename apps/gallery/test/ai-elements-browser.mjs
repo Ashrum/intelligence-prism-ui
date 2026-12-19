@@ -177,7 +177,10 @@ async function queue(root, state) {
   await root.getByRole("textbox").fill("补充一个反例。");
   await button(root, "保存修改").click();
   await text(root, "补充一个反例。").waitFor();
-  await button(root, "调整本轮").click();
+  const steer = button(root, "立即发送");
+  await steer.hover();
+  await root.page().locator('[data-slot="tooltip-popup"][data-open]').getByText("立即发送", { exact: true }).waitFor();
+  await steer.click();
   assert.equal(await row("queued").count(), 0);
   await button(root, "继续发送").click();
   await row("queued").waitFor();
@@ -295,6 +298,7 @@ async function directQueue(root) {
   assert.equal((await editor.innerText()).trim(), "");
   await stop.waitFor();
   assert.equal(await root.locator('[data-queue-status="queued"]').count(), 1);
+  assert.equal(await button(root, "立即发送").count(), 1);
   await editor.fill("继续讲解");
   await arrow.waitFor();
   await editor.press("Enter");
@@ -552,7 +556,17 @@ test("ThreadOutline navigates teacher rows without covering content, message bar
         assert.equal(await ticks.nth(6).getAttribute("aria-current"), null);
         const tickWidths = await nav.locator('[data-slot="ai-thread-tick"]').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
         assert.deepEqual(tickWidths, [10, 10, 10, 10, 10, 16, 10]);
+        const viewport = page.locator('[data-slot="message-scroller-viewport"]');
+        for (const key of ["Tab", "Shift", "Escape"]) {
+          await viewport.dispatchEvent("keydown", { key });
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          assert.equal(await ticks.nth(5).getAttribute("aria-current"), "location", key);
+        }
         await capture("88-penultimate");
+        await viewport.dispatchEvent("keydown", { key: "PageDown" });
+        await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[6]?.getAttribute("aria-current") === "location");
+        await ticks.nth(5).click();
+        assert.equal(await ticks.nth(5).getAttribute("aria-current"), "location");
         await page.locator('[data-slot="message-scroller-viewport"]').evaluate(el => el.dispatchEvent(new WheelEvent("wheel", { deltaY: 10 })));
         await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[6]?.getAttribute("aria-current") === "location");
         rows.push({ width, theme, tickWidths, remaining, sha, version });

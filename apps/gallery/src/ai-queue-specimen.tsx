@@ -25,7 +25,7 @@ export default function QueueSpecimen({ state }: { state: string }) {
   return <section data-stage-specimen="" aria-label="待发消息示例" className="mx-auto grid w-full max-w-xl min-w-0 gap-4 px-2 py-6 text-foreground">
     <Queue disabled={!!editing} items={items.map(item => ({
       ...item,
-      onSteer: id => remove(id, "已将这条要求加入本轮。"),
+      onSteer: id => remove(id, "已立即发送。"),
       onResume: id => update(id, { status: "queued", statusReason: undefined }, "消息已回到发送队列。"),
       onEdit: id => { setNotice(""); setEditing({ id, text: item.text }); },
       onWithdraw: id => remove(id, "已撤回这条消息。"),

@@ -183,7 +183,7 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
       queuedMessages={clarify ? undefined : messages.map(message => ({
         ...message,
         onSteer: running ? id => {
-          setNotice("已调整本轮");
+          setNotice("已立即发送");
           setMessages(items => items.filter(item => item.id !== id));
         } : undefined,
         onResume: id => setMessages(items => items.map(item => item.id === id

@@ -60,9 +60,9 @@ test("direct queue offers a second submit only for plain text and steer only on 
     assert.doesNotMatch(toolbar(value), /发送入队/);
   }
   const item: ComposerQueuedMessage = { id: "a", text: "继续", status: "queued", onSteer() {} };
-  assert.match(render(item), /调整本轮/);
-  for (const status of ["sending", "locked", "paused"] as const) assert.doesNotMatch(render({ ...item, status }), /调整本轮/);
-  assert.doesNotMatch(render({ ...item, scopeUnavailable: true }), /调整本轮/);
+  assert.match(render(item), /立即发送/);
+  for (const status of ["sending", "locked", "paused"] as const) assert.doesNotMatch(render({ ...item, status }), /立即发送/);
+  assert.doesNotMatch(render({ ...item, scopeUnavailable: true }), /立即发送/);
   for (const [status, hint] of [["uploading", "34%"], ["failed", "重试"], ["ready", "已就绪"]] as const) {
     assert.ok(toolbar({ ...text, attachments: [{ id: "a", name: "a.png", kind: "image",
       status, progress: 34, error: status === "failed" ? { message: "请重试", retryable: true } : undefined }] }).includes(

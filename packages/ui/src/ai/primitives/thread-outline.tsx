@@ -5,6 +5,11 @@ import { cn } from "../../cn.js";
 import { Button } from "../../coss/button.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../coss/tooltip.js";
 
+const scrollKeys = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+export function isOutlineScrollKey(key: string) {
+  return scrollKeys.has(key);
+}
+
 export type ThreadOutlineItem = {
   /** The stable teacher row ID in the associated MessageScroller. */
   id: string;
@@ -73,7 +78,11 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
         sample();
       }
     };
-    const manual = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const keydown = (event: globalThis.KeyboardEvent) => {
+      if (!event.defaultPrevented && isOutlineScrollKey(event.key)) release();
+    };
+    viewport.addEventListener("keydown", keydown);
+    const manual = ["wheel", "touchstart", "pointerdown"] as const;
     for (const event of manual) viewport.addEventListener(event, release, { passive: true });
     const observer = new ResizeObserver(() => { measure(); sample(); });
     observer.observe(viewport);
@@ -83,6 +92,7 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
     read();
     return () => {
       requested.current = undefined;
+      viewport.removeEventListener("keydown", keydown);
       for (const event of manual) viewport.removeEventListener(event, release);
       cancelAnimationFrame(frame);
       viewport.removeEventListener("scroll", sample);

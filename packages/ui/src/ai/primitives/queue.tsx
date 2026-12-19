@@ -94,10 +94,10 @@ function QueueRow({ message, children, onSend, onEdit, onRemove, disabled = fals
       {status === "paused" && message.onResume && !scopeUnavailable &&
         <QueueAction label="继续发送" icon={Play} disabled={!actions.resume} onClick={() => message.onResume?.(id)} />}
       {status === "queued" && message.onSteer && !scopeUnavailable &&
-        <QueueAction label="调整本轮" icon={CornerDownLeft} disabled={!actions.send || message.steerDisabled}
+        <QueueAction label="立即发送" icon={CornerDownLeft} disabled={!actions.send || message.steerDisabled}
           onClick={() => message.onSteer?.(id)} />}
       {onSend && !scopeUnavailable && (!status || status === "queued") &&
-        <QueueAction label="立即发送" icon={ArrowUp} disabled={!actions.send} onClick={() => { focusEditor?.(); onSend(message); }} />}
+        <QueueAction label={status === "queued" && message.onSteer ? "单独发送" : "立即发送"} icon={ArrowUp} disabled={!actions.send} onClick={() => { focusEditor?.(); onSend(message); }} />}
       {!scopeUnavailable && (message.onEdit || onEdit) &&
         <QueueAction label="编辑待发消息" icon={Pencil} disabled={!actions.edit} onClick={() => {
           if (message.onEdit) message.onEdit(id);
