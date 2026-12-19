@@ -1,71 +1,143 @@
-import {
-  ArrowDown as LucideArrowDown,
-  ArrowLeft as LucideArrowLeft,
-  ArrowRight as LucideArrowRight,
-  ArrowUp as LucideArrowUp,
-  CalendarDays as LucideCalendarDays,
-  Check as LucideCheck,
-  ChevronDown as LucideChevronDown,
-  ChevronLeft as LucideChevronLeft,
-  ChevronRight as LucideChevronRight,
-  ChevronsUpDown as LucideChevronsUpDown,
-  CircleAlert as LucideCircleAlert,
-  CirclePause as LucideCirclePause,
-  Clock3 as LucideClock3,
-  CornerDownLeft as LucideCornerDownLeft,
-  Copy as LucideCopy,
-  Ellipsis as LucideEllipsis,
-  FileText as LucideFileText,
-  Info as LucideInfo,
-  Lock as LucideLock,
-  Paperclip as LucidePaperclip,
-  Pencil as LucidePencil,
-  Play as LucidePlay,
-  Plus as LucidePlus,
-  RotateCcw as LucideRotateCcw,
-  Ruler as LucideRuler,
-  Search as LucideSearch,
-  SquarePaddingRight as LucideSquarePaddingRight,
-  Trash2 as LucideTrash2,
-  X as LucideX,
-  type LucideIcon, type LucideProps,
-} from "lucide-react";
-
-/** Decorative icons. Name their meaning on the surrounding control or text. */
-export type IconProps = Omit<LucideProps, "absoluteStrokeWidth" | "color" | "stroke" | "strokeWidth" | "aria-hidden" | "role">;
-
-function decorative(Icon: LucideIcon) {
-  return function DecorativeIcon(props: IconProps) {
-    return <Icon {...props} color="currentColor" stroke="currentColor" strokeWidth={1.75} absoluteStrokeWidth={false} aria-hidden="true" focusable="false" />;
-  };
-}
-
-export const ArrowDown = decorative(LucideArrowDown);
-export const ArrowLeft = decorative(LucideArrowLeft);
-export const ArrowRight = decorative(LucideArrowRight);
-export const ArrowUp = decorative(LucideArrowUp);
-export const CalendarDays = decorative(LucideCalendarDays);
-export const Check = decorative(LucideCheck);
-export const ChevronDown = decorative(LucideChevronDown);
-export const ChevronLeft = decorative(LucideChevronLeft);
-export const ChevronRight = decorative(LucideChevronRight);
-export const ChevronsUpDown = decorative(LucideChevronsUpDown);
-export const CircleAlert = decorative(LucideCircleAlert);
-export const CirclePause = decorative(LucideCirclePause);
-export const Clock3 = decorative(LucideClock3);
-export const CornerDownLeft = decorative(LucideCornerDownLeft);
-export const Copy = decorative(LucideCopy);
-export const Ellipsis = decorative(LucideEllipsis);
-export const FileText = decorative(LucideFileText);
-export const Info = decorative(LucideInfo);
-export const Lock = decorative(LucideLock);
-export const Paperclip = decorative(LucidePaperclip);
-export const Pencil = decorative(LucidePencil);
-export const Play = decorative(LucidePlay);
-export const Plus = decorative(LucidePlus);
-export const RotateCcw = decorative(LucideRotateCcw);
-export const Ruler = decorative(LucideRuler);
-export const Search = decorative(LucideSearch);
-export const SquarePaddingRight = decorative(LucideSquarePaddingRight);
-export const Trash2 = decorative(LucideTrash2);
-export const X = decorative(LucideX);
+// Each wrapper lives in its own ESM module so lazy routes can load different glyphs.
+export type { IconComponent, IconProps } from "./icons/decorative.js";
+export { Archive } from "./icons/Archive.js";
+export { ArrowDown } from "./icons/ArrowDown.js";
+export { ArrowLeft } from "./icons/ArrowLeft.js";
+export { ArrowLeftRight } from "./icons/ArrowLeftRight.js";
+export { ArrowRight } from "./icons/ArrowRight.js";
+export { ArrowUp } from "./icons/ArrowUp.js";
+export { ArrowUpDown } from "./icons/ArrowUpDown.js";
+export { ArrowUpRight } from "./icons/ArrowUpRight.js";
+export { Bell } from "./icons/Bell.js";
+export { BookCopy } from "./icons/BookCopy.js";
+export { BookOpen } from "./icons/BookOpen.js";
+export { BookOpenText } from "./icons/BookOpenText.js";
+export { Bookmark } from "./icons/Bookmark.js";
+export { BriefcaseBusiness } from "./icons/BriefcaseBusiness.js";
+export { Building2 } from "./icons/Building2.js";
+export { CalendarDays } from "./icons/CalendarDays.js";
+export { ChartNoAxesCombined } from "./icons/ChartNoAxesCombined.js";
+export { Check } from "./icons/Check.js";
+export { ChevronDown } from "./icons/ChevronDown.js";
+export { ChevronLeft } from "./icons/ChevronLeft.js";
+export { ChevronRight } from "./icons/ChevronRight.js";
+export { ChevronUp } from "./icons/ChevronUp.js";
+export { ChevronsDown } from "./icons/ChevronsDown.js";
+export { ChevronsUpDown } from "./icons/ChevronsUpDown.js";
+export { Circle } from "./icons/Circle.js";
+export { CircleAlert } from "./icons/CircleAlert.js";
+export { CircleHelp } from "./icons/CircleHelp.js";
+export { CircleMinus } from "./icons/CircleMinus.js";
+export { CirclePause } from "./icons/CirclePause.js";
+export { CircleSlash } from "./icons/CircleSlash.js";
+export { ClipboardCheck } from "./icons/ClipboardCheck.js";
+export { ClipboardList } from "./icons/ClipboardList.js";
+export { ClipboardPaste } from "./icons/ClipboardPaste.js";
+export { Clock3 } from "./icons/Clock3.js";
+export { Copy } from "./icons/Copy.js";
+export { CornerDownLeft } from "./icons/CornerDownLeft.js";
+export { Cpu } from "./icons/Cpu.js";
+export { Diamond } from "./icons/Diamond.js";
+export { Dot } from "./icons/Dot.js";
+export { Download } from "./icons/Download.js";
+export { Ellipsis } from "./icons/Ellipsis.js";
+export { Eye } from "./icons/Eye.js";
+export { EyeOff } from "./icons/EyeOff.js";
+export { File } from "./icons/File.js";
+export { FileCheck2 } from "./icons/FileCheck2.js";
+export { FileImage } from "./icons/FileImage.js";
+export { FileQuestion } from "./icons/FileQuestion.js";
+export { FileSearch } from "./icons/FileSearch.js";
+export { FileText } from "./icons/FileText.js";
+export { Filter } from "./icons/Filter.js";
+export { Flag } from "./icons/Flag.js";
+export { FlaskConical } from "./icons/FlaskConical.js";
+export { Focus } from "./icons/Focus.js";
+export { Folder } from "./icons/Folder.js";
+export { FolderInput } from "./icons/FolderInput.js";
+export { FolderOpen } from "./icons/FolderOpen.js";
+export { FolderPlus } from "./icons/FolderPlus.js";
+export { FolderTree } from "./icons/FolderTree.js";
+export { GraduationCap } from "./icons/GraduationCap.js";
+export { GripVertical } from "./icons/GripVertical.js";
+export { Hexagon } from "./icons/Hexagon.js";
+export { History } from "./icons/History.js";
+export { House } from "./icons/House.js";
+export { ImagePlus } from "./icons/ImagePlus.js";
+export { Info } from "./icons/Info.js";
+export { Keyboard } from "./icons/Keyboard.js";
+export { Landmark } from "./icons/Landmark.js";
+export { Layers } from "./icons/Layers.js";
+export { LayoutDashboard } from "./icons/LayoutDashboard.js";
+export { ListChecks } from "./icons/ListChecks.js";
+export { ListFilter } from "./icons/ListFilter.js";
+export { Lock } from "./icons/Lock.js";
+export { LockKeyhole } from "./icons/LockKeyhole.js";
+export { LogOut } from "./icons/LogOut.js";
+export { MapPin } from "./icons/MapPin.js";
+export { Maximize } from "./icons/Maximize.js";
+export { Maximize2 } from "./icons/Maximize2.js";
+export { Menu } from "./icons/Menu.js";
+export { MessageCircle } from "./icons/MessageCircle.js";
+export { MessageCircleDashed } from "./icons/MessageCircleDashed.js";
+export { MessageSquareText } from "./icons/MessageSquareText.js";
+export { Mic } from "./icons/Mic.js";
+export { Minimize } from "./icons/Minimize.js";
+export { Minimize2 } from "./icons/Minimize2.js";
+export { Minus } from "./icons/Minus.js";
+export { Monitor } from "./icons/Monitor.js";
+export { MonitorUp } from "./icons/MonitorUp.js";
+export { Moon } from "./icons/Moon.js";
+export { MoveHorizontal } from "./icons/MoveHorizontal.js";
+export { Network } from "./icons/Network.js";
+export { Palette } from "./icons/Palette.js";
+export { PanelLeft } from "./icons/PanelLeft.js";
+export { PanelLeftClose } from "./icons/PanelLeftClose.js";
+export { PanelLeftOpen } from "./icons/PanelLeftOpen.js";
+export { Paperclip } from "./icons/Paperclip.js";
+export { Pause } from "./icons/Pause.js";
+export { PenLine } from "./icons/PenLine.js";
+export { Pencil } from "./icons/Pencil.js";
+export { PencilLine } from "./icons/PencilLine.js";
+export { Pin } from "./icons/Pin.js";
+export { Play } from "./icons/Play.js";
+export { Plus } from "./icons/Plus.js";
+export { Presentation } from "./icons/Presentation.js";
+export { Printer } from "./icons/Printer.js";
+export { Quote } from "./icons/Quote.js";
+export { RotateCcw } from "./icons/RotateCcw.js";
+export { RotateCw } from "./icons/RotateCw.js";
+export { Rows3 } from "./icons/Rows3.js";
+export { Ruler } from "./icons/Ruler.js";
+export { Scan } from "./icons/Scan.js";
+export { ScanLine } from "./icons/ScanLine.js";
+export { School } from "./icons/School.js";
+export { Search } from "./icons/Search.js";
+export { Send } from "./icons/Send.js";
+export { Settings } from "./icons/Settings.js";
+export { Settings2 } from "./icons/Settings2.js";
+export { ShieldCheck } from "./icons/ShieldCheck.js";
+export { ShoppingBasket } from "./icons/ShoppingBasket.js";
+export { Sigma } from "./icons/Sigma.js";
+export { SlidersHorizontal } from "./icons/SlidersHorizontal.js";
+export { Sparkles } from "./icons/Sparkles.js";
+export { Square } from "./icons/Square.js";
+export { SquarePaddingRight } from "./icons/SquarePaddingRight.js";
+export { SquarePen } from "./icons/SquarePen.js";
+export { Star } from "./icons/Star.js";
+export { StepForward } from "./icons/StepForward.js";
+export { Sun } from "./icons/Sun.js";
+export { Table2 } from "./icons/Table2.js";
+export { TextCursorInput } from "./icons/TextCursorInput.js";
+export { Trash2 } from "./icons/Trash2.js";
+export { TriangleAlert } from "./icons/TriangleAlert.js";
+export { Underline } from "./icons/Underline.js";
+export { Unplug } from "./icons/Unplug.js";
+export { Upload } from "./icons/Upload.js";
+export { UserRound } from "./icons/UserRound.js";
+export { Users } from "./icons/Users.js";
+export { UsersRound } from "./icons/UsersRound.js";
+export { Volume2 } from "./icons/Volume2.js";
+export { X } from "./icons/X.js";
+export { ZoomIn } from "./icons/ZoomIn.js";
+export { ZoomOut } from "./icons/ZoomOut.js";
