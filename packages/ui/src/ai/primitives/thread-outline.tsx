@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { cn } from "../../cn.js";
 import { Button } from "../../coss/button.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../coss/tooltip.js";
 
@@ -22,6 +23,8 @@ export interface ThreadOutlineProps {
 /** Mount in AgentThread.Viewport's outline slot. The log, its scrollbar and its scroll owner stay intact. */
 export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: ThreadOutlineProps) {
   const rail = useRef<HTMLElement>(null);
+  const settling = useRef(0);
+  const requested = useRef<string | undefined>(undefined);
   const [room, setRoom] = useState(0);
   const [active, setActive] = useState<string>();
   const [focus, setFocus] = useState<string>();
@@ -40,7 +43,19 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
       setRoom(gap >= 124 && viewport.clientHeight >= 160 ? gap - 56 : 0);
     };
     const read = () => {
-      const at = viewport.getBoundingClientRect().top + 30;
+      // At the scroll limit several short turns can share the same final offset.
+      // Prefer the chosen row while it is still in view. A manual scroll takes ownership back.
+      const bounds = viewport.getBoundingClientRect();
+      const target = requested.current && elements.get(requested.current);
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        if (rect.bottom > bounds.top && rect.top < bounds.bottom || performance.now() < settling.current) {
+          setActive(requested.current);
+          return;
+        }
+        requested.current = undefined;
+      }
+      const at = bounds.top + 30;
       let lo = 0, hi = rows.length;
       while (lo < hi) {
         const mid = (lo + hi) >>> 1;
@@ -52,6 +67,14 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
     };
     let frame = 0;
     const sample = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; read(); }); };
+    const release = () => {
+      if (requested.current) {
+        requested.current = undefined;
+        sample();
+      }
+    };
+    const manual = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const event of manual) viewport.addEventListener(event, release, { passive: true });
     const observer = new ResizeObserver(() => { measure(); sample(); });
     observer.observe(viewport);
     observer.observe(list);
@@ -59,6 +82,8 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
     measure();
     read();
     return () => {
+      requested.current = undefined;
+      for (const event of manual) viewport.removeEventListener(event, release);
       cancelAnimationFrame(frame);
       viewport.removeEventListener("scroll", sample);
       observer.disconnect();
@@ -99,10 +124,18 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
           aria-label={readable && text !== title ? title + "，" + text : text} aria-current={current ? "location" : undefined}
           tabIndex={tab === item.id ? 0 : -1} className="group/tick h-6 w-8 shrink-0 justify-end rounded-full px-1"
           onFocus={() => setFocus(item.id)} onKeyDown={event => move(event, index)}
-          onClick={() => onNavigate(item.id)} />}>
-          <span aria-hidden="true" className={current
-            ? "h-0.5 w-6 rounded-full bg-[var(--ole-accent-blue-ui)]"
-            : "h-0.5 w-3.5 rounded-full bg-muted-foreground transition-[width,background-color] group-hover/tick:w-5 group-hover/tick:bg-foreground motion-reduce:transition-none"} />
+          onClick={() => {
+            // Hold through MessageScroller's 240 ms smooth movement, even while the row is offscreen.
+            settling.current = performance.now() + 300;
+            requested.current = item.id;
+            setActive(item.id);
+            onNavigate(item.id);
+          }} />}>
+          <span aria-hidden="true" data-slot="ai-thread-tick" className={cn(
+            "h-px rounded-full transition-[width,background-color] duration-[var(--ole-motion-duration-fast)] motion-reduce:transition-none",
+            current ? "w-4 bg-[color-mix(in_srgb,var(--ole-accent-blue-ui)_70%,var(--ole-border-control))] group-hover/tick:bg-[var(--ole-accent-blue-ui)] group-focus-visible/tick:bg-[var(--ole-accent-blue-ui)]"
+              : "w-2.5 bg-input group-hover/tick:w-3.5 group-hover/tick:bg-foreground group-focus-visible/tick:w-3.5 group-focus-visible/tick:bg-foreground",
+          )} />
         </TooltipTrigger>
         {room > 0 && <TooltipPopup side="left" sideOffset={6} className="rounded-full" style={{ maxWidth: Math.min(room, 280) }}>
           <span className="flex min-w-0 items-center gap-1"><span className="truncate">{text}</span>{readable && item.trailing}</span>

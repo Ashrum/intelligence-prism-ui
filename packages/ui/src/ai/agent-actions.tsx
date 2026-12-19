@@ -2,7 +2,7 @@
 
 import { Check, Copy, RotateCcw } from "lucide-react";
 import { useId, type ReactElement, type ReactNode } from "react";
-import { messageIconAction } from "./message-chrome.js";
+import { messageIconAction, messageSecondary } from "./message-chrome.js";
 import { cn } from "../cn.js";
 import { Button, type ButtonProps } from "../coss/button.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
@@ -152,7 +152,7 @@ export function MessageActionIcon({ label, children, render, ...props }: Omit<Bu
 }
 
 export function MessageMetadata({ children, details }: { children: ReactNode; details?: ReactNode }) {
-  const style = "inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1 gap-y-0 text-xs text-muted-foreground tabular-nums";
+  const style = cn("inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1 gap-y-1 text-xs font-normal tabular-nums text-pretty [&>span]:whitespace-nowrap [&>time]:whitespace-nowrap", messageSecondary);
   return details ? <Tooltip>
     <TooltipTrigger render={<span tabIndex={0} role="group" className={cn(style, "rounded-sm focus-visible:outline-2 focus-visible:outline-ring")} />}>
       {children}

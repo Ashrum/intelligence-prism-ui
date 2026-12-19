@@ -1,6 +1,6 @@
 import { Button, Menu, MenuItem, MenuPopup, MenuTrigger, TooltipProvider } from "@ole/ui";
 import {
-  AgentMessage, MessageActionIcon, MessageMetadata, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
+  AgentMessage, Branch, MessageActionIcon, MessageMetadata, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
   type AgentActionView, type AgentMessageAction, type PromptSuggestion,
 } from "@ole/ui/ai";
 import { Copy, Ellipsis, Pencil } from "lucide-react";
@@ -30,7 +30,7 @@ function MessageTurn({ state }: { state: string }) {
   const [questionNotice, setQuestionNotice] = useState("");
   const [original, setOriginal] = useState(question);
   const [edit, setEdit] = useState<string>();
-  const [revision, setRevision] = useState(1);
+  const [revision, setRevision] = useState(state === "actions" ? 2 : 1);
   const [paragraphs, setParagraphs] = useState(state === "streaming" ? 1 : 3);
   const [copyReceipt, setCopyReceipt] = useState<{ revision: number; result: "copied" | "failed" }>();
   const [followUps, setFollowUps] = useState<PromptSuggestion[]>([]);
@@ -120,7 +120,7 @@ function MessageTurn({ state }: { state: string }) {
         <GalleryTooltip description={readOnly ? "当前为共享会话，你没有编辑权限。" : "编辑原消息"}
           trigger={<Button ref={editButton} size="icon-sm" variant="ghost" aria-label="编辑原消息"
             aria-disabled={readOnly || undefined}
-            className="border-transparent bg-transparent text-[color:var(--ole-text-secondary)] not-aria-disabled:hover:bg-accent aria-disabled:not-data-loading:border-transparent aria-disabled:not-data-loading:bg-transparent aria-disabled:not-data-loading:text-disabled-foreground"
+            className="text-[color:var(--ole-feedback-info-ui)] hover:text-foreground focus-visible:text-foreground transition-colors motion-reduce:transition-none"
             onClick={() => { if (!readOnly) setEdit(original); }} />}>
           <Pencil aria-hidden="true" />
         </GalleryTooltip>
@@ -136,8 +136,21 @@ function MessageTurn({ state }: { state: string }) {
     </AgentMessage>
     {questionNotice && <p role="status" className="text-right text-xs text-muted-foreground">{questionNotice}</p>}
     <AgentMessage aria-label="Agent 回复" aria-busy={streaming}
-      metadata={!streaming && <MessageMetadata details={"首响应 0.4s · 首段正文 0.8s\n输入 820 · 输出 380\n推理 Token 未单列"}>4.2s · 1.2k tokens · 刚刚</MessageMetadata>}
-      messageActions={<AgentMessage.Actions persistent actions={actions} copied={copy === "copied"} onAction={handleAction} />}>
+      metadata={streaming ? null : readOnly ? revision === 1 ? null :
+        <MessageMetadata details="输入 10,200 · 输出 2,400"><span>128.6s</span><span>· 12.6k tokens</span><span>· 45 分钟前</span></MessageMetadata>
+        : <MessageMetadata details={"首响应 0.4s · 首段正文 0.8s\n输入 820 · 输出 380\n推理 Token 未单列"}>4.2s · 1.2k tokens · 刚刚</MessageMetadata>}
+      messageActions={<div className="flex min-w-0 flex-wrap items-center gap-1">
+        {readOnly && <Branch compact value={String(revision)} versions={[{ id: "1", label: "原始回答" }, { id: "2", label: "调整后" }]}
+          onValueChange={id => setRevision(Number(id))} />}
+        <AgentMessage.Actions persistent actions={actions} copied={copy === "copied"} onAction={handleAction}
+          domainActions={readOnly && <Menu>
+            <MenuTrigger render={<MessageActionIcon label="回答操作" />}><Ellipsis /></MenuTrigger>
+            <MenuPopup align="end">
+              <MenuItem onClick={() => setRevision(1)}>查看原始回答</MenuItem>
+              <MenuItem onClick={() => setRevision(2)}>查看调整后的回答</MenuItem>
+            </MenuPopup>
+          </Menu>} />
+      </div>}>
       <div className="grid min-w-0 gap-3">
         <h2 ref={heading} tabIndex={-1} className="text-ui-title">{replyHeading}</h2>
         <p><ConfidenceBadge level="fact" detail="数值来自附件中的已提交作答汇总。" className="me-2" />

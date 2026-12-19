@@ -178,8 +178,18 @@ test("Message metadata shares the native footer and decorative sending marks hav
       assert.match(html, /ai-message-footer.*items-end.*ai-message-metadata.*刚刚.*aria-label="阅读"/);
       assert.doesNotMatch(html, /ai-message-divider/);
     } else {
-      assert.match(html, /ai-message-footer.*items-start.*aria-label="阅读".*ai-message-divider.*ai-message-metadata.*刚刚/);
+      assert.match(html, /ai-message-footer.*items-start.*aria-label="阅读".*ai-message-metadata.*ai-message-divider.*刚刚/);
     }
+  }
+});
+
+test("empty and access-controlled metadata never advertise a divider while waiting", async () => {
+  const { AgentMessage, MessageMetadata, MessageActionIcon } = await import("@ole/ui/ai");
+  const actions = h(MessageActionIcon, { label: "阅读", onClick: denied });
+  for (const metadata of [undefined, null, "", h("span"), h(() => null), h(MessageMetadata, { children: null })]) {
+    const html = render(h(AgentMessage, { metadata, messageActions: actions }, "回复"));
+    assert.doesNotMatch(html, /data-slot="ai-message-divider"/);
+    assert.match(html, /data-slot="ai-message-bar"[^>]*flex-wrap/);
   }
 });
 

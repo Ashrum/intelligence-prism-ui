@@ -1,14 +1,15 @@
 "use client";
 
 import { Check, ChevronDown, CircleAlert, RotateCw } from "lucide-react";
-import { useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
+import { isValidElement, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
 import { sourcePill, type SourceSelection } from "./primitives/source-selection.js";
-import { actionKey, AgentActionButton } from "./agent-actions.js";
+import { messageSecondary } from "./message-chrome.js";
+import { actionKey, AgentActionButton, MessageMetadata } from "./agent-actions.js";
 import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentToolCall } from "./agent-contract.js";
 
 import { TraceScrollport } from "./primitives/trace-scrollport.js";
@@ -81,19 +82,47 @@ export type MessageFrameProps = MessageProps;
 function MessageFooter({ align, footer, actions, metadata }: {
   align: "start" | "end"; footer?: ReactNode; actions?: ReactNode; metadata?: ReactNode;
 }) {
-  if (!footer && !actions && !metadata) return null;
   const end = align === "end";
-  const info = metadata && <div data-slot="ai-message-metadata"
-    className="flex min-w-0 items-center text-xs text-muted-foreground tabular-nums empty:hidden">{metadata}</div>;
+  const paired = !end && !!actions && !!metadata;
+  const infoRef = useRef<HTMLDivElement>(null);
+  // During SSR only trust literal text. A permission boundary may return null or an empty lookup anchor.
+  const [inline, setInline] = useState(() => {
+    const content = isValidElement<{ children?: ReactNode }>(metadata) && metadata.type === MessageMetadata
+      ? metadata.props.children : metadata;
+    return typeof content === "string" && !!content.trim();
+  });
+  useLayoutEffect(() => {
+    const info = infoRef.current;
+    const bar = info?.parentElement;
+    if (!paired || !info || !bar) return;
+    // The rule is out of flow. Showing it can never change the wrap decision.
+    const measure = () => {
+      const box = info.getBoundingClientRect();
+      const bounds = bar.getBoundingClientRect();
+      setInline(box.width > 0 && box.height > 0 && bounds.width > box.width &&
+        (getComputedStyle(bar).direction === "rtl" ? box.right < bounds.right : box.left > bounds.left));
+    };
+    measure();
+    const size = new ResizeObserver(measure);
+    size.observe(info);
+    size.observe(bar);
+    return () => size.disconnect();
+  }, [paired]);
+  if (!footer && !actions && !metadata) return null;
+  const info = metadata && <div ref={infoRef} data-slot="ai-message-metadata"
+    className="relative flex w-max min-w-0 max-w-full items-center empty:hidden">
+    {paired && inline && <span aria-hidden="true" data-slot="ai-message-divider"
+      className="absolute -start-2 h-2.5 w-px bg-[var(--ole-border-subtle)]" />}
+    {metadata}
+  </div>;
   return <footer data-slot="ai-message-footer" data-align={align}
     className={cn("flex w-full min-w-0 flex-col gap-1", end ? "items-end" : "items-start")}>
     {footer}
     {(actions || metadata) && <div data-slot="ai-message-bar"
-      className={cn("flex min-w-0 max-w-full items-center gap-2 text-xs text-muted-foreground tabular-nums",
-        end ? "justify-end" : "justify-start")}>
+      className={cn("flex min-w-0 max-w-full flex-wrap items-center gap-y-1 text-xs tabular-nums", messageSecondary,
+        end ? "justify-end gap-x-2" : "justify-start gap-x-4")}>
       {end && info}
       {actions}
-      {!end && actions && metadata && <span aria-hidden="true" data-slot="ai-message-divider" className="h-3 w-px shrink-0 bg-border" />}
       {!end && info}
     </div>}
   </footer>;
