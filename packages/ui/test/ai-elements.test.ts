@@ -121,3 +121,23 @@ test("AgentComposer renders the shared compact selector exactly once using contr
   assert.match(html, /本地模型 · 标准/);
   assert.doesNotMatch(html, /规则/);
 });
+
+test("Queue uses focusable status hints and named icon actions, including stopping and redaction", () => {
+  const item: QueueItem = { id: "q", status: "queued", text: "演示", onSteer: denied, onEdit: denied, onWithdraw: denied };
+  const paused: QueueItem = { ...item, id: "p", status: "paused", onResume: denied, statusReason: "核对后再发送" };
+  const items = [item, paused, { ...item, status: "sending", id: "s" }, { ...item, status: "locked", id: "l" }] as const;
+  const html = render(h(Queue, { items }));
+  assert.equal(html.match(/tabindex="0" data-queue-indicator=/g)?.length, 4);
+  for (const hint of ["待发送", "已暂停 · 核对后再发送", "发送中", "已锁定"]) {
+    assert.ok(html.includes('<span class="sr-only">' + hint + '</span>'));
+  }
+  const stopped = render(h(Queue, { items, stopping: true }));
+  for (const label of ["调整本轮", "继续发送", "编辑待发消息", "撤回待发消息"]) {
+    assert.match(html, new RegExp('<button[^>]*aria-label="' + label + '"[^>]*><svg[^>]*aria-hidden="true"'));
+    assert.ok(!html.includes('>' + label + '<'));
+    const action = stopped.match(new RegExp('<button[^>]*aria-label="' + label + '"[^>]*>'))?.[0];
+    assert.ok(action);
+    assert.equal(action.includes('disabled=""'), ["调整本轮", "继续发送"].includes(label));
+  }
+  assert.doesNotMatch(render(h(Queue, { items: [{ ...paused, scopeUnavailable: true }] })), /核对后再发送|演示|继续发送|编辑待发消息/);
+});

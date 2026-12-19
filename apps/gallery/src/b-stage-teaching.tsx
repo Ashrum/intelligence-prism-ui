@@ -158,8 +158,8 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
   });
   const [running, setRunning] = useState(!clarify);
   const [messages, setMessages] = useState<ComposerQueuedMessage[]>([
-    { id: "1", status: "paused", statusReason: "上一轮已停止", text: "补充两道同类练习。", scopeLabel: "七年级二班 · 数学" },
-    { id: "2", status: "locked", text: "整理本节课的板书。" },
+    { id: "1", status: "paused", statusReason: "上一轮已停止，请核对内容后继续发送。", text: "补充两道同类练习。", scopeLabel: "七年级二班 · 数学" },
+    { id: "2", status: "locked", statusReason: "另一窗口正在处理", text: "整理本节课的板书。" },
   ]);
   function update(parts: readonly ComposerPart[]) {
     setDraft(prev => ({ ...prev, parts, revision: prev.revision + 1 }));

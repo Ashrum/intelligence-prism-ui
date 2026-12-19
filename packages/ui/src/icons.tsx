@@ -10,16 +10,22 @@ import {
   ChevronRight as LucideChevronRight,
   ChevronsUpDown as LucideChevronsUpDown,
   CircleAlert as LucideCircleAlert,
+  CirclePause as LucideCirclePause,
   Clock3 as LucideClock3,
+  CornerDownLeft as LucideCornerDownLeft,
   Copy as LucideCopy,
   Ellipsis as LucideEllipsis,
   FileText as LucideFileText,
   Info as LucideInfo,
+  Lock as LucideLock,
   Paperclip as LucidePaperclip,
+  Pencil as LucidePencil,
+  Play as LucidePlay,
   Plus as LucidePlus,
   RotateCcw as LucideRotateCcw,
   Ruler as LucideRuler,
   Search as LucideSearch,
+  Trash2 as LucideTrash2,
   X as LucideX,
   type LucideIcon, type LucideProps,
 } from "lucide-react";
@@ -44,14 +50,20 @@ export const ChevronLeft = decorative(LucideChevronLeft);
 export const ChevronRight = decorative(LucideChevronRight);
 export const ChevronsUpDown = decorative(LucideChevronsUpDown);
 export const CircleAlert = decorative(LucideCircleAlert);
+export const CirclePause = decorative(LucideCirclePause);
 export const Clock3 = decorative(LucideClock3);
+export const CornerDownLeft = decorative(LucideCornerDownLeft);
 export const Copy = decorative(LucideCopy);
 export const Ellipsis = decorative(LucideEllipsis);
 export const FileText = decorative(LucideFileText);
 export const Info = decorative(LucideInfo);
+export const Lock = decorative(LucideLock);
 export const Paperclip = decorative(LucidePaperclip);
+export const Pencil = decorative(LucidePencil);
+export const Play = decorative(LucidePlay);
 export const Plus = decorative(LucidePlus);
 export const RotateCcw = decorative(LucideRotateCcw);
 export const Ruler = decorative(LucideRuler);
 export const Search = decorative(LucideSearch);
+export const Trash2 = decorative(LucideTrash2);
 export const X = decorative(LucideX);

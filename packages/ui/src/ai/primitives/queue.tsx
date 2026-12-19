@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowUp, ChevronDown, CirclePause, ListTodo, Pencil, Trash2 } from "lucide-react";
+import { ListTodo } from "lucide-react";
+import { ArrowUp, ChevronDown, CirclePause, Clock3, CornerDownLeft, Lock, Pencil, Play, Trash2 } from "../../icons.js";
+import { Spinner } from "../../coss/spinner.js";
 import type { ReactNode } from "react";
 import { cn } from "../../cn.js";
 import { Badge } from "../../coss/badge.js";
@@ -46,70 +48,67 @@ interface QueueActions {
 
 const statusLabels = { queued: "待发送", sending: "发送中", paused: "已暂停", locked: "已锁定" };
 
-function QueueRow({ message, compact, children, onSend, onEdit, onRemove, disabled = false, stopping = false, focusEditor }:
-  QueueActions & { message: ComposerQueuedMessage; compact?: boolean; children?: ReactNode }) {
+const statusIcons = { queued: Clock3, sending: Spinner, paused: CirclePause, locked: Lock };
+
+function QueueStatus({ status, reason, unavailable }: { status: QueueItem["status"]; reason?: string; unavailable?: boolean }) {
+  const Icon = statusIcons[status];
+  const description = [statusLabels[status], reason].filter(Boolean).join(" · ");
+  return <Tooltip>
+    <TooltipTrigger render={<span tabIndex={0} data-queue-indicator={status}
+      className={cn("inline-flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring",
+        status === "paused" || unavailable ? "text-warning-text" : "text-muted-foreground")} />}>
+      <Icon className="size-4" aria-hidden="true" />
+      <span className="sr-only">{description}</span>
+    </TooltipTrigger>
+    <TooltipPopup side="top" className="max-w-xs whitespace-normal wrap-anywhere">{description}</TooltipPopup>
+  </Tooltip>;
+}
+
+function QueueAction({ label, icon: Icon, disabled, destructive, onClick }: {
+  label: string; icon: typeof Play; disabled?: boolean; destructive?: boolean; onClick: () => void;
+}) {
+  return <Tooltip>
+    <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label={label}
+      className={cn("text-muted-foreground", destructive ? "hover:text-destructive-foreground" : "hover:text-foreground")}
+      disabled={disabled} onClick={onClick} />}>
+      <Icon className="size-3.5" />
+    </TooltipTrigger>
+    <TooltipPopup side="top">{label}</TooltipPopup>
+  </Tooltip>;
+}
+
+function QueueRow({ message, children, onSend, onEdit, onRemove, disabled = false, stopping = false, focusEditor }:
+  QueueActions & { message: ComposerQueuedMessage; children?: ReactNode }) {
   const { id, status, scopeUnavailable } = message;
   const actions = queueActions(message, disabled, stopping);
-  const reason = scopeUnavailable ? undefined : message.statusReason;
   const text = scopeUnavailable ? "原范围暂不可用" : message.text;
   const removeLabel = message.onWithdraw ? "撤回待发消息" : "删除待发消息";
-  const labels = <>
-    {status && <Badge size="sm" variant={status === "paused" || scopeUnavailable ? "warning" : "secondary"} title={reason}>
-      {statusLabels[status]}
-      {compact && reason && <span className="sr-only">{reason}</span>}
-    </Badge>}
-    {!scopeUnavailable && message.scopeLabel && <Badge size="sm" variant="outline"
-      className={compact ? "max-w-1/4" : "max-w-full"} title={message.scopeLabel}>
+  return <li data-queue-status={status} className="flex min-h-7 min-w-0 items-center gap-(--ole-spacing-4)">
+    {status && <QueueStatus key={scopeUnavailable ? "redacted" : "available"} status={status}
+      unavailable={scopeUnavailable} reason={scopeUnavailable ? undefined : message.statusReason} />}
+    {!scopeUnavailable && message.scopeLabel && <Badge size="sm" variant="outline" className="max-w-1/4" title={message.scopeLabel}>
       <span className="truncate">{message.scopeLabel}</span>
     </Badge>}
-  </>;
-  return <li data-queue-status={status} className={cn("flex min-h-7 min-w-0 items-center",
-    compact ? "flex-1 gap-(--ole-spacing-4)" : "flex-wrap gap-x-2 gap-y-1")}>
-    {compact ? <>
-      {labels}
-      <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={text}>{text}</span>
-    </> : <div className="grid min-w-0 flex-1 basis-44 gap-1">
-      <div className="flex min-w-0 flex-wrap items-center gap-1">{labels}</div>
-      <span className="wrap-anywhere text-sm text-foreground">{text}</span>
-      {reason && <span className="wrap-anywhere text-ui-hint text-muted-foreground">{reason}</span>}
-    </div>}
+    <span className="min-w-0 flex-1 truncate text-sm text-foreground" title={text}>{text}</span>
     <div className="flex shrink-0 items-center gap-0.5">
-      {status === "paused" && message.onResume && !scopeUnavailable && <Button type="button" size="xs"
-        variant="outline" title={reason} disabled={!actions.resume} onClick={() => message.onResume?.(id)}>继续发送</Button>}
-      {status === "queued" && message.onSteer && !scopeUnavailable && <Button type="button" size="xs"
-        variant="outline" disabled={!actions.send || message.steerDisabled}
-        onClick={() => message.onSteer?.(id)}>调整本轮</Button>}
-      {onSend && !scopeUnavailable && (!status || status === "queued") && <Tooltip>
-        <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="立即发送"
-          className="text-muted-foreground hover:text-foreground" disabled={!actions.send}
-          onClick={() => { focusEditor?.(); onSend(message); }} />}>
-          <ArrowUp aria-hidden="true" className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipPopup side="top">立即发送</TooltipPopup>
-      </Tooltip>}
-      {!scopeUnavailable && (message.onEdit || onEdit) && <Tooltip>
-        <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="编辑待发消息"
-          className="text-muted-foreground hover:text-foreground" disabled={!actions.edit}
-          onClick={() => {
-            if (message.onEdit) message.onEdit(id);
-            else { onEdit?.(message); focusEditor?.(); }
-          }} />}>
-          <Pencil aria-hidden="true" className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipPopup side="top">编辑</TooltipPopup>
-      </Tooltip>}
-      {(message.onWithdraw || onRemove) && <Tooltip>
-        <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label={removeLabel}
-          className="text-muted-foreground hover:text-destructive-foreground" disabled={!actions.withdraw}
-          onClick={() => {
-            focusEditor?.();
-            if (message.onWithdraw) message.onWithdraw(id);
-            else onRemove?.(message);
-          }} />}>
-          <Trash2 aria-hidden="true" className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipPopup side="top">{removeLabel}</TooltipPopup>
-      </Tooltip>}
+      {status === "paused" && message.onResume && !scopeUnavailable &&
+        <QueueAction label="继续发送" icon={Play} disabled={!actions.resume} onClick={() => message.onResume?.(id)} />}
+      {status === "queued" && message.onSteer && !scopeUnavailable &&
+        <QueueAction label="调整本轮" icon={CornerDownLeft} disabled={!actions.send || message.steerDisabled}
+          onClick={() => message.onSteer?.(id)} />}
+      {onSend && !scopeUnavailable && (!status || status === "queued") &&
+        <QueueAction label="立即发送" icon={ArrowUp} disabled={!actions.send} onClick={() => { focusEditor?.(); onSend(message); }} />}
+      {!scopeUnavailable && (message.onEdit || onEdit) &&
+        <QueueAction label="编辑待发消息" icon={Pencil} disabled={!actions.edit} onClick={() => {
+          if (message.onEdit) message.onEdit(id);
+          else { onEdit?.(message); focusEditor?.(); }
+        }} />}
+      {(message.onWithdraw || onRemove) &&
+        <QueueAction label={removeLabel} icon={Trash2} destructive disabled={!actions.withdraw} onClick={() => {
+          focusEditor?.();
+          if (message.onWithdraw) message.onWithdraw(id);
+          else onRemove?.(message);
+        }} />}
       {children}
     </div>
   </li>;
@@ -145,7 +144,7 @@ export function QueueBand({ messages, ...props }: QueueActions & { messages: rea
         排队中 ({messages.length})
       </span>}
       <ul role="list" aria-label="待发消息" className="min-w-0 flex-1">
-        <QueueRow {...props} message={first} compact>
+        <QueueRow {...props} message={first}>
           {rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
             render={<Button type="button" size="icon-xs" variant="ghost" />}>
             <ChevronDown aria-hidden="true" className="in-data-panel-open:rotate-180" />
@@ -155,7 +154,7 @@ export function QueueBand({ messages, ...props }: QueueActions & { messages: rea
     </div>
     {rest.length > 0 && <CollapsiblePanel className="motion-reduce:transition-none">
       <ul role="list" aria-label="其余待发消息" className="max-h-40 overflow-y-auto overscroll-contain">
-        {rest.map(message => <QueueRow key={message.id} {...props} message={message} compact />)}
+        {rest.map(message => <QueueRow key={message.id} {...props} message={message} />)}
       </ul>
     </CollapsiblePanel>}
   </Collapsible>;

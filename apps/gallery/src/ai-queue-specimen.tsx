@@ -5,7 +5,7 @@ import { useState } from "react";
 const messages: QueueItem[] = [
   { id: "outline", status: "sending", text: "整理这节课的板书提纲。" },
   { id: "example", status: "queued", text: "加一道用纸带解释通分的例题。", scopeLabel: "七年级二班" },
-  { id: "practice", status: "paused", text: "出两道课后练习。", statusReason: "上一轮已停止" },
+  { id: "practice", status: "paused", text: "出两道课后练习。", statusReason: "上一轮已停止，请核对内容后继续发送。" },
   { id: "summary", status: "locked", text: "汇总课堂提问。", statusReason: "另一窗口正在处理" },
 ];
 const unavailable: QueueItem = { id: "expired", status: "paused", scopeUnavailable: true, text: "" };
