@@ -1,3 +1,4 @@
+import { assertPresets, assertSelection, measurePresets } from "./teaching-presets.mjs";
 import { createHash } from "node:crypto";
 import { isStageSpecimen, stageOptions, stageStates } from "../src/b-stage-routes.ts";
 import { galleryNumbers } from "../src/gallery-numbering.ts";
@@ -19,6 +20,7 @@ import {
 const cli = parseArgs({ options: {
   "out-dir": { type: "string", default: "visual-contract-reports" },
   "audit-only": { type: "boolean" },
+  "legacy-five-presets": { type: "boolean" },
   "golden-only": { type: "boolean" },
   "agent-53-only": { type: "boolean" },
   "agent-77-only": { type: "boolean" },
@@ -141,6 +143,8 @@ const baseBinding = {
   expectedSourceRevision: expectedSha ?? null,
   gallerySourceSha256: sourceScan.sourceSha256,
   contractSha256: hash(await readFile(path.join(galleryDir, "visual-contract.json"))),
+  teachingPresetMode: cli["legacy-five-presets"] ? "legacy-five" : "seven",
+  teachingPresetCheckerSha256: hash(await readFile(new URL("./teaching-presets.mjs", import.meta.url))),
   checkerSha256: hash(await readFile(fileURLToPath(import.meta.url))),
   evaluatorSha256: hash(await readFile(new URL("./measure-visual-contract.mjs", import.meta.url))),
   manifestSha256: hash(await readFile(path.join(repoDir, "docs/legacy-anchors.lock.json"))),
@@ -759,23 +763,17 @@ async function goldenOne(viewport, theme) {
     }
     const presetBar = stageLocator.getByRole("group", { name: "场景预设", exact: true });
     const presetHit = await viewportHits(presetBar, goldenId);
-    const presetButtons = presetBar.getByRole("button");
-    const quickScenes = await presetButtons.evaluateAll((nodes) => ({
-      ids: nodes.map((node) => node.dataset.preset),
-      labels: nodes.map((node) => node.textContent.trim()),
-      rows: new Set(nodes.map((node) => node.getBoundingClientRect().top)).size,
-      icons: nodes.some((node) => node.querySelector("svg")),
-    }));
-    const requiredIds = ["draft", "attachment-error", "streaming", "sent", "dock"];
-    if (quickScenes.ids.join("/") !== requiredIds.join("/") ||
-        quickScenes.labels.join("/") !== requiredIds.map(id => stageStates[goldenId][id]).join("/") ||
-        quickScenes.rows !== 1 || quickScenes.icons) {
-      throw new Error("Teaching presets must expose the five registered text-only choices in one row: " + JSON.stringify(quickScenes));
-    }
+    const quickScenes = await presetBar.evaluate(measurePresets);
+    const requiredIds = assertPresets(quickScenes, stageStates[goldenId], viewport.width, cli["legacy-five-presets"]);
+    quickScenes.routes = [];
     for (const id of [...requiredIds.slice(1), "draft"]) {
-      await presetBar.locator('[data-preset="' + id + '"]').click();
+      const preset = presetBar.getByRole("button", { name: stageStates[goldenId][id], exact: true });
+      if (await preset.getAttribute("data-preset") !== id) throw new Error("Preset name mismatch: " + id);
+      await preset.click();
       await target.and(stageLocator.locator('[data-stage-state="' + id + '"]')).waitFor({ state: "visible" });
-      if (stageOptions(goldenId, new URL(page.url())).state !== id) throw new Error("Wrong teaching preset route: " + id);
+      const selected = await presetBar.locator('[aria-pressed="true"]').evaluateAll(nodes => nodes.map(n => n.dataset.preset));
+      assertSelection(id, stageOptions(goldenId, new URL(page.url())).state, selected);
+      quickScenes.routes.push({ id, url: page.url() });
     }
     const seamProbe = viewport.width === balance.standardViewport.width && theme === "light"
       ? await probeNestedFrame(target, initial.seam.maxClosedDepth) : null;
