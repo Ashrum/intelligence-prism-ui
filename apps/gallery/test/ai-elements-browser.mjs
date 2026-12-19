@@ -373,7 +373,7 @@ test("Queue icons, focus and permission states in #80 and #1", async () => {
     try {
       const root = page.locator("[data-stage-specimen]").first();
       const indicator = root.locator('[data-queue-indicator="paused"]');
-      const tip = page.getByRole("tooltip");
+      const tip = page.locator('[data-slot="tooltip-popup"][data-open]:visible');
       for (const [id, state] of [["ai-queue", "mixed"], ["ai-teaching-input", "queue"]]) {
         await load(page, `preview/${id}?state=${state}&canvas-theme=${theme}`);
         await indicator.waitFor();
@@ -386,15 +386,23 @@ test("Queue icons, focus and permission states in #80 and #1", async () => {
         assert.equal(boxes.length, id === "ai-queue" ? 4 : 1);
         assert.ok(boxes.every(box => box.iconOnly && box.height === boxes[0].height && box.overflow <= 1), JSON.stringify(boxes));
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        const description = "已暂停 · 上一轮已停止，请核对内容后继续发送。";
+        assert.equal(await indicator.locator(".sr-only").textContent(), description);
         await indicator.hover();
         await tip.waitFor();
-        assert.ok((await tip.innerText()).includes("已暂停 · 上一轮已停止，请核对内容后继续发送。"));
+        assert.equal(await tip.innerText(), description);
         assert.equal(await tip.evaluate(el => el.closest("[data-ole-context]").dataset.oleContext), theme);
         const file = `${galleryNumbers[id]}-icons-${width}-${theme}.png`;
         if (out) await page.screenshot({ path: join(out, file), animations: "disabled" });
+        if (out && width === 1440 && theme === "light" && id === "ai-queue") {
+          const box = await root.boundingBox();
+          await page.screenshot({ path: join(out, "01-队列图标.png"), animations: "disabled",
+            clip: { x: box.x - 128, y: box.y, width: box.width + 256, height: box.height } });
+        }
         rows.push({ id, theme, width, boxes, file, sha, version });
         await page.mouse.move(0, 0);
         await tip.waitFor({ state: "hidden" });
+        await page.keyboard.press("Tab");
         await indicator.focus();
         await tip.waitFor();
         await page.keyboard.press("Tab");
