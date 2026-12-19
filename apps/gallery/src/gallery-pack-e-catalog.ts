@@ -74,7 +74,7 @@ type PackEExample = GalleryExample & {
 const conversationExamples = [
   {
     id: "ai-teaching-input", label: "教学输入、澄清与附件草稿恢复", sample: demo("b-stage-teaching"), exports: [...draftExports, "ToggleGroup", "ToggleGroupItem"],
-    aiExports: ["Composer", "AgentComposer", "TeachingComposer", "ResearchComposer", "AdminComposer", "Message", "AiStateChip", "clearAcceptedComposerDraft"],
+    aiExports: ["Composer", "AgentComposer", "TeachingComposer", "ResearchComposer", "AdminComposer", "Message", "PromptSuggestions", "AiStateChip", "clearAcceptedComposerDraft"],
     action: "编辑教学草稿、重试失败附件、仅发送正文，按原提交回执清稿",
     states: "草稿、附件失败、生成中、已发送；可切换领域预设、筛选 / 指令、插入固定版本引用并保留下一稿",
     options: [
@@ -120,8 +120,8 @@ export const packEComponentExamples = [
     related: [inputDemo, related("消息样例", "?view=specimen#ai-message")],
   },
   {
-    id: "ai-message", label: "AgentMessage", sample: demo("agent-message-specimen"), exports: ["Button", "Popover", "PortalScope", "Tooltip"], aiExports: ["AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiMotionMatrix"],
-    action: "按事实、建议、需核对阅读带附件与引用的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态",
+    id: "ai-message", label: "AgentMessage", sample: demo("agent-message-specimen"), exports: ["Button", "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "Popover", "PortalScope", "Tooltip"], aiExports: ["AgentMessage", "Branch", "MessageActions", "MessageActionIcon", "MessageMetadata", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiMotionMatrix"],
+    action: "按事实、建议、需核对阅读带附件与引用的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、多版本操作与权限态",
     options: [controlOptions("AgentMessage", { align: ["start", "end"] })],
     implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],
     related: [related("消息样例", "?view=specimen#ai-message"), documentDemo],

@@ -1,3 +1,5 @@
+import { aiElementExamples, aiElementStates } from "./ai-elements-catalog";
+import { aiElementScenes } from "./ai-element-scenes";
 import { lazy, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Button,
@@ -287,6 +289,12 @@ const ChartTreemapSpecimen = lazy(() => import("./chart-treemap-specimen"));
 const OleLogoSpecimen = lazy(() => import("./ole-logo-specimen"));
 
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
+  ...Object.fromEntries(aiElementExamples.map(({ id, label }) => {
+    const Scene = aiElementScenes[id];
+    return [id, () => <ShowcaseFrame id={id} title={label} resettable>
+      <Scene state={Object.keys(aiElementStates[id])[0]!} />
+    </ShowcaseFrame>];
+  })),
   "ole-logo": () => <ShowcaseFrame id="ole-logo" title="OLE 品牌标识"><OleLogoSpecimen /></ShowcaseFrame>,
   textarea: () => <ShowcaseFrame id="textarea" title="多行文本框" resettable><TextareaSpecimen state="edit" /></ShowcaseFrame>,
   "radio-group": () => <ShowcaseFrame id="radio-group" title="单选组" resettable><RadioGroupSpecimen state="basic" /></ShowcaseFrame>,

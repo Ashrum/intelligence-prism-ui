@@ -1,9 +1,9 @@
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
-  Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Button, ToggleGroup, ToggleGroupItem, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
-  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Trace,
+  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, PromptSuggestions, Trace, type ComposerQueuedMessage,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import {
@@ -28,6 +28,11 @@ import { createDemoAudioFile, createDemoImageFile } from "./b-stage-demo-media";
 import { teachingModels as models, teachingUsage } from "./b-stage-teaching-usage";
 import { GallerySelect } from "./gallery-select";
 import "./b-stage-teaching.css";
+
+// Gallery-only IDs. HTTP LAN previews have getRandomValues but no randomUUID.
+function teachingDemoId() {
+  return crypto.randomUUID?.() ?? `gallery-${crypto.getRandomValues(new Uint32Array(4)).join("-")}`;
+}
 
 const sendKeys = { always: "Enter", "mod-enter": "⌘/Ctrl + Enter" };
 const receiptModes = { auto: "自动回执", manual: "手动核对" };
@@ -123,7 +128,7 @@ function DockSpecimen() {
     <Input {...(guarded ? {
       domainContext: { id: "rubric", version: "1", permission: "allowed" as const, source: { kind: "composer" as const, address: draft.address } },
       domainSlots: { guardSubmission: () => ({ state: "denied" as const, notice: "提交受阻，请核对评分依据" }) },
-    } : {})} appearance="dock" draft={draft} portalReady
+    } : {})} appearance="dock" draft={draft} portalReady createSubmissionId={teachingDemoId}
       labels={{ unavailableReferenceHint: "评分依据版本无法读取，移除后可发送" }}
       submitContent={<ArrowUp aria-hidden="true" />}
       renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
@@ -144,7 +149,64 @@ function DockSpecimen() {
   </section>;
 }
 
+function TeachingFollowUp({ clarify }: { clarify: boolean }) {
+  const [reply, setReply] = useState(true);
+  const [notice, setNotice] = useState("");
+  const [draft, setDraft] = useState<ComposerDraft>({
+    schemaVersion: 1, revision: 0, address: { scopeKey: "gallery", sessionId: "demo", branchId: "main", draftId: "next" },
+    parts: clarify ? [] : [{ type: "text", text: "再列出需要复习的知识点。" }], attachments: [],
+  });
+  const [running, setRunning] = useState(!clarify);
+  const [messages, setMessages] = useState<ComposerQueuedMessage[]>([
+    { id: "1", status: "paused", statusReason: "上一轮已停止，请核对内容后继续发送。", text: "补充两道同类练习。", scopeLabel: "七年级二班 · 数学" },
+    { id: "2", status: "locked", statusReason: "另一窗口正在处理", text: "整理本节课的板书。" },
+  ]);
+  function update(parts: readonly ComposerPart[]) {
+    setDraft(prev => ({ ...prev, parts, revision: prev.revision + 1 }));
+  }
+  const text = draft.parts.map(part => part.type === "text" ? part.text : "").join("").trim();
+  return <section data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] gap-3 px-2 py-3 text-foreground">
+    {clarify && <>
+      <Message variant="conversation" author="OLE Agent">
+        <p>要查询哪个班级？</p>
+        {reply && <PromptSuggestions ariaLabel="选择班科" items={[
+          { id: "a", label: "七年级一班 · 数学" }, { id: "b", label: "七年级二班 · 数学" },
+        ]} onSelect={({ label }) => update([...draft.parts, { type: "text", text: label }])} />}
+      </Message>
+      <ToggleGroup aria-label="本条消息的发送方式" multiple={false} size="sm" value={[reply ? "reply" : "new-topic"]}
+        onValueChange={([value]) => { if (value) setReply(value === "reply"); }}>
+        <ToggleGroupItem value="reply">回复当前问题</ToggleGroupItem>
+        <ToggleGroupItem value="new-topic">另起话题</ToggleGroupItem>
+      </ToggleGroup>
+    </>}
+    <Composer appearance="conversation" draft={draft} portalReady resolveReference={() => null} onPartsChange={update}
+      queuedMessages={clarify ? undefined : messages.map(message => ({
+        ...message,
+        onSteer: running ? id => {
+          setNotice("已立即发送");
+          setMessages(items => items.filter(item => item.id !== id));
+        } : undefined,
+        onResume: id => setMessages(items => items.map(item => item.id === id
+          ? { ...item, status: "queued", statusReason: undefined } : item)),
+        onWithdraw: id => setMessages(items => items.filter(item => item.id !== id)),
+      }))}
+      activeGeneration={running ? { onStop: () => setRunning(false), queueLabel: "发送入队", queueAsSend: true } : undefined}
+      createSubmissionId={teachingDemoId}
+      submitContent={<ArrowUp aria-hidden="true" />}
+      renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
+      onSubmit={({ identity }) => {
+        if (running) {
+          const id = identity.submissionId;
+          setMessages(items => [...items, { id, status: "queued", text }]);
+        } else setNotice(clarify && reply ? "已补充原问题" : "已接收新消息");
+        update([]);
+      }} />
+    {notice && <p role="status" className="text-ui-hint">{notice}</p>}
+  </section>;
+}
+
 export default function TeachingStage({ state }: { state: string }) {
+  if (state === "queue" || state === "clarify") return <TeachingFollowUp key={state} clarify={state === "clarify"} />;
   return state === "dock" ? <DockSpecimen /> : <TeachingConversation state={state} />;
 }
 
@@ -357,7 +419,7 @@ function TeachingConversation({ state }: { state: string }) {
     const key = JSON.stringify([session, activeDraft, id]);
     const previous = uploads.current.get(key);
     if (previous) clearTimeout(previous);
-    const attemptId = crypto.randomUUID();
+    const attemptId = teachingDemoId();
     if (file) files.current.set(attemptId, { file, session, draftId: activeDraft, attachmentId: id });
     const nextFile = replacing && file ? descriptor(file) : undefined;
     if (nextFile) updateDraft((owner) => ({
@@ -379,7 +441,7 @@ function TeachingConversation({ state }: { state: string }) {
 
   function addFiles(selected: readonly File[]) {
     const queued = selected.map((file) => ({
-      file, attachment: { ...descriptor(file), id: crypto.randomUUID(), status: "uploading" as const },
+      file, attachment: { ...descriptor(file), id: teachingDemoId(), status: "uploading" as const },
     }));
     updateDraft((owner) => ({ ...owner, revision: owner.revision + 1,
       attachments: [...owner.attachments, ...queued.map(({ attachment }) => attachment)] }));
@@ -595,7 +657,11 @@ function TeachingConversation({ state }: { state: string }) {
           labels={{ send: enqueue ? "加入待发" : "发送", placeholder: "输入消息，使用 @ 引用或 / 选择命令" }}
           submitContent={<ArrowUp aria-hidden="true" />}
           renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
-          activeGeneration={generating || stopping ? { onStop: stop, stopping, queueLabel: "加入待发" } : undefined}
+          createSubmissionId={teachingDemoId}
+          activeGeneration={generating || stopping ? {
+            onStop: stop, stopping, queueLabel: "加入待发",
+            queueAsSend: !draft.attachments.length && draft.parts.every(part => part.type === "text"),
+          } : undefined}
           queuedMessages={queuedMessages}
           onSendQueuedMessage={waiting ? undefined : ({ id }) => {
             const now = Date.now();

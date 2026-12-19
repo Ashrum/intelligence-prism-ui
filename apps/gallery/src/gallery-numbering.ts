@@ -74,6 +74,15 @@ export const galleryNumbers = {
   "chart-bullet": 77,
   "ole-logo": 78,
   "chart-treemap": 79,
+  "ai-queue": 80,
+  "ai-questionnaire": 81,
+  "ai-artifact": 82,
+  "ai-branch": 83,
+  "ai-plan": 84,
+  "ai-task": 85,
+  "ai-model-selector": 86,
+  "image-preview": 87,
+  "ai-thread-outline": 88,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

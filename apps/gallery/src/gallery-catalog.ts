@@ -1,3 +1,4 @@
+import { aiElementExamples } from "./ai-elements-catalog.ts";
 import { agentEvidenceSpecimenId, bookmarkSearchAliases, isBookmarkSearch, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
 import { packEComponentExamples, teacherActionGroups } from "./gallery-pack-e-catalog.ts";
 import { controlOptions, type GalleryControlOptions } from "./gallery-control-options.ts";
@@ -116,9 +117,10 @@ export function catalogSpecimenExample(example: GalleryExample) {
     ...example,
     exports: [...example.exports, "Menu", "MenuCheckboxItem", "MenuItem", "MenuPopup", "MenuTrigger", "Popover", "PopoverPopup", "PopoverTitle", "PopoverTrigger"],
     action: "在会话中编辑草稿、添加文件或插入引用，选择模型与工具后发送。切换会话后可回到原来的草稿。",
-    states: "草稿、附件失败、生成中、已发送。可以重试附件、停止回复、管理待发消息、编辑原消息并返回下一稿。",
+    states: "草稿、附件失败、生成中、已发送、暂停与锁定、澄清。可以管理待发消息，点选班科补充原问题或另起话题。",
     extension: "同一标签页刷新可恢复各会话的草稿。恢复附件需要重新核对。Pack E 兼容夹具仍可演练继续原问题、另起话题与只补登记。",
-    implementation: [...(example.implementation ?? []), shared("ai/agent-composer-controls")],
+    implementation: [...(example.implementation ?? []), shared("ai/agent-composer-controls"), shared("ai/primitives/model-selector"),
+      shared("ai/primitives/toolbar-panel"), shared("ai/primitives/queue")],
     related: [...(example.related ?? []), { label: "Pack E · 教学草稿兼容夹具", href: "./?fixture=ai-teaching-input" }],
   };
 }
@@ -674,7 +676,7 @@ export const galleryGroups: GalleryGroup[] = [
     collection: "教师动作",
   })),
   ...componentGroups,
-  { label: "Agent 组件", examples: packEComponentExamples },
+  { label: "Agent 组件", examples: [...packEComponentExamples, ...aiElementExamples] },
   { label: "工作台场景", examples: fixtureExamples, fixture: true },
 ];
 

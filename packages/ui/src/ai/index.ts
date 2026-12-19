@@ -1,3 +1,4 @@
+export { ThreadOutline, type ThreadOutlineItem, type ThreadOutlineProps } from "./primitives/thread-outline.js";
 export { AgentComposerInfoPopup } from "./composer-info-popup.js";
 export { Attachment, LocalAttachmentPreview, type AttachmentProps, type AttachmentIdentity, type LocalAttachmentPreviewProps } from "./attachment.js";
 export { Composer, type ComposerChangeReason, type ComposerCommand, type ComposerContextItem, type ComposerProps, type ComposerQueuedMessage } from "./composer.js";
@@ -36,7 +37,7 @@ export {
   motionMatrixStates, motionMatrixTransitionMs,
   type AiMotionMatrixShape, type AiMotionMatrixSize, type AiMotionMatrixState, type MotionMatrixDot, type MotionMatrixFrameOptions,
 } from "./primitives/ai-motion-matrix-frame.js";
-export { GenerationControls, MessageActions, type GenerationControlsProps, type MessageActionsProps } from "./agent-actions.js";
+export { GenerationControls, MessageActions, MessageActionIcon, MessageMetadata, type GenerationControlsProps, type MessageActionsProps } from "./agent-actions.js";
 export type {
   AgentActionView, AgentAnnouncement, AgentAttemptIdentity, AgentConfirmation, AgentConfirmationAction,
   AgentConfirmationIdentity, AgentDomainAction, AgentDomainContext, AgentDomainSlots, AgentGenerationAction,
@@ -72,3 +73,15 @@ export {
 } from "./primitives/approval-gate.js";
 
 export { SourcesBar, type SourcesBarProps, type SourcesBarGroupProps, type SourcesBarPillProps, type CitationSource, type SourceSelection } from "./primitives/sources-bar.js";
+
+export { Queue, type QueueItem, type QueueProps } from "./primitives/queue.js";
+export {
+  Questionnaire, type QuestionnaireAnswer, type QuestionnaireAnswers, type QuestionnaireItem,
+  type QuestionnaireProps, type QuestionnaireValue,
+} from "./primitives/questionnaire.js";
+export { Artifact, type ArtifactProps } from "./primitives/artifact.js";
+export { Branch, type BranchProps, type BranchVersion } from "./primitives/branch.js";
+export { Plan, Task, type PlanProps, type PlanStep, type TaskProps } from "./primitives/plan.js";
+export {
+  ModelSelector, type ModelSelectorGroup, type ModelSelectorModels, type ModelSelectorOption, type ModelSelectorProps, type ModelSelectorSetting,
+} from "./primitives/model-selector.js";

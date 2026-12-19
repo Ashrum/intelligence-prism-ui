@@ -5,7 +5,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
 import { messagePill, messagePillNeutral } from "./message-chrome.js";
 import { Button } from "../coss/button.js";
 import {
-  AttachmentPreviewContent, attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
+  AttachmentPreviewContent, previewKind, attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
   AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
 
@@ -76,6 +76,11 @@ export function LocalAttachmentPreview({ file, name, identity, versionLabel, app
       </ComposerAttachmentPreview>
     </span>;
   }
+  if (previewKind(file) === "image") return <ComposerAttachmentPreview file={file} name={name} label={name} describedBy={versionId}
+    renderTrigger={<Button type="button" variant="ghost" size="xs" className={cn(messagePill, messagePillNeutral)} />}>
+    <Paperclip aria-hidden="true" className="size-3.5" />
+    <span className="min-w-0 truncate">{name}</span><span id={versionId}>{version}</span>
+  </ComposerAttachmentPreview>;
   return <Popover>
     <PopoverTrigger ref={trigger} aria-label={name} aria-describedby={versionId} data-slot="ai-attachment"
       render={<Button type="button" variant="ghost" size="xs" className={cn(messagePill, messagePillNeutral)} />}>

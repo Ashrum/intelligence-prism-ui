@@ -1,3 +1,4 @@
+import { aiElementScenes } from "./ai-element-scenes";
 import {
   Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext,
 } from "@ole/ui";
@@ -20,6 +21,7 @@ import "./b-stage-ruler.css";
 const TeachingStage = lazy(() => import("./b-stage-teaching"));
 
 const scenes = {
+  ...aiElementScenes,
   "ole-logo": lazy(() => import("./ole-logo-specimen")),
   "date-picker": lazy(() => import("./b-stage-date")),
   "exam-stepper": lazy(() => import("./b-stage-exam")),

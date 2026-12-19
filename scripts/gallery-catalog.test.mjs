@@ -28,7 +28,7 @@ test("the EvidencePopover pilot shares number 53 with its Pack E compatibility f
   const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
   const legacy = packEComponentExamples.find((item) => item.id === id);
   assert.equal(galleryNumbers[id], 53);
-  assert.equal(Object.keys(galleryNumbers).length, 74);
+  assert.equal(Object.keys(galleryNumbers).length, 83);
   assert.match(agentEvidenceExample.extension, /撤权隐藏预览、原文与清单，保留后续跟进草稿/);
   assert.ok(agentEvidenceExample.related.some(({ href }) => href === "./?component=ai-inline-citation"));
   assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
@@ -86,16 +86,20 @@ test("all thirteen numbered chart specimens document the public charts entry poi
   }
 });
 
-test("retired hashes show a missing page and active hashes still resolve", async () => {
+async function galleryRoutes() {
   const lock = JSON.parse(readFileSync(new URL("../docs/legacy-anchors.lock.json", import.meta.url), "utf8"));
   globalThis.__GALLERY_MANIFEST__ = {
     ...lock,
     compatibility: lock.compatibility.filter(({ parameter }) => parameter),
     scenarios: lock.scenario,
   };
-  const { galleryEntries, readGalleryRoute } = await import("../apps/gallery/src/gallery-routes.ts").finally(() => {
+  return import("../apps/gallery/src/gallery-routes.ts").finally(() => {
     delete globalThis.__GALLERY_MANIFEST__;
   });
+}
+
+test("retired hashes show a missing page and active hashes still resolve", async () => {
+  const { galleryEntries, readGalleryRoute } = await galleryRoutes();
   assert.deepEqual(galleryEntries.map(({ canonicalId }) => canonicalId).sort(), Object.keys(galleryNumbers).sort());
   for (const id of ["navigation", "tag-mentions", "ai-stage-artifact-shell", "grading", "split"]) {
     for (const href of [`/#${id}`, `/?view=specimen#${id}`, `/?view=components#${id}`, `/preview/${id}`, `/embedded/${id}`, `/?component=${id}`, `/?fixture=${id}`, `/#browse?sample=${id}`]) {
@@ -281,4 +285,33 @@ test("Gallery search keeps shown variant and size values associated with their p
     assert.equal(exampleHref(controls, false, query), "?view=specimen&state=bookmark-state#controls");
   }
   assert.equal(exampleHref(controls), "./#controls");
+});
+
+test("AI component and image preview routes bind the public API, number, stage presets and source files", async () => {
+  const { aiElementExamples, aiElementStates } = await import("../apps/gallery/src/ai-elements-catalog.ts");
+  const { isAgentReadingStage, stageOptions } = await import("../apps/gallery/src/b-stage-routes.ts");
+  const { readGalleryRoute } = await galleryRoutes();
+  const apis = ["Queue", "Questionnaire", "Artifact", "Branch", "Plan", "Task", "ModelSelector", "ImagePreview", "ThreadOutline"];
+  assert.equal(aiElementExamples.length, apis.length);
+  for (const [index, example] of aiElementExamples.entries()) {
+    const { id, label, sample } = example;
+    assert.equal(galleryNumbers[id], 80 + index);
+    if (id === "image-preview") {
+      assert.equal(example.exports[0], apis[index]);
+      assert.deepEqual(example.aiExports, []);
+    } else if (id === "ai-thread-outline") {
+      assert.deepEqual(example.aiExports, [apis[index], "AgentThread", "AgentMessage", "MessageMetadata"]);
+    } else assert.deepEqual(example.aiExports, [apis[index]]);
+    assert.equal(featuredSpecimens.find(item => item.canonicalId === id).title, label);
+    assert.ok(ids(apis[index]).includes(id));
+    assert.ok(catalogSourcePaths.includes(sample));
+    assert.ok(isAgentReadingStage(id));
+    for (const state of Object.keys(aiElementStates[id])) {
+      const url = new URL(`https://gallery.test/preview/${id}?state=${state}`);
+      const route = readGalleryRoute(url);
+      assert.equal(route.kind, "stage");
+      assert.equal(route.entry.canonicalId, id);
+      assert.equal(stageOptions(id, url).state, state);
+    }
+  }
 });

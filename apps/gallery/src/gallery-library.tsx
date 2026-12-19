@@ -31,6 +31,67 @@ import { galleryLibraryGroups, librarySelectionForAnchor } from "./gallery-libra
 import { catalogSpecimenHref, galleryAnchor, galleryHref, type GalleryEntry } from "./gallery-routes";
 import "./gallery-library.css";
 
+function QueueMiniature() {
+  return <div className="grid w-full max-w-xs gap-2 text-sm">
+    <span className="flex items-center gap-2"><Inbox size={16} />发送队列 <span className="text-muted-foreground">2</span><ChevronDown size={14} /></span>
+    <div className="ms-2 grid gap-2 border-s border-border ps-4">
+      <span className="flex items-center gap-2"><Badge size="sm" variant="secondary">发送中</Badge>整理板书提纲</span>
+      <span className="flex items-center gap-2"><Badge size="sm" variant="secondary">待发送</Badge>补充一道例题</span>
+    </div>
+  </div>;
+}
+
+function QuestionnaireMiniature() {
+  return <div className="grid w-full max-w-xs gap-2 text-sm">
+    <span className="font-medium">这节课重点讲什么？</span>
+    <span className="flex items-center gap-2 rounded-lg border border-primary bg-muted px-3 py-1.5"><CircleDot className="text-primary" size={16} />理解通分</span>
+    <span className="flex items-center gap-2 rounded-lg border border-input px-3 py-1.5"><Circle size={16} />辨析错例</span>
+  </div>;
+}
+
+function ArtifactMiniature() {
+  return <div className="w-full max-w-xs overflow-hidden rounded-lg border border-border bg-background text-sm">
+    <div className="flex items-center gap-2 border-b border-border bg-muted px-3 py-2">
+      <span className="me-auto font-medium">讲评稿 · 第 2 版</span><Download size={15} /><Copy size={15} />
+    </div>
+    <div className="grid gap-1 p-3">用纸带验证<p className="text-muted-foreground">把两条等长的纸带各分成 12 格。</p></div>
+  </div>;
+}
+
+function BranchMiniature() {
+  return <div className="grid gap-2 text-sm">
+    <span>怎样分格，才能直接相加？</span>
+    <span className="flex items-center gap-2 text-muted-foreground"><ChevronLeft size={14} />2 / 3<ChevronRight size={14} />图示版</span>
+  </div>;
+}
+
+function PlanMiniature() {
+  return <div className="grid gap-2 text-sm">
+    <span className="flex items-center gap-2"><Route size={16} />讲评计划　2 / 4</span>
+    <div className="ms-2 grid gap-2 border-s border-border ps-4">
+      <span className="flex items-center gap-2 text-muted-foreground"><Check size={16} />核对评分要点</span>
+      <span className="flex items-center gap-2"><CircleDot className="text-primary" size={16} />绘制纸带示意图</span>
+    </div>
+  </div>;
+}
+
+function TaskMiniature() {
+  return <div className="grid gap-2 text-sm">
+    <span className="flex items-center gap-2"><ListTree size={16} />整理课后练习<ChevronDown size={14} /></span>
+    <div className="ms-2 grid gap-2 border-s border-border ps-4">
+      <span className="flex items-center gap-2 text-muted-foreground"><Check size={16} />读取练习草稿</span>
+      <span className="flex items-center gap-2 text-destructive-foreground"><CircleAlert size={16} />导出讲义失败</span>
+    </div>
+  </div>;
+}
+
+function ModelSelectorMiniature() {
+  return <div className="flex flex-wrap items-center gap-3 text-sm">
+    {["综合分析", "思考 · 标准", "规则 · 常规"].map(text =>
+      <span key={text} className="flex items-center gap-1">{text}<ChevronDown size={14} /></span>)}
+  </div>;
+}
+
 function EvidenceMiniature() {
   return <Card className="w-full min-w-0 max-w-xs gap-2 p-2 text-ui-meta">
     <div className="flex flex-wrap items-center justify-between gap-1">
@@ -760,17 +821,26 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "agent-loading": { Icon: Grip, Miniature: MotionMatrixMiniature },
   [agentEvidenceSpecimenId]: { Icon: Link2, Miniature: EvidenceMiniature },
+  "ai-thread-outline": { Icon: ListOrdered, Miniature: MessageScrollerMiniature },
   "ai-message-scroller": { Icon: MessageSquare, Miniature: MessageScrollerMiniature },
   "ai-message": { Icon: Sparkles, Miniature: MessageMiniature },
   "ai-trace": { Icon: ListTree, Miniature: TraceMiniature },
   "ai-tool": { Icon: Wrench, Miniature: ToolMiniature },
   "ai-confirmation": { Icon: ShieldCheck, Miniature: ConfirmationMiniature },
+  "ai-queue": { Icon: Inbox, Miniature: QueueMiniature },
+  "ai-questionnaire": { Icon: ClipboardList, Miniature: QuestionnaireMiniature },
+  "ai-artifact": { Icon: PanelsTopLeft, Miniature: ArtifactMiniature },
+  "ai-branch": { Icon: Route, Miniature: BranchMiniature },
+  "ai-plan": { Icon: ListChecks, Miniature: PlanMiniature },
+  "ai-task": { Icon: ListTree, Miniature: TaskMiniature },
+  "ai-model-selector": { Icon: SlidersHorizontal, Miniature: ModelSelectorMiniature },
   "split-review-pane": { Icon: PanelsTopLeft, Miniature: SplitReviewMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
   "exam-stepper": { Icon: ListOrdered, Miniature: ExamMiniature },
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
   "student-scan": { Icon: Scan, deferred: "student-scan" },
   "grading-monitor": { Icon: ListChecks, deferred: "grading-monitor" },
+  "image-preview": { Icon: FileImage, deferred: "teaching-image" },
   "teaching-image": { Icon: FileImage, deferred: "teaching-image" },
   "chart-kpi-strip": { Icon: Activity, Miniature: ChartKpiMiniature },
   "chart-trend": { Icon: TrendingUp, Miniature: ChartTrendMiniature },

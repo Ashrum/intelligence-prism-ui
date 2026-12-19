@@ -1,10 +1,12 @@
+import { aiElementStates } from "./ai-elements-catalog.ts";
 import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, type CardVariant } from "./card-variants.ts";
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
 export const teachingInputSpecimenId = "ai-teaching-input";
-const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送", dock: "公共输入坞" };
+const teachingStates = { draft: "草稿", "attachment-error": "附件失败", streaming: "生成中", sent: "已发送", queue: "暂停与锁定", clarify: "澄清", dock: "公共输入坞" };
 
 export const stageStates = {
+  ...aiElementStates,
   "ole-logo": { overview: "标识与资源" },
   [teachingInputSpecimenId]: teachingStates,
   "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
@@ -122,6 +124,7 @@ export function isStageId(id: string): id is StageId {
 export const isStageSpecimen = isStageId;
 
 export function isAgentReadingStage(id: StageId) {
+  if (Object.hasOwn(aiElementStates, id)) return true;
   return id === agentEvidenceSpecimenId || id === "split-review-pane" || id === teachingInputSpecimenId ||
     id === "ai-message-scroller" || id === "ai-message" || id === "ai-trace" || id === "ai-tool" || id === "ai-confirmation" ||
     id === "ai-question-basket" || id === "agent-loading";

@@ -6,12 +6,13 @@ export function Spinner({
   className,
   ...props
 }: React.ComponentProps<typeof EllipsisIcon>): React.ReactElement {
+  const decorative = props["aria-hidden"] === true || props["aria-hidden"] === "true";
   return (
     <EllipsisIcon
-      aria-label="Loading"
       className={cn("animate-waiting motion-reduce:animate-none", className)}
-      role="status"
       {...props}
+      role={decorative ? undefined : props.role ?? "status"}
+      aria-label={decorative ? undefined : props["aria-label"] ?? "Loading"}
     />
   );
 }

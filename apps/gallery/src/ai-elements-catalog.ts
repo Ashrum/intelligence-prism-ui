@@ -1,0 +1,54 @@
+import type { GalleryExample } from "./gallery-catalog.ts";
+
+export const aiElementStates = {
+  "ai-queue": { mixed: "待发与暂停", unavailable: "范围不可用", empty: "空队列" },
+  "ai-questionnaire": { single: "单选与补充", steps: "逐题确认", multiple: "多选与跳过", text: "自由文本" },
+  "ai-artifact": { document: "成果文档", saved: "已保存" },
+  "ai-branch": { versions: "三个版本", single: "单一版本" },
+  "ai-plan": { running: "计划进行中", done: "全部完成" },
+  "ai-task": { running: "执行中", error: "步骤失败", done: "已完成" },
+  "ai-model-selector": { grouped: "紧凑与分项", disabled: "只读" },
+  "image-preview": { gallery: "多图浏览", single: "单张原图" },
+  "ai-thread-outline": { conversation: "多轮定位", restricted: "受限轮次", short: "两轮隐藏" },
+} as const;
+
+export type AiElementId = keyof typeof aiElementStates;
+const upstream = "https://ui.shadcn.com/docs/ai-elements/base/";
+const elements = "https://github.com/vercel/ai-elements/blob/3f8282d135ca36a51120a3400c9ff5e12bc1dc51/packages/elements/src/";
+const primitive = (name: string) => `packages/ui/src/ai/primitives/${name}.tsx`;
+const trace = primitive("trace-section");
+
+export const aiElementExamples = ([
+  { id: "ai-queue", api: "Queue", label: "待发队列", exports: ["Button", "Input"],
+    action: "按发送状态展开消息，立即发送、编辑、继续发送或撤回单条消息。",
+    implementation: [primitive("queue"), trace, "packages/ui/src/ai/composer-interactions.ts"], source: upstream + "queue.md" },
+  { id: "ai-questionnaire", api: "Questionnaire", label: "澄清问卷", exports: ["Button"],
+    action: "逐题选择或输入需求，确认前可以返回修改、跳过选答题或取消。",
+    implementation: [primitive("questionnaire")], source: "https://ui.shadcn.com/docs/components/base/questionnaire.md" },
+  { id: "ai-artifact", api: "Artifact", label: "成果文档", exports: ["Button", "Textarea"],
+    action: "在右侧阅读讲评稿，保存到当前示例、导出文本、复制或关闭文档。",
+    implementation: [primitive("artifact")], source: elements + "artifact.tsx" },
+  { id: "ai-branch", api: "Branch", label: "版本切换", exports: [],
+    action: "前后切换同一道追问的三个版本，对照正文、修改时间与设计意图。",
+    implementation: [primitive("branch")], source: elements + "message.tsx#L116-L318" },
+  { id: "ai-plan", api: "Plan", label: "步骤计划", exports: [],
+    action: "展开讲评准备计划，查看总进度和各步状态。只展示示例数据。",
+    implementation: [primitive("plan"), trace], source: upstream + "plan.md" },
+  { id: "ai-task", api: "Task", label: "任务进度", exports: [],
+    action: "查看执行记录，定位失败步骤并折叠详情。只展示示例数据。",
+    implementation: [primitive("plan"), trace], source: upstream + "task.md" },
+  { id: "ai-model-selector", api: "ModelSelector", label: "模型与档位", exports: [],
+    action: "对照输入框的单模型两档入口与多模型、思考、规则分项设置。",
+    implementation: [primitive("model-selector"), primitive("toolbar-panel")], source: upstream + "model-selector.md" },
+  { id: "image-preview", api: "ImagePreview", label: "图片预览", exports: ["ImagePreview", "Button"],
+    action: "放大、旋转并拖动教学配图，切换版本或下载原图。",
+    implementation: ["packages/ui/src/layout/image-preview.tsx"], source: "https://coss.com/ui/docs/components/dialog" },
+  { id: "ai-thread-outline", api: "ThreadOutline", label: "对话定位", exports: ["TooltipProvider"],
+    action: "沿对话侧边浏览提问摘要，点击或用上下键选中并跳到对应轮次。",
+    implementation: [primitive("thread-outline"), "packages/ui/src/ai/message-scroller.tsx"], source: elements + "conversation.tsx" },
+] satisfies { id: AiElementId; api: string; label: string; action: string; exports: string[]; implementation: string[]; source: string }[])
+  .map(({ api, source, ...entry }) => ({
+    ...entry, aiExports: entry.id === "image-preview" ? [] : entry.id === "ai-thread-outline" ? [api, "AgentThread", "AgentMessage", "MessageMetadata"] : [api], sample: `apps/gallery/src/${entry.id}-specimen.tsx`,
+    states: Object.values(aiElementStates[entry.id]).join("、"),
+    recipes: [{ label: `上游 · ${api}`, href: source }],
+  } satisfies GalleryExample));

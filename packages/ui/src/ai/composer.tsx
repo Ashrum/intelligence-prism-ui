@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowUp, CircleAlert, ChevronDown, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Pencil, Square, SquareTerminal, Trash2, X } from "lucide-react";
+import { ArrowUp, CircleAlert, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Square, SquareTerminal, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../coss/collapsible.js";
 import { Kbd } from "../coss/kbd.js";
 import { Popover, PopoverClose, PopoverDescription, PopoverTrigger } from "../coss/popover.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
@@ -14,6 +13,8 @@ import {
   attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
   AudioAttachmentTile, audioTileClassName, ComposerAttachmentPreview, ImageAttachmentTile, imageTileClassName,
 } from "./composer-attachment-preview.js";
+import { captureFilePaste } from "./composer-interactions.js";
+import { QueueBand, type ComposerQueuedMessage } from "./primitives/queue.js";
 import { AiStateChip } from "./presentation.js";
 import { AgentComposerInfoPopup } from "./composer-info-popup.js";
 import {
@@ -42,10 +43,7 @@ export interface ComposerCommand {
 
 export type ComposerChangeReason = ComposerChangeDetails["reason"];
 
-export interface ComposerQueuedMessage {
-  id: string;
-  text: string;
-}
+export type { ComposerQueuedMessage } from "./primitives/queue.js";
 
 const recoveryButtonStyle = "text-ui-hint font-medium pointer-coarse:min-h-11";
 const defaultLabels = {
@@ -122,10 +120,13 @@ export interface ComposerProps {
   submitOnEnter?: ComposerSubmitKey;
   renderSubmit?: ComponentProps<typeof ComposerSubmit>["render"];
   submitContent?: ReactNode;
-  /** Reuse the primary action to stop a running generation while the editor can draft or queue the next message. */
-  activeGeneration?: { onStop: () => void; stopping?: boolean; queueLabel?: string };
-  /** Read-only queue for the active draft's conversation. The host owns delivery and removal. */
+  /** Set queueAsSend and a non-blank queueLabel for plain-text queueing. Stop never submits.
+   * The arrow and Enter share onSubmit and its guards, including the stopping state. */
+  activeGeneration?: { onStop: () => void; stopping?: boolean; queueLabel?: string; queueAsSend?: boolean };
+  /** Controlled queue for the active draft's conversation. The host owns delivery and removal. */
   queuedMessages?: readonly ComposerQueuedMessage[];
+  /** Non-submit actions for the next draft. Rendered outside the current submission form. */
+  draftActions?: ReactNode;
   onSendQueuedMessage?: (message: ComposerQueuedMessage) => void;
   onEditQueuedMessage?: (message: ComposerQueuedMessage) => void;
   onRemoveQueuedMessage?: (message: ComposerQueuedMessage) => void;
@@ -172,7 +173,7 @@ export function ComposerSurface({
   generationControls, submissionFeedback = "internal", allowTextOnlySubmit, expandableEditor, detailedSuggestions, renderTools,
   renderSelectedTools, renderTrailingTools, renderSubmissionTools, renderContentSources, requestOptions, isSubmissionPending, guardSubmission,
   pasteAsFileThreshold, appearance, contextItems, maxInputHeight, onEscape, renderSubmit, submitContent, activeGeneration,
-  queuedMessages, onSendQueuedMessage, onEditQueuedMessage, onRemoveQueuedMessage,
+  queuedMessages, draftActions, onSendQueuedMessage, onEditQueuedMessage, onRemoveQueuedMessage,
 }: ComposerSurfaceProps) {
   const copy = { ...defaultLabels, ...labels };
   const showInternalFeedback = submissionFeedback === "internal";
@@ -228,7 +229,10 @@ export function ComposerSurface({
   const hasText = draft.parts.some((part) => part.type === "text" && Boolean(part.text.trim()));
   const hasReferences = draft.parts.some((part) => part.type === "reference");
   const awaitingReceipt = isSubmissionPending?.(draft);
-  const blocked = submitDisabled || awaitingReceipt || submitting.has(revisionKey);
+  const directQueue = activeGeneration?.queueAsSend;
+  const queueBlocked = directQueue && (activeGeneration.stopping || !activeGeneration.queueLabel?.trim() || !hasText || draft.attachments.length > 0 ||
+    draft.parts.some(part => part.type !== "text"));
+  const blocked = submitDisabled || queueBlocked || awaitingReceipt || submitting.has(revisionKey);
   const mentions = useComposerMentions(addressKey, portalReady && !disabled && !readOnly ? mentionSources : undefined);
   const mentionStatus = mentions.query && mentionSources ? mentions.result?.status ?? "loading" : undefined;
   function referenceItems(keys: readonly ComposerReference[]) {
@@ -303,7 +307,7 @@ export function ComposerSurface({
   }
 
   async function submit(options?: ComposerSubmissionOptions) {
-    if (disabled || readOnly || submitDisabled || pending.current.has(revisionKey) || isSubmissionPending?.(draft)) return;
+    if (disabled || readOnly || submitDisabled || queueBlocked || pending.current.has(revisionKey) || isSubmissionPending?.(draft)) return;
     if (options ? !allowTextOnlySubmit || !failedAttachments || !hasText : hasUnreadyAttachments) return;
     if (!options && !hasAvailableComposerReferences(draft.parts, resolveReference)) return;
     pending.current.add(revisionKey);
@@ -380,8 +384,13 @@ export function ComposerSurface({
       {missingReference && canChange && <RemoveInvalidReference resolve={resolveReference} />}
     </div>}
     {send}
+    {directQueue && !blocked && canChange && <ComposerSubmit data-slot="composer-queue"
+      aria-label={activeGeneration.queueLabel} title={activeGeneration.queueLabel}
+      render={<Button type="button" variant="default" size="icon-sm" className="shrink-0" />}>
+      <ArrowUp aria-hidden="true" />
+    </ComposerSubmit>}
   </div>;
-  const queueAction = activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
+  const queueAction = !directQueue && activeGeneration?.queueLabel && canChange && !blocked && !missingReference && !hasUnreadyAttachments &&
     (hasText || hasReferences || draft.attachments.length > 0) && <ComposerSubmit data-slot="composer-queue"
       aria-label={activeGeneration.queueLabel} title={activeGeneration.queueLabel}
       render={<Button type="button" variant="ghost" size="icon-sm" />}><ListPlus aria-hidden="true" /></ComposerSubmit>;
@@ -412,7 +421,7 @@ export function ComposerSurface({
   const attachments = draft.attachments.length > 0 && (renderAttachments ? renderAttachments(draft.attachments) : (
     <ul data-slot="composer-attachments" aria-label={copy.attachments} className={cn(
       "min-h-0 min-w-0",
-      tileAttachments ? "flex max-w-full flex-nowrap items-start gap-(--ole-spacing-8) overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-1 px-1 py-1"
+      tileAttachments ? "flex min-h-16 max-w-full flex-nowrap items-start gap-(--ole-spacing-8) overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-px-1 px-1 py-1"
         : "grid max-h-[min(12rem,22dvh)] grid-cols-1 gap-(--ole-spacing-4) overflow-y-auto overscroll-contain",
     )} role="list">
       {draft.attachments.map((attachment) => {
@@ -451,7 +460,7 @@ export function ComposerSurface({
               data-attachment-status={status} className={cn(imageTileClassName, "size-14", onRemoveAttachment && "pointer-coarse:w-24")}>
               <div className="relative min-w-0 flex-1">
                 <ImageAttachmentTile name={name} file={file} previewUrl={attachment.previewUrl}
-                  label={copy.previewAttachment(name)} disabled={disabled} status={status} />
+                  label={copy.previewAttachment(name)} disabled={disabled} status={status} progress={attachment.progress} />
                 {failed && <div className="absolute inset-x-0 bottom-0 z-10 flex h-6 items-center justify-center bg-error-surface/95 px-1">
                   {failureDetails()}
                 </div>}
@@ -537,11 +546,18 @@ export function ComposerSurface({
   ));
 
   const surface = <>
-    {queuedMessages && queuedMessages.length > 0 && <QueueBand
-      key={`queue:${addressKey}`} messages={queuedMessages}
-      onSend={onSendQueuedMessage} onEdit={onEditQueuedMessage} onRemove={onRemoveQueuedMessage}
-      disabled={Boolean(disabled || readOnly)} stopping={Boolean(activeGeneration?.stopping)}
-      focusEditor={() => form.current?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus()} />}
+    {(!!queuedMessages?.length || !!draftActions) && <div data-slot="composer-tray"
+      className="mx-(--ole-spacing-4) grid min-w-0 gap-(--ole-spacing-4) rounded-(--ole-radius-lg) bg-muted px-(--ole-spacing-8) py-(--ole-spacing-4)">
+      {!!queuedMessages?.length && <QueueBand
+        key={`queue:${addressKey}`} messages={queuedMessages}
+        onSend={onSendQueuedMessage} onEdit={onEditQueuedMessage} onRemove={onRemoveQueuedMessage}
+        disabled={Boolean(disabled || readOnly)} stopping={Boolean(activeGeneration?.stopping)}
+        focusEditor={() => form.current?.querySelector<HTMLElement>('[data-slot="composer-input"]')?.focus()} />}
+      {draftActions && <div role="group" aria-label="草稿操作" data-slot="composer-draft-actions"
+        className="flex min-w-0 flex-wrap items-center gap-(--ole-spacing-4) text-ui-hint text-muted-foreground">
+        {draftActions}
+      </div>}
+    </div>}
     <CossComposer
       ref={form}
       key={addressKey}
@@ -608,12 +624,7 @@ export function ComposerSurface({
         event.preventDefault();
         if (canChange) addFiles(files);
       }}
-      onPasteCapture={(event) => {
-        const files = Array.from(event.clipboardData?.files ?? []);
-        if (!onAddFiles || !canChange || !files.length) return;
-        event.preventDefault();
-        addFiles(files);
-      }}
+      onPasteCapture={(event) => captureFilePaste(event, onAddFiles && canChange ? addFiles : undefined)}
     >
       {isDraggingFiles && <div data-slot="composer-drag-hint" aria-live="polite"
         className="pointer-events-none absolute end-3 top-2.5 z-10 rounded-full border border-[color:var(--ole-accent-blue-ui)] bg-card px-2.5 py-0.5 text-xs font-medium text-[color:var(--ole-accent-blue-text)] shadow-(--ole-shadow-tooltip)">
@@ -666,12 +677,6 @@ export function ComposerSurface({
             {hasVersion ? <>{chipToken.label.slice(0, -suffix.length)}<span data-slot="composer-reference-version"
               className="text-muted-foreground">{suffix}</span></> : undefined}
           </ComposerToken>;
-        }}
-        onPaste={(event) => {
-          const files = Array.from(event.clipboardData.files);
-          if (!onAddFiles || !files.length) return;
-          event.preventDefault();
-          if (!disabled && !readOnly) addFiles(files);
         }}
       />
       {!dock && showDraftExpansion && <Button type="button" variant="ghost" size="xs" disabled={disabled}
@@ -810,71 +815,6 @@ function ComposerContext({ items, label, overflowLabel }: {
     </div>
     <div className="@min-[400px]/composer-context:hidden">{disclosure(items, label)}</div>
   </div>;
-}
-
-function QueueBand({ messages, onSend, onEdit, onRemove, disabled, stopping, focusEditor }: {
-  messages: readonly ComposerQueuedMessage[];
-  onSend?: (message: ComposerQueuedMessage) => void;
-  onEdit?: (message: ComposerQueuedMessage) => void;
-  onRemove?: (message: ComposerQueuedMessage) => void;
-  disabled: boolean;
-  stopping: boolean;
-  focusEditor: () => void;
-}) {
-  const [first, ...rest] = messages;
-  if (!first) return null;
-
-  function row(message: ComposerQueuedMessage, preview = false) {
-    return <li key={message.id} className="flex min-h-9 min-w-0 flex-1 items-center gap-(--ole-spacing-4)">
-      <span className="min-w-0 flex-1 truncate text-sm" title={message.text}>{message.text}</span>
-      <div className="flex shrink-0 items-center gap-0.5">
-        {onSend && <Tooltip>
-          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="立即发送"
-            className="text-muted-foreground hover:text-foreground" disabled={disabled || stopping}
-            onClick={() => { focusEditor(); onSend(message); }} />}>
-            <ArrowUp aria-hidden="true" className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipPopup side="top">立即发送</TooltipPopup>
-        </Tooltip>}
-        {onEdit && <Tooltip>
-          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="编辑待发消息"
-            className="text-muted-foreground hover:text-foreground" disabled={disabled}
-            onClick={() => { onEdit(message); focusEditor(); }} />}>
-            <Pencil aria-hidden="true" className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipPopup side="top">编辑</TooltipPopup>
-        </Tooltip>}
-        {onRemove && <Tooltip>
-          <TooltipTrigger render={<Button type="button" size="icon-xs" variant="ghost" aria-label="删除待发消息"
-            className="text-muted-foreground hover:text-destructive-foreground" disabled={disabled}
-            onClick={() => { focusEditor(); onRemove(message); }} />}>
-            <Trash2 aria-hidden="true" className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipPopup side="top">删除</TooltipPopup>
-        </Tooltip>}
-        {preview && rest.length > 0 && <CollapsibleTrigger aria-label={`其余 ${rest.length} 条待发消息`}
-          render={<Button type="button" size="icon-xs" variant="ghost" />}>
-          <ChevronDown aria-hidden="true" className="in-data-panel-open:rotate-180" />
-        </CollapsibleTrigger>}
-      </div>
-    </li>;
-  }
-
-  return <Collapsible data-slot="composer-queue-band" className="min-w-0 rounded-lg border border-border bg-muted px-(--ole-spacing-8)">
-    <div className="flex min-w-0 items-start gap-(--ole-spacing-8)">
-      <span className="flex min-h-9 shrink-0 items-center text-xs font-medium text-muted-foreground tabular-nums" role="status">
-        排队中 ({messages.length})
-      </span>
-      <ul role="list" aria-label="待发消息" className="min-w-0 flex-1">
-        {row(first, true)}
-      </ul>
-    </div>
-    {rest.length > 0 && <CollapsiblePanel className="motion-reduce:transition-none">
-      <ul role="list" aria-label="其余待发消息" className="border-t border-border">
-        {rest.map((message) => row(message))}
-      </ul>
-    </CollapsiblePanel>}
-  </Collapsible>;
 }
 
 function focusAfterAttachmentAction(trigger: HTMLButtonElement | null) {

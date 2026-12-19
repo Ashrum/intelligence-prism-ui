@@ -113,3 +113,4 @@ export * from "./layout/grading-queue-list.js";
 export * from "./typography.js";
 export { OleLogo, type OleLogoProps } from "./ole-logo.js";
 export { AiStateChip, type AiStateChipProps, type AiStateTone } from "./ai/presentation.js";
+export { ImagePreview, type ImagePreviewProps, type PreviewImage } from "./layout/image-preview.js";

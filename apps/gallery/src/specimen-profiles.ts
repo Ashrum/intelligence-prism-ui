@@ -1,3 +1,5 @@
+import { aiElementExamples } from "./ai-elements-catalog.ts";
+
 // The original 65 specimens were registered at 26bfeed0. Component names
 // reflect the public JSX used by each specimen, including its own preset controls.
 export interface SpecimenProfile {
@@ -18,6 +20,10 @@ const scanComponents = [
 ];
 
 export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
+  ...Object.fromEntries(aiElementExamples.map(example => [example.id, {
+    layout: example.id === "ai-artifact" ? "wide" : "reading", stageMode: "auto", inlineDebug: false,
+    components: [...example.aiExports, ...example.exports],
+  } satisfies SpecimenProfile])),
   "ole-logo": { layout: "wide", stageMode: "auto", inlineDebug: false, components: ["Button", "Field", "FieldLabel", "Slider", "SliderValue", "Switch"] },
   "student-scan": {
     layout: "wide", stageMode: "auto", inlineDebug: false,

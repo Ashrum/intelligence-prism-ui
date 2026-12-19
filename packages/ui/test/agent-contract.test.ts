@@ -45,7 +45,7 @@ test("message actions follow the old footer and accept domain actions beside cop
   }, "Reply body"));
 
   assert.match(html, /<article[^>]+id="reply"/);
-  assert.match(html, />Reply body<\/div><footer.*>Old footer<\/button><div[^>]+data-slot="ai-message-actions".*>Copy message<\/button>.*>Read source<\/button>.*<\/footer>/);
+  assert.match(html, />Reply body<\/div><footer.*>Old footer<\/button><div[^>]+data-slot="ai-message-bar"[^>]*><div[^>]+data-slot="ai-message-actions".*>Copy message<\/button>.*>Read source<\/button>.*<\/footer>/);
 });
 
 test("reasoning defaults to disclosure for streaming and honors controlled and initial overrides", () => {

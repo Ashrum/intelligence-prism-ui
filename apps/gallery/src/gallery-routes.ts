@@ -1,3 +1,4 @@
+import { aiElementExamples } from "./ai-elements-catalog.ts";
 import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isAgentReadingStage, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
@@ -33,6 +34,7 @@ declare const __GALLERY_MANIFEST__: {
 const manifest = __GALLERY_MANIFEST__;
 // The original 65 routes stay frozen in the compatibility manifest.
 const addedAssets: LockedAsset[] = [
+  ...aiElementExamples.map(({ id }) => ({ id, group: "agent-components" })),
   { id: "command", group: "navigation-and-selection" },
   { id: "card", group: "foundations" },
   { id: "ole-logo", group: "foundations" },

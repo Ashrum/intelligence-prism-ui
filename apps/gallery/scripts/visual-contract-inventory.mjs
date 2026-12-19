@@ -1,8 +1,8 @@
 export function createInventory(registry, manifestAssets) {
   const numbered = Object.entries(registry).sort(([, left], [, right]) => left - right);
-  const expected = Array.from({ length: 79 }, (_, i) => i + 1).filter(n => ![9, 22, 56, 57, 62].includes(n));
+  const expected = Array.from({ length: 88 }, (_, i) => i + 1).filter(n => ![9, 22, 56, 57, 62].includes(n));
   if (numbered.length !== expected.length || numbered.some(([, n], i) => n !== expected[i])) {
-    throw new Error("Gallery registry must retain its 74 stable specimen numbers uniquely");
+    throw new Error("Gallery registry must retain its 83 stable specimen numbers uniquely");
   }
   if (registry["ai-inline-citation"] !== 53 || registry["split-review-pane"] !== 54) throw new Error("Gallery citation and split-pane numbers must stay stable");
 

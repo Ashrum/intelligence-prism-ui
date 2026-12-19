@@ -300,7 +300,7 @@ function UsageLimits({ limits }: { limits: readonly AgentComposerUsageLimit[] })
   </section>;
 }
 
-export function AgentComposerSettingsPopup(props: Pick<ComponentProps<typeof PopoverPopup>, "children" | "initialFocus" | "finalFocus">) {
+export function AgentComposerSettingsPopup(props: Pick<ComponentProps<typeof PopoverPopup>, "children" | "initialFocus" | "finalFocus" | "anchor">) {
   return <PopoverPopup {...props} align="end" side="top" collisionPadding={12}
     positionerClassName="w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))] motion-reduce:transition-none"
     viewportClassName="max-h-[var(--available-height,100dvh)] overscroll-y-contain motion-reduce:**:transition-none"

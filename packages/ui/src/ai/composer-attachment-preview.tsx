@@ -1,7 +1,8 @@
 "use client";
 
-import { Download, Eye, X, Image as ImageIcon, Pause, Play, Volume2 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { Check, Download, Eye, X, Image as ImageIcon, Pause, Play, Volume2 } from "lucide-react";
+import { cloneElement, useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { ImagePreview } from "../layout/image-preview.js";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
@@ -18,7 +19,7 @@ function extensionOf(name: string) {
   return name.split(".").pop()?.toLowerCase() ?? "";
 }
 
-function previewKind(file: File): PreviewKind {
+export function previewKind(file: File): PreviewKind {
   const mime = file.type.split(";")[0]?.toLowerCase();
   if (mime?.startsWith("text/") || mime === "application/json" || mime === "application/xml") return "text";
   if (mime && /^image\/(avif|bmp|gif|jpeg|png|webp|x-icon)$/.test(mime)) return "image";
@@ -122,7 +123,7 @@ export function AttachmentTileContents({ name, file, detail, describedBy }: {
 }
 
 /** Dedicated full-bleed image thumbnail card with lightbox preview & status overlay. */
-export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, describedBy, status }: {
+export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, describedBy, status, progress }: {
   name: string;
   file?: File;
   previewUrl?: string;
@@ -130,6 +131,7 @@ export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, d
   disabled?: boolean;
   describedBy?: string;
   status?: "checking" | "uploading" | "ready" | "failed";
+  progress?: number;
 }) {
   const fileUrl = useObjectUrl(file);
   const src = fileUrl ?? previewUrl;
@@ -146,10 +148,18 @@ export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, d
       </span>;
 
   const busy = status === "checking" || status === "uploading";
+  const percent = status === "uploading" && progress !== undefined && Number.isFinite(progress)
+    ? Math.round(Math.min(100, Math.max(0, progress))) : undefined;
+  const phase = status === "checking" || percent === 100 ? "确认中"
+    : percent === undefined ? "上传中" : percent + "%";
   const content = <span className="relative block size-full">
     {visual}
-    {busy && <span className="absolute inset-0 grid place-items-center bg-background/65" aria-hidden="true">
-      <Spinner className="size-4" />
+    {busy && <span role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-background/80 text-ui-hint tabular-nums">
+      <Spinner className="size-4" aria-hidden="true" />
+      {phase}
+    </span>}
+    {status === "ready" && <span className="absolute bottom-0.5 start-0.5 rounded-full bg-background text-foreground">
+      <Check className="size-3.5" aria-hidden="true" /><span className="sr-only">已就绪</span>
     </span>}
   </span>;
 
@@ -161,39 +171,12 @@ export function ImageAttachmentTile({ name, file, previewUrl, label, disabled, d
     </ComposerAttachmentPreview>;
   }
   if (previewUrl) {
-    return <ImageUrlPreviewDialog src={previewUrl} name={name} label={label} disabled={disabled} describedBy={describedBy}>
-      {content}
-    </ImageUrlPreviewDialog>;
+    return <ImagePreview images={{ src: previewUrl, name, alt: name, canDownload: () => false }}
+      trigger={<Button type="button" variant="ghost" focusMode="inset" size="sm" aria-label={label}
+        aria-describedby={describedBy} disabled={disabled} className="size-full rounded-[inherit] border-0 p-0 hover:bg-transparent">
+        {content}</Button>} />;
   }
   return <span className="block size-full" title={name}>{content}</span>;
-}
-
-function ImageUrlPreviewDialog({ src, name, label, disabled, describedBy, children }: {
-  src: string;
-  name: string;
-  label: string;
-  disabled?: boolean;
-  describedBy?: string;
-  children: ReactNode;
-}) {
-  const close = useRef<HTMLButtonElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  return <Dialog>
-    <DialogTrigger ref={trigger} aria-label={label} aria-describedby={describedBy} title={label} disabled={disabled}
-      render={<Button type="button" variant="ghost" focusMode="inset" size="sm"
-        className="size-full rounded-[inherit] border-0 p-0 hover:bg-transparent" />}>
-      {children}
-    </DialogTrigger>
-    <DialogPopup showCloseButton={false} initialFocus={close} finalFocus={trigger} data-composer-attachment-preview="">
-      <DialogHeader><DialogTitle className="wrap-anywhere">{name}</DialogTitle></DialogHeader>
-      <DialogPanel>
-        <img alt={name} src={src} className="mx-auto max-h-[68dvh] max-w-full rounded-lg object-contain" />
-      </DialogPanel>
-      <DialogFooter>
-        <DialogClose ref={close} render={<Button />}>关闭预览</DialogClose>
-      </DialogFooter>
-    </DialogPopup>
-  </Dialog>;
 }
 
 const audioBarHeights = [2, 4, 3, 4, 2] as const;
@@ -325,8 +308,6 @@ export function AttachmentPreviewContent({ file, name, close, anchored = false }
       </p>}
       {failed && <p role="status" className="text-sm text-muted-foreground">无法读取预览。{download && "可下载原文件查看。"}</p>}
       {current && !failed && kind === "download" && <p className="text-sm text-muted-foreground">下载原文件查看内容。</p>}
-      {current && !failed && kind === "image" && <img alt={name} src={current.url}
-        className="mx-auto max-h-[68dvh] max-w-full rounded-lg object-contain" onError={() => setMediaFailure(file)} />}
       {current && !failed && kind === "audio" && <audio aria-label={`播放 ${name}`} controls preload="metadata"
         className="w-full max-w-full" src={current.url} onError={() => setMediaFailure(file)} />}
       {current && !failed && kind === "text" && <>
@@ -365,6 +346,13 @@ export function ComposerAttachmentPreview({ file, name, label, disabled, describ
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  if (previewKind(file) === "image") {
+    const button = renderTrigger ?? <Button type="button" variant="ghost" size="icon-xs" />;
+    return <ImagePreview images={{ src: file, alt: name, name: file.name }}
+      trigger={cloneElement(button as ReactElement<React.ButtonHTMLAttributes<HTMLButtonElement>>, {
+        "aria-label": label, "aria-describedby": describedBy, title: label, disabled,
+      }, children ?? <Eye aria-hidden="true" />)} />;
+  }
   return <Dialog>
     <DialogTrigger ref={trigger} aria-label={label} aria-describedby={describedBy} title={label} disabled={disabled}
       render={renderTrigger ?? <Button type="button" variant="ghost" size="icon-xs" className="pointer-coarse:min-h-11 pointer-coarse:min-w-11" />}>

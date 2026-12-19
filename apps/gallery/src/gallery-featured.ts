@@ -1,3 +1,4 @@
+import { aiElementExamples } from "./ai-elements-catalog.ts";
 import { agentEvidenceSpecimenId, type StageId } from "./b-stage-routes.ts";
 import { agentEvidenceExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
@@ -322,6 +323,9 @@ export const featuredSpecimens = ([
     description: "三区抬升审批卡，默认折叠变更与影响范围，按需填写理由并支持二次确认与撤权只读。",
     api: "@ole/ui/ai · ApprovalGate / Confirmation",
   },
+  ...aiElementExamples.map(({ id, label, action, aiExports }) => ({
+    id: "agent" as const, canonicalId: id, title: label, description: action, api: id === "image-preview" ? "@ole/ui · ImagePreview" : `@ole/ui/ai · ${aiExports[0]}`,
+  })),
   {
     id: "agent", canonicalId: "split-review-pane", title: "对话与原文并排",
     description: "在仅对话、并排阅读与工作面独占间切换，实时拖拽分栏比例并支持撤权清屏保草稿。",
