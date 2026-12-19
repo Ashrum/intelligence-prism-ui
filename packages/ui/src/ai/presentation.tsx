@@ -72,9 +72,20 @@ export interface MessageProps extends ComponentProps<"article"> {
   footer?: ReactNode;
   /** Appears after the existing footer content in the message's focus order. */
   messageActions?: ReactNode;
+  /** Aligned opposite the actions. Can contain an independently guarded MessageMetadata. */
+  metadata?: ReactNode;
 }
 
 export type MessageFrameProps = MessageProps;
+
+function MessageFooter({ footer, actions, metadata }: { footer?: ReactNode; actions?: ReactNode; metadata?: ReactNode }) {
+  if (!footer && !actions && !metadata) return null;
+  return <footer data-slot="ai-message-footer" className={cn("flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1",
+    metadata && "w-full text-xs text-muted-foreground")}>
+    {footer}{actions}
+    {metadata && <div data-slot="ai-message-metadata" className="ms-auto min-w-0 text-end">{metadata}</div>}
+  </footer>;
+}
 
 export function Message(props: MessageProps) {
   return <MessageFrame {...props} />;
@@ -87,7 +98,7 @@ export interface ConversationFrameProps extends Omit<MessageProps, "author" | "a
 }
 
 export function ConversationFrame({
-  align = "start", userBubbleTone = "magenta", status, attachments, footer, messageActions, editor,
+  align = "start", userBubbleTone = "magenta", status, attachments, footer, messageActions, metadata, editor,
   children, className, ...props
 }: ConversationFrameProps) {
   return <article data-slot="ai-message" data-align={align} data-variant="conversation"
@@ -102,18 +113,18 @@ export function ConversationFrame({
         align === "end" ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
           : "max-w-full text-[14px] leading-[22px] text-foreground",
       )}>{children}</div>)}
-      {(footer || messageActions) && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>}
+      <MessageFooter footer={footer} actions={messageActions} metadata={metadata} />
     </div>
   </article>;
 }
 
 // The independent low-level Message API retains its existing header slots; AgentMessage never enters this path.
 export function MessageFrame({
-  align = "start", author, avatar, status, attachments, footer, messageActions, children, className,
+  align = "start", author, avatar, status, attachments, footer, messageActions, metadata, children, className,
   variant = "default", userBubbleTone, showHeader = variant === "default", ...props
 }: MessageFrameProps) {
   if (variant === "conversation") return <ConversationFrame {...props} align={align} userBubbleTone={userBubbleTone}
-    className={className} attachments={attachments} footer={footer} messageActions={messageActions}
+    className={className} attachments={attachments} footer={footer} metadata={metadata} messageActions={messageActions}
     status={showHeader ? <header>{avatar}{author}{status}</header> : undefined}>{children}</ConversationFrame>;
   return <article data-slot="ai-message" data-align={align} className={cn(
     "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse", className,
@@ -125,7 +136,7 @@ export function MessageFrame({
       {attachments}
       {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body"
         className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">{children}</div>}
-      {(footer || messageActions) && <footer className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{footer}{messageActions}</footer>}
+      <MessageFooter footer={footer} actions={messageActions} metadata={metadata} />
     </div>
   </article>;
 }

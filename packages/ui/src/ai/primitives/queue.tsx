@@ -54,7 +54,7 @@ function QueueStatus({ status, reason, unavailable }: { status: QueueItem["statu
   const Icon = statusIcons[status];
   const description = [statusLabels[status], reason].filter(Boolean).join(" · ");
   return <Tooltip>
-    <TooltipTrigger render={<span tabIndex={0} data-queue-indicator={status}
+    <TooltipTrigger render={<span role="img" aria-label={description} tabIndex={0} data-queue-indicator={status}
       className={cn("inline-flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-ring",
         status === "paused" || unavailable ? "text-warning-text" : "text-muted-foreground")} />}>
       <Icon className="size-4" aria-hidden="true" />

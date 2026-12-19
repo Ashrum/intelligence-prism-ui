@@ -120,7 +120,7 @@ export const packEComponentExamples = [
     related: [inputDemo, related("消息样例", "?view=specimen#ai-message")],
   },
   {
-    id: "ai-message", label: "AgentMessage", sample: demo("agent-message-specimen"), exports: ["Button", "Popover", "PortalScope", "Tooltip"], aiExports: ["AgentMessage", "MessageActions", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiMotionMatrix"],
+    id: "ai-message", label: "AgentMessage", sample: demo("agent-message-specimen"), exports: ["Button", "Popover", "PortalScope", "Tooltip"], aiExports: ["AgentMessage", "MessageActions", "MessageMetadata", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiMotionMatrix"],
     action: "按事实、建议、需核对阅读带附件与引用的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态",
     options: [controlOptions("AgentMessage", { align: ["start", "end"] })],
     implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],

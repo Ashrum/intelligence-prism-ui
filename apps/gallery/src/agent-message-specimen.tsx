@@ -1,6 +1,6 @@
 import { Button, TooltipProvider } from "@ole/ui";
 import {
-  AgentMessage, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
+  AgentMessage, MessageMetadata, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
   type AgentActionView, type AgentMessageAction, type PromptSuggestion,
 } from "@ole/ui/ai";
 import { Pencil } from "lucide-react";
@@ -112,14 +112,15 @@ function MessageTurn({ state }: { state: string }) {
   }
 
   return <>
-    <AgentMessage align="end" aria-label="教师消息"
+    <AgentMessage align="end" aria-label="教师消息" metadata={<MessageMetadata>刚刚</MessageMetadata>}
       attachments={<LocalAttachmentPreview identity={material} name={materialName} file={file} />}
       editor={editing ? <AgentMessage.Editor value={edit!} onChange={setEdit} onCancel={closeEditor}
         onResend={next => { if (readOnly) return; setOriginal(next); closeEditor(); regenerate(); }} /> : undefined}>
       {original}
     </AgentMessage>
     <AgentMessage aria-label="Agent 回复" aria-busy={streaming}
-      messageActions={<AgentMessage.Actions actions={actions} copied={copy === "copied"} onAction={handleAction}
+      metadata={!streaming && <MessageMetadata details={"首响应 0.4s · 首段正文 0.8s\n输入 820 · 输出 380\n推理 Token 未单列"}>刚刚 · 4.2s · 1.2k tokens</MessageMetadata>}
+      messageActions={<AgentMessage.Actions persistent actions={actions} copied={copy === "copied"} onAction={handleAction}
         domainActions={<GalleryTooltip description={readOnly ? "当前为共享会话，你没有编辑权限。" : "编辑原消息"}
           trigger={<Button ref={editButton} size="icon-sm" variant="ghost" aria-label="编辑原消息"
             aria-disabled={readOnly || undefined}

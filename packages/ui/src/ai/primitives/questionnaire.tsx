@@ -35,6 +35,8 @@ export interface QuestionnaireProps {
   onChange: (value: QuestionnaireValue) => void;
   onConfirm: (answers: QuestionnaireAnswers) => void;
   onNewTopic?: () => void;
+  cancelLabel?: string;
+  confirmLabel?: string;
   disabled?: boolean;
   className?: string;
 }
@@ -53,7 +55,7 @@ function answered(value: QuestionnaireAnswer) {
   return value.skipped || value.choices.length > 0 || Boolean(value.text?.trim());
 }
 
-export function Questionnaire({ items, value, onChange, onConfirm, onNewTopic, disabled, className }: QuestionnaireProps) {
+export function Questionnaire({ items, value, onChange, onConfirm, onNewTopic, cancelLabel = "取消", confirmLabel = "确认", disabled, className }: QuestionnaireProps) {
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(value.item);
@@ -136,17 +138,15 @@ export function Questionnaire({ items, value, onChange, onConfirm, onNewTopic, d
           onChange={event => change({ choices: multiple ? selected : [], text: event.target.value })} />
       </label>}
     </div>
-    <div data-slot="questionnaire-actions" className="flex flex-wrap items-center gap-2">
-      {onNewTopic && <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={onNewTopic}>另起话题</Button>}
-      <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
-        {back && <Button type="button" size="sm" variant="outline" disabled={disabled}
-          onClick={() => onChange({ ...value, item: back.name })}>上一题</Button>}
-        {!required && <Button type="button" size="sm" variant="ghost" disabled={disabled}
-          onClick={() => change({ skipped: true }, next?.name)}>跳过</Button>}
-        <Button type="button" size="sm" disabled={disabled || !answered(answer)} onClick={advance}>
-          {next ? "下一题" : "确认"}
-        </Button>
-      </div>
+    <div data-slot="questionnaire-actions" className="flex flex-wrap items-center justify-end gap-2">
+      {onNewTopic && <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={onNewTopic}>{cancelLabel}</Button>}
+      {back && <Button type="button" size="sm" variant="outline" disabled={disabled}
+        onClick={() => onChange({ ...value, item: back.name })}>上一题</Button>}
+      {!required && <Button type="button" size="sm" variant="ghost" disabled={disabled}
+        onClick={() => change({ skipped: true }, next?.name)}>跳过</Button>}
+      <Button type="button" size="sm" disabled={disabled || !answered(answer)} onClick={advance}>
+        {next ? "下一题" : confirmLabel}
+      </Button>
     </div>
   </section>;
 }

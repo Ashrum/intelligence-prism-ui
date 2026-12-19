@@ -52,6 +52,7 @@ const featuredIcons = {
   "ai-plan": ListChecks,
   "ai-task": ListTree,
   "ai-model-selector": SlidersHorizontal,
+  "image-preview": FileImage,
   "split-review-pane": PanelsTopLeft,
   list: ListChecks,
   "student-scan": Scan, "grading-monitor": Activity, "teaching-image": FileImage,

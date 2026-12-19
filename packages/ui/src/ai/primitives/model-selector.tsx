@@ -42,6 +42,7 @@ type Levels = ModelSelectorSetting & { defaultId?: string; autoId?: string };
 
 export type ModelSelectorProps = {
   variant?: "inline" | "compact";
+  disabledReason?: string;
   thinkingLevels?: Levels;
   ruleProfiles?: ModelSelectorSetting;
   disabled?: boolean;
@@ -149,12 +150,12 @@ function LevelsRow({ dimension, settings }: { dimension: Dimension; settings: Le
   </div>;
 }
 
-function CompactSelector({ dimensions, levels, rules, toggle, panel, disabled, children }: {
+function CompactSelector({ dimensions, levels, rules, toggle, panel, disabled, disabledReason, children }: {
   dimensions: Dimension[];
   levels?: Levels;
   rules?: ModelSelectorSetting;
   toggle?: ModelSelectorProps["thinkingToggle"];
-} & Pick<ModelSelectorProps, "panel" | "disabled" | "children">) {
+} & Pick<ModelSelectorProps, "panel" | "disabled" | "disabledReason" | "children">) {
   const selected = useRef<HTMLSpanElement>(null);
   const toggleId = useId();
   const models = dimensions.find(item => item.kind === "model");
@@ -165,7 +166,7 @@ function CompactSelector({ dimensions, levels, rules, toggle, panel, disabled, c
   ].filter(Boolean).join("与");
   const summary = dimensions.map(item => currentChoice(item)?.label ?? "未选择");
   if (toggle?.value && !thinking) summary.push("深度思考");
-  return <ToolbarPanel label={label} disabled={disabled} triggerText={summary[0]} effortText={summary.slice(1).join(" · ")}
+  return <ToolbarPanel label={label} disabled={disabled} disabledReason={disabledReason} triggerText={summary[0]} effortText={summary.slice(1).join(" · ")}
     description={summary.join(" · ")} state={panel}
     initialFocus={() => selected.current ?? true}>
     {close => <>
@@ -221,7 +222,7 @@ export function ModelSelector(props: ModelSelectorProps) {
       variant === "compact" ? "max-w-full shrink" : "flex-wrap gap-1", className)}>
     {variant === "compact"
       ? <CompactSelector dimensions={dimensions} levels={levels} rules={rules} toggle={toggle}
-          disabled={disabled} panel={panel}>{children}</CompactSelector>
+          disabled={disabled} disabledReason={props.disabledReason} panel={panel}>{children}</CompactSelector>
       : dimensions.map(item => <OptionMenu key={item.kind} dimension={item} />)}
   </div>;
 }

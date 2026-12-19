@@ -36,7 +36,7 @@ export {
   motionMatrixStates, motionMatrixTransitionMs,
   type AiMotionMatrixShape, type AiMotionMatrixSize, type AiMotionMatrixState, type MotionMatrixDot, type MotionMatrixFrameOptions,
 } from "./primitives/ai-motion-matrix-frame.js";
-export { GenerationControls, MessageActions, type GenerationControlsProps, type MessageActionsProps } from "./agent-actions.js";
+export { GenerationControls, MessageActions, MessageActionIcon, MessageMetadata, type GenerationControlsProps, type MessageActionsProps } from "./agent-actions.js";
 export type {
   AgentActionView, AgentAnnouncement, AgentAttemptIdentity, AgentConfirmation, AgentConfirmationAction,
   AgentConfirmationIdentity, AgentDomainAction, AgentDomainContext, AgentDomainSlots, AgentGenerationAction,

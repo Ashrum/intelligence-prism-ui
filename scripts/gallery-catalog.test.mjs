@@ -28,7 +28,7 @@ test("the EvidencePopover pilot shares number 53 with its Pack E compatibility f
   const matches = (query) => findGalleryExamples(query, true).flatMap(({ examples }) => examples.map(({ id }) => id));
   const legacy = packEComponentExamples.find((item) => item.id === id);
   assert.equal(galleryNumbers[id], 53);
-  assert.equal(Object.keys(galleryNumbers).length, 81);
+  assert.equal(Object.keys(galleryNumbers).length, 82);
   assert.match(agentEvidenceExample.extension, /撤权隐藏预览、原文与清单，保留后续跟进草稿/);
   assert.ok(agentEvidenceExample.related.some(({ href }) => href === "./?component=ai-inline-citation"));
   assert.equal(exampleHref(legacy), "?component=ai-inline-citation");
@@ -287,16 +287,19 @@ test("Gallery search keeps shown variant and size values associated with their p
   assert.equal(exampleHref(controls), "./#controls");
 });
 
-test("seven AI component routes bind the public API, number, stage presets and source files", async () => {
+test("AI component and image preview routes bind the public API, number, stage presets and source files", async () => {
   const { aiElementExamples, aiElementStates } = await import("../apps/gallery/src/ai-elements-catalog.ts");
   const { isAgentReadingStage, stageOptions } = await import("../apps/gallery/src/b-stage-routes.ts");
   const { readGalleryRoute } = await galleryRoutes();
-  const apis = ["Queue", "Questionnaire", "Artifact", "Branch", "Plan", "Task", "ModelSelector"];
+  const apis = ["Queue", "Questionnaire", "Artifact", "Branch", "Plan", "Task", "ModelSelector", "ImagePreview"];
   assert.equal(aiElementExamples.length, apis.length);
   for (const [index, example] of aiElementExamples.entries()) {
     const { id, label, sample } = example;
     assert.equal(galleryNumbers[id], 80 + index);
-    assert.deepEqual(example.aiExports, [apis[index]]);
+    if (id === "image-preview") {
+      assert.equal(example.exports[0], apis[index]);
+      assert.deepEqual(example.aiExports, []);
+    } else assert.deepEqual(example.aiExports, [apis[index]]);
     assert.equal(featuredSpecimens.find(item => item.canonicalId === id).title, label);
     assert.ok(ids(apis[index]).includes(id));
     assert.ok(catalogSourcePaths.includes(sample));

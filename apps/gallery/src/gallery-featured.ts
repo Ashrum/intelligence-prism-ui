@@ -324,7 +324,7 @@ export const featuredSpecimens = ([
     api: "@ole/ui/ai · ApprovalGate / Confirmation",
   },
   ...aiElementExamples.map(({ id, label, action, aiExports }) => ({
-    id: "agent" as const, canonicalId: id, title: label, description: action, api: `@ole/ui/ai · ${aiExports[0]}`,
+    id: "agent" as const, canonicalId: id, title: label, description: action, api: id === "image-preview" ? "@ole/ui · ImagePreview" : `@ole/ui/ai · ${aiExports[0]}`,
   })),
   {
     id: "agent", canonicalId: "split-review-pane", title: "对话与原文并排",

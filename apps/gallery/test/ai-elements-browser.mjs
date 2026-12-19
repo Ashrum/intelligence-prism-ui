@@ -44,7 +44,7 @@ async function load(page, path) {
 }
 
 const examples = Object.keys(aiElementStates);
-test("AI library cards reach all seven detail pages with usable stage presets", async () => {
+test("AI library cards reach all registered detail pages with usable stage presets", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -188,11 +188,17 @@ async function queue(root, state) {
 async function questionnaire(root, state) {
   if (state === "multiple") {
     await button(root, "跳过").click();
-    await button(root, "另起话题").click();
-    return text(root, "已另起话题").waitFor();
+    await button(root, "取消").click();
+    return text(root, "已取消").waitFor();
   }
   if (state === "text") {
     await button(root, "跳过").click();
+    await button(root, "确认").click();
+    return text(root, "已确认讲评要求").waitFor();
+  }
+  if (state === "single") {
+    assert.ok(await button(root, "确认").isDisabled());
+    await root.getByRole("radio").first().click();
     await button(root, "确认").click();
     return text(root, "已确认讲评要求").waitFor();
   }
@@ -419,6 +425,87 @@ test("Queue icons, focus and permission states in #80 and #1", async () => {
         await queue(root, state);
       }
       assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  }
+});
+
+test("ImagePreview and Questionnaire keep focus, fit and alignment across themes", async () => {
+  for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
+    const height = width === 390 ? 844 : 900;
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    const capture = async name => {
+      if (out) await page.screenshot({ path: join(out, name + "-" + width + "-" + theme + ".png"), animations: "disabled" });
+    };
+    try {
+      await load(page, "preview/image-preview?state=gallery&canvas-theme=" + theme);
+      const trigger = page.getByRole("button", { name: /预览光的折射/ }).first();
+      await trigger.click();
+      const dialog = page.locator("[data-image-preview]");
+      const image = dialog.locator("img");
+      await image.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await capture("87-image");
+      const rect = await image.boundingBox();
+      assert.ok(Math.abs(rect.x + rect.width / 2 - width / 2) < 2 && Math.abs(rect.y + rect.height / 2 - height / 2) < 2, JSON.stringify(rect));
+      assert.ok(await dialog.evaluate(el => el.contains(document.activeElement) && el.scrollWidth <= el.clientWidth));
+      await button(dialog, "下一张").click();
+      await text(dialog, "2 / 2").waitFor();
+      await page.keyboard.press("ArrowLeft");
+      await text(dialog, "1 / 2").waitFor();
+      await button(dialog, "原始比例").click();
+      await text(dialog, "100%").waitFor();
+      await button(dialog, "向右旋转").click();
+      assert.match(await image.getAttribute("style"), /rotate\(90deg\)/);
+      await button(dialog, "向左旋转").click();
+      await button(dialog, "适应窗口").click();
+      await image.hover();
+      await page.mouse.wheel(0, -120);
+      await page.waitForFunction(before => document.querySelector("[data-image-preview] img").getBoundingClientRect().width > before, rect.width);
+      await page.mouse.down();
+      await page.mouse.move(width / 2 + 50, height / 2 - 70, { steps: 4 });
+      await page.mouse.up();
+      assert.doesNotMatch(await image.getAttribute("style"), /translate\(0px, 0px\)/);
+      await button(dialog, "缩小").click();
+      await button(dialog, "放大").click();
+      await Promise.all([page.waitForEvent("download"), dialog.locator("a[download]").click()]);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label")?.startsWith("预览光"));
+      await trigger.click();
+      await image.waitFor();
+      await page.mouse.click(4, 90);
+      await dialog.waitFor({ state: "hidden" });
+      await load(page, "preview/ai-questionnaire?state=single&canvas-theme=" + theme);
+      const root = page.locator('[data-slot="ai-questionnaire"]');
+      await root.getByRole("radio").first().click();
+      await capture("81-question");
+      const left = await button(root, "取消").boundingBox();
+      const right = await button(root, "确认").boundingBox();
+      const bounds = await root.boundingBox();
+      assert.ok(Math.abs(right.x - left.x - left.width - 8) < 1 && Math.abs(right.x + right.width - bounds.x - bounds.width) < 1);
+      await button(root, "确认").click();
+      await text(page, "已确认讲评要求").waitFor();
+      await load(page, "preview/ai-message?state=conversation&canvas-theme=" + theme);
+      const details = page.locator('[data-slot="ai-message-metadata"]').filter({ hasText: "tokens" }).first();
+      await details.hover();
+      await page.locator('[data-slot="tooltip-popup"][data-open]').filter({ hasText: "首响应" }).waitFor();
+      await capture("49-footer");
+      await load(page, "preview/ai-model-selector?state=disabled&canvas-theme=" + theme);
+      const model = button(page, "模型与思考");
+      assert.ok(await model.isDisabled());
+      const hint = page.getByRole("group", { name: "含附件时暂固定使用标准模式" });
+      await hint.focus();
+      await page.locator('[data-slot="tooltip-popup"][data-open]').filter({ hasText: "含附件时" }).waitFor();
+      await hint.press("Enter");
+      assert.equal(await page.getByRole("radiogroup").count(), 0);
+      assert.deepEqual(errors, []);
+      rows.push({ width, theme, rect, gap: right.x - left.x - left.width, sha, version });
+    } catch (error) {
+      await capture("failure");
+      throw error;
     } finally { await page.close(); }
   }
 });

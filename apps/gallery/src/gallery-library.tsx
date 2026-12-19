@@ -839,6 +839,7 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "classroom-question": { Icon: ClipboardList, Miniature: ClassroomQuestionMiniature },
   "student-scan": { Icon: Scan, deferred: "student-scan" },
   "grading-monitor": { Icon: ListChecks, deferred: "grading-monitor" },
+  "image-preview": { Icon: FileImage, deferred: "teaching-image" },
   "teaching-image": { Icon: FileImage, deferred: "teaching-image" },
   "chart-kpi-strip": { Icon: Activity, Miniature: ChartKpiMiniature },
   "chart-trend": { Icon: TrendingUp, Miniature: ChartTrendMiniature },

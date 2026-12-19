@@ -64,6 +64,7 @@ export interface AgentComposerControls {
   thinking?: { value: boolean; onChange: (enabled: boolean) => void };
   model?: {
     options: readonly AgentComposerModel[];
+    disabledReason?: string;
     value: string;
     effort?: string;
     onChange: (selection: AgentComposerModelSelection) => void;
@@ -356,7 +357,7 @@ export function configureAgentComposerControls(
     disabled={disabled} onChange={styleConfig.onChange} /> : undefined;
   const responseSettings = !model && responseChoice ? <ToolbarPanel label="回复设置" state={fallbackSettings}
     icon={<MessageSquareText aria-hidden="true" />}>{responseChoice}</ToolbarPanel> : undefined;
-  const modelPanel = model && modelConfig ? <ModelSelector variant="compact" disabled={disabled}
+  const modelPanel = model && modelConfig ? <ModelSelector variant="compact" disabled={disabled || !!modelConfig.disabledReason} disabledReason={modelConfig.disabledReason}
     panel={controls?.replySettings} thinkingToggle={thinkingSupported ? thinkingConfig : undefined}
     models={{ value: model.id, groups: [{ id: "model", label: "模型", options: modelConfig.options }],
       onValueChange: id => {

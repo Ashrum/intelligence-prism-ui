@@ -29,11 +29,12 @@ function summary(answers: QuestionnaireAnswers) {
 }
 
 export default function QuestionnaireSpecimen({ state }: { state: string }) {
+  const single = state === "single";
   const [value, setValue] = useState(() => initial(state));
   const [result, setResult] = useState<string[] | "new">();
   return <section data-stage-specimen="" className="mx-auto grid w-full max-w-md min-w-0 gap-4 px-2 py-6 text-foreground">
     {result ? <>
-      <h3 role="status" className="font-medium">{result === "new" ? "已另起话题" : "已确认讲评要求"}</h3>
+      <h3 role="status" className="font-medium">{result === "new" ? "已取消" : "已确认讲评要求"}</h3>
       {result !== "new" && <dl className="grid gap-3 text-sm">
         {result.map((answer, index) => <div key={questions[index]!.name}>
           <dt className="text-muted-foreground">{questions[index]!.title}</dt>
@@ -42,8 +43,8 @@ export default function QuestionnaireSpecimen({ state }: { state: string }) {
       </dl>}
       <Button type="button" size="sm" variant="outline" className="justify-self-start"
         onClick={() => { setValue(initial("single")); setResult(undefined); }}>重新填写</Button>
-    </> : <Questionnaire items={questions} value={value} onChange={setValue}
+    </> : <Questionnaire items={single ? [questions[0]!] : questions} value={value} onChange={setValue}
       onNewTopic={() => { setValue(initial("single")); setResult("new"); }}
-      onConfirm={answers => setResult(summary(answers))} />}
+      onConfirm={answers => setResult(summary(answers).slice(0, single ? 1 : questions.length))} />}
   </section>;
 }

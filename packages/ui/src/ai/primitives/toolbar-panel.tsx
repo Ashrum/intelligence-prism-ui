@@ -7,8 +7,9 @@ import { Popover, PopoverTitle, PopoverTrigger } from "../../coss/popover.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../../coss/tooltip.js";
 import { AgentComposerSettingsPopup } from "../agent-composer-usage.js";
 
-export function ToolbarPanel({ disabled, label, description, icon, triggerText, effortText, initialFocus, state, children }: {
+export function ToolbarPanel({ disabled, disabledReason, label, description, icon, triggerText, effortText, initialFocus, state, children }: {
   disabled?: boolean;
+  disabledReason?: string;
   label: string;
   description?: string;
   icon?: ReactNode;
@@ -29,6 +30,19 @@ export function ToolbarPanel({ disabled, label, description, icon, triggerText, 
     if (state) state.onOpenChange(next);
     else setOpen(next);
   }
+
+  if (disabled && disabledReason) return <Tooltip>
+    <TooltipTrigger render={<span role="group" tabIndex={0} aria-label={disabledReason}
+      className="inline-flex min-w-0 rounded-full focus-visible:outline-2 focus-visible:outline-ring" />}>
+      <Button type="button" size="sm" variant="ghost" disabled aria-label={label} aria-description={disabledReason}
+        className="min-w-0 max-w-full shrink rounded-full aria-disabled:border-transparent aria-disabled:bg-transparent @max-sm/agent-actions:px-(--ole-spacing-4)">
+        <span className="min-w-0 truncate">{triggerText}</span>
+        {effortText && <span className="shrink-0">· {effortText}</span>}
+        <ChevronDown className="size-3 shrink-0 @max-sm/agent-actions:hidden" aria-hidden="true" />
+      </Button>
+    </TooltipTrigger>
+    <TooltipPopup>{disabledReason}</TooltipPopup>
+  </Tooltip>;
 
   return <Popover open={active} triggerId={state ? id : undefined}
     onOpenChange={(next, details) => updateOpen(next, !next && details.reason === "escape-key")}>

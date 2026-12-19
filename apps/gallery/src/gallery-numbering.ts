@@ -81,6 +81,7 @@ export const galleryNumbers = {
   "ai-plan": 84,
   "ai-task": 85,
   "ai-model-selector": 86,
+  "image-preview": 87,
 } as const;
 
 export function galleryNumberFor(canonicalId: string): number {

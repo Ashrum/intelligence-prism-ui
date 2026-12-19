@@ -2,12 +2,13 @@ import type { GalleryExample } from "./gallery-catalog.ts";
 
 export const aiElementStates = {
   "ai-queue": { mixed: "待发与暂停", unavailable: "范围不可用", empty: "空队列" },
-  "ai-questionnaire": { single: "单选与补充", multiple: "多选与跳过", text: "自由文本" },
+  "ai-questionnaire": { single: "单选与补充", steps: "逐题确认", multiple: "多选与跳过", text: "自由文本" },
   "ai-artifact": { document: "成果文档", saved: "已保存" },
   "ai-branch": { versions: "三个版本", single: "单一版本" },
   "ai-plan": { running: "计划进行中", done: "全部完成" },
   "ai-task": { running: "执行中", error: "步骤失败", done: "已完成" },
   "ai-model-selector": { grouped: "紧凑与分项", disabled: "只读" },
+  "image-preview": { gallery: "多图浏览", single: "单张原图" },
 } as const;
 
 export type AiElementId = keyof typeof aiElementStates;
@@ -21,7 +22,7 @@ export const aiElementExamples = ([
     action: "按发送状态展开消息，调整本轮、编辑、继续发送或撤回单条消息。",
     implementation: [primitive("queue"), trace, "packages/ui/src/ai/composer-interactions.ts"], source: upstream + "queue.md" },
   { id: "ai-questionnaire", api: "Questionnaire", label: "澄清问卷", exports: ["Button"],
-    action: "逐题选择或输入需求，确认前可以返回修改、跳过选答题或另起话题。",
+    action: "逐题选择或输入需求，确认前可以返回修改、跳过选答题或取消。",
     implementation: [primitive("questionnaire")], source: "https://ui.shadcn.com/docs/components/base/questionnaire.md" },
   { id: "ai-artifact", api: "Artifact", label: "成果文档", exports: ["Button", "Textarea"],
     action: "在右侧阅读讲评稿，保存到当前示例、导出文本、复制或关闭文档。",
@@ -38,9 +39,12 @@ export const aiElementExamples = ([
   { id: "ai-model-selector", api: "ModelSelector", label: "模型与档位", exports: [],
     action: "对照输入框的单模型两档入口与多模型、思考、规则分项设置。",
     implementation: [primitive("model-selector"), primitive("toolbar-panel")], source: upstream + "model-selector.md" },
+  { id: "image-preview", api: "ImagePreview", label: "图片预览", exports: ["ImagePreview", "Button"],
+    action: "放大、旋转并拖动教学配图，切换版本或下载原图。",
+    implementation: ["packages/ui/src/layout/image-preview.tsx"], source: "https://coss.com/ui/docs/components/dialog" },
 ] satisfies { id: AiElementId; api: string; label: string; action: string; exports: string[]; implementation: string[]; source: string }[])
   .map(({ api, source, ...entry }) => ({
-    ...entry, aiExports: [api], sample: `apps/gallery/src/${entry.id}-specimen.tsx`,
+    ...entry, aiExports: entry.id === "image-preview" ? [] : [api], sample: `apps/gallery/src/${entry.id}-specimen.tsx`,
     states: Object.values(aiElementStates[entry.id]).join("、"),
     recipes: [{ label: `上游 · ${api}`, href: source }],
   } satisfies GalleryExample));

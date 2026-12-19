@@ -48,7 +48,7 @@ test("Questionnaire accepts only controlled draft values and never calls host ca
   assert.match(many, /role="checkbox"/);
   assert.match(many, /aria-checked="true"/);
   assert.match(many, /第二稿/);
-  assert.match(many, /另起话题/);
+  assert.match(many, /取消/);
   assert.match(many, /跳过/);
   assert.equal(render(h(Questionnaire, { ...props, value: { item: "missing", answers: {} } })), "");
 });
@@ -140,4 +140,40 @@ test("Queue uses focusable status hints and named icon actions, including stoppi
     assert.equal(action.includes('disabled=""'), ["调整本轮", "继续发送"].includes(label));
   }
   assert.doesNotMatch(render(h(Queue, { items: [{ ...paused, scopeUnavailable: true }] })), /核对后再发送|演示|继续发送|编辑待发消息/);
+});
+
+test("ImagePreview is inert until opened and accepts a single original, a collection and an empty selection", async () => {
+  const { Button, ImagePreview } = await import("@ole/ui");
+  const src = new Blob(["file"], { type: "image/png" });
+  const image = { src, alt: "原图", canDownload: denied };
+  for (const images of [image, [image, image]]) {
+    const html = render(h(ImagePreview, { images, initialIndex: 1, onOpenChange: denied, trigger: h(Button, {}, "查看图片") }));
+    assert.match(html, /查看图片/);
+    assert.match(html, /aria-haspopup="dialog"/);
+    assert.doesNotMatch(html, /blob:|<img|下载原图/);
+  }
+  assert.equal(render(h(ImagePreview, { images: [], open: true })), "");
+});
+
+test("Questionnaire keeps cancel immediately before confirmation with a right aligned 8px gap", () => {
+  const props = { items: [{ name: "q", title: "班科", required: true, input: { label: "其他回答" } }],
+    value: { item: "q", answers: {} }, onChange: denied, onConfirm: denied, onNewTopic: denied };
+  const html = render(h(Questionnaire, props));
+  assert.match(html, /questionnaire-actions" class="[^"]*justify-end gap-2"/);
+  assert.match(html, /取消<\/button><button[^>]*disabled[^>]*>确认/);
+  assert.doesNotMatch(html, /ms-auto|另起话题/);
+  assert.match(render(h(Questionnaire, { ...props, cancelLabel: "跳过", confirmLabel: "提交" })), /跳过.*提交/);
+});
+
+test("Message metadata shares the native footer and decorative sending marks have no second label", async () => {
+  const { AgentMessage, MessageMetadata, MessageActionIcon } = await import("@ole/ui/ai");
+  const { Spinner } = await import("@ole/ui");
+  assert.doesNotMatch(render(h(Spinner, { "aria-hidden": true })), /role=|aria-label=/);
+  assert.match(render(h(Spinner)), /role="status"/);
+  assert.match(render(h(Queue, { items: [{ id: "s", text: "一", status: "sending" }] })), /role="img" aria-label="发送中"/);
+  for (const align of ["start", "end"] as const) {
+    const html = render(h(AgentMessage, { align, metadata: h(MessageMetadata, { children: "刚刚" }),
+      messageActions: h(MessageActionIcon, { label: "阅读", onClick: denied }) }, "内容"));
+    assert.match(html, /ai-message-footer.*aria-label="阅读".*ai-message-metadata.*刚刚/);
+  }
 });

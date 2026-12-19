@@ -83,3 +83,11 @@ The execution trace, tool call card, and approval gate use the compound slots an
 ### ModelSelector 双形态 · 2026-12-19
 
 [Base 示例][model] 的模型分组、单选值与留白用于 inline。新增 compact 形态由独立组件和 AgentComposer 共同使用。依据 [Base Popover](https://ui.shadcn.com/docs/components/base/popover.md)、[COSS Popover](https://coss.com/ui/r/popover.json) 与 [RadioGroup](https://coss.com/ui/r/radio-group.json)，采用单 Trigger、Portal / Positioner / Popup、Title 和受控 RadioGroup。保持原输入区 w-80 浮层、分区间距 8px 和选项 px-2.5 py-2，锚点避开输入区。模型、思考、规则由宿主按需传入。保留首版分组、档位与规则参数兼容映射。
+
+### 0.11.0-candidate.3
+
+| 入口 | 上游原件，2026-12-19 实取 | 结构与适配 |
+| --- | --- | --- |
+| #87 ImagePreview | [Base Dialog](https://ui.shadcn.com/docs/components/base/dialog.md) · [COSS Dialog](https://coss.com/ui/r/dialog.json) | Root(open, onOpenChange) → Trigger(render) → Portal / Backdrop / Viewport / Popup(initialFocus, finalFocus) → Title / Close。沿用视口 16px 安全边距与工具组 8px 留白。按 teaching-image、preview-zoom 的视口比例适配，无批阅坐标或划框。宿主持有授权。 |
+| #49 Message | [Base Message](https://ui.shadcn.com/docs/ai-elements/base/message.md) · [源码][branch] · [COSS Menu](https://coss.com/ui/r/menu.json) | Content → Actions → Action(tooltip, label)，消息间距 2、动作间距 1。metadata 与 messageActions 同行，工具与元信息可独立授权。 |
+| #81 / #80 / #86 | [Questionnaire][question] · [Queue][queue] · [COSS Spinner](https://coss.com/ui/r/spinner.json) · [Tooltip](https://coss.com/ui/r/tooltip.json) | 保持题内间距 4 和动作间距 2，取消与跳过独立。状态图标音读去重，禁用档位有焦点说明。 |

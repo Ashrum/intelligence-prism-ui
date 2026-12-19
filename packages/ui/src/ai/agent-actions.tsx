@@ -112,6 +112,7 @@ export interface MessageActionsProps {
   onAction: (intent: AgentMessageAction) => void;
   domainActions?: ReactNode;
   iconOnly?: boolean;
+  persistent?: boolean;
   /** Controlled by the host after the clipboard write succeeds. */
   copied?: boolean;
   copiedLabel?: string;
@@ -120,12 +121,12 @@ export interface MessageActionsProps {
 
 /** Sends copy and regeneration intents. The host supplies any permitted domain actions. */
 export function MessageActions({
-  actions, onAction, domainActions, className, iconOnly = false, copied = false, copiedLabel = "已复制",
+  actions, onAction, domainActions, className, iconOnly = false, persistent = false, copied = false, copiedLabel = "已复制",
 }: MessageActionsProps): ReactElement | null {
   if (!actions.length && domainActions == null) return null;
   return (
     <div data-slot="ai-message-actions" className={cn("flex min-w-0 flex-wrap items-start",
-      iconOnly
+      iconOnly && persistent ? "items-center gap-1" : iconOnly
         ? "gap-1 transition-opacity duration-[var(--ole-motion-duration-fast)] motion-reduce:transition-none pointer-fine:in-data-[slot=ai-message]:opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100"
         : "gap-(--ole-spacing-8)",
       className)}>
@@ -134,9 +135,28 @@ export function MessageActions({
         const didCopy = copy && copied && action.availability === "enabled";
         const Icon = copy ? (didCopy ? Check : Copy) : RotateCcw;
         return <AgentActionButton key={actionKey(action.intent)} action={action} onAction={onAction} variant="ghost"
-          labelOverride={didCopy ? copiedLabel : undefined} icon={iconOnly ? <Icon aria-hidden="true" /> : undefined} />;
+          labelOverride={didCopy ? copiedLabel : undefined} icon={iconOnly ? <Icon aria-hidden="true" className="size-4" /> : undefined} />;
       })}
       {domainActions}
     </div>
   );
+}
+
+/** Slot for a host-owned operation, including a Menu trigger. */
+export function MessageActionIcon({ label, children, render, ...props }: Omit<ButtonProps, "size" | "variant"> & { label: string }) {
+  return <Tooltip>
+    <TooltipTrigger render={<Button type="button" size="icon-sm" variant="ghost" className={messageIconAction}
+      aria-label={label} render={render} {...props} />}>{children}</TooltipTrigger>
+    <TooltipPopup>{label}</TooltipPopup>
+  </Tooltip>;
+}
+
+export function MessageMetadata({ children, details }: { children: ReactNode; details?: ReactNode }) {
+  const style = "inline-flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground tabular-nums";
+  return details ? <Tooltip>
+    <TooltipTrigger render={<span tabIndex={0} role="group" className={cn(style, "rounded-sm focus-visible:outline-2 focus-visible:outline-ring")} />}>
+      {children}
+    </TooltipTrigger>
+    <TooltipPopup className="max-w-xs whitespace-pre-line tabular-nums">{details}</TooltipPopup>
+  </Tooltip> : <span className={style}>{children}</span>;
 }
