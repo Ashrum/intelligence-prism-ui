@@ -21,6 +21,7 @@ export interface ImagePreviewProps {
   trigger?: ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onOpenChangeComplete?: (open: boolean) => void;
   finalFocus?: RefObject<HTMLElement | null>;
 }
 
@@ -174,7 +175,7 @@ function ImageCanvas({ image, page, count, change, close, closeButton }: {
 }
 
 /** Display-only viewer. Grading annotations and paper coordinates belong to PaperStage. */
-export function ImagePreview({ images, initialIndex = 0, trigger, open, onOpenChange, finalFocus }: ImagePreviewProps) {
+export function ImagePreview({ images, initialIndex = 0, trigger, open, onOpenChange, onOpenChangeComplete, finalFocus }: ImagePreviewProps) {
   const list: readonly PreviewImage[] = Array.isArray(images) ? images : [images];
   const [visible, setVisible] = useState(false);
   const [index, setIndex] = useState(initialIndex);
@@ -189,7 +190,7 @@ export function ImagePreview({ images, initialIndex = 0, trigger, open, onOpenCh
     onOpenChange?.(next);
   }
   const move = (next: number) => setIndex((next + list.length) % list.length);
-  return <Dialog open={active} onOpenChange={change}>
+  return <Dialog open={active} onOpenChange={change} onOpenChangeComplete={onOpenChangeComplete}>
     {trigger && <DialogTrigger render={trigger} />}
     <DialogPopup showCloseButton={false} bottomStickOnMobile={false} initialFocus={closeButton} finalFocus={finalFocus}
       viewportProps={{ className: "grid-rows-[1fr] p-0 bg-scrim backdrop-blur-sm" }}

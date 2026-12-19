@@ -52,6 +52,7 @@ const featuredIcons = {
   "ai-plan": ListChecks,
   "ai-task": ListTree,
   "ai-model-selector": SlidersHorizontal,
+  "ai-thread-outline": ListOrdered,
   "image-preview": FileImage,
   "split-review-pane": PanelsTopLeft,
   list: ListChecks,

@@ -91,3 +91,7 @@ The execution trace, tool call card, and approval gate use the compound slots an
 | #87 ImagePreview | [Base Dialog](https://ui.shadcn.com/docs/components/base/dialog.md) · [COSS Dialog](https://coss.com/ui/r/dialog.json) | Root(open, onOpenChange) → Trigger(render) → Portal / Backdrop / Viewport / Popup(initialFocus, finalFocus) → Title / Close。沿用视口 16px 安全边距与工具组 8px 留白。按 teaching-image、preview-zoom 的视口比例适配，无批阅坐标或划框。宿主持有授权。 |
 | #49 Message | [Base Message](https://ui.shadcn.com/docs/ai-elements/base/message.md) · [源码][branch] · [COSS Menu](https://coss.com/ui/r/menu.json) | Content → Actions → Action(tooltip, label)，消息间距 2、动作间距 1。metadata 与 messageActions 同行，工具与元信息可独立授权。 |
 | #81 / #80 / #86 | [Questionnaire][question] · [Queue][queue] · [COSS Spinner](https://coss.com/ui/r/spinner.json) · [Tooltip](https://coss.com/ui/r/tooltip.json) | 保持题内间距 4 和动作间距 2，取消与跳过独立。状态图标音读去重，禁用档位有焦点说明。 |
+
+### ThreadOutline 与消息底栏
+
+[Conversation](https://github.com/vercel/ai-elements/blob/3f8282d135ca36a51120a3400c9ff5e12bc1dc51/packages/elements/src/conversation.tsx) 与 [Message](https://github.com/vercel/ai-elements/blob/3f8282d135ca36a51120a3400c9ff5e12bc1dc51/packages/elements/src/message.tsx)（Apache-2.0）供核对对话容器、操作区与按钮层次，结合 [shadcn Base Message](https://ui.shadcn.com/docs/ai-elements/base/message.md)、[COSS Tooltip](https://coss.com/ui/r/tooltip.json) 和 [Base Dialog](https://ui.shadcn.com/docs/components/base/dialog.md)。刻度定位为 OLE 组合，使用 MessageScroller 的行标识和滚动所有权、Base UI 按钮与 Tooltip。宿主投影可读摘要，受限行和尾槽在组件内再次隔离。

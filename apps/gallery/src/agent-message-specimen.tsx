@@ -1,9 +1,9 @@
-import { Button, TooltipProvider } from "@ole/ui";
+import { Button, Menu, MenuItem, MenuPopup, MenuTrigger, TooltipProvider } from "@ole/ui";
 import {
-  AgentMessage, MessageMetadata, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
+  AgentMessage, MessageActionIcon, MessageMetadata, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
   type AgentActionView, type AgentMessageAction, type PromptSuggestion,
 } from "@ole/ui/ai";
-import { Pencil } from "lucide-react";
+import { Copy, Ellipsis, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GalleryTooltip } from "./gallery-tooltip";
 
@@ -27,6 +27,7 @@ const materialName = "八年级 2 班 · 随堂记录.txt";
 const materialText = "一次函数随堂练习\n\n8 份作答把纵轴截距当作变化率。\n来源：八年级（2）班，本次已提交的随堂练习。";
 
 function MessageTurn({ state }: { state: string }) {
+  const [questionNotice, setQuestionNotice] = useState("");
   const [original, setOriginal] = useState(question);
   const [edit, setEdit] = useState<string>();
   const [revision, setRevision] = useState(1);
@@ -108,26 +109,35 @@ function MessageTurn({ state }: { state: string }) {
   }
   function closeEditor() {
     setEdit(undefined);
-    editButton.current?.focus({ preventScroll: true });
+    requestAnimationFrame(() => editButton.current?.focus({ preventScroll: true }));
   }
 
   return <>
     <AgentMessage align="end" aria-label="教师消息" metadata={<MessageMetadata>刚刚</MessageMetadata>}
-      attachments={<LocalAttachmentPreview identity={material} name={materialName} file={file} />}
-      editor={editing ? <AgentMessage.Editor value={edit!} onChange={setEdit} onCancel={closeEditor}
-        onResend={next => { if (readOnly) return; setOriginal(next); closeEditor(); regenerate(); }} /> : undefined}>
-      {original}
-    </AgentMessage>
-    <AgentMessage aria-label="Agent 回复" aria-busy={streaming}
-      metadata={!streaming && <MessageMetadata details={"首响应 0.4s · 首段正文 0.8s\n输入 820 · 输出 380\n推理 Token 未单列"}>刚刚 · 4.2s · 1.2k tokens</MessageMetadata>}
-      messageActions={<AgentMessage.Actions persistent actions={actions} copied={copy === "copied"} onAction={handleAction}
-        domainActions={<GalleryTooltip description={readOnly ? "当前为共享会话，你没有编辑权限。" : "编辑原消息"}
+      messageActions={!editing && <AgentMessage.Actions persistent actions={[]} onAction={() => {}} domainActions={<>
+        <MessageActionIcon label="复制提问" onClick={() => void navigator.clipboard.writeText(original).then(
+          () => setQuestionNotice("提问已复制。"), () => setQuestionNotice("复制失败，请重试。"))}><Copy /></MessageActionIcon>
+        <GalleryTooltip description={readOnly ? "当前为共享会话，你没有编辑权限。" : "编辑原消息"}
           trigger={<Button ref={editButton} size="icon-sm" variant="ghost" aria-label="编辑原消息"
             aria-disabled={readOnly || undefined}
             className="border-transparent bg-transparent text-[color:var(--ole-text-secondary)] not-aria-disabled:hover:bg-accent aria-disabled:not-data-loading:border-transparent aria-disabled:not-data-loading:bg-transparent aria-disabled:not-data-loading:text-disabled-foreground"
             onClick={() => { if (!readOnly) setEdit(original); }} />}>
           <Pencil aria-hidden="true" />
-        </GalleryTooltip>} />}>
+        </GalleryTooltip>
+        <Menu>
+          <MenuTrigger render={<MessageActionIcon label="消息操作" />}><Ellipsis /></MenuTrigger>
+          <MenuPopup align="end"><MenuItem onClick={() => setQuestionNotice("示例消息已送达。")}>查看发送回执</MenuItem></MenuPopup>
+        </Menu>
+      </>} />}
+      attachments={<LocalAttachmentPreview identity={material} name={materialName} file={file} />}
+      editor={editing ? <AgentMessage.Editor value={edit!} onChange={setEdit} onCancel={closeEditor}
+        onResend={next => { if (readOnly) return; setOriginal(next); closeEditor(); regenerate(); }} /> : undefined}>
+      {original}
+    </AgentMessage>
+    {questionNotice && <p role="status" className="text-right text-xs text-muted-foreground">{questionNotice}</p>}
+    <AgentMessage aria-label="Agent 回复" aria-busy={streaming}
+      metadata={!streaming && <MessageMetadata details={"首响应 0.4s · 首段正文 0.8s\n输入 820 · 输出 380\n推理 Token 未单列"}>4.2s · 1.2k tokens · 刚刚</MessageMetadata>}
+      messageActions={<AgentMessage.Actions persistent actions={actions} copied={copy === "copied"} onAction={handleAction} />}>
       <div className="grid min-w-0 gap-3">
         <h2 ref={heading} tabIndex={-1} className="text-ui-title">{replyHeading}</h2>
         <p><ConfidenceBadge level="fact" detail="数值来自附件中的已提交作答汇总。" className="me-2" />

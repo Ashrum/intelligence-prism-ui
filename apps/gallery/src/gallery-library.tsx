@@ -821,6 +821,7 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "agent-loading": { Icon: Grip, Miniature: MotionMatrixMiniature },
   [agentEvidenceSpecimenId]: { Icon: Link2, Miniature: EvidenceMiniature },
+  "ai-thread-outline": { Icon: ListOrdered, Miniature: MessageScrollerMiniature },
   "ai-message-scroller": { Icon: MessageSquare, Miniature: MessageScrollerMiniature },
   "ai-message": { Icon: Sparkles, Miniature: MessageMiniature },
   "ai-trace": { Icon: ListTree, Miniature: TraceMiniature },

@@ -174,6 +174,25 @@ test("Message metadata shares the native footer and decorative sending marks hav
   for (const align of ["start", "end"] as const) {
     const html = render(h(AgentMessage, { align, metadata: h(MessageMetadata, { children: "刚刚" }),
       messageActions: h(MessageActionIcon, { label: "阅读", onClick: denied }) }, "内容"));
-    assert.match(html, /ai-message-footer.*aria-label="阅读".*ai-message-metadata.*刚刚/);
+    if (align === "end") {
+      assert.match(html, /ai-message-footer.*items-end.*ai-message-metadata.*刚刚.*aria-label="阅读"/);
+      assert.doesNotMatch(html, /ai-message-divider/);
+    } else {
+      assert.match(html, /ai-message-footer.*items-start.*aria-label="阅读".*ai-message-divider.*ai-message-metadata.*刚刚/);
+    }
   }
+});
+
+test("ThreadOutline omits short threads and never exposes restricted summaries or accessories", async () => {
+  const { ThreadOutline } = await import("@ole/ui/ai");
+  const items = [
+    { id: "a", state: "readable", summary: "比较斜率" },
+    { id: "b", state: "redacted", summary: "秘密提问", trailing: "秘密附件" },
+    { id: "c", state: "unavailable", summary: "失效提问", trailing: "失效附件" },
+  ] as const;
+  assert.equal(render(h(ThreadOutline, { items: items.slice(0, 2), onNavigate: denied })), "");
+  const html = render(h(ThreadOutline, { items, onNavigate: denied }));
+  assert.match(html, /第 1 轮，比较斜率/);
+  assert.match(html, /第 2 轮（内容受限）.*第 3 轮（内容受限）/);
+  assert.doesNotMatch(html, /秘密|失效/);
 });

@@ -72,18 +72,30 @@ export interface MessageProps extends ComponentProps<"article"> {
   footer?: ReactNode;
   /** Appears after the existing footer content in the message's focus order. */
   messageActions?: ReactNode;
-  /** Aligned opposite the actions. Can contain an independently guarded MessageMetadata. */
+  /** Grouped with the actions in reading order. Can contain an independently guarded MessageMetadata. */
   metadata?: ReactNode;
 }
 
 export type MessageFrameProps = MessageProps;
 
-function MessageFooter({ footer, actions, metadata }: { footer?: ReactNode; actions?: ReactNode; metadata?: ReactNode }) {
+function MessageFooter({ align, footer, actions, metadata }: {
+  align: "start" | "end"; footer?: ReactNode; actions?: ReactNode; metadata?: ReactNode;
+}) {
   if (!footer && !actions && !metadata) return null;
-  return <footer data-slot="ai-message-footer" className={cn("flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1",
-    metadata && "w-full text-xs text-muted-foreground")}>
-    {footer}{actions}
-    {metadata && <div data-slot="ai-message-metadata" className="ms-auto min-w-0 text-end">{metadata}</div>}
+  const end = align === "end";
+  const info = metadata && <div data-slot="ai-message-metadata"
+    className="flex min-w-0 items-center text-xs text-muted-foreground tabular-nums empty:hidden">{metadata}</div>;
+  return <footer data-slot="ai-message-footer" data-align={align}
+    className={cn("flex w-full min-w-0 flex-col gap-1", end ? "items-end" : "items-start")}>
+    {footer}
+    {(actions || metadata) && <div data-slot="ai-message-bar"
+      className={cn("flex min-w-0 max-w-full items-center gap-2 text-xs text-muted-foreground tabular-nums",
+        end ? "justify-end" : "justify-start")}>
+      {end && info}
+      {actions}
+      {!end && actions && metadata && <span aria-hidden="true" data-slot="ai-message-divider" className="h-3 w-px shrink-0 bg-border" />}
+      {!end && info}
+    </div>}
   </footer>;
 }
 
@@ -105,15 +117,15 @@ export function ConversationFrame({
     data-user-bubble-tone={align === "end" && editor == null ? userBubbleTone : undefined} className={cn(
       "group/message flex w-full min-w-0 items-end gap-2.5 tabular-nums data-[align=end]:flex-row-reverse", className,
     )} {...props}>
-    <div className="flex min-w-0 flex-1 flex-col gap-2 group-data-[align=end]/message:items-end">
+    <div className="flex min-w-0 flex-1 flex-col gap-2 group-data-[align=end]/message:items-end group-data-[align=end]/message:gap-1">
       {status}
       {attachments}
       {editor ?? ((attachments == null || children != null && children !== false) && <div data-slot="ai-message-body" className={cn(
         "min-w-0 wrap-anywhere",
-        align === "end" ? cn("max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
+        align === "end" ? cn("group-data-[outline-target]/anchor:ring-2 group-data-[outline-target]/anchor:ring-ring transition-shadow motion-reduce:transition-none max-w-[82%] rounded-[14px] px-4 py-2.5 text-[14px] leading-[22px] whitespace-pre-wrap", userBubbleToneClasses[userBubbleTone])
           : "max-w-full text-[14px] leading-[22px] text-foreground",
       )}>{children}</div>)}
-      <MessageFooter footer={footer} actions={messageActions} metadata={metadata} />
+      <MessageFooter align={align} footer={footer} actions={messageActions} metadata={metadata} />
     </div>
   </article>;
 }
@@ -130,13 +142,13 @@ export function MessageFrame({
     "group/message flex min-w-0 items-end gap-2.5 data-[align=end]:flex-row-reverse", className,
   )} {...props}>
     {showHeader && avatar && <div className="shrink-0" data-slot="ai-message-avatar">{avatar}</div>}
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end">
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5 group-data-[align=end]/message:items-end group-data-[align=end]/message:gap-1">
       {showHeader && (author || status != null && typeof status !== "boolean") &&
         <header className={cn("min-w-0 wrap-anywhere text-sm font-medium text-muted-foreground", status != null && "flex flex-wrap items-center gap-2")}>{author}{status}</header>}
       {attachments}
       {(attachments == null || children != null && children !== false) && <div data-slot="ai-message-body"
         className="min-w-0 max-w-full wrap-anywhere group-data-[align=start]/message:text-read-body group-data-[align=start]/message:text-foreground group-data-[align=end]/message:rounded-lg group-data-[align=end]/message:bg-muted group-data-[align=end]/message:px-3 group-data-[align=end]/message:py-2">{children}</div>}
-      <MessageFooter footer={footer} actions={messageActions} metadata={metadata} />
+      <MessageFooter align={align} footer={footer} actions={messageActions} metadata={metadata} />
     </div>
   </article>;
 }

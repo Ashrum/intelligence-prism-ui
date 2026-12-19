@@ -152,7 +152,7 @@ export function MessageActionIcon({ label, children, render, ...props }: Omit<Bu
 }
 
 export function MessageMetadata({ children, details }: { children: ReactNode; details?: ReactNode }) {
-  const style = "inline-flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground tabular-nums";
+  const style = "inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1 gap-y-0 text-xs text-muted-foreground tabular-nums";
   return details ? <Tooltip>
     <TooltipTrigger render={<span tabIndex={0} role="group" className={cn(style, "rounded-sm focus-visible:outline-2 focus-visible:outline-ring")} />}>
       {children}

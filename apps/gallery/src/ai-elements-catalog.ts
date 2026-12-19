@@ -9,6 +9,7 @@ export const aiElementStates = {
   "ai-task": { running: "执行中", error: "步骤失败", done: "已完成" },
   "ai-model-selector": { grouped: "紧凑与分项", disabled: "只读" },
   "image-preview": { gallery: "多图浏览", single: "单张原图" },
+  "ai-thread-outline": { conversation: "多轮定位", restricted: "受限轮次", short: "两轮隐藏" },
 } as const;
 
 export type AiElementId = keyof typeof aiElementStates;
@@ -42,9 +43,12 @@ export const aiElementExamples = ([
   { id: "image-preview", api: "ImagePreview", label: "图片预览", exports: ["ImagePreview", "Button"],
     action: "放大、旋转并拖动教学配图，切换版本或下载原图。",
     implementation: ["packages/ui/src/layout/image-preview.tsx"], source: "https://coss.com/ui/docs/components/dialog" },
+  { id: "ai-thread-outline", api: "ThreadOutline", label: "对话定位", exports: ["TooltipProvider"],
+    action: "沿对话侧边浏览提问摘要，点击或用上下键选中并跳到对应轮次。",
+    implementation: [primitive("thread-outline"), "packages/ui/src/ai/message-scroller.tsx"], source: elements + "conversation.tsx" },
 ] satisfies { id: AiElementId; api: string; label: string; action: string; exports: string[]; implementation: string[]; source: string }[])
   .map(({ api, source, ...entry }) => ({
-    ...entry, aiExports: entry.id === "image-preview" ? [] : [api], sample: `apps/gallery/src/${entry.id}-specimen.tsx`,
+    ...entry, aiExports: entry.id === "image-preview" ? [] : entry.id === "ai-thread-outline" ? [api, "AgentThread", "AgentMessage", "MessageMetadata"] : [api], sample: `apps/gallery/src/${entry.id}-specimen.tsx`,
     states: Object.values(aiElementStates[entry.id]).join("、"),
     recipes: [{ label: `上游 · ${api}`, href: source }],
   } satisfies GalleryExample));

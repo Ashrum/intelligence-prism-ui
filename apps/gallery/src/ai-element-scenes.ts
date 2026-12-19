@@ -9,5 +9,6 @@ export const aiElementScenes = {
   "ai-plan": lazy(() => import("./ai-plan-specimen")),
   "ai-task": lazy(() => import("./ai-task-specimen")),
   "ai-model-selector": lazy(() => import("./ai-model-selector-specimen")),
+  "ai-thread-outline": lazy(() => import("./ai-thread-outline-specimen")),
   "image-preview": lazy(() => import("./image-preview-specimen")),
 } satisfies Record<AiElementId, ComponentType<{ state: string }>>;

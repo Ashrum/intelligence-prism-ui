@@ -22,7 +22,7 @@ export type MessageScrollerPosition = "start" | "end" | VisibleRow;
 
 export interface MessageScrollerHandle {
   scrollToEnd: () => void;
-  scrollToRow: (rowId: string) => boolean;
+  scrollToRow: (rowId: string, options?: { behavior: "smooth" }) => boolean;
   getPosition: () => MessageScrollerPosition;
 }
 
@@ -35,6 +35,8 @@ export interface MessageScrollerEndButtonProps {
 
 export interface MessageScrollerSlots {
   empty?: ReactNode;
+  /** Optional ThreadOutline. Stays outside the scrollable log. */
+  outline?: ReactNode;
   renderScrollButton?: (props: MessageScrollerEndButtonProps) => ReactNode;
 }
 
@@ -89,7 +91,7 @@ export function MessageScrollerEndButton({ label, onClick, unreadCount = 0, clas
 // capture/restore behavior. This viewport owns following, reading and resize corrections.
 function MessageViewport<Row extends MessageScrollerRow>({
   rows, renderRow, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
-  endLabel = "回到最新消息", className, ref, empty, renderScrollButton, layout = "fill",
+  endLabel = "回到最新消息", className, ref, empty, outline, renderScrollButton, layout = "fill",
   thinScrollbar = false, showUnreadCount = false, onReadingStateChange,
 }: MessageScrollerProps<Row>) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -202,13 +204,47 @@ function MessageViewport<Row extends MessageScrollerRow>({
     publish();
   }
 
-  function scrollToRow(rowId: string) {
+  const flash = useRef<{ node: HTMLElement; timer: number } | undefined>(undefined);
+  function clearFlash() {
+    if (!flash.current) return;
+    clearTimeout(flash.current.timer);
+    flash.current.node.removeAttribute("data-outline-target");
+    flash.current = undefined;
+  }
+
+  function scrollToRow(rowId: string, options?: { behavior: "smooth" }) {
+    const el = viewport.current;
+    const row = elements.current.get(rowId);
+    if (!el || !row) return false;
     stopMotion();
-    if (!restore({ rowId, offset: 0 })) return false;
-    following.current = distance(viewport.current!) <= bottomThreshold;
-    if (following.current) unseen.current.clear();
-    rememberReadingPosition();
-    publish();
+    clearFlash();
+    const finish = () => {
+      following.current = distance(el) <= bottomThreshold;
+      if (following.current) unseen.current.clear();
+      rememberReadingPosition();
+      publish();
+    };
+    if (!options) {
+      restore({ rowId, offset: 0 });
+      finish();
+      return true;
+    }
+    const target = () => el.scrollTop + row.getBoundingClientRect().top - el.getBoundingClientRect().top - 16;
+    const from = el.scrollTop, start = performance.now();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    following.current = false;
+    readerMoving.current = false;
+    const tick = (now: number) => {
+      if (elements.current.get(rowId) !== row) { stopMotion(); finish(); return; }
+      const t = reduced ? 1 : Math.min(1, Math.max(0, (now - start) / 240));
+      move(from + (target() - from) * (1 - (1 - t) ** 3));
+      if (t < 1) { motion.current = requestAnimationFrame(tick); return; }
+      motion.current = undefined;
+      finish();
+      row.setAttribute("data-outline-target", "");
+      flash.current = { node: row, timer: window.setTimeout(clearFlash, 1200) };
+    };
+    tick(start);
     return true;
   }
 
@@ -295,6 +331,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
     owner.addEventListener("selectionchange", onSelectionChange);
     return () => {
       stopMotion();
+      clearFlash();
       observer.disconnect();
       owner.removeEventListener("selectionchange", onSelectionChange);
     };
@@ -386,7 +423,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
                 : "gap-3 p-2 pb-12",
             )}>
             {rows.map((row, index) => (
-              <div key={row.id} data-slot="message-scroller-item" data-message-id={row.id} className="min-w-0"
+              <div key={row.id} data-slot="message-scroller-item" data-message-id={row.id} className="group/anchor min-w-0"
                 ref={(element) => {
                   if (element) elements.current.set(row.id, element);
                   else elements.current.delete(row.id);
@@ -398,6 +435,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
           {!rows.length && empty}
         </div>
       </div>
+      {outline}
       {showEnd && <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-2 [&>*]:pointer-events-auto">
         {renderScrollButton ? renderScrollButton(endButtonProps) : <MessageScrollerEndButton {...endButtonProps} />}
       </div>}

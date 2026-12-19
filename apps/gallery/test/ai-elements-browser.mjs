@@ -509,3 +509,62 @@ test("ImagePreview and Questionnaire keep focus, fit and alignment across themes
     } finally { await page.close(); }
   }
 });
+
+test("ThreadOutline navigates teacher rows without covering content, message bars align to their bubbles", async () => {
+  for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(6000);
+    const nav = page.locator('[data-slot="ai-thread-outline"]');
+    const capture = async name => out && page.screenshot({ path: join(out, name + "-" + width + "-" + theme + ".png") });
+    const open = state => load(page, "preview/ai-thread-outline?state=" + state + "&canvas-theme=" + theme);
+    try {
+      await open("conversation");
+      await page.locator('[data-message-id="ask-2"]').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const ticks = nav.getByRole("button");
+      if (width === 390) {
+        assert.ok(await nav.isHidden());
+        await capture("88-outline");
+      } else {
+        await ticks.nth(2).hover();
+        const popup = page.locator('[data-slot="tooltip-popup"][data-open]').filter({ hasText: "函数表达式" });
+        await popup.waitFor();
+        await page.waitForTimeout(220);
+        const rect = await popup.boundingBox();
+        const list = await page.locator('[data-slot="message-scroller-content"]').boundingBox();
+        const edge = await page.locator('[data-slot="message-scroller-viewport"]').evaluate(el => el.getBoundingClientRect().left + el.clientWidth);
+        const rail = await nav.boundingBox();
+        assert.ok(rect.x >= list.x + list.width && rail.x + rail.width <= edge, JSON.stringify({ rect, list, rail, edge }));
+        await capture("88-outline");
+        await ticks.nth(2).focus();
+        await page.keyboard.press("ArrowDown");
+        assert.ok(await ticks.nth(3).evaluate(el => document.activeElement === el));
+        await page.keyboard.press("Enter");
+        await page.locator('[data-message-id="ask-3"][data-outline-target]').waitFor();
+        await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[3]?.getAttribute("aria-current") === "location");
+        assert.equal(await ticks.nth(3).getAttribute("aria-current"), "location");
+        await open("restricted");
+        await ticks.nth(2).hover();
+        await page.locator('[data-slot="tooltip-popup"][data-open]').filter({ hasText: "第 3 轮（内容受限）" }).waitFor();
+        assert.ok(!(await page.locator("body").innerText()).includes("把这个过程写成函数表达式"));
+        await open("short");
+        await page.locator('[data-message-id="ask-1"]').waitFor();
+        assert.equal(await nav.count(), 0);
+      }
+      await load(page, "preview/ai-message?state=conversation&canvas-theme=" + theme);
+      await page.locator('[aria-label="教师消息"] [data-slot="ai-message-bar"]').waitFor();
+      const gaps = await page.locator('[data-slot="ai-message"]').evaluateAll(nodes => nodes.slice(0, 2).map(el => {
+        const side = el.dataset.align === "end" ? "right" : "left";
+        const box = name => el.querySelector('[data-slot="ai-message-' + name + '"]').getBoundingClientRect();
+        return Math.abs(box("body")[side] - box("bar")[side]);
+      }));
+      assert.equal(gaps.length, 2);
+      assert.ok(gaps.every(gap => gap <= 1), JSON.stringify(gaps));
+      assert.equal(await page.locator('[data-slot="ai-message-divider"]').count(), 1);
+      rows.push({ width, theme, gaps, sha, version });
+    } catch (error) {
+      await capture("88-failure");
+      throw error;
+    } finally { await page.close(); }
+  }
+});
