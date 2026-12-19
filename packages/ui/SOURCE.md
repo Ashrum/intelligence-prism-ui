@@ -79,3 +79,7 @@ The execution trace, tool call card, and approval gate use the compound slots an
 [model]: https://github.com/shadcn-ui/ui/blob/b19754fa65a9b47d361d1c4c3d4167505fdaf41c/apps/v4/examples/base/model-selector-demo.tsx
 [trace]: https://github.com/shadcn-ui/ui/blob/b19754fa65a9b47d361d1c4c3d4167505fdaf41c/apps/v4/registry/bases/base/ui/trace.tsx
 [nova]: https://github.com/shadcn-ui/ui/blob/b19754fa65a9b47d361d1c4c3d4167505fdaf41c/apps/v4/registry/styles/style-nova.css#L1614-L1705
+
+### ModelSelector 双形态 · 2026-12-19
+
+[Base 示例][model] 的模型分组、单选值与留白用于 inline。新增 compact 形态由独立组件和 AgentComposer 共同使用。依据 [Base Popover](https://ui.shadcn.com/docs/components/base/popover.md)、[COSS Popover](https://coss.com/ui/r/popover.json) 与 [RadioGroup](https://coss.com/ui/r/radio-group.json)，采用单 Trigger、Portal / Positioner / Popup、Title 和受控 RadioGroup。保持原输入区 w-80 浮层、分区间距 8px 和选项 px-2.5 py-2，锚点避开输入区。模型、思考、规则由宿主按需传入。保留首版分组、档位与规则参数兼容映射。

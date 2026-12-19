@@ -7,7 +7,7 @@ export const aiElementStates = {
   "ai-branch": { versions: "三个版本", single: "单一版本" },
   "ai-plan": { running: "计划进行中", done: "全部完成" },
   "ai-task": { running: "执行中", error: "步骤失败", done: "已完成" },
-  "ai-model-selector": { grouped: "分组与档位", disabled: "只读" },
+  "ai-model-selector": { grouped: "紧凑与分项", disabled: "只读" },
 } as const;
 
 export type AiElementId = keyof typeof aiElementStates;
@@ -36,8 +36,8 @@ export const aiElementExamples = ([
     action: "查看执行记录，定位失败步骤并折叠详情。只展示示例数据。",
     implementation: [primitive("plan"), trace], source: upstream + "task.md" },
   { id: "ai-model-selector", api: "ModelSelector", label: "模型与档位", exports: [],
-    action: "分组选择演示模型，分别设置思考与规则档位。选择仅在当前示例生效。",
-    implementation: [primitive("model-selector")], source: upstream + "model-selector.md" },
+    action: "对照输入框的单模型两档入口与多模型、思考、规则分项设置。",
+    implementation: [primitive("model-selector"), primitive("toolbar-panel")], source: upstream + "model-selector.md" },
 ] satisfies { id: AiElementId; api: string; label: string; action: string; exports: string[]; implementation: string[]; source: string }[])
   .map(({ api, source, ...entry }) => ({
     ...entry, aiExports: [api], sample: `apps/gallery/src/${entry.id}-specimen.tsx`,

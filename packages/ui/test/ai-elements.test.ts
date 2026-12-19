@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
-import { Artifact, Branch, Composer, ModelSelector, Plan, Questionnaire, Queue, Task,
+import { AgentComposer, Artifact, Branch, Composer, ModelSelector, Plan, Questionnaire, Queue, Task,
   type ComposerDraft, type QueueItem } from "@ole/ui/ai";
 
 const noop = () => {};
@@ -89,4 +89,35 @@ test("ModelSelector never silently substitutes a model and isolates effort and r
   const html = render(h(ModelSelector, { ...props, value: "m", effort: setting, rules: setting }));
   for (const text of ["模型，演示模型", "思考，标准", "规则，标准"]) assert.ok(html.includes(text));
   assert.match(render(h(ModelSelector, { ...props, groups: [] })), /<button[^>]*disabled/);
+});
+
+test("ModelSelector only renders supplied dimensions in both variants", () => {
+  const option = { id: "off", label: "标准" };
+  const setting = { options: [option], value: option.id, onValueChange: denied };
+  const models = { groups: [{ ...setting, id: "g", label: "模型" }], value: option.id, onValueChange: denied };
+  for (const variant of ["compact", "inline"] as const) {
+    assert.equal(render(h(ModelSelector, { variant })), "");
+    assert.equal(render(h(ModelSelector, { variant, thinkingLevels: { ...setting, options: [] } })), "");
+    for (const [props, label] of [[{ models }, "模型"], [{ thinkingLevels: setting }, "思考"], [{ ruleProfiles: setting }, "规则"]] as const) {
+      const html = render(h(ModelSelector, { ...props, variant }));
+      assert.equal(html.match(/<button/g)?.length, 1);
+      assert.ok(html.includes(`aria-label="${label}`));
+      assert.doesNotMatch(html, /未选择/);
+    }
+    const html = render(h(ModelSelector, { variant, models, thinkingLevels: setting }));
+    assert.equal(html.match(/<button/g)?.length, variant === "compact" ? 1 : 2);
+    assert.doesNotMatch(html, /规则/);
+  }
+});
+
+test("AgentComposer renders the shared compact selector exactly once using controls.model", () => {
+  const draft: ComposerDraft = { schemaVersion: 1, revision: 0, parts: [], attachments: [],
+    address: { scopeKey: "test", sessionId: "s", branchId: "b", draftId: "d" } };
+  const options = [{ id: "local", label: "本地模型", efforts: [{ id: "off", label: "标准" }] }];
+  const html = render(h(AgentComposer, { draft, onPartsChange: denied, onSubmit: denied, resolveReference: () => null,
+    controls: { model: { options, value: "local", onChange: denied } } }));
+  assert.equal(html.match(/data-slot="ai-model-selector" data-variant="compact"/g)?.length, 1);
+  assert.equal(html.match(/aria-label="模型与思考"/g)?.length, 1);
+  assert.match(html, /本地模型 · 标准/);
+  assert.doesNotMatch(html, /规则/);
 });

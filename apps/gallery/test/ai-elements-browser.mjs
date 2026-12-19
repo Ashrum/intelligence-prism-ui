@@ -251,9 +251,13 @@ async function branch(root, state) {
 }
 
 async function models(page, root, state, theme, width) {
-  if (state === "disabled") return assert.equal(await root.locator("button:disabled").count(), 3);
+  const inline = root.locator('[data-slot="ai-model-selector"][data-variant="inline"]');
+  if (state === "disabled") {
+    assert.equal(await inline.locator("button:disabled").count(), 3);
+    return assert.equal(await root.locator('[data-variant="compact"] button:disabled').count(), 1);
+  }
   for (const [label, option] of [["模型", "课堂讲解"], ["思考", "深入"], ["规则", "严格"]]) {
-    const trigger = root.getByRole("button", { name: new RegExp("^" + label) });
+    const trigger = inline.getByRole("button", { name: new RegExp("^" + label) });
     await trigger.press("Enter");
     const menu = page.getByRole("menu");
     await menu.waitFor();
@@ -295,3 +299,66 @@ async function directQueue(root) {
   assert.equal((await editor.innerText()).trim(), "保留这一稿");
   assert.equal(await root.locator('[data-queue-status="queued"]').count(), 2);
 }
+
+test("shared ModelSelector in #86 and #1 across widths and themes", async () => {
+  for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 },
+      colorScheme: theme, reducedMotion: "reduce" });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    page.setDefaultTimeout(5000);
+    try {
+      const stage = page.locator("[data-stage-specimen]").first();
+      const selector = stage.locator('[data-slot="ai-model-selector"][data-variant="compact"]');
+      const trigger = button(selector, "模型与思考");
+      const dialog = page.getByRole("dialog", { name: "模型与思考", exact: true });
+      const effort = dialog.getByRole("radiogroup", { name: "推理档位", exact: true });
+      await load(page, "?view=specimen&group=agent&canvas-theme=" + theme + "#ai-model-selector");
+      await trigger.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await selector.getByRole("button").count(), 1);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (out) await page.screenshot({ path: join(out, `86-both-${width}-${theme}.png`), animations: "disabled" });
+      await trigger.press("Enter");
+      await dialog.waitFor();
+      assert.equal(await dialog.getByRole("radio").count(), 3);
+      assert.equal(await dialog.getByText(/规则/).count(), 0);
+      assert.equal(await dialog.evaluate(el => el.closest("[data-ole-context]").dataset.oleContext), theme);
+      await effort.getByRole("radio", { name: "深度分析" }).click();
+      assert.ok((await trigger.textContent()).includes("深度分析"));
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      assert.ok(await trigger.evaluate(el => document.activeElement === el));
+      await models(page, stage, "grouped", theme, width);
+      await load(page, `preview/ai-model-selector?state=disabled&canvas-theme=${theme}`);
+      await trigger.waitFor();
+      await models(page, stage, "disabled", theme, width);
+      await load(page, `preview/ai-teaching-input?state=draft&canvas-theme=${theme}`);
+      const input = stage.locator('[data-slot="composer-input"]');
+      await input.fill("保留这份草稿");
+      await trigger.press("Enter");
+      const group = dialog.getByRole("radiogroup", { name: "模型", exact: true });
+      const checked = group.getByRole("radio", { checked: true });
+      await checked.waitFor();
+      const first = await checked.textContent();
+      await checked.press("ArrowDown");
+      assert.notEqual(await checked.textContent(), first);
+      assert.equal(await dialog.getByText(/规则/).count(), 0);
+      const thinking = dialog.getByRole("switch", { name: "深度思考" });
+      if (await thinking.isChecked()) await thinking.click();
+      assert.equal(await effort.count(), 0);
+      await thinking.click();
+      await effort.getByRole("radio", { name: "深度", exact: true }).click();
+      const a = await dialog.boundingBox(), b = await input.boundingBox();
+      assert.ok(a && b && a.x >= 0 && a.x + a.width <= width && (a.y + a.height <= b.y || b.y + b.height <= a.y),
+        JSON.stringify({ width, a, b }));
+      if (out) await page.screenshot({ path: join(out, `01-compact-${width}-${theme}.png`), animations: "disabled" });
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      assert.ok((await trigger.textContent()).includes("深度"));
+      assert.equal(await input.textContent(), "保留这份草稿");
+      assert.equal(await selector.count(), 1);
+      assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  }
+});

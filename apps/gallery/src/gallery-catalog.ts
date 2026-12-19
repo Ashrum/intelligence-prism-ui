@@ -119,7 +119,8 @@ export function catalogSpecimenExample(example: GalleryExample) {
     action: "在会话中编辑草稿、添加文件或插入引用，选择模型与工具后发送。切换会话后可回到原来的草稿。",
     states: "草稿、附件失败、生成中、已发送、暂停与锁定、澄清。可以管理待发消息，点选班科补充原问题或另起话题。",
     extension: "同一标签页刷新可恢复各会话的草稿。恢复附件需要重新核对。Pack E 兼容夹具仍可演练继续原问题、另起话题与只补登记。",
-    implementation: [...(example.implementation ?? []), shared("ai/agent-composer-controls"), shared("ai/primitives/queue")],
+    implementation: [...(example.implementation ?? []), shared("ai/agent-composer-controls"), shared("ai/primitives/model-selector"),
+      shared("ai/primitives/toolbar-panel"), shared("ai/primitives/queue")],
     related: [...(example.related ?? []), { label: "Pack E · 教学草稿兼容夹具", href: "./?fixture=ai-teaching-input" }],
   };
 }

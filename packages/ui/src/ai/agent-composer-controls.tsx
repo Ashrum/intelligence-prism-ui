@@ -1,24 +1,21 @@
 "use client";
 
-import { Check, ChevronDown, FileText, MessageSquareText, Mic, Paperclip, Plus, Square, Upload, Wrench, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
+import { Check, FileText, MessageSquareText, Mic, Paperclip, Plus, Square, Upload, Wrench, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { FileUploadPicker } from "../particles/file-upload.js";
 import { cn } from "../cn.js";
-import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
 import { Field, FieldLabel } from "../coss/field.js";
-import { Label } from "../coss/label.js";
 import { Menu, MenuCheckboxItem, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../coss/menu.js";
-import { Popover, PopoverTitle, PopoverTrigger } from "../coss/popover.js";
 import { Progress } from "../coss/progress.js";
-import { RadioGroup, RadioPrimitive } from "../coss/radio-group.js";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../coss/select.js";
 import { Spinner } from "../coss/spinner.js";
-import { Switch } from "../coss/switch.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
 import {
-  AgentComposerSettingsPopup, AgentComposerUsagePanel, formatCost, formatPercent, type AgentComposerUsage,
+  AgentComposerUsagePanel, formatCost, formatPercent, type AgentComposerUsage,
 } from "./agent-composer-usage.js";
+import { ModelSelector } from "./primitives/model-selector.js";
+import { ToolbarPanel } from "./primitives/toolbar-panel.js";
 import type { ComposerRequestOptions } from "./draft.js";
 
 export interface AgentComposerOption {
@@ -304,84 +301,6 @@ function VoiceActions({ voice, disabled }: { voice: AgentComposerVoiceControl; d
   </div>;
 }
 
-type ModelSettings = {
-  config: NonNullable<AgentComposerControls["model"]>;
-  model: AgentComposerModel;
-  effort?: string;
-};
-
-function changeModel({ config, model, effort }: ModelSettings, modelId: string | null) {
-  const next = config.options.find(({ id }) => id === modelId);
-  if (!next || next.id === model.id) return;
-  const effortId = selectEffort(next, effort);
-  config.onChange(effortId === undefined ? { modelId: next.id } : { modelId: next.id, effortId });
-}
-
-function ModelRow({ option, selected, radioRef, onSelect }: {
-  option: AgentComposerModel;
-  selected: boolean;
-  radioRef?: Ref<HTMLSpanElement>;
-  onSelect: () => void;
-}) {
-  const id = useId();
-  const details = [option.tier ? `${id}-tier` : undefined, option.description ? `${id}-brief` : undefined].filter(Boolean).join(" ");
-  return <RadioPrimitive.Root ref={radioRef} value={option.id} aria-labelledby={`${id}-name`} aria-describedby={details || undefined}
-    onClick={onSelect}
-    className={cn(
-      "grid min-w-0 grid-cols-[minmax(0,1fr)_var(--ole-spacing-16)] items-center gap-(--ole-spacing-8) rounded-lg px-2.5 py-2 outline-none pointer-coarse:min-h-10",
-      "data-checked:bg-muted not-data-disabled:cursor-pointer not-data-disabled:hover:bg-accent data-disabled:text-disabled-foreground",
-      "focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-inset focus-visible:ring-ring",
-    )}>
-    <span className="min-w-0">
-      <span className="flex flex-wrap items-center gap-(--ole-spacing-4)">
-        <span id={`${id}-name`} className="text-sm font-medium wrap-anywhere">{option.label}</span>
-        {option.tier && <Badge id={`${id}-tier`} size="sm" variant="secondary"
-          className={cn("h-auto max-w-full whitespace-normal wrap-anywhere", selected && "border-input bg-card text-foreground")}>{option.tier}</Badge>}
-      </span>
-      {option.description && <span id={`${id}-brief`} className="block text-xs font-normal wrap-anywhere text-muted-foreground">
-        {option.description}
-      </span>}
-    </span>
-    {selected && <Check aria-hidden="true" className="size-4 text-[color:var(--ole-accent-blue-ui)]" />}
-  </RadioPrimitive.Root>;
-}
-
-function EffortChoices({ settings, disabled }: {
-  settings: ModelSettings;
-  disabled: boolean;
-}) {
-  const { config, effort, model } = settings;
-  const hintId = useId();
-  const efforts = model.efforts;
-  const activeOption = efforts?.find(({ id }) => id === effort);
-  if (!efforts || !activeOption) return null;
-  const adaptive = efforts.find(({ id }) => id === model.autoEffortId);
-  const choices = adaptive ? [adaptive, ...efforts.filter(({ id }) => id !== adaptive.id)] : efforts;
-  const hint = activeOption.description ?? (activeOption.id === adaptive?.id
-    ? "根据任务自动选择推理强度。" : `每次请求使用「${activeOption.label}」档位。`);
-
-  function setEffort(effortId: string) {
-    if (!efforts?.some(({ id }) => id === effortId) || effortId === effort) return;
-    config.onChange({ modelId: model.id, effortId });
-  }
-
-  return <div data-slot="agent-composer-effort-content" className="min-w-0">
-    <RadioGroup aria-label="推理档位" aria-describedby={hintId} value={effort} disabled={disabled}
-      className="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-lg bg-muted p-1" onValueChange={setEffort}>
-      {choices.map((option) => <RadioPrimitive.Root key={option.id} value={option.id}
-        aria-description={option.description ?? (option.id === model.defaultEffort ? "默认" : undefined)}
-        className={cn(
-          "flex min-h-(--ole-interaction-min-hit-target) min-w-0 items-center justify-center rounded-md px-2 py-1 text-xs font-medium text-muted-foreground outline-none",
-          "data-checked:bg-card data-checked:text-foreground data-checked:shadow-xs not-data-disabled:cursor-pointer not-data-disabled:hover:text-foreground",
-          "data-disabled:text-disabled-foreground focus-visible:ring-[length:var(--ole-border-focus-ring-width)] focus-visible:ring-inset focus-visible:ring-ring",
-        )}>
-        <span className="truncate" title={option.label}>{option.label}</span>
-      </RadioPrimitive.Root>)}
-    </RadioGroup>
-    <p id={hintId} title={hint} className="truncate px-2.5 pt-1 text-xs text-muted-foreground">{hint}</p>
-  </div>;
-}
-
 function contextPercent(usage: AgentComposerUsage | undefined) {
   const used = usage?.context?.usedTokens;
   const capacity = usage?.context?.capacityTokens;
@@ -402,101 +321,6 @@ function ContextRing({ percent }: { percent?: number }) {
       strokeDasharray={circumference} strokeDashoffset={circumference - arc} className="stroke-[color:var(--ole-accent-blue-ui)]" />}
   </svg>;
 }
-
-function ToolbarPanel({ label, description, icon, triggerText, effortText, initialFocus, state, children }: {
-  label: string;
-  description?: string;
-  icon?: ReactNode;
-  triggerText?: string;
-  effortText?: string;
-  initialFocus?: () => HTMLElement | null;
-  state?: AgentComposerControls["replySettings"];
-  children: ReactNode | ((closeSelection: () => void) => ReactNode);
-}) {
-  const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const returnFocus = useRef(false);
-  const [open, setOpen] = useState(false);
-  const active = state?.open ?? open;
-
-  function updateOpen(next: boolean, restoreFocus: boolean) {
-    returnFocus.current = restoreFocus;
-    if (state) state.onOpenChange(next);
-    else setOpen(next);
-  }
-
-  return <Popover open={active} triggerId={state ? id : undefined}
-    onOpenChange={(next, details) => updateOpen(next, !next && details.reason === "escape-key")}>
-    <Tooltip disabled={active}>
-      <TooltipTrigger render={<PopoverTrigger id={id} ref={trigger} aria-label={label} aria-description={description}
-        render={<Button type="button" variant="ghost" size={triggerText ? "sm" : "icon-sm"}
-          className={triggerText ? "min-w-0 max-w-full shrink rounded-full @max-sm/agent-actions:gap-(--ole-spacing-4) @max-sm/agent-actions:px-(--ole-spacing-4)" : undefined} />} />}>
-        {icon}
-        {triggerText && <>
-          <span className="min-w-0 max-w-28 truncate @max-sm/agent-actions:max-w-19">{triggerText}</span>
-          {effortText && <>
-            <span aria-hidden="true" className="shrink-0 text-muted-foreground">·</span>
-            <span className="max-w-20 shrink-0 truncate text-muted-foreground @max-sm/agent-actions:max-w-12">{effortText}</span>
-          </>}
-          <ChevronDown aria-hidden="true" className="size-3 shrink-0 @max-sm/agent-actions:hidden" />
-        </>}
-      </TooltipTrigger>
-      <TooltipPopup>{description ?? label}</TooltipPopup>
-    </Tooltip>
-    <AgentComposerSettingsPopup initialFocus={initialFocus}
-      finalFocus={() => returnFocus.current ? trigger.current : false}>
-      <PopoverTitle className="sr-only">{label}</PopoverTitle>
-      <div className="space-y-(--ole-spacing-8)">{typeof children === "function" ? children(() => updateOpen(false, true)) : children}</div>
-    </AgentComposerSettingsPopup>
-  </Popover>;
-}
-
-function ModelThinkingPanel({ settings, thinking, thinkingControl, state, disabled, children }: {
-  settings: ModelSettings;
-  thinking?: boolean;
-  thinkingControl?: AgentComposerControls["thinking"];
-  state?: AgentComposerControls["replySettings"];
-  disabled: boolean;
-  children?: ReactNode;
-}) {
-  const { model, config, effort } = settings;
-  const selectedModel = useRef<HTMLSpanElement>(null);
-  const modelLabelId = useId();
-  const thinkingId = useId();
-  const thinkingToggle = model.supportsThinking ? thinkingControl : undefined;
-  const showEffort = thinking !== false && effort !== undefined;
-  const activeEffort = model.efforts?.find(({ id }) => id === effort)?.label;
-  const effortText = thinking === false ? undefined : activeEffort ?? (thinking ? "深度思考" : undefined);
-  const description = `${model.label} · ${effortText ?? "普通模式"}`;
-  return <ToolbarPanel label="模型与思考" triggerText={model.label} effortText={effortText} description={description} state={state}
-    initialFocus={() => disabled ? null : selectedModel.current}>
-    {(closeSelection) => <>
-      <div>
-        <p id={modelLabelId} className="px-2.5 pt-0.5 pb-1 text-xs font-medium text-muted-foreground">模型</p>
-        <RadioGroup aria-labelledby={modelLabelId} value={model.id} disabled={disabled}
-          className={cn("min-w-0 gap-0.5", config.options.length > 4 && "max-h-40 overflow-y-auto overscroll-y-contain")}
-          onValueChange={(modelId: string) => changeModel(settings, modelId)}>
-          {config.options.map((option) => {
-            const selected = option.id === model.id;
-            return <ModelRow key={option.id} option={option} selected={selected} radioRef={selected ? selectedModel : undefined}
-              onSelect={() => { if (!disabled) closeSelection(); }} />;
-          })}
-        </RadioGroup>
-      </div>
-      {(thinkingToggle || showEffort) && <div className="border-t border-border pt-1">
-        {thinkingToggle && <Label htmlFor={thinkingId} className="flex w-full items-center justify-between px-2.5 py-1.5 text-sm">
-          <span id={`${thinkingId}-caption`}>深度思考</span>
-          <Switch id={thinkingId} aria-labelledby={`${thinkingId}-caption`} checked={thinking === true} disabled={disabled}
-            className="data-checked:not-data-disabled:bg-[color:var(--ole-accent-blue-ui)] data-checked:not-data-disabled:hover:bg-[color:var(--ole-accent-blue-ui)]"
-            onCheckedChange={thinkingToggle.onChange} />
-        </Label>}
-        {showEffort && <EffortChoices settings={settings} disabled={disabled} />}
-      </div>}
-      {children}
-    </>}
-  </ToolbarPanel>;
-}
-
 
 export function configureAgentComposerControls(
   controls: AgentComposerControls | undefined,
@@ -527,14 +351,24 @@ export function configureAgentComposerControls(
     ...(style ? { responseStyleId: style.id } : {}),
   } : undefined;
 
-  const modelSettings = modelConfig && model ? { config: modelConfig, model, effort } : undefined;
-  const fallbackSettings = modelSettings ? undefined : controls?.replySettings;
+  const fallbackSettings = model ? undefined : controls?.replySettings;
   const responseChoice = styleConfig && style ? <Choice label="回答风格" options={styleConfig.options} value={style.id}
     disabled={disabled} onChange={styleConfig.onChange} /> : undefined;
-  const responseSettings = !modelSettings && responseChoice ? <ToolbarPanel label="回复设置" state={fallbackSettings}
+  const responseSettings = !model && responseChoice ? <ToolbarPanel label="回复设置" state={fallbackSettings}
     icon={<MessageSquareText aria-hidden="true" />}>{responseChoice}</ToolbarPanel> : undefined;
-  const modelPanel = modelSettings ? <ModelThinkingPanel settings={modelSettings} thinking={thinking}
-    thinkingControl={thinkingConfig} disabled={disabled} state={controls?.replySettings}>{responseChoice}</ModelThinkingPanel> : undefined;
+  const modelPanel = model && modelConfig ? <ModelSelector variant="compact" disabled={disabled}
+    panel={controls?.replySettings} thinkingToggle={thinkingSupported ? thinkingConfig : undefined}
+    models={{ value: model.id, groups: [{ id: "model", label: "模型", options: modelConfig.options }],
+      onValueChange: id => {
+        const next = modelConfig.options.find(option => option.id === id);
+        if (!next) return;
+        const effortId = selectEffort(next, effort);
+        modelConfig.onChange(effortId === undefined ? { modelId: id } : { modelId: id, effortId });
+      } }}
+    thinkingLevels={thinking !== false && effort !== undefined && model.efforts ? {
+      value: effort, options: model.efforts, defaultId: model.defaultEffort, autoId: model.autoEffortId,
+      onValueChange: effortId => modelConfig.onChange({ modelId: model.id, effortId }),
+    } : undefined}>{responseChoice}</ModelSelector> : undefined;
   const percent = usage ? contextPercent(usage) : legacyUsage && legacyUsage.used / legacyUsage.limit * 100;
   const contextText = percent !== undefined && Number.isFinite(percent)
     ? `${(!usage && legacyUsage?.label) || "上下文占用"} ${formatPercent(percent)}`
