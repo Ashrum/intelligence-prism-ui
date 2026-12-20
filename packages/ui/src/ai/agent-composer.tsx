@@ -177,8 +177,7 @@ export function AgentComposer({
   }
 
   const { toolbar, selectedTools, trailingTools, submissionTools, selection } = configureAgentComposerControls(
-    controls, Boolean(props.disabled || props.readOnly),
-    usage,
+    controls, props, usage,
   );
   const customTools = render?.(preset);
   const sources = controls?.sources?.options.length ? controls.sources : undefined;

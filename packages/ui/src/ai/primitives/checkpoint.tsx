@@ -22,16 +22,17 @@ export function Marker({ children, action }: MarkerProps) {
 export interface CheckpointProps extends ProjectionAccess {
   turnId: string;
   label: string;
+  actionLabel?: string;
   onRestore?: (turnId: string) => void;
   disabled?: boolean;
 }
 
 /** Requests restoration. The host owns confirmation, history and cancellation. */
-export function Checkpoint({ turnId, label, onRestore, disabled, ...access }: CheckpointProps) {
+export function Checkpoint({ turnId, label, actionLabel, onRestore, disabled, ...access }: CheckpointProps) {
   if (!readable(access)) return null;
   const blocked = disabled || !turnId.trim();
   return <Marker action={onRestore && <Button variant="outline" size="xs" type="button"
-    disabled={blocked} onClick={() => { if (!blocked) onRestore(turnId); }}>恢复到此处</Button>}>
+    disabled={blocked} onClick={() => { if (!blocked) onRestore(turnId); }}>{actionLabel?.trim() || "恢复到此处"}</Button>}>
     {label}
   </Marker>;
 }

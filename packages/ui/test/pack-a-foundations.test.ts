@@ -348,7 +348,13 @@ test("fields and choice groups preserve outer focus rings alongside invalid bord
     assert.ok(focusClasses.includes("ring-ring") || focusClasses.includes(`${modifier}:ring-ring`), focus);
     assert.ok(focusClasses.some((name) => /aria-invalid.*:border-field-invalid$/.test(name)), focus);
     if (focus !== "switch") assert.ok(focusClasses.includes("bg-card"), focus);
-    assert.ok(!focusClasses.some((name) => /aria-invalid.*:(?:ring|outline)/.test(name)), focus);
+    // Only valid inputs drop the gap. An invalid field keeps its separate error border and focus ring.
+    const compactFocus = "has-focus-visible:not-has-aria-invalid:ring-offset-0";
+    if (focus === "input-control") {
+      assert.ok(focusClasses.includes(compactFocus));
+      assert.ok(!focusClasses.includes("has-focus-visible:border-ring"));
+    }
+    assert.ok(!focusClasses.some((name) => name !== compactFocus && /aria-invalid.*:(?:ring|outline)/.test(name)), focus);
     assert.ok(focusClasses.some((name) => name.includes("hover:")), focus);
   }
   const group = renderToStaticMarkup(createElement(RadioGroup, invalid, createElement(Radio, { value: "draft" })));
