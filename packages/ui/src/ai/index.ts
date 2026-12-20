@@ -88,3 +88,9 @@ export { Plan, Task, type PlanProps, type PlanStep, type TaskProps } from "./pri
 export {
   ModelSelector, type ModelSelectorGroup, type ModelSelectorModels, type ModelSelectorOption, type ModelSelectorProps, type ModelSelectorSetting,
 } from "./primitives/model-selector.js";
+
+export { Marker, Checkpoint, type MarkerProps, type CheckpointProps } from "./primitives/checkpoint.js";
+export { ChainOfThought, Subagent, type ChainOfThoughtProps, type SubagentProps, type RunStep } from "./primitives/run-summary.js";
+export { Terminal, StackTrace, TestResults, type TerminalProps, type StackTraceProps, type StackFrame,
+  type TestResultsProps, type TestSuite } from "./primitives/diagnostics.js";
+export { TodoQueue, type TodoQueueProps } from "./primitives/todo-queue.js";

@@ -18,7 +18,9 @@ export interface TreeProps {
   label: string;
   dataKey: string;
   nodes: readonly TreeNode[];
-  variant?: "default" | "course";
+  variant?: "default" | "course" | "files";
+  /** File rows are selectable, folders only expand. Keys match node IDs. */
+  changes?: Readonly<Record<string, "added" | "modified" | "deleted">>;
   /** Non-interactive content; the label keeps the remaining row width. */
   renderTrailing?: (node: TreeNode) => ReactNode;
   multiple?: false;
@@ -68,7 +70,14 @@ function CourseGuides({ lines }: { lines: boolean[] }) {
 }
 
 function TreeDirectory(props: DirectoryProps) {
-  const { label, nodes, expandedIds, onExpandedChange, loadChildren, renderTrailing } = props;
+  const { label, nodes, expandedIds, onExpandedChange, loadChildren } = props;
+  const files = props.variant === "files";
+  const renderTrailing = props.renderTrailing ?? (files ? (node: TreeNode) => {
+    const state = props.changes?.[node.id];
+    return state && <span className="text-ui-hint text-muted-foreground">
+      {{ added: "新增", modified: "修改", deleted: "删除" }[state]}
+    </span>;
+  } : undefined);
   const course = props.variant === "course";
   const checkboxes = props.multiple && props.checkboxes !== false;
   const selected = new Set(props.multiple ? props.value : props.value === null ? [] : [props.value]);
@@ -231,6 +240,11 @@ function TreeDirectory(props: DirectoryProps) {
         const activate = () => {
           item.setFocused();
           item.getElement()?.focus({ preventScroll: true });
+          if (files && item.isFolder()) {
+            if (open) item.collapse();
+            else item.expand();
+            return;
+          }
           item.primaryAction();
           if (!checkboxes && item.isFolder() && !open) item.expand();
         };

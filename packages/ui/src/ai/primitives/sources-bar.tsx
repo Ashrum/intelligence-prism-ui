@@ -31,16 +31,23 @@ export type SourcesBarPillProps = Omit<ButtonProps, "onSelect"> & {
   onSelect?: (selection: SourceSelection, trigger: HTMLButtonElement) => void;
 };
 
+function validLink(href: string) {
+  try {
+    const url = new URL(href);
+    return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password;
+  } catch { return false; }
+}
+
 function SourcesBarView({
   ariaLabel = "来源", sources: all, selected, onSelect, count: total, children, summary, icon = <Globe />,
   access, scopeKey, projectionKey, restoreFocus, onSelectionInvalidated, open, defaultOpen, onOpenChange, className, ...props
 }: SourcesBarProps) {
   const allowed = sourceReadable({ access, scopeKey, projectionKey });
-  const sources = all?.filter(source => scopeKey === undefined ? sourceReadable(source) :
-    (source.scopeKey ?? source.projectionKey) === scopeKey && sourceReadable({ ...source, scopeKey }));
+  const sources = all?.filter(source => (source.href === undefined || validLink(source.href)) && (scopeKey === undefined ? sourceReadable(source) :
+    (source.scopeKey ?? source.projectionKey) === scopeKey && sourceReadable({ ...source, scopeKey })));
   const count = total === 0 ? 0 : sources && sources.length !== all?.length ? sources.length : total ?? sources?.length;
   const invalid = selected && (!allowed || count === 0 || (sources && !sources.some(source =>
-    source.id === selected.sourceId && (selected.anchorId === undefined || source.anchors.some(a => a.id === selected.anchorId)))));
+    source.href === undefined && source.id === selected.sourceId && (selected.anchorId === undefined || source.anchors.some(a => a.id === selected.anchorId)))));
   const notified = useRef<string>(undefined);
   useLayoutEffect(() => {
     const id = invalid ? JSON.stringify([scopeKey, selected]) : undefined;
@@ -56,14 +63,18 @@ function SourcesBarView({
       "flex min-w-0 max-w-full flex-wrap items-center gap-3 p-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
       className,
     )} {...props}>{sources?.map(source => <SourceBoundary key={JSON.stringify([source.id, source.scopeKey])}>
-      <Group aria-label={source.label}>
+      {source.href ? <a href={source.href} target="_blank" rel="noopener noreferrer"
+        className="flex w-full min-w-0 flex-col rounded-sm text-start wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+        <span className="text-foreground">{source.label}</span>
+        <span className="text-ui-hint text-muted-foreground">{new URL(source.href).hostname}</span>
+      </a> : <Group aria-label={source.label}>
         <Pill selection={{ sourceId: source.id }} active={selected?.sourceId === source.id && selected.anchorId === undefined}
           onSelect={onSelect}>{source.label}</Pill>
         {source.anchors.map(anchor => <SourceBoundary key={anchor.id}>
           <Pill selection={{ sourceId: source.id, anchorId: anchor.id }}
             active={selected?.sourceId === source.id && selected.anchorId === anchor.id} onSelect={onSelect}>{anchor.label}</Pill>
         </SourceBoundary>)}
-      </Group>
+      </Group>}
     </SourceBoundary>)}{children}</div>;
 
   return <BarFallback value={restoreFocus}><SourceBoundary key={scopeKey} restoreFocus={restoreFocus}>

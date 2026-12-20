@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, CircleAlert, RotateCw } from "lucide-react";
-import { useContext, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
+import { reasoningOpen, type ReasoningPhase } from "./primitives/reasoning-state.js";
+import { useLayoutEffect, useContext, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge, type BadgeProps } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
@@ -10,7 +11,7 @@ import { TraceDetail, TraceVisible } from "./primitives/trace-context.js";
 import type { TraceProps } from "./primitives/trace-frame.js";
 import { Popover, PopoverPopup, PopoverTrigger } from "../coss/popover.js";
 import { SourceBoundary, SourcePopup } from "./primitives/source-boundary.js";
-import { sourcePill, sourceReadable, type SourceAccess, type SourceSelection } from "./primitives/source-selection.js";
+import { outsideCitation, sourcePill, sourceReadable, type SourceAccess, type SourceSelection } from "./primitives/source-selection.js";
 import { actionKey, AgentActionButton } from "./agent-actions.js";
 import type { AgentActionView, AgentConfirmation, AgentConfirmationAction, AgentConfirmationIdentity, AgentToolCall, AgentToolCallIdentity } from "./agent-contract.js";
 
@@ -52,7 +53,8 @@ export interface ReasoningProps extends Pick<
   TraceProps, "title" | "children" | "icon" | "variant" | "open" | "defaultOpen" | "onOpenChange" | "className"
     | "access" | "scopeKey" | "projectionKey" | "keepMounted"
 > {
-  phase: "streaming" | "complete" | "interrupted";
+  phase: ReasoningPhase;
+  durationMs?: number;
   statusLabel?: ReactNode;
   statusAppearance?: AiStatusAppearance;
 }
@@ -63,14 +65,40 @@ const reasoningStatus: Record<ReasoningProps["phase"], { label: string; tone: Ai
   interrupted: { label: "推理已中断", tone: "warning" },
 };
 
-/** Uses the initial phase for the default disclosure state. Later phases leave that choice in place. */
-export function Reasoning({ phase, statusLabel, statusAppearance = "badge", defaultOpen, ...props }: ReasoningProps): ReactElement {
-  const initialOpen = defaultOpen ?? phase === "streaming";
+export function Reasoning(props: ReasoningProps): ReactElement {
+  if (!readable(props)) return <div data-slot="ai-trace">详情不可用</div>;
+  return <ReasoningView key={props.scopeKey} {...props} />;
+}
+
+function ReasoningView({ phase, statusLabel, statusAppearance = "badge", defaultOpen, durationMs,
+  open, onOpenChange, ...props }: ReasoningProps) {
+  const [local, setLocal] = useState(defaultOpen ?? phase === "streaming");
+  const previous = useRef(phase);
+  const root = useRef<HTMLDivElement>(null);
+  const expanded = open ?? local;
+  useLayoutEffect(() => {
+    const next = reasoningOpen(previous.current, phase, local, open);
+    previous.current = phase;
+    if (open !== undefined || next === local) return;
+    const panel = root.current?.querySelector('[data-slot="collapsible-panel"]');
+    if (!next && panel?.contains(panel.ownerDocument.activeElement)) {
+      root.current?.querySelector<HTMLButtonElement>('[data-slot="ai-trace-trigger"]')?.focus({ preventScroll: true });
+    }
+    setLocal(next);
+    onOpenChange?.(next);
+  }, [phase, local, open, onOpenChange]);
   const { label, tone } = reasoningStatus[phase];
-  return <Trace {...props} defaultOpen={initialOpen} status={<PresentationStatus appearance={statusAppearance} tone={tone}>{statusLabel ?? label}</PresentationStatus>} />;
+  const elapsed = durationMs != null && Number.isFinite(durationMs) && durationMs >= 0
+    ? (durationMs / 1000).toLocaleString("zh-CN", { maximumFractionDigits: 1 }) + " 秒" : undefined;
+  return <div className="contents" ref={root}>
+    <Trace {...props} streaming={phase === "streaming"} open={expanded} summary={elapsed}
+      onOpenChange={next => { if (open === undefined) setLocal(next); onOpenChange?.(next); }}
+      status={<PresentationStatus appearance={statusAppearance} tone={tone}>{statusLabel ?? label}</PresentationStatus>} />
+  </div>;
 }
 
 export interface ToolProps extends Omit<TraceProps, "status"> {
+  disclosure?: "tool" | "trace";
   state?: { label: ReactNode; tone?: AiStateTone };
   statusAppearance?: AiStatusAppearance;
   /** Structured status and readable content replace the legacy state. Children can add details. */
@@ -103,7 +131,7 @@ export function Tool(props: ToolProps) {
 }
 
 export function ToolPresentation({
-  state, toolCall, children, statusAppearance = "badge", statusOverride,
+  state, toolCall, disclosure, children, statusAppearance = "badge", statusOverride,
   currentState = toolCall?.status, error, inputFields, outputFields, actions, onRetry, retryLabel = "重试", ...props
 }: ToolProps & { statusOverride?: ToolProps["state"]; currentState?: AgentToolCall["status"] | "error" | "approval-required"; error?: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -124,7 +152,7 @@ export function ToolPresentation({
   const failure = error || (phase === "failed" ? toolCall?.detail : null);
   const details = toolCall?.input || toolCall?.output || toolCall?.detail || failure || (children != null && typeof children !== "boolean");
   return <div ref={root} tabIndex={-1} data-slot="ai-tool" className="w-full min-w-0">
-    <ToolDisclosure key={props.scopeKey} {...props} phase={phase}
+    <ToolDisclosure trace={disclosure === "trace"} key={props.scopeKey} {...props} phase={phase}
       status={status && <span className={cn("inline-flex items-center gap-1", plainStatusTones[status.tone ?? "neutral"])}>{marker}
         <PresentationStatus appearance={nested ? "plain" : statusAppearance} tone={status.tone}>{status.label}</PresentationStatus></span>}
       actions={actions || retry ? <>{actions}{retry}</> : undefined}>
@@ -277,22 +305,46 @@ export function InlineCitation(props: InlineCitationProps) {
 function CitationButton({ ref, restoreFocus, label, active, selection, onSelect, preview, onOpen, disabled, portalReady, openLabel = "打开引用", className }: InlineCitationProps) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const triggerId = useId();
+  const restoring = useRef(false);
   const classes = cn(sourcePill, className);
   const select = selection && onSelect ? () => onSelect(selection) : onOpen;
   const available = preview != null && !!portalReady && !disabled;
+  useLayoutEffect(() => {
+    const button = trigger.current;
+    if (!available || !open || !button) return;
+    const owner = button.ownerDocument;
+    // A focus-opened preview has no pointer dismissal. Track the actual Tab destination,
+    // including other citations, without closing on the bridge into this popup.
+    const dismissOutside = (event: FocusEvent) => {
+      if (event.target instanceof Element && outsideCitation(event.target, button, popup.current)) setOpen(false);
+    };
+    owner.addEventListener("focusin", dismissOutside, true);
+    return () => owner.removeEventListener("focusin", dismissOutside, true);
+  }, [available, open]);
   if (!available && open) setOpen(false);
   return (
-    <Popover open={available && open} onOpenChange={available ? setOpen : undefined}>
-      <PopoverTrigger ref={ref} data-slot="ai-inline-citation" aria-current={active || undefined}
+    <Popover triggerId={triggerId} open={available && open} onOpenChange={(next, details) => {
+      restoring.current = !next && details.reason === "escape-key";
+      if (available) setOpen(next);
+    }}>
+      <PopoverTrigger id={triggerId} ref={ref} openOnHover={available} delay={180}
+        onFocus={event => {
+          if (available && !restoring.current && event.currentTarget.matches(":focus-visible")) setOpen(true);
+          restoring.current = false;
+        }}
+        onBlur={() => { restoring.current = false; }}
+        data-slot="ai-inline-citation" aria-current={active || undefined}
         {...(!available && { "aria-haspopup": undefined, "aria-expanded": undefined, disabled: disabled || !select, onClick: select })}
         render={<Button ref={trigger} type="button" variant="outline" size="xs" className={classes} />}>
         {label}
       </PopoverTrigger>
       {available && open && <SourceBoundary triggerRef={trigger} restoreFocus={restoreFocus}>
-        <PopoverPopup align="start" className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">
+        <PopoverPopup ref={popup} initialFocus={false} align="start" className="w-72 max-w-(--available-width) gap-2 wrap-anywhere">
           <SourcePopup className="contents">
             <div className="text-sm">{preview}</div>
-            {select && <Button type="button" variant="outline" size="sm" onClick={() => { setOpen(false); select(); }}>{openLabel}</Button>}
+            {select && <Button type="button" variant="outline" size="sm" onClick={() => { restoring.current = true; setOpen(false); select(); }}>{openLabel}</Button>}
           </SourcePopup>
         </PopoverPopup>
       </SourceBoundary>}
@@ -300,26 +352,4 @@ function CitationButton({ ref, restoreFocus, label, active, selection, onSelect,
   );
 }
 
-export interface CodeBlockProps {
-  code: string;
-  language?: string;
-  highlighted?: ReactNode;
-  onCopy?: (code: string) => void;
-  copyLabel?: string;
-  className?: string;
-}
-
-export function CodeBlock({ code, language, highlighted, onCopy, copyLabel = "复制代码", className }: CodeBlockProps) {
-  return (
-    <figure data-slot="ai-code-block" className={cn("min-w-0 max-w-full overflow-hidden rounded-lg border border-border bg-muted", className)}>
-      {(language || onCopy) && <figcaption className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
-        {language && <span className="min-w-0 wrap-anywhere">{language}</span>}
-        {onCopy && <Button type="button" size="xs" variant="ghost" className="ms-auto" onClick={() => onCopy(code)}>{copyLabel}</Button>}
-      </figcaption>}
-      <pre tabIndex={0} aria-label={language ? `${language} 代码` : "代码"}
-        className="min-w-0 overflow-x-auto overscroll-x-contain px-3 py-2.5 font-mono text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-        <code>{highlighted ?? code}</code>
-      </pre>
-    </figure>
-  );
-}
+export { CodeBlock, type CodeBlockProps } from "./primitives/code-block.js";

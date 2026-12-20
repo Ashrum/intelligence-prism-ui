@@ -195,7 +195,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
       "Button", "Field", "FieldLabel", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
-      "Tree",
+      "Tree", "CodeBlock",
     ],
   },
   "exam-stepper": {
@@ -348,21 +348,21 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-message": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AgentMessage", "AiMotionMatrix", "Button", "ConfidenceBadge", "InlineCitation", "LocalAttachmentPreview",
+      "AgentMessage", "AiMotionMatrix", "Button", "Checkpoint", "Marker", "ConfidenceBadge", "InlineCitation", "LocalAttachmentPreview",
       "MessageActions", "Popover", "PromptSuggestions", "Tooltip",
     ],
   },
   "ai-trace": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AgentMessage", "AiStateChip", "Button", "ExecutionTrace", "Reasoning", "Select", "SelectItem", "SelectPopup",
+      "AgentMessage", "AiStateChip", "Button", "ChainOfThought", "ExecutionTrace", "Reasoning", "Subagent", "Select", "SelectItem", "SelectPopup",
       "SelectTrigger", "SelectValue", "Tabs", "TabsList", "TabsPanel", "TabsTab", "Trace",
     ],
   },
   "ai-tool": {
     layout: "reading", stageMode: "auto", inlineDebug: false,
     components: [
-      "AgentMessage", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Switch", "Tool", "ToolCallCard", "ToolChain",
+      "AgentMessage", "Button", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue", "Switch", "Tool", "ToolCallCard", "ToolChain", "StackTrace", "Terminal", "TestResults",
     ],
   },
   "ai-confirmation": {
@@ -375,7 +375,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   "ai-inline-citation": {
     layout: "reading", stageMode: "centered-atom", inlineDebug: false,
     components: [
-      "Button", "InlineCitation", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
+      "Button", "InlineCitation", "SourcesBar", "Select", "SelectItem", "SelectPopup", "SelectTrigger", "SelectValue",
     ],
   },
   "split-review-pane": {

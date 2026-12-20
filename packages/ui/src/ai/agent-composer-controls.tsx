@@ -376,6 +376,15 @@ export function configureAgentComposerControls(
     : usage?.context?.capacityTokens === null ? "上下文无上限" : "上下文占用暂无数据";
   const usageDescription = usage?.cost ? `${contextText} · ${formatCost(usage.cost)}` : contextText;
   const metrics = usage || legacyUsage ? <ToolbarPanel label={usage ? "用量与额度" : "用量与费用"}
+    preview={<div data-slot="ai-context" className="grid w-full min-w-0 gap-2">
+      <span className="text-ui-hint font-medium wrap-anywhere">{usageDescription}</span>
+      {percent !== undefined && Number.isFinite(percent) &&
+        <Progress aria-label="上下文占用" aria-valuetext={contextText} value={Math.min(percent, 100)} max={100} />}
+      {percent !== undefined && usage?.context && usage.context.usedTokens != null && usage.context.capacityTokens != null &&
+        <span className="text-ui-hint text-muted-foreground tabular-nums">
+          {usage.context.usedTokens.toLocaleString("zh-CN")} / {usage.context.capacityTokens.toLocaleString("zh-CN")} Token
+        </span>}
+    </div>}
     description={usageDescription} state={responseSettings ? undefined : fallbackSettings}
     icon={<ContextRing percent={percent} />}>
     {usage ? <AgentComposerUsagePanel usage={usage} model={model} /> : legacyUsage && <Usage {...legacyUsage} />}

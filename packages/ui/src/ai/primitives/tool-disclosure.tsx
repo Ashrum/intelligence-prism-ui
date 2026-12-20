@@ -2,6 +2,7 @@
 
 import { ChevronDown, Wrench } from "lucide-react";
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Trace } from "./trace.js";
 import { TraceVisible } from "./trace-context.js";
 import { cn } from "../../cn.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../../coss/collapsible.js";
@@ -15,8 +16,8 @@ export const toolAxis = "[--tool-axis:--spacing(5)]";
 /** Keep the trigger a sibling of retry/actions: no nested interactive elements and a fixed trailing column. */
 export function ToolDisclosure({
   title, summary, status, actions, access, keepMounted, icon = <Wrench />, children, open, defaultOpen, onOpenChange,
-  phase = "other", flushBody = false, variant = "subtle", containDetails, streaming, detailAppearance = "rail", className,
-}: TraceProps & { phase?: ToolPhase; flushBody?: boolean }) {
+  trace, phase = "other", flushBody = false, variant = "subtle", containDetails, streaming, detailAppearance = "rail", className,
+}: TraceProps & { trace?: boolean; phase?: ToolPhase; flushBody?: boolean }) {
   const [expanded, setExpanded] = useState(defaultOpen ?? (phase === "active" || phase === "failed"));
   const current = open ?? expanded;
   const visible = useContext(TraceVisible) && current;
@@ -39,10 +40,17 @@ export function ToolDisclosure({
     const next = phase === "failed";
     if (current === next) return;
     const panel = root.current?.querySelector('[data-slot="collapsible-panel"]');
-    if (!next && panel?.contains(panel.ownerDocument.activeElement)) trigger.current?.focus({ preventScroll: true });
+    if (!next && panel?.contains(panel.ownerDocument.activeElement)) (trigger.current ?? root.current?.querySelector<HTMLButtonElement>('[data-slot="ai-trace-trigger"]'))?.focus({ preventScroll: true });
     if (open === undefined) setExpanded(next);
     onOpenChange?.(next);
   }, [phase, current, open, onOpenChange]);
+
+  if (trace) return <div ref={root}>
+    <Trace title={title} summary={summary} status={status} actions={actions} icon={icon}
+      access={access} keepMounted={keepMounted} variant={variant} containDetails={containDetails}
+      streaming={streaming} detailAppearance={detailAppearance} className={className}
+      open={current} onOpenChange={change}>{children}</Trace>
+  </div>;
 
   return <Collapsible ref={root} data-slot="ai-trace" data-variant={variant} open={current} onOpenChange={change}
     className={cn(toolAxis, "relative min-w-0 w-full rounded-lg tabular-nums [--tool-edge:0px]",
