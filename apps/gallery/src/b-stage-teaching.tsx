@@ -1,15 +1,15 @@
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
-  Button, ToggleGroup, ToggleGroupItem, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
+  Button, Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger, Popover, PopoverPopup, PopoverTitle, PopoverTrigger,
 } from "@ole/ui";
 import {
-  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, PromptSuggestions, Trace, type ComposerQueuedMessage,
+  AgentComposer, AgentComposerInfoPopup, Composer, AiStateChip, AiTaskStateChip, Attachment, InlineCitation, LocalAttachmentPreview, Message, Questionnaire, Trace, type QuestionnaireValue, type ComposerQueuedMessage,
   type AgentComposerReceiptHandle, type AgentComposerSource, type AgentDomainSlots, type ComposerDraft, type ComposerPart, type ComposerSubmitIntent,
 } from "@ole/ui/ai";
 import {
-  ArrowUp, Camera, CircleHelp, ClipboardPaste, ClipboardList, Eraser, FileCheck2, FileText,
-  Files, Image as ImageIcon, Layers2, ListTree, ShieldCheck, SlidersHorizontal, SquareTerminal, Volume2,
-} from "lucide-react";
+  ArrowUp, ImagePlus, CircleHelp, ClipboardPaste, ClipboardList, Trash2, FileCheck2, FileText,
+  BookCopy, FileImage, Layers, ListChecks, ShieldCheck, SlidersHorizontal, Keyboard, Volume2,
+} from "@ole/ui/icons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   hasLocalAttachmentReceipt, newTeachingDraft, readTeachingStageDrafts, teachingSessions, writeTeachingStageDrafts,
@@ -41,12 +41,12 @@ const draftCharacterLimit = 12_000;
 const acceptedFiles = "image/*,audio/*,application/pdf,.pdf,text/plain,.txt,.md,.csv,.doc,.docx,.ppt,.pptx,.xls,.xlsx";
 const otherSources = [
   { id: "clipboard", label: "从剪贴板粘贴文本", icon: <ClipboardPaste /> },
-  { id: "camera", label: "拍照", description: "拍摄或选取图片", icon: <Camera /> },
-  { id: "demo-image", label: "插入示例图片（板书）", description: "体验图片缩略图与大图预览", icon: <ImageIcon /> },
+  { id: "camera", label: "拍照", description: "拍摄或选取图片", icon: <ImagePlus /> },
+  { id: "demo-image", label: "插入示例图片（板书）", description: "体验图片缩略图与大图预览", icon: <FileImage /> },
   { id: "demo-audio", label: "插入示例音频（口述）", description: "体验音频卡片行内播放", icon: <Volume2 /> },
 ];
-const commandIcons: Partial<Record<string, typeof FileText>> = { help: CircleHelp, compact: Layers2, model: SlidersHorizontal, plan: ListTree, clear: Eraser };
-const toolIcons = { "check-materials": FileCheck2, lesson: ClipboardList, "compare-sources": Files, governance: ShieldCheck };
+const commandIcons: Partial<Record<string, typeof FileText>> = { help: CircleHelp, compact: Layers, model: SlidersHorizontal, plan: ListChecks, clear: Trash2 };
+const toolIcons = { "check-materials": FileCheck2, lesson: ClipboardList, "compare-sources": BookCopy, governance: ShieldCheck };
 const toolOptions = composerTools.map(tool => {
   const Icon = toolIcons[tool.id];
   return { ...tool, icon: <Icon /> };
@@ -130,7 +130,7 @@ function DockSpecimen() {
       domainSlots: { guardSubmission: () => ({ state: "denied" as const, notice: "提交受阻，请核对评分依据" }) },
     } : {})} appearance="dock" draft={draft} portalReady createSubmissionId={teachingDemoId}
       labels={{ unavailableReferenceHint: "评分依据版本无法读取，移除后可发送" }}
-      submitContent={<ArrowUp aria-hidden="true" />}
+      submitContent={<ArrowUp />}
       renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
       contextItems={["七年级二班", "本周讲评", "方程与不等式", "随堂诊断与授课范围说明"].map(label => ({ id: label, label }))}
       resolveReference={() => missing ? null : { id: "rubric", version: "1", label: "评分依据" }}
@@ -150,11 +150,27 @@ function DockSpecimen() {
 }
 
 function TeachingFollowUp({ clarify }: { clarify: boolean }) {
-  const [reply, setReply] = useState(true);
+  const area = useRef<HTMLElement>(null);
+  const [question, setQuestion] = useState<QuestionnaireValue>({ item: "class", answers: {} });
+  const [asking, setAsking] = useState(clarify);
+  const [nextTopic, setNextTopic] = useState(false);
+  function editor() {
+    return area.current?.querySelector<HTMLElement>('[data-slot="composer-input"]') ?? null;
+  }
+  function leaveQuestion(message: string, fresh = false) {
+    setQuestion({ item: "class", answers: {} });
+    if (fresh) {
+      setNextTopic(true);
+      setDraft(prev => ({ ...prev, parts: [], attachments: [], revision: 0,
+        address: { ...prev.address, sessionId: "new-topic", draftId: "new" } }));
+    }
+    setNotice(message);
+    setAsking(false);
+  }
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState<ComposerDraft>({
     schemaVersion: 1, revision: 0, address: { scopeKey: "gallery", sessionId: "demo", branchId: "main", draftId: "next" },
-    parts: clarify ? [] : [{ type: "text", text: "再列出需要复习的知识点。" }], attachments: [],
+    parts: [{ type: "text", text: "再列出需要复习的知识点。" }], attachments: [],
   });
   const [running, setRunning] = useState(!clarify);
   const [messages, setMessages] = useState<ComposerQueuedMessage[]>([
@@ -165,20 +181,21 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
     setDraft(prev => ({ ...prev, parts, revision: prev.revision + 1 }));
   }
   const text = draft.parts.map(part => part.type === "text" ? part.text : "").join("").trim();
-  return <section data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] gap-3 px-2 py-3 text-foreground">
-    {clarify && <>
-      <Message variant="conversation" author="OLE Agent">
-        <p>要查询哪个班级？</p>
-        {reply && <PromptSuggestions ariaLabel="选择班科" items={[
-          { id: "a", label: "七年级一班 · 数学" }, { id: "b", label: "七年级二班 · 数学" },
-        ]} onSelect={({ label }) => update([...draft.parts, { type: "text", text: label }])} />}
-      </Message>
-      <ToggleGroup aria-label="本条消息的发送方式" multiple={false} size="sm" value={[reply ? "reply" : "new-topic"]}
-        onValueChange={([value]) => { if (value) setReply(value === "reply"); }}>
-        <ToggleGroupItem value="reply">回复当前问题</ToggleGroupItem>
-        <ToggleGroupItem value="new-topic">另起话题</ToggleGroupItem>
-      </ToggleGroup>
-    </>}
+  return <section ref={area} data-stage-specimen="" className="mx-auto grid w-full min-w-0 max-w-[48rem] gap-3 px-2 py-3 text-foreground">
+    {asking ? <Questionnaire autoFocus className="mx-auto max-w-md py-3" scopeKey="lesson:class"
+      items={[{ name: "class", title: "要查询哪个班级？", required: true,
+        description: "选择本次复习范围，确认后继续编辑原草稿。",
+        choices: [{ value: "一班", label: "七年级一班 · 数学" }, { value: "二班", label: "七年级二班 · 数学" }],
+        input: { label: "其他班科", placeholder: "输入班级和学科" } }]}
+      value={question} onChange={setQuestion} restoreFocus={editor}
+      onConfirm={async () => true}
+      onConfirmed={() => {
+        const answer = question.answers.class;
+        if (!answer || answer.skipped) return;
+        leaveQuestion(`已确认 ${answer.text || "七年级" + answer.choices[0] + " · 数学"}`);
+      }}
+      onCancel={() => leaveQuestion("已取消，原草稿已恢复。")}
+      onNewTopic={() => leaveQuestion("已另起话题。", true)} /> :
     <Composer appearance="conversation" draft={draft} portalReady resolveReference={() => null} onPartsChange={update}
       queuedMessages={clarify ? undefined : messages.map(message => ({
         ...message,
@@ -192,15 +209,15 @@ function TeachingFollowUp({ clarify }: { clarify: boolean }) {
       }))}
       activeGeneration={running ? { onStop: () => setRunning(false), queueLabel: "发送入队", queueAsSend: true } : undefined}
       createSubmissionId={teachingDemoId}
-      submitContent={<ArrowUp aria-hidden="true" />}
+      submitContent={<ArrowUp />}
       renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
       onSubmit={({ identity }) => {
         if (running) {
           const id = identity.submissionId;
           setMessages(items => [...items, { id, status: "queued", text }]);
-        } else setNotice(clarify && reply ? "已补充原问题" : "已接收新消息");
+        } else setNotice(nextTopic ? "已接收新话题" : "已接收新消息");
         update([]);
-      }} />
+      }} />}
     {notice && <p role="status" className="text-ui-hint">{notice}</p>}
   </section>;
 }
@@ -655,7 +672,7 @@ function TeachingConversation({ state }: { state: string }) {
           submitDisabled={voiceBusy || characters > draftCharacterLimit} submitOnEnter={room.sendKey}
           accept={acceptedFiles}
           labels={{ send: enqueue ? "加入待发" : "发送", placeholder: "输入消息，使用 @ 引用或 / 选择命令" }}
-          submitContent={<ArrowUp aria-hidden="true" />}
+          submitContent={<ArrowUp />}
           renderSubmit={<Button type="button" variant="default" size="icon-sm" className="ms-auto" />}
           createSubmissionId={teachingDemoId}
           activeGeneration={generating || stopping ? {
@@ -686,7 +703,7 @@ function TeachingConversation({ state }: { state: string }) {
           }}
           render={() => <Menu>
             <MenuTrigger aria-label="命令" title="命令" render={<Button type="button" size="icon-sm" variant="ghost" />}>
-              <SquareTerminal aria-hidden="true" />
+              <Keyboard />
             </MenuTrigger>
             <MenuPopup align="start" side="top" aria-label="命令"
               className="w-80 max-w-[min(var(--available-width,100dvw),calc(100dvw-var(--ole-spacing-24)))] [&>div]:max-h-(--available-height) [&>div]:scroll-pb-3 [&>div]:pb-3">

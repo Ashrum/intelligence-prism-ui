@@ -1,4 +1,4 @@
-import { galleryBrowseCategories, galleryEntries, type GalleryEntry } from "./gallery-routes";
+import { galleryBrowseCategories, primaryEntries, type GalleryEntry } from "./gallery-routes";
 
 export const galleryLibraryGroups = [
   { id: "all", label: "全部", anchor: "" },
@@ -24,9 +24,9 @@ export const galleryLibraryFineCategories: readonly FineLibraryCategory[] = gall
 
 const libraryGroupByManifestId = new Map(galleryLibraryFineCategories.map(({ id, libraryGroup }) => [id, libraryGroup]));
 const libraryGroupEntries: Record<LibraryGroup["id"], readonly GalleryEntry[]> = {
-  all: galleryEntries,
-  "agent-workbench": galleryEntries.filter(({ asset }) => libraryGroupByManifestId.get(asset.group) === "agent-workbench"),
-  "foundations-visual": galleryEntries.filter(({ asset }) => libraryGroupByManifestId.get(asset.group) === "foundations-visual"),
+  all: primaryEntries,
+  "agent-workbench": primaryEntries.filter(({ asset }) => libraryGroupByManifestId.get(asset.group) === "agent-workbench"),
+  "foundations-visual": primaryEntries.filter(({ asset }) => libraryGroupByManifestId.get(asset.group) === "foundations-visual"),
 };
 
 export function libraryFineCategoryForAnchor(anchor: string) {

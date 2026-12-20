@@ -3,7 +3,7 @@ import {
   AgentMessage, AiMotionMatrix, ApprovalGate, ExecutionTrace, ToolCallCard, motionMatrixSizes, motionMatrixStates,
   type AiMotionMatrixProps, type AiMotionMatrixSize, type AiMotionMatrixState, type ApprovalDecision,
 } from "@ole/ui/ai";
-import { Play, RotateCcw, Square } from "lucide-react";
+import { Play, RotateCcw, Square } from "@ole/ui/icons";
 import { useEffect, useState } from "react";
 
 const states = {

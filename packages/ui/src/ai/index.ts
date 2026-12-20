@@ -25,11 +25,14 @@ export {
   type MessageScrollerProps, type MessageScrollerReadingState, type MessageScrollerRow, type MessageScrollerSlots,
 } from "./message-scroller.js";
 export {
-  AiStateChip, CodeBlock, Confirmation, ConfirmationFrame, InlineCitation, Message, MessageFrame, Reasoning, Tool, Trace,
+  AiStateChip, CodeBlock, Confirmation, ConfirmationFrame, InlineCitation, Reasoning, Tool,
   type AiStateChipProps, type AiStateTone, type AiStatusAppearance, type CodeBlockProps, type ConfirmationDecision,
-  type ConfirmationFrameProps, type ConfirmationProps, type ConfirmationState, type InlineCitationProps, type MessageFrameProps, type MessageProps,
-  type MessageUserBubbleTone, type ReasoningProps, type ToolProps, type TraceProps,
+  type ConfirmationFrameProps, type ConfirmationProps, type ConfirmationState, type InlineCitationProps,
+  type ReasoningProps, type ToolProps,
 } from "./presentation.js";
+export { Message, MessageFrame, type MessageFrameProps, type MessageProps, type MessageUserBubbleTone } from "./message-frame.js";
+export { Trace } from "./primitives/trace.js";
+export type { TraceProps } from "./primitives/trace-frame.js";
 export { AiTaskStateChip, type AiTaskStateChipState, type AiTaskStateChipProps } from "./task-state-chip.js";
 export { AiMotionMatrix, type AiMotionMatrixProps } from "./primitives/ai-motion-matrix.js";
 export {

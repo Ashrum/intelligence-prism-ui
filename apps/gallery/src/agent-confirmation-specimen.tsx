@@ -72,7 +72,8 @@ function ApprovalTurn({ preset }: { preset: string }) {
     <AgentMessage align="end" aria-label="教师消息">把第 12 题的错因整理进讲评清单，更新前让我核对一下。</AgentMessage>
     <AgentMessage aria-label="Agent 回复">
       <div className="grid w-full min-w-0 gap-3">
-        <ApprovalGate title="更新讲评清单" state={state} statusLabel={state === "denied" ? "已退回" : undefined}
+        <ApprovalGate access={state === "unavailable" ? "revoked" : "sensitive"}
+          scopeKey="lesson:approval" projectionKey="lesson:approval" title="更新讲评清单" state={state} statusLabel={state === "denied" ? "已退回" : undefined}
           target={target} decisions={decisions} onDecision={decide} confirmDestructive
           onRetry={() => setSnapshot((current) => current.state === "failed" ? { ...current, state: "submitting" } : current)}
           onCheckReceipt={() => setSnapshot((current) => current.state === "uncertain" ? { ...current, state: "checking" } : current)}
@@ -83,8 +84,8 @@ function ApprovalTurn({ preset }: { preset: string }) {
             confirmLabel: "确认替换",
           })}
           details={state !== "unavailable" && <ApprovalGate.Diff title="清单变更">
-            <p>当前 2 项：复习最小公倍数，核对通分步骤。</p>
-            <p>拟加入 3 项：辨认分母直接相加、找出漏乘、补一道迁移练习。</p>
+            <p>当前 2 项包括复习最小公倍数，核对通分步骤。</p>
+            <p>拟加入 3 项包括辨认分母直接相加、找出漏乘、补一道迁移练习。</p>
           </ApprovalGate.Diff>}
           blastRadius={state !== "unavailable" ? impact : undefined}>
           <p>{summary}</p>

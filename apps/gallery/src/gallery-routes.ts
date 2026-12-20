@@ -1,5 +1,7 @@
+import { featuredGalleryGroups, featuredSpecimen } from "./gallery-featured.ts";
+import { nestedEntry, nestedSearch, nestedTarget } from "./gallery-presentation.ts";
 import { aiElementExamples } from "./ai-elements-catalog.ts";
-import { agentEvidenceSpecimenId, badgeEvidenceParameter, hasStageOptions, isAgentReadingStage, isBookmarkSearch, isStageId, isStageSpecimen, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
+import { agentEvidenceSpecimenId, badgeEvidenceParameter, displayPreferences, hasStageOptions, isAgentReadingStage, isBookmarkSearch, isStageId, isStageSpecimen, nestedRequest, readBadgeEvidence, stageOptions, stageParameters, stageStates, teachingInputSpecimenId } from "./b-stage-routes.ts";
 import { exampleHref, galleryGroups, type GalleryExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
 
@@ -165,6 +167,7 @@ function workbenchDemoFor(id: string) {
 }
 
 export const galleryEntries = galleryRouteGroups.flatMap(({ entries }) => entries);
+export const primaryEntries = galleryEntries.filter(entry => !nestedEntry(entry.canonicalId));
 const basicControlIds = new Set([
   "textarea", "radio-group", "switch", "field",
   "card", "command", "button", "input", "select", "autocomplete", "accordion", "breadcrumbs", "progress", "group",
@@ -176,14 +179,18 @@ export const basicControlsCategory = {
 };
 // The legacy directory keeps its original groups. The Gallery's current visual
 // foundations filter excludes entries catalogued under basic controls.
-export const galleryBrowseCategories = galleryRouteGroups.flatMap((group) => group.id === "foundations"
+export const galleryBrowseCategories = galleryRouteGroups.map(group => ({
+  ...group, entries: group.entries.filter(entry => !nestedEntry(entry.canonicalId)),
+})).flatMap((group) => group.id === "foundations"
   ? [{ ...group, entries: group.entries.filter((entry) => entry.group !== basicControlsCategory.label) },
     { ...group, ...basicControlsCategory }]
   : [group]);
 
 export const galleryOverviewCategories = [
-  { id: "all", label: "全部类别", entries: galleryEntries },
-  ...galleryBrowseCategories,
+  { id: "all", label: "全部类别", entries: primaryEntries },
+  ...featuredGalleryGroups.map(group => ({ ...group,
+    entries: primaryEntries.filter(entry => featuredSpecimen(entry.canonicalId)?.id === group.id),
+  })),
 ].map(({ id, label, entries }) => ({ id, label, entries, count: entries.length }));
 const overviewCategoryParameter = "overview-category";
 
@@ -217,8 +224,23 @@ export function entryForSample(anchor: string) {
   return entry?.kind === "sample" ? entry : undefined;
 }
 
-function sampleParameters(canonicalId: string, currentSearch: string) {
-  const current = new URLSearchParams(currentSearch);
+// A URL describes the current scene. A search string describes a new target
+// and must never inherit the open page's path or fragment.
+function linkSource(source: URL | string) {
+  if (typeof source !== "string") return source;
+  const target = new URL("/", window.location.href);
+  target.search = source;
+  return target;
+}
+
+export function targetSearch(url: URL) {
+  const params = displayPreferences(url);
+  if (nestedRequest(url)) params.delete("state");
+  return params.toString();
+}
+
+function sampleParameters(canonicalId: string, location: URL) {
+  const current = location.searchParams;
   const params = new URLSearchParams();
   if (canonicalId === "ruler" && current.has("ruler-task")) {
     params.set("ruler-task", current.get("ruler-task")!);
@@ -227,8 +249,6 @@ function sampleParameters(canonicalId: string, currentSearch: string) {
   if (canonicalId === "breadcrumbs" && current.has("breadcrumb-resource")) {
     params.set("breadcrumb-resource", current.get("breadcrumb-resource")!);
   }
-  const location = new URL(window.location.href);
-  location.search = currentSearch;
   if (isStageSpecimen(canonicalId)) {
     for (const [key, value] of stageParameters(canonicalId, stageOptions(canonicalId, location))) params.set(key, value);
     if (canonicalId === "status-labels") {
@@ -253,42 +273,77 @@ function isTeachingLayout(id: string): id is "list" {
   return id === "list";
 }
 
-export function previewHref(canonicalId: string, currentSearch = window.location.search) {
-  const params = sampleParameters(canonicalId, currentSearch);
+export function previewHref(canonicalId: string, source: URL | string = new URL(window.location.href)) {
+  const location = linkSource(source);
+  const params = sampleParameters(canonicalId, location);
+  copyPreferences(displayPreferences(location), params);
+  const alias = nestedTarget(canonicalId, params.get("state"));
+  if (alias) {
+    canonicalId = alias.id;
+    params.set("state", alias.state);
+  }
   if (canonicalId === agentEvidenceSpecimenId) params.set("demo", "agent");
   if (originalPreviewIds.has(canonicalId) && isStageId(canonicalId) && !params.has("state")) {
-    const location = new URL(window.location.href);
-    location.search = currentSearch;
     params.set("state", stageOptions(canonicalId, location).state);
   }
   return galleryHref(`preview/${canonicalId}${params.size ? `?${params}` : ""}`);
 }
 
-export function specimenHref(canonicalId: string, currentSearch = window.location.search) {
-  const current = new URLSearchParams(currentSearch);
+function copyPreferences(current: URLSearchParams, params: URLSearchParams) {
+  const theme = current.get("theme");
+  const density = current.get("density");
+  if (theme === "dark" || theme === "light") params.set("theme", theme);
+  if (density === "compact" || density === "default") params.set("density", density);
+  const query = current.get("query")?.trim();
+  if (query) params.set("query", query);
+  const scenario = current.get("scenario");
+  if (scenario && galleryScenarios.some(item => item.value === scenario)) params.set("scenario", scenario);
+}
+
+export function categoryHref(group: string, current: URL) {
+  const params = new URLSearchParams({ view: "library", group });
+  copyPreferences(displayPreferences(current), params);
+  return galleryHref("?" + params);
+}
+
+export function specimenHref(canonicalId: string, source: URL | string = new URL(window.location.href)) {
+  const location = linkSource(source);
+  const current = displayPreferences(location);
   const params = new URLSearchParams({ view: "specimen" });
   const group = current.get("group");
-  if (group) params.set("group", group);
+  if (group && featuredGalleryGroups.some(item => item.id === group)) params.set("group", featuredSpecimen(canonicalId)?.id ?? group);
+  copyPreferences(current, params);
   if (canonicalId === agentEvidenceSpecimenId && current.get("demo") === "agent") params.set("demo", "agent");
-  for (const [key, value] of sampleParameters(canonicalId, currentSearch)) params.set(key, value);
+  for (const [key, value] of sampleParameters(canonicalId, location)) params.set(key, value);
   if (canonicalId === "controls" && !current.has("controls") && !current.has("state") && !params.has("state") && isBookmarkSearch(current.get("query") ?? "")) {
     params.set("state", "bookmark-state");
   }
-  return galleryHref(`?${params}#${encodeURIComponent(canonicalId)}`);
+  const alias = nestedTarget(canonicalId, params.get("state"));
+  if (alias) params.set("state", alias.state);
+  return galleryHref(`?${params}#${encodeURIComponent(alias?.id ?? canonicalId)}`);
 }
 
 export function catalogSpecimenHref(canonicalId: string, currentSearch = window.location.search) {
-  if (canonicalId !== agentEvidenceSpecimenId) return specimenHref(canonicalId, currentSearch);
+  const search = new URLSearchParams(currentSearch);
+  const result = nestedSearch(search.get("query") ?? "");
+  if (result?.id === canonicalId && !search.has("state")) search.set("state", result.state);
+  if (canonicalId !== agentEvidenceSpecimenId) return specimenHref(canonicalId, search.toString());
   const params = new URLSearchParams(currentSearch);
   params.set("group", "agent");
   params.set("demo", "agent");
   return specimenHref(canonicalId, params.toString());
 }
 
+export function shareSpecimenUrl(id: string, url: URL) {
+  const alias = nestedRequest(url);
+  if (alias?.id !== id) return url.href;
+  return new URL(specimenHref(id, url), url).href;
+}
+
 export const embeddedHostParameter = "gallery-host";
 
 export function embeddedHref(canonicalId: string, theme: string, density: string, host?: "library" | "flow") {
-  const params = sampleParameters(canonicalId, window.location.search);
+  const params = sampleParameters(canonicalId, new URL(window.location.href));
   params.set("theme", theme);
   params.set("density", density);
   if (host) params.set(embeddedHostParameter, host);
@@ -362,7 +417,15 @@ function standaloneRoute(entry: GalleryEntry, preview: boolean, embedded: boolea
   return { kind: "preview", entry };
 }
 
-export function readGalleryRoute(url: URL): GalleryRoute {
+export function readGalleryRoute(url: URL) {
+  const route = readRequestedRoute(url);
+  if (route.kind !== "stage" && !(route.kind === "gallery" && route.view === "specimen")) return route;
+  const alias = nestedRequest(url);
+  if (!alias || route.entry.canonicalId !== alias.requestedId) return route;
+  return { ...route, entry: entryForCanonicalId(alias.id)!, requestedEntry: route.entry, targetState: alias.state };
+}
+
+function readRequestedRoute(url: URL): GalleryRoute {
   if (hasWithdrawnSpecimen(url)) return { kind: "gallery", view: "library" };
   const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
   if (path === agentContractPath || path === agentContractPath + "/") return { kind: "agent-contract" };
@@ -388,7 +451,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
       const legacyEmbed = legacyFlow || (embedded && embeddedHost === "library");
       return !legacyEmbed && url.searchParams.get("demo") === "agent" ? { kind: "stage", entry, preview: !embedded, embedded } : standaloneRoute(entry, !embedded, embedded);
     }
-    if (entry && isStageId(id) && !legacyFlow && !originalPreview) return { kind: "stage", entry, preview: !embedded, embedded };
+    if (entry && isStageId(id) && (!legacyFlow || nestedEntry(id)) && !originalPreview) return { kind: "stage", entry, preview: !embedded, embedded };
     if (entry && (!embedded || entry.kind !== "sample")) return standaloneRoute(entry, !embedded, embedded);
     return { kind: "missing", id: id || rawId };
   }
@@ -441,7 +504,7 @@ export function readGalleryRoute(url: URL): GalleryRoute {
   if (url.hash.startsWith("#browse?") && isStageSpecimen(stageId)) return { kind: "gallery", view: "library" };
   const originalFlow = isStageId(stageId) && originalFlowIds.has(stageId) && !hasStageOptions(stageId, url);
   if (stageId !== agentEvidenceSpecimenId && isStageId(stageId) && (!view && !path && !originalFlow ||
-    view === "components" && hasStageOptions(stageId, url))) {
+    view === "components" && (hasStageOptions(stageId, url) || nestedEntry(stageId)))) {
     const stageEntry = entryForCanonicalId(stageId);
     return stageEntry ? { kind: "gallery", view: "specimen", entry: stageEntry } : { kind: "missing", id: stageId };
   }

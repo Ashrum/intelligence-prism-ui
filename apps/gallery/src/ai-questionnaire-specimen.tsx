@@ -1,6 +1,6 @@
 import { Button } from "@ole/ui";
 import { Questionnaire, type QuestionnaireAnswers, type QuestionnaireItem, type QuestionnaireValue } from "@ole/ui/ai";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const questions: QuestionnaireItem[] = [
   { name: "aim", title: "这节课重点讲什么？", description: "选一个方向，或写下自己的想法。", required: true,
@@ -29,6 +29,7 @@ function summary(answers: QuestionnaireAnswers) {
 }
 
 export default function QuestionnaireSpecimen({ state }: { state: string }) {
+  const restart = useRef<HTMLButtonElement>(null);
   const single = state === "single";
   const [value, setValue] = useState(() => initial(state));
   const [result, setResult] = useState<string[] | "new">();
@@ -41,10 +42,10 @@ export default function QuestionnaireSpecimen({ state }: { state: string }) {
           <dd className="wrap-anywhere">{answer}</dd>
         </div>)}
       </dl>}
-      <Button type="button" size="sm" variant="outline" className="justify-self-start"
-        onClick={() => { setValue(initial("single")); setResult(undefined); }}>重新填写</Button>
-    </> : <Questionnaire items={single ? [questions[0]!] : questions} value={value} onChange={setValue}
-      onNewTopic={() => { setValue(initial("single")); setResult("new"); }}
+      <Button ref={restart} type="button" size="sm" variant="outline" className="justify-self-start"
+        onClick={() => { setValue(initial(state)); setResult(undefined); }}>重新填写</Button>
+    </> : <Questionnaire autoFocus scopeKey={state} restoreFocus={() => restart.current} items={single ? [questions[0]!] : questions} value={value} onChange={setValue}
+      onCancel={() => { setValue(initial(state)); setResult("new"); }}
       onConfirm={answers => setResult(summary(answers).slice(0, single ? 1 : questions.length))} />}
   </section>;
 }

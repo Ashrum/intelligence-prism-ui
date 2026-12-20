@@ -91,7 +91,7 @@ export function GalleryOverview() {
             if (!profile) throw new Error(`Missing Overview profile for ${canonicalId}`);
             const featured = featuredSpecimen(canonicalId);
             const title = featured?.title ?? example.label;
-            const categoryLabel = category === "all" ? group : selectedCategory.label;
+            const categoryLabel = category === "all" ? featured?.label ?? group : selectedCategory.label;
             const specimen = catalogSpecimenExample(example);
             const components = featured
               ? [...new Set([...(specimen === example ? profile.components : []), ...specimen.exports,

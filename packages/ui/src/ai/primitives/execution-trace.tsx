@@ -1,16 +1,24 @@
 "use client";
 
-import { Check, Circle, CirclePause, CircleAlert } from "lucide-react";
-import { cn } from "../../cn.js";
-import { Children, isValidElement, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { Circle, CirclePause, CircleAlert } from "lucide-react";
+import { StepRow } from "./step-row.js";
+import { Children, cloneElement, Component, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "../../coss/tabs.js";
-import { Trace, type TraceProps } from "../presentation.js";
+import { readable } from "./access.js";
+import type { AiMotionMatrixState } from "./ai-motion-matrix-frame.js";
+import { TraceDetail } from "./trace-context.js";
+import { Trace } from "./trace.js";
+import type { TraceProps } from "./trace-frame.js";
 import { AiMotionMatrix } from "./ai-motion-matrix.js";
 
 export type ExecutionTraceState = "idle" | "running" | "completed" | "stopped" | "error";
 
 export interface ExecutionTraceProps extends Omit<TraceProps, "icon"> {
   state: ExecutionTraceState;
+  /** scopeKey identifies one attempt. Increment revision for authoritative updates; use a new key for retries. */
+  revision?: number;
+  motionState?: AiMotionMatrixState;
+  awaitingHuman?: boolean | "input" | "handoff" | "approval";
   duration?: ReactNode;
   announcement?: "off" | "polite";
 }
@@ -29,31 +37,91 @@ function Reasoning({ label: _label, ...props }: ExecutionTraceSectionProps) {
   return <div data-slot="ai-execution-reasoning" {...props} />;
 }
 
-function Plan({ label: _label, ...props }: ExecutionTraceSectionProps) {
-  return <div data-slot="ai-execution-plan" {...props} />;
+function Plan({ label: _label, children, ...props }: ExecutionTraceSectionProps) {
+  // A legacy plan may wrap its steps in a list. Keep their states, but mark only the first active one.
+  let current = false;
+  function project(node: ReactNode): ReactNode {
+    if (!isValidElement<PlanStepProps>(node)) return node;
+    if (node.type === PlanStep && node.props.state === "active") {
+      if (current) return cloneElement(node, { "aria-current": false });
+      current = true;
+    }
+    if (node.type === Fragment || node.type === "ol" || node.type === "ul") {
+      return cloneElement(node, {}, Children.map(node.props.children, project));
+    }
+    return node;
+  }
+  return <div data-slot="ai-execution-plan" {...props}>{Children.map(children, project)}</div>;
 }
 
 type PlanStepProps = ComponentProps<"li"> & { state: "completed" | "active" | "pending" };
-const planStateLabels = { completed: "已完成", active: "进行中", pending: "待执行" };
+const legacyStatus = { completed: "done", active: "running", pending: "pending" } as const;
 
-function PlanStep({ state, children, className, ...props }: PlanStepProps) {
-  return <li {...props} data-slot="ai-trace-plan-step" data-state={state} aria-current={state === "active" ? "step" : undefined}
-    className={cn("relative grid min-w-0 grid-cols-[1rem_minmax(0,1fr)] items-start gap-2.5 pb-3 leading-5 last:pb-0",
-      "before:absolute before:start-[calc(0.5rem-0.5px)] before:top-2.5 before:h-full before:w-px before:bg-border last:before:hidden",
-      state === "active" ? "text-foreground" : "text-muted-foreground", className)}>
-    <span aria-hidden="true" className="relative mt-0.5 grid size-4 place-items-center">
-      {state === "completed" ? <span className="grid size-3.5 place-items-center rounded-full bg-[var(--ole-feedback-info-ui)] text-[color:var(--ole-text-inverse)] dark:text-foreground"><Check className="size-2.5" strokeWidth={3} /></span>
-        : state === "active" ? <span className="grid size-3.5 place-items-center rounded-full border border-[color:var(--ole-accent-blue-ui)] bg-background">
-          <span className="size-1.5 rounded-full bg-[var(--ole-accent-blue-ui)] motion-safe:animate-pulse" /></span>
-        : <span className="size-2.5 rounded-full border border-[color:var(--ole-text-secondary)] bg-background" />}
-    </span>
-    <span className="min-w-0"><span className="sr-only">{planStateLabels[state]}：</span>{children}</span>
-  </li>;
+function PlanStep({ state, ...props }: PlanStepProps) {
+  return <StepRow {...props} data-slot="ai-trace-plan-step" data-state={state}
+    rail status={legacyStatus[state]} current={state === "active" && props["aria-current"] !== false} />;
 }
 
-function ExecutionTraceView({
-  state, status, summary, duration, children, announcement = "polite", open: controlledOpen, defaultOpen, onOpenChange, ...props
-}: ExecutionTraceProps) {
+const phaseLabels = {
+  thinking: "思考中", retrieving: "检索中", analyzing: "分析中", generating: "生成中",
+  awaiting_human: "等待确认", completed: "已完成",
+};
+
+function terminal(state: ExecutionTraceState) {
+  return state === "completed" || state === "stopped" || state === "error";
+}
+
+function phaseFor({ state, motionState, awaitingHuman }: ExecutionTraceProps) {
+  if (terminal(state)) return state;
+  if (awaitingHuman || motionState === "awaiting_human") return "awaiting_human";
+  if (state === "idle") return state;
+  return motionState && motionState !== "completed" ? motionState : "thinking";
+}
+
+function ExecutionTraceView(props: ExecutionTraceProps) {
+  return <Attempt key={props.scopeKey} {...props} />;
+}
+
+// Keep exactly one current, authorized frame. A denial discards it immediately;
+// only the lifecycle watermark can survive an interruption within the same attempt.
+interface AttemptState {
+  lifecycle?: ExecutionTraceState;
+  revision?: number;
+  frame?: ExecutionTraceProps;
+}
+
+// Derive state once per render. Discarded concurrent renders cannot advance a shared ref.
+class Attempt extends Component<ExecutionTraceProps, AttemptState> {
+  state: AttemptState = {};
+
+  static getDerivedStateFromProps(input: ExecutionTraceProps, last: AttemptState): AttemptState | null {
+    const { revision, scopeKey, state } = input;
+    if (!readable(input) || (revision !== undefined && !Number.isFinite(revision))) return { frame: undefined };
+    const stale = (last.revision !== undefined && (revision === undefined || revision < last.revision)) ||
+      ((scopeKey !== undefined || last.revision !== undefined) && last.lifecycle && terminal(last.lifecycle) &&
+        (!terminal(state) || (last.lifecycle !== state && revision === last.revision)));
+    if (stale) return last.frame?.access === input.access ? null : { frame: undefined };
+    return { lifecycle: state, revision, frame: input };
+  }
+
+  render() {
+    const { frame } = this.state;
+    if (!frame) return <div data-slot="ai-execution-trace">详情不可用</div>;
+    // Payload revisions never lock the host's disclosure controls or live-region ownership.
+    const { open, defaultOpen, onOpenChange, announcement, className, keepMounted } = this.props;
+    return <CurrentFrame frame={{ ...frame, open: "open" in this.props ? open : frame.open,
+      defaultOpen, onOpenChange, announcement: announcement ?? frame.announcement, className, keepMounted }} />;
+  }
+}
+
+function CurrentFrame({ frame }: { frame: ExecutionTraceProps }) {
+  const nested = useContext(TraceDetail);
+  const { state, status, motionState, awaitingHuman, revision: _revision, summary, duration, children,
+    announcement = "polite", open: controlledOpen, defaultOpen, onOpenChange, ...props } = frame;
+  const phase = phaseFor(frame);
+  const label = phase === "awaiting_human"
+    ? awaitingHuman === "input" ? "等待补充" : awaitingHuman === "handoff" ? "等待交接" : phaseLabels.awaiting_human
+    : state !== "running" ? stateLabels[state] : motionState ? phaseLabels[phase as AiMotionMatrixState] : status ?? stateLabels.running;
   const [localOpen, setLocalOpen] = useState(() => defaultOpen ?? state === "running");
   const open = controlledOpen ?? localOpen;
   const previousState = useRef(state);
@@ -77,20 +145,20 @@ function ExecutionTraceView({
   const plan = sections.find((node) => isValidElement<ExecutionTraceSectionProps>(node) && node.type === Plan);
   const tabbed = isValidElement<ExecutionTraceSectionProps>(reasoning) && isValidElement<ExecutionTraceSectionProps>(plan);
 
-  const marker = state === "stopped" ? <CirclePause className="text-warning-text" />
-    : state === "error" ? <CircleAlert className="text-error-foreground" />
-    : state === "idle" ? <Circle className="text-muted-foreground" />
-    : <AiMotionMatrix state={state === "completed" ? "completed" : "thinking"} size="sm" shape="rounded"
-        motion={state === "running" ? "auto" : "static"} />;
+  const marker = phase === "stopped" ? <CirclePause className="text-warning-text" />
+    : phase === "error" ? <CircleAlert className="text-error-foreground" />
+    : phase === "idle" ? <Circle className="text-muted-foreground" />
+    : <AiMotionMatrix state={phase as AiMotionMatrixState} size="sm" shape="rounded"
+        motion={phase === "completed" ? "static" : "auto"} announcement="off" />;
 
   return <div ref={root} data-slot="ai-execution-trace" data-state={state} className="w-full min-w-0">
-    <Trace detailAppearance="rail" {...props} open={open} onOpenChange={(next) => {
+    <Trace detailAppearance="rail" {...props} streaming={state === "running" && phase !== "awaiting_human" && props.streaming} open={open} onOpenChange={(next) => {
       if (controlledOpen === undefined) setLocalOpen(next);
       onOpenChange?.(next);
     }}
-      icon={marker}
+      icon={nested ? undefined : marker}
       status={<span className="inline-flex min-w-0 max-w-[65%] items-baseline gap-x-1 whitespace-nowrap text-xs font-normal text-muted-foreground tabular-nums">
-        <span aria-live={announcement === "polite" ? "polite" : undefined}>{status ?? stateLabels[state]}</span>
+        <span aria-live={!nested && announcement === "polite" ? "polite" : undefined}>{label}</span>
         {[summary, duration].map((part, index) => part != null && <span key={index} className="inline-flex min-w-0 items-baseline gap-1">
           <span aria-hidden="true">·</span><span className="truncate">{part}</span></span>)}
       </span>}>

@@ -1,14 +1,17 @@
 "use client";
 
-import { useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { TraceDetail } from "./trace-context.js";
+import { readable, type ProjectionAccess } from "./access.js";
+import { useContext, useId, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { cn } from "../../cn.js";
 import {
   AlertDialog, AlertDialogClose, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogPopup, AlertDialogTitle,
 } from "../../coss/alert-dialog.js";
 import { Button, type ButtonProps } from "../../coss/button.js";
 import { Textarea } from "../../coss/textarea.js";
-import type { AgentConfirmation, AgentConfirmationIdentity } from "../agent-contract.js";
-import { ConfirmationFrame, Trace, type AiStateTone, type ConfirmationProps } from "../presentation.js";
+import type { AgentConfirmation, AgentConfirmationIdentity, AgentToolCallIdentity } from "../agent-contract.js";
+import { Trace } from "./trace.js";
+import { ConfirmationFrame, ToolDecisionRow, toolDecisionMatches, type AiStateTone, type ConfirmationProps } from "../presentation.js";
 import { AiMotionMatrix } from "./ai-motion-matrix.js";
 import type { AiMotionMatrixState } from "./ai-motion-matrix-frame.js";
 
@@ -34,7 +37,9 @@ export interface ApprovalGateIntent {
   readonly reason?: string;
 }
 
-export interface ApprovalGateProps {
+export interface ApprovalGateProps extends ProjectionAccess {
+  /** Only for an explicitly bound tool approval. */
+  toolCall?: AgentToolCallIdentity;
   title: ReactNode;
   state: ApprovalGateState;
   statusLabel?: ReactNode;
@@ -216,10 +221,11 @@ function ApprovalDecisions({
 }
 
 function ApprovalGateView({
-  title, state, statusLabel, target, decisions, blastRadius, details, onDecision, onRetry,
+  title, state, statusLabel, target, toolCall, decisions, blastRadius, details, onDecision, onRetry,
   onCheckReceipt, onWithdraw, confirmDestructive, destructiveConfirmation, reasonLabel, announcement, children, className,
 }: ApprovalGateProps) {
   const gateRef = useRef<HTMLElement>(null);
+  const nested = useContext(TraceDetail);
   const { label, tone } = states[state];
   const busy = state === "submitting" || state === "checking" || state === "withdrawing";
   const retry = state === "failed" && onRetry;
@@ -231,25 +237,30 @@ function ApprovalGateView({
   const hasDetails = details != null && typeof details !== "boolean";
   const matrixState: AiMotionMatrixState | undefined = busy ? "analyzing"
     : state === "pending" || state === "not-accepted" || state === "uncertain" || state === "unknown" ? "awaiting_human"
-    : state === "approved" || state === "accepted" ? "completed"
     : undefined;
-  const headingTitle = matrixState
+  const headingTitle = matrixState && !nested
     ? <span className="inline-flex items-center gap-2"><AiMotionMatrix state={matrixState} size="sm" shape="rounded" /><span>{title}</span></span>
     : title;
 
-  return <ConfirmationFrame ref={gateRef} tabIndex={-1} data-slot="ai-approval-gate" data-state={state}
-    title={headingTitle} statusLabel={statusLabel ?? label} tone={tone} announcement={announcement} busy={busy} className={className}
-    actions={choose ? <ApprovalDecisions key={state} decisions={decisions} target={target} onDecision={onDecision}
+  const actions = choose ? <ApprovalDecisions key={state} decisions={decisions} target={target} onDecision={onDecision}
       gateRef={gateRef} confirmDestructive={confirmDestructive} destructiveConfirmation={destructiveConfirmation} reasonLabel={reasonLabel} />
       : recovery ? <div data-slot="ai-approval-actions" className="flex justify-end">
         <Button type="button" size="sm" variant="outline" className={actionFocus} onClick={() => {
           gateRef.current?.focus({ preventScroll: true });
           recovery();
         }}>{recoveryLabel}</Button>
-      </div> : undefined}>
+      </div> : undefined;
+  const approved = state === "approved" || state === "accepted";
+  if ((approved || state === "denied" || state === "rejected") && toolDecisionMatches(target, toolCall)) {
+    return <ToolDecisionRow title={title} approved={approved} actions={actions} />;
+  }
+
+  return <ConfirmationFrame ref={gateRef} tabIndex={-1} data-slot="ai-approval-gate" data-state={state}
+    title={headingTitle} statusLabel={statusLabel ?? label} tone={tone} announcement={announcement} busy={busy} className={className}
+    actions={actions}>
     <div className="grid min-w-0 gap-2">
-      {children}
-      {(hasDetails || !!blastRadius?.length) && <Trace title="查看变更与影响范围" detailAppearance="rail">
+      {(state !== "unavailable" || typeof children === "string") && children}
+      {state !== "unavailable" && (hasDetails || !!blastRadius?.length) && <Trace title="查看变更与影响范围" detailAppearance="rail">
         <div className="grid min-w-0 gap-3">
           {details}
           {blastRadius && <BlastRadius items={blastRadius} />}
@@ -260,10 +271,10 @@ function ApprovalGateView({
 }
 
 function ApprovalGateRoot(props: ApprovalGateProps) {
+  if (!readable(props)) return <div data-slot="ai-approval-gate">审批不可用</div>;
   const target = props.target;
-  const key = target && JSON.stringify([
-    target.run.conversationId, target.run.branchId, target.run.runId, target.confirmationId, target.version,
-  ]);
+  const key = JSON.stringify([props.scopeKey, target?.run.conversationId, target?.run.branchId, target?.run.runId,
+    target?.confirmationId, target?.version, props.toolCall?.attempt.attemptId, props.toolCall?.toolCallId]);
   return <ApprovalGateView key={key} {...props} />;
 }
 

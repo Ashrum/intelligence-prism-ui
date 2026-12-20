@@ -43,7 +43,8 @@ type Preset = LocalMode | "revoked";
 const compactMode = (mode: SplitReviewMode): LocalMode => mode === "primary-only" ? "primary" : mode === "secondary-only" ? "secondary" : "split";
 const canonicalMode = (mode: LocalMode): SplitReviewMode => mode === "primary" ? "primary-only" : mode === "secondary" ? "secondary-only" : "split";
 const selectionFor = (page: Page): SourceSelection => ({ sourceId: projectMaterial.id, anchorId: String(page) });
-const materialSources: readonly CitationSource[] = [{ id: projectMaterial.id, label: projectMaterial.name, anchors: pages.map(page => ({ id: String(page), label: pageLabel(page) })) }];
+const projection = { access: "sensitive", scopeKey: materialVersionLabel, projectionKey: materialVersionLabel } as const;
+const materialSources: readonly CitationSource[] = [{ ...projection, id: projectMaterial.id, label: projectMaterial.name, anchors: pages.map(page => ({ id: String(page), label: pageLabel(page) })) }];
 const inspectorRows = [{ id: "assistant-reply" }];
 
 function SingleColumnSourceInspector() {
@@ -52,9 +53,9 @@ function SingleColumnSourceInspector() {
     <summary>单独检视来源组件</summary>
     <MessageScroller conversationKey="provenance-only" ariaLabel="独立单栏消息" rows={inspectorRows}
       className="max-h-72" renderRow={() => <div className="grid min-w-0 gap-2 p-1">
-        <p>首期交付范围见 <InlineCitation label={pageLabel(3)} selection={selectionFor(3)}
+        <p>首期交付范围见 <InlineCitation {...projection} label={pageLabel(3)} selection={selectionFor(3)}
           active={selected?.anchorId === "3"} onSelect={selection => setSelected(selection)} />。</p>
-        <SourcesBar sources={materialSources} selected={selected} onSelect={selection => setSelected(selection)} />
+        <SourcesBar {...projection} sources={materialSources} selected={selected} onSelect={selection => setSelected(selection)} />
         <output aria-live="polite" className="text-ui-meta text-muted-foreground">{selected
           ? selected.anchorId ? `已选第 ${selected.anchorId} 页` : "已选材料" : "尚未选择来源"}</output>
       </div>} />
@@ -91,7 +92,7 @@ function CitationPreview({ page, inline, current, open, onOpenChange, onOpenSurf
     onOpenSurface();
   }
 
-  return <EvidencePopover open={open} onOpenChange={(next, details) => {
+  return <EvidencePopover {...projection} open={open} onOpenChange={(next, details) => {
     const { reason } = details;
     // A press on an already previewed citation follows it to the matching page.
     if (open && hoverPreview.current && reason === "trigger-press") {
@@ -232,7 +233,7 @@ export function AgentEvidenceReview({ preset, renderControls }: {
     const id: CitationOrigin = `${origin}-${page}`;
     if (hasControls) {
       const selected = selectionFor(page);
-      return <InlineCitation key={id} label={pageLabel(page)} ref={element => { evidenceTriggers.current[id] = element; }}
+      return <InlineCitation {...projection} key={id} label={pageLabel(page)} ref={element => { evidenceTriggers.current[id] = element; }}
         selection={selected} active={surfaceOpen && surface.page === page}
         onSelect={() => openOriginal(id, page)} />;
     }
@@ -277,14 +278,14 @@ export function AgentEvidenceReview({ preset, renderControls }: {
                 {readable ? "" : "来源访问已撤回"}
               </p>
             </AgentMessage>
-            {readable && hasControls && <SourcesBar sources={materialSources} open={sourcesOpen} onOpenChange={setSourcesOpen}
+            {readable && hasControls && <SourcesBar {...projection} sources={materialSources} open={sourcesOpen} onOpenChange={setSourcesOpen}
               selected={surfaceOpen ? selectionFor(surface.page) : undefined} onSelect={(selection, trigger) => {
                 const page = pages.find(p => String(p) === selection.anchorId) ?? pages[0];
                 const key = selection.anchorId ? `sources-${page}` as const : "document";
                 evidenceTriggers.current[key] = trigger;
                 openOriginal(key, page);
               }} />}
-            {readable && !hasControls && <SourcesBar count={1} open={sourcesOpen} onOpenChange={(open) => {
+            {readable && !hasControls && <SourcesBar {...projection} count={1} open={sourcesOpen} onOpenChange={(open) => {
               setSourcesOpen(open);
               if (!open) setPreview((current) => current?.startsWith("sources-") ? null : current);
             }}>

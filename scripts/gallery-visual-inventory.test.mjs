@@ -51,3 +51,36 @@ test("M5 rejects an invalid numbering table or a missing legacy entry", () => {
   assert.throws(() => createInventory({ ...galleryNumbers, "date-picker": 1 }, assets), /uniquely/);
   assert.throws(() => createInventory(galleryNumbers, assets.filter(({ canonicalId }) => canonicalId !== "date-picker")), /31 unique active legacy/);
 });
+
+test("S6 separates visible cards from alias records and refuses parent defaults", async () => {
+  const { verifyTarget, cases } = await import("../apps/gallery/scripts/check-gallery-aliases.mjs");
+  const primary = inventory.filter(item => item.level === "primary");
+  assert.equal(primary.length, 81);
+  assert.deepEqual(inventory.filter(item => item.level === "nested").map(item => [item.number, item.parent]),
+    [[83, "ai-message"], [85, "ai-plan"]]);
+  const cards = observations().filter(row => !["ai-task", "ai-branch"].includes(row.id));
+  assert.equal(inspectInventory(primary, cards).valid, true);
+  assert.equal(inspectInventory(primary, observations()).valid, false);
+  assert.equal(inspectInventory(inventory, cards).valid, false);
+  assert.equal(inspectInventory(primary, cards.slice(1)).valid, false);
+  assert.throws(() => createInventory({ ...galleryNumbers, "ai-branch": 85, "ai-task": 83 }, assets), /Reassigned/);
+  assert.throws(() => createInventory({ ...galleryNumbers, card: 6, button: 5 }, assets), /Reassigned/);
+  const { nestedSpecimens } = await import("../apps/gallery/src/gallery-presentation.ts");
+  for (const aliases of [{}, { ...nestedSpecimens, "ai-queue": nestedSpecimens["ai-task"] },
+    { ...nestedSpecimens, "ai-task": { ...nestedSpecimens["ai-task"], parent: "ai-message" } }]) {
+    assert.throws(() => createInventory(galleryNumbers, assets, aliases), /81 primary/);
+  }
+  assert.equal(cases.length, 5);
+  for (const sample of cases) {
+    const [requestedId, number, state, targetId, actual, text] = sample;
+    const sampleRow = { requestedId, number, url: `https://gallery.test/?view=specimen&state=${state}#${requestedId}`,
+      targetId, actual, text, status: state, mounts: 1, pressed: actual, versions: state === "single" ? 0 : 1 };
+    sampleRow.navigation = sampleRow.url;
+    verifyTarget(sampleRow, sample);
+    assert.throws(() => verifyTarget({ ...sampleRow, navigation: sampleRow.url.replace(requestedId, targetId) }, sample));
+    for (const patch of [{actual: "running"}, {pressed: null}, {mounts: 2}, {text: ""}, {targetId: "wrong"},
+      {url: `https://gallery.test/?state=${actual}#${targetId}`}]) {
+      assert.throws(() => verifyTarget({ ...sampleRow, ...patch }, sample));
+    }
+  }
+});

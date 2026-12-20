@@ -1,9 +1,18 @@
+import { readable, type ProjectionAccess } from "./access.js";
+
+export interface SourceAccess extends ProjectionAccess {
+  /** First surviving authorized control, required when the whole message can disappear. */
+  restoreFocus?: () => HTMLElement | null;
+}
+
+export { readable as sourceReadable };
+
 export interface SourceSelection {
   sourceId: string;
   /** Omitted when the source itself (rather than a particular anchor) was selected. */
   anchorId?: string;
 }
-export interface CitationSource {
+export interface CitationSource extends ProjectionAccess {
   id: string;
   label: string;
   anchors: readonly { id: string; label: string }[];

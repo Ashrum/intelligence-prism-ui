@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ui, ai, charts, subjectTools } from "../apps/gallery/test/package-exports.mjs";
 import { agentEvidenceExample, catalogSourcePaths, componentGroups, exampleHref, findGalleryExamples, fixtureExamples, galleryGroups } from "../apps/gallery/src/gallery-catalog.ts";
-import { featuredSpecimens, shortcutSpecimens } from "../apps/gallery/src/gallery-featured.ts";
+import { registeredSpecimens, featuredSpecimens, shortcutSpecimens, featuredGalleryGroups } from "../apps/gallery/src/gallery-featured.ts";
 import { specimenProfiles } from "../apps/gallery/src/specimen-profiles.ts";
 import { galleryNumbers } from "../apps/gallery/src/gallery-numbering.ts";
 import { packEComponentExamples, releaseReferences, teacherActionExamples } from "../apps/gallery/src/gallery-pack-e-catalog.ts";
@@ -37,7 +37,8 @@ test("the EvidencePopover pilot shares number 53 with its Pack E compatibility f
   assert.deepEqual(ids("EvidencePopover"), []);
   assert.deepEqual(matches("EvidencePopover"), [id]);
   assert.deepEqual(matches("证据引用与回看"), [id]);
-  assert.equal(featuredSpecimens.filter(({ id }) => id === "agent").at(1)?.canonicalId, id);
+  assert.equal(featuredSpecimens.filter(({ id }) => id === "agent").at(-2)?.canonicalId, id);
+  assert.equal(featuredSpecimens.find(item => item.canonicalId === id).section, "证据与成果");
   for (const name of agentEvidenceExample.exports) assert.ok(Object.hasOwn(ui, name), name);
   for (const name of agentEvidenceExample.aiExports) assert.ok(Object.hasOwn(ai, name), name);
 });
@@ -301,8 +302,9 @@ test("AI component and image preview routes bind the public API, number, stage p
       assert.deepEqual(example.aiExports, []);
     } else if (id === "ai-thread-outline") {
       assert.deepEqual(example.aiExports, [apis[index], "AgentThread", "AgentMessage", "MessageMetadata"]);
-    } else assert.deepEqual(example.aiExports, [apis[index]]);
-    assert.equal(featuredSpecimens.find(item => item.canonicalId === id).title, label);
+    } else if (id === "ai-plan") assert.deepEqual(example.aiExports, ["Plan", "Task"]);
+    else assert.deepEqual(example.aiExports, [apis[index]]);
+    assert.equal(registeredSpecimens.find(item => item.canonicalId === id).title, label);
     assert.ok(ids(apis[index]).includes(id));
     assert.ok(catalogSourcePaths.includes(sample));
     assert.ok(isAgentReadingStage(id));
@@ -310,8 +312,127 @@ test("AI component and image preview routes bind the public API, number, stage p
       const url = new URL(`https://gallery.test/preview/${id}?state=${state}`);
       const route = readGalleryRoute(url);
       assert.equal(route.kind, "stage");
-      assert.equal(route.entry.canonicalId, id);
+      const parent = { "ai-task": "ai-plan", "ai-branch": "ai-message" }[id];
+      assert.equal(route.entry.canonicalId, parent ?? id);
+      if (parent) assert.equal(route.requestedEntry.canonicalId, id);
       assert.equal(stageOptions(id, url).state, state);
     }
+  }
+});
+
+test("S6 keeps stable identities and exactly four ordered Agent sections", async () => {
+  const { stageStates } = await import("../apps/gallery/src/b-stage-routes.ts");
+  const { validatePresentation, nestedSpecimens, nestedSearch, agentSections } = await import("../apps/gallery/src/gallery-presentation.ts");
+  const { primaryEntries, galleryOverviewCategories } = await galleryRoutes();
+  assert.deepEqual(featuredGalleryGroups.map(row => [row.id, row.count]), [
+    ["agent", 14], ["component", 47], ["education", 7], ["analytics", 13],
+  ]);
+  assert.equal(registeredSpecimens.length, 83);
+  assert.equal(featuredSpecimens.length, 81);
+  assert.deepEqual(galleryOverviewCategories.map(group => group.count), [81, 14, 47, 7, 13]);
+  assert.deepEqual(registeredSpecimens.filter(item => item.level === "nested").map(item => [item.galleryNumber, item.parent]),
+    [[83, "ai-message"], [85, "ai-plan"]]);
+  const visible = Object.keys(galleryNumbers).filter(id => !["ai-branch", "ai-task"].includes(id)).sort();
+  for (const entries of [featuredSpecimens, primaryEntries]) {
+    assert.deepEqual(entries.map(item => item.canonicalId).sort(), visible);
+  }
+  const agent = featuredSpecimens.filter(item => item.id === "agent");
+  assert.deepEqual(agent.map(item => item.galleryNumber), [1,80,81,86,48,49,88,45,50,51,52,84,53,82]);
+  assert.deepEqual(agent.map(item => item.section), [
+    ...Array(4).fill("输入与配置"), ...Array(3).fill("对话与消息"),
+    ...Array(5).fill("执行与反馈"), ...Array(2).fill("证据与成果"),
+  ]);
+  for (const [number, title] of [[54,"布局与容器"],[87,"媒体与预览"]]) {
+    const item = featuredSpecimens.find(row => row.galleryNumber === number);
+    assert.equal(item.section, title);
+    assert.equal(item.id, "component");
+  }
+  for (const term of ["83","#83","Branch","ai-branch"]) assert.equal(nestedSearch(term).state, "versions");
+  for (const term of ["85","#85","Task","ai-task"]) assert.equal(nestedSearch(term).state, "task-running");
+  const bad = [...registeredSpecimens];
+  for (const galleryNumber of [9, 22, 56, 57, 62]) {
+    assert.throws(() => validatePresentation([{ ...bad[0], galleryNumber }, ...bad.slice(1)], stageStates), /Retired/);
+  }
+  for (const id of Object.keys(nestedSpecimens)) {
+    assert.throws(() => validatePresentation(bad, stageStates, nestedSpecimens, [...agentSections, { ids: [id] }]), /Nested entry/);
+  }
+  bad[0] = bad[1];
+  assert.throws(() => validatePresentation(bad, stageStates), /Duplicate/);
+  for (const invalid of [{ parent: "absent" }, { parent: "ai-branch" }, { states: { done: "removed" } }]) {
+    assert.throws(() => validatePresentation(registeredSpecimens, stageStates,
+      { ...nestedSpecimens, "ai-task": { ...nestedSpecimens["ai-task"], ...invalid } }), /cycle|Missing/);
+  }
+});
+
+test("S6 resolves every child preset without rewriting history or trusting parent state names", async () => {
+  const { readGalleryRoute, shareSpecimenUrl, previewHref } = await galleryRoutes();
+  const { stageOptions, stageOptionsUrl } = await import("../apps/gallery/src/b-stage-routes.ts");
+  const before = globalThis.window;
+  try {
+    for (const [id, parent, pairs] of [
+      ["ai-branch","ai-message",[["", "versions"],["versions","versions"],["single","single-version"],["actions","versions"]]],
+      ["ai-task","ai-plan",[["","task-running"],["running","task-running"],["done","task-done"],["error","task-error"],["task-done","task-running"],["__proto__","task-running"]]],
+    ]) {
+      for (const [from, to] of pairs) {
+        const params = "width=720&background=grid&canvas-theme=dark&theme=dark&density=compact" + (from ? "&state="+from : "");
+        for (const path of [`/?view=specimen&${params}#${id}`,`/#${id}?${params}`,`/preview/${id}?${params}`,`/embedded/${id}?gallery-host=flow&${params}`,`/?view=components&${params}#${id}`]) {
+          const url = new URL(path, "https://gallery.test");
+          const href = url.href;
+          globalThis.window = { location: url };
+          const route = readGalleryRoute(url);
+          assert.equal(route.requestedEntry.canonicalId, id);
+          assert.equal(route.entry.canonicalId, parent);
+          assert.equal(route.targetState, to);
+          const options = stageOptions(parent, url);
+          assert.deepEqual([options.state, options.width, options.background, options.canvasTheme], [to,"720","grid","dark"]);
+          const share = new URL(shareSpecimenUrl(parent, url));
+          assert.equal(share.hash, "#" + parent);
+          assert.equal(share.searchParams.get("state"), to);
+          for (const [key, value] of Object.entries({ theme: "dark", density: "compact", width: "720", background: "grid", "canvas-theme": "dark" })) {
+            assert.equal(share.searchParams.get(key), value);
+          }
+          assert.equal(share.searchParams.get("gallery-host"), null);
+          assert.equal(new URL(previewHref(parent), url).searchParams.get("state"), to);
+          const next = stageOptionsUrl(url, parent, { ...options, state: "done" });
+          assert.ok(next.hash === "#" + parent || next.pathname.endsWith(parent));
+          assert.equal(next.searchParams.get("theme"), "dark");
+          assert.equal(next.searchParams.get("density"), "compact");
+          assert.equal(href, url.href);
+        }
+      }
+      for (const key of ["fixture", "component"]) {
+        assert.equal(readGalleryRoute(new URL(`/?${key}=${id}`, "https://gallery.test")).kind, "missing");
+      }
+    }
+  } finally {
+    if (before === undefined) delete globalThis.window;
+    else globalThis.window = before;
+  }
+});
+
+test("S6 separates explicit sharing from new catalog and audit links on legacy routes", async () => {
+  const { shareSpecimenUrl, targetSearch, catalogSpecimenHref, specimenHref, previewHref } = await galleryRoutes();
+  const before = globalThis.window;
+  try {
+    for (const [id, parent, old, state] of [["ai-task", "ai-plan", "error", "task-error"], ["ai-branch", "ai-message", "versions", "versions"]]) {
+      const origin = "https://gallery.test/";
+      const source = new URL(`?theme=light&density=default#browse?sample=${id}&state=${old}&theme=dark&density=compact`, origin);
+      delete globalThis.window;
+      const shared = new URL(shareSpecimenUrl(parent, source));
+      assert.deepEqual(["theme", "density", "state"].map(key => shared.searchParams.get(key)), ["dark", "compact", state]);
+      const invalid = new URL(`?group=bad&scenario=bad&density=bad&theme=bad#${id}?density=unknown&theme=invalid&width=700&background=cyan&canvas-theme=invalid`, origin);
+      assert.deepEqual([...new URL(shareSpecimenUrl(parent, invalid)).searchParams.keys()].sort(), ["state", "view"]);
+      for (const route of [`?view=specimen#${id}`, `?view=audit&state=${old}#${id}`, `preview/${id}?state=${old}`]) {
+        const location = new URL(route, origin);
+        globalThis.window = { location };
+        for (const build of [catalogSpecimenHref, specimenHref, previewHref]) {
+          assert.equal(new URL(build(parent, targetSearch(location)), location).searchParams.has("state"), false);
+        }
+        assert.equal(new URL(shareSpecimenUrl(parent, source)).href, shared.href);
+      }
+    }
+  } finally {
+    if (before === undefined) delete globalThis.window;
+    else globalThis.window = before;
   }
 });
