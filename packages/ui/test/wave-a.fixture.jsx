@@ -1,8 +1,8 @@
 import React, { useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { PopoverCreateHandle } from "@ole/ui";
+import { Input, PopoverCreateHandle } from "@ole/ui";
 import { flushSync } from "react-dom";
-import { AgentMessage, ApprovalGate, Branch, EvidencePopover, ExecutionTrace, InlineCitation, MessageScroller, Plan, Questionnaire,
+import { AgentComposer, AgentMessage, ApprovalGate, Branch, Checkpoint, EvidencePopover, ExecutionTrace, InlineCitation, MessageScroller, Plan, Questionnaire,
   SourcesBar, Task, ThreadOutline, ToolCallCard, Trace } from "@ole/ui/ai";
 import "./wave-a.fixture.css";
 
@@ -112,6 +112,13 @@ function Scene({ scene, scope = "one", access, value = "A", state = "running", v
         restoreFocus={opts.keep ? () => document.getElementById("survivor") : undefined} />
       <button id="survivor">保留来源</button>
     </SourcesBar>;
+    case "input": return <Input aria-label="名称" aria-invalid={opts.invalid} disabled={opts.disabled} />;
+    case "checkpoint": return <Checkpoint turnId="t2" label="第二轮" actionLabel={opts.actionLabel} onRestore={record} />;
+    case "context": return <AgentComposer disabled={opts.disabled} readOnly={opts.readOnly} onSubmit={record}
+      defaultDraft={{ schemaVersion: 1, revision: 0, parts: [], attachments: [],
+        address: { scopeKey: scope, sessionId: "s", branchId: "b", draftId: "d" } }}
+      usage={{ context: { usedTokens: 12, capacityTokens: 120 } }}
+      controls={{ replySettings: { open: !!opts.panelOpen, onOpenChange: record } }} />;
     case "rail": return <Rail scope={scope} {...opts} />;
   }
 }

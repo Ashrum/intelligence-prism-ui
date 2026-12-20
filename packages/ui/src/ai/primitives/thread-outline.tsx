@@ -284,7 +284,8 @@ function OutlineRail({ items, onNavigate, label = "按提问定位", scopeKey, p
             ref={node => { if (node) anchors.set(item.id, node); else anchors.delete(item.id); }} />}
           aria-label={readable && text !== title ? title + "，" + text : text} aria-current={current ? "location" : undefined}
           tabIndex={tab === item.id ? 0 : -1} style={{ height: slotHeight }}
-          className={cn("min-h-0 w-full min-w-0 shrink-0 rounded-full border-0 p-0 hover:bg-transparent data-pressed:bg-transparent",
+          // The icon button's coarse-pointer hit extension would cover adjacent 10px slots.
+          className={cn("min-h-0 w-full min-w-0 shrink-0 rounded-full border-0 p-0 hover:bg-transparent data-pressed:bg-transparent pointer-coarse:after:hidden",
             onLeft ? "justify-start" : "justify-end")}
           onFocus={event => {
             setFocus(item.id);

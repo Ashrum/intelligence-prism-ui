@@ -46,6 +46,8 @@ test("Checkpoint requests exactly the host turn on activation only", () => {
   const calls: string[] = [];
   const props = { turnId: "t2", label: "第二轮", onRestore: (turn: string) => calls.push(turn) };
   assert.match(render(h(Checkpoint, props)), /恢复到此处/);
+  assert.match(render(h(Checkpoint, { ...props, actionLabel: "从这里新开对话" })), /从这里新开对话/);
+  assert.match(render(h(Checkpoint, { ...props, actionLabel: " " })), /恢复到此处/);
   assert.doesNotMatch(render(h(Checkpoint, { ...props, onRestore: undefined })), /button/);
   assert.equal(render(h(Checkpoint, { ...props, access: "revoked" })), "");
   const action = (disabled: boolean) => (Checkpoint({ ...props, disabled })!.props.action as ReactElement<{onClick(): void}>).props;

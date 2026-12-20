@@ -19,8 +19,8 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function scene(t, name, options = {}, color = "light", width = 1600) {
-  const page = await browser.newPage({ viewport: { width, height: 800 }, colorScheme: color, reducedMotion: "reduce" });
+async function scene(t, name, options = {}, color = "light", width = 1600, hasTouch = false) {
+  const page = await browser.newPage({ viewport: { width, height: 800 }, colorScheme: color, reducedMotion: "reduce", hasTouch });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
@@ -253,6 +253,82 @@ test("S5 tabs, changing stages, speech deduplication, terminal watermark and a n
   assert.equal(await slot("ai-motion-matrix").getAttribute("data-state"), "retrieving");
 });
 
+test("Input keeps one focus ring, a distinct error border and a disabled field out of focus", async t => {
+  const { page, slot, show, press } = await scene(t, "input");
+  const input = slot("input");
+  const control = slot("input-control");
+  await page.locator("#draft").focus();
+  await press("Tab");
+  assert.ok(await focused(input));
+  await control.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+  const normal = await control.evaluate(el => {
+    const css = getComputedStyle(el);
+    return { border: css.borderColor, shadows: css.boxShadow, width: css.getPropertyValue("--ole-border-focus-ring-width").trim() };
+  });
+  assert.equal(normal.border, "rgba(0, 0, 0, 0)");
+  assert.deepEqual(normal.shadows.match(/0px 0px 0px [1-9]\d*px/g), ["0px 0px 0px " + normal.width]);
+  assert.equal(await input.evaluate(el => getComputedStyle(el).boxShadow), "none");
+  await show({ invalid: true });
+  const errorBorder = await control.evaluate(el => getComputedStyle(el).borderColor);
+  assert.notEqual(errorBorder, normal.border);
+  await press("Tab");
+  assert.equal(await control.evaluate(el => getComputedStyle(el).borderColor), errorBorder);
+  await show({ disabled: true });
+  await press("Shift+Tab");
+  assert.ok(await focused(page.locator("#draft")));
+});
+
+test("Checkpoint changes only its action label and keeps the original turn", async t => {
+  const { button, events, show } = await scene(t, "checkpoint");
+  await button("恢复到此处").waitFor();
+  await show({ actionLabel: "从这里新开对话" });
+  assert.equal(await button("恢复到此处").count(), 0);
+  await button("从这里新开对话").click();
+  assert.deepEqual(await events(), ["t2"]);
+});
+
+test("Context discards a preview across controlled panel and disabled transitions", async t => {
+  const { page, button, show, slot, events } = await scene(t, "context");
+  const trigger = button("用量与额度");
+  const preview = slot("ai-context");
+  for (const change of [{ panelOpen: true }, { disabled: true }]) {
+    await trigger.hover();
+    await preview.waitFor();
+    await show(change);
+    await preview.waitFor({ state: "detached" });
+    if (change.panelOpen) await slot("agent-composer-usage-content").waitFor();
+    else assert.ok(await trigger.isDisabled());
+    // Let Chrome update hit testing while the pointer stays over the button.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await show({});
+    await slot("agent-composer-usage-content").waitFor({ state: "hidden" });
+    await page.waitForTimeout(250);
+    assert.equal(await preview.count(), 0);
+    await page.mouse.move(0, 0);
+  }
+  await show({ readOnly: true });
+  await page.keyboard.press("Tab");
+  await trigger.focus();
+  await preview.waitFor();
+  await trigger.click();
+  await preview.waitFor({ state: "detached" });
+  assert.deepEqual(await events(), [true]);
+});
+
+test("#88 touch selects exactly turns 2 and 4 on a dense rail", async t => {
+  const { page, events } = await scene(t, "rail", { count: 45 }, "light", 1600, true);
+  const ticks = page.locator("nav button");
+  await ticks.first().waitFor();
+  assert.ok(await page.evaluate(() => matchMedia("(pointer: coarse)").matches));
+  for (const index of [1, 3]) {
+    const box = await ticks.nth(index).boundingBox();
+    assert.equal(box.height, 10);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    assert.equal(await ticks.nth(index).getAttribute("aria-current"), "location");
+  }
+  assert.deepEqual(await events(), [["navigate", "1"], ["navigate", "3"]]);
+});
+
 async function rail(t, theme, width, side) {
   const handles = await scene(t, "rail", { side }, theme, width);
   const { page, slot } = handles;
@@ -280,6 +356,8 @@ for (const [theme, width, side] of [
     await mid.hover();
     await mark.waitFor();
     assert.deepEqual(await widths(), [9, 11, 16, 22, 26, 28, 26, 22, 16, 11, 9]);
+    assert.equal(await ticks.locator("[data-lit]").count(), 1);
+    assert.equal(await mid.locator("[data-lit]").count(), 1);
     assert.equal(await current.getAttribute("aria-label"), before);
     assert.deepEqual(await mid.boundingBox(), original);
     assert.equal(original.width, 40);

@@ -17,6 +17,7 @@ import {
 import { ModelSelector } from "./primitives/model-selector.js";
 import { ToolbarPanel } from "./primitives/toolbar-panel.js";
 import type { ComposerRequestOptions } from "./draft.js";
+import type { ComposerProps } from "./composer.js";
 
 export interface AgentComposerOption {
   id: string;
@@ -325,9 +326,10 @@ function ContextRing({ percent }: { percent?: number }) {
 
 export function configureAgentComposerControls(
   controls: AgentComposerControls | undefined,
-  disabled: boolean,
+  availability: Pick<ComposerProps, "disabled" | "readOnly">,
   usage?: AgentComposerUsage,
 ) {
+  const disabled = Boolean(availability.disabled || availability.readOnly);
   const modelConfig = controls?.model;
   const model = modelConfig?.options.find(({ id }) => id === modelConfig.value) ?? modelConfig?.options[0];
   const effort = model && selectEffort(model, modelConfig?.effort);
@@ -375,7 +377,8 @@ export function configureAgentComposerControls(
     ? `${(!usage && legacyUsage?.label) || "上下文占用"} ${formatPercent(percent)}`
     : usage?.context?.capacityTokens === null ? "上下文无上限" : "上下文占用暂无数据";
   const usageDescription = usage?.cost ? `${contextText} · ${formatCost(usage.cost)}` : contextText;
-  const metrics = usage || legacyUsage ? <ToolbarPanel label={usage ? "用量与额度" : "用量与费用"}
+  // A read-only conversation can still inspect usage.
+  const metrics = usage || legacyUsage ? <ToolbarPanel disabled={availability.disabled} label={usage ? "用量与额度" : "用量与费用"}
     preview={<div data-slot="ai-context" className="grid w-full min-w-0 gap-2">
       <span className="text-ui-hint font-medium wrap-anywhere">{usageDescription}</span>
       {percent !== undefined && Number.isFinite(percent) &&
