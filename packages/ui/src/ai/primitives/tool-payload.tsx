@@ -1,5 +1,6 @@
 "use client";
 
+import { CodeBlock } from "./code-block.js";
 import { Copy } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "../../coss/button.js";
@@ -72,9 +73,8 @@ export function ToolPayload({ label, value, fields }: { label: string; value: Pa
           }}><Copy aria-hidden="true" className="size-3.5" /></Button>
       </div>
     </div>
-    <div className="min-w-0 rounded-md bg-muted px-3 py-2 text-foreground">
-      {raw ? <pre className="m-0 min-w-0 font-mono whitespace-pre-wrap wrap-anywhere">{formatted}</pre> : readable}
-    </div>
+    {raw ? <CodeBlock code={formatted} streaming={value.state === "partial"} lineNumbers={structured}
+      className="m-0 text-foreground" /> : <div className="min-w-0 rounded-md bg-muted px-3 py-2 text-foreground">{readable}</div>}
     {notice && <span role="status" className="text-muted-foreground">{notice}</span>}
   </section>;
 }

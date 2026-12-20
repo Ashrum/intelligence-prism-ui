@@ -1,5 +1,5 @@
 import { nestedTarget } from "./gallery-presentation.ts";
-import { aiElementStates } from "./ai-elements-catalog.ts";
+import { aiElementStates, alignmentStates } from "./ai-elements-catalog.ts";
 import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, type CardVariant } from "./card-variants.ts";
 
 export const agentEvidenceSpecimenId = "ai-inline-citation";
@@ -11,12 +11,12 @@ export const stageStates = {
   "ole-logo": { overview: "标识与资源" },
   [teachingInputSpecimenId]: teachingStates,
   "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
-  "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
-  "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", versions: "三个版本", "single-version": "单一版本" },
-  "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照", contained: "静默流式详情" },
-  "ai-tool": { running: "运行中", complete: "已完成", failed: "失败与重试", chain: "多步工具链" },
+  "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议", ...alignmentStates["ai-message-scroller"] },
+  "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", versions: "三个版本", "single-version": "单一版本", ...alignmentStates["ai-message"] },
+  "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照", contained: "静默流式详情", ...alignmentStates["ai-trace"] },
+  "ai-tool": { running: "运行中", complete: "已完成", failed: "失败与重试", chain: "多步工具链", ...alignmentStates["ai-tool"] },
   "ai-confirmation": { pending: "待审批", approved: "已批准与撤回", recovery: "失败与回执核对", revoked: "权限已撤回" },
-  [agentEvidenceSpecimenId]: { readable: "可读", split: "并排对照", revoked: "访问已撤回" },
+  [agentEvidenceSpecimenId]: { readable: "可读", split: "并排对照", revoked: "访问已撤回", ...alignmentStates["ai-inline-citation"] },
   "split-review-pane": { split: "并排阅读", primary: "仅对话", secondary: "工作面独占", revoked: "撤权清屏" },
   "date-picker": { ready: "默认", open: "已展开", range: "日期范围", disabled: "禁用", error: "校验错误", related: "表单联动" },
   "exam-stepper": { draft: "草稿", confirm: "确认", created: "已创建" },
@@ -39,7 +39,7 @@ export const stageStates = {
   "radio-group": { basic: "提交方式", descriptions: "选项说明", disabled: "部分禁用", scope: "讲评范围" },
   switch: { texture: "显示斜纹", revisions: "允许重新提交", locked: "已锁定", projection: "投影时隐藏姓名" },
   "inline-alerts": { error: "识别失败", warning: "缺页提醒", info: "批阅规则", neutral: "保存草稿" },
-  "chapter-tree": { course: "课程／知识点树", textbook: "教材章节" },
+  "chapter-tree": { course: "课程／知识点树", textbook: "教材章节", ...alignmentStates["chapter-tree"] },
   sliders: { speed: "演示速度", range: "分数区间", locked: "已锁定", projection: "投影文字缩放" },
   "home-overlays": { rename: "重命名资料", examples: "浮层示例" },
   "scoped-overlays": { classes: "选择讲评范围", examples: "浮层嵌套示例" },

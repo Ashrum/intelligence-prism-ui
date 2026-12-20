@@ -1,3 +1,4 @@
+import { isAlignmentState } from "./ai-elements-catalog";
 import { aiElementScenes } from "./ai-element-scenes";
 import {
   Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, PortalScope, RulerSheet, ToggleGroup, ToggleGroupItem, type OleContext,
@@ -18,6 +19,7 @@ import {
 import "./b-stage-preview.css";
 import "./b-stage-ruler.css";
 
+const AlignmentStage = lazy(() => import("./alignment-specimen"));
 const TeachingStage = lazy(() => import("./b-stage-teaching"));
 
 const scenes = {
@@ -184,7 +186,7 @@ export default function StagePreview({ id, standaloneLink = false, documentTheme
     <div ref={viewport} className="b-stage-viewport" data-stage-width={width} data-stage-id={id}>
       <Suspense fallback={<GalleryLoading />}>
         <div data-stage-state={state} data-visual-scope="component" key={sharedStatePresets.has(id) ? generation : state + generation}>
-          {OriginalExample ? <section lang="en" data-stage-specimen="" className="mx-auto grid w-full max-w-4xl gap-4">
+          {isAlignmentState(id, state) ? <AlignmentStage key={state} state={state} /> : OriginalExample ? <section lang="en" data-stage-specimen="" className="mx-auto grid w-full max-w-4xl gap-4">
             <OriginalExample />
           </section> : <Scene state={state} onRestart={restartExam} />}
         </div>

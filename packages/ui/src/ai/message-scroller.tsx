@@ -1,3 +1,4 @@
+import { nextTurnAnchor, remainingSpacer, turnSpacer } from "./primitives/turn-anchor.js";
 import { ArrowDown } from "lucide-react";
 import {
   useImperativeHandle, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEventHandler, type ReactNode, type Ref,
@@ -45,6 +46,8 @@ export interface MessageScrollerProps<Row extends MessageScrollerRow> extends Me
   rows: readonly Row[];
   renderRow: (row: Row, index: number) => ReactNode;
   initialPosition?: MessageScrollerPosition;
+  /** ID of the newly submitted question. Change once per turn, never per token. */
+  turnAnchorId?: string;
   /** Scrollable introduction; fixed controls belong above this viewport. */
   header?: ReactNode;
   busy?: boolean;
@@ -90,7 +93,7 @@ export function MessageScrollerEndButton({ label, onClick, unreadCount = 0, clas
 // First visible row and offset follow the Workbench TeacherHistoryWindow's
 // capture/restore behavior. This viewport owns following, reading and resize corrections.
 function MessageViewport<Row extends MessageScrollerRow>({
-  rows, renderRow, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
+  rows, renderRow, turnAnchorId, initialPosition = "end", header, busy, announcement, ariaLabel = "对话消息",
   endLabel = "回到最新消息", className, ref, empty, outline, renderScrollButton, layout = "fill",
   thinScrollbar = false, showUnreadCount = false, onReadingStateChange,
 }: MessageScrollerProps<Row>) {
@@ -99,6 +102,40 @@ function MessageViewport<Row extends MessageScrollerRow>({
   const content = useRef<HTMLDivElement>(null);
   const elements = useRef(new Map<string, HTMLDivElement>());
   const initial = useRef(initialPosition);
+  const spacer = useRef<HTMLDivElement>(null);
+  const turn = useRef<string>(undefined);
+  const requested = useRef<string>(undefined);
+  const inset = 16;
+
+  function releaseTurn() {
+    turn.current = undefined;
+    if (spacer.current) spacer.current.style.height = "0px";
+  }
+
+  // A selection or gesture stops anchoring immediately. Remove only the unused part
+  // below the viewport, otherwise the browser pulls the selected text out from under the pointer.
+  function trimSpacer() {
+    const el = viewport.current;
+    const pad = spacer.current;
+    if (!el || !pad?.offsetHeight || turn.current) return 0;
+    const height = remainingSpacer(pad.offsetHeight, el.getBoundingClientRect().bottom, pad.getBoundingClientRect().top);
+    if (height !== pad.offsetHeight) pad.style.height = height + "px";
+    return height;
+  }
+
+  function alignTurn() {
+    const el = viewport.current;
+    const row = turn.current && elements.current.get(turn.current);
+    if (!el || !row || !list.current || !spacer.current) {
+      releaseTurn();
+      return false;
+    }
+    const tail = list.current.getBoundingClientRect().bottom - row.getBoundingClientRect().top;
+    spacer.current.style.height = turnSpacer(el.clientHeight, tail, inset) + "px";
+    restore({ rowId: turn.current!, offset: inset });
+    rememberReadingPosition();
+    return true;
+  }
   const initialized = useRef(false);
   const following = useRef(initialPosition === "end");
   const [showEnd, setShowEnd] = useState(false);
@@ -182,6 +219,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
     const el = viewport.current;
     if (!el) return;
     stopMotion();
+    releaseTurn();
     following.current = true;
     anchor.current = undefined;
     readerMoving.current = false;
@@ -218,6 +256,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
     if (!el || !row) return false;
     stopMotion();
     clearFlash();
+    releaseTurn();
     const finish = () => {
       following.current = distance(el) <= bottomThreshold;
       if (following.current) unseen.current.clear();
@@ -251,7 +290,10 @@ function MessageViewport<Row extends MessageScrollerRow>({
   function reconcile() {
     const el = viewport.current;
     if (!el?.clientHeight) return;
-    if (!initialized.current && list.current?.childElementCount) {
+    if (turn.current && alignTurn()) {
+      initialized.current = true;
+      following.current = false;
+    } else if (!initialized.current && list.current?.childElementCount) {
       initialized.current = true;
       if (initial.current === "end") end();
       else {
@@ -273,6 +315,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
         rememberReadingPosition();
       }
     }
+    trimSpacer();
     lastMax.current = el.scrollHeight - el.clientHeight;
     publish();
   }
@@ -285,10 +328,22 @@ function MessageViewport<Row extends MessageScrollerRow>({
 
   useLayoutEffect(() => { report.current = onReadingStateChange; }, [onReadingStateChange]);
   useLayoutEffect(() => {
+    const target = nextTurnAnchor(requested.current, turnAnchorId, initialized.current, initial.current !== "end");
+    if (target && elements.current.has(target)) {
+      stopMotion();
+      clearFlash();
+      turn.current = target;
+      requested.current = target;
+      unseen.current.clear();
+      readerMoving.current = false;
+    } else if (!turnAnchorId || (!initialized.current && initial.current !== "end")) {
+      requested.current = turnAnchorId;
+      releaseTurn();
+    }
     reconcile();
     const prev = previousRows.current;
     previousRows.current = rows;
-    if (!showUnreadCount || following.current) unseen.current.clear();
+    if (!showUnreadCount || following.current || turn.current) unseen.current.clear();
     else if (prev !== rows && prev.length) {
       const tail = rows.findIndex(row => row.id === prev.at(-1)!.id);
       const known = new Map(prev.map(row => [row.id, row.revision]));
@@ -303,13 +358,13 @@ function MessageViewport<Row extends MessageScrollerRow>({
     // the rendered tail, never the full log; rerenders, font/viewport resize and prepends are not arrivals.
     const last = rows.at(-1);
     const oldStream = streamTail.current;
-    if (showUnreadCount && last && last.revision === undefined && (busy || oldStream?.id === last.id)) {
+    if (!turn.current && showUnreadCount && last && last.revision === undefined && (busy || oldStream?.id === last.id)) {
       const text = elements.current.get(last.id)?.textContent ?? "";
       if (!following.current && oldStream?.id === last.id && text.length > oldStream.text.length) unseen.current.add(last.id);
       streamTail.current = busy ? { id: last.id, text } : undefined;
     } else streamTail.current = undefined;
     publish();
-  }, [rows, busy, showUnreadCount]);
+  }, [rows, busy, showUnreadCount, turnAnchorId]);
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -318,11 +373,13 @@ function MessageViewport<Row extends MessageScrollerRow>({
     const observer = new ResizeObserver(reconcile);
     observer.observe(element);
     observer.observe(body);
+    if (list.current) observer.observe(list.current);
     const owner = element.ownerDocument;
     const onSelectionChange = () => {
       const selection = owner.getSelection();
       if (selection && !selection.isCollapsed && element.contains(selection.anchorNode)) {
         stopMotion();
+        turn.current = undefined;
         following.current = false;
         rememberReadingPosition();
         publish();
@@ -339,6 +396,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
 
   function readerIntent() {
     stopMotion();
+    turn.current = undefined;
     readerMoving.current = true;
     rememberReadingPosition();
   }
@@ -349,7 +407,8 @@ function MessageViewport<Row extends MessageScrollerRow>({
     const delta = el.scrollTop - lastTop.current;
     lastTop.current = el.scrollTop;
     if (motion.current === undefined && Math.abs(delta) > 0.5) {
-      following.current = distance(el) <= bottomThreshold;
+      turn.current = undefined;
+      following.current = trimSpacer() === 0 && distance(el) <= bottomThreshold;
       if (following.current) unseen.current.clear();
     }
     if (!following.current) rememberReadingPosition();
@@ -432,6 +491,7 @@ function MessageViewport<Row extends MessageScrollerRow>({
               </div>
             ))}
           </div>
+          {turnAnchorId && <div ref={spacer} aria-hidden="true" />}
           {!rows.length && empty}
         </div>
       </div>
