@@ -1,14 +1,14 @@
 # ole-ui-system
 
-- **Status**: Frozen
+- **Status**: G1 候选，待 PO 签收
 
-PO 于 2026-12-10 签收的[上一冻结版](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/cb56087d2c17f05bf3e7791be9876ca72436e953/AGENTS.md)及其[指令原件](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/c72e51a484e79d274554fbda66926458fef143f3/AGENTS.md)保留不变。本次修订已由 PO（Ashrum）于 2026-12-11 签收冻结，不代表组件发包、Token 变更或工程准入。
+PO 于 2026-12-10 签收的[12 月 10 日冻结版](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/cb56087d2c17f05bf3e7791be9876ca72436e953/AGENTS.md)及其[指令原件](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/c72e51a484e79d274554fbda66926458fef143f3/AGENTS.md)保留不变。2026-12-11 的后续修订也已由 PO 签收冻结，见 [G1 前基线](https://gitlab.wj985.cc/ole/ole-ui-system/-/blob/535880b676caee72ce5f5ec214a8156cc0ffa4f0/AGENTS.md)，不代表组件发包、Token 变更或工程准入。
 
 受限接管仅交 GitLab `wip/*`；公共接口、Token 变更与发包依本次授权，不能由文档候选自行放行。
 
 ## 按任务读取
 
-- [协同手册 v2.8 Frozen §0](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#0-任务总路由)是任务派单入口；页面组合以 [DESIGN v1.6 Frozen](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md) 为准。GR-01 只对适用列表／壳切片，GR-02 用于组件标本；按 `gallery-catalog.ts → gallery-numbering.ts → gallery-routes.ts` 核实目标 SHA、编号、预设和实际服务。历史 [GAL-02.2 签收](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/handoffs/FRONTEND_COMPONENT_SYSTEM_HANDOFF.md#gallery-gal02-golden-20261206)不替代本次证据。
+- [协同手册 §0](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/OLE_前端底座、设计语言与_Agent_协同作业手册.md#0-任务总路由)是任务派单入口（v2.8 已冻结，G1 提交 v2.9 候选）；页面组合以 [DESIGN v1.6 Frozen（含 v1.6.1 已签 GR-02 勘误）](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/DESIGN.md) 为准。GR-01 只对适用列表／壳切片，GR-02 用于组件标本；按 `gallery-catalog.ts → gallery-numbering.ts → gallery-routes.ts` 核实目标 SHA、编号、预设和实际服务。历史 [GAL-02.2 签收](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/handoffs/FRONTEND_COMPONENT_SYSTEM_HANDOFF.md#gallery-gal02-golden-20261206)不替代本次证据。
 
 | 验证范围 | 本仓执行 |
 | --- | --- |
@@ -24,11 +24,18 @@ PO 于 2026-12-10 签收的[上一冻结版](https://gitlab.wj985.cc/ole/ole-ui-
 - **M4**：禁止新增透明度字面量（如 `opacity-0`）或未登记的 CSS 断点（含自定义 `@container` 宽度断点）；禁用旧色 `#4EB1D9`。
 - **Gate A 排障**：定位器超时或预设数不一致，先核实真实 DOM、可访问名称及预设注册表，与现行路由逐项比对；禁止延长 timeout、放宽或删除断言。
 - 配方依 [M1 来源与分层](https://gitlab.wj985.cc/ole/open-learning-engine/-/blob/main/docs/governance/ole-design-spec/00-architecture/layer-boundaries.md)准入。Agent 首选 [Open Claude UI 的 MIT 示例](https://openclaudeui.com/docs)；移植登记上游文件与提交，随包保留 `SOURCE.md`、`LICENSE`，用 OLE 语义 Token 并保持业务权限与回执。
-- 本次签收的包基线是 [`@ole/ui@0.10.0`](packages/ui/package.json)；只消费对应制品的公开 `exports`：`@ole/ui` 与其 AI、图表、图标、字体子入口，学科工具由 `@ole/subject-tools` 导出。ESM 配套 TypeScript 5.9 兼容声明；构建产物与缓存不入 Git。
+- 当前正式包基线是 [`@ole/ui@0.12.0`](packages/ui/package.json)；只消费对应制品的公开 `exports`：`@ole/ui` 及 `/ai`、`/charts`、`/icons`、`/scoped-overlays` 和清单所列 CSS（含 `styles/scan-task-deck.css`），学科工具由 `@ole/subject-tools` 导出。ESM 配套 TypeScript 5.9 兼容声明；构建产物与缓存不入 Git。
 - 动效用 `@ole/ui/ai` 公共状态原语，禁止业务自绘加载态、内联动画或动态 `animationDelay`。禁依赖按 `scripts/check-no-radix.mjs` 核源码、直接／传递／动态依赖及产物，`@assistant-ui/*` 永久禁入。
 - Gallery 复用公开控件与槽位。可见有限选项用公共 `Select`；隐藏表单桥接可用原生，其他原生例外须在 `scripts/check-gallery-select.mjs` 登记缺口、宿主、复现及键盘／回焦／语义／主题实测。
 - 明暗按 `packages/ui/styles/tokens.css`；`data-ole-context` 与 `PortalScope` 跟随宿主，`paperForcedLight` 仅局部卷面。浮层在主题内、裁切和变换容器外，保持键盘、回焦和减弱动效；Token 变更与发包另行授权。
 - 工具链以 `.nvmrc`、`packageManager` 为准；依 [README](README.md#workspace) 严格安装。开发及预览使用回环地址和严格端口；端口不能证明制品版本。
+
+## G1 · `@ole/ui@0.12.0` 正式基线
+
+- 组件包内部用 Base UI 与 Lucide 实现公开契约，二者留在内部 dependencies。图标保持独立 ESM 与声明、按需树摇，不建全量运行时映射表，不转售底层原语。业务图标唯一来源是 `@ole/ui/icons`（141 枚及 `IconComponent`、`IconProps`）。可访问名称给外层控件，不给装饰图标重复添加 `aria-hidden`。
+- 工作台执行 `node scripts/check-ui-import-boundaries.mjs` 和 `node --test scripts/check-ui-import-boundaries.test.mjs`。UI-01～05 禁直引 Lucide、Base UI、Radix 等外部 UI、非公开深路径及外部或本地 COSS。UI-06/07 专业引擎及 UI-08 本地再导出按 `scripts/baselines/ui-import-hosts.json` 逐宿主与入口只减不增。UI-09 禁直接依赖回流，合法传递依赖保留。UI-10 拒绝静态不可判定的模块目标。
+- `ai-teaching-input` 七预设与路由、`data-stage-state`、检查器同一提交更新。明暗两套均验 1440px 单行 7 项、390px 6+1、零裁切、逐项点击。`--legacy-five-presets` 仅回放旧版。`Questionnaire` 另验。
+- Project 53 发布候选必须显式 `--tag candidate`，保持 `latest`。正式版仅在主干合入、门禁通过且另获授权后更新 `latest`。从 Group 109 按 npm 解析回下载，与 Project 53 实包逐字节比对。即便元数据仅给 SHA-1，也要从实包计算 SHA-512，逐字符核对发布凭证及工作台锁文件 `integrity`。不一致即停。
 
 ## 通用交互组件永久规则
 
