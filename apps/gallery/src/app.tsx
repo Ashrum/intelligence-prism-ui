@@ -1,3 +1,4 @@
+import { nestedTarget } from "./gallery-presentation";
 import { aiElementExamples, aiElementStates } from "./ai-elements-catalog";
 import { aiElementScenes } from "./ai-element-scenes";
 import { lazy, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -291,8 +292,11 @@ const OleLogoSpecimen = lazy(() => import("./ole-logo-specimen"));
 const homeRenderers: Record<string, (standalone: boolean) => ReactNode> = {
   ...Object.fromEntries(aiElementExamples.map(({ id, label }) => {
     const Scene = aiElementScenes[id];
+    const target = nestedTarget(id);
     return [id, () => <ShowcaseFrame id={id} title={label} resettable>
-      <Scene state={Object.keys(aiElementStates[id])[0]!} />
+      {target ? <div data-stage-id={target.id} data-stage-state={target.state} data-requested-id={id}>
+        <Scene state={target.state} />
+      </div> : <Scene state={Object.keys(aiElementStates[id])[0]!} />}
     </ShowcaseFrame>];
   })),
   "ole-logo": () => <ShowcaseFrame id="ole-logo" title="OLE 品牌标识"><OleLogoSpecimen /></ShowcaseFrame>,

@@ -1,6 +1,6 @@
 import { Button, Switch } from "@ole/ui";
 import { AgentMessage, ToolCallCard, ToolChain, type AgentToolCall, type ToolCallCardProps } from "@ole/ui/ai";
-import { FileText, ListChecks } from "lucide-react";
+import { FileText, ListChecks } from "@ole/ui/icons";
 import { useEffect, useId, useState } from "react";
 
 const scope = "七年级二班 · 第 12 题";
@@ -31,7 +31,9 @@ function ToolTurn({ preset }: { preset: string }) {
   }, [retrying]);
   const complete = status === "output-available";
   const partial = status === "input-streaming";
+  const scopeKey = retried ? "read:retry" : "read:initial";
   const read = {
+    access: "sensitive", scopeKey, projectionKey: scopeKey,
     id: "read", title: "读取作答记录", summary: scope, icon: <FileText />, variant,
     toolCall: {
       identity: { attempt: retried ? { ...attempt, attemptId: "retry" } : attempt, toolCallId: "read-student-work" },
@@ -45,6 +47,7 @@ function ToolTurn({ preset }: { preset: string }) {
     onRetry: () => { setRetried(true); setRetrying(true); setStatus("running"); },
   } satisfies ToolCallCardProps & { id: string; title: string };
   const categorize = {
+    access: "sensitive", scopeKey, projectionKey: scopeKey,
     id: "categorize", title: "归纳错误类型", icon: <ListChecks />, summary: "按评分点归类", variant,
     toolCall: {
       identity: { attempt, toolCallId: "categorize-errors" }, status: categorized ? "output-available" : "running",

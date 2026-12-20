@@ -121,9 +121,9 @@ export const packEComponentExamples = [
   },
   {
     id: "ai-message", label: "AgentMessage", sample: demo("agent-message-specimen"), exports: ["Button", "Menu", "MenuItem", "MenuPopup", "MenuTrigger", "Popover", "PortalScope", "Tooltip"], aiExports: ["AgentMessage", "Branch", "MessageActions", "MessageActionIcon", "MessageMetadata", "ConfidenceBadge", "PromptSuggestions", "InlineCitation", "LocalAttachmentPreview", "AiMotionMatrix"],
-    action: "按事实、建议、需核对阅读带附件与引用的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、多版本操作与权限态",
+    action: "按事实、建议、需核对阅读带附件与引用的对话，复制、重新生成或编辑原消息", states: "完整对话回合、生成中态、操作与权限态、三个版本、单一版本",
     options: [controlOptions("AgentMessage", { align: ["start", "end"] })],
-    implementation: aiSource, recipes: [message, aiSourcePin], hosts: [response, entry],
+    implementation: [...aiSource, demo("ai-branch-specimen"), shared("ai/message-frame")], recipes: [message, aiSourcePin], hosts: [response, entry],
     related: [related("消息样例", "?view=specimen#ai-message"), documentDemo],
   },
   {

@@ -1,5 +1,5 @@
 import { Button } from "@ole/ui";
-import { AgentMessage, ExecutionTrace, type ExecutionTraceState } from "@ole/ui/ai";
+import { AgentMessage, ExecutionTrace, ToolCallCard, type ExecutionTraceState } from "@ole/ui/ai";
 import { useEffect, useState } from "react";
 
 // Synthetic task checkpoints; no student records are used.
@@ -20,6 +20,8 @@ const compact = [review[0], review[3], review[6]];
 const planSteps = ["核对第 12 题的题意与评分点", "按作答证据归类错因", "设计图示追问和一道迁移题"];
 
 function TraceTurn({ preset }: { preset: string }) {
+  const [attempt, setAttempt] = useState(1);
+  const scopeKey = `review:${attempt}`;
   const contained = preset === "contained";
   const plan = preset === "plan";
   const rows = contained ? review : compact;
@@ -48,9 +50,12 @@ function TraceTurn({ preset }: { preset: string }) {
     <AgentMessage aria-label="Agent 回复">
       <div className="grid w-full min-w-0 gap-3">
         <ExecutionTrace title={contained ? "逐项核对第 12 题与作答依据，准备讲评追问" : "梳理第 12 题错因"} state={state}
+          className={state === "stopped" ? "[&>[data-slot=ai-trace-header]>span:first-child]:ms-2" : undefined}
+          access="sensitive" scopeKey={scopeKey} projectionKey={scopeKey} revision={count * 2 + (running ? 0 : 1)}
+          motionState={count === 1 ? "retrieving" : count === 2 ? "analyzing" : "generating"}
           announcement={contained ? "off" : "polite"} containDetails={contained} streaming={contained && running} open={open} onOpenChange={setOpen}
           variant="subtle" summary={state === "stopped" ? `停在第 ${count} 步` : `${count} 步`} duration={completed ? "8 秒" : undefined}>
-          <ExecutionTrace.Reasoning>
+          <ExecutionTrace.Reasoning label="执行摘要">
             <ol aria-label="分析步骤" className="grid gap-2.5 text-[13px] leading-5">
               {rows.slice(0, count).map(([title, detail], index) => {
                 const active = running && index === count - 1;
@@ -60,6 +65,8 @@ function TraceTurn({ preset }: { preset: string }) {
                 </li>;
               })}
             </ol>
+            {plan && <ToolCallCard title="核对评分点" state="output-available" access="sensitive"
+              scopeKey={scopeKey} projectionKey={scopeKey} outputFields={[{ label: "评分点", value: "3 项" }]} />}
           </ExecutionTrace.Reasoning>
           {plan && <ExecutionTrace.Plan>
             <ol aria-label="讲评准备计划" className="text-[13px]">{planSteps.map((step, i) =>
@@ -79,7 +86,7 @@ function TraceTurn({ preset }: { preset: string }) {
         <Button size="xs" variant="ghost" onClick={() => setState("stopped")}>停止分析</Button>
       </> : <>
         {!open && <Button size="xs" variant="ghost" onClick={() => setOpen(true)}>重新展开</Button>}
-        <Button size="xs" variant="ghost" onClick={() => { setCount(1); setState("running"); setOpen(true); }}>重新运行</Button>
+        <Button size="xs" variant="ghost" onClick={() => { setAttempt(n => n + 1); setCount(1); setState("running"); setOpen(true); }}>重新运行</Button>
       </>}
     </footer>
   </section>;

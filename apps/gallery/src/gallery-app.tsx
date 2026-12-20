@@ -16,7 +16,7 @@ import { SpecimenShell } from "./specimen-shell";
 import {
   catalogSpecimenHref, galleryLocationHref, layoutFixtureHref, previewHref, readGalleryRoute, specimenHref, subscribeToGalleryLocation, type GalleryEntry,
 } from "./gallery-routes";
-import { agentEvidenceSpecimenId, isAgentReadingStage, isStageId } from "./b-stage-routes";
+import { agentEvidenceSpecimenId, displayPreferences, isAgentReadingStage, isStageId, nestedRequest } from "./b-stage-routes";
 const HomeSample = lazy(() => import("./app"));
 function renderHomeSample(entry: GalleryEntry, standalone = false) {
   const sample = <HomeSample entry={entry} standalone={standalone} />;
@@ -66,10 +66,18 @@ export function App() {
   const url = new URL(href);
   const route = readGalleryRoute(url);
   const embedded = (route.kind === "fixture" || route.kind === "agent-example" || route.kind === "stage") && route.embedded;
-  const [theme, setTheme] = useState(() => embedded || route.kind === "agent-contract" && url.searchParams.has("theme")
-    ? readEmbeddedDisplay(url.searchParams).theme : initialTheme());
-  const [density, setDensity] = useState<OleDensity>(() => embedded ? readEmbeddedDisplay(url.searchParams).density
-    : readPreference(densityKey) === "compact" ? "compact" : "default");
+  const display = displayPreferences(url);
+  const urlTheme = display.get("theme");
+  const urlDensity = display.get("density");
+  const [theme, setTheme] = useState(() => embedded || urlTheme === "light" || urlTheme === "dark"
+    ? readEmbeddedDisplay(display).theme : initialTheme());
+  const [density, setDensity] = useState<OleDensity>(() => embedded || urlDensity === "default" || urlDensity === "compact"
+    ? readEmbeddedDisplay(display).density : readPreference(densityKey) === "compact" ? "compact" : "default");
+
+  useLayoutEffect(() => {
+    if (urlTheme === "dark" || urlTheme === "light") setTheme(urlTheme);
+    if (urlDensity === "compact" || urlDensity === "default") setDensity(urlDensity);
+  }, [urlTheme, urlDensity]);
 
   useLayoutEffect(() => {
     if (embedded) return subscribeToEmbeddedDisplay((display) => {
@@ -114,7 +122,7 @@ export function App() {
         <main id="gallery-main" className="gallery-main" tabIndex={-1} data-slot="gallery-preview">
           <StagePreview id={entry.canonicalId} documentTheme={theme} readingPreview={{
             title: entry.canonicalId === agentEvidenceSpecimenId ? "材料对话" : featuredSpecimen(entry.canonicalId)?.title ?? entry.example.label,
-            detailHref: catalogSpecimenHref(entry.canonicalId),
+            detailHref: nestedRequest(url) ? specimenHref(entry.canonicalId, url) : catalogSpecimenHref(entry.canonicalId),
           }} />
         </main>
       </GallerySurface>;

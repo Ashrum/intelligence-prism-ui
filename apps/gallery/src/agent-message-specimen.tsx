@@ -3,8 +3,9 @@ import {
   AgentMessage, Branch, MessageActionIcon, MessageMetadata, AiMotionMatrix, ConfidenceBadge, InlineCitation, LocalAttachmentPreview,
   type AgentActionView, type AgentMessageAction, type PromptSuggestion,
 } from "@ole/ui/ai";
-import { Copy, Ellipsis, Pencil } from "lucide-react";
+import { Copy, Ellipsis, Pencil } from "@ole/ui/icons";
 import { useEffect, useRef, useState } from "react";
+import { VersionExample } from "./ai-branch-specimen";
 import { GalleryTooltip } from "./gallery-tooltip";
 
 const question = "根据八年级（2）班的随堂记录，帮我安排一次函数的五分钟讲评。";
@@ -122,7 +123,7 @@ function MessageTurn({ state }: { state: string }) {
             aria-disabled={readOnly || undefined}
             className="text-[color:var(--ole-feedback-info-ui)] hover:text-foreground focus-visible:text-foreground transition-colors motion-reduce:transition-none"
             onClick={() => { if (!readOnly) setEdit(original); }} />}>
-          <Pencil aria-hidden="true" />
+          <Pencil />
         </GalleryTooltip>
         <Menu>
           <MenuTrigger render={<MessageActionIcon label="消息操作" />}><Ellipsis /></MenuTrigger>
@@ -183,7 +184,9 @@ function MessageTurn({ state }: { state: string }) {
 export default function AgentMessageSpecimen({ state }: { state: string }) {
   return <TooltipProvider>
     <div data-stage-specimen="" className="mx-auto grid w-full max-w-[48rem] min-w-0 gap-3 px-3 py-5">
-      <MessageTurn key={state} state={state} />
+      {state === "versions" || state === "single-version"
+        ? <VersionExample key={state} single={state === "single-version"} />
+        : <MessageTurn key={state} state={state} />}
     </div>
   </TooltipProvider>;
 }

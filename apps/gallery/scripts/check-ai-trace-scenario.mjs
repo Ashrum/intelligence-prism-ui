@@ -50,9 +50,10 @@ try {
       const response = await page.goto(url.href);
       assert.equal(response.status(), 200);
       const stage = page.locator(`[data-trace-preset="${preset}"]`);
-      const header = stage.locator(slot("ai-trace-trigger"));
+      const heading = stage.locator(slot("ai-trace-header")).first();
+      const header = heading.locator(slot("ai-trace-trigger"));
       const footer = stage.getByRole("contentinfo", { name: "标本调试" }).or(stage.locator('footer[aria-label="标本调试"]'));
-      const details = stage.locator(slot("ai-trace-details"));
+      const details = stage.locator(slot("ai-trace-details")).first();
       const advance = footer.getByRole("button", { name: "推进一步" });
       await header.waitFor();
       await stage.evaluate(e => e.ownerDocument.fonts.ready);
@@ -70,7 +71,8 @@ try {
       }
       await details.waitFor(); await page.waitForTimeout(230);
       const { axis, overflow, panel } = await stage.evaluate(el => {
-        const icon = el.querySelector('[data-slot="ai-trace-icon"]').getBoundingClientRect();
+        const heading = el.querySelector('[data-slot="ai-trace-header"]');
+        const icon = heading.querySelector('[data-slot="ai-trace-icon"], :scope > span:first-child > svg').getBoundingClientRect();
         const d = el.querySelector('[data-slot="ai-trace-details"]');
         return { axis: Math.abs(icon.left + icon.width / 2 - d.getBoundingClientRect().left - parseFloat(getComputedStyle(d).borderLeftWidth) / 2),
           overflow: el.scrollWidth - el.clientWidth, panel: el.querySelector('[data-slot="ai-trace"]').dataset.variant };
@@ -83,7 +85,7 @@ try {
       assert.equal(await header.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
       await header.hover();
       assert.notEqual(await header.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
-      const metaAA = await header.getByText(({running: "思考中", completed: "已完成", interrupted: "已中断", plan: "思考中", contained: "思考中"})[preset], {exact: true}).evaluate(contrastPair);
+      const metaAA = await heading.getByText(({running: "检索中", completed: "已完成", interrupted: "已中断", plan: "分析中", contained: "生成中"})[preset], {exact: true}).evaluate(contrastPair);
       assert.ok(metaAA >= 4.5, "hovered metadata contrast: " + metaAA);
       const record = { width, theme, preset, axis, shift, bubbleAA, metaAA };
       const capture = async () => {
@@ -95,7 +97,7 @@ try {
           await advance.click();
           await footer.getByRole("button", { name: "停止分析" }).click();
         }
-        assert.match(await header.innerText(), /停在第 2 步/);
+        assert.match(await heading.innerText(), /停在第 2 步/);
         assert.equal(await details.locator("li").count(), 2);
         await header.click(); await header.click();
         assert.equal(await details.locator("li").count(), 2);
@@ -106,7 +108,8 @@ try {
         assert.equal(await details.locator("li").count(), 3);
       } else if (preset === "plan") {
         const list = details.getByRole("tablist");
-        const reasoning = list.getByRole("tab", { name: "思考过程" });
+        const reasoning = list.getByRole("tab", { name: "执行摘要" });
+        await details.getByText("核对评分点", { exact: true }).waitFor();
         await reasoning.focus(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("Enter");
         const nodes = details.locator(slot("ai-trace-plan-step"));
         await nodes.first().waitFor();
@@ -129,7 +132,7 @@ try {
         assert.equal(await reasoning.getAttribute("aria-selected"), "true");
       } else if (preset === "contained") {
         const port = stage.locator(slot("ai-trace-scrollport"));
-        assert.equal(await header.locator('[aria-live="polite"]').count(), 0);
+        assert.equal(await heading.locator('[aria-live="polite"]').count(), 0);
         await untilEnd(page, port);
         const start = await scrollMetrics(port);
         assert.ok(start.fade === "top" && start.mask.includes("16px") && start.tailInset >= 7, JSON.stringify(start));

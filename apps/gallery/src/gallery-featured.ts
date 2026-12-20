@@ -1,11 +1,12 @@
 import { aiElementExamples } from "./ai-elements-catalog.ts";
-import { agentEvidenceSpecimenId, type StageId } from "./b-stage-routes.ts";
+import { agentSections, nestedEntry, type nestedSpecimens, sectionFor, validatePresentation } from "./gallery-presentation.ts";
+import { agentEvidenceSpecimenId, stageStates, type StageId } from "./b-stage-routes.ts";
 import { agentEvidenceExample } from "./gallery-catalog.ts";
 import { galleryNumbers } from "./gallery-numbering.ts";
 
 const categoryLabels = { agent: "通用 Agent", component: "基础组件", education: "教育场景", analytics: "数据分析" } as const;
 
-export const featuredSpecimens = ([
+export const registeredSpecimens = ([
   { id: "component", canonicalId: "ole-logo", title: "OLE 品牌标识",
     description: "查看标识的横竖版、单色、尺寸和浅暗背景，下载矢量资源。", api: "Gallery · SVG 品牌资源" },
   {
@@ -288,13 +289,13 @@ export const featuredSpecimens = ([
     api: "@ole/ui · Collapsible + FilterSummaryList",
   },
   {
-    id: "agent", canonicalId: agentEvidenceSpecimenId, title: agentEvidenceExample.label,
+    id: "agent", canonicalId: agentEvidenceSpecimenId, title: "引用与来源",
     description: agentEvidenceExample.action, api: "@ole/ui/ai · EvidencePopover",
   },
   {
     id: "agent",
     canonicalId: "agent-loading",
-    title: "六态点阵动效",
+    title: "Agent 状态与动效",
     description: "展示思考、检索、分析、生成、待确认与完成六态点阵动效，支持多尺寸密度自适应与静态降级。",
     api: "@ole/ui/ai · AiMotionMatrix / AiTaskStateChip",
   },
@@ -306,11 +307,11 @@ export const featuredSpecimens = ([
   {
     id: "agent", canonicalId: "ai-message", title: "对话消息",
     description: "展示教师无描边气泡、Agent 回复、事实／建议／需核对标签、悬停操作反馈与后续提问建议。",
-    api: "@ole/ui/ai · AgentMessage / ConfidenceBadge",
+    api: "@ole/ui/ai · AgentMessage / Branch",
   },
   {
-    id: "agent", canonicalId: "ai-trace", title: "思考与执行轨迹",
-    description: "轻量左导轨呈现推理步骤与执行计划对照，完成后自动收起并支持随时展开回看。",
+    id: "agent", canonicalId: "ai-trace", title: "执行轨迹",
+    description: "核对执行摘要、工具调用和计划步骤，完成后自动收起并支持随时展开回看。",
     api: "@ole/ui/ai · ExecutionTrace / Trace",
   },
   {
@@ -319,15 +320,15 @@ export const featuredSpecimens = ([
     api: "@ole/ui/ai · ToolCallCard / Tool",
   },
   {
-    id: "agent", canonicalId: "ai-confirmation", title: "审批与撤权确认",
+    id: "agent", canonicalId: "ai-confirmation", title: "审批与确认",
     description: "三区抬升审批卡，默认折叠变更与影响范围，按需填写理由并支持二次确认与撤权只读。",
     api: "@ole/ui/ai · ApprovalGate / Confirmation",
   },
   ...aiElementExamples.map(({ id, label, action, aiExports }) => ({
-    id: "agent" as const, canonicalId: id, title: label, description: action, api: id === "image-preview" ? "@ole/ui · ImagePreview" : `@ole/ui/ai · ${aiExports[0]}`,
+    id: id === "image-preview" ? "component" as const : "agent" as const, canonicalId: id, title: label, description: action, api: id === "image-preview" ? "@ole/ui · ImagePreview" : `@ole/ui/ai · ${id === "ai-plan" ? aiExports.join(" / ") : aiExports[0]}`,
   })),
   {
-    id: "agent", canonicalId: "split-review-pane", title: "对话与原文并排",
+    id: "component", canonicalId: "split-review-pane", title: "分栏工作面",
     description: "在仅对话、并排阅读与工作面独占间切换，实时拖拽分栏比例并支持撤权清屏保草稿。",
     api: "@ole/ui · SplitReviewPane + SourcesBar",
   },
@@ -403,7 +404,19 @@ export const featuredSpecimens = ([
   api: string;
 }[]).map(specimen => ({
   ...specimen, label: categoryLabels[specimen.id], galleryNumber: galleryNumbers[specimen.canonicalId],
+  level: nestedEntry(specimen.canonicalId) ? "nested" as const : "primary" as const,
+  parent: nestedEntry(specimen.canonicalId)?.parent,
+  section: sectionFor(specimen.canonicalId),
 }));
+
+validatePresentation(registeredSpecimens, stageStates);
+type Registered = (typeof registeredSpecimens)[number];
+type Primary = Registered & { canonicalId: Exclude<Registered["canonicalId"], keyof typeof nestedSpecimens> };
+const primary = registeredSpecimens.filter((item): item is Primary => item.level === "primary");
+export const featuredSpecimens = [
+  ...agentSections.flatMap(section => section.ids.map(id => primary.find(item => item.canonicalId === id)!)),
+  ...primary.filter(item => item.id !== "agent"),
+];
 
 export type FeaturedSpecimen = (typeof featuredSpecimens)[number];
 export const shortcutSpecimens = featuredSpecimens
@@ -415,7 +428,7 @@ export const featuredGalleryGroups = (Object.keys(categoryLabels) as (keyof type
 }));
 
 export function featuredSpecimen(id: string): FeaturedSpecimen | undefined {
-  return featuredSpecimens.find(({ canonicalId }) => canonicalId === id);
+  return featuredSpecimens.find(({ canonicalId }) => canonicalId === (nestedEntry(id)?.parent ?? id));
 }
 
 export function featuredGroupForUrl(url: URL) {

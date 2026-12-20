@@ -8,6 +8,7 @@ import { bookmarkSearchAliases, isBookmarkSearch, isStageId, stageStates } from 
 import { catalogSpecimenExample } from "./gallery-catalog";
 import { directoryShortLabels } from "./gallery-directory-labels";
 import { featuredSpecimens, featuredSpecimen } from "./gallery-featured";
+import { nestedEntry, nestedSearch } from "./gallery-presentation";
 import { gallerySearchChord } from "./gallery-keyboard";
 import { galleryRouteGroups, galleryScenarios, type GalleryEntry } from "./gallery-routes";
 import { specimenProfiles } from "./specimen-profiles";
@@ -77,7 +78,7 @@ const featuredIcons = {
 };
 
 const searchIndex = galleryRouteGroups.flatMap(({ id, label, entries, collection, aliases, originalEnglishLabel }) =>
-  entries.map((entry): SpecimenResult => {
+  entries.filter(entry => !nestedEntry(entry.canonicalId)).map((entry): SpecimenResult => {
     const { canonicalId, example, asset, flowAnchor } = entry;
     const specimen = catalogSpecimenExample(example);
     const featured = featuredSpecimen(canonicalId);
@@ -130,6 +131,12 @@ function searchRank(result: CommandResult, query: string, terms: string[]) {
 }
 
 function searchGroups(query: string): ResultGroup[] {
+  const alias = nestedSearch(query);
+  if (alias) {
+    const parent = searchIndex.find(sample => sample.id === alias.id)!;
+    return [{ label: "状态预设", items: [{ ...parent, state: alias.state,
+      label: `${parent.label} · ${alias.title}`, description: `#${alias.number} · ${alias.requestedId}` }] }];
+  }
   const examples = isBookmarkSearch(query) ? searchIndex.filter(({ id }) => id !== "controls") : searchIndex;
   const groups = [
     { label: "样例", items: query ? examples : featuredEntries },

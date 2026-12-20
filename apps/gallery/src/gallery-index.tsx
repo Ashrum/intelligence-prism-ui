@@ -2,6 +2,7 @@ import { Button, FilterBar, Input, Select, SelectItem, SelectPopup, SelectTrigge
 import { ArrowUpRight, Search } from "lucide-react";
 import { useId } from "react";
 import { exampleHref, type GalleryExample } from "./gallery-catalog";
+import { parentLabel } from "./gallery-presentation";
 import { useGalleryNavigation } from "./gallery-filters";
 import { releaseReferences } from "./gallery-pack-e-catalog";
 import { galleryReferenceHref } from "./gallery-routes";
@@ -155,11 +156,12 @@ export function GalleryReview() {
       {groups.filter(({ entries }) => entries.length > 0).map(({ label, entries, anchor }) => <section key={anchor} aria-labelledby={anchor}>
         <h2 id={anchor} className="text-block-title" tabIndex={-1}>{label}</h2>
         <ul className="review-grid">
-          {entries.map(({ canonicalId, flowAnchor, example, kind }) => <li key={canonicalId}>
+          {entries.map(({ canonicalId, flowAnchor, example, kind }) => <li key={canonicalId} data-review-id={canonicalId}>
             <a id={flowAnchor} className="review-example" aria-current={activeCanonicalId === canonicalId ? "location" : undefined}
               href={exampleHref(example, kind === "fixture", query)}>
               {example.label}<ArrowUpRight size={14} aria-hidden="true" />
             </a>
+            {parentLabel(canonicalId) && <p data-nested-parent="" className="text-ui-hint text-muted-foreground">{parentLabel(canonicalId)}</p>}
             <p className="text-ui-body">{example.action}</p>
             {example.practice && <a className="review-practice text-sm" href={example.practice.href}>{example.practice.label}</a>}
             <ExampleDetails example={example} fixture={kind === "fixture"} />

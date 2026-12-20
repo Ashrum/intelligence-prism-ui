@@ -3,8 +3,9 @@ import { Copy, ExternalLink, RotateCcw } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEventHandler, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ExampleDetails } from "./gallery-index";
+import { parentLabel } from "./gallery-presentation";
 import { galleryNumberFor, galleryNumbers } from "./gallery-numbering";
-import { entryForSample, previewHref, specimenHref, type GalleryEntry } from "./gallery-routes";
+import { entryForSample, previewHref, specimenHref, targetSearch, type GalleryEntry } from "./gallery-routes";
 import { EmbeddedPresets } from "./gallery-presets";
 import { GallerySandbox } from "./gallery-sandbox";
 import { specimenProfiles } from "./specimen-profiles";
@@ -57,7 +58,8 @@ export function ShowcaseFrame({
 }: ShowcaseFrameProps) {
   const canonicalId = entry?.canonicalId ?? id;
   const example = entry?.example;
-  const href = previewHref(canonicalId);
+  const search = targetSearch(new URL(window.location.href));
+  const href = previewHref(canonicalId, search);
   const streamStatus = useContext(ShowcaseStreamStatus);
   const specimenMount = useContext(SpecimenShowcaseMount);
   const section = useRef<HTMLElement>(null);
@@ -125,6 +127,7 @@ export function ShowcaseFrame({
     </PortalScope>
   );
 
+  const parent = parentLabel(canonicalId);
   const identifiers = <div className="showcase-identifiers"><span>{entry?.group}</span><code>{canonicalId}</code><code>{token}</code></div>;
   const resetControl = showReset && <Button data-role="sandbox-control" variant="ghost" size="sm" onClick={reset}>
     <RotateCcw aria-hidden="true" />重置演示
@@ -139,6 +142,7 @@ export function ShowcaseFrame({
       <header className="showcase-header" data-slot="showcase-header">
         <div className="showcase-identity">
           <Heading id={headingId}>{title ?? example?.label ?? id}</Heading>
+          {parent && <span className="text-ui-hint text-muted-foreground" data-nested-parent="">{parent}</span>}
           {!inStream && identifiers}
           {!inStream && example && <p>{example.action}</p>}
         </div>
@@ -174,7 +178,7 @@ export function ShowcaseFrame({
           <div><dt>制品</dt><dd><code>@ole/ui@{source.uiVersion}</code>{source.revision && <> · <code>{source.revision}</code></>}</dd></div>
           <div><dt>成熟度</dt><dd>未登记</dd></div>
           <div><dt>验收证据</dt><dd>未验证</dd></div>
-          {entry && <div><dt>画廊</dt><dd><a href={specimenHref(entry.canonicalId)}>查看样例详情</a></dd></div>}
+          {entry && <div><dt>画廊</dt><dd><a href={specimenHref(entry.canonicalId, search)}>查看样例详情</a></dd></div>}
           {source.unbound && <div><dt>源码依据</dt><dd>{source.unbound}</dd></div>}
         </dl>
         {example && <ExampleDetails example={example} fixture={entry?.kind === "fixture"} />}

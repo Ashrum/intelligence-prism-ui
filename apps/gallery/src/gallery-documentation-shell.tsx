@@ -9,8 +9,8 @@ import { GalleryNavigationContext, galleryLinkHref, linkToGalleryView, useGaller
 import { EmptyGalleryResults, GalleryScenarioFilters } from "./gallery-index";
 import { gallerySearchRequest, isGallerySearchAvailable } from "./gallery-keyboard";
 import {
-  catalogSpecimenHref, componentDirectorySearchId, galleryEntries, galleryHref, galleryLocationChange, galleryOverviewCategories,
-  overviewCategoryUrl, readGalleryRoute, readOverviewCategory,
+  catalogSpecimenHref, componentDirectorySearchId, primaryEntries, galleryHref, galleryLocationChange, galleryOverviewCategories,
+  overviewCategoryUrl, readGalleryRoute, readOverviewCategory, targetSearch,
   type DocumentationGalleryView, type GalleryEntry,
 } from "./gallery-routes";
 import { GalleryStatus, GallerySurface, isPlainLinkClick, useMediaQuery, type GallerySurfaceProps, type GalleryTheme } from "./gallery-shell";
@@ -276,7 +276,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   }
 
   function selectCommandResult(entry: GalleryEntry, state?: string) {
-    const target = new URL(catalogSpecimenHref(entry.canonicalId, navigation.url.search), navigation.url);
+    const target = new URL(catalogSpecimenHref(entry.canonicalId, targetSearch(navigation.url)), navigation.url);
     if (state) target.searchParams.set("state", state);
     commandResultHref.current = target.href !== window.location.href ? target.href : null;
     setFocusRequest(null);
@@ -288,7 +288,7 @@ export function GalleryDocumentationShell({ view, theme, density, onThemeChange,
   const indexUrl = new URL(galleryHref("?view=overview"), navigation.url);
   const topLinks = [
     { label: "组件总览", view: "library", count: featuredSpecimens.length, target: library, icon: Grid2X2 },
-    { label: "样例索引", view: "overview", count: galleryEntries.length, target: indexUrl, icon: List },
+    { label: "样例索引", view: "overview", count: primaryEntries.length, target: indexUrl, icon: List },
     { label: "验收清单", view: "review", count: undefined, target: new URL(galleryHref("?view=review"), navigation.url), icon: ClipboardList },
   ] as const;
   const sidebar = <div className="gallery-sidebar gal-rail" data-gallery-sidebar="" data-visual-scope="chrome">

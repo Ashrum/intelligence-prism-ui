@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { nestedEntry, nestedSearch } from "./gallery-presentation";
 import { withoutScanSpecimenHistory } from "./b-stage-routes";
 import { findGalleryExamples } from "./gallery-catalog";
 import { librarySelectionForAnchor } from "./gallery-library-categories";
@@ -18,7 +19,10 @@ for (const { value, label, hits } of galleryScenarios) {
 }
 
 function matchingQueryIds(query: string, view: GalleryView) {
-  if (!query.trim()) return new Set(galleryEntries.map(({ canonicalId }) => canonicalId));
+  const stable = view === "audit" || view === "review";
+  const alias = nestedSearch(query);
+  if (alias) return new Set([stable ? alias.requestedId : alias.id]);
+  if (!query.trim()) return new Set(galleryEntries.filter(entry => stable || !nestedEntry(entry.canonicalId)).map(entry => entry.canonicalId));
   const includeAgentEvidence = view === "library" || view === "overview" || view === "specimen";
   const matchingExamples = new Set(findGalleryExamples(query, includeAgentEvidence).flatMap(({ examples }) => examples));
   const term = query.normalize("NFKC").trim().toLowerCase();
@@ -26,7 +30,8 @@ function matchingQueryIds(query: string, view: GalleryView) {
   return new Set(galleryRouteGroups.flatMap(({ aliases, entries, originalEnglishLabel }) => {
     const matchesGroup = matchesAlias(originalEnglishLabel) || aliases.some(matchesAlias);
     return entries.filter(({ example, canonicalId, asset }) => matchesGroup || matchingExamples.has(example) ||
-      [canonicalId, ...asset.aliases].some(matchesAlias)).map(({ canonicalId }) => canonicalId);
+      [canonicalId, ...asset.aliases].some(matchesAlias)).map(({ canonicalId }) =>
+      stable ? canonicalId : nestedEntry(canonicalId)?.parent ?? canonicalId);
   }));
 }
 
@@ -43,7 +48,8 @@ function hashTarget(url: URL, view: GalleryView) {
   const group = groups.find((candidate) => candidate.anchor === anchor);
   if (group) return { anchor, ids: group.entries.map(({ canonicalId }) => canonicalId) };
   const colorHeading = anchor === "prism-colors" && flow;
-  const entry = colorHeading ? entryForCanonicalId("foundations") : entryForFlowAnchor(anchor);
+  const entry = colorHeading ? entryForCanonicalId("foundations")
+    : entryForFlowAnchor(view === "specimen" ? nestedEntry(anchor)?.parent ?? anchor : anchor);
   if (!entry || !groups.some(({ entries }) => entries.includes(entry))) return undefined;
   return { anchor: colorHeading ? anchor : entry.flowAnchor, ids: [entry.canonicalId], canonicalId: entry.canonicalId };
 }

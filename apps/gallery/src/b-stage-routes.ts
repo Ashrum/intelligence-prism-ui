@@ -1,3 +1,4 @@
+import { nestedTarget } from "./gallery-presentation.ts";
 import { aiElementStates } from "./ai-elements-catalog.ts";
 import { cardSceneForVariant, cardSceneLabels, isCardScene, readCardVariant, type CardVariant } from "./card-variants.ts";
 
@@ -11,7 +12,7 @@ export const stageStates = {
   [teachingInputSpecimenId]: teachingStates,
   "agent-loading": { gallery: "六态总览", interactive: "平滑过渡", inline: "对话嵌入" },
   "ai-message-scroller": { conversation: "长对话滚动", streaming: "流式跟底", empty: "空线程与提问建议" },
-  "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态" },
+  "ai-message": { conversation: "完整对话回合", streaming: "生成中态", actions: "操作与权限态", versions: "三个版本", "single-version": "单一版本" },
   "ai-trace": { running: "思考中", completed: "已完成折叠", interrupted: "已中断", plan: "思考与执行计划对照", contained: "静默流式详情" },
   "ai-tool": { running: "运行中", complete: "已完成", failed: "失败与重试", chain: "多步工具链" },
   "ai-confirmation": { pending: "待审批", approved: "已批准与撤回", recovery: "失败与回执核对", revoked: "权限已撤回" },
@@ -143,7 +144,35 @@ function stageHashOptions(id: StageId, url: URL) {
   if (anchor === id || anchor === "browse" && (params.get("sample") === id || id === "ruler" && params.get("sample") === "focus")) return { fragment, params };
 }
 
+// Resolve the old identity before validating against the parent. Never mutate the visited URL.
+export function nestedRequest(url: URL) {
+  const pathId = /\/(?:preview|embedded)\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+  const [fragment, query] = url.hash.replace(/^#\/?/, "").split("?");
+  const params = new URLSearchParams(query);
+  let id = pathId ?? (fragment === "browse" ? params.get("sample") : fragment);
+  if (!id) return;
+  try { id = decodeURIComponent(id); } catch { return; }
+  return nestedTarget(id, (pathId ? null : params.get("state")) ?? url.searchParams.get("state"));
+}
+
+// Old bookmarks can put preferences after the fragment. A valid fragment value
+// wins, while an invalid value cannot suppress a valid query preference.
+export function displayPreferences(url: URL) {
+  const params = new URLSearchParams(url.search);
+  const alias = nestedRequest(url);
+  if (alias && !/\/(?:preview|embedded)\/[^/]+\/?$/.test(url.pathname)) {
+    const hash = new URLSearchParams(url.hash.split("?")[1]);
+    const theme = hash.get("theme");
+    const density = hash.get("density");
+    if (theme === "light" || theme === "dark") params.set("theme", theme);
+    if (density === "compact" || density === "default") params.set("density", density);
+  }
+  return params;
+}
+
 export function stageOptions(id: StageId, url: URL): StageOptions {
+  const alias = nestedRequest(url);
+  if (alias?.id === id) return { ...stageOptions(alias.requestedId as StageId, url), state: alias.state };
   const hash = stageHashOptions(id, url);
   const get = (key: typeof optionKeys[number]) => hash?.params.get(key) ?? url.searchParams.get(key);
   const oldInline = id === "button" && (url.hash.split("?")[0] === "#inline-submission" ||
@@ -196,6 +225,20 @@ export function hasStageOptions(id: StageId, url: URL) {
 
 export function stageOptionsUrl(url: URL, id: StageId, options: StageOptions) {
   const next = new URL(url);
+  const alias = nestedRequest(url);
+  if (alias?.id === id) {
+    next.search = displayPreferences(url).toString();
+    if (/\/(?:embedded|preview)\/[^/]+\/?$/.test(next.pathname)) {
+      next.pathname = next.pathname.replace(/[^/]+\/?$/, id);
+    } else if (next.hash.startsWith("#browse?")) {
+      const params = new URLSearchParams(next.hash.split("?")[1]);
+      params.set("sample", id);
+      next.hash = "browse?" + params;
+    } else {
+      next.hash = id;
+      next.searchParams.set("view", "specimen");
+    }
+  }
   const hash = stageHashOptions(id, next);
   for (const key of optionKeys) {
     if (key === "variant" && id !== "card") continue;

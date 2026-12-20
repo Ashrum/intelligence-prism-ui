@@ -5,9 +5,10 @@ import {
   Group, GroupSeparator, GroupText, Input, Kbd, NumericText, Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue, ToggleGroup, ToggleGroupItem,
   Meter, MeterIndicator, MeterTrack, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@ole/ui";
+import { Bookmark } from "@ole/ui/icons";
 import { AiMotionMatrix, motionMatrixStates } from "@ole/ui/ai";
 import {
-  AppWindow, BadgeCheck, Bookmark, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
+  AppWindow, BadgeCheck, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown,
   CircleAlert, ClipboardList, Command as CommandIcon, Copy, Download, Ellipsis, FileSpreadsheet, FormInput, Inbox, ListChecks, ListCollapse, ListMinus,
   ListFilter, ListOrdered, MessageSquare, MousePointerClick, PanelsTopLeft, PanelTop, Paperclip,
   Group as GroupIcon, MousePointer2, Pin, Route, Search, Send, ShoppingBasket, Square, SquareCheck, Table2, TextCursorInput, Users, type LucideIcon,
@@ -24,6 +25,7 @@ import secondMemberPortrait from "./avatar-specimen-portrait-02.jpg";
 import StagePreview from "./b-stage-preview";
 import { agentEvidenceSpecimenId, isStageSpecimen } from "./b-stage-routes";
 import { featuredSpecimens, featuredGroupForUrl, featuredSpecimen, shortcutSpecimens, type FeaturedSpecimen } from "./gallery-featured";
+import { nestedEntry } from "./gallery-presentation";
 import { useGalleryNavigation } from "./gallery-filters";
 import { EmptyGalleryResults } from "./gallery-index";
 import { gallerySearchChord } from "./gallery-keyboard";
@@ -58,29 +60,12 @@ function ArtifactMiniature() {
   </div>;
 }
 
-function BranchMiniature() {
-  return <div className="grid gap-2 text-sm">
-    <span>怎样分格，才能直接相加？</span>
-    <span className="flex items-center gap-2 text-muted-foreground"><ChevronLeft size={14} />2 / 3<ChevronRight size={14} />图示版</span>
-  </div>;
-}
-
 function PlanMiniature() {
   return <div className="grid gap-2 text-sm">
     <span className="flex items-center gap-2"><Route size={16} />讲评计划　2 / 4</span>
     <div className="ms-2 grid gap-2 border-s border-border ps-4">
       <span className="flex items-center gap-2 text-muted-foreground"><Check size={16} />核对评分要点</span>
       <span className="flex items-center gap-2"><CircleDot className="text-primary" size={16} />绘制纸带示意图</span>
-    </div>
-  </div>;
-}
-
-function TaskMiniature() {
-  return <div className="grid gap-2 text-sm">
-    <span className="flex items-center gap-2"><ListTree size={16} />整理课后练习<ChevronDown size={14} /></span>
-    <div className="ms-2 grid gap-2 border-s border-border ps-4">
-      <span className="flex items-center gap-2 text-muted-foreground"><Check size={16} />读取练习草稿</span>
-      <span className="flex items-center gap-2 text-destructive-foreground"><CircleAlert size={16} />导出讲义失败</span>
     </div>
   </div>;
 }
@@ -549,6 +534,19 @@ function MessageScrollerMiniature() {
   </div>;
 }
 
+function ThreadOutlineMiniature() {
+  return <div className="flex w-full max-w-72 items-center gap-3 text-left">
+    <div className="grid w-6 shrink-0 justify-items-end gap-2.5 text-muted-foreground">
+      {[11, 13, 16, 20, 24, 20, 16, 13, 11].map((width, index) =>
+        <span key={index} className={width === 24 ? "h-px bg-primary" : "h-px bg-current"} style={{ width }} />)}
+    </div>
+    <div className="grid min-w-0 flex-1 gap-1 rounded-lg border border-border bg-popover p-3 text-ui-hint text-popover-foreground shadow-tooltip">
+      <span className="flex items-center justify-between gap-2 font-medium">怎样比较变化率？<Bookmark size={14} /></span>
+      <span className="text-muted-foreground">比较相同时间内，两个水箱各增加了多少水。</span>
+    </div>
+  </div>;
+}
+
 function MessageMiniature() {
   return <div className="grid w-full max-w-68 gap-2 text-left">
     <div className="justify-self-end rounded-xl bg-muted px-3 py-1.5 text-ui-hint text-foreground">安排五分钟讲评</div>
@@ -821,7 +819,7 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "ai-teaching-input": { Icon: MessageSquare, Miniature: ComposerMiniature },
   "agent-loading": { Icon: Grip, Miniature: MotionMatrixMiniature },
   [agentEvidenceSpecimenId]: { Icon: Link2, Miniature: EvidenceMiniature },
-  "ai-thread-outline": { Icon: ListOrdered, Miniature: MessageScrollerMiniature },
+  "ai-thread-outline": { Icon: ListOrdered, Miniature: ThreadOutlineMiniature },
   "ai-message-scroller": { Icon: MessageSquare, Miniature: MessageScrollerMiniature },
   "ai-message": { Icon: Sparkles, Miniature: MessageMiniature },
   "ai-trace": { Icon: ListTree, Miniature: TraceMiniature },
@@ -830,9 +828,7 @@ const featuredPreviews: Record<FeaturedSpecimen["canonicalId"], FeaturedPreview>
   "ai-queue": { Icon: Inbox, Miniature: QueueMiniature },
   "ai-questionnaire": { Icon: ClipboardList, Miniature: QuestionnaireMiniature },
   "ai-artifact": { Icon: PanelsTopLeft, Miniature: ArtifactMiniature },
-  "ai-branch": { Icon: Route, Miniature: BranchMiniature },
   "ai-plan": { Icon: ListChecks, Miniature: PlanMiniature },
-  "ai-task": { Icon: ListTree, Miniature: TaskMiniature },
   "ai-model-selector": { Icon: SlidersHorizontal, Miniature: ModelSelectorMiniature },
   "split-review-pane": { Icon: PanelsTopLeft, Miniature: SplitReviewMiniature },
   "date-picker": { Icon: CalendarDays, Miniature: DateMiniature },
@@ -920,7 +916,7 @@ function FeaturedCard({ specimen, spotlight, search }: {
   if (canonicalId === "toolbar") entryParams.set("state", "image");
   if (canonicalId === "menu") entryParams.set("state", "account");
   return <a href={catalogSpecimenHref(canonicalId, entryParams.toString())} className="gallery-library-card"
-    data-library-card={canonicalId} data-library-featured={spotlight || undefined}
+    data-library-card={canonicalId} data-gallery-number={galleryNumber} data-library-featured={spotlight || undefined}
     aria-labelledby={titleId} aria-describedby={`${descriptionId} ${numberId}`} aria-keyshortcuts={shortcut}>
     <div className="gallery-library-card-header">
       <span className="gallery-library-card-icon"><Icon size={18} aria-hidden="true" /></span>
@@ -973,13 +969,20 @@ export function GalleryLibrary() {
   const browse = requestedBrowse === "ai-composer" ? "ai-teaching-input" : requestedBrowse === "focus" ? "ruler" : requestedBrowse;
   if (browse && isStageSpecimen(browse)) return <section className="gallery-library" aria-label="嵌入预览">
     <Button size="sm" variant="ghost" className="justify-self-start" render={<a href={galleryHref("?view=library")} />}>返回组件库</Button>
-    <StagePreview id={browse} standaloneLink />
+    <StagePreview id={nestedEntry(browse)?.parent ?? browse} standaloneLink />
   </section>;
 
   const showFeatured = !selection.anchor && !query && !scenario;
   const featured = (featuredGroup ? featuredSpecimens.filter(({ id }) => id === featuredGroup.id) : featuredSpecimens)
     .slice()
-    .sort((left, right) => left.galleryNumber - right.galleryNumber);
+    .sort((left, right) => featuredGroup?.id === "agent" ? 0 : left.galleryNumber - right.galleryNumber);
+  const grouped = featuredGroup?.id === "agent" || featuredGroup?.id === "component";
+  const sections = new Map<string, FeaturedSpecimen[]>();
+  if (grouped) for (const item of featured) {
+    const title = item.section ?? "基础控件与反馈";
+    if (!sections.has(title)) sections.set(title, []);
+    sections.get(title)!.push(item);
+  }
   const spotlight = featuredGroup ? [] : featured.slice(0, 3);
   const remaining = featured.filter((specimen) => !spotlight.includes(specimen));
   const entries = selection.entries.filter(({ canonicalId }) => matchedCanonicalIds.has(canonicalId) &&
@@ -1024,7 +1027,14 @@ export function GalleryLibrary() {
       {spotlight.length > 0 && <div className="gallery-library-grid gallery-library-spotlight">
         {spotlight.map(renderFeaturedCard)}
       </div>}
-      {remaining.map(renderFeaturedCard)}
+      {grouped ? Array.from(sections, ([title, items]) => (
+        <section key={title} data-library-section={title} aria-label={title} className="col-span-full grid min-w-0 gap-3 pb-3">
+          <h2 className="flex items-baseline gap-2 text-base font-semibold">
+            {title}<span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
+          </h2>
+          <div className="gallery-library-grid" data-library-group={featuredGroup.id}>{items.map(renderFeaturedCard)}</div>
+        </section>
+      )) : remaining.map(renderFeaturedCard)}
     </div> : <>
       <ToggleGroup size="sm" aria-label="组件类别" className="gallery-library-categories" value={[selection.group.id]}
         onValueChange={([next]) => { if (next) changeCategory(next); }}>

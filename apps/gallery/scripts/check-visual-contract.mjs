@@ -1,7 +1,8 @@
 import { assertPresets, assertSelection, measurePresets } from "./teaching-presets.mjs";
 import { createHash } from "node:crypto";
-import { isStageSpecimen, stageOptions, stageStates } from "../src/b-stage-routes.ts";
+import { isStageSpecimen, stageStates } from "../src/b-stage-routes.ts";
 import { galleryNumbers } from "../src/gallery-numbering.ts";
+import { recordCompatibility, verifyPrimaryCards } from "./check-gallery-aliases.mjs";
 import { createInventory, inspectInventory } from "./visual-contract-inventory.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
@@ -43,6 +44,7 @@ const hash = (body) => createHash("sha256").update(body).digest("hex");
 const git = (...args) => execFileSync("git", args, { cwd: repoDir, encoding: "utf8" }).trim();
 const quote = (value) => JSON.stringify(value);
 const expected = createInventory(galleryNumbers, manifest.assets);
+const primary = expected.filter(entry => entry.level === "primary");
 const expectedById = new Map(expected.map((asset) => [asset.canonicalId, asset]));
 const auditFrames = expected.filter(({ kind }) => kind !== "home");
 const overviewCellsPerRow = 3;
@@ -149,6 +151,7 @@ const baseBinding = {
   evaluatorSha256: hash(await readFile(new URL("./measure-visual-contract.mjs", import.meta.url))),
   manifestSha256: hash(await readFile(path.join(repoDir, "docs/legacy-anchors.lock.json"))),
   numberingSha256: hash(await readFile(new URL("../src/gallery-numbering.ts", import.meta.url))),
+  compatibilityCheckerSha256: hash(await readFile(new URL("./check-gallery-aliases.mjs", import.meta.url))),
   inventoryCheckerSha256: hash(await readFile(new URL("./visual-contract-inventory.mjs", import.meta.url))),
   installedPublicTokensSha256: hash(await readFile(path.join(repoDir, "node_modules/@ole/ui/styles/tokens.css"))),
   packageVersion: (await json(path.join(galleryDir, "package.json"))).dependencies["@ole/ui"],
@@ -628,6 +631,8 @@ async function recordAudit() {
   const infrastructureFailures = [];
   const records = [];
   try {
+    const cards = await verifyPrimaryCards(context, base, primary);
+    const compatibility = await recordCompatibility(context, base, cli["out-dir"], "light");
     const audit = page.locator("[data-audit]");
     await settle(audit);
     const cardFor = (id) => audit.locator("[data-showcase-id=" + quote(id) + "]");
@@ -672,7 +677,8 @@ async function recordAudit() {
           if (item.missing.some((reason) => reason.includes("交互"))) item.rules[rules.DEBUG.id].status = "infra-failed";
           infrastructureFailures.push({ id, phase: "sampling", causes: item.missing });
         }
-        records.push(item);
+        records.push({ ...item, level: asset.level, parent: asset.parent,
+          compatibility: asset.level === "nested" ? compatibility.filter(row => row.requestedId === id) : undefined });
       } catch (error) {
         const message = error.message.split("\n")[0];
         infrastructureFailures.push({ id, phase: "measurement", cause: message });
@@ -685,6 +691,7 @@ async function recordAudit() {
     }
     return {
       title: `Gallery M5 ${expected.length} 样例分布`,
+      primary: { cards, count: primary.length }, compatibility,
       inventory: { ...inventory, valid: inventory.valid && wrongAnchors.length === 0,
         legacy: expected.filter(({ legacyUrl }) => legacyUrl !== null).length, wrongAnchors,
         frames: { ...frameInventory, valid: frameInventory.valid && wrongFrameOwners.length === 0, wrongOwners: wrongFrameOwners } },
@@ -772,7 +779,7 @@ async function goldenOne(viewport, theme) {
       await preset.click();
       await target.and(stageLocator.locator('[data-stage-state="' + id + '"]')).waitFor({ state: "visible" });
       const selected = await presetBar.locator('[aria-pressed="true"]').evaluateAll(nodes => nodes.map(n => n.dataset.preset));
-      assertSelection(id, stageOptions(goldenId, new URL(page.url())).state, selected);
+      assertSelection(id, new URL(page.url()).searchParams.get("state"), selected);
       quickScenes.routes.push({ id, url: page.url() });
     }
     const seamProbe = viewport.width === balance.standardViewport.width && theme === "light"
@@ -1017,7 +1024,7 @@ async function assertOverviewInventory(index) {
       rowHeaders: row.querySelectorAll(':scope > th[scope="row"]').length, totalCells: row.cells.length,
     };
   }));
-  const inventory = inspectInventory(expected, observed);
+  const inventory = inspectInventory(primary, observed);
   const invalidCells = observed.filter(({ cells, rowHeaders, totalCells }) =>
     cells !== overviewCellsPerRow || rowHeaders !== 1 || totalCells !== overviewCellsPerRow + 1);
   if (!inventory.valid || invalidCells.length) {
@@ -1044,7 +1051,7 @@ async function overviewDensity() {
       return { count: nodes.length, histogram };
     });
     const chrome = await captureChrome(page);
-    if (cells.count !== expected.length * overviewCellsPerRow) {
+    if (cells.count !== primary.length * overviewCellsPerRow) {
       throw new Error("Unexpected Overview table-cell coverage: " + JSON.stringify({ rows, cells }));
     }
     const { cellPaddingBlockPx: padding, cellPaddingToken } = contract.profiles.overview;

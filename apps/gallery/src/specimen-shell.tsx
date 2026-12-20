@@ -1,3 +1,4 @@
+import { categoryHref as libraryGroupHref, shareSpecimenUrl } from "./gallery-routes";
 import {
   Badge, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
   Button, Popover, PopoverPopup, PopoverTitle, PopoverTrigger, ScrollArea, Tabs, TabsList, TabsPanel, TabsTab,
@@ -6,7 +7,7 @@ import { ArrowLeft, Check, Copy, Maximize2, PanelRight, RotateCcw, X } from "luc
 import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { agentEvidenceExample, catalogSpecimenExample, type GalleryExample } from "./gallery-catalog";
 import { EmbeddedSpecimenStage, type GalleryDisplay } from "./gallery-embedded";
-import { featuredSpecimen } from "./gallery-featured";
+import { featuredSpecimen, registeredSpecimens } from "./gallery-featured";
 import { ExampleDetails } from "./gallery-index";
 import { GalleryLoading } from "./gallery-loading";
 import { useEmbeddedPresetHost, usePresetAvailability } from "./gallery-presets";
@@ -122,6 +123,10 @@ function AcceptanceDetails({ entry }: { entry: GalleryEntry }) {
     {source.revision && <div><dt>组件仓源码</dt><dd><code>{source.revision}</code></dd></div>}
     {source.unbound && <div><dt>源码依据</dt><dd>{source.unbound}</dd></div>}
     <div><dt>样例标识</dt><dd><code>{entry.canonicalId}</code></dd></div>
+    {registeredSpecimens.filter(item => item.parent === entry.canonicalId).map(item =>
+      <div key={item.canonicalId}><dt>兼容入口</dt><dd>
+        <a href={`?view=specimen#${item.canonicalId}`}>#{item.galleryNumber} {item.title}</a>
+      </dd></div>)}
   </dl>;
 }
 
@@ -138,7 +143,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   const layout = featured ? "wide" : specimenProfiles[id]?.layout ?? "wide";
   const category = galleryRouteGroups.find(({ id }) => id === entry.asset.group);
   const isAgentGroup = entry.asset.group === "agent-components" || entry.asset.group === "agent-flows";
-  const categoryHref = featured ? galleryHref(`?view=library&group=${featured.id}`)
+  const categoryHref = featured ? libraryGroupHref(featured.id, new URL(window.location.href))
     : isAgentGroup ? galleryHref("?view=library&group=agent")
     : category ? galleryHref(`?view=library#${category.anchor}`) : undefined;
   const inspectorId = useId();
@@ -151,7 +156,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
   async function copyLink() {
     const href = window.location.href;
     try {
-      await navigator.clipboard.writeText(href);
+      await navigator.clipboard.writeText(shareSpecimenUrl(id, new URL(href)));
       setCopyResult({ href, result: "copied" });
     } catch {
       setCopyResult({ href, result: "manual" });
@@ -220,7 +225,7 @@ export function SpecimenShell({ entry, theme, density, renderHomeSample }: Speci
     <header className="specimen-detail-header" data-specimen-caption="" data-visual-scope="chrome">
       <Breadcrumb aria-label="样例所在位置">
         <BreadcrumbList className="specimen-detail-crumbs">
-          <BreadcrumbItem><BreadcrumbLink href={galleryHref()} className="gap-1.5">
+          <BreadcrumbItem><BreadcrumbLink href={categoryHref ?? galleryHref()} className="gap-1.5">
             <ArrowLeft aria-hidden="true" className="size-3.5" />返回画廊
           </BreadcrumbLink></BreadcrumbItem>
           {categoryHref && <>
