@@ -253,42 +253,56 @@ test("S5 tabs, changing stages, speech deduplication, terminal watermark and a n
   assert.equal(await slot("ai-motion-matrix").getAttribute("data-state"), "retrieving");
 });
 
-async function rail(t, theme, width) {
-  const handles = await scene(t, "rail", {}, theme, width);
+async function rail(t, theme, width, side) {
+  const handles = await scene(t, "rail", { side }, theme, width);
   const { page, slot } = handles;
   await page.setViewportSize({ width, height: 800 });
   const ticks = page.locator("nav button");
   await ticks.first().waitFor();
   await page.waitForFunction(() => document.querySelector("nav button:last-of-type")?.getAttribute("aria-current") === "location");
   const widths = () => slot("ai-thread-tick").evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().width)));
-  return { ...handles, ticks, widths, card: slot("ai-thread-preview"), mark: slot("ai-thread-bookmark") };
+  return { ...handles, show: props => handles.show({ side, ...props }), ticks, widths, card: slot("ai-thread-preview"), mark: slot("ai-thread-bookmark") };
 }
 
-for (const [theme, width, side] of [["light", 1600, "right"], ["dark", 1200, "left"]]) {
-  test("#88 wave, " + side + " bridge, full lines, opt-in bookmark and revocation in " + theme, async t => {
-    const { page, slot, show, events, widths, ticks, card, mark } = await rail(t, theme, width);
+for (const [theme, width, side] of [
+  ["light", 1600], ["light", 1600, "right"], ["dark", 1200], ["dark", 1200, "right"],
+]) {
+  test("#88 " + (side ?? "default left") + " rail, mirrored bridge, full lines and bookmark revocation in " + theme, async t => {
+    const { page, slot, show, events, widths, ticks, card, mark } = await rail(t, theme, width, side);
     const current = page.locator('[aria-current=location]');
     assert.equal(await current.count(), 1);
     const before = await current.getAttribute("aria-label");
     const mid = ticks.nth(5);
+    assert.deepEqual(await widths(), Array(11).fill(6));
+    assert.equal(await current.locator("[data-lit]").count(), 1);
+    assert.equal(await current.locator("[data-lit]").evaluate(el => el.getBoundingClientRect().height), 2);
     const original = await mid.boundingBox();
     await mid.hover();
     await mark.waitFor();
-    assert.deepEqual(await widths(), [10, 11, 13, 16, 20, 24, 20, 16, 13, 11, 10]);
+    assert.deepEqual(await widths(), [9, 11, 16, 22, 26, 28, 26, 22, 16, 11, 9]);
     assert.equal(await current.getAttribute("aria-label"), before);
     assert.deepEqual(await mid.boundingBox(), original);
-    assert.equal(original.width, 32);
-    assert.equal(original.height, 24);
+    assert.equal(original.width, 40);
+    assert.equal(original.height, 10);
     assert.doesNotMatch(await card.textContent(), /\*\*|invalid|\\|#/);
     assert.equal(await slot("ai-thread-tick").first().evaluate(el => getComputedStyle(el).transitionDuration), "0s");
     assert.equal(await mid.getAttribute("aria-controls"), await card.getAttribute("id"));
     assert.equal(await card.getAttribute("role"), "dialog");
     const popup = await card.boundingBox();
-    assert.ok(side === "right" ? popup.x >= original.x + original.width : popup.x + popup.width <= original.x);
+    assert.ok(Math.abs(popup.y + popup.height / 2 - original.y - original.height / 2) <= 1,
+      JSON.stringify({ popup, original }));
+    const left = side !== "right";
+    const host = await slot("ai-thread-outline").evaluate(nav => nav.parentElement.getBoundingClientRect().toJSON());
+    assert.equal(left ? original.x - host.left : host.right - original.x - original.width, 16);
+    const edge = left ? "left" : "right";
+    const ends = await slot("ai-thread-tick").evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().toJSON()));
+    assert.ok(ends.every(rect => rect[edge] === (left ? original.x : original.x + original.width)), edge);
+    assert.equal(left ? popup.x - original.x - original.width : original.x - popup.x - popup.width, 4);
     assert.equal(await slot("ai-thread-reply").evaluate(el => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)), 3);
-    await page.mouse.move(side === "right" ? popup.x + 6 : popup.x + popup.width - 6, popup.y + popup.height * .66, { steps: 14 });
+    await page.mouse.move(left ? popup.x + 6 : popup.x + popup.width - 6, popup.y + popup.height * .66, { steps: 14 });
     await page.waitForTimeout(160);
     assert.equal(await card.isVisible(), true);
+    assert.equal(await mid.getAttribute("aria-controls"), await card.getAttribute("id"));
     await mark.click();
     assert.deepEqual(await events(), [["bookmark", "5", true]]);
     assert.equal(await mark.getAttribute("aria-pressed"), "false");
@@ -320,13 +334,65 @@ for (const [theme, width, side] of [["light", 1600, "right"], ["dark", 1200, "le
   });
 }
 
+for (const side of ["left", "right"]) {
+  test("#88 RTL host and outer-edge entry then vertical sweep on the " + side, async t => {
+    const { page, slot, ticks, card } = await rail(t, "dark", 1440, side);
+    const nav = slot("ai-thread-outline");
+    const host = await nav.evaluate(el => {
+      el.parentElement.dir = "rtl";
+      return el.parentElement.getBoundingClientRect().toJSON();
+    });
+    const box = await nav.boundingBox();
+    const left = side === "left";
+    assert.equal(left ? box.x - host.left : host.right - box.x - box.width, 16);
+    const x = offset => box.x + (left ? offset : box.width - offset);
+    const y = box.y + 55;
+    await page.mouse.move(x(2), y);
+    await card.waitFor();
+    const popup = await card.boundingBox();
+    assert.equal(left ? popup.x - x(40) : x(40) - popup.x - popup.width, 4);
+    await page.mouse.move(x(30), y);
+    for (const i of [6, 7, 6, 5, 4]) {
+      await page.mouse.move(x(30), box.y + 10 * i + 5);
+      const row = ticks.nth(i);
+      assert.equal(await row.locator("[data-lit]").count(), 1);
+      assert.equal(await row.getAttribute("aria-controls"), await card.getAttribute("id"));
+    }
+  });
+}
+
+for (const [state, escape] of [["restricted", false], ["stale", false], ["restricted", true], ["readable", true]]) {
+  test("#88 keyboard focus after hover " + (escape ? "Escape" : "exit") + " on " + state, async t => {
+    const { page, show, ticks, press, card, widths } = await rail(t, "light", 1440);
+    if (state !== "readable") await show({ [state]: 2 });
+    const key = ticks.nth(2);
+    await ticks.nth(1).focus();
+    await press("ArrowDown");
+    assert.ok(await focused(key));
+    if (state !== "readable") assert.equal(await card.count(), 0);
+    await ticks.nth(5).hover();
+    await ticks.nth(5).and(page.locator("[aria-expanded=true]")).waitFor();
+    if (escape) await press("Escape");
+    else await page.mouse.move(5, 5);
+    await card.waitFor({ state: "detached" });
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.ok(await focused(key));
+    assert.equal(await key.locator("[data-lit]").count(), 1);
+    assert.equal((await widths())[2], 28);
+    assert.equal(await card.count(), 0);
+    await page.mouse.move(5, 5);
+    await press("ArrowDown");
+    await ticks.nth(3).and(page.locator("[aria-expanded=true]")).waitFor();
+  });
+}
+
 test("#88 keyboard, skeleton hydration, focus return and short penultimate intent", async t => {
   const { page, slot, events, show, ticks, widths, mark, card, press } = await rail(t, "light", 1600);
   await show({ loading: true });
   await ticks.nth(5).focus();
   await press("Home");
   await card.waitFor();
-  assert.deepEqual((await widths()).slice(0, 5), [24, 20, 16, 13, 11]);
+  assert.deepEqual((await widths()).slice(0, 5), [28, 26, 22, 16, 11]);
   assert.equal(await card.locator("[data-slot=skeleton]").count(), 4);
   assert.ok(await card.locator("[data-slot=skeleton]").evaluateAll(nodes =>
     nodes.every(el => getComputedStyle(el).animationName === "none")));
@@ -341,7 +407,7 @@ test("#88 keyboard, skeleton hydration, focus return and short penultimate inten
   assert.equal(await focused(ticks.first()), true);
   await press("End");
   await mark.waitFor();
-  assert.deepEqual((await widths()).slice(-5), [11, 13, 16, 20, 24]);
+  assert.deepEqual((await widths()).slice(-5), [11, 16, 22, 26, 28]);
   await press("Tab");
   await press("Escape");
   await card.waitFor({ state: "detached" });
@@ -362,11 +428,13 @@ test("#88 pointer departure, normal motion, viewport clamp and keyboard exit", a
   await card.waitFor();
   const tick = slot("ai-thread-tick").first();
   assert.notEqual(await tick.evaluate(el => getComputedStyle(el).transitionDuration), "0s");
-  await page.waitForFunction(() => document.querySelector("[data-slot=ai-thread-tick]").offsetWidth === 24);
+  await page.waitForFunction(() => document.querySelector("[data-slot=ai-thread-tick]").offsetWidth === 28);
   await page.mouse.move(10, 10);
   await card.waitFor({ state: "detached" });
-  await page.waitForFunction(() => document.querySelector("[data-slot=ai-thread-tick]").offsetWidth === 10);
-  assert.equal((await widths()).at(-1), 16);
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-slot=ai-thread-tick]")]
+    .every(el => el.getBoundingClientRect().width === 6 && el.getBoundingClientRect().height === 2));
+  assert.deepEqual(await widths(), Array(11).fill(6));
+  assert.equal(await ticks.last().locator("[data-lit]").count(), 1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await show({ height: 160 });
   await page.setViewportSize({ width: 1440, height: 156 });
@@ -553,6 +621,7 @@ test("#88 hover-only Escape leaves the composer selection intact, reordered anch
   await show({ reverse: true });
   await press("Shift+Tab");
   assert.ok(await focused(ticks.nth(7)));
+  assert.equal(await ticks.nth(7).locator("[data-lit]").count(), 1);
   await press("Tab");
   await press("Escape");
   assert.ok(await focused(ticks.nth(7)));

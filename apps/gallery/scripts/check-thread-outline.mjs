@@ -24,7 +24,12 @@ function controls(page) {
 }
 const focused = el => el.evaluate(node => node.matches(":focus"));
 const press = (page, key) => page.keyboard.press(key);
-const expected = peak => Array.from({ length: 9 }, (_, i) => [24,20,16,13,11][Math.abs(peak-i)] ?? 10);
+function assertWave(widths, peak) {
+  for (const [index, actual] of widths.entries()) {
+    const expected = 6 + 22 * Math.exp(-0.5 * ((index - peak) / 2.4) ** 2);
+    assert.ok(Math.abs(actual - expected) <= 1 / 64, JSON.stringify({ index, actual, expected, peak }));
+  }
+}
 
 async function measure(card, viewport) {
   const rect = await card.boundingBox();
@@ -59,15 +64,18 @@ async function geometry({ page, width, shot }) {
   const motion = width === 1920;
   if (motion) await page.emulateMedia({ reducedMotion: "no-preference" });
   const stationary = await widths();
-  assert.deepEqual(stationary, [16,10,10,10,10,10,10,10,10]);
+  assert.equal(stationary.length, 9);
+  assert.deepEqual(stationary, Array(9).fill(6));
   const transition = await slot(index, "ai-thread-tick").first().evaluate(el => getComputedStyle(el).transitionDuration);
   assert.equal(transition === "0s", !motion);
   const before = await current.getAttribute("aria-label"), body = await content.boundingBox();
   for (const method of ["pointer","key"]) {
     for (const i of [0,4,8]) {
       const tick = ticks.nth(i), initial = await tick.boundingBox();
-      assert.deepEqual([initial.width,initial.height], [32,24]);
-      if (method === "pointer") await tick.hover();
+      assert.deepEqual([initial.width,initial.height], [40,10]);
+      if (method === "pointer") {
+        await page.mouse.move(initial.x + initial.width / 2, initial.y + initial.height / 2);
+      }
       else {
         if (i === 0) {
           await ticks.nth(4).focus();
@@ -83,22 +91,22 @@ async function geometry({ page, width, shot }) {
       await settle(page);
       if (motion) await page.waitForTimeout(260);
       const wave = await widths();
-      assert.deepEqual(wave, expected(i));
+      assertWave(wave, i);
       assert.equal(await current.getAttribute("aria-label"), before);
       assert.deepEqual(await content.boundingBox(), body);
       assert.deepEqual(await tick.boundingBox(), initial);
       assert.equal(await tick.getAttribute("aria-controls"), await card.getAttribute("id"));
       const metrics = await measure(card, viewport);
-      const popup = metrics.rect, right = popup.x >= initial.x + 32;
-      assert.ok(right || popup.x + popup.width <= initial.x);
+      const popup = metrics.rect, right = popup.x >= initial.x + initial.width;
+      assert.ok(right && Math.abs(popup.x - initial.x - initial.width - 4) <= 1);
       if (method === "pointer") {
         // Cross the gap diagonally in small steps, then move inside the preview to its button.
-        const x = right ? popup.x + 5 : popup.x + popup.width - 5;
-        const y = initial.y + 12 + (i === 8 ? -12 : 12);
-        const startX = right ? initial.x + 31 : initial.x + 1;
-        await page.mouse.move(startX, initial.y + 12, { steps: 5 });
+        const x = popup.x + 5;
+        const y = initial.y + 5 + (i === 8 ? -12 : 12);
+        const startX = initial.x + initial.width - 1;
+        await page.mouse.move(startX, initial.y + 5, { steps: 5 });
         for (let step=1; step<=12; step++) {
-          await page.mouse.move(startX + (x-startX)*step/12, initial.y+12+(y-initial.y-12)*step/12);
+          await page.mouse.move(startX + (x-startX)*step/12, initial.y+5+(y-initial.y-5)*step/12);
           await page.waitForTimeout(18);
           assert.ok(await card.isVisible());
         }
@@ -271,8 +279,15 @@ async function interaction({ page, width, shot }) {
   await page.mouse.wheel(0, 40);
   await ticks.last().and(page.locator("[aria-current=location]")).waitFor();
   await state(2,0,0);
+  // A wheel gesture may still be in flight after ownership changes. Verify
+  // the Home focus and its portaled preview before issuing the next command.
   await ticks.nth(7).focus();
   await press(page, "Home");
+  await mark.waitFor();
+  await settle(page);
+  assert.ok(await focused(ticks.first()));
+  assert.equal(await ticks.first().getAttribute("aria-controls"), await card.getAttribute("id"));
+  assert.equal(await ticks.last().getAttribute("aria-current"), "location");
   await press(page, "Space");
   await page.waitForTimeout(420);
   await state(3,0,0);
@@ -399,7 +414,139 @@ async function isolation({ page, shot }) {
   return results;
 }
 
-const suites = { interaction: [[1440,1280],interaction], isolation: [[1440],isolation], wave: [[1440,1280,1920,390],geometry], content: [[1440,1280],contentChecks] };
+// Check computed values on every painted frame, including the handoff between two ticks.
+function observeInk(nav) {
+  const probe = nav.appendChild(document.createElement("span"));
+  probe.style.position = "absolute";
+  probe.style.backgroundColor = "var(--ole-text-primary)";
+  const primary = getComputedStyle(probe).backgroundColor;
+  probe.style.backgroundColor = "var(--outline-rest)";
+  const rest = getComputedStyle(probe).backgroundColor;
+  probe.style.backgroundColor = "var(--outline-current)";
+  const current = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const lines = [...nav.querySelectorAll("[data-slot=ai-thread-tick]")];
+  let frames = 0, failure, frame;
+  function sample() {
+    const lit = [];
+    const expanded = nav.hasAttribute("data-wave");
+    const target = expanded ? primary : current;
+    const thickness = expanded ? "2.5px" : "2px";
+    for (const [i, line] of lines.entries()) {
+      const css = getComputedStyle(line);
+      const color = css.backgroundColor, height = css.height;
+      if (color === target) lit.push(i);
+      if (color === target ? height !== thickness : color !== rest || height !== "2px") {
+        failure ??= { frames, i, color, height, primary, rest };
+      }
+    }
+    if (lit.length !== 1) failure ??= { frames, lit, primary, rest };
+    return lit[0];
+  }
+  function next() {
+    frames++;
+    sample();
+    frame = requestAnimationFrame(next);
+  }
+  next();
+  return { sample, stop() { cancelAnimationFrame(frame); return { frames, failure }; } };
+}
+
+async function dense({ page, width }) {
+  const row = await visit(page, "ai-thread-outline", "dense");
+  const { index, ticks, current, widths, card, mark, viewport, center, counters } = controls(page);
+  await center();
+  assert.equal(await ticks.count(), 45);
+  assert.equal(await ticks.and(page.locator("[tabindex='0']")).count(), 1);
+  const rail = await index.boundingBox();
+  assert.equal(rail.height, 450);
+  const resting = await widths();
+  assert.deepEqual(resting, Array(45).fill(6));
+  const lines = slot(index, "ai-thread-tick");
+  const geometry = await lines.evaluateAll(nodes => nodes.map(el => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return { x, y, width, height, color: getComputedStyle(el).backgroundColor };
+  }));
+  assert.ok(geometry.every(line => line.height === 2 && line.width === 6));
+  assert.equal(await lines.first().evaluate(el => getComputedStyle(el).borderRadius), "0px");
+  assert.equal(new Set(geometry.map(tick => tick.x)).size, 1);
+  assert.equal(geometry[0].x, rail.x);
+  assert.equal(rail.x - await index.evaluate(el => el.parentElement.getBoundingClientRect().left), 16);
+  assert.equal(new Set(geometry.slice(1).map(tick => tick.color)).size, 1);
+  assert.notEqual(geometry[0].color, geometry[1].color);
+  const ink = await index.evaluateHandle(observeInk);
+  const lit = () => ink.evaluate(tracker => tracker.sample());
+  assert.equal(await lit(), 0);
+  const results = [];
+  const x = rail.x + rail.width / 2;
+  for (const i of [0, 22, 44]) {
+    const target = await ticks.nth(i).boundingBox();
+    assert.equal(target.y - rail.y, 10 * i);
+    const y = target.y + 5;
+    await page.mouse.move(x, y);
+    await mark.waitFor();
+    await settle(page);
+    assert.equal(await lines.nth(i).evaluate(el => el.getBoundingClientRect().height), 2.5);
+    const metrics = await measure(card, viewport);
+    assert.ok(metrics.rect.x >= rail.x + rail.width && metrics.rect.x - rail.x - rail.width <= 5);
+    assert.equal(metrics.typography.limit, 2);
+    const heading = slot(card, "ai-thread-reply-title");
+    const style = await heading.evaluate(el => {
+      const css = getComputedStyle(el), box = getComputedStyle(el.closest("[role=dialog]"));
+      return [css.fontWeight, css.fontSize, box.borderRadius, box.borderTopWidth];
+    });
+    assert.deepEqual(style, ["700", "18px", "14px", "1px"]);
+    const text = await heading.textContent();
+    for (const delta of (i === 44 ? [-2, -4, 0] : [2, 4, 0])) {
+      await page.mouse.move(x, y + delta);
+      await settle(page);
+      assertWave(await widths(), i + delta / 10);
+      assert.equal(await lit(), Math.round(i + delta / 10));
+      assert.equal(await heading.textContent(), text);
+    }
+    assert.equal(await current.getAttribute("aria-label"), await ticks.first().getAttribute("aria-label"));
+    results.push({ ...row, scenario: "连续鱼眼", peak: i + 1, text, ...metrics });
+  }
+  await page.mouse.move(5, 5);
+  await card.waitFor({ state: "detached" });
+  assert.deepEqual(await widths(), resting);
+  assert.deepEqual(await counters(), [0, 0, 0]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const offset of [224, 229, 231, 236, 229, 12, 440]) {
+    await page.mouse.move(x, rail.y + offset);
+    await settle(page);
+    assert.equal(await lit(), Math.round(offset / 10 - 0.5));
+  }
+  await page.mouse.move(5, 5);
+  await card.waitFor({ state: "detached" });
+  assert.equal(await lit(), 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await ticks.first().focus();
+  await press(page, "ArrowDown");
+  assert.equal(await lit(), 1);
+  await press(page, "End");
+  assert.equal(await lit(), 44);
+  await press(page, "Escape");
+  await viewport.focus();
+  await settle(page);
+  assert.equal(await lit(), 0);
+  await ticks.nth(43).click();
+  await page.mouse.move(5, 5);
+  await card.waitFor({ state: "detached" });
+  await settle(page);
+  assert.equal(await ticks.nth(43).getAttribute("aria-current"), "location");
+  assert.deepEqual(await widths(), resting);
+  assert.equal(await lit(), 43);
+  const trace = await ink.evaluate(tracker => tracker.stop());
+  await ink.dispose();
+  assert.ok(trace.frames > 10);
+  assert.equal(trace.failure, undefined, JSON.stringify(trace));
+  results[0].singleHighlightFrames = trace.frames;
+  assert.deepEqual(await counters(), [1, 0, 0]);
+  return results;
+}
+
+const suites = { dense: [[1280,1440],dense], interaction: [[1440,1280],interaction], isolation: [[1440],isolation], wave: [[1440,1280,1920,390],geometry], content: [[1440,1280],contentChecks] };
 for (const [id, [widths, task]] of Object.entries(suites)) {
   if (!process.argv[3] || process.argv[3] === id) await run(id, widths, task);
 }

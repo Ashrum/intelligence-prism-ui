@@ -29,7 +29,7 @@ function Quiz({ access, scope }) {
   </form>;
 }
 
-function Rail({ count = 11, loading, restricted, stale, scope, bookmark = true, pressed, pending, height = 560, reverse }) {
+function Rail({ count = 11, loading, restricted, stale, scope, bookmark = true, pressed, pending, height = 560, reverse, side }) {
   const viewport = useRef(null);
   const items = Array.from({ length: count }, (_, i) => ({
     id: String(i), state: restricted === i ? "redacted" : "readable", scopeKey: stale === i ? "past" : scope,
@@ -40,7 +40,7 @@ function Rail({ count = 11, loading, restricted, stale, scope, bookmark = true, 
   return <div style={{ height }}>
     <MessageScroller ref={viewport} layout="conversation" conversationKey="demo" rows={items}
       renderRow={row => <div style={{ height: 72 }}>第 {Number(row.id) + 1} 轮</div>}
-      outline={<ThreadOutline items={items} scopeKey={scope} onNavigate={id => {
+      outline={<ThreadOutline side={side} items={items} scopeKey={scope} onNavigate={id => {
         record(["navigate", id]); viewport.current.scrollToRow(id, { behavior: "smooth" });
       }} onBookmarkChange={bookmark ? (id, next) => record(["bookmark", id, next]) : undefined} />} />
   </div>;

@@ -514,7 +514,7 @@ test("ImagePreview and Questionnaire keep focus, fit and alignment across themes
   }
 });
 
-test("ThreadOutline navigates teacher rows without covering content, message bars align to their bubbles", async () => {
+test("ThreadOutline navigates teacher rows without covering content", async () => {
   for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, reducedMotion: "reduce" });
     page.setDefaultTimeout(6000);
@@ -531,14 +531,15 @@ test("ThreadOutline navigates teacher rows without covering content, message bar
         await capture("88-outline");
       } else {
         await ticks.nth(2).hover();
-        const popup = page.locator('[data-slot="tooltip-popup"][data-open]').filter({ hasText: "函数表达式" });
+        const popup = page.locator('[data-slot="ai-thread-preview"]').filter({ hasText: "函数表达式" });
         await popup.waitFor();
         await page.waitForTimeout(220);
         const rect = await popup.boundingBox();
         const list = await page.locator('[data-slot="message-scroller-content"]').boundingBox();
-        const edge = await page.locator('[data-slot="message-scroller-viewport"]').evaluate(el => el.getBoundingClientRect().left + el.clientWidth);
+        const edge = await nav.evaluate(el => el.parentElement.getBoundingClientRect().left);
         const rail = await nav.boundingBox();
-        assert.ok(rect.x >= list.x + list.width && rail.x + rail.width <= edge, JSON.stringify({ rect, list, rail, edge }));
+        assert.equal(rail.x - edge, 16);
+        assert.ok(rail.x + rail.width <= rect.x && rect.x + rect.width <= list.x, JSON.stringify({ rect, list, rail, edge }));
         await capture("88-outline");
         await ticks.nth(2).focus();
         await page.keyboard.press("ArrowDown");
@@ -547,37 +548,54 @@ test("ThreadOutline navigates teacher rows without covering content, message bar
         await page.locator('[data-message-id="ask-3"][data-outline-target]').waitFor();
         await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[3]?.getAttribute("aria-current") === "location");
         assert.equal(await ticks.nth(3).getAttribute("aria-current"), "location");
-        await ticks.nth(5).click();
-        await page.locator('[data-message-id="ask-5"][data-outline-target]').waitFor();
+        await ticks.nth(7).click();
+        await page.locator('[data-message-id="ask-7"][data-outline-target]').waitFor();
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const remaining = await page.locator('[data-slot="message-scroller-viewport"]').evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight);
         assert.ok(remaining <= 1, "the penultimate turn must be clamped at the bottom");
-        assert.equal(await ticks.nth(5).getAttribute("aria-current"), "location");
-        assert.equal(await ticks.nth(6).getAttribute("aria-current"), null);
+        assert.equal(await ticks.nth(7).getAttribute("aria-current"), "location");
+        assert.equal(await ticks.nth(8).getAttribute("aria-current"), null);
         const tickWidths = await nav.locator('[data-slot="ai-thread-tick"]').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
-        assert.deepEqual(tickWidths, [10, 10, 10, 10, 10, 16, 10]);
+        assert.equal(tickWidths.length, 9);
+        for (const [i, value] of tickWidths.entries()) {
+          assert.ok(Math.abs(value - 6 - 22 * Math.exp(-0.5 * ((i - 7) / 2.4) ** 2)) <= 1 / 64);
+        }
         const viewport = page.locator('[data-slot="message-scroller-viewport"]');
         for (const key of ["Tab", "Shift", "Escape"]) {
           await viewport.dispatchEvent("keydown", { key });
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-          assert.equal(await ticks.nth(5).getAttribute("aria-current"), "location", key);
+          assert.equal(await ticks.nth(7).getAttribute("aria-current"), "location", key);
         }
         await capture("88-penultimate");
         await viewport.dispatchEvent("keydown", { key: "PageDown" });
-        await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[6]?.getAttribute("aria-current") === "location");
-        await ticks.nth(5).click();
-        assert.equal(await ticks.nth(5).getAttribute("aria-current"), "location");
+        await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[8]?.getAttribute("aria-current") === "location");
+        await ticks.nth(7).click();
+        assert.equal(await ticks.nth(7).getAttribute("aria-current"), "location");
         await page.locator('[data-slot="message-scroller-viewport"]').evaluate(el => el.dispatchEvent(new WheelEvent("wheel", { deltaY: 10 })));
-        await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[6]?.getAttribute("aria-current") === "location");
+        await page.waitForFunction(() => document.querySelectorAll('[data-slot="ai-thread-outline"] button')[8]?.getAttribute("aria-current") === "location");
         rows.push({ width, theme, tickWidths, remaining, sha, version });
         await open("restricted");
         await ticks.nth(2).hover();
-        await page.locator('[data-slot="tooltip-popup"][data-open]').filter({ hasText: "第 3 轮（内容受限）" }).waitFor();
+        assert.equal(await ticks.nth(2).getAttribute("aria-label"), "第 3 轮（内容受限）");
+        assert.equal(await page.locator('[data-slot="ai-thread-preview"]').count(), 0);
         assert.ok(!(await page.locator("body").innerText()).includes("把这个过程写成函数表达式"));
         await open("short");
         await page.locator('[data-message-id="ask-1"]').waitFor();
         assert.equal(await nav.count(), 0);
       }
+    } catch (error) {
+      await capture("88-failure");
+      throw error;
+    } finally { await page.close(); }
+  }
+});
+
+test("message bars align to their bubbles", async () => {
+  for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
+    const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(6000);
+    const capture = async name => out && page.screenshot({ path: join(out, name + "-" + width + "-" + theme + ".png") });
+    try {
       await load(page, "preview/ai-message?state=conversation&canvas-theme=" + theme);
       await page.locator('[aria-label="教师消息"] [data-slot="ai-message-bar"]').waitFor();
       const gaps = await page.locator('[data-slot="ai-message"]').evaluateAll(nodes => nodes.slice(0, 2).map(el => {
@@ -606,7 +624,7 @@ test("ThreadOutline navigates teacher rows without covering content, message bar
       assert.equal(await bar.locator('[data-slot="ai-message-divider"]').count(), 0);
       rows.push({ width, theme, gaps, metrics, branch, wrapped, sha, version });
     } catch (error) {
-      await capture("88-failure");
+      await capture("49-failure");
       throw error;
     } finally { await page.close(); }
   }

@@ -9,7 +9,7 @@ export const aiElementStates = {
   "ai-task": { running: "执行中", error: "步骤失败", done: "已完成" },
   "ai-model-selector": { grouped: "紧凑与分项", disabled: "只读" },
   "image-preview": { gallery: "多图浏览", single: "单张原图" },
-  "ai-thread-outline": { conversation: "多轮定位", restricted: "受限轮次", short: "两轮隐藏" },
+  "ai-thread-outline": { conversation: "多轮定位", restricted: "受限轮次", short: "两轮隐藏", dense: "45 轮密集对话" },
 } as const;
 
 export type AiElementId = keyof typeof aiElementStates;

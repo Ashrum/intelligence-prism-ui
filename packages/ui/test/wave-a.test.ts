@@ -119,10 +119,16 @@ test("#88: old summaries, safe fallback, Markdown escapes, literal code and symm
   assert.equal(outlineText(String.raw`\# **标题** [示例](https://invalid) \\\正文`), "标题 示例 正文");
   assert.equal(outlineText("`C:\\work\\one` 和 $\\alpha$ 以及 x_y"), "C:\\work\\one 和 $\\alpha$ 以及 x_y");
   assert.equal(outlineText("  ## **标题**\n  - _要点_ <em>说明</em>"), "标题 要点 说明");
-  assert.deepEqual(Array.from({ length: 11 }, (_, i) => tickWidth(i - 5)), [10, 11, 13, 16, 20, 24, 20, 16, 13, 11, 10]);
+  assert.equal(tickWidth(0), 28);
+  assert.equal(tickWidth(44), 6);
+  for (const distance of [0.1, 0.5, 1, 2.4, 4, 5, 7.25, 10]) {
+    assert.equal(tickWidth(-distance), tickWidth(distance));
+    assert.ok(Math.abs(tickWidth(distance) - (6 + 22 * Math.exp(-0.5 * (distance / 2.4) ** 2))) < 1e-10);
+    assert.ok(tickWidth(distance) < tickWidth(distance - 0.1));
+  }
   const out = render(h(ThreadOutline, { items: [
     { id: "a", state: "readable", summary: "**标题**" },
-    { id: "b", state: "redacted", summary: "secret", reply: "secret", bookmarked: true },
+    { id: "b", state: "redacted", summary: "secret", reply: "secret", replyTitle: "secret", bookmarked: true },
     { id: "c", state: "unavailable", trailing: "secret" },
   ], onNavigate() {} }));
   assert.match(out, /第 1 轮，标题/);
