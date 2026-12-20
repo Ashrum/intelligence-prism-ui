@@ -1,9 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useContext, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { TraceVisible } from "./trace-context.js";
 import { cn } from "../../cn.js";
 import { Button } from "../../coss/button.js";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../../coss/tooltip.js";
+import { PreviewCard, PreviewCardTrigger } from "../../coss/preview-card.js";
+import { OutlinePreview } from "./outline-preview.js";
+import { outlineText, tickWidth } from "./outline-text.js";
 
 const scrollKeys = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 export function isOutlineScrollKey(key: string) {
@@ -15,6 +18,13 @@ export type ThreadOutlineItem = {
   id: string;
   state: "readable" | "redacted" | "unavailable";
   summary?: string;
+  /** Minimal, host-authorized text only. Never pass a raw transcript or reasoning. */
+  reply?: string;
+  loading?: boolean;
+  bookmarked?: boolean;
+  bookmarkPending?: boolean;
+  /** Must match the current host epoch when scopeKey is in use. */
+  scopeKey?: string;
   /** Optional noninteractive accessory, only shown for readable rows. */
   trailing?: ReactNode;
 };
@@ -23,10 +33,26 @@ export interface ThreadOutlineProps {
   items: readonly ThreadOutlineItem[];
   onNavigate: (rowId: string) => void;
   label?: string;
+  scopeKey?: string;
+  onBookmarkChange?: (rowId: string, next: boolean) => void;
 }
 
 /** Mount in AgentThread.Viewport's outline slot. The log, its scrollbar and its scroll owner stay intact. */
-export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: ThreadOutlineProps) {
+export function ThreadOutline(props: ThreadOutlineProps) {
+  return !useContext(TraceVisible) || props.items.length < 3 ? null : <OutlineRail key={props.scopeKey} {...props} />;
+}
+
+function OutlineRail({ items, onNavigate, label = "按提问定位", scopeKey, onBookmarkChange }: ThreadOutlineProps) {
+  const previewId = useId();
+  const card = useRef<HTMLDivElement>(null);
+  const [anchors] = useState(() => new Map<string, HTMLButtonElement>());
+  const [boundary, setBoundary] = useState<HTMLElement | null>(null);
+  const before = useRef<HTMLSpanElement>(null);
+  const after = useRef<HTMLSpanElement>(null);
+  const [peak, setPeak] = useState<string>();
+  const [keyboard, setKeyboard] = useState<string>();
+  const dismissed = useRef<string>(undefined);
+  const pointer = useRef<string>(undefined);
   const rail = useRef<HTMLElement>(null);
   const settling = useRef(0);
   const requested = useRef<string | undefined>(undefined);
@@ -38,7 +64,8 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
     const host = rail.current?.parentElement;
     const viewport = host?.querySelector<HTMLElement>(':scope > [data-slot="message-scroller-viewport"]');
     const list = viewport?.querySelector<HTMLElement>('[data-slot="message-scroller-content"]');
-    if (!viewport || !list) return;
+    if (!host || !viewport || !list) return;
+    setBoundary(host);
     const elements = new Map(Array.from(list.children, node => [(node as HTMLElement).dataset.messageId, node]));
     const rows = (JSON.parse(ids) as string[]).map(id => ({ id, node: elements.get(id) }));
     const measure = () => {
@@ -106,7 +133,38 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
     if (!nav || !current || !room || focus) return;
     nav.scrollTop = current.offsetTop - (nav.clientHeight - current.offsetHeight) / 2;
   }, [active, room, focus]);
-  if (items.length < 3) return null;
+  const peakIndex = items.findIndex(item => item.id === peak);
+  const selected = items[peakIndex];
+  const allowed = (item: ThreadOutlineItem) => item.state === "readable" &&
+    (scopeKey === undefined || scopeKey === item.scopeKey);
+  const present = selected && allowed(selected) && room > 0;
+  function dismiss() {
+    dismissed.current = peak;
+    const activeElement = rail.current?.ownerDocument.activeElement;
+    if (peak && activeElement && card.current?.contains(activeElement)) {
+      anchors.get(peak)?.focus({ preventScroll: true });
+    }
+    setKeyboard(undefined);
+    setPeak(undefined);
+  }
+  useLayoutEffect(() => {
+    if (!present && peak) {
+      pointer.current = undefined;
+      setKeyboard(undefined);
+      setPeak(undefined);
+    }
+  }, [present, peak]);
+  useLayoutEffect(() => {
+    const nav = rail.current!;
+    const viewport = nav.parentElement?.querySelector<HTMLElement>('[data-slot="message-scroller-viewport"]');
+    return () => {
+      const doc = nav.ownerDocument;
+      if (nav.contains(doc.activeElement)) queueMicrotask(() => {
+        if (doc.activeElement === doc.body) viewport?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+
   const tab = items.some(item => item.id === focus) ? focus : active ?? items[0]?.id;
   function move(event: KeyboardEvent, index: number) {
     const next = event.key === "ArrowDown" ? index + 1 : event.key === "ArrowUp" ? index - 1 :
@@ -121,36 +179,99 @@ export function ThreadOutline({ items, onNavigate, label = "按提问定位" }: 
     else if (target.offsetTop + target.offsetHeight > nav.scrollTop + nav.clientHeight)
       nav.scrollTop = target.offsetTop + target.offsetHeight - nav.clientHeight;
   }
+  // Reserve the card lane before hover where there is enough gutter. Narrow hosts flip left.
   return <nav ref={rail} data-slot="ai-thread-outline" aria-label={label} hidden={!room}
-    className="absolute end-4 top-1/2 flex max-h-2/3 w-8 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain [scrollbar-width:none]"
-    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocus(undefined); }}>
+    className="absolute top-1/2 flex max-h-2/3 w-8 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain [scrollbar-width:none]"
+    style={{ insetInlineEnd: room >= 312 ? 320 : 16 }}
+    onKeyDown={event => {
+      if (event.key !== "Tab" || event.defaultPrevented || !peak) return;
+      // Hover-open PreviewCards have no focus manager. Resume native Tab at this edge of the
+      // rail so it leaves in document order even when the bookmark is portaled to body.
+      (event.shiftKey ? before : after).current?.focus({ preventScroll: true });
+      setKeyboard(undefined);
+      setPeak(undefined);
+    }}
+    onBlur={event => {
+      // Wait until focus has crossed the Portal boundary before deciding to dismiss.
+      const nav = event.currentTarget;
+      queueMicrotask(() => {
+        const to = nav.ownerDocument.activeElement;
+        if (!nav.isConnected || nav.contains(to) || card.current?.contains(to)) return;
+        setFocus(undefined);
+        setKeyboard(undefined);
+        if (!nav.matches(":hover") && !card.current?.matches(":hover")) setPeak(undefined);
+      });
+    }}>
+    <span ref={before} className="sr-only" tabIndex={-1} />
     {items.map((item, index) => {
-      const readable = item.state === "readable";
+      const readable = allowed(item);
       const title = "第 " + (index + 1) + " 轮";
-      const text = readable ? item.summary?.trim().slice(0, 128) || title : title + "（内容受限）";
+      const text = !readable ? title + "（内容受限）" : item.loading ? title : outlineText(item.summary) || title;
       const current = item.id === active;
-      return <Tooltip key={JSON.stringify([item.id, item.state])} disableHoverablePopup>
-        <TooltipTrigger delay={120} render={<Button type="button" variant="ghost" size="icon-sm" focusMode="inset"
+      const preview = !!present && index === peakIndex;
+      return <PreviewCard key={item.id} open={preview} onOpenChange={(open, details) => {
+        if (details.reason === "trigger-press") return;
+        if (details.reason === "escape-key") { dismiss(); return; }
+        const inCard = card.current?.contains(rail.current?.ownerDocument.activeElement ?? null);
+        if (open && details.reason === "trigger-hover" && readable && pointer.current === item.id && dismissed.current !== item.id && !inCard) {
+          setPeak(item.id);
+        } else if (!open && preview && keyboard !== item.id && !inCard) {
+          setPeak(id => id === item.id ? items.find(row => row.id === keyboard && allowed(row))?.id : id);
+        }
+      }}>
+        <PreviewCardTrigger delay={0} closeDelay={80}
+          aria-haspopup={readable ? "dialog" : undefined} aria-expanded={readable ? preview : undefined}
+          aria-controls={preview ? previewId : undefined}
+          render={<Button type="button" variant="ghost" size="icon-sm" focusMode="inset"
+            ref={node => { if (node) anchors.set(item.id, node); else anchors.delete(item.id); }} />}
           aria-label={readable && text !== title ? title + "，" + text : text} aria-current={current ? "location" : undefined}
-          tabIndex={tab === item.id ? 0 : -1} className="group/tick h-6 w-8 shrink-0 justify-end rounded-full px-1"
-          onFocus={() => setFocus(item.id)} onKeyDown={event => move(event, index)}
+          tabIndex={tab === item.id ? 0 : -1} className="group/tick h-6 min-h-6 w-8 min-w-8 shrink-0 justify-end rounded-full px-1"
+          onPointerLeave={() => { pointer.current = undefined; }}
+          onPointerMove={event => {
+            // A new tree beneath a stationary pointer also receives pointerenter.
+            if (!readable || event.pointerType === "touch" || pointer.current === item.id) return;
+            pointer.current = item.id;
+            dismissed.current = undefined;
+            if (!card.current?.contains(event.currentTarget.ownerDocument.activeElement)) setPeak(item.id);
+          }}
+          onFocus={event => {
+            setFocus(item.id);
+            if (!readable) {
+              setKeyboard(undefined);
+              setPeak(undefined);
+              return;
+            }
+            if (dismissed.current === item.id || !event.currentTarget.matches(":focus-visible")) return;
+            setKeyboard(item.id);
+            setPeak(item.id);
+          }}
+          onKeyDown={event => {
+            if (event.key === "Escape" && preview) { event.preventDefault(); dismiss(); return; }
+            if (preview && event.key === "Tab" && !event.shiftKey) {
+              const button = card.current?.querySelector<HTMLButtonElement>('[data-slot="ai-thread-bookmark"]');
+              if (button) { event.preventDefault(); button.focus({ preventScroll: true }); return; }
+            }
+            if (["Shift", "Alt", "Control", "Meta"].includes(event.key)) return;
+            if (["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) dismissed.current = undefined;
+            move(event, index);
+          }}
           onClick={() => {
             // Hold through MessageScroller's 240 ms smooth movement, even while the row is offscreen.
             settling.current = performance.now() + 300;
             requested.current = item.id;
             setActive(item.id);
             onNavigate(item.id);
-          }} />}>
-          <span aria-hidden="true" data-slot="ai-thread-tick" className={cn(
-            "h-px rounded-full transition-[width,background-color] duration-[var(--ole-motion-duration-fast)] motion-reduce:transition-none",
-            current ? "w-4 bg-[color-mix(in_srgb,var(--ole-accent-blue-ui)_70%,var(--ole-border-control))] group-hover/tick:bg-[var(--ole-accent-blue-ui)] group-focus-visible/tick:bg-[var(--ole-accent-blue-ui)]"
-              : "w-2.5 bg-input group-hover/tick:w-3.5 group-hover/tick:bg-foreground group-focus-visible/tick:w-3.5 group-focus-visible/tick:bg-foreground",
-          )} />
-        </TooltipTrigger>
-        {room > 0 && <TooltipPopup side="left" sideOffset={6} className="rounded-full" style={{ maxWidth: Math.min(room, 280) }}>
-          <span className="flex min-w-0 items-center gap-1"><span className="truncate">{text}</span>{readable && item.trailing}</span>
-        </TooltipPopup>}
-      </Tooltip>;
+          }}>
+          <span aria-hidden="true" data-slot="ai-thread-tick"
+            style={{ width: peakIndex < 0 ? current ? 16 : 10 : tickWidth(index - peakIndex) }}
+            className={cn("h-px shrink-0 rounded-full transition-[width,background-color] duration-[var(--ole-motion-duration-fast)] motion-reduce:transition-none",
+              preview ? "bg-[var(--ole-accent-blue-ui)]" : current
+                ? "bg-[color-mix(in_srgb,var(--ole-accent-blue-ui)_70%,var(--ole-border-control))]" : "bg-input group-focus-visible/tick:bg-foreground")} />
+        </PreviewCardTrigger>
+        {preview && boundary && <OutlinePreview id={previewId} item={item} title={text} boundary={boundary} card={card} anchors={anchors} dismissed={dismissed}
+          onBookmarkChange={onBookmarkChange} dismiss={dismiss} />}
+      </PreviewCard>;
     })}
+    <span ref={after} className="sr-only" tabIndex={-1} />
   </nav>;
 }

@@ -1,15 +1,17 @@
 "use client";
 
 import { Globe } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "../../cn.js";
 import { Button, type ButtonProps } from "../../coss/button.js";
-import { sourcePill, type CitationSource, type SourceSelection } from "./source-selection.js";
-import { Trace } from "../presentation.js";
+import { sourceReadable, type SourceAccess, sourcePill, type CitationSource, type SourceSelection } from "./source-selection.js";
+import { BarFallback, SourceBoundary } from "./source-boundary.js";
+import { Trace } from "./trace.js";
 
 export type { CitationSource, SourceSelection } from "./source-selection.js";
 
-export type SourcesBarProps = Omit<ComponentProps<"div">, "onSelect"> & {
+export type SourcesBarProps = Omit<ComponentProps<"div">, "onSelect"> & SourceAccess & {
+  onSelectionInvalidated?: () => void;
   sources?: readonly CitationSource[];
   selected?: SourceSelection;
   onSelect?: (selection: SourceSelection, trigger: HTMLButtonElement) => void;
@@ -30,24 +32,45 @@ export type SourcesBarPillProps = Omit<ButtonProps, "onSelect"> & {
 };
 
 function SourcesBarView({
-  ariaLabel = "来源", sources, selected, onSelect, count = sources?.length, children, summary, icon = <Globe />, open, defaultOpen, onOpenChange, className, ...props
+  ariaLabel = "来源", sources: all, selected, onSelect, count: total, children, summary, icon = <Globe />,
+  access, scopeKey, projectionKey, restoreFocus, onSelectionInvalidated, open, defaultOpen, onOpenChange, className, ...props
 }: SourcesBarProps) {
-  if (count === 0) return null;
+  const allowed = sourceReadable({ access, scopeKey, projectionKey });
+  const sources = all?.filter(source => scopeKey === undefined ? sourceReadable(source) :
+    (source.scopeKey ?? source.projectionKey) === scopeKey && sourceReadable({ ...source, scopeKey }));
+  const count = total === 0 ? 0 : sources && sources.length !== all?.length ? sources.length : total ?? sources?.length;
+  const invalid = selected && (!allowed || count === 0 || (sources && !sources.some(source =>
+    source.id === selected.sourceId && (selected.anchorId === undefined || source.anchors.some(a => a.id === selected.anchorId)))));
+  const notified = useRef<string>(undefined);
+  useLayoutEffect(() => {
+    const id = invalid ? JSON.stringify([scopeKey, selected]) : undefined;
+    if (notified.current === id) return;
+    notified.current = id;
+    if (id) onSelectionInvalidated?.();
+  }, [invalid, scopeKey, selected, onSelectionInvalidated]);
+  if (!allowed || count === 0) return null;
+  if (sources && sources.length !== all?.length) summary = undefined;
 
-  const list = <div data-slot="ai-sources-bar" role="region" aria-label={ariaLabel} tabIndex={0}
+  const list = <div key={scopeKey} data-slot="ai-sources-bar" role="region" aria-label={ariaLabel} tabIndex={0}
     className={cn(
       "flex min-w-0 max-w-full flex-wrap items-center gap-3 p-1 focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
       className,
-    )} {...props}>{sources?.map(source => <Group key={source.id} aria-label={source.label}>
-      <Pill selection={{ sourceId: source.id }} active={selected?.sourceId === source.id && selected.anchorId === undefined}
-        onSelect={onSelect}>{source.label}</Pill>
-      {source.anchors.map(anchor => <Pill key={anchor.id} selection={{ sourceId: source.id, anchorId: anchor.id }}
-        active={selected?.sourceId === source.id && selected.anchorId === anchor.id} onSelect={onSelect}>{anchor.label}</Pill>)}
-    </Group>)}{children}</div>;
+    )} {...props}>{sources?.map(source => <SourceBoundary key={JSON.stringify([source.id, source.scopeKey])}>
+      <Group aria-label={source.label}>
+        <Pill selection={{ sourceId: source.id }} active={selected?.sourceId === source.id && selected.anchorId === undefined}
+          onSelect={onSelect}>{source.label}</Pill>
+        {source.anchors.map(anchor => <SourceBoundary key={anchor.id}>
+          <Pill selection={{ sourceId: source.id, anchorId: anchor.id }}
+            active={selected?.sourceId === source.id && selected.anchorId === anchor.id} onSelect={onSelect}>{anchor.label}</Pill>
+        </SourceBoundary>)}
+      </Group>
+    </SourceBoundary>)}{children}</div>;
 
-  if (count === undefined && summary == null) return list;
-  return <Trace variant="subtle" detailAppearance="rail" icon={icon} title={summary ?? `引用 ${count} 个来源`}
-    open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>{list}</Trace>;
+  return <BarFallback value={restoreFocus}><SourceBoundary key={scopeKey} restoreFocus={restoreFocus}>
+    {count === undefined && summary == null ? list :
+      <Trace scopeKey={scopeKey} variant="subtle" detailAppearance="rail" icon={icon} title={summary ?? `引用 ${count} 个来源`}
+        open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>{list}</Trace>}
+  </SourceBoundary></BarFallback>;
 }
 
 function Group({ label, children, className, ...props }: SourcesBarGroupProps) {

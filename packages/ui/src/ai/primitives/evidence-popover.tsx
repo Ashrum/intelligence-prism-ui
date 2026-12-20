@@ -1,11 +1,14 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { useContext, type ComponentProps, type ReactNode } from "react";
+import { TraceVisible } from "./trace-context.js";
+import { SourceBoundary, SourcePopup } from "./source-boundary.js";
+import { sourceReadable, type SourceAccess } from "./source-selection.js";
 import { cn } from "../../cn.js";
 import { Button } from "../../coss/button.js";
 import { Popover, PopoverDescription, PopoverPopup, PopoverTitle, PopoverTrigger } from "../../coss/popover.js";
 
-export type EvidencePopoverProps = ComponentProps<typeof Popover>;
+export type EvidencePopoverProps = ComponentProps<typeof Popover> & SourceAccess;
 export type EvidencePopoverTriggerProps = ComponentProps<typeof PopoverTrigger>;
 export type EvidencePopoverContentProps = Omit<ComponentProps<typeof PopoverPopup>, "title"> & {
   title: ReactNode;
@@ -25,16 +28,20 @@ function Trigger({
 function Content({ title, description, children, className, align = "start", ...props }: EvidencePopoverContentProps) {
   return <PopoverPopup data-slot="ai-evidence-popover" align={align}
     className={cn("w-64 max-w-(--available-width) rounded-[14px] shadow-menu motion-reduce:transition-none", className)} {...props}>
-    <div className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+    <SourcePopup className="flex min-w-0 flex-col gap-1 wrap-anywhere">
       <PopoverTitle className="text-ui-body leading-[var(--ole-typography-scale-ui-control-line-height)]">{title}</PopoverTitle>
       {description != null && <PopoverDescription className="text-ui-hint">{description}</PopoverDescription>}
       {children}
-    </div>
+    </SourcePopup>
   </PopoverPopup>;
 }
 
 function EvidencePopoverRoot(props: EvidencePopoverProps) {
-  return <Popover {...props} />;
+  const { scopeKey, projectionKey, access, restoreFocus, ...popover } = props;
+  if (!useContext(TraceVisible) || !sourceReadable(props)) return <></>;
+  return <SourceBoundary key={scopeKey} restoreFocus={restoreFocus}>
+    <Popover {...popover} />
+  </SourceBoundary>;
 }
 
 export const EvidencePopover = Object.assign(EvidencePopoverRoot, { Trigger, Content });

@@ -1,10 +1,11 @@
 "use client";
 
 import { ChevronDown, Wrench } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { TraceVisible } from "./trace-context.js";
 import { cn } from "../../cn.js";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../../coss/collapsible.js";
-import type { TraceProps } from "../presentation.js";
+import type { TraceProps } from "./trace-frame.js";
 
 export type ToolPhase = "active" | "complete" | "failed" | "other";
 
@@ -13,17 +14,19 @@ export const toolAxis = "[--tool-axis:--spacing(5)]";
 
 /** Keep the trigger a sibling of retry/actions: no nested interactive elements and a fixed trailing column. */
 export function ToolDisclosure({
-  title, summary, status, actions, icon = <Wrench />, children, open, defaultOpen, onOpenChange,
+  title, summary, status, actions, access, keepMounted, icon = <Wrench />, children, open, defaultOpen, onOpenChange,
   phase = "other", flushBody = false, variant = "subtle", containDetails, streaming, detailAppearance = "rail", className,
 }: TraceProps & { phase?: ToolPhase; flushBody?: boolean }) {
   const [expanded, setExpanded] = useState(defaultOpen ?? (phase === "active" || phase === "failed"));
   const current = open ?? expanded;
+  const visible = useContext(TraceVisible) && current;
   const previous = useRef(phase);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const nameId = useId();
   const summaryId = useId();
   const statusId = useId();
+  const retain = keepMounted === true && access === "public";
   const hasDetails = children != null && typeof children !== "boolean";
   const change = (next: boolean) => {
     if (open === undefined) setExpanded(next);
@@ -63,14 +66,14 @@ export function ToolDisclosure({
         </span>}
       </div>
     </div>
-    {hasDetails && <CollapsiblePanel className={cn("motion-reduce:transition-none", streaming && "transition-none")}>
-      <div className={cn("relative min-w-0 text-ui-body text-muted-foreground",
+    {hasDetails && <CollapsiblePanel keepMounted={retain} className={cn("motion-reduce:transition-none", streaming && "transition-none")}>
+      {(current || retain) && <div className={cn("relative min-w-0 text-ui-body text-muted-foreground",
         !flushBody && "py-1.5 pr-2 pl-[calc(var(--tool-axis)+--spacing(4)-var(--tool-edge))]",
         containDetails && "max-h-[17.5rem] overflow-y-auto overscroll-contain", detailAppearance === "divider" && "border-t border-border")}>
         {detailAppearance === "rail" && <span data-slot="ai-tool-detail-rail" aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-[calc(var(--tool-axis)-var(--tool-edge))] w-px -translate-x-1/2 bg-border" />}
-        {children}
-      </div>
+        <TraceVisible value={visible}>{children}</TraceVisible>
+      </div>}
     </CollapsiblePanel>}
   </Collapsible>;
 }

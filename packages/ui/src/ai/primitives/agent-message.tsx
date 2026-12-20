@@ -5,7 +5,7 @@ import { MessageActions, type MessageActionsProps } from "../agent-actions.js";
 import type {
   AgentMessage as AgentMessageModel, AgentMessageContentSlots, AgentMessagePart,
 } from "../agent-contract.js";
-import { ConversationFrame, type ConversationFrameProps } from "../presentation.js";
+import { ConversationFrame, type ConversationFrameProps } from "../message-frame.js";
 import { PromptSuggestions, type PromptSuggestionsProps } from "./prompt-suggestions.js";
 import { MessageEditor } from "./message-editor.js";
 
