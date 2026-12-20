@@ -1,7 +1,6 @@
-const wave = [24, 20, 16, 13, 11] as const;
-
+/** Distance is measured in slots, including the fraction between two centres. */
 export function tickWidth(distance: number) {
-  return wave[Math.abs(distance)] ?? 10;
+  return 6 + 22 * Math.exp(-(distance ** 2) / (2 * 2.4 ** 2));
 }
 
 /** A bounded preview, never HTML. Parse literal spans before stripping display markup. */
