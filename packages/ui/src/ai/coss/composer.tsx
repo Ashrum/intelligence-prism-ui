@@ -162,7 +162,7 @@ export function Composer({
 
 export function ComposerInput({
   className,
-  onMeasureScroll,
+  expansion,
   placeholder,
   renderToken,
   render,
@@ -171,12 +171,15 @@ export function ComposerInput({
 }: useRender.ComponentProps<"div"> & {
   placeholder?: string;
   renderToken?: (token: ComposerTokenPart) => ReactNode;
-  onMeasureScroll?: (viewportHeight: number, contentHeight: number) => void;
+  expansion?: {
+    toggle: ReactNode;
+    onMeasure: (viewportHeight: number, contentHeight: number) => void;
+  };
 }): ReactElement {
   const editor = useComposerEditorContext();
   const suggestions = useComposerSuggestionsContext();
   const tokenHosts = editor?.tokenHosts;
-  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout(onMeasureScroll);
+  const { scrollRef, inputRef: layoutInputRef } = useComposerInputLayout(expansion?.onMeasure);
   const textarea = editor?.isTextarea ?? false;
   const { ref: editorRef, ...editorProps } = editor?.inputProps ?? {};
   const defaultProps = {
@@ -217,17 +220,28 @@ export function ComposerInput({
       props,
     ),
   });
+  // Reserve the overlay lane even before overflow, so showing the toggle never rewraps the draft.
+  const scrollArea = (
+    <ScrollArea
+      ref={scrollRef}
+      className={cn(
+        "in-[[data-layout=adaptive][data-multiline]]:col-span-full in-[[data-layout=adaptive][data-multiline]]:col-start-1 in-data-[layout=adaptive]:col-start-2 in-data-[layout=adaptive]:row-start-1 flex h-auto! min-h-0 min-w-0 flex-col in-[[data-layout=adaptive][data-multiline]]:self-stretch in-[[data-layout=adaptive]:not([data-multiline])]:rounded-none rounded-t-[inherit] text-base [--composer-scroll-padding:var(--composer-padding)] in-[[data-layout=adaptive]:not([data-multiline])]:[--composer-scroll-padding:0px] **:data-[slot=scroll-area-viewport]:h-auto! **:data-[slot=scroll-area-viewport]:max-h-[min(var(--composer-editor-height,var(--composer-max-height,calc(var(--composer-max-rows,8)*var(--composer-line-height,1lh)+var(--composer-input-padding,--spacing(2))+var(--composer-scroll-padding)))),var(--composer-viewport-height,50dvh))] **:data-[slot=scroll-area-viewport]:min-h-0 **:data-[slot=scroll-area-content]:pt-[max(0px,calc(var(--composer-scroll-padding)-1px))] **:data-[slot=scroll-area-viewport]:pb-0! md:text-sm",
+        expansion && "[&>[data-slot=scroll-area-viewport]]:[scrollbar-gutter:stable] [&>[data-slot=scroll-area-viewport]]:pe-8 pointer-coarse:[&>[data-slot=scroll-area-viewport]]:pe-13",
+        expansion && "[&>[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:mt-9 pointer-coarse:[&>[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:mt-14",
+      )}
+      data-slot="composer-scroll-area"
+      overscrollContain
+      scrollFade={!expansion}
+    >
+      {input}
+    </ScrollArea>
+  );
   return (
     <>
-      <ScrollArea
-        ref={scrollRef}
-        className="in-[[data-layout=adaptive][data-multiline]]:col-span-full in-[[data-layout=adaptive][data-multiline]]:col-start-1 in-data-[layout=adaptive]:col-start-2 in-data-[layout=adaptive]:row-start-1 flex h-auto! min-h-0 min-w-0 flex-col in-[[data-layout=adaptive][data-multiline]]:self-stretch in-[[data-layout=adaptive]:not([data-multiline])]:rounded-none rounded-t-[inherit] text-base [--composer-scroll-padding:var(--composer-padding)] in-[[data-layout=adaptive]:not([data-multiline])]:[--composer-scroll-padding:0px] **:data-[slot=scroll-area-viewport]:h-auto! **:data-[slot=scroll-area-viewport]:max-h-[min(var(--composer-editor-height,var(--composer-max-height,calc(var(--composer-max-rows,8)*var(--composer-line-height,1lh)+var(--composer-input-padding,--spacing(2))+var(--composer-scroll-padding)))),var(--composer-viewport-height,50dvh))] **:data-[slot=scroll-area-viewport]:min-h-0 **:data-[slot=scroll-area-content]:pt-[max(0px,calc(var(--composer-scroll-padding)-1px))] **:data-[slot=scroll-area-viewport]:pb-0! md:text-sm"
-        data-slot="composer-scroll-area"
-        overscrollContain
-        scrollFade
-      >
-        {input}
-      </ScrollArea>
+      {expansion ? <div data-slot="composer-editor" className="relative min-h-0 min-w-0">
+        {scrollArea}
+        {expansion.toggle}
+      </div> : scrollArea}
       {tokenHosts?.map((host, index) => {
         const node = host.parentElement;
         if (!node) return null;

@@ -370,12 +370,12 @@ async function verifyUsageAndEditor(page, stage, input, method) {
 
   const longText = "请核对材料的版本，列出需要进一步查证的教学目标。".repeat(100);
   await input.fill(longText);
-  const expand = button(stage, "展开草稿");
+  const expand = button(stage, "展开输入区");
   await visible(expand);
   const editorViewport = stage.locator('[data-slot="composer-scroll-area"] [data-slot="scroll-area-viewport"]');
   const compactHeight = (await editorViewport.boundingBox()).height;
   await activate(expand, method);
-  const collapse = button(stage, "收起草稿");
+  const collapse = button(stage, "收起输入区");
   await visible(collapse);
   const expandedHeight = (await editorViewport.boundingBox()).height;
   assert.ok(expandedHeight > compactHeight, "Expanding the draft should increase usable editor space");
