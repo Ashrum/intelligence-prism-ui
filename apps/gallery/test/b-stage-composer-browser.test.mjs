@@ -322,6 +322,78 @@ test("opt-in Shift selects consecutive mentions at the same caret, then ordinary
   assert.ok((await parts()).every((part) => part.type === "text"));
 }));
 
+for (const [width, height, touch] of [[1440, 920, false], [390, 720, true]]) {
+  test(`AgentComposer layout keeps the toggle and scrollbar clear of wrapped text at ${width}px`, (t) => scenario(async (page) => {
+    await page.setViewportSize({ width, height });
+    await fixture(page, "composer-layout");
+    const editor = input(page);
+    const expand = button(page, "展开输入区");
+    const collapse = button(page, "收起输入区");
+    const text = String.raw`核对化学方程式和计算过程LongUnbrokenWord$Fe+CuSO_4\rightarrow FeSO_4+Cu$`.repeat(65);
+    await editor.fill("短句");
+    assert.equal(await expand.or(collapse).count(), 0);
+    const initialWidth = (await editor.boundingBox()).width;
+    await editor.fill(text);
+    await visible(expand);
+    await page.evaluate(() => document.fonts.ready);
+
+    async function measure(control, expanded) {
+      await visible(control);
+      assert.equal(await control.getAttribute("aria-expanded"), String(expanded));
+      assert.equal(await control.getAttribute("aria-controls"), await editor.getAttribute("id"));
+      assert.equal(await control.textContent(), "");
+      const geometry = await control.evaluate((toggle) => {
+        const form = toggle.form;
+        const viewport = form.querySelector('[data-slot="composer-scroll-area"] [data-slot="scroll-area-viewport"]');
+        const input = viewport.querySelector('[data-slot="composer-input"]');
+        const track = form.querySelector('[data-slot="composer-scroll-area"] [data-slot="scroll-area-scrollbar"][data-orientation="vertical"]');
+        const v = viewport.getBoundingClientRect();
+        const b = toggle.getBoundingClientRect();
+        const bar = track.getBoundingClientRect();
+        const actions = form.querySelector('[data-slot="composer-actions"]').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(input);
+        const lines = [...range.getClientRects()].filter(r => r.width > 0);
+        const right = Math.max(...lines.map(r => r.right));
+        return {
+          height: v.height, width: input.getBoundingClientRect().width,
+          mask: getComputedStyle(viewport).maskImage, gutter: getComputedStyle(viewport).scrollbarGutter,
+          button: [b.left - v.left, b.top - v.top, b.width, b.height], inset: v.right - b.right,
+          bar: [bar.left - v.left, bar.top - v.top, bar.width, bar.height],
+          textToBar: bar.left - right, textToButton: b.left - right, buttonToBar: bar.top - b.bottom,
+          actionsGap: actions.top - v.bottom, rowGap: parseFloat(getComputedStyle(form).rowGap),
+        };
+      });
+      t.diagnostic(JSON.stringify(geometry));
+      assert.equal(geometry.mask, "none");
+      assert.equal(geometry.gutter, "stable");
+      assert.equal(geometry.width, initialWidth);
+      assert.ok(Math.abs(geometry.height - (expanded ? Math.min(360, height * 0.42) : 140)) < 1);
+      assert.ok(geometry.button[1] >= 0 && geometry.button[1] <= 12 && Math.abs(geometry.inset) <= 1);
+      assert.ok(geometry.bar[2] > 0 && geometry.bar[3] > 0);
+      assert.ok(geometry.textToBar >= 4 && geometry.textToButton >= 4 && geometry.buttonToBar >= 4);
+      assert.equal(geometry.actionsGap, geometry.rowGap);
+    }
+
+    await measure(expand, false);
+    if (touch) await expand.tap();
+    else {
+      await expand.hover();
+      await visible(page.getByRole("tooltip").filter({ hasText: "展开输入区" }));
+      await expand.press("Enter");
+    }
+    await measure(collapse, true);
+    assert.equal(await editor.textContent(), text);
+    if (touch) await collapse.tap();
+    else await collapse.click();
+    await measure(expand, false);
+    await editor.fill("短句");
+    await expand.or(collapse).waitFor({ state: "detached" });
+    assert.equal(await editor.textContent(), "短句");
+    assert.equal(await state(page).getAttribute("data-submissions"), "0");
+  }, width, touch));
+}
+
 test("long pure-text paste stays intact through attachment revisions, expand/collapse and submission", () => scenario(async (page) => {
   await fixture(page, "long-paste");
   const editor = input(page);

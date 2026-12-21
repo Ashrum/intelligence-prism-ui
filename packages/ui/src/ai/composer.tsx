@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, CircleAlert, ChevronUp, FileIcon, ListPlus, Maximize2, Minimize2, Square, SquareTerminal, X } from "lucide-react";
+import { ArrowUp, CircleAlert, ChevronUp, FileIcon, ListPlus, Square, SquareTerminal, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
@@ -8,6 +8,8 @@ import { Button } from "../coss/button.js";
 import { Kbd } from "../coss/kbd.js";
 import { Popover, PopoverClose, PopoverDescription, PopoverTrigger } from "../coss/popover.js";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../coss/tooltip.js";
+import { Maximize2 } from "../icons/Maximize2.js";
+import { Minimize2 } from "../icons/Minimize2.js";
 import { FileUpload, filterSelectedFiles, type FileRejection, type FileUploadPicker } from "../particles/file-upload.js";
 import {
   attachmentMediaKind, AttachmentTileContents, attachmentTileClassName, attachmentTileTriggerClassName,
@@ -80,8 +82,8 @@ const defaultLabels = {
   mentionRetry: "重试引用搜索",
   expandPaste: (count: number) => `展开粘贴文本（${count} 字符）`,
   collapsePaste: (count: number) => `收起粘贴文本（${count} 字符）`,
-  expandDraft: "展开草稿",
-  collapseDraft: "收起草稿",
+  expandDraft: "展开输入区",
+  collapseDraft: "收起输入区",
   suggestionCount: (count: number) => `${count} 条建议，按方向键选择`,
 };
 
@@ -196,9 +198,10 @@ export function ComposerSurface({
   const { scopeKey, sessionId, branchId, draftId } = draft.address;
   const addressKey = JSON.stringify([scopeKey, sessionId, branchId, draftId]);
   const revisionKey = composerRevisionKey(draft);
-  const draftExpanded = expandableEditor && expandedEditor?.address === addressKey;
+  const canExpand = expandableEditor && appearance !== "dock";
+  const draftExpanded = canExpand && expandedEditor?.address === addressKey;
   const compactHeight = draftExpanded ? expandedEditor?.compactHeight : undefined;
-  const showDraftExpansion = expandableEditor && overflowingAddress === addressKey;
+  const showDraftExpansion = canExpand && (draftExpanded || overflowingAddress === addressKey);
   const measureDraftScroll = useCallback((viewportHeight: number, contentHeight: number) => {
     const hasOverflow = contentHeight > (compactHeight ?? viewportHeight) + 1;
     setOverflowingAddress(hasOverflow ? addressKey : undefined);
@@ -356,7 +359,7 @@ export function ComposerSurface({
   const footerMessage = missingReference ? copy.unavailableReferenceHint || copy.unavailableReference
     : guardNotice?.key === revisionKey ? guardNotice.text : undefined;
   const tileAttachments = dock || appearance === "conversation";
-  const inputHeight = maxInputHeight ?? (tileAttachments ? 384 : undefined);
+  const inputHeight = maxInputHeight ?? (canExpand ? 140 : tileAttachments ? 384 : undefined);
   const maxHeight = typeof inputHeight === "number" ? `${inputHeight}px` : inputHeight;
   const primaryLabel = activeGeneration ? "停止生成" : tileAttachments || submitContent !== undefined ? copy.send : undefined;
   const primaryContent = submitContent ?? copy.send;
@@ -545,6 +548,24 @@ export function ComposerSurface({
     </ul>
   ));
 
+  const expansionLabel = draftExpanded ? copy.collapseDraft : copy.expandDraft;
+  const expansionToggle = showDraftExpansion && <Tooltip>
+    <TooltipTrigger render={<Button type="button" variant="ghost" size="icon-xs" disabled={disabled}
+      aria-label={expansionLabel} aria-controls={editorId} aria-expanded={draftExpanded}
+      className="absolute end-0 top-2 size-6 text-muted-foreground pointer-coarse:size-11"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={({ currentTarget }) => {
+        if (draftExpanded) {
+          setExpandedEditor(undefined);
+          return;
+        }
+        const viewport = currentTarget.form?.querySelector('[data-slot="composer-scroll-area"] [data-slot="scroll-area-viewport"]');
+        if (viewport) setExpandedEditor({ address: addressKey, compactHeight: viewport.clientHeight });
+      }}>
+      {draftExpanded ? <Minimize2 /> : <Maximize2 />}
+    </Button>} />
+    <TooltipPopup role="tooltip">{expansionLabel}</TooltipPopup>
+  </Tooltip>;
   const surface = <>
     {(!!queuedMessages?.length || !!draftActions) && <div data-slot="composer-tray"
       className="mx-(--ole-spacing-4) grid min-w-0 gap-(--ole-spacing-4) rounded-(--ole-radius-lg) bg-muted px-(--ole-spacing-8) py-(--ole-spacing-4)">
@@ -563,10 +584,9 @@ export function ComposerSurface({
       key={addressKey}
       className={cn(
         "gap-(--ole-spacing-8) px-[calc(var(--composer-padding)-1px)] [--composer-padding:var(--ole-spacing-12)]",
-        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out not-focus-within:not-data-[dragging-files]:has-[[data-slot=composer-input]:hover]:border-[color:var(--ole-border-control)] has-[[data-slot=composer-input]:focus]:border-ring has-[[data-slot=scroll-area-viewport]:focus]:border-ring forced-colors:has-[[data-slot=composer-input]:focus]:border-[Highlight] forced-colors:has-[[data-slot=scroll-area-viewport]:focus]:border-[Highlight] has-[[data-slot=composer-input]:focus]:shadow-(--ole-shadow-sticky-bar) [&>[data-slot=composer-scroll-area]_[data-slot=scroll-area-viewport]:focus-visible]:[box-shadow:none] data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
+        tileAttachments && "border-border bg-card shadow-(--ole-shadow-tooltip) transition-[border-color,box-shadow] duration-200 ease-out not-focus-within:not-data-[dragging-files]:has-[[data-slot=composer-input]:hover]:border-[color:var(--ole-border-control)] has-[[data-slot=composer-input]:focus]:border-ring has-[[data-slot=scroll-area-viewport]:focus]:border-ring forced-colors:has-[[data-slot=composer-input]:focus]:border-[Highlight] forced-colors:has-[[data-slot=scroll-area-viewport]:focus]:border-[Highlight] has-[[data-slot=composer-input]:focus]:shadow-(--ole-shadow-sticky-bar) [&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-viewport]:focus-visible]:[box-shadow:none] data-[dragging-files]:border-[color:var(--ole-accent-blue-ui)] data-[dragging-files]:shadow-(--ole-shadow-sticky-bar) motion-reduce:transition-none",
         dock && "max-h-[min(24rem,55dvh)] px-(--ole-spacing-12) pt-(--ole-spacing-12) pb-(--ole-spacing-12) [--composer-radius:calc(var(--ole-radius-floating)+var(--ole-spacing-2))] in-[[data-ole-density=compact]]:[--composer-radius:var(--ole-radius-floating)] [&>[data-slot=composer-scroll-area]]:[--composer-scroll-padding:var(--ole-spacing-0)] duration-150",
-        !dock && expandableEditor && "data-[draft-expanded]:[--composer-editor-height:max(36rem,var(--composer-max-height,0px))] data-[draft-expanded]:[--composer-viewport-height:60dvh]",
-        expandableEditor && !showDraftExpansion && "[&_[data-slot=composer-scroll-area]_[data-slot=scroll-area-scrollbar][data-orientation=vertical]]:hidden",
+        canExpand && "[--composer-viewport-height:min(42dvh,360px)] data-[draft-expanded]:[--composer-editor-height:360px]",
         className,
       )}
       data-composer-appearance={appearance}
@@ -644,7 +664,7 @@ export function ComposerSurface({
         ref={inputRef}
         id={expandableEditor ? editorId : undefined}
         className={cn("px-0", tileAttachments && "min-h-12 md:min-h-12 data-empty:before:inset-x-0 data-empty:before:truncate", dock && "min-h-(--ole-spacing-24) py-(--ole-spacing-2) leading-5 md:min-h-(--ole-spacing-24)")}
-        onMeasureScroll={expandableEditor ? measureDraftScroll : undefined}
+        expansion={canExpand ? { toggle: expansionToggle, onMeasure: measureDraftScroll } : undefined}
         aria-label={copy.input}
         aria-describedby={missingReference ? statusId : undefined}
         placeholder={copy.placeholder}
@@ -679,21 +699,6 @@ export function ComposerSurface({
           </ComposerToken>;
         }}
       />
-      {!dock && showDraftExpansion && <Button type="button" variant="ghost" size="xs" disabled={disabled}
-        aria-controls={editorId} aria-expanded={draftExpanded}
-        className="self-end pointer-coarse:min-h-11"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={({ currentTarget }) => {
-          if (draftExpanded) {
-            setExpandedEditor(undefined);
-            return;
-          }
-          const viewport = currentTarget.form?.querySelector('[data-slot="composer-scroll-area"] [data-slot="scroll-area-viewport"]');
-          if (viewport) setExpandedEditor({ address: addressKey, compactHeight: viewport.clientHeight });
-        }}>
-        {draftExpanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
-        {draftExpanded ? copy.collapseDraft : copy.expandDraft}
-      </Button>}
       {Array.from(visiblePastes ?? []).filter(([index, paste]) => !paste.collapsed &&
         draft.parts[index]?.type === "text" && draft.parts[index]?.text === paste.text).map(([index, paste]) => (
         <Button key={paste.id} type="button" variant="outline" size="sm" className="self-start" disabled={disabled}

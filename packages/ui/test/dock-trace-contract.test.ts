@@ -24,6 +24,14 @@ test("dock+host keeps unavailable reference visible without a second live region
   const ordinary = render(h(AgentComposer, { ...base, preset: "teaching", appearance: "conversation", submissionFeedback: "host" }));
   assert.match(ordinary, /<p\b[^>]*role="status"[^>]*>引用不可用/);
 });
+test("AgentComposer defaults to a compact editor, keeps host limits and omits idle expansion controls", () => {
+  const props = { ...base, draft: { ...draft, parts: draft.parts.slice(0, 1) } };
+  const conversation = render(h(AgentComposer, { ...props, appearance: "conversation" }));
+  assert.match(conversation, /--composer-max-height:140px/);
+  assert.doesNotMatch(conversation, /展开输入区|收起输入区|data-draft-expanded=/);
+  assert.match(render(h(AgentComposer, { ...props, maxInputHeight: "7rem" })), /--composer-max-height:7rem/);
+  assert.doesNotMatch(render(h(Composer, { ...props, appearance: "dock" })), /data-slot="composer-editor"/);
+});
 test("ExecutionTrace stays visible in off mode and polite by default", () => {
   const props = { title: "任务", state: "running" as const, open: true };
   const silent = render(h(ExecutionTrace, { ...props, announcement: "off" }, "步骤"));
