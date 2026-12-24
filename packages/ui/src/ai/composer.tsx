@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, CircleAlert, ChevronUp, FileIcon, ListPlus, Square, SquareTerminal, X } from "lucide-react";
-import { useCallback, useId, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react";
 import { cn } from "../cn.js";
 import { Badge } from "../coss/badge.js";
 import { Button } from "../coss/button.js";
@@ -622,7 +622,7 @@ export function ComposerSurface({
         ? "never" : submitOnEnter}
       pasteAsFileThreshold={pasteAsFileThreshold}
       onEscape={onEscape}
-      allowEmpty={draft.attachments.length > 0}
+      allowEmpty={draft.attachments.length > 0 || Boolean(contextItems?.length)}
       onDragEnter={(event) => {
         if (!onAddFiles || !canChange || !event.dataTransfer.types.includes("Files")) return;
         dragDepth.current += 1;
@@ -936,10 +936,16 @@ function TextOnlySubmit({ disabled, description, label, compact, onClick }: {
   onClick: () => void;
 }) {
   const editor = useComposerEditorContext();
-  return <Button type="button" variant="outline" size={compact ? "xs" : "sm"}
-    aria-label={compact ? label : undefined} aria-describedby={description} data-slot="composer-text-only-submit"
-    className={compact ? recoveryButtonStyle : undefined}
-    disabled={disabled || editor?.isComposing} onClick={() => {
-      if (!editor?.suggestions.isComposing()) onClick();
-    }}>{compact && label === defaultLabels.textOnly ? "仅发文本" : label}</Button>;
+  // IME settlement can synchronously replace the submission callback or unmount this action.
+  const latest = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    latest.current = disabled ? null : onClick;
+    return () => { latest.current = null; };
+  }, [disabled, onClick]);
+  return <ComposerSubmit data-slot="composer-text-only-submit" disabled={disabled}
+    aria-label={compact ? label : undefined} aria-describedby={description}
+    render={<Button variant="outline" size={compact ? "xs" : "sm"} className={compact ? recoveryButtonStyle : undefined} />}
+    onActivate={() => {
+      if (editor?.commitComposition()) latest.current?.();
+    }}>{compact && label === defaultLabels.textOnly ? "仅发文本" : label}</ComposerSubmit>;
 }

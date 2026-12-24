@@ -1,5 +1,5 @@
-import { Button, Field, FieldDescription, FieldError, FieldLabel, Input } from "@ole/ui";
-import { useRef, useState, type FormEvent } from "react";
+import { Button, Field, FieldDescription, FieldError, FieldLabel, Input, OTPField, OTPFieldGroup, OTPFieldInput, OTPFieldSeparator } from "@ole/ui";
+import { Fragment, useRef, useState, type FormEvent } from "react";
 
 const examName = "九年级数学单元测验";
 const fieldSpacing = "gap-1.5";
@@ -100,7 +100,40 @@ function ExamNameSizes() {
   );
 }
 
+const dateGroups = [[1, 2, 3, 4], [5, 6], [7, 8]];
+
+function SegmentedDate() {
+  const [invalid, setInvalid] = useState(false);
+  const [complete, setComplete] = useState("");
+  return (
+    <section aria-label="分格输入示例" className="mx-auto grid w-full min-w-0 max-w-80 gap-3"
+      data-stage-specimen="" data-visual-scope="component">
+      <Field invalid={invalid} className="min-w-0 gap-1.5">
+        <FieldLabel>考试日期</FieldLabel>
+        <OTPField length={8} autoComplete="off" aria-invalid={invalid || undefined}
+          onValueChange={() => { setInvalid(false); setComplete(""); }} onComplete={setComplete}>
+          {dateGroups.map((group, index) => (
+            <Fragment key={index}>
+              {index > 0 && <OTPFieldSeparator />}
+              <OTPFieldGroup>
+                {group.map(position => <OTPFieldInput key={position}
+                  aria-label={position === 1 ? undefined : `考试日期第 ${position} 位`} />)}
+              </OTPFieldGroup>
+            </Fragment>
+          ))}
+        </OTPField>
+        {invalid ? <FieldError match role="alert">请补齐 8 位数字。</FieldError> :
+          <FieldDescription role="status">{complete
+            ? `已输入 ${complete.slice(0, 4)} 年 ${complete.slice(4, 6)} 月 ${complete.slice(6)} 日。`
+            : "按年、月、日输入或粘贴 8 位数字。"}</FieldDescription>}
+      </Field>
+      <Button type="button" size="sm" className="justify-self-start" onClick={() => setInvalid(!complete)}>核对位数</Button>
+    </section>
+  );
+}
+
 export default function InputSpecimen({ state }: { state: string }) {
+  if (state === "otp") return <SegmentedDate />;
   let content;
   switch (state) {
     case "disabled":

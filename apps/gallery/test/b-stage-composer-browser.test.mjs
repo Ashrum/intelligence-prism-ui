@@ -89,6 +89,111 @@ async function teachingReceipt(page, action) {
   await closeTeachingSettings(page, settings);
 }
 
+const composerSend = page => page.locator('[data-slot="composer-submit"]');
+const preedit = (client, text) => client.send("Input.imeSetComposition", {
+  text, selectionStart: text.length, selectionEnd: text.length,
+});
+
+test("IME keeps Send enabled across three Chinese candidates and only settled Enter submits", () => scenario(async page => {
+  await fixture(page, "ime");
+  const client = await page.context().newCDPSession(page);
+  const editor = input(page);
+  const send = composerSend(page);
+  const counts = async () => JSON.parse(await page.locator("[data-ime-counts]").getAttribute("data-ime-counts"));
+  await editor.fill("火烧");
+  assert.equal(await send.isDisabled(), false);
+  // Also catch brief disabled transitions between assertions or a button remount.
+  const monitor = await send.evaluateHandle(button => {
+    let flips = 0;
+    const observer = new MutationObserver(records => { flips += records.length; });
+    observer.observe(button, { attributes: true, attributeFilter: ["disabled", "aria-disabled"] });
+    return () => {
+      observer.disconnect();
+      return { flips, connected: button.isConnected };
+    };
+  });
+  let committed = "火烧";
+  for (const [phonetic, candidate] of [["yun", "云"], ["wan", "晚"], ["xia", "霞"]]) {
+    await preedit(client, phonetic);
+    assert.equal(await send.isDisabled(), false);
+    assert.equal(await page.locator("[data-ime-text]").getAttribute("data-ime-text"), committed);
+    await editor.dispatchEvent("keydown", { key: "Enter", keyCode: 13 });
+    await editor.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+    assert.equal((await counts()).submits, 0);
+    await client.send("Input.insertText", { text: candidate });
+    committed += candidate;
+    assert.equal(await editor.textContent(), committed);
+    assert.equal(await send.isDisabled(), false);
+  }
+  for (const key of [{ isComposing: true }, { keyCode: 229 }]) {
+    await editor.dispatchEvent("keydown", { key: "Enter", ...key });
+    assert.equal((await counts()).submits, 0);
+  }
+  assert.deepEqual(await monitor.evaluate(stop => stop()), { flips: 0, connected: true });
+  await monitor.dispose();
+  await editor.press("Enter");
+  assert.deepEqual(await counts(), { submits: 1, commands: 0, stops: 0 });
+}));
+
+test("IME shows provisional input without publishing it, and a click sends the settled value once", () => scenario(async page => {
+  await fixture(page, "mentions");
+  const client = await page.context().newCDPSession(page);
+  const editor = input(page);
+  const send = composerSend(page);
+  await editor.focus();
+  assert.equal(await send.isDisabled(), true);
+  await preedit(client, "yun");
+  assert.equal(await send.isDisabled(), false);
+  assert.equal(await state(page).getAttribute("data-parts"), "[]");
+  await preedit(client, "");
+  assert.equal(await send.isDisabled(), true);
+  await editor.fill("火烧");
+  await preedit(client, "云");
+  await send.click();
+  await visible(page.getByText("交接完成", { exact: true }));
+  assert.deepEqual(JSON.parse(await state(page).getAttribute("data-submitted-parts")), [{ type: "text", text: "火烧云" }]);
+  assert.equal(await send.isDisabled(), true);
+  await button(page, "应用原单回执").click();
+  assert.equal(await editor.textContent(), "");
+  assert.equal(await state(page).getAttribute("data-parts"), "[]");
+  assert.equal(await state(page).getAttribute("data-submissions"), "1");
+}));
+
+test("a rejected IME edit does not send the previous controlled revision", () => scenario(async page => {
+  await fixture(page, "reject-edit");
+  const client = await page.context().newCDPSession(page);
+  await input(page).fill("火烧");
+  await preedit(client, "云");
+  await composerSend(page).click();
+  assert.equal(await input(page).textContent(), "火烧");
+  assert.equal(await state(page).getAttribute("data-submissions"), "0");
+}));
+
+test("text-only IME click never sends a rejected edit and clears only the accepted text", () => scenario(async page => {
+  const client = await page.context().newCDPSession(page);
+  const editor = input(page);
+  const textOnly = button(page, "忽略失败附件，仅发文本");
+  for (const mode of ["reject-text-only", "uncontrolled"]) {
+    await fixture(page, mode);
+    await editor.fill("火烧");
+    await preedit(client, "云");
+    assert.equal(await textOnly.isDisabled(), false);
+    await textOnly.click();
+    if (mode === "reject-text-only") {
+      assert.equal(await editor.textContent(), "火烧");
+      assert.equal(await state(page).getAttribute("data-submissions"), "0");
+    } else {
+      await visible(page.getByText("交接完成", { exact: true }));
+      assert.deepEqual(JSON.parse(await state(page).getAttribute("data-submitted-parts")), [{ type: "text", text: "火烧云" }]);
+      assert.equal(await textOnly.isDisabled(), true);
+      await button(page, "应用原单回执").click();
+      assert.equal(await editor.textContent(), "");
+      assert.equal(await state(page).getAttribute("data-submissions"), "1");
+    }
+    assert.equal(await state(page).getAttribute("data-attachments"), "1");
+  }
+}));
+
 test("uncontrolled draft survives handoff, unknown receipt and remount; original accepted receipt applies once", () => scenario(async (page) => {
   await fixture(page, "uncontrolled");
   assert.equal(await page.locator("[data-fixture-preset]").getAttribute("data-fixture-preset"), "general");
@@ -481,7 +586,7 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   const analysis = model.getByRole("radio", { name: "分析演示", exact: true });
   await visible(trigger);
   assert.equal(await page.getByRole("radiogroup", { name: "模型", exact: true }).count(), 0);
-  assert.equal(await button(page, "Thinking").count(), 0);
+  assert.equal(await page.getByRole("switch", { name: "深度思考", exact: true }).count(), 0);
   assert.equal(await page.getByRole("radiogroup", { name: "推理档位", exact: true }).count(), 0);
   await editor.fill("保留的正文 /model");
   await visible(options.getByRole("option", { name: "切换模型", exact: true }));
@@ -489,17 +594,17 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   await visible(panel);
   await visible(basic.and(page.locator(":focus")));
   assert.ok(await basic.isChecked());
-  assert.ok(await panel.getByRole("switch", { name: "Thinking", exact: true }).isChecked());
+  assert.ok(await panel.getByRole("switch", { name: "深度思考", exact: true }).isChecked());
   assert.equal((await editor.textContent()).trim(), "保留的正文");
   const beforeModelChange = await editor.textContent();
   await basic.press("ArrowDown");
   await visible(analysis.and(page.locator('[aria-checked="true"]:focus')));
   await visible(panel);
-  assert.ok(await panel.getByRole("switch", { name: "Thinking", exact: true }).isChecked());
+  assert.ok(await panel.getByRole("switch", { name: "深度思考", exact: true }).isChecked());
   const effort = panel.getByRole("radiogroup", { name: "推理档位", exact: true });
   const adaptive = effort.getByRole("radio", { name: "自适应", exact: true });
   assert.ok(await adaptive.isChecked());
-  const deep = effort.getByRole("radio", { name: "深入", exact: true });
+  const deep = effort.getByRole("radio", { name: "深度", exact: true });
   assert.ok(await deep.isEnabled());
   assert.equal(await page.getByRole("dialog", { name: "推理档位", exact: true }).count(), 0);
   await adaptive.press("ArrowRight");
@@ -511,7 +616,7 @@ test("detailed suggestion panels search bilingual metadata, accept with Tab and 
   await page.keyboard.press("Escape");
   await panel.waitFor({ state: "hidden" });
   await visible(trigger.and(page.locator(":focus")));
-  assert.equal((await trigger.innerText()).replace(/\s+/gu, ""), "分析演示·深入");
+  assert.equal((await trigger.innerText()).replace(/\s+/gu, ""), "分析演示·深度");
   assert.equal(await editor.textContent(), beforeModelChange);
   assert.equal(await page.locator('[data-teaching-conversation] [data-attachment-count]').count(), 0);
 }));
@@ -549,7 +654,7 @@ test("streaming queue sends the selected follow-up and recovers a removed draft"
   await visible(conversation.getByText(followUp, { exact: true }));
   assert.equal(await conversation.getByText(seededFollowUp, { exact: true }).count(), 0);
   assert.equal(await editor.textContent(), nextDraft);
-  await button(band, "移除待发消息").press("Enter");
+  await button(band, "删除待发消息").press("Enter");
   await band.waitFor({ state: "hidden" });
   await button(page, "恢复已取消稿").press("Enter");
   assert.equal(await editor.textContent(), seededFollowUp);
@@ -557,11 +662,24 @@ test("streaming queue sends the selected follow-up and recovers a removed draft"
   assert.equal(await editor.textContent(), nextDraft);
 }));
 
-test("controlled teaching demo retries both failed attachments; text-only waits for receipt and emits zero attachments", { skip: !gallery }, () => scenario(async (page) => {
+test("batch retry visits both failed attachments once and leaves the ready one untouched", () => scenario(async page => {
+  await fixture(page, "retry-pair");
+  await button(page, "重试失败附件").click();
+  assert.equal(await state(page).getAttribute("data-revision"), "2");
+  assert.equal(await page.getByText("上传中", { exact: true }).count(), 2);
+  assert.equal(await page.getByText("已就绪", { exact: true }).count(), 1);
+  assert.equal(await button(page, "重试失败附件").count(), 0);
+}));
+
+test("controlled teaching demo retries the failed PDF and keeps both ready media; text-only waits for receipt and emits zero attachments", { skip: !gallery }, () => scenario(async (page) => {
   await teaching(page, "attachment-error");
   await button(page, "重试失败附件").click();
-  await visible(page.getByText("上传中", { exact: true }).nth(1));
-  await visible(page.getByText("已就绪", { exact: true }).nth(2));
+  const materials = page.getByRole("list", { name: "待发送附件", exact: true });
+  const worksheet = materials.locator('[data-slot="attachment"]').filter({ has: button(page, "移除 课堂练习.pdf") });
+  await visible(worksheet.and(page.locator('[data-attachment-status="uploading"]')));
+  assert.equal(await materials.locator('[data-attachment-status="ready"]').count(), 2);
+  await visible(worksheet.and(page.locator('[data-attachment-status="ready"]')));
+  assert.equal(await materials.locator('[data-attachment-status="ready"]').count(), 3);
   await teaching(page, "attachment-error");
   await teachingSetting(page, "回执方式", "手动核对");
   const before = await input(page).textContent();
@@ -584,24 +702,25 @@ for (const width of [320, 390]) {
     const list = page.getByRole("list", { name: "待发送附件", exact: true });
     const rows = list.locator('[data-slot="attachment"][data-attachment-appearance="tile"]');
     assert.equal(await rows.count(), 3);
-    assert.equal(await rows.and(page.locator('[data-attachment-status="failed"]')).count(), 2);
-    assert.equal(await rows.and(page.locator('[data-attachment-status="ready"]')).count(), 1);
-    const shapes = await rows.evaluateAll((elements) => elements.map((element) => {
-      const box = element.getBoundingClientRect();
-      return { width: box.width, height: box.height };
-    }));
-    for (const shape of shapes) {
-      assert.ok(Math.abs(shape.width - shapes[0].width) <= 1 && Math.abs(shape.height - shapes[0].height) <= 1,
-        "Ready and failed materials must use the same geometry: " + JSON.stringify(shapes));
+    assert.equal(await rows.and(page.locator('[data-attachment-status="failed"]')).count(), 1);
+    const ready = rows.and(page.locator('[data-attachment-status="ready"]'));
+    assert.equal(await ready.count(), 2);
+    for (const filename of ["高一函数单调性板书.png", "课堂口述点评-01.wav"]) {
+      const row = ready.filter({ has: button(page, "移除 " + filename) });
+      await row.hover();
+      await visible(button(row, "移除 " + filename));
     }
+    const shapes = () => rows.evaluateAll(elements => elements.map(element =>
+      [element.dataset.attachmentKind, element.offsetWidth, element.offsetHeight]));
+    const media = [["image", 56, 56], ["audio", 224, 56]];
+    assert.deepEqual(await shapes(), [...media, ["file", 208, 56]]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
     const exercises = "课堂练习.pdf";
-    const answers = "参考答案.pdf";
     const rowFor = (name) => rows.filter({ has: button(page, "移除 " + name) });
     const openFailure = async (filename, message) => {
       const row = rowFor(filename);
-      await row.scrollIntoViewIfNeeded();
+      await row.hover();
       const extension = row.getByText(".pdf", { exact: true });
       await visible(extension);
       assert.ok(await extension.evaluate((element) => element.clientWidth >= element.scrollWidth && element.clientWidth > 0));
@@ -667,15 +786,19 @@ for (const width of [320, 390]) {
     await button(retry.panel, "重试 " + exercises).click();
     await visible(rowFor(exercises).and(page.locator('[data-attachment-status="uploading"]')));
     await visible(rowFor(exercises).and(page.locator('[data-attachment-status="ready"]')));
+    assert.deepEqual(await shapes(), [...media, ["file", 176, 80]]);
 
-    const replacement = await openFailure(answers, "连接中断");
+    // The mixed preset now has one failed PDF alongside a ready image and audio.
+    await teaching(page, "attachment-error");
+    const replacement = await openFailure(exercises, "上传超时");
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser"),
-      button(replacement.panel, "替换 " + answers).click(),
+      button(replacement.panel, "替换 " + exercises).click(),
     ]);
     await chooser.setFiles({ name: "M5 替换版参考答案.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n") });
     await visible(rowFor("M5 替换版参考答案.pdf").and(page.locator('[data-attachment-status="ready"]')));
     assert.equal(await rows.count(), 3);
+    await rowFor("M5 替换版参考答案.pdf").hover();
     await button(list, "移除 M5 替换版参考答案.pdf").click();
     await rowFor("M5 替换版参考答案.pdf").waitFor({ state: "hidden" });
     assert.equal(await rows.count(), 2);
@@ -721,9 +844,9 @@ test("same-page scene switching preserves editor and selection; composition cann
   await editor.evaluate((element) => document.getSelection().setBaseAndExtent(element.firstChild, 1, element.firstChild, 4));
   for (const scene of ["教学备课", "教研分析", "教务管理", "通用对话"]) {
     await teachingSetting(page, "Agent 场景", scene);
-    for (let i = 0; i < 12 && !await editor.and(page.locator(":focus")).count(); i += 1) {
-      await page.keyboard.press("Tab");
-    }
+    // Enter the editor from its preceding queue action; toolbar length varies by scene.
+    await button(page, "删除待发消息").focus();
+    await page.keyboard.press("Tab");
     assert.equal(await before.evaluate((element) => {
       const selection = document.getSelection();
       return element === document.activeElement && element.contains(selection.anchorNode) &&

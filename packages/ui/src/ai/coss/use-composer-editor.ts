@@ -87,6 +87,7 @@ type ComposerEditorController = {
   canSubmit: boolean;
   disabled: boolean;
   readOnly: boolean;
+  commitComposition: () => boolean;
   submit: () => void;
   insertTrigger: (character: string) => void;
   reset: (value?: ComposerValue) => void;
@@ -162,6 +163,8 @@ export function useComposerEditor({
   const composing = useRef(false);
   const cancelledComposition = useRef(false);
   const [isComposing, setIsComposing] = useState(false);
+  // Preedit text is visible before the controlled owner receives a committed revision.
+  const [hasPreeditText, setHasPreeditText] = useState(false);
   const compositionValue = useRef(value);
   const ignoreCompositionInput = useRef(false);
   const dismissedQuery = useRef<string | null>(null);
@@ -183,13 +186,10 @@ export function useComposerEditor({
     (query?.spaceAfter
       ? options.some((item) => continuesPastQuery(item.label, query.text))
       : hasVisibleItems(trigger, options));
-  const isEmpty = !getComposerText(value);
-  const canSubmit =
-    !isComposing &&
-    !disabled &&
-    !readOnly &&
-    !submitDisabled &&
-    (allowEmpty || Boolean(getComposerText(value).trim()));
+  const text = getComposerText(value);
+  const isEmpty = !text;
+  const hasContent = allowEmpty || Boolean(text.trim());
+  const canSubmit = !disabled && !readOnly && !submitDisabled && (hasContent || hasPreeditText);
   const onQueryChangeRef = useRef(onQueryChange);
   onQueryChangeRef.current = onQueryChange;
   const queryCharacter = query?.character;
@@ -330,6 +330,7 @@ export function useComposerEditor({
       if (!authorityChanged && !disabled && !readOnly) return;
       composing.current = false;
       cancelledComposition.current = true;
+      setHasPreeditText(false);
       ignoreCompositionInput.current = true;
       setIsComposing(false);
       setQuery(null);
@@ -605,8 +606,23 @@ export function useComposerEditor({
     dispatchSubmit.current(cleaned);
   };
 
+  // Both Send and the text-only fallback must commit the IME buffer before
+  // capturing a revision. A controlled owner may reject the edit during blur.
+  const commitComposition = (): boolean => {
+    if (!composing.current) return true;
+    const input = inputRef.current;
+    if (!input) return false;
+    let committed: ComposerValue | undefined;
+    flushSync(() => {
+      input.blur();
+      committed = readValue(input);
+    });
+    return !composing.current && !cancelledComposition.current && inputRef.current === input &&
+      committed !== undefined && equalValue(committed, readValue(input));
+  };
+
   const submit = (): void => {
-    if (!canSubmit || composing.current) return;
+    if (!canSubmit || !commitComposition()) return;
     const root = rootRef.current;
     if (root instanceof HTMLFormElement) root.requestSubmit();
     else performSubmit();
@@ -661,6 +677,7 @@ export function useComposerEditor({
     disabled,
     readOnly,
     tokenHosts,
+    commitComposition,
     submit,
     insertTrigger,
     removeTokens,
@@ -712,6 +729,10 @@ export function useComposerEditor({
           (ignoreCompositionInput.current || isCompositionInput(event.nativeEvent as InputEvent));
         if (cancelled) forceReconcile((revision) => revision + 1);
         if (cancelled || ignoreCompositionInput.current) return;
+        if (composing.current) {
+          if (!hasContent) setHasPreeditText(Boolean(getComposerText(readValue(event.currentTarget)).trim()));
+          return;
+        }
         publish();
       },
       onCompositionStart: () => {
@@ -727,7 +748,11 @@ export function useComposerEditor({
         compositionValue.current = value;
         setQuery(null);
       },
+      onCompositionUpdate: (event) => {
+        if (composing.current && !hasContent) setHasPreeditText(Boolean(event.data?.trim()));
+      },
       onCompositionEnd: () => {
+        setHasPreeditText(false);
         if (cancelledComposition.current) {
           cancelledComposition.current = false;
           composing.current = false;
