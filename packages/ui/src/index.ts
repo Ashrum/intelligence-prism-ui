@@ -27,6 +27,7 @@ export * from "./coss/label.js";
 export * from "./coss/menu.js";
 export * from "./coss/meter.js";
 export * from "./coss/number-field.js";
+export * from "./coss/otp-field.js";
 export * from "./coss/pagination.js";
 export * from "./coss/popover.js";
 export * from "./coss/preview-card.js";

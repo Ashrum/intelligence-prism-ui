@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Composer, type ComposerDraft, type ComposerQueuedMessage } from "@ole/ui/ai";
 import { captureFilePaste, queueActions } from "../src/ai/composer-interactions.ts";
@@ -22,6 +22,26 @@ test("a file paste is consumed once, without suppressing text or a later deliber
 
 const draft: ComposerDraft = { schemaVersion: 1, revision: 0, parts: [], attachments: [],
   address: { scopeKey: "test", sessionId: "s", branchId: "b", draftId: "d" } };
+
+test("attached context enables Send on an empty draft without bypassing submission guards", () => {
+  const send = (props: Partial<ComponentProps<typeof Composer>>) => {
+    const html = renderToStaticMarkup(createElement(Composer, {
+      draft, resolveReference: () => null, onPartsChange() {}, onSubmit() {}, ...props,
+    }));
+    const button = html.match(/<button[^>]*data-slot="composer-submit"[^>]*>/)?.[0];
+    assert.ok(button);
+    return button;
+  };
+  const contextItems = [{ id: "material", label: "课堂练习" }];
+  assert.match(send({ contextItems: [] }), /aria-disabled="true"/);
+  assert.doesNotMatch(send({ contextItems }), / (?:aria-)?disabled=/);
+  assert.match(send({ contextItems, submitDisabled: true }), /aria-disabled="true"/);
+  assert.match(send({ contextItems, readOnly: true }), /aria-disabled="true"/);
+  assert.match(send({ contextItems, draft: { ...draft, attachments: [
+    { id: "a", name: "a.pdf", status: "uploading" },
+  ] } }), /aria-disabled="true"/);
+});
+
 function render(...queuedMessages: ComposerQueuedMessage[]) {
   return renderToStaticMarkup(createElement(Composer, { draft, queuedMessages, resolveReference: () => null,
     onPartsChange() {}, onSubmit() {}, draftActions: "下一稿" }));

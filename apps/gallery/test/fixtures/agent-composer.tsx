@@ -31,11 +31,19 @@ function ContractFixture() {
   const admin = scenario === "admin";
   const mentions = scenario === "mentions";
   const mentionSequence = scenario === "mention-sequence";
-  const controlledEditor = scenario === "long-paste" || scenario === "composer-layout";
+  const retryPair = scenario === "retry-pair";
+  const rejectEdit = scenario === "reject-edit" || scenario === "reject-text-only";
+  const controlledEditor = scenario === "long-paste" || scenario === "composer-layout" || rejectEdit;
   const ComposerEntry = scenario === "teaching" ? TeachingComposer : scenario === "research" ? ResearchComposer : AgentComposer;
-  const restoredDraft = admin || mentions || mentionSequence || controlledEditor
-    ? { ...initial, attachments: [], parts: admin ? initial.parts : [] }
-    : initial;
+  const restoredDraft: ComposerDraft = retryPair
+    ? { ...initial, attachments: [
+        ...initial.attachments,
+        { id: "other", name: "参考答案.pdf", status: "failed", error: { message: "连接中断", retryable: true } },
+        { id: "ready", name: "板书.png", status: "ready" },
+      ] }
+    : admin || mentions || mentionSequence || controlledEditor
+      ? { ...initial, attachments: scenario === "reject-text-only" ? initial.attachments : [], parts: admin ? initial.parts : [] }
+      : initial;
   const [draft, setDraft] = useState(restoredDraft);
   const [mount, setMount] = useState(0);
   const [pending, setPending] = useState<ComposerSubmitIntent>();
@@ -98,19 +106,25 @@ function ContractFixture() {
     render: (preset: AgentComposerPreset) => <output data-fixture-preset={preset}>{preset}</output>,
   } as const;
   function changeParts(parts: readonly ComposerPart[]) {
+    if (rejectEdit && parts.some(part => part.type === "text" && part.text.length > 2)) return;
     setDraft((current) => ({ ...current, parts, revision: current.revision + 1 }));
   }
 
   return <PortalScope oleContext="light">
     <main className="mx-auto grid max-w-3xl gap-2">
-      {mentionSequence
+      {retryPair
+        ? <Composer draft={draft} resolveReference={resolveReference} onPartsChange={changeParts} onSubmit={handleSubmit}
+          onRetryAttachment={id => setDraft(current => ({ ...current, revision: current.revision + 1,
+            attachments: current.attachments.map(file => file.id === id ? { ...file, status: "uploading", error: undefined } : file),
+          }))} />
+        : mentionSequence
         ? <Composer draft={draft} resolveReference={resolveReference} references={choices} portalReady
           keepMentionsOpenOnShift onPartsChange={changeParts} onSubmit={handleSubmit} />
         : admin
         ? <AdminComposer {...shared} draft={draft} domainContext={context} domainSlots={guardPresent ? authority : undefined}
           onPartsChange={changeParts} />
         : controlledEditor
-        ? <AgentComposer {...shared} draft={draft} onPartsChange={changeParts}
+        ? <AgentComposer {...shared} draft={draft} onPartsChange={changeParts} allowTextOnlySubmit={scenario === "reject-text-only"}
           appearance={scenario === "composer-layout" ? "conversation" : undefined}
           onAddFiles={(files) => setDraft((current) => ({ ...current, revision: current.revision + 1,
             attachments: [...current.attachments, ...files.map((file) => ({

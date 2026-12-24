@@ -302,7 +302,7 @@ test("AI component and image preview routes bind the public API, number, stage p
       assert.deepEqual(example.aiExports, []);
     } else if (id === "ai-thread-outline") {
       assert.deepEqual(example.aiExports, [apis[index], "AgentThread", "AgentMessage", "MessageMetadata"]);
-    } else if (id === "ai-plan") assert.deepEqual(example.aiExports, ["Plan", "Task"]);
+    } else if (id === "ai-plan") assert.deepEqual(example.aiExports, ["Plan", "Task", "TodoQueue"]);
     else assert.deepEqual(example.aiExports, [apis[index]]);
     assert.equal(registeredSpecimens.find(item => item.canonicalId === id).title, label);
     assert.ok(ids(apis[index]).includes(id));

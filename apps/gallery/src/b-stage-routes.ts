@@ -34,7 +34,7 @@ export const stageStates = {
   menu: { actions: "试卷操作", columns: "列显隐", sort: "成绩排序", account: "教师账户" },
   pagination: { numbered: "页码", compact: "上下页", range: "范围跳转", recovery: "翻页与重试" },
   "alert-dialog": { delete: "删除草稿", bare: "简洁页脚", discard: "放弃修改" },
-  input: { edit: "考试名称", invalid: "校验错误", readonly: "只读", disabled: "禁用", sizes: "尺寸" },
+  input: { edit: "考试名称", otp: "分格输入", invalid: "校验错误", readonly: "只读", disabled: "禁用", sizes: "尺寸" },
   textarea: { edit: "编辑备注", readonly: "只读回看", invalid: "必填校验", summary: "限字摘要" },
   "radio-group": { basic: "提交方式", descriptions: "选项说明", disabled: "部分禁用", scope: "讲评范围" },
   switch: { texture: "显示斜纹", revisions: "允许重新提交", locked: "已锁定", projection: "投影时隐藏姓名" },
