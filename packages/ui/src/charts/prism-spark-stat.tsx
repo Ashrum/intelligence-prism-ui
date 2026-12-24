@@ -25,6 +25,7 @@ export interface PrismSparkStatProps {
   color?: string;
   seriesIndex?: number;
   loading?: boolean;
+  loadingLabel?: string;
   valueFormatter?: (value: number) => string;
   className?: string;
 }
@@ -40,6 +41,7 @@ export function PrismSparkStat({
   color,
   seriesIndex = 0,
   loading = false,
+  loadingLabel,
   valueFormatter = (v) => String(v),
   className,
 }: PrismSparkStatProps) {
@@ -51,17 +53,20 @@ export function PrismSparkStat({
     return (
       <Card
         data-slot="prism-spark-stat"
+        role="status"
+        aria-busy="true"
+        aria-label={loadingLabel?.trim() || "统计数据加载中"}
         className={cn(
           "grid min-w-0 gap-3 rounded-(--ole-radius-floating) border-border bg-card p-4 shadow-(--ole-shadow-tooltip)",
           className,
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <Skeleton className="h-3.5 w-20" />
-          <Skeleton className="h-5 w-14 rounded-full" />
+          <Skeleton aria-hidden="true" className="h-3.5 w-20" />
+          <Skeleton aria-hidden="true" className="h-5 w-14 rounded-full" />
         </div>
-        <Skeleton className="h-7 w-24" />
-        <Skeleton className="h-10 w-full rounded-md" />
+        <Skeleton aria-hidden="true" className="h-7 w-24" />
+        <Skeleton aria-hidden="true" className="h-10 w-full rounded-md" />
       </Card>
     );
   }

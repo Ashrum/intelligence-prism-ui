@@ -11,7 +11,7 @@ export function Skeleton({
     <div
       className={cn(
         "rounded-md bg-(--ole-border-subtle)",
-        animated && "animate-[prism-shimmer_calc(var(--ole-motion-duration-slow)*8)_linear_infinite] bg-[linear-gradient(110deg,transparent,var(--ole-surface-hover),transparent)] bg-size-[min(100%,12rem)_100%] bg-no-repeat motion-reduce:animate-none motion-reduce:bg-none",
+        animated && "animate-[prism-shimmer_calc(var(--ole-motion-duration-slow)*8)_linear_infinite] bg-[linear-gradient(110deg,transparent,var(--prism-skeleton-highlight,var(--ole-surface-hover)),transparent)] bg-size-[min(100%,12rem)_100%] bg-no-repeat motion-reduce:animate-none motion-reduce:bg-none",
         className,
       )}
       data-slot="skeleton"

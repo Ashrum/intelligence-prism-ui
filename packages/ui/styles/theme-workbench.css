@@ -205,6 +205,15 @@
 
 @keyframes ole-waiting { 50% { opacity: 0.75; } }
 
+/* Reset at each context boundary, including light paper inside a dark surface. */
+:root, [data-ole-context] {
+  --prism-skeleton-highlight: var(--ole-surface-hover);
+}
+
+[data-ole-context="dark"] {
+  --prism-skeleton-highlight: color-mix(in srgb, var(--ole-border-subtle) 90%, var(--ole-text-primary));
+}
+
 @keyframes prism-shimmer {
   from { background-position-x: calc(-1 * var(--wb-skeleton-width, 12rem)); }
   to { background-position-x: calc(100% + var(--wb-skeleton-width, 12rem)); }
