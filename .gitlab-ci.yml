@@ -3,7 +3,7 @@ stages:
 
 ui-color-tokens:
   stage: validate
-  image: node:24.22.3
+  image: 47.98.96.181:8082/ole/node@sha256:2f6533894e81c654764273b03a065aa3265fa50db292ba8348b6c4bb77233e98  # Node 24.22.3, linux/amd64
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
