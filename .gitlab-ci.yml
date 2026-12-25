@@ -29,3 +29,4 @@ ui-color-tokens:
       fi
       npm run build -w @ole/ui
       node scripts/check-no-radix.mjs --verify-dist
+      node --test scripts/agent-manifest.test.mjs scripts/ole-ui-cli.test.mjs

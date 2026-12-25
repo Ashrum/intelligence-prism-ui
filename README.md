@@ -13,6 +13,35 @@ npm run dev
 
 Daily: check the affected workspace, tests and specimen. Release or major cross-repository change: `npm run check`, `npm test` and the applicable visual/M4 gates in [AGENTS.md](AGENTS.md). To serve a production Gallery, run `npm run build` then `npm run preview`. Loopback port 5188 is a default, not proof of the served SHA or the loaded package version.
 
+## Agent CLI
+
+Run `npm run build -w @ole/ui` from this repository. After TypeScript and the logo assets, the build indexes the five public declaration graphs, Gallery examples, usage hints and scoped theme tokens in `packages/ui/dist/agent-manifest.json`. The CLI reads that packaged file with Node alone. Browser entries do not import it.
+
+Use `node packages/ui/bin/ole-ui.mjs` in this checkout or the installed `ole-ui` binary in a consumer.
+
+```sh
+ole-ui component --list --json
+ole-ui component --list --group icons --json
+ole-ui component Button Sheet '@ole/ui/icons#Menu' --json
+ole-ui component Menu --from @ole/ui --json
+ole-ui tokens --role core --json
+ole-ui template --list --templates ./workbench-templates.json --json
+ole-ui template example --json
+ole-ui brief --template none --components Button,Select,Sheet --json
+```
+
+Groups are `layout`, `coss`, `data`, `charts`, `ai` and `icons`. Use `entry#Name` for ambiguous exports, including in a brief. Props are concise summaries. Consult the public declarations for complete generic and native types. Token roles are `core` (default), `surface`, `action`, `accent`, `border`, `chart` and `all`. Host conventions are labeled separately from extracted values.
+
+Templates are optional host data. An explicit path takes precedence. Otherwise discovery stops at the first package or Git root above the working directory and reads only an `ole-workbench` package's adjacent `workbench-templates.json`. Example host file
+
+```json
+{"schemaVersion":"1.0.0","templates":[{"id":"example","status":"candidate","invariants":[],"creativeSlots":[],"sourceFiles":[]}]}
+```
+
+Omit `--template` or use the reserved ID `none` to skip discovery in a brief. Add `--tokens <role>` for values. The receipt identifies the package version and manifest digest, template ID and requested exports. Duplicate exports appear once in request order. Errors return one JSON object with `error.code` on stdout and a nonzero exit status. Briefs over 3,584 UTF-8 bytes fail with `BRIEF_BUDGET_EXCEEDED`. Query fewer exports or request tokens separately.
+
+After building, run `node --test scripts/agent-manifest.test.mjs scripts/ole-ui-cli.test.mjs` for extraction, browser isolation, output budgets and offline pack checks.
+
 ## Gallery routes
 
 | Need | Open this specimen |

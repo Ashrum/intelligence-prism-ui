@@ -1,0 +1,162 @@
+{
+  "Button": {
+    "recipe": "<Button onClick={save}>保存</Button>",
+    "domFacts": [
+      "用 Base UI 的 render 组合元素，无 asChild。",
+      "支持 variant=\"ai\" 和 focusMode=\"inset\"。"
+    ],
+    "pitfalls": [
+      "路由跳转用 render={<Link to=\"...\" />}，勿用 asChild。",
+      "仅实时调用模型生成内容时用 variant=\"ai\"。",
+      "贴近 overflow: clip 容器边缘时用 focusMode=\"inset\"。"
+    ],
+    "specimen": "button"
+  },
+  "LayoutFocus": {
+    "recipe": "<LayoutFocus edgeToEdge toolbar={tools}>{canvas}</LayoutFocus>",
+    "domFacts": [
+      "传入 ruler 后，画布框宽度达到 768px 才显示顶尺，达到 1024px 且提供 left、未隐藏时才显示左尺。",
+      "toolbar 位于画布下方，默认高度 40px。"
+    ],
+    "pitfalls": [
+      "专注画布用 LayoutFocus，表单用 LayoutForm。",
+      "仅自定义 Portal 宿主需手动调用 useOlePortalAttributes() 来同步主题和密度。"
+    ],
+    "specimen": "foundations"
+  },
+  "LayoutForm": {
+    "recipe": "<LayoutForm header={{ title: \"评分设置\" }} columns={2}>{fields}</LayoutForm>",
+    "domFacts": [
+      "默认单列。请求双列时，扣除可见锚点导航和间距并应用 maxWidth 后，默认至少需要 640px。"
+    ],
+    "pitfalls": [
+      "表单页用 LayoutForm，窄屏下应允许字段回到单列。"
+    ],
+    "specimen": "form"
+  },
+  "LayoutList": {
+    "recipe": "<LayoutList header={{ title: \"批阅待办\" }} filters={filters}>{items}</LayoutList>",
+    "domFacts": [
+      "默认固定区超过 320px 或正文可视区不足 360px 时，工具区取消吸顶。",
+      "固定区按展开状态计入顶栏、流程栏、页头、工具区和底栏。"
+    ],
+    "pitfalls": [
+      "列表页用 LayoutList。固定区尽量控制在 320px 内，给正文至少留 360px。"
+    ],
+    "specimen": "list"
+  },
+  "Meter": {
+    "recipe": "<Meter aria-label=\"正确率\" value={85} min={0} max={100} />",
+    "domFacts": [
+      "未传子内容时渲染 MeterTrack 和 MeterIndicator，指示条默认使用 bg-primary。"
+    ],
+    "pitfalls": [
+      "静态占比用 Meter，实时推进用 Progress。"
+    ],
+    "specimen": "switch"
+  },
+  "NumericText": {
+    "recipe": "<NumericText unit=\"分\">{85.4}</NumericText>",
+    "domFacts": [
+      "mono 与 slashedZero 默认均为 true，使用 Geist Mono 斜杠零。",
+      "两者任一开启都会使用等宽字体。"
+    ],
+    "pitfalls": [
+      "中文句子、日期或百分点胶囊混排时，同时传 mono={false} slashedZero={false} 才能切换到非等宽字体。"
+    ],
+    "specimen": "foundations"
+  },
+  "PageHeader": {
+    "recipe": "<PageHeader title=\"批阅待办\" primaryAction={{ id: \"new\", label: \"新建任务\", onSelect: createTask }} />",
+    "domFacts": [
+      "title 渲染为 h1。常规模式直接显示最多两个次操作，紧凑模式将所有次操作收进菜单。"
+    ],
+    "pitfalls": [
+      "用 PageHeader 承载页面标题与操作。流程宿主已提供页头时勿重复渲染。"
+    ],
+    "specimen": "list"
+  },
+  "PrismRulerShell": {
+    "recipe": "<LayoutList surface=\"layer0\"><PrismRulerShell appearance=\"paper\">{paper}</PrismRulerShell></LayoutList>",
+    "domFacts": [
+      "appearance=\"paper\" 时，只有 columns 和 rows 都没有标签才启用自动坐标网格。两者各自可省略或传空数组。",
+      "任一轴传入非空标签数组即切换为固定网格。"
+    ],
+    "pitfalls": [
+      "纸面页显式传 appearance=\"paper\"，省略 columns 和 rows，建议也省略 inset。",
+      "纸面外层使用 LayoutList surface=\"layer0\"。",
+      "题库、试卷库、常规表单等禁用标尺的页面不得套用。"
+    ],
+    "specimen": "ruler"
+  },
+  "Progress": {
+    "recipe": "<Progress aria-label=\"批阅进度\" value={12} max={24} />",
+    "domFacts": [
+      "默认范围为 0 到 100。未传子内容时渲染 ProgressTrack 和 ProgressIndicator，默认使用语义蓝。"
+    ],
+    "pitfalls": [
+      "实时推进用 Progress，静态占比用 Meter。",
+      "自定义子内容时须显式放入轨道。"
+    ],
+    "specimen": "progress"
+  },
+  "ProgressDotTrack": {
+    "recipe": "<Progress aria-label=\"同步进度\" value={65}><ProgressDotTrack active /></Progress>",
+    "domFacts": [
+      "点阵轨道是 aria-hidden 的装饰元素，从父级 Progress 继承 value、min 和 max。"
+    ],
+    "pitfalls": [
+      "把 ProgressDotTrack 放在 Progress 内，给父级提供可访问名称和进度值。"
+    ],
+    "specimen": "progress"
+  },
+  "ScoreRateMeter": {
+    "recipe": "<ScoreRateMeter label=\"得分率\" value={85.4} target={90} />",
+    "domFacts": [
+      "label 和 value 必填，value 与可选的 target 均按 0 到 100 计。",
+      "内置 MeterIndicator 使用 bg-primary。"
+    ],
+    "pitfalls": [
+      "85.4% 传 85.4，勿传 0.854。",
+      "保留默认墨色，严禁局部覆写 --wb-color-primary 把长列表染蓝。"
+    ],
+    "specimen": null
+  },
+  "Select": {
+    "recipe": "<Select defaultValue=\"全部\"><SelectTrigger aria-label=\"状态\" size=\"sm\" className=\"min-w-0\"><SelectValue /></SelectTrigger><SelectPopup alignItemWithTrigger={false}><SelectItem value=\"全部\">全部</SelectItem><SelectItem value=\"待批\">待批</SelectItem></SelectPopup></Select>",
+    "domFacts": [
+      "SelectTrigger 内置 ChevronsUpDownIcon，默认 min-w-36 w-full。",
+      "SelectPopup 内置 usePortalProps，默认 alignItemWithTrigger=true。"
+    ],
+    "pitfalls": [
+      "SelectTrigger 禁加 <ChevronDown/>。紧凑筛选优先用 size=\"sm\" className=\"min-w-0\"。",
+      "粘性顶栏的 SelectPopup 设 alignItemWithTrigger={false}。",
+      "仅设计明确要求单箭头菜单时，用 <Menu modal={false}> 配 MenuRadioGroup。"
+    ],
+    "specimen": "select"
+  },
+  "Sheet": {
+    "recipe": "<Sheet><SheetTrigger>查看详情</SheetTrigger><SheetPopup ref={popupRef} tabIndex={-1} initialFocus={popupRef} closeProps={{ \"aria-label\": \"关闭详情\" }}><SheetHeader><SheetTitle>任务详情</SheetTitle></SheetHeader><SheetPanel>{details}</SheetPanel></SheetPopup></Sheet>",
+    "domFacts": [
+      "SheetPanel 内置 ScrollArea。",
+      "SheetPopup 用 usePortalProps 同步上下文，默认右侧，左右侧均为 max-w-md。",
+      "关闭按钮默认 aria-label=\"Close\"。"
+    ],
+    "pitfalls": [
+      "SheetPanel 内禁套滚动容器。",
+      "只读详情传 ref={popupRef} tabIndex={-1} initialFocus={popupRef} 和中文 closeProps。",
+      "业务 CSS 变量挂在抽屉自身类名上，勿依赖跨 body Portal 继承。"
+    ],
+    "specimen": "overlays"
+  },
+  "SplitReviewPane": {
+    "recipe": "<SplitReviewPane primary={answer} secondary={source} />",
+    "domFacts": [
+      "双栏审阅的 primary 和 secondary 均必填。默认并排显示，可切换至单栏审阅。"
+    ],
+    "pitfalls": [
+      "仅双栏审阅用 SplitReviewPane，勿当作通用双栏容器。"
+    ],
+    "specimen": "split-review-pane"
+  }
+}

@@ -8,6 +8,7 @@
     "**/*.css"
   ],
   "files": [
+    "bin/ole-ui.mjs",
     "dist",
     "styles",
     "LICENSE",
@@ -17,6 +18,9 @@
     "src/particles/LICENSE",
     "src/particles/SOURCE.md"
   ],
+  "bin": {
+    "ole-ui": "./bin/ole-ui.mjs"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -50,7 +54,7 @@
     "./styles/ai-task-state-chip.css": "./styles/ai-task-state-chip.css"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/build-logo-assets.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/build-logo-assets.mjs && node ../../scripts/build-agent-manifest.mjs",
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
