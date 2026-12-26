@@ -51,6 +51,17 @@
 .fd-formulas figcaption { font-weight:var(--font-weight-medium); }
 .fd-math { font-family:var(--ole-typography-font-family-math); color:inherit; }
 .fd-math math { font-family:inherit; }
+.fd-mixed .ole-reading-prose {
+  display:grid; gap:var(--fd-gap);
+  font-size:var(--ole-typography-scale-reading-body-font-size);
+  line-height:var(--ole-typography-scale-reading-body-line-height);
+}
+.fd-mixed h4 { margin-bottom:var(--ole-spacing-4); font-size:var(--fd-small); font-weight:var(--font-weight-medium); color:var(--ole-text-secondary); }
+.fd-mixed .fd-descenders { color:var(--ole-text-secondary); }
+/* Leave room for the descent of fraction denominators in native MathML. */
+.fd-mixed math { padding-block-end:var(--ole-spacing-6); }
+.fd-mixed [data-temml="series"] { display:block; margin-top:var(--ole-spacing-8); }
+.fd-mixed caption { caption-side:bottom; text-align:start; color:var(--ole-text-secondary); font-size:var(--fd-small); }
 .fd-formulas .fd-math { display:grid; justify-items:start; align-items:center; min-block-size:3.2rem; }
 .fd-paper .foundation-paper { padding:var(--ole-spacing-8); border-radius:var(--ole-radius-floating); }
 .fd-paper .foundation-paper-content { min-inline-size:0; padding:var(--fd-gap); gap:var(--ole-spacing-12); }

@@ -32,3 +32,35 @@
 .ole-tabular-nums.font-mono {
   font-feature-settings: "tnum" 1, "ss09" 1;
 }
+
+/* Keep reading defaults below consumer utilities such as max-w-none. */
+@layer components {
+  :where(.ole-reading-prose) {
+    text-autospace: normal;
+    text-wrap: pretty;
+    text-align: start;
+  }
+
+  :where(.ole-reading-prose) :where(p) {
+    max-inline-size: 40em;
+  }
+
+  /* Keep the em fallback when the consuming app minifies its CSS. */
+  @supports (max-inline-size: 1ic) {
+    :where(.ole-reading-prose) :where(p) {
+      max-inline-size: 40ic;
+    }
+  }
+
+  :where(.ole-reading-prose) :where(:not(pre) > code:not([data-slot="code-id"])) {
+    font-size: 0.875em;
+  }
+
+  :where(.ole-heading-balance) {
+    text-wrap: balance;
+  }
+}
+
+math, math-field, code, pre, kbd, [data-slot="code-id"], [data-slot="kbd"] {
+  text-autospace: no-autospace;
+}
