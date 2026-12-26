@@ -1,5 +1,5 @@
 import { Card, CodeId, Field, FieldLabel, Input, NumericText, Switch } from "@ole/ui";
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createElement, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { FoundationsMath } from "./foundations-math";
 import "./typography-specimen.css";
 
@@ -45,6 +45,43 @@ function ScaleRow({ row, text }: { row: typeof roles[number]; text: string }) {
     <dd className="fd-scale-reading"><code title={[size,leading,weight].join(" / ")}>{size}</code>
     <span>{recipe === "card" ? "组合 · Medium · " : recipe === "footer" ? "组合 · 两级字号中值 · " : ""}{metrics}</span></dd></div>;
 }
+function PaperStripTerm() {
+  return createElement("math", { display: "inline", className: "fd-math" },
+    createElement("msub", null, createElement("mi", null, "a"), createElement("mi", null, "k")),
+    createElement("mo", null, "="),
+    createElement("mfrac", null, createElement("mn", null, "1"),
+      createElement("msup", null, createElement("mn", null, "2"), createElement("mi", null, "k"))));
+}
+
+function MixedReadingSample() {
+  return <Card render={<section />} className="fd-card fd-mixed" aria-label="中英数混排与公式/代码隔离">
+    <header className="fd-head">
+      <h3 className="ole-heading-balance">中英数混排与公式/代码隔离</h3>
+      <small>M2 §4.1–4.4</small>
+    </header>
+    <div className="ole-reading-prose">
+      <div>
+        <h4>2026年数学周测 · 等比数列</h4>
+        <p>一条纸带长1m，每次剪下剩余长度的一半。第k次剪下的长度为<PaperStripTerm />米。前n次一共剪下多少米？<FoundationsMath name="series" /></p>
+      </div>
+      <div>
+        <h4>教研评语</h4>
+        <p>你用Python算对了前5次的总长。试着把<code>geometric_sum.py</code>中的次数改为20，再用公式解释为什么总长始终小于1m。</p>
+        <p className="fd-descenders">对照Geist在16px下的西文降部（g/y/p/q/j）</p>
+      </div>
+    </div>
+    <table className="fd-scores">
+      <caption>平均分用等宽数字，试卷编号用斜杠零区分0与O。高密度表格不受正文40ic行宽限制。</caption>
+      <thead><tr><th scope="col">班级</th><th scope="col">试卷编号</th><th scope="col">平均分</th></tr></thead>
+      <tbody><tr>
+        <th scope="row">九（1）班</th>
+        <td><CodeId variant="plain">MAT-0O1</CodeId></td>
+        <td><NumericText mono={false} slashedZero={false} unit="分">90.5</NumericText></td>
+      </tr></tbody>
+    </table>
+  </Card>;
+}
+
 function ScalePreset() {
   const [text, setText] = useState("用 slope 描述第 2 组直线");
   return <>
@@ -54,6 +91,7 @@ function ScalePreset() {
         <Input value={text} onValueChange={setText} placeholder="输入中英混排讲评文字" /></Field>
       <dl className="fd-scales">{roles.map(role => <ScaleRow key={role[0]} row={role} text={text} />)}</dl>
     </Card>
+    <MixedReadingSample />
     <Card render={<section />} className="fd-card" aria-label="数学公式字体规范">
       <header><h3>数学公式专用字体</h3><p>公式以 Temml 排版，变量斜体与乘号分别呈现。</p></header>
       <div className="fd-formulas fd-tray">
