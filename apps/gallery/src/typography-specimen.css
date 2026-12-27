@@ -53,14 +53,22 @@
 .fd-math math { font-family:inherit; }
 .fd-mixed .ole-reading-prose {
   display:grid; gap:var(--fd-gap);
-  font-size:var(--ole-typography-scale-reading-body-font-size);
-  line-height:var(--ole-typography-scale-reading-body-line-height);
 }
 .fd-mixed h4 { margin-bottom:var(--ole-spacing-4); font-size:var(--fd-small); font-weight:var(--font-weight-medium); color:var(--ole-text-secondary); }
 .fd-mixed .fd-descenders { color:var(--ole-text-secondary); }
 /* Leave room for the descent of fraction denominators in native MathML. */
 .fd-mixed math { padding-block-end:var(--ole-spacing-6); }
-.fd-mixed [data-temml="series"] { display:block; margin-top:var(--ole-spacing-8); }
+.fd-mixed [data-temml="series"] { display:block; }
+.fd-strip {
+  display:grid; gap:var(--ole-spacing-4); color:var(--ole-text-secondary);
+  font-size:var(--fd-caption); line-height:var(--ole-typography-scale-metadata-line-height);
+}
+.fd-strip-band {
+  display:grid; grid-template-columns:4fr 2fr 1fr 1fr; column-gap:var(--ole-spacing-2);
+  margin-block:var(--ole-spacing-8); text-align:center; color:var(--ole-accent-blue-text);
+}
+.fd-strip-band span { padding-block:var(--ole-spacing-8); background:var(--ole-accent-blue-subtle-bg); }
+.fd-strip-band span:last-child { background:var(--ole-surface-layer-2); }
 .fd-mixed caption { caption-side:bottom; text-align:start; color:var(--ole-text-secondary); font-size:var(--fd-small); }
 .fd-formulas .fd-math { display:grid; justify-items:start; align-items:center; min-block-size:3.2rem; }
 .fd-paper .foundation-paper { padding:var(--ole-spacing-8); border-radius:var(--ole-radius-floating); }

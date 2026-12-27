@@ -9,6 +9,18 @@
 .b-stage-control-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--ole-spacing-8); }
 .b-stage-tools { display: flex; align-items: center; gap: var(--ole-spacing-8); }
 .b-stage-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ole-spacing-8); }
+/* Standalone trend previews have no specimen-workspace container.
+   Let the presets wrap inside the actual canvas width. */
+.b-stage:not([data-inspector-open]):has([data-stage-scene="chart-trend"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.b-stage:has([data-stage-scene="chart-trend"]) .b-stage-control-row :is(.b-stage-controls, .b-stage-view-options, [aria-label="场景预设"]) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.b-stage:has([data-stage-scene="chart-trend"]) .b-stage-controls [aria-label="场景预设"] {
+  flex-wrap: wrap;
+}
 .b-stage-sheet {
   background-color: var(--gallery-polish-stage, var(--ole-surface-layer-2));
   border: 1px solid var(--ole-border-subtle); border-radius: var(--ole-radius-lg);

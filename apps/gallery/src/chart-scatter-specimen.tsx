@@ -1,3 +1,4 @@
+import { UnitDotChart } from "@ole/ui/charts";
 import { Badge, Checkbox, Label, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import {
   ChartShell,
@@ -89,6 +90,8 @@ export default function ChartScatterSpecimen({ state = "knowledge" }: { state?: 
     x: isKnowledge ? `${p.x.toFixed(1)}%` : `${p.x} 分`,
     y: `${p.y.toFixed(1)}%`,
   }));
+
+  if (state === "units") return <UnitDotChartExample />;
 
   return (
     <div
@@ -185,4 +188,19 @@ export default function ChartScatterSpecimen({ state = "knowledge" }: { state?: 
       </ChartShell>
     </div>
   );
+}
+
+function UnitDotChartExample() {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  return <div data-stage-specimen="" data-visual-scope="component" className="mx-auto w-full min-w-0 max-w-4xl">
+    <ChartShell title="班级关注分布" subtitle="每点代表一名学生，空心点表示数据不足。">
+      <UnitDotChart ariaLabel="全班 45 人的关注分组" columns={15} unit="人" selectedId={selectedId} onSelect={setSelectedId}
+        groups={[
+          {id:"focus", label:"重点关注", count:13, tone:"attention"},
+          {id:"watch", label:"待观察", count:4, tone:"warning"},
+          {id:"steady", label:"常态良好", count:22, tone:"positive"},
+          {id:"unknown", label:"数据不足", count:6, tone:"muted"},
+        ]} />
+    </ChartShell>
+  </div>;
 }

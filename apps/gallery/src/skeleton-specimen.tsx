@@ -1,12 +1,12 @@
-import { Skeleton, ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { CodeId, NumericText, Skeleton, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import { useId, useState } from "react";
 
 const tray = "min-w-0 rounded-xl bg-(--ole-surface-layer-0) p-4 sm:p-5";
 const muted = "text-xs leading-5 text-(--ole-text-secondary)";
 const resources = [
-  ["01", "一次函数的课堂笔记", "讲义", "8 页"],
-  ["02", "坐标与图像", "练习", "4 页"],
-  ["03", "整理与回顾", "摘要", "2 页"],
+  ["01", "一次函数的课堂笔记", "讲义", 8],
+  ["02", "坐标与图像", "练习", 4],
+  ["03", "整理与回顾", "摘要", 2],
 ] as const;
 
 function Shapes({ animated }: { animated: boolean }) {
@@ -27,18 +27,19 @@ function ListDemo() {
   const [loading, setLoading] = useState(true);
   const id = useId();
   return <>
+    <span className="sr-only" role="status">{loading ? "正在加载资料列表" : ""}</span>
     <div className={tray} data-list-paper="">
       <ul id={id} aria-label="资料列表" aria-busy={loading}>
         {resources.map(([number, title, kind, pages]) => <li key={number} aria-hidden={loading || undefined}
-          className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 tabular-nums">
+          className="grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
           <div className="grid size-9 place-items-center">
-            {loading ? <Skeleton className="size-9 rounded-lg" /> : <span className="grid size-9 place-items-center rounded-lg bg-(--ole-surface-layer-2) text-xs font-medium">{number}</span>}
+            {loading ? <Skeleton className="size-9 rounded-lg" /> : <span className="grid size-9 place-items-center rounded-lg bg-(--ole-surface-layer-2) text-xs font-medium"><CodeId variant="plain">{number}</CodeId></span>}
           </div>
           <div className="grid min-w-0 content-center gap-0.5">
             <div data-row-title="" className="flex h-5 min-w-0 items-center">{loading ? <Skeleton className="h-3 w-4/5 max-w-36" /> : <span className="truncate text-sm font-medium">{title}</span>}</div>
             <div className="flex h-4 items-center">{loading ? <Skeleton className="h-2 w-12" /> : <span className={muted}>{kind}</span>}</div>
           </div>
-          <div className="flex w-9 justify-end">{loading ? <Skeleton className="h-2.5 w-8" /> : <span className={muted}>{pages}</span>}</div>
+          <div className="flex w-9 justify-end">{loading ? <Skeleton className="h-2.5 w-8" /> : <NumericText className={muted} unit="页">{pages}</NumericText>}</div>
         </li>)}
       </ul>
     </div>

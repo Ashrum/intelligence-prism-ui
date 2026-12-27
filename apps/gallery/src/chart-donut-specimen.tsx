@@ -1,5 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { ChartShell, PrismDonutChart, type ChartShellStatus, type DonutSlice } from "@ole/ui/charts";
+import { ChartShell, ProgressRing, PrismDonutChart, type ChartShellStatus, type DonutSlice } from "@ole/ui/charts";
 import { useEffect, useState } from "react";
 
 type DonutMode = "misconception" | "question-type";
@@ -44,6 +44,8 @@ export default function ChartDonutSpecimen({ state = "misconception" }: { state?
     value: `${s.value}${unit}`,
     share: `${((s.value / total) * 100).toFixed(1)}%`,
   }));
+
+  if (state === "progress") return <ProgressRingExample />;
 
   return (
     <div
@@ -105,4 +107,22 @@ export default function ChartDonutSpecimen({ state = "misconception" }: { state?
       </ChartShell>
     </div>
   );
+}
+
+function ProgressRingExample() {
+  return <div data-stage-specimen="" data-visual-scope="component" className="mx-auto w-full min-w-0 max-w-4xl">
+    <ChartShell title="批阅与用量" subtitle="有明确上限时显示比例，无上限时保留实际次数。">
+      <div className="flex flex-wrap justify-around gap-6 py-5">
+        {[
+          {label:"答卷批阅", value:28, max:35, unit:"份"},
+          {label:"已完成复核", value:12, max:12, unit:"份"},
+          {label:"超出预算", value:105, max:100, unit:"次"},
+          {label:"未设上限", value:46, max:null, unit:"次"},
+        ].map(({ label, value, max, unit }) => <div key={label} className="grid justify-items-center gap-2 text-ui-body">
+          <ProgressRing ariaLabel={label} value={value} max={max} unit={unit} size={84} />
+          <strong>{label}</strong><span className="text-ui-meta text-muted-foreground">{value}{max ? " / " + max : ""} {unit}</span>
+        </div>)}
+      </div>
+    </ChartShell>
+  </div>;
 }

@@ -60,11 +60,22 @@ function MixedReadingSample() {
       <small>M2 §4.1–4.4</small>
     </header>
     <div className="ole-reading-prose">
-      <div>
-        <h4>2026年数学周测 · 等比数列</h4>
-        <p>一条纸带长1m，每次剪下剩余长度的一半。第k次剪下的长度为<PaperStripTerm />米。前n次一共剪下多少米？<FoundationsMath name="series" /></p>
+      <div className="ole-reading-layout">
+        <div className="ole-reading-body">
+          <h4>2026年数学周测 · 等比数列</h4>
+          <p className="ole-reading-stem">一条纸带长1m，每次剪下剩余长度的一半。第k次剪下的长度为<PaperStripTerm />米。前n次一共剪下多少米？</p>
+          <div className="ole-reading-formula"><FoundationsMath name="series" /></div>
+        </div>
+        <figure className="fd-strip">
+          <figcaption>前三次剪下的纸带</figcaption>
+          <div aria-hidden="true" className="fd-strip-band">
+            <span>①</span><span>②</span><span>③</span><span />
+          </div>
+          <p>① 1/2 m　② 1/4 m　③ 1/8 m</p>
+          <p>灰色为余下的1/8 m</p>
+        </figure>
       </div>
-      <div>
+      <div className="ole-reading-body">
         <h4>教研评语</h4>
         <p>你用Python算对了前5次的总长。试着把<code>geometric_sum.py</code>中的次数改为20，再用公式解释为什么总长始终小于1m。</p>
         <p className="fd-descenders">对照Geist在16px下的西文降部（g/y/p/q/j）</p>
@@ -85,13 +96,13 @@ function MixedReadingSample() {
 function ScalePreset() {
   const [text, setText] = useState("用 slope 描述第 2 组直线");
   return <>
+    <MixedReadingSample />
     <Card render={<section />} className="fd-card" aria-label="语义字阶全览">
       <header><h3>语义字阶全览</h3><p>从同一句讲评读出层级。右栏按当前渲染列出字号、行高和字重。</p></header>
       <Field name="reviewText" className="fd-editor"><FieldLabel>讲评文字</FieldLabel>
         <Input value={text} onValueChange={setText} placeholder="输入中英混排讲评文字" /></Field>
       <dl className="fd-scales">{roles.map(role => <ScaleRow key={role[0]} row={role} text={text} />)}</dl>
     </Card>
-    <MixedReadingSample />
     <Card render={<section />} className="fd-card" aria-label="数学公式字体规范">
       <header><h3>数学公式专用字体</h3><p>公式以 Temml 排版，变量斜体与乘号分别呈现。</p></header>
       <div className="fd-formulas fd-tray">
