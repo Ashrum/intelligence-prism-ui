@@ -1,5 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from "@ole/ui";
-import { ChartShell, PrismBarChart, seriesColor, type ChartShellStatus } from "@ole/ui/charts";
+import { ChartShell, CapsuleBarChart, PrismBarChart, seriesColor, type ChartShellStatus } from "@ole/ui/charts";
 import { useEffect, useState } from "react";
 
 type DistributionView = "histogram" | "stacked" | "diverging";
@@ -108,6 +108,8 @@ export default function ChartDistributionSpecimen({ state = "histogram" }: { sta
     });
   }
 
+  if (state === "capsules") return <CapsuleBarChartExample />;
+
   return (
     <div
       data-stage-specimen=""
@@ -159,4 +161,17 @@ export default function ChartDistributionSpecimen({ state = "histogram" }: { sta
       </ChartShell>
     </div>
   );
+}
+
+function CapsuleBarChartExample() {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const items = [68, 82, 45, 96, 73, 0, null].map((value, i) => ({ id: String(i), label: "周" + "一二三四五六日"[i], value }));
+  const selected = items.find(item => item.id === selectedId);
+  return <div data-stage-specimen="" data-visual-scope="component" className="mx-auto w-full min-w-0 max-w-4xl">
+    <ChartShell title="本周批阅量" subtitle="单位为份，横线表示尚未采集，零表示当天没有批阅。"
+      footnote={selected ? selected.label + (selected.value === null ? "尚未采集" : "已批阅 " + selected.value + " 份") : "周四批阅最多，共 96 份"}>
+      <CapsuleBarChart ariaLabel="每日批阅份数" items={items} unit="份" height={160}
+        selectedId={selectedId} onSelect={id => setSelectedId(id === selectedId ? null : id)} />
+    </ChartShell>
+  </div>;
 }

@@ -56,6 +56,64 @@
     font-size: 0.875em;
   }
 
+  /* The stem and its reading notes keep the same rhythm at both densities.
+     No fixed heights: built-up fractions can increase the natural line box. */
+  :where(.ole-reading-body) {
+    font-family: var(--ole-typography-font-family-sans);
+    font-size: var(--ole-typography-scale-reading-body-font-size);
+    line-height: var(--ole-typography-scale-reading-body-line-height);
+    font-weight: var(--ole-typography-scale-reading-body-font-weight);
+    font-variant-numeric: normal;
+    font-feature-settings: normal;
+  }
+
+  :where(.ole-reading-stem) {
+    font-weight: 500;
+  }
+
+  /* Wrap the illustration below the copy based on available space, including
+     in a narrow side panel on a wide display. No viewport breakpoint needed. */
+  :where(.ole-reading-layout) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: var(--ole-spacing-20);
+  }
+
+  :where(.ole-reading-layout > .ole-reading-body) {
+    flex: 3 1 24em;
+    min-inline-size: 0;
+  }
+
+  :where(.ole-reading-layout > figure) {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  :where(.ole-reading-layout > figure) :where(svg, img) {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  :where(.ole-reading-formula) {
+    display: block;
+    margin-block: var(--ole-spacing-12);
+    padding-block: var(--ole-spacing-2);
+    text-autospace: no-autospace;
+    text-wrap: wrap;
+  }
+
+  /* A unit is prose. Numeric glyph features stay on the measured value. */
+  :where([data-slot="numeric-unit"]) {
+    font-family: var(--ole-typography-font-family-sans);
+    font-size: clamp(var(--ole-typography-scale-metadata-font-size), .82em, var(--ole-typography-scale-ui-control-font-size));
+    font-weight: var(--ole-typography-scale-metadata-font-weight);
+    font-variant-numeric: normal;
+    font-feature-settings: normal;
+    color: var(--ole-text-secondary);
+  }
+
   :where(.ole-heading-balance) {
     text-wrap: balance;
   }

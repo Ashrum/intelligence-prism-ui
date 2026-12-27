@@ -184,7 +184,7 @@ export function NumericText({
     >
       <span>{children}</span>
       {unit ? (
-        <span className="ml-0.5 text-[0.82em] font-normal text-muted-foreground">{unit}</span>
+        <span data-slot="numeric-unit" className="ms-0.5">{unit}</span>
       ) : null}
     </span>
   );

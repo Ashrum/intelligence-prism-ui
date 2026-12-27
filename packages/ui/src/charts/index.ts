@@ -108,3 +108,12 @@ export {
   type PrismTreemapChartProps,
   type TreemapNode,
 } from "./prism-treemap-chart.js";
+
+export { CapsuleBarChart, type CapsuleBarDatum, type CapsuleBarChartProps } from "./CapsuleBarChart.js";
+export { ProgressRing, type ProgressRingProps } from "./ProgressRing.js";
+export { UnitDotChart, type UnitDotChartProps, type UnitDotGroup } from "./UnitDotChart.js";
+export { FlowDiagram, type FlowDiagramProps } from "./FlowDiagram.js";
+export { RadialTimeline, type RadialTimelineProps, type RadialTimelineEvent } from "./RadialTimeline.js";
+export { MetricStrip, type MetricStripProps, type StripMetric } from "./MetricStrip.js";
+export { StatusMatrix, type MatrixStatus, type StatusMatrixItem, type StatusMatrixProps } from "./StatusMatrix.js";
+export { TimelineLanes, type LaneEvent, type TimelineLane, type TimelineLanesProps } from "./TimelineLanes.js";

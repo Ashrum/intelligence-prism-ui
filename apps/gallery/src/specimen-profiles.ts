@@ -402,19 +402,19 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "chart-kpi-strip": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["PrismSparkStat", "PrismSparkStatGrid"],
+    components: ["PrismSparkStat", "PrismSparkStatGrid", "MetricStrip"],
   },
   "chart-trend": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["ChartShell", "PrismAreaLineChart"],
+    components: ["ChartShell", "PrismAreaLineChart", "RadialTimeline", "TimelineLanes"],
   },
   "chart-distribution": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["ChartShell", "PrismBarChart"],
+    components: ["ChartShell", "PrismBarChart", "CapsuleBarChart"],
   },
   "chart-mastery": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["ChartShell", "PrismMasteryHeatmap"],
+    components: ["ChartShell", "PrismMasteryHeatmap", "StatusMatrix"],
   },
   "chart-radar": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
@@ -422,11 +422,11 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "chart-scatter": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["ChartShell", "PrismScatterChart", "Checkbox"],
+    components: ["ChartShell", "PrismScatterChart", "Checkbox", "UnitDotChart"],
   },
   "chart-donut": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["ChartShell", "PrismDonutChart"],
+    components: ["ChartShell", "PrismDonutChart", "ProgressRing"],
   },
   "chart-ridgeline": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
@@ -438,7 +438,7 @@ export const specimenProfiles: Readonly<Record<string, SpecimenProfile>> = {
   },
   "chart-funnel": {
     layout: "wide", stageMode: "auto", inlineDebug: false,
-    components: ["ChartShell", "PrismFunnelChart"],
+    components: ["ChartShell", "PrismFunnelChart", "FlowDiagram"],
   },
   "chart-combo": {
     layout: "wide", stageMode: "auto", inlineDebug: false,

@@ -1,4 +1,6 @@
-import { PrismSparkStat, PrismSparkStatGrid } from "@ole/ui/charts";
+import { useState } from "react";
+import { ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { PrismSparkStat, PrismSparkStatGrid, MetricStrip } from "@ole/ui/charts";
 
 const kpiCards = [
   {
@@ -74,6 +76,7 @@ const kpiCards = [
 ] as const;
 
 export default function ChartKpiStripSpecimen({ state = "overview" }: { state?: string }) {
+  if (state === "strip") return <ReviewMetrics />;
   const loading = state === "loading";
   const compact = state === "compact";
 
@@ -92,4 +95,35 @@ export default function ChartKpiStripSpecimen({ state = "overview" }: { state?: 
       </PrismSparkStatGrid>
     </section>
   );
+}
+
+function ReviewMetrics() {
+  const [week, setWeek] = useState("current");
+  const [loading, setLoading] = useState(false);
+  const current = week === "current";
+  const anomalies = current ? 2 : 3, suggestions = current ? 7 : 4;
+  return <section data-stage-specimen="" data-visual-scope="component" className="mx-auto grid w-full min-w-0 max-w-3xl gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-ui-body font-semibold">第 8 题 · 复核进度</h3>
+      <ToggleGroup aria-label="测验" size="sm" value={[week]} multiple={false}
+        onValueChange={([id]) => { if (id) setWeek(id); }}>
+        <ToggleGroupItem value="previous">上周测验</ToggleGroupItem>
+        <ToggleGroupItem value="current">本周测验</ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+    <MetricStrip loading={loading} ariaLabel={current ? "本周复核概览" : "上周复核概览"} metrics={[
+      { id: "total", label: "答卷", value: 36, unit: "份" },
+      { id: "done", label: "已核定", value: 36 - anomalies - suggestions, unit: "份" },
+      { id: "suggestions", label: "AI 建议", value: suggestions, unit: "份", tone: "accent" },
+      { id: "exceptions", label: "待处理异常", value: anomalies, unit: "份", tone: "negative" },
+    ]} />
+    <footer role="group" aria-label="演示控制" className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-ui-meta text-(--ole-text-secondary)">演示状态</span>
+      <ToggleGroup variant="segmented" size="sm" aria-label="指标显示状态" value={[loading ? "loading" : "ready"]}
+        onValueChange={([value]) => { if (value) setLoading(value === "loading"); }}>
+        <ToggleGroupItem value="loading">加载占位</ToggleGroupItem>
+        <ToggleGroupItem value="ready">加载完成</ToggleGroupItem>
+      </ToggleGroup>
+    </footer>
+  </section>;
 }

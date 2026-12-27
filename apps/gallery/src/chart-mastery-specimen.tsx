@@ -1,7 +1,8 @@
-import { Badge, ToggleGroup, ToggleGroupItem } from "@ole/ui";
+import { Badge, Button, NumericText, ToggleGroup, ToggleGroupItem } from "@ole/ui";
 import {
   ChartShell,
   PrismMasteryHeatmap,
+  StatusMatrix,
   type ChartShellStatus,
   type HeatmapAxisItem,
   type HeatmapCell,
@@ -48,6 +49,8 @@ export default function ChartMasterySpecimen({ state = "mastery" }: { state?: st
     if (state === "delta") setMode("diverging");
     else if (state === "mastery") setMode("mastery");
   }, [state]);
+
+  if (state === "matrix") return <ReviewMatrix />;
 
   const status: ChartShellStatus = state === "loading" ? "loading" : "ready";
 
@@ -154,4 +157,42 @@ export default function ChartMasterySpecimen({ state = "mastery" }: { state?: st
       </ChartShell>
     </div>
   );
+}
+
+const reviewStatuses = [
+  { id: "exception", label: "异常", symbol: "!", tone: "danger" },
+  { id: "suggestion", label: "AI 建议", symbol: "•", tone: "info" },
+  { id: "done", label: "已核定", symbol: "✓", tone: "neutral" },
+] as const;
+
+const reviewAnswers = [
+  "林然", "徐明", "沈安", "李泽", "周晓", "梁宁", "郑心", "赵清", "魏东", "苏米", "方舟", "王越",
+  "吴佳", "施晨", "苏妍", "胡敏", "钱浩", "陈声", "王博", "许澄", "文凡", "张南", "叶轩", "高青",
+  "李胜", "徐灵", "黄欣", "李舒", "郑东", "林寒", "陶涵", "夏禹", "顾遥", "沈晓", "叶一", "施敏",
+].map((label, index) => {
+  const code = String(index + 1).padStart(2, "0");
+  const exception = code === "02" ? "答题区域不完整，需核对原件" : code === "17" ? "算式末行模糊，需核对原件" : "";
+  const suggestion = ["06", "07", "10", "14", "23", "30", "35"].includes(code);
+  return { id: code, code, label, status: exception ? "exception" : suggestion ? "suggestion" : "done",
+    detail: exception || (suggestion ? "AI 建议 3 / 4 分，待教师确认" : "已核定 4 / 4 分") };
+});
+
+function ReviewMatrix() {
+  const [selected, setSelected] = useState("02");
+  const current = reviewAnswers.find(item => item.id === selected)!;
+  const errors = reviewAnswers.filter(item => item.status === "exception");
+  const next = errors.find(item => item.id > selected) ?? errors[0]!;
+  return <section data-stage-specimen="" data-visual-scope="component" className="mx-auto w-full min-w-0 max-w-3xl">
+    <ChartShell title="第 8 题 · 复核进度" subtitle="八年级（2）班 · 36 份答卷 · 示例数据"
+      controls={<Button variant="outline" size="sm" onClick={() => setSelected(next.id)}>下一处异常</Button>}>
+      <div className="grid min-w-0 gap-4">
+        <StatusMatrix ariaLabel="第 8 题学生复核状态" statuses={reviewStatuses} items={reviewAnswers}
+          selectedId={selected} onSelect={setSelected} />
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-ui-body">
+          <strong className="font-medium"><NumericText>{current.code}</NumericText>　{current.label}</strong>
+          <span className={current.status === "exception" ? "text-destructive-foreground" : "text-muted-foreground"}>{current.detail}</span>
+        </div>
+      </div>
+    </ChartShell>
+  </section>;
 }
