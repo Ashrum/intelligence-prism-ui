@@ -1,6 +1,6 @@
 {
   "name": "@ole/ui",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "OLE UI components and Smart Prism theme for React 19",
   "type": "module",
   "license": "MIT",
@@ -51,10 +51,15 @@
     "./styles/ruler.css": "./styles/ruler.css",
     "./styles/scan-task-deck.css": "./styles/scan-task-deck.css",
     "./styles/stepper.css": "./styles/stepper.css",
-    "./styles/ai-task-state-chip.css": "./styles/ai-task-state-chip.css"
+    "./styles/ai-task-state-chip.css": "./styles/ai-task-state-chip.css",
+    "./glass": {
+      "types": "./dist/glass/index.d.ts",
+      "import": "./dist/glass/index.js"
+    },
+    "./styles/glass.css": "./dist/glass/glass.css"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/build-logo-assets.mjs && node ../../scripts/build-agent-manifest.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/build-logo-assets.mjs && node ../../scripts/build-glass.mjs && node ../../scripts/build-agent-manifest.mjs",
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

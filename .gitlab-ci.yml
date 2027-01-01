@@ -29,4 +29,7 @@ ui-color-tokens:
       fi
       npm run build -w @ole/ui
       node scripts/check-no-radix.mjs --verify-dist
+      node scripts/build-glass.mjs --check
+      node_modules/.bin/tsc -p apps/gallery/glass/tsconfig.json
+      node --test packages/ui/test/glass.test.ts
       node --test scripts/agent-manifest.test.mjs scripts/ole-ui-cli.test.mjs

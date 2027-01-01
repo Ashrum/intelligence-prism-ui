@@ -4,7 +4,7 @@
 
 下表为 GitLab `origin/main` 历史快照，治理仓取当次 MR 分支基点。当时组件和工作台均为 `@ole/ui@0.14.0`。
 
-本轮组件版本为 `@ole/ui@0.16.0`。开发版本查 [packages/ui/package.json](packages/ui/package.json)，正式发布及工作台精确消费查下方 `currentRelease`。图表使用 `@ole/ui/charts` 公开入口，先核对 Gallery 示例与标注的适用条件。
+本轮组件源码版本为 `@ole/ui@0.17.0`。开发版本查 [packages/ui/package.json](packages/ui/package.json)，正式发布及工作台精确消费查下方 `currentRelease`。图表使用 `@ole/ui/charts` 公开入口，先核对 Gallery 示例与标注的适用条件。
 
 | 仓库 | 提交 |
 | --- | --- |

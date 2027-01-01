@@ -1,0 +1,294 @@
+/* Explicit opt-in. Tokens inherit through the nearest [data-ole-canvas]. */
+[data-glass-canvas][data-ole-canvas] {
+  background: var(--ole-glass-canvas);
+  color: var(--ole-glass-ink);
+}
+[data-glass-rail] [data-glass-action][inert] {
+  opacity: var(--ole-glass-peer-opacity);
+}
+[data-glass-surface], [data-glass-action], [data-glass-fan] {
+  --glass-fast: var(--ole-motion-duration-fast);
+  --glass-normal: var(--ole-motion-duration-normal);
+  --glass-rise: var(--ole-motion-duration-slow);
+  --glass-ease: var(--ole-motion-easing-standard);
+  --glass-blur: blur(var(--ole-glass-blur)) saturate(160%);
+  --glass-round: var(--ole-glass-fab);
+  --glass-bar: var(--ole-glass-island);
+}
+[data-glass-surface] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  border-radius: 24px;
+  color: var(--ole-glass-island-ink);
+  background: var(--glass-bar);
+  box-shadow: inset 0 0 0 1px var(--ole-glass-island-edge), var(--ole-glass-island-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:is([data-glass-action], [data-glass-fan])[data-tone="tool"] {
+  --glass-glyph: var(--ole-glass-tool);
+  --glass-progress: var(--ole-glass-progress-tool);
+  --glass-active-bg: var(--ole-glass-active-bg-tool);
+  --glass-selected: var(--ole-glass-selected);
+}
+:is([data-glass-action], [data-glass-fan])[data-tone="resource"] {
+  --glass-glyph: var(--ole-glass-resource);
+  --glass-progress: var(--ole-glass-progress-resource);
+  --glass-active-bg: var(--ole-glass-active-bg-resource);
+  --glass-selected: var(--ole-glass-selected-resource);
+}
+:is([data-glass-action], [data-glass-fan])[data-tone="interaction"] {
+  --glass-glyph: var(--ole-glass-interaction);
+  --glass-progress: var(--ole-glass-progress-interaction);
+  --glass-active-bg: var(--ole-glass-active-bg-interaction);
+  --glass-selected: var(--ole-glass-selected-interaction);
+}
+button[data-glass-action], [data-glass-fan] button[role="menuitem"] {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  font: inherit;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+/* The trigger and fan already own their hit area and keyboard outline. */
+:is(button[data-glass-action], [data-glass-fan] button[role="menuitem"])::before,
+:is(button[data-glass-action], [data-glass-fan] button[role="menuitem"])::after {
+  content: none;
+}
+button[data-glass-action] {
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  position: relative;
+  place-content: center;
+  border-radius: 50%;
+}
+button[data-glass-action="circle"] {
+  --glass-hit: clamp(50px, 10dvh - 22px, 56px);
+  width: 56px;
+  height: var(--glass-hit);
+  color: var(--glass-glyph);
+}
+button[data-glass-action="bar"] {
+  min-height: 48px;
+  min-width: 44px;
+  border-radius: 16px;
+  padding-inline: 9px;
+}
+button[data-glass-action="bar"]:enabled:is(:hover, [aria-pressed=true]) {
+  background: var(--ole-glass-island-active);
+}
+button[data-glass-action]:focus-visible {
+  outline: var(--ole-border-focus-ring-width) solid currentColor;
+  outline-offset: -3px;
+}
+/* The hit target can be rectangular. Draw selection and focus on the same lens. */
+button[data-glass-action="circle"]:focus-visible,
+button[data-glass-action][data-glass-pointer-focus]:focus-visible { outline: 0; }
+/* While the fan is active, the portal supplies the cue at this exact origin. */
+button[data-glass-action="bar"]:enabled[aria-expanded=true] {
+  outline: none;
+  background: transparent;
+}
+button[data-glass-action="bar"][aria-expanded=true] [data-glass-lens] { visibility: hidden; }
+button[data-glass-action]:disabled { cursor: default; }
+button[data-glass-action="circle"]:disabled { color: var(--ole-glass-fab-ink); }
+button[data-glass-action="bar"]:disabled { color: var(--ole-glass-island-muted); }
+[data-glass-action] [data-glass-lens] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 8px;
+  /* Swap glyph and lens together when the canvas switches polarity. */
+  transition: scale var(--glass-rise) var(--glass-ease);
+}
+[data-glass-action] svg, [data-glass-fan] svg {
+  pointer-events: none;
+  margin: 0;
+  opacity: inherit;
+}
+[data-glass-action] [data-glass-lens] > svg:not([data-glass-glint]) { width: 23px; height: 23px; }
+[data-glass-action="circle"] [data-glass-lens], [data-glass-fan] button[role="menuitem"] {
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--glass-round);
+  box-shadow: var(--ole-glass-fab-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+[data-glass-action="circle"] [data-glass-lens] { width: calc(var(--glass-hit) / 2 + 18px); aspect-ratio: 1; }
+[data-glass-action="circle"][aria-pressed=true] [data-glass-lens] {
+  background: var(--glass-selected);
+  outline: 1.5px solid currentColor;
+}
+button[data-glass-action="circle"]:focus-visible:not([data-glass-pointer-focus], [data-holding]) [data-glass-lens] {
+  outline: var(--ole-border-focus-ring-width) solid var(--glass-progress);
+  outline-offset: 1px;
+}
+button[data-glass-action="circle"][data-holding] [data-glass-lens] { outline: none; }
+[data-glass-action] svg[data-glass-glint] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ole-glass-fab-edge);
+  stroke-linecap: round;
+  stroke-width: 1.5;
+  transition: rotate var(--glass-rise) var(--glass-ease);
+}
+[data-glass-glint] path:last-child { stroke-width: 1px; }
+[data-glass-action]:is(:hover, [aria-pressed=true]) [data-glass-glint] { rotate: 15deg; }
+button[data-glass-action][data-holding] [data-glass-glint] { rotate: 33deg; }
+button[data-glass-action][data-holding] [data-glass-lens] { scale: .91; }
+[data-glass-action] svg[data-glass-meter] {
+  display: block;
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: calc(100% - 18px);
+  height: 4px;
+  top: 4px;
+  color: var(--ole-glass-island-accent);
+  overflow: visible;
+  stroke: var(--ole-glass-fan-line);
+}
+[data-glass-action] svg[data-glass-meter="ring"] {
+  width: min(54px, var(--glass-hit));
+  height: min(54px, var(--glass-hit));
+  top: 50%;
+  translate: -50% -50%;
+  color: var(--glass-progress);
+}
+[data-glass-fan] {
+  z-index: 90;
+  background: var(--ole-glass-fan-scrim);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+[data-glass-fan] > svg { stroke: var(--ole-glass-fan-line); stroke-width: 1.5px; }
+[data-glass-fan] > svg line { stroke: var(--glass-progress); stroke-linecap: round; stroke-width: 2.4px; stroke-dasharray: 4 6; }
+[data-glass-fan] button[role="menuitem"], [data-glass-hub] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  translate: -50% -50%;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ole-glass-fab-ink);
+  white-space: nowrap;
+  /* Keep foreground and background in the same frame on every hit. */
+  transition: scale var(--glass-fast) var(--glass-ease);
+}
+[data-glass-fan] :is(button[role="menuitem"], [data-glass-hub]) > span {
+  min-width: 0;
+  max-width: 4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-glass-fan] button[role="menuitem"] {
+  animation: ole-glass-open var(--glass-normal) var(--glass-ease);
+  border: 1px solid var(--ole-glass-fab-edge);
+}
+[data-glass-fan][data-keyboard] button[role="menuitem"] { pointer-events: auto; }
+[data-glass-fan] button[role="menuitem"][data-current]:not([aria-disabled=true]) {
+  scale: 1.1;
+  color: var(--ole-glass-active-ink);
+  background: var(--glass-active-bg);
+}
+[data-glass-fan] button[aria-disabled=true] { cursor: default; text-decoration: line-through; }
+[data-glass-fan] button:focus-visible { outline: 2px solid var(--glass-progress); outline-offset: 3px; }
+[data-glass-fan] [data-glass-hub] {
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  gap: 2px;
+  background: var(--ole-glass-island-solid);
+  color: var(--ole-glass-island-ink);
+  box-shadow: var(--ole-glass-island-shadow);
+}
+[data-glass-fan="circle"] [data-glass-hub] {
+  background: var(--ole-glass-fab-solid);
+  color: var(--glass-glyph);
+  border: 1px solid var(--ole-glass-fab-edge);
+  box-shadow: var(--ole-glass-fab-shadow);
+}
+[data-glass-fan="circle"][data-tone="resource"] [data-glass-hub] span {
+  color: var(--ole-glass-fab-ink);
+}
+[data-glass-fan="circle"] [data-glass-hub][data-aim] { scale: 1.03; }
+[data-glass-fan] button > svg { width: 21px; height: 21px; }
+[data-glass-fan] [data-glass-hub] > svg { width: 19px; height: 19px; }
+[data-glass-fan="bar"] [data-glass-hub] {
+  height: 36px;
+  border-radius: 12px;
+  gap: 1px;
+  font-size: 11px;
+  box-shadow: inset 0 0 0 1px var(--ole-glass-island-edge);
+}
+[data-glass-fan="bar"] [data-glass-hub] > span {
+  max-width: min(4em, 100%);
+  letter-spacing: -.06em;
+}
+[data-glass-fan="bar"] [data-glass-hub] > svg { width: 16px; height: 16px; }
+@keyframes ole-glass-open {
+  from { transform: translate(var(--start-x), var(--start-y)) scale(.5); }
+  to { transform: translate(0, 0) scale(1); }
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  :is([data-glass-surface], [data-glass-action], [data-glass-fan]) {
+    --glass-round: var(--ole-glass-fab-solid);
+    --glass-bar: var(--ole-glass-island-solid);
+  }
+}
+[data-glass-fan][data-glass-solid],
+[data-glass-solid] :is([data-glass-surface], [data-glass-action], [data-glass-fan]) {
+  --glass-blur: none;
+  --glass-round: var(--ole-glass-fab-solid);
+  --glass-bar: var(--ole-glass-island-solid);
+}
+[data-glass-fan][data-glass-solid], [data-glass-solid] [data-glass-fan] { background: transparent; }
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass-fan] { background: transparent; }
+  :is([data-glass-surface], [data-glass-action], [data-glass-fan]) {
+    --glass-blur: none;
+    --glass-round: var(--ole-glass-fab-solid);
+    --glass-bar: var(--ole-glass-island-solid);
+  }
+}
+[data-glass-fan][data-glass-still] *,
+[data-glass-still] :is([data-glass-fan], [data-glass-action]) * {
+  animation: none !important;
+  transition: none !important;
+  scale: none !important;
+  rotate: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-glass-fan], [data-glass-action]) * {
+    animation: none !important;
+    transition: none !important;
+    scale: none !important;
+    rotate: none !important;
+  }
+}

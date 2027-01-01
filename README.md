@@ -15,7 +15,7 @@ Daily: check the affected workspace, tests and specimen. Release or major cross-
 
 ## Agent CLI
 
-Run `npm run build -w @ole/ui` from this repository. After TypeScript and the logo assets, the build indexes the five public declaration graphs, Gallery examples, usage hints and scoped theme tokens in `packages/ui/dist/agent-manifest.json`. The CLI reads that packaged file with Node alone. Browser entries do not import it.
+Run `npm run build -w @ole/ui` from this repository. After TypeScript and the logo assets, the build indexes the six public declaration graphs, Gallery examples, usage hints and scoped theme tokens in `packages/ui/dist/agent-manifest.json`. The CLI reads that packaged file with Node alone. Browser entries do not import it.
 
 Use `node packages/ui/bin/ole-ui.mjs` in this checkout or the installed `ole-ui` binary in a consumer.
 
@@ -75,3 +75,7 @@ export function Workspace() {
 Use the effective light/dark context on both host and `PortalScope`; keep the portal target inside the themed root, outside clipping/transform containers. A null host waits for mount. Reserve `paperForcedLight` for the paper region. Scoped wrappers are also exported from `@ole/ui/scoped-overlays`.
 
 [Component provenance](packages/ui/SOURCE.md) · [MIT license and notices](packages/ui/LICENSE)
+
+## Classroom controls
+
+Import `GlassSurface`, `HoldAction` and `VoiceWave` from `@ole/ui/glass`. Load `@ole/ui/styles/glass.css` outside cascade layers after `@ole/ui/styles/tokens.css` in the classroom entry only. See the [scoped contract](docs/GlassControls-RFC.md).

@@ -11,23 +11,23 @@ test("all public icons are named decorative wrappers with the expected glyph", (
   const expected = `
 
     Archive ArrowDown ArrowLeft ArrowLeftRight ArrowRight ArrowUp ArrowUpDown ArrowUpRight
-    Bell BookCopy BookOpen BookOpenText Bookmark BriefcaseBusiness Building2 CalendarDays
+    Bell BookCopy BookOpen BookOpenText Bookmark BriefcaseBusiness Building2 CalendarDays Camera
     ChartNoAxesCombined Check ChevronDown ChevronLeft ChevronRight ChevronUp ChevronsDown ChevronsUpDown
     Circle CircleAlert CircleHelp CircleMinus CirclePause CircleSlash ClipboardCheck ClipboardList
-    ClipboardPaste Clock3 Copy CornerDownLeft Cpu Diamond Dot Download
-    Ellipsis Eye EyeOff File FileCheck2 FileImage FileQuestion FileSearch
+    ClipboardPaste Clock3 Columns2 Copy CornerDownLeft Cpu Diamond Dot Download
+    Ellipsis Eraser Eye EyeOff File FileCheck2 FileImage FileQuestion FileSearch
     FileText Filter Flag FlaskConical Focus Folder FolderInput FolderOpen
-    FolderPlus FolderTree GraduationCap GripVertical Hexagon History House ImagePlus
+    FolderPlus FolderTree GraduationCap GripVertical Hexagon Highlighter History House ImagePlus
     Info Keyboard Landmark Layers LayoutDashboard ListChecks ListFilter Lock
     LockKeyhole LogOut MapPin Maximize Maximize2 Menu MessageCircle MessageCircleDashed
     MessageSquareText Mic Minimize Minimize2 Minus Monitor MonitorUp Moon
-    MoveHorizontal Network Palette PanelLeft PanelLeftClose PanelLeftOpen Paperclip Pause
-    PenLine Pencil PencilLine Pin Play Plus Presentation Printer
+    MousePointer2 MoveHorizontal Network Palette PanelLeft PanelLeftClose PanelLeftOpen Paperclip Pause
+    PenLine Pencil PencilLine PencilRuler Pin Play Plus Presentation Printer Proportions
     Quote RotateCcw RotateCw Rows3 Ruler Scan ScanLine School
     Search Send Settings Settings2 ShieldCheck ShoppingBasket Sigma SlidersHorizontal
     Sparkles Square SquarePaddingRight SquarePen Star StepForward Sun Table2
     TextCursorInput Trash2 TriangleAlert Underline Unplug Upload UserRound Users
-    UsersRound Volume2 X ZoomIn ZoomOut
+    UsersRound Video Volume2 X ZoomIn ZoomOut
   `.trim().split(/\s+/);
   assert.deepEqual(Object.keys(icons).sort(), expected);
   for (const [name, Icon] of Object.entries(icons) as [keyof typeof icons, IconComponent][]) {
