@@ -13,9 +13,9 @@ const json = name => JSON.parse(readFileSync(new URL(name, ui), "utf8"));
 const pkg = json("package.json");
 const manifest = json("dist/agent-manifest.json");
 const root = manifest.entries["@ole/ui"];
-const paths = ["@ole/ui", "@ole/ui/ai", "@ole/ui/charts", "@ole/ui/icons", "@ole/ui/scoped-overlays"];
+const paths = ["@ole/ui", "@ole/ui/ai", "@ole/ui/charts", "@ole/ui/glass", "@ole/ui/icons", "@ole/ui/scoped-overlays"];
 
-test("all five entries match the shipped runtime and distinguish types, aliases and collisions", async () => {
+test("all six entries match the shipped runtime and distinguish types, aliases and collisions", async () => {
   assert.deepEqual(Object.keys(manifest.entries), paths);
   for (const path of paths) {
     const records = manifest.entries[path];
@@ -25,6 +25,13 @@ test("all five entries match the shipped runtime and distinguish types, aliases 
   }
   for (const name of ["OTPField", "SplitReviewPane", "Menu", "AiStateChip", "BatchTrack", "OpticalBatchTrack"]) {
     assert.equal(root[name].kind, "component", name);
+  }
+  const glass = manifest.entries["@ole/ui/glass"];
+  assert.deepEqual(Object.keys(glass), ["GlassSurface", "HoldAction", "HoldActionProps", "HoldChoice", "VoiceWave"]);
+  for (const [name, record] of Object.entries(glass)) {
+    assert.equal(record.group, "glass");
+    assert.equal(record.kind, ["HoldActionProps", "HoldChoice"].includes(name) ? "type" : "component");
+    assert.equal(root[name], undefined);
   }
   assert.equal(root.BatchTrack.aliasOf, "OpticalBatchTrack");
   assert.equal(root.BatchTrack.props, root.OpticalBatchTrack.props);

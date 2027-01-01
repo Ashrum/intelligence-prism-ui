@@ -44,6 +44,10 @@ test("default JSON responses are deterministic and fit their UTF-8 budgets, incl
     return data;
   }
   const list = measure(["component", "--list"], 1536);
+  assert.equal(list.groups.glass.count, 5);
+  const glass = run(["component", "--list", "--group", "glass"]).data.exports;
+  assert.deepEqual(glass.map(item => item.exportName), Object.keys(manifest.entries["@ole/ui/glass"]));
+  assert.ok(glass.every(item => item.importPath === "@ole/ui/glass"));
   assert.ok(list.groups.icons.count && list.groups.icons.samples.length);
   assert.ok(list.forbiddenImports && list.expand.includes("--group"));
   const core = measure(["tokens"], 1536);
@@ -183,5 +187,9 @@ test("the offline npm package includes the executable and manifest, excluding bu
   assert.ok(files.get("bin/ole-ui.mjs") & 0o111, "missing or non-executable CLI");
   assert.match(readFileSync(cli, "utf8"), /^#!\/usr\/bin\/env node\n/);
   assert.ok(files.has("dist/agent-manifest.json"));
+  const paths = JSON.parse(readFileSync(join(ui, "package.json"), "utf8")).exports;
+  for (const entry of [...Object.values(paths["./glass"]), paths["./styles/glass.css"]]) {
+    assert.ok(files.has(entry.slice(2)), "missing public glass asset " + entry);
+  }
   assert.ok(!files.has("agent-hints.json"));
 });

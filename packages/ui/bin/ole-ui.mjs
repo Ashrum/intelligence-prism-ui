@@ -9,7 +9,7 @@ const commands = {
   template: ["list", "templates"],
   brief: ["template", "components", "tokens", "templates"],
 };
-const groups = ["ai", "charts", "coss", "data", "icons", "layout"];
+const groups = ["ai", "charts", "coss", "data", "glass", "icons", "layout"];
 const core = new Set([
   "--ole-surface-layer-0", "--ole-surface-layer-1", "--ole-text-primary", "--ole-text-muted",
   "--ole-border-subtle", "--ole-action-primary-bg", "--ole-action-primary-fg", "--ole-focus-ring",
